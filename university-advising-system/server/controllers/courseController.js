@@ -1,4 +1,5 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const Course = require('../models/Course');
 
 // Controller: Course catalog management and CSV import
 exports.getAll = async (req, res, next) => {
@@ -19,7 +20,18 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
+    const { courseCode, courseName, creditHours, courseType } = req.body;
+
+    if (!courseCode || !courseName || !creditHours || !courseType)
+      return errorResponse(res, 'Missing required fields: courseCode, courseName, creditHours, courseType', 400);
+
+    const existing = await Course.findOne({ courseCode });
+
+    if (existing)
+      return errorResponse(res, 'Course code already exists', 409);
+
+    const course = await Course.create(req.body);
+    return successResponse(res, course, 'Course created successfully', 201);
   } catch (err) {
     next(err);
   }
