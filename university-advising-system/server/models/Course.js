@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-
+//will help later on for populating my part semesters 9-10
 const CourseSchema = new mongoose.Schema({
   courseCode:          { type: String, required: true, unique: true }, // "CSEN 901"
   courseName:          { type: String, required: true },
