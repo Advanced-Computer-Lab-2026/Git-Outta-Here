@@ -1,0 +1,120 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Navbar from '../components/common/Navbar/Navbar';
+import Sidebar from '../components/common/Sidebar/Sidebar';
+import ProtectedRoute from './ProtectedRoute';
+import RoleRoute from './RoleRoute';
+
+// Auth Pages
+import LoginPage from '../pages/auth/LoginPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
+
+// Student Pages
+import StudentDashboard from '../pages/student/StudentDashboard';
+import ProfilePage from '../pages/student/ProfilePage';
+import CoursesPage from '../pages/student/CoursesPage';
+import SchedulePage from '../pages/student/SchedulePage';
+import TranscriptPage from '../pages/student/TranscriptPage';
+import GraduationPage from '../pages/student/GraduationPage';
+import StudentRequestsPage from '../pages/student/RequestsPage';
+import WalletPage from '../pages/student/WalletPage';
+import NotificationsPage from '../pages/student/NotificationsPage';
+
+// Advisor Pages
+import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
+import AdvisorStudentsPage from '../pages/advisor/StudentsPage';
+import AdvisorStudentDetailsPage from '../pages/advisor/StudentDetailsPage';
+import ScheduleBuilderPage from '../pages/advisor/ScheduleBuilderPage';
+import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
+import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
+
+// Coordinator Pages
+import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
+import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
+import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
+import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
+import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
+import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
+
+// Administrator Pages
+import AdminDashboard from '../pages/administrator/AdminDashboard';
+import UsersPage from '../pages/administrator/UsersPage';
+import TermsPage from '../pages/administrator/TermsPage';
+import AdminCoursesPage from '../pages/administrator/CoursesPage';
+import OfferingsPage from '../pages/administrator/OfferingsPage';
+import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
+
+function DashboardLayout({ children }) {
+  return (
+    <div>
+      <Navbar />
+      <div style={{ display: 'flex' }}>
+        <Sidebar />
+        <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+      {/* Protected routes */}
+      <Route element={<ProtectedRoute />}>
+        {/* Student Routes */}
+        <Route element={<RoleRoute allowedRoles={['student']} />}>
+          <Route path="/student/dashboard" element={<DashboardLayout><StudentDashboard /></DashboardLayout>} />
+          <Route path="/student/profile" element={<DashboardLayout><ProfilePage /></DashboardLayout>} />
+          <Route path="/student/courses" element={<DashboardLayout><CoursesPage /></DashboardLayout>} />
+          <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />
+          <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
+          <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
+          <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
+          <Route path="/student/wallet" element={<DashboardLayout><WalletPage /></DashboardLayout>} />
+          <Route path="/student/notifications" element={<DashboardLayout><NotificationsPage /></DashboardLayout>} />
+        </Route>
+
+        {/* Advisor Routes */}
+        <Route element={<RoleRoute allowedRoles={['advisor']} />}>
+          <Route path="/advisor/dashboard" element={<DashboardLayout><AdvisorDashboard /></DashboardLayout>} />
+          <Route path="/advisor/students" element={<DashboardLayout><AdvisorStudentsPage /></DashboardLayout>} />
+          <Route path="/advisor/students/:id" element={<DashboardLayout><AdvisorStudentDetailsPage /></DashboardLayout>} />
+          <Route path="/advisor/schedule-builder" element={<DashboardLayout><ScheduleBuilderPage /></DashboardLayout>} />
+          <Route path="/advisor/requests" element={<DashboardLayout><AdvisorRequestsPage /></DashboardLayout>} />
+          <Route path="/advisor/graduation-plans" element={<DashboardLayout><AdvisorGraduationPlansPage /></DashboardLayout>} />
+        </Route>
+
+        {/* Coordinator Routes */}
+        <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
+          <Route path="/coordinator/dashboard" element={<DashboardLayout><CoordinatorDashboard /></DashboardLayout>} />
+          <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
+          <Route path="/coordinator/advisors" element={<DashboardLayout><CoordinatorAdvisorsPage /></DashboardLayout>} />
+          <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
+          <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
+          <Route path="/coordinator/financials" element={<DashboardLayout><FinancialRecordsPage /></DashboardLayout>} />
+          <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
+        </Route>
+
+        {/* Administrator Routes */}
+        <Route element={<RoleRoute allowedRoles={['administrator']} />}>
+          <Route path="/admin/dashboard" element={<DashboardLayout><AdminDashboard /></DashboardLayout>} />
+          <Route path="/admin/users" element={<DashboardLayout><UsersPage /></DashboardLayout>} />
+          <Route path="/admin/terms" element={<DashboardLayout><TermsPage /></DashboardLayout>} />
+          <Route path="/admin/courses" element={<DashboardLayout><AdminCoursesPage /></DashboardLayout>} />
+          <Route path="/admin/offerings" element={<DashboardLayout><OfferingsPage /></DashboardLayout>} />
+          <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,76 @@
+const express = require('express');
+const cors = require('cors');
+const connectDB = require('./config/db');
+const { PORT, CLIENT_URL } = require('./config/env');
+const errorHandler = require('./middleware/errorMiddleware');
+
+// Route imports
+const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
+const studentRoutes = require('./routes/studentRoutes');
+const advisorRoutes = require('./routes/advisorRoutes');
+const termRoutes = require('./routes/termRoutes');
+const courseRoutes = require('./routes/courseRoutes');
+const offeringRoutes = require('./routes/offeringRoutes');
+const scheduleRoutes = require('./routes/scheduleRoutes');
+const swapRoutes = require('./routes/swapRoutes');
+const slotChangeRoutes = require('./routes/slotChangeRoutes');
+const mandatoryCourseRoutes = require('./routes/mandatoryCourseRoutes');
+const extraHoursRoutes = require('./routes/extraHoursRoutes');
+const walletRoutes = require('./routes/walletRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const graduationRoutes = require('./routes/graduationRoutes');
+const exitExamRoutes = require('./routes/exitExamRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const calendarRoutes = require('./routes/calendarRoutes');
+const activityRoutes = require('./routes/activityRoutes');
+
+const app = express();
+
+// Database Connection
+if (process.env.NODE_ENV !== 'test') {
+  connectDB();
+}
+
+// Middleware
+app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static('uploads'));
+
+// Healthcheck
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'UP', timestamp: new Date() });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/students', studentRoutes);
+app.use('/api/advisors', advisorRoutes);
+app.use('/api/terms', termRoutes);
+app.use('/api/courses', courseRoutes);
+app.use('/api/offerings', offeringRoutes);
+app.use('/api/schedules', scheduleRoutes);
+app.use('/api/swaps', swapRoutes);
+app.use('/api/slot-changes', slotChangeRoutes);
+app.use('/api/mandatory-courses', mandatoryCourseRoutes);
+app.use('/api/extra-hours', extraHoursRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/graduation', graduationRoutes);
+app.use('/api/exit-exams', exitExamRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/calendar', calendarRoutes);
+app.use('/api/activity', activityRoutes);
+
+// Error Handling Middleware
+app.use(errorHandler);
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`University Advising Server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

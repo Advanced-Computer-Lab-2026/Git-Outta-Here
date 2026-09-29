@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.npm/
+.env
+.env.local
+.env.*.local
+logs/
+*.log
+uploads/*
+!uploads/.gitkeep
+temp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
