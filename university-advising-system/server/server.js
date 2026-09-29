@@ -64,6 +64,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/activity', activityRoutes);
 
+// Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes); //natalie
 
 // Error Handling Middleware

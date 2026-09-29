@@ -15,6 +15,7 @@ const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m;
 const overlaps = (s1, e1, s2, e2) => toMin(s1) < toMin(e2) && toMin(s2) < toMin(e1);
 
 // Req. 28 — Create standard schedule template
+// Req. 28 — Coordinator creates a standard schedule template redoing it on correct branch 
 exports.create = async (req, res, next) => {
   try {
     const { major, semester, studyGroup, term, slots } = req.body;
