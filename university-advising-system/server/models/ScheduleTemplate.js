@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-
+//Req. 28, 29 — Standard Schedule Template schema
 const SlotSchema = new mongoose.Schema({
   courseCode:    String,
   componentType: { type: String, enum: ['lecture','tutorial','lab'] },
