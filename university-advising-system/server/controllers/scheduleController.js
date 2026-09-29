@@ -3,7 +3,7 @@ const ScheduleTemplate  = require('../models/ScheduleTemplate');
 const Course            = require('../models/Course');
 const User              = require('../models/User');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
-//natalie
+// Req. 30 — Assign/reassign a normal student to a standard schedule group
 
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
