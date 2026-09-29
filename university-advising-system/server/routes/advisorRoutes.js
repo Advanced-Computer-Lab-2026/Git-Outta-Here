@@ -3,6 +3,10 @@ const router = express.Router();
 const controller = require('../controllers/advisorController');
 const auth = require('../middleware/authMiddleware');
 
+// Req. 49 — advisor views all advising students
+router.get('/advising-students', auth, role(['advisor']), controller.getAdvisingStudents);
+
+
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);

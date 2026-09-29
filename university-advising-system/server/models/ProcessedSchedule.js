@@ -1,10 +1,26 @@
 const mongoose = require('mongoose');
 
-// Persisted validated student term schedule
+const SlotSchema = new mongoose.Schema({
+  courseCode:    String,
+  courseName:    String,
+  componentType: { type: String, enum: ['lecture','tutorial','lab'] },
+  groupNumber:   String,
+  day:           String,
+  startTime:     String,
+  endTime:       String,
+  room:          String,
+  instructor:    String,
+}, { _id: false });
+
 const ProcessedScheduleSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  student:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  term:       { type: String, required: true },
+  studyGroup: String,
+  slots:      [SlotSchema],
+  scheduleStatus: { type: String, default: 'Processed' },
+  status:         { type: String, default: 'ACTIVE' },
 }, { timestamps: true });
+
+ProcessedScheduleSchema.index({ student: 1, term: 1 }, { unique: true });
 
 module.exports = mongoose.model('ProcessedSchedule', ProcessedScheduleSchema);

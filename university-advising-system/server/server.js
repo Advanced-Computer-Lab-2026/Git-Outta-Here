@@ -64,6 +64,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/activity', activityRoutes);
 
+app.use('/api/templates', templateRoutes); //natalie
+
 // Error Handling Middleware
 app.use(errorHandler);
 

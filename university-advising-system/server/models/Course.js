@@ -1,10 +1,19 @@
 const mongoose = require('mongoose');
 
-// Master course definition, course code, title, credits, department, and prerequisites
 const CourseSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  courseCode:          { type: String, required: true, unique: true }, // "CSEN 901"
+  courseName:          { type: String, required: true },
+  creditHours:         { type: Number, required: true },
+  courseType:          { type: String, enum: ['core','elective','huma'], required: true },
+  faculty:             { type: String, default: 'MET' },
+  major:               { type: String, enum: ['CS','DMET','BOTH'], default: 'BOTH' },
+  recommendedSemester: { type: Number },
+  offeringSeason:      { type: String, enum: ['Winter','Spring','Summer'] },
+  prerequisites:       [String],
+  lectureHours:        { type: Number, default: 0 },
+  tutorialHours:       { type: Number, default: 0 },
+  labHours:            { type: Number, default: 0 },
+  status:              { type: String, default: 'ACTIVE' },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Course', CourseSchema);
