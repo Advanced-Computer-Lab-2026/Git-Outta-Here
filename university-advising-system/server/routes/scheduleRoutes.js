@@ -13,6 +13,7 @@ module.exports = router;
 
 
 // Req. 30 — assign group (coordinator only)
+// Coordinator assigns or reassigns a normal student to a standard schedule group.
 router.post('/assign-group', auth, role(['coordinator']), controller.assignGroup);
 
 // Req. 31 — weekly schedule
