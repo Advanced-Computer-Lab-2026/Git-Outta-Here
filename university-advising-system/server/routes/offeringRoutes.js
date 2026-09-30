@@ -1,12 +1,13 @@
 const express = require('express');
-const router = express.Router();
-const controller = require('../controllers/offeringController');
-const auth = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
+const { authorizeRoles } = require('../middleware/roleMiddleware');
+const offeringController = require('../controllers/offeringController');
 
-router.get('/', auth, controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
+const router = express.Router();
+
+// Every offering endpoint is Administrator-only.
+router.use(protect, authorizeRoles('administrator'));
+
+router.post('/', offeringController.createOffering);
 
 module.exports = router;

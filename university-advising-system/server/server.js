@@ -67,6 +67,9 @@ app.use('/api/activity', activityRoutes);
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes); //natalie
 
+//administrator-only routes by Rana 
+app.use('/api/offerings', require('./routes/offeringRoutes'));
+
 // Error Handling Middleware
 app.use(errorHandler);
 
