@@ -1,30 +1,36 @@
-const Student = require('../models/Student');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const Student = require("../models/Student");
+const { successResponse, errorResponse } = require("../utils/responseUtils");
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
   try {
     // Fetch all students and populate the advisor's name
     const students = await Student.find({})
-      .populate('advisor', 'fullName')
-      .select('fullName gucEmail studentId studentType major currentSemester advisor scheduleStatus updatedAt');
+      .populate("advisor", "fullName")
+      .select(
+        "fullName gucEmail studentId studentType major currentSemester advisor scheduleStatus updatedAt",
+      );
 
     // Map the data to include the specific fields requested in Req 9
-    const workflowList = students.map(student => ({
+    const workflowList = students.map((student) => ({
       fullName: student.fullName,
       gucEmail: student.gucEmail,
       studentId: student.studentId,
       studentType: student.studentType,
       major: student.major,
       currentSemester: student.currentSemester,
-      advisor: student.advisor ? student.advisor.fullName : 'Not Assigned',
+      advisor: student.advisor ? student.advisor.fullName : "Not Assigned",
       workflowStatus: student.scheduleStatus,
       // Blocking step is a calculated value; adding placeholder as per Req 9
-      blockingStep: student.blockingStep || 'None',
-      lastUpdate: student.updatedAt
+      blockingStep: student.blockingStep || "None",
+      lastUpdate: student.updatedAt,
     }));
 
-    return successResponse(res, workflowList, 'Student workflow list fetched successfully');
+    return successResponse(
+      res,
+      workflowList,
+      "Student workflow list fetched successfully",
+    );
   } catch (err) {
     next(err);
   }
@@ -32,7 +38,95 @@ exports.getAll = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    return successResponse(res, { id: req.params.id }, "Fetched record");
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.filter = async (req, res, next) => {
+  try {
+    const query = req.query;
+    let filters = {};
+
+    if (query.studentType) {
+      filters.studentType = query.studentType;
+    }
+
+    if (query.assignedAdvisor) {
+      filters.advisor = query.assignedAdvisor;
+    }
+
+    if (query.major) {
+      filters.major = query.major;
+    }
+
+    if (query.currentSemester) {
+      filters.currentSemester = parseInt(query.currentSemester, 10);
+    }
+
+    if (query.academicStanding) {
+      filters.academicStanding = query.academicStanding;
+    }
+
+    if (query.workflowStatus) {
+      filters.scheduleStatus = query.workflowStatus;
+    }
+
+    if (query.blockingStep) {
+      filters.blockingStep = query.blockingStep;
+    }
+
+    if (query.accountStatus) {
+      filters.accountStatus = query.accountStatus;
+    }
+
+    const students = await Student.aggregate([
+      {
+        // ... other stages like $lookup to join tables ...
+        $lookup: {
+          from: "advisors", // The collection to join with
+          localField: "advisor", // Field from the Student collection
+          foreignField: "_id", // Field from the Advisor collection
+          as: "advisorDetails", // Alias for the joined data
+        },
+      },
+      {
+        $unwind: "$advisorDetails", preserveNullAndEmptyArrays: true  // Unwind the advisorDetails array to get a single object
+      },{
+       $lookup: {
+          from: "users", // The collection to join with
+          localField: "user", // Field from the Student collection
+          foreignField: "_id", // Field from the Advisor collection
+          as: "userDetails", // Alias for the joined data
+        },
+      },
+      {
+        $unwind: "$userDetails", // Unwind the userDetails array to get a single object
+      },
+      {
+        $match: filters, // <--- This is where your dynamic object goes!
+      },
+      {
+        $project: {
+          _id: 0,
+          fullName: "$userDetails.fullName",
+          gucEmail: "$userDetails.gucEmail",
+          studentId: 1,
+          studentType: 1,
+          major: 1,
+          currentSemester: 1,
+          advisor: "$advisorDetails.fullName",
+          workflowStatus: "$scheduleStatus",
+          updatedAt: 1,
+        },
+      }, 
+    ]);
+    return successResponse(
+      res,
+      students,
+      `Found ${students.length} students matching the filters`,
+    );
   } catch (err) {
     next(err);
   }
@@ -40,7 +134,7 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
+    return successResponse(res, req.body, "Created successfully", 201);
   } catch (err) {
     next(err);
   }
@@ -48,7 +142,7 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Updated successfully');
+    return successResponse(res, req.body, "Updated successfully");
   } catch (err) {
     next(err);
   }
@@ -56,7 +150,7 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
+    return successResponse(res, { id: req.params.id }, "Removed successfully");
   } catch (err) {
     next(err);
   }
