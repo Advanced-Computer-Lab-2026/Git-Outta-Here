@@ -9,7 +9,11 @@ const router = express.Router();
 router.use(protect, authorizeRoles('administrator'));
 
 router.post('/', offeringController.createOffering);
+
 router.get('/', offeringController.getOfferings);
 router.get('/:id', offeringController.getOfferingById);
+
+router.delete('/:id', offeringController.deleteOffering);
+router.delete('/:id/slots/:slotId', offeringController.deleteSlot);
 
 module.exports = router;

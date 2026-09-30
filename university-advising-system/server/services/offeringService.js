@@ -210,4 +210,48 @@ async function listOfferings({ termId, status } = {}) {
     .sort((a, b) => (a.course?.code ?? '').localeCompare(b.course?.code ?? ''));
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings };
+/** Deletes an offering and all of its slots. Blocked while any slot has assigned students. */
+async function deleteOffering(id) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
+  if (assignedSlots.length) {
+    throw new ServiceError(
+      409,
+      'This offering has assigned students. Move or remove those assignments before deleting it.',
+      assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
+    );
+  }
+
+  // Only delete slots that are still empty, so a seat assigned at this exact moment is never removed.
+  const { deletedCount } = await CourseSlot.deleteMany({ offering: offering._id, assignedCount: 0 });
+  if (await CourseSlot.exists({ offering: offering._id })) {
+    throw new ServiceError(409, 'A student was assigned to this offering while it was being deleted. Nothing further was removed.');
+  }
+
+  await offering.deleteOne();
+  return { id: offering._id, deletedSlots: deletedCount };
+}
+
+/** Deletes one slot of an offering. Blocked while it has assigned students. */
+async function deleteSlot(offeringId, slotId) {
+  if (!isId(offeringId) || !isId(slotId)) throw new ServiceError(400, 'Invalid offering or slot id.');
+
+  // Atomic: only matches while the slot is still empty.
+  const deleted = await CourseSlot.findOneAndDelete({ _id: slotId, offering: offeringId, assignedCount: 0 });
+  if (deleted) return { id: deleted._id };
+
+  const slot = await CourseSlot.findOne({ _id: slotId, offering: offeringId });
+  if (!slot) throw new ServiceError(404, 'Slot not found in this offering.');
+
+  throw new ServiceError(
+    409,
+    'This slot has assigned students. Move or remove those assignments before deleting it.',
+    [`${describe(slot)} has ${slot.assignedCount} assigned student(s).`]
+  );
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot };

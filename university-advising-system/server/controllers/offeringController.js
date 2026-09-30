@@ -27,3 +27,11 @@ exports.getOfferings = handle(async (req) => ({
 exports.getOfferingById = handle(async (req) => ({
   data: await offeringService.getOfferingDetails(req.params.id),
 }));
+
+exports.deleteOffering = handle(async (req) => ({
+  data: await offeringService.deleteOffering(req.params.id),
+}));
+
+exports.deleteSlot = handle(async (req) => ({
+  data: await offeringService.deleteSlot(req.params.id, req.params.slotId),
+}));
