@@ -70,23 +70,37 @@ exports.getAdvisingStudents = async (req, res, next) => {
 };
 
 // Requirement 50 - view a list of advising students
-export async function getAllAdvising(req, res, next) {
+exports.getAllAdvising = async (req, res, next) => {
   try{
-    const allAdvising= await User.find({studentType:'advising', accountStatus:'ACTIVE'}).populate('advisor','name');
-    const data = allAdvising.map(student=>({
-      studentID:student.studentId,
-      studentName:student.fullName,
-      gucmail:student.gucmail,
-      advisor:student.advisor ? student.advisor.name:'Unassigned',
-      workflow:student.scheduleStatus,
-      blocking:student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
-      lastUpdate:student.updatedAt
+    const Student = require('../models/Student'); 
+    const advisor = require('../models/Advisor');
+    const User = require('../models/User');
+    
+    const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
+    .populate({path: 'advisor', populate: {
+        path: 'user',
+        select: 'fullName' 
+      }});    
+    const data = allAdvising.map(student=>{
+      let advisorName = 'Unassigned';
+      if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
+        advisorName = student.advisor.user.fullName;
+      }
+      return{
+        studentID:student.studentId,
+        studentName:student.fullName,
+        gucEmail:student.gucEmail,
+        advisor:student.advisor ? student.advisor.name:'Unassigned',
+        workflow:student.scheduleStatus,
+        blocking:student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
+        lastUpdate:student.updatedAt
+      };
 
-    }));
+    });
     return res.status(200).json({
       success:true,
-      count: formattedData.length,
-      data: formattedData
+      count: data.length,
+      data: data
     });
   } catch (error){ 
     next(error);
