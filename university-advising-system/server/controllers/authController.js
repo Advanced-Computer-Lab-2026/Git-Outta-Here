@@ -1,5 +1,16 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
+exports.login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    const result = await authService.login(email, password);
+    return successResponse(res, result, 'Login successful');
+  } catch (err) {
+    // Let the global errorHandler format the response consistently.
+    next(err);
+  }
+};
+
 // Controller: User authentication, login, refresh, logout, password recovery
 exports.getAll = async (req, res, next) => {
   try {

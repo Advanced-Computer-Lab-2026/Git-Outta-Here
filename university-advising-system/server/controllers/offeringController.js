@@ -19,3 +19,11 @@ exports.createOffering = handle(async (req) => ({
   status: 201,
   data: await offeringService.createOffering(req.body, req.user._id),
 }));
+
+exports.getOfferings = handle(async (req) => ({
+  data: await offeringService.listOfferings({ termId: req.query.termId, status: req.query.status }),
+}));
+
+exports.getOfferingById = handle(async (req) => ({
+  data: await offeringService.getOfferingDetails(req.params.id),
+}));

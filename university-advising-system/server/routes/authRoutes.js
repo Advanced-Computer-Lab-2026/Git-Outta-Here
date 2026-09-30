@@ -2,7 +2,13 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/authController');
 const auth = require('../middleware/authMiddleware');
+const validate = require('../middleware/validationMiddleware');
+const { loginSchema } = require('../validators/authValidators');
 
+// Req 1.0 — Log in with GUC email + password (no auth required).
+router.post('/login', validate(loginSchema), controller.login);
+
+// Existing generic CRUD routes (kept as-is).
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
