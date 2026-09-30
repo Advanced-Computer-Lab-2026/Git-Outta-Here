@@ -39,10 +39,27 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Updated successfully');
+    const { id } = req.params;
+    const { courseCode } = req.body;
+
+    // If courseCode is being updated, check if the new code already exists for another course
+    if (courseCode) {
+      const existing = await Course.findOne({ courseCode, _id: { $ne: id } });
+      if (existing) {
+        return errorResponse(res, 'Course code already exists', 409);
+      }
+    }
+
+    const course = await Course.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
+
+    if (!course) {
+      return errorResponse(res, 'Course not found', 404);
+    }
+
+    return successResponse(res, course, 'Updated successfully');
   } catch (err) {
     next(err);
-  }
+  } 
 };
 
 exports.remove = async (req, res, next) => {
