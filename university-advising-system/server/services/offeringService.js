@@ -186,4 +186,28 @@ async function createOffering(body, userId) {
   return getOfferingDetails(offering._id);
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails };
+/** Offerings of one academic term, each with a capacity summary. Optional publication-status filter. */
+async function listOfferings({ termId, status } = {}) {
+  if (!isId(termId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
+  if (status && !CourseOffering.PUBLICATION_STATUSES.includes(status)) {
+    throw new ServiceError(400, `status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
+  }
+  if (!(await AcademicTerm.exists({ _id: termId }))) throw new ServiceError(404, 'Academic term not found.');
+
+  const filter = { term: termId, ...(status && { publicationStatus: status }) };
+  const offerings = await CourseOffering.find(filter).populate('course', 'code name creditHours courseType');
+
+  const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });
+  const slotsByOffering = new Map();
+  slots.forEach((s) => {
+    const key = String(s.offering);
+    if (!slotsByOffering.has(key)) slotsByOffering.set(key, []);
+    slotsByOffering.get(key).push(s.toJSON());
+  });
+
+  return offerings
+    .map((o) => ({ ...o.toJSON(), summary: summarize(slotsByOffering.get(String(o._id)) ?? []) }))
+    .sort((a, b) => (a.course?.code ?? '').localeCompare(b.course?.code ?? ''));
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings };
