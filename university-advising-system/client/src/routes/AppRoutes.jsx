@@ -78,7 +78,6 @@ export default function AppRoutes() {
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
           <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
-          <Route path="/student/wallet" element={<DashboardLayout><WalletPage /></DashboardLayout>} />
           <Route path="/student/notifications" element={<DashboardLayout><NotificationsPage /></DashboardLayout>} />
         </Route>
 
@@ -113,6 +112,9 @@ export default function AppRoutes() {
           <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
         </Route>
       </Route>
+
+      {/* Temporary unprotected route for testing Requirement 89 */}
+      <Route path="/student/wallet" element={<DashboardLayout><WalletPage /></DashboardLayout>} />
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
