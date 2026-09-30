@@ -68,3 +68,28 @@ exports.getAdvisingStudents = async (req, res, next) => {
     return successResponse(res, result, 'Fetched advising students');
   } catch (e) { next(e); }
 };
+
+// Requirement 50 - view a list of advising students
+export async function getAllAdvising(req, res, next) {
+  try{
+    const allAdvising= await User.find({studentType:'advising', accountStatus:'ACTIVE'}).populate('advisor','name');
+    const data = allAdvising.map(student=>({
+      studentID:student.studentId,
+      studentName:student.fullName,
+      gucmail:student.gucmail,
+      advisor:student.advisor ? student.advisor.name:'Unassigned',
+      workflow:student.scheduleStatus,
+      blocking:student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
+      lastUpdate:student.updatedAt
+
+    }));
+    return res.status(200).json({
+      success:true,
+      count: formattedData.length,
+      data: formattedData
+    });
+  } catch (error){ 
+    next(error);
+  }
+
+}
