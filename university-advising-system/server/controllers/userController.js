@@ -1,3 +1,4 @@
+const User = require('../models/User');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
 // Controller: User account CRUD and role updates
@@ -36,6 +37,19 @@ exports.update = async (req, res, next) => {
 exports.remove = async (req, res, next) => {
   try {
     return successResponse(res, { id: req.params.id }, 'Removed successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updateStatus = async (req, res, next) => {
+  try {
+     if (!req.body.id || !req.body.status) {
+      return errorResponse(res, 'Missing required fields: id and status', 400);
+    }
+    
+    const updatedUser = await User.findByIdAndUpdate(req.body.id, { status: req.body.status }, { new: true });
+    return successResponse(res, updatedUser, 'Status updated successfully');
   } catch (err) {
     next(err);
   }
