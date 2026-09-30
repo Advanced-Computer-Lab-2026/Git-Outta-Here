@@ -1,0 +1,189 @@
+const mongoose = require('mongoose');
+const Course = require('../models/Course');
+const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const CourseSlot = require('../models/CourseSlot');
+
+class ServiceError extends Error {
+  constructor(statusCode, message, details = []) {
+    super(message);
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+}
+
+const isId = (value) => mongoose.Types.ObjectId.isValid(value);
+const toMinutes = (time) => {
+  const [h, m] = String(time).split(':').map(Number);
+  return h * 60 + m;
+};
+const overlaps = (a, b) =>
+  toMinutes(a.startTime) < toMinutes(b.endTime) && toMinutes(b.startTime) < toMinutes(a.endTime);
+
+const describe = (s) => `${s.type} group ${s.groupNumber} (${s.day} ${s.startTime}-${s.endTime}, room ${s.room})`;
+
+const summarize = (slots) =>
+  slots.reduce(
+    (acc, s) => {
+      acc.slotCounts[s.type] += 1;
+      acc.totalCapacity += s.maxCapacity;
+      acc.totalAssigned += s.assignedCount;
+      acc.totalRemaining += s.remainingCapacity;
+      return acc;
+    },
+    { slotCounts: { lecture: 0, tutorial: 0, lab: 0 }, totalCapacity: 0, totalAssigned: 0, totalRemaining: 0 }
+  );
+
+/** Validates and normalizes the request body. Throws 400 with every problem found. */
+function normalizePayload(body = {}) {
+  const errors = [];
+
+  if (!isId(body.courseId)) errors.push('A valid courseId is required.');
+  if (!isId(body.termId)) errors.push('A valid termId is required.');
+
+  const instructors = [
+    ...new Set(
+      (Array.isArray(body.instructors) ? body.instructors : [])
+        .map((name) => String(name ?? '').trim())
+        .filter(Boolean)
+    ),
+  ];
+  if (!instructors.length) errors.push('At least one instructor is required.');
+
+  const seenGroups = new Set();
+  const eligibleGroups = [];
+  (Array.isArray(body.eligibleGroups) ? body.eligibleGroups : []).forEach((g, i) => {
+    const major = String(g?.major ?? '').trim().toUpperCase();
+    const semester = Number(g?.semester);
+    if (!major || !Number.isInteger(semester) || semester < 1 || semester > 10) {
+      errors.push(`Eligible group #${i + 1}: a major and a semester between 1 and 10 are required.`);
+      return;
+    }
+    const key = `${major}-${semester}`;
+    if (!seenGroups.has(key)) {
+      seenGroups.add(key);
+      eligibleGroups.push({ major, semester });
+    }
+  });
+  if (!eligibleGroups.length) errors.push('At least one eligible major/semester group is required.');
+
+  const rawSlots = Array.isArray(body.slots) ? body.slots : [];
+  if (!rawSlots.length) errors.push('At least one lecture, tutorial or lab slot is required.');
+
+  const slots = rawSlots.map((s) => ({
+    type: String(s?.type ?? '').toLowerCase(),
+    groupNumber: Number(s?.groupNumber),
+    day: s?.day,
+    startTime: String(s?.startTime ?? ''),
+    endTime: String(s?.endTime ?? ''),
+    room: String(s?.room ?? '').trim().toUpperCase(),
+    maxCapacity: Number(s?.maxCapacity),
+  }));
+
+  const seenSlotKeys = new Set();
+  slots.forEach((s, i) => {
+    const label = `Slot #${i + 1}`;
+    if (!CourseSlot.SLOT_TYPES.includes(s.type)) errors.push(`${label}: type must be lecture, tutorial or lab.`);
+    if (!Number.isInteger(s.groupNumber) || s.groupNumber < 1) errors.push(`${label}: group number must be a positive whole number.`);
+    if (!CourseSlot.DAYS.includes(s.day)) errors.push(`${label}: day must be one of ${CourseSlot.DAYS.join(', ')}.`);
+    if (!CourseSlot.TIME_REGEX.test(s.startTime) || !CourseSlot.TIME_REGEX.test(s.endTime)) {
+      errors.push(`${label}: start and end times must use the HH:mm format.`);
+    } else if (toMinutes(s.startTime) >= toMinutes(s.endTime)) {
+      errors.push(`${label}: end time must be after start time.`);
+    }
+    if (!s.room) errors.push(`${label}: room is required.`);
+    if (!Number.isInteger(s.maxCapacity) || s.maxCapacity < 1) errors.push(`${label}: maximum capacity must be a positive whole number.`);
+
+    const key = `${s.type}-${s.groupNumber}`;
+    if (seenSlotKeys.has(key)) errors.push(`${label}: duplicate ${s.type} group ${s.groupNumber}.`);
+    seenSlotKeys.add(key);
+  });
+
+  if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
+
+  return { courseId: body.courseId, termId: body.termId, instructors, eligibleGroups, slots };
+}
+
+/** Full offering with populated course/term, all slots and a capacity summary (used by Req 22 and Req 23). */
+async function getOfferingDetails(id) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+
+  const offering = await CourseOffering.findById(id).populate('course').populate('term');
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const slots = (await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1 })).map((s) =>
+    s.toJSON()
+  );
+
+  return { ...offering.toJSON(), slots, summary: summarize(slots) };
+}
+
+async function createOffering(body, userId) {
+  const data = normalizePayload(body);
+
+  const [course, term] = await Promise.all([Course.findById(data.courseId), AcademicTerm.findById(data.termId)]);
+  if (!course) throw new ServiceError(404, 'Course not found in the catalogue.');
+  if (!term) throw new ServiceError(404, 'Academic term not found.');
+
+  if (await CourseOffering.exists({ course: course._id, term: term._id })) {
+    throw new ServiceError(409, 'This course already has an offering in the selected term.');
+  }
+
+  // Room clashes inside the submitted slots.
+  const clashes = [];
+  data.slots.forEach((a, i) => {
+    data.slots.slice(i + 1).forEach((b) => {
+      if (a.day === b.day && a.room === b.room && overlaps(a, b)) {
+        clashes.push(`Room ${a.room} is double-booked: ${describe(a)} overlaps ${describe(b)}.`);
+      }
+    });
+  });
+
+  // Room clashes against every existing slot in the same term.
+  const existing = await CourseSlot.find({
+    term: term._id,
+    day: { $in: [...new Set(data.slots.map((s) => s.day))] },
+    room: { $in: [...new Set(data.slots.map((s) => s.room))] },
+  })
+    .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'code' } })
+    .lean();
+
+  data.slots.forEach((s) => {
+    existing.forEach((e) => {
+      if (e.day === s.day && e.room === s.room && overlaps(s, e)) {
+        clashes.push(
+          `Room ${s.room} is already used on ${s.day} ${e.startTime}-${e.endTime} by ${e.offering?.course?.code ?? 'another course'} (${e.type} group ${e.groupNumber}).`
+        );
+      }
+    });
+  });
+
+  if (clashes.length) throw new ServiceError(409, 'Room conflict detected.', clashes);
+
+  // Standalone MongoDB has no multi-document transactions, so clean up manually if the slot insert fails.
+  let offering;
+  try {
+    offering = await CourseOffering.create({
+      course: course._id,
+      term: term._id,
+      instructors: data.instructors,
+      eligibleGroups: data.eligibleGroups,
+      publicationStatus: 'draft',
+      createdBy: userId,
+    });
+    await CourseSlot.insertMany(data.slots.map((s) => ({ ...s, offering: offering._id, term: term._id })));
+  } catch (err) {
+    if (offering) {
+      await CourseSlot.deleteMany({ offering: offering._id });
+      await CourseOffering.deleteOne({ _id: offering._id });
+    }
+    if (err.code === 11000) {
+      throw new ServiceError(409, 'This course already has an offering in the selected term, or a slot group is duplicated.');
+    }
+    throw err;
+  }
+
+  return getOfferingDetails(offering._id);
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails };
