@@ -30,6 +30,71 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+exports.search = async (req, res, next) => {
+  try {
+    const { query } = req.query;
+
+    if (!query) {
+      return errorResponse(res, 'Search query is required', 'Bad Request', 400);
+    }
+
+    const students = await Student.aggregate([
+      // 1. Join with User collection to get fullName and gucEmail
+      {
+        $lookup: {
+          from: 'users', // Name of the User collection in MongoDB
+          localField: 'user',
+          foreignField: '_id',
+          as: 'userData'
+        }
+      },
+      { $unwind: '$userData' }, // Convert userData array to a single object
+
+      // 2. Search across StudentId, User Full Name, or User Email
+      {
+        $match: {
+          $or: [
+            { studentId: query },
+            { 'userData.fullName': { $regex: query, $options: 'i' } },
+            { 'userData.gucEmail': query }
+          ]
+        }
+      },
+
+      // 3. Join with Advisor collection to get Advisor's name
+      {
+        $lookup: {
+          from: 'advisors', // Name of the Advisor collection
+          localField: 'advisor',
+          foreignField: '_id',
+          as: 'advisorData'
+        }
+      },
+      { $unwind: { path: '$advisorData', preserveNullAndEmptyArrays: true } },
+
+      // 4. Project only the fields required by Req 10
+      {
+        $project: {
+          _id: 0,
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.gucEmail',
+          studentId: 1,
+          studentType: 1,
+          major: 1,
+          currentSemester: 1,
+          advisor: '$advisorData.fullName',
+          workflowStatus: '$scheduleStatus',
+          updatedAt: 1
+        }
+      }
+    ]);
+
+    return successResponse(res, students, `Found ${students.length} student(s)`);
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.getById = async (req, res, next) => {
   try {
     return successResponse(res, { id: req.params.id }, 'Fetched record');
