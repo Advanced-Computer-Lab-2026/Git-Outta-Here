@@ -1,5 +1,8 @@
 const mongoose = require('mongoose');
 
+
+ // Created when a normal student is assigned to a schedule group.
+// Slots are copied from the group's published template.
 const SlotSchema = new mongoose.Schema({
   courseCode:    String,
   courseName:    String,
