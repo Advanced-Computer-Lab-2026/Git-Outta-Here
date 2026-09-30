@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
 const auth = require('../middleware/authMiddleware');
+const role = require('../middleware/roleMiddleware');
 
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);

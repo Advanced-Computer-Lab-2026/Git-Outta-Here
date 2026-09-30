@@ -5,8 +5,6 @@ const User              = require('../models/User');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
-const { successResponse, errorResponse } = require('../utils/responseUtils');
-
 // Controller: Schedule retrieval, generation, and validation
 exports.getAll = async (req, res, next) => {
   try {

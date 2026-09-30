@@ -24,7 +24,7 @@ const exitExamRoutes = require('./routes/exitExamRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
 const activityRoutes = require('./routes/activityRoutes');
-
+const templateRoutes = require('./routes/templateRoutes'); // added by ai
 const app = express();
 
 // Database Connection
