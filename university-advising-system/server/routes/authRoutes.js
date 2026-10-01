@@ -8,6 +8,9 @@ const { loginSchema } = require('../validators/authValidators');
 // Req 1.0 — Log in with GUC email + password (no auth required).
 router.post('/login', validate(loginSchema), controller.login);
 
+// Salma - Account activation for new advisors
+router.post('/setup-password', controller.setupPassword);
+
 // Existing generic CRUD routes (kept as-is).
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
