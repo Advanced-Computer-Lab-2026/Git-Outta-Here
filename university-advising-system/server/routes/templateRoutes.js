@@ -5,14 +5,15 @@ const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
 
 // Req. 28 — Create for standard schedule template
-router.post('/', auth, role(['coordinator']), controller.create);
+//fixing the spellings
+router.post('/', auth, role(['COORDINATOR']), controller.create);
 
 // Req. 29 — Update
-router.put('/:id', auth, role(['coordinator']), controller.update);
+router.put('/:id', auth, role(['COORDINATOR']), controller.update);
 
 // List for frontend
-router.get('/', auth, role(['coordinator','administrator']), controller.getAll);
-router.get('/:id', auth, role(['coordinator','administrator']), controller.getById);
-router.delete('/:id', auth, role(['coordinator']), controller.remove);
+router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
+router.get('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
+router.delete('/:id', auth, role(['COORDINATOR']), controller.remove);
 
 module.exports = router;    
