@@ -1,50 +1,17 @@
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate  = require('../models/ScheduleTemplate');
 const Course            = require('../models/Course');
-const User              = require('../models/User');
+const Student           = require('../models/Student');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+
 // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
 // Controller: Schedule retrieval, generation, and validation
-exports.getAll = async (req, res, next) => {
-  try {
-    return successResponse(res, [], 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
+exports.getById = async (req, res) => successResponse(res, { id: req.params.id }, 'Fetched record');
+exports.create = async (req, res) => successResponse(res, req.body, 'Created successfully', 201);
+exports.update = async (req, res) => successResponse(res, req.body, 'Updated successfully');
+exports.remove = async (req, res) => successResponse(res, { id: req.params.id }, 'Removed successfully');
 
 exports.assignGroup = async (req, res, next) => {
   try {
@@ -52,7 +19,7 @@ exports.assignGroup = async (req, res, next) => {
     if (!studentId || !studyGroup || !term)
       return errorResponse(res, 'studentId, studyGroup, term required', 400);
 
-    const student = await User.findOne({ studentId, studentType: 'normal' });
+    const student = await Student.findOne({ studentId, studentType: 'NORMAL' });
     if (!student) return errorResponse(res, 'Normal student not found', 404);
 
     const tpl = await ScheduleTemplate.findOne({
@@ -92,11 +59,11 @@ exports.assignGroup = async (req, res, next) => {
 exports.getWeeklySchedule = async (req, res, next) => {
   try {
     const me = req.user;
-    const student = await User.findOne({ studentId: req.params.studentId });
+    const student = await Student.findOne({ studentId: req.params.studentId });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const isOwner = me.id && me.id.toString() === student._id.toString();
-    const isStaff = ['advisor','coordinator','administrator'].includes(me.role);
+    const isOwner = me.id && me.id.toString() === student.user.toString();
+    const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(me.role);
     if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
 
     const schedule = await ProcessedSchedule
@@ -105,7 +72,7 @@ exports.getWeeklySchedule = async (req, res, next) => {
     if (!schedule) return errorResponse(res, 'No schedule', 404);
 
     if (isOwner && !isStaff) {
-      const isAdvising = student.studentType === 'advising';
+       const isAdvising = student.studentType === 'ADVISING';
       if (isAdvising && !['Ready for Student Review','Processed'].includes(schedule.scheduleStatus))
         return errorResponse(res, 'Schedule not yet available for review', 403);
     }
@@ -119,11 +86,11 @@ exports.getWeeklySchedule = async (req, res, next) => {
 // ====================
 exports.getRegisteredCourses = async (req, res, next) => {
   try {
-    const student = await User.findOne({ studentId: req.params.studentId });
+    const student = await Student.findOne({ studentId: req.params.studentId });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const isOwner = req.user.id && req.user.id.toString() === student._id.toString();
-    const isStaff = ['advisor','coordinator','administrator'].includes(req.user.role);
+     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+     const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(req.user.role);
     if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
 
     const sched = await ProcessedSchedule
@@ -154,11 +121,11 @@ exports.getRegisteredCourses = async (req, res, next) => {
 // ====================
 exports.getCourseSlots = async (req, res, next) => {
   try {
-    const student = await User.findOne({ studentId: req.params.studentId });
+    const student = await Student.findOne({ studentId: req.params.studentId });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const isOwner = req.user.id && req.user.id.toString() === student._id.toString();
-    const isStaff = ['advisor','coordinator','administrator'].includes(req.user.role);
+     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+     const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(req.user.role);
     if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
 
     const sched = await ProcessedSchedule
@@ -176,13 +143,18 @@ exports.getCourseSlots = async (req, res, next) => {
 // ====================
 exports.getSwapEligibleGroups = async (req, res, next) => {
   try {
-    if (req.user.role !== 'student' && req.user.role !== 'normalStudent')
+    if (req.user.role !== 'STUDENT') {
       return errorResponse(res, 'Normal students only', 403);
+    }
 
-    const student = await User.findOne({ studentId: req.params.studentId });
+    const student = await Student.findOne({
+      studentId: req.params.studentId,
+      studentType: 'NORMAL',
+    });
+
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const isOwner = req.user.id && req.user.id.toString() === student._id.toString();
+     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
     if (!isOwner) return errorResponse(res, 'Forbidden', 403);
 
     const mySched = await ProcessedSchedule
