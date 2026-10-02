@@ -180,47 +180,57 @@ exports.filter = async (req, res, next) => {
     }
 
     if (query.accountStatus) {
-      filters.accountStatus = query.accountStatus;
+       filters['userData.status'] = query.accountStatus;
     }
 
     const students = await Student.aggregate([
       {
-        // ... other stages like $lookup to join tables ...
+       
         $lookup: {
           from: "advisors", // The collection to join with
           localField: "advisor", // Field from the Student collection
           foreignField: "_id", // Field from the Advisor collection
-          as: "advisorDetails", // Alias for the joined data
+          as: "advisorData", // Alias for the joined data
         },
       },
       {
-        $unwind: "$advisorDetails", preserveNullAndEmptyArrays: true  // Unwind the advisorDetails array to get a single object
+        $unwind:{path: "$advisorData", preserveNullAndEmptyArrays: true}  // Unwind the advisorData array to get a single object
       },{
        $lookup: {
           from: "users", // The collection to join with
           localField: "user", // Field from the Student collection
           foreignField: "_id", // Field from the Advisor collection
-          as: "userDetails", // Alias for the joined data
+          as: "userData", // Alias for the joined data
         },
       },
       {
-        $unwind: "$userDetails", // Unwind the userDetails array to get a single object
+        $unwind:{path: "$userData", preserveNullAndEmptyArrays: true}, // Unwind the userData array to get a single object
+      },{
+       $lookup: {
+          from: "users", // The collection to join with
+          localField: "advisorData.user", // Field from the Student collection
+          foreignField: "_id", // Field from the Advisor collection
+          as: "advisorUserData", // Alias for the joined data
+        },
       },
       {
-        $match: filters, // <--- This is where your dynamic object goes!
+        $unwind:{path: "$advisorUserData", preserveNullAndEmptyArrays: true}, // Unwind the advisorUserData array to get a single object
+      },
+      {
+        $match: filters, 
       },
       {
         $project: {
           _id: 0,
-          fullName: "$userDetails.fullName",
-          gucEmail: "$userDetails.gucEmail",
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
           major: 1,
           currentSemester: 1,
-          advisor: "$advisorDetails.fullName",
-          workflowStatus: "$scheduleStatus",
-          updatedAt: 1,
+         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          updatedAt: '$updatedAt',
         },
       },
     ]);
