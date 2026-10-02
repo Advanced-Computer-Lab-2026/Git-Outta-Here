@@ -1,0 +1,9 @@
+[
+    {
+        "fullName": "Albus Dumbledore",
+        "email": "albus.dumbledore@guc.edu.eg",
+        "password": "admin123",
+        "role": "ADMINISTRATOR",
+        "status": "ACTIVE"
+    }
+]
