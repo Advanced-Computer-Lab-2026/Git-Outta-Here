@@ -4,33 +4,59 @@ const { successResponse, errorResponse } = require("../utils/responseUtils");
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
   try {
-    // Fetch all students and populate the advisor's name
-    const students = await Student.find({})
-      .populate("advisor", "fullName")
-      .select(
-        "fullName gucEmail studentId studentType major currentSemester advisor scheduleStatus updatedAt",
-      );
+    const students = await Student.aggregate([
+      // 1. Join with User collection to get fullName and gucEmail
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user',
+          foreignField: '_id',
+          as: 'userData'
+        }
+      },
+      { $unwind: { path: '$userData', preserveNullAndEmptyArrays: true }  },
 
-    // Map the data to include the specific fields requested in Req 9
-    const workflowList = students.map((student) => ({
-      fullName: student.fullName,
-      gucEmail: student.gucEmail,
-      studentId: student.studentId,
-      studentType: student.studentType,
-      major: student.major,
-      currentSemester: student.currentSemester,
-      advisor: student.advisor ? student.advisor.fullName : "Not Assigned",
-      workflowStatus: student.scheduleStatus,
-      // Blocking step is a calculated value; adding placeholder as per Req 9
-      blockingStep: student.blockingStep || "None",
-      lastUpdate: student.updatedAt,
-    }));
+      // 2. Join with Advisor collection to get Advisor's name
+      {
+        $lookup: {
+          from: 'advisors',
+          localField: 'advisor',
+          foreignField: '_id',
+          as: 'advisorData'
+        }
+      },
+      { $unwind: { path: '$advisorData', preserveNullAndEmptyArrays: true } },
+      //connect advisor to user to get advisor name
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'advisorData.user',
+          foreignField: '_id',
+          as: 'advisorUserData'
+        }
+      },
+      { $unwind: { path: '$advisorUserData', preserveNullAndEmptyArrays: true } },
 
-    return successResponse(
-      res,
-      workflowList,
-      "Student workflow list fetched successfully",
-    );
+
+      // 3. Project the final fields required by Req 9
+      {
+        $project: {
+          _id: 0,
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.email',
+          studentId: 1,
+          studentType: 1,
+          major: 1,
+          currentSemester: 1,
+          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          blockingStep: { $literal: 'None' },
+          lastUpdate: '$updatedAt'
+        }
+      }
+    ]);
+
+    return successResponse(res, students, 'Student workflow list fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -185,7 +211,7 @@ exports.filter = async (req, res, next) => {
           workflowStatus: "$scheduleStatus",
           updatedAt: 1,
         },
-      }, 
+      },
     ]);
     return successResponse(
       res,
