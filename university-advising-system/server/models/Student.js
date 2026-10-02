@@ -13,7 +13,15 @@ const StudentSchema = new mongoose.Schema({
     academicStanding: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
     enrollmentStatus: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
     advisor: { type: mongoose.Schema.Types.ObjectId, ref: 'Advisor', default: null },
+    // Advising specific attributes (from Req 59)
+    
+    advisingReason:   { type: String }, // e.g., probation, transfer, etc.
+    creditHourAllowance: { type: Number },
+    bachelorProjectEligibility: { type: Boolean, default: false },
 
+    // Account status (from Req 10)
+    
+    accountStatus:    { type: String, enum: ['ACTIVE', 'DEACTIVATED'], default: 'ACTIVE' },
   },
 
   { timestamps: true }
