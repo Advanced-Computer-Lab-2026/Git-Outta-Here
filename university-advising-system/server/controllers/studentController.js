@@ -144,7 +144,30 @@ exports.search = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, "Fetched record");
+    const student = await Student.findById(req.params.id)
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email'
+        }
+      });
+
+    if (!student) {
+      return errorResponse(res, 'Student not found', 'Not Found', 404);
+    }
+
+    const advisorDetails = student.advisor && student.advisor.user
+      ? {
+          name: student.advisor.user.fullName,
+          email: student.advisor.user.email
+        }
+      : 'No advisor assigned';
+
+    return successResponse(res, {
+      studentId: student.studentId,
+      advisor: advisorDetails
+    }, "Advisor details fetched successfully");
   } catch (err) {
     next(err);
   }
