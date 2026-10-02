@@ -16,10 +16,10 @@ const SlotSchema = new mongoose.Schema({
 }, { _id: false });
 
 const ProcessedScheduleSchema = new mongoose.Schema({
-  student:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  term:       { type: String, required: true },
-  studyGroup: String,
-  slots:      [SlotSchema],
+  student:        { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+  term:           { type: String, required: true },
+  studyGroup:     String,
+  slots:          [SlotSchema],
   scheduleStatus: { type: String, default: 'Processed' },
   status:         { type: String, default: 'ACTIVE' },
 }, { timestamps: true });
