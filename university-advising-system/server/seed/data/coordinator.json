@@ -1,0 +1,9 @@
+[
+    {
+        "fullName": "Minerva McGonagall",
+        "email": "minerva.mcgonagall@guc.edu.eg",
+        "password": "cordin123",
+        "role": "COORDINATOR",
+        "status": "ACTIVE"
+    }
+]
