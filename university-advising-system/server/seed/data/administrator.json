@@ -1,7 +1,7 @@
 [
     {
-        "fullName": "Administrator",
-        "email": "admin@guc.edu.eg",
+        "fullName": "Albus Dumbledore",
+        "email": "albus.dumbledore@guc.edu.eg",
         "password": "admin123",
         "role": "ADMINISTRATOR",
         "status": "ACTIVE"
