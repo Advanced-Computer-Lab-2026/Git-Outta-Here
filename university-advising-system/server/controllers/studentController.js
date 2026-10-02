@@ -88,7 +88,7 @@ exports.search = async (req, res, next) => {
           $or: [
             { studentId: query },
             { 'userData.fullName': { $regex: query, $options: 'i' } },
-            { 'userData.gucEmail': query }
+            { 'userData.email': query }
           ]
         }
       },
@@ -104,18 +104,29 @@ exports.search = async (req, res, next) => {
       },
       { $unwind: { path: '$advisorData', preserveNullAndEmptyArrays: true } },
 
+      //connect advisor to user to get advisor name
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'advisorData.user',
+          foreignField: '_id',
+          as: 'advisorUserData'
+        }
+      },
+      { $unwind: { path: '$advisorUserData', preserveNullAndEmptyArrays: true } },
+
       // 4. Project only the fields required by Req 10
       {
         $project: {
           _id: 0,
           fullName: '$userData.fullName',
-          gucEmail: '$userData.gucEmail',
+          gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
           major: 1,
           currentSemester: 1,
-          advisor: '$advisorData.fullName',
-          workflowStatus: '$scheduleStatus',
+         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           updatedAt: 1
         }
       }
