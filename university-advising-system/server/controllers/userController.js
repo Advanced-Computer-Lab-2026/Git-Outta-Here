@@ -47,6 +47,9 @@ exports.updateStatus = async (req, res, next) => {
      if (!req.body.id || !req.body.status) {
       return errorResponse(res, 'Missing required fields: id and status', 400);
     }
+    if (!['ACTIVE', 'INACTIVE'].includes(req.body.status)) {
+      return errorResponse(res, 'Invalid status value. Must be either ACTIVE or INACTIVE', 400);
+    }
     
     const updatedUser = await User.findByIdAndUpdate(req.body.id, { status: req.body.status }, { new: true });
     return successResponse(res, updatedUser, 'Status updated successfully');
