@@ -148,10 +148,14 @@ exports.lookup = async (req, res, next) => {
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
-    .populate({path: 'advisor', populate: {
+    .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({path: 'advisor', populate: {
         path: 'user',
         select: 'fullName'
-      }});
+      }}).lean();
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -159,11 +163,11 @@ exports.getAllAdvising = async (req, res, next) => {
       }
       return {
         studentID: student.studentId,
-        studentName: student.fullName,
-        gucEmail: student.gucEmail,
+        studentName: student.user ? student.user.fullName: 'N/A',
+        gucEmail: student.user ? student.user.email: 'N/A',
         advisor: advisorName,
         workflow: student.scheduleStatus,
-        blocking: student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
+        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt
       };
     });
