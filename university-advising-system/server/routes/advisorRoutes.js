@@ -11,6 +11,8 @@ router.get('/advisingstudents', auth, role(['advisor']), controller.getAllAdvisi
 //temp testing without authorization
 // router.get('/advisingstudents', controller.getAllAdvising);
 
+router.get('/academic-history/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentAcademicHistory);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
