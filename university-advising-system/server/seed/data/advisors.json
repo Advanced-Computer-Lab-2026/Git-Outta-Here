@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Mina Abdelmassih",
+    "email": "mina.abdelmassih@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
+  },
+  {
+    "name": "Mariam Fahmy",
+    "email": "mariam.fahmy@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
+  },
+  {
+    "name": "Kirollos Emad",
+    "email": "kirollos.emad@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
+  },
+  {
+    "name": "Youssef El-Sherbiny",
+    "email": "youssef.elsherbiny@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
+  },
+  {
+    "name": "Nourhan Ahmed",
+    "email": "nourhan.ahmed@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
+  }
+]
+
+
