@@ -2,8 +2,7 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
 const auth = require('../middleware/authMiddleware');
-const role = require('../middleware/roleMiddleware'); 
-
+const role = require('../middleware/roleMiddleware');
 
 // Req. 30 — assign group (coordinator only)
 router.post('/assign-group', auth, role(['COORDINATOR']), controller.assignGroup);

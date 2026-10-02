@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 
 // Student digital advising wallet balance for registration fees and adjustments
 const WalletSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
+  student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+  balance: { type: Number, default: 0 },
   status: { type: String, default: 'ACTIVE' },
   metadata: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });

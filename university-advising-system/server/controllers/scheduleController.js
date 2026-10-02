@@ -3,8 +3,8 @@ const ScheduleTemplate  = require('../models/ScheduleTemplate');
 const Course            = require('../models/Course');
 const Student           = require('../models/Student');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
-//natalie
 
+// Req. 30 — Assign/reassign a normal student to a standard schedule group
 
 // Controller: Schedule retrieval, generation, and validation
 exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');

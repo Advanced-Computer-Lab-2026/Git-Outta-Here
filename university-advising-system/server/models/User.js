@@ -1,10 +1,45 @@
 const mongoose = require('mongoose');
 
-// User schema with authentication, credentials, and role (student, advisor, coordinator, administrator)
 const UserSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
-}, { timestamps: true });
+
+    // Basic identity
+
+    fullName: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false },
+
+    // Determines what the user is allowed to do
+
+    role: { type: String, enum: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR',], required: true },
+
+    // Account Setup
+    setupToken: { type: String, select: false },
+    setupTokenExpires: { type: Date, select: false },
+
+    // Whether the account can currently be used
+
+    status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
+
+    // Suggested By AI But I Don't Think We Need It For Now, But We Can Keep It In Case We Want To Add It Later - Salma
+
+    /*
+
+    // Optional account information
+
+    phone: { type: String, trim: true },
+
+    // Useful for password-reset / account-verification functionality
+
+    isEmailVerified: { type: Boolean, default: false },
+    passwordResetToken: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
+
+    */
+
+  },
+
+  { timestamps: true }
+
+);
 
 module.exports = mongoose.model('User', UserSchema);

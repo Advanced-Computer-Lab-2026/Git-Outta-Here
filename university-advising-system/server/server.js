@@ -24,7 +24,7 @@ const exitExamRoutes = require('./routes/exitExamRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
 const activityRoutes = require('./routes/activityRoutes');
-
+const templateRoutes = require('./routes/templateRoutes'); // added by ai
 const app = express();
 
 // Database Connection
@@ -66,6 +66,9 @@ app.use('/api/activity', activityRoutes);
 
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes); //natalie
+
+//administrator-only routes by Rana 
+app.use('/api/offerings', require('./routes/offeringRoutes'));
 
 // Error Handling Middleware
 app.use(errorHandler);

@@ -1,0 +1,257 @@
+const mongoose = require('mongoose');
+const Course = require('../models/Course');
+const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const CourseSlot = require('../models/CourseSlot');
+
+class ServiceError extends Error {
+  constructor(statusCode, message, details = []) {
+    super(message);
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+}
+
+const isId = (value) => mongoose.Types.ObjectId.isValid(value);
+const toMinutes = (time) => {
+  const [h, m] = String(time).split(':').map(Number);
+  return h * 60 + m;
+};
+const overlaps = (a, b) =>
+  toMinutes(a.startTime) < toMinutes(b.endTime) && toMinutes(b.startTime) < toMinutes(a.endTime);
+
+const describe = (s) => `${s.type} group ${s.groupNumber} (${s.day} ${s.startTime}-${s.endTime}, room ${s.room})`;
+
+const summarize = (slots) =>
+  slots.reduce(
+    (acc, s) => {
+      acc.slotCounts[s.type] += 1;
+      acc.totalCapacity += s.maxCapacity;
+      acc.totalAssigned += s.assignedCount;
+      acc.totalRemaining += s.remainingCapacity;
+      return acc;
+    },
+    { slotCounts: { lecture: 0, tutorial: 0, lab: 0 }, totalCapacity: 0, totalAssigned: 0, totalRemaining: 0 }
+  );
+
+/** Validates and normalizes the request body. Throws 400 with every problem found. */
+function normalizePayload(body = {}) {
+  const errors = [];
+
+  if (!isId(body.courseId)) errors.push('A valid courseId is required.');
+  if (!isId(body.termId)) errors.push('A valid termId is required.');
+
+  const instructors = [
+    ...new Set(
+      (Array.isArray(body.instructors) ? body.instructors : [])
+        .map((name) => String(name ?? '').trim())
+        .filter(Boolean)
+    ),
+  ];
+  if (!instructors.length) errors.push('At least one instructor is required.');
+
+  const seenGroups = new Set();
+  const eligibleGroups = [];
+  (Array.isArray(body.eligibleGroups) ? body.eligibleGroups : []).forEach((g, i) => {
+    const major = String(g?.major ?? '').trim().toUpperCase();
+    const semester = Number(g?.semester);
+    if (!major || !Number.isInteger(semester) || semester < 1 || semester > 10) {
+      errors.push(`Eligible group #${i + 1}: a major and a semester between 1 and 10 are required.`);
+      return;
+    }
+    const key = `${major}-${semester}`;
+    if (!seenGroups.has(key)) {
+      seenGroups.add(key);
+      eligibleGroups.push({ major, semester });
+    }
+  });
+  if (!eligibleGroups.length) errors.push('At least one eligible major/semester group is required.');
+
+  const rawSlots = Array.isArray(body.slots) ? body.slots : [];
+  if (!rawSlots.length) errors.push('At least one lecture, tutorial or lab slot is required.');
+
+  const slots = rawSlots.map((s) => ({
+    type: String(s?.type ?? '').toLowerCase(),
+    groupNumber: Number(s?.groupNumber),
+    day: s?.day,
+    startTime: String(s?.startTime ?? ''),
+    endTime: String(s?.endTime ?? ''),
+    room: String(s?.room ?? '').trim().toUpperCase(),
+    maxCapacity: Number(s?.maxCapacity),
+  }));
+
+  const seenSlotKeys = new Set();
+  slots.forEach((s, i) => {
+    const label = `Slot #${i + 1}`;
+    if (!CourseSlot.SLOT_TYPES.includes(s.type)) errors.push(`${label}: type must be lecture, tutorial or lab.`);
+    if (!Number.isInteger(s.groupNumber) || s.groupNumber < 1) errors.push(`${label}: group number must be a positive whole number.`);
+    if (!CourseSlot.DAYS.includes(s.day)) errors.push(`${label}: day must be one of ${CourseSlot.DAYS.join(', ')}.`);
+    if (!CourseSlot.TIME_REGEX.test(s.startTime) || !CourseSlot.TIME_REGEX.test(s.endTime)) {
+      errors.push(`${label}: start and end times must use the HH:mm format.`);
+    } else if (toMinutes(s.startTime) >= toMinutes(s.endTime)) {
+      errors.push(`${label}: end time must be after start time.`);
+    }
+    if (!s.room) errors.push(`${label}: room is required.`);
+    if (!Number.isInteger(s.maxCapacity) || s.maxCapacity < 1) errors.push(`${label}: maximum capacity must be a positive whole number.`);
+
+    const key = `${s.type}-${s.groupNumber}`;
+    if (seenSlotKeys.has(key)) errors.push(`${label}: duplicate ${s.type} group ${s.groupNumber}.`);
+    seenSlotKeys.add(key);
+  });
+
+  if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
+
+  return { courseId: body.courseId, termId: body.termId, instructors, eligibleGroups, slots };
+}
+
+/** Full offering with populated course/term, all slots and a capacity summary (used by Req 22 and Req 23). */
+async function getOfferingDetails(id) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+
+  const offering = await CourseOffering.findById(id).populate('course').populate('term');
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const slots = (await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1 })).map((s) =>
+    s.toJSON()
+  );
+
+  return { ...offering.toJSON(), slots, summary: summarize(slots) };
+}
+
+async function createOffering(body, userId) {
+  const data = normalizePayload(body);
+
+  const [course, term] = await Promise.all([Course.findById(data.courseId), AcademicTerm.findById(data.termId)]);
+  if (!course) throw new ServiceError(404, 'Course not found in the catalogue.');
+  if (!term) throw new ServiceError(404, 'Academic term not found.');
+
+  if (await CourseOffering.exists({ course: course._id, term: term._id })) {
+    throw new ServiceError(409, 'This course already has an offering in the selected term.');
+  }
+
+  // Room clashes inside the submitted slots.
+  const clashes = [];
+  data.slots.forEach((a, i) => {
+    data.slots.slice(i + 1).forEach((b) => {
+      if (a.day === b.day && a.room === b.room && overlaps(a, b)) {
+        clashes.push(`Room ${a.room} is double-booked: ${describe(a)} overlaps ${describe(b)}.`);
+      }
+    });
+  });
+
+  // Room clashes against every existing slot in the same term.
+  const existing = await CourseSlot.find({
+    term: term._id,
+    day: { $in: [...new Set(data.slots.map((s) => s.day))] },
+    room: { $in: [...new Set(data.slots.map((s) => s.room))] },
+  })
+    .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'code' } })
+    .lean();
+
+  data.slots.forEach((s) => {
+    existing.forEach((e) => {
+      if (e.day === s.day && e.room === s.room && overlaps(s, e)) {
+        clashes.push(
+          `Room ${s.room} is already used on ${s.day} ${e.startTime}-${e.endTime} by ${e.offering?.course?.code ?? 'another course'} (${e.type} group ${e.groupNumber}).`
+        );
+      }
+    });
+  });
+
+  if (clashes.length) throw new ServiceError(409, 'Room conflict detected.', clashes);
+
+  // Standalone MongoDB has no multi-document transactions, so clean up manually if the slot insert fails.
+  let offering;
+  try {
+    offering = await CourseOffering.create({
+      course: course._id,
+      term: term._id,
+      instructors: data.instructors,
+      eligibleGroups: data.eligibleGroups,
+      publicationStatus: 'draft',
+      createdBy: userId,
+    });
+    await CourseSlot.insertMany(data.slots.map((s) => ({ ...s, offering: offering._id, term: term._id })));
+  } catch (err) {
+    if (offering) {
+      await CourseSlot.deleteMany({ offering: offering._id });
+      await CourseOffering.deleteOne({ _id: offering._id });
+    }
+    if (err.code === 11000) {
+      throw new ServiceError(409, 'This course already has an offering in the selected term, or a slot group is duplicated.');
+    }
+    throw err;
+  }
+
+  return getOfferingDetails(offering._id);
+}
+
+/** Offerings of one academic term, each with a capacity summary. Optional publication-status filter. */
+async function listOfferings({ termId, status } = {}) {
+  if (!isId(termId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
+  if (status && !CourseOffering.PUBLICATION_STATUSES.includes(status)) {
+    throw new ServiceError(400, `status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
+  }
+  if (!(await AcademicTerm.exists({ _id: termId }))) throw new ServiceError(404, 'Academic term not found.');
+
+  const filter = { term: termId, ...(status && { publicationStatus: status }) };
+  const offerings = await CourseOffering.find(filter).populate('course', 'code name creditHours courseType');
+
+  const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });
+  const slotsByOffering = new Map();
+  slots.forEach((s) => {
+    const key = String(s.offering);
+    if (!slotsByOffering.has(key)) slotsByOffering.set(key, []);
+    slotsByOffering.get(key).push(s.toJSON());
+  });
+
+  return offerings
+    .map((o) => ({ ...o.toJSON(), summary: summarize(slotsByOffering.get(String(o._id)) ?? []) }))
+    .sort((a, b) => (a.course?.code ?? '').localeCompare(b.course?.code ?? ''));
+}
+
+/** Deletes an offering and all of its slots. Blocked while any slot has assigned students. */
+async function deleteOffering(id) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
+  if (assignedSlots.length) {
+    throw new ServiceError(
+      409,
+      'This offering has assigned students. Move or remove those assignments before deleting it.',
+      assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
+    );
+  }
+
+  // Only delete slots that are still empty, so a seat assigned at this exact moment is never removed.
+  const { deletedCount } = await CourseSlot.deleteMany({ offering: offering._id, assignedCount: 0 });
+  if (await CourseSlot.exists({ offering: offering._id })) {
+    throw new ServiceError(409, 'A student was assigned to this offering while it was being deleted. Nothing further was removed.');
+  }
+
+  await offering.deleteOne();
+  return { id: offering._id, deletedSlots: deletedCount };
+}
+
+/** Deletes one slot of an offering. Blocked while it has assigned students. */
+async function deleteSlot(offeringId, slotId) {
+  if (!isId(offeringId) || !isId(slotId)) throw new ServiceError(400, 'Invalid offering or slot id.');
+
+  // Atomic: only matches while the slot is still empty.
+  const deleted = await CourseSlot.findOneAndDelete({ _id: slotId, offering: offeringId, assignedCount: 0 });
+  if (deleted) return { id: deleted._id };
+
+  const slot = await CourseSlot.findOne({ _id: slotId, offering: offeringId });
+  if (!slot) throw new ServiceError(404, 'Slot not found in this offering.');
+
+  throw new ServiceError(
+    409,
+    'This slot has assigned students. Move or remove those assignments before deleting it.',
+    [`${describe(slot)} has ${slot.assignedCount} assigned student(s).`]
+  );
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot };

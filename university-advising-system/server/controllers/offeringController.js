@@ -1,42 +1,37 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const offeringService = require('../services/offeringService');
 
-// Controller: Course offering and section quota management
-exports.getAll = async (req, res, next) => {
+// Wraps an async action: sends { success, data } or a structured error for known service errors.
+const handle = (action) => async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const { status = 200, data } = await action(req);
+    res.status(status).json({ success: true, data });
   } catch (err) {
-    next(err);
+    if (err.statusCode) {
+      return res
+        .status(err.statusCode)
+        .json({ success: false, message: err.message, details: err.details || [] });
+    }
+    return next(err);
   }
 };
 
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
+exports.createOffering = handle(async (req) => ({
+  status: 201,
+  data: await offeringService.createOffering(req.body, req.user._id),
+}));
 
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
+exports.getOfferings = handle(async (req) => ({
+  data: await offeringService.listOfferings({ termId: req.query.termId, status: req.query.status }),
+}));
 
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+exports.getOfferingById = handle(async (req) => ({
+  data: await offeringService.getOfferingDetails(req.params.id),
+}));
 
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+exports.deleteOffering = handle(async (req) => ({
+  data: await offeringService.deleteOffering(req.params.id),
+}));
+
+exports.deleteSlot = handle(async (req) => ({
+  data: await offeringService.deleteSlot(req.params.id, req.params.slotId),
+}));
