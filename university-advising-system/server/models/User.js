@@ -12,6 +12,10 @@ const UserSchema = new mongoose.Schema({
 
     role: { type: String, enum: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR',], required: true },
 
+    // Account Setup
+    setupToken: { type: String, select: false },
+    setupTokenExpires: { type: Date, select: false },
+
     // Whether the account can currently be used
 
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
