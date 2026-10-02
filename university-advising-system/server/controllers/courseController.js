@@ -4,7 +4,8 @@ const Course = require('../models/Course');
 // Controller: Course catalog management and CSV import
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const courses = await Course.find({ status: 'ACTIVE' });
+    return successResponse(res, courses, 'Fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -12,7 +13,11 @@ exports.getAll = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    const course = await Course.findById(req.params.id);
+    if (!course) 
+      return errorResponse(res, 'Course not found', 404);
+    
+    return successResponse(res, course, 'Fetched record');
   } catch (err) {
     next(err);
   }
@@ -69,3 +74,4 @@ exports.remove = async (req, res, next) => {
     next(err);
   }
 };
+ 
