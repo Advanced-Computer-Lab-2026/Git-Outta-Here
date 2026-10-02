@@ -75,7 +75,8 @@ exports.create = async (req, res, next) => {
       role: 'ADVISOR',
       status: 'INACTIVE',
       setupToken,
-      setupTokenExpires: expires
+      setupTokenExpires: expires,
+      registeredStaff: staff._id
     });
 
     try {

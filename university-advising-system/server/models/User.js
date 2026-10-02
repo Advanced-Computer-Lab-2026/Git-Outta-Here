@@ -20,6 +20,10 @@ const UserSchema = new mongoose.Schema({
 
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
 
+    // Link to the university staff registry
+
+    registeredStaff: { type: mongoose.Schema.Types.ObjectId, ref: 'RegisteredStaff', required: false },
+
     // Suggested By AI But I Don't Think We Need It For Now, But We Can Keep It In Case We Want To Add It Later - Salma
 
     /*
