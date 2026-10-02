@@ -279,4 +279,123 @@ async function updatePublicationStatus(id, status) {
   return { id: offering._id, publicationStatus: offering.publicationStatus };
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus };
+async function updateOffering(id, updateData) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const { instructors, eligibleGroups, publicationStatus } = updateData;
+
+  if (instructors) {
+    const normalized = [...new Set(instructors.map(n => String(n ?? '').trim()).filter(Boolean))];
+    if (normalized.length === 0) throw new ServiceError(400, 'At least one instructor is required.');
+    offering.instructors = normalized;
+  }
+
+  if (eligibleGroups) {
+    const seen = new Set();
+    const normalizedGroups = [];
+    eligibleGroups.forEach((g, i) => {
+      const major = String(g?.major ?? '').trim().toUpperCase();
+      const semester = Number(g?.semester);
+      if (!major || !Number.isInteger(semester) || semester < 1 || semester > 10) {
+        throw new ServiceError(400, `Eligible group #${i + 1}: a major and a semester between 1 and 10 are required.`);
+      }
+      const key = `${major}-${semester}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        normalizedGroups.push({ major, semester });
+      }
+    });
+    if (normalizedGroups.length === 0) throw new ServiceError(400, 'At least one eligible major/semester group is required.');
+    offering.eligibleGroups = normalizedGroups;
+  }
+
+  if (publicationStatus) {
+    if (!CourseOffering.PUBLICATION_STATUSES.includes(publicationStatus)) {
+      throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
+    }
+    offering.publicationStatus = publicationStatus;
+  }
+
+  await offering.save();
+  return { id: offering._id, ...offering.toJSON() };
+}
+
+async function updateSlot(offeringId, slotId, updateData) {
+  if (!isId(offeringId) || !isId(slotId)) throw new ServiceError(400, 'Invalid offering or slot id.');
+  const slot = await CourseSlot.findOne({ _id: slotId, offering: offeringId });
+  if (!slot) throw new ServiceError(404, 'Slot not found in this offering.');
+
+  const { type, groupNumber, day, startTime, endTime, room, maxCapacity } = updateData;
+
+  // Capacity Check
+  if (maxCapacity !== undefined) {
+    if (!Number.isInteger(maxCapacity) || maxCapacity < 1) throw new ServiceError(400, 'Maximum capacity must be a positive whole number.');
+    if (maxCapacity < slot.assignedCount) {
+      throw new ServiceError(409, `Cannot reduce capacity to ${maxCapacity} because ${slot.assignedCount} students are already assigned.`);
+    }
+  }
+
+  // Timetable Conflict Check
+  const updatedDay = day || slot.day;
+  const updatedStart = startTime || slot.startTime;
+  const updatedEnd = endTime || slot.endTime;
+  const updatedRoom = room || slot.room;
+
+  if (day || startTime || endTime || room) {
+    if (!CourseSlot.DAYS.includes(updatedDay)) throw new ServiceError(400, 'Invalid day.');
+    if (!CourseSlot.TIME_REGEX.test(updatedStart) || !CourseSlot.TIME_REGEX.test(updatedEnd)) {
+      throw new ServiceError(400, 'Start and end times must use the HH:mm format.');
+    }
+    if (toMinutes(updatedStart) >= toMinutes(updatedEnd)) {
+      throw new ServiceError(400, 'End time must be after start time.');
+    }
+
+    const conflict = await CourseSlot.findOne({
+      _id: { $ne: slotId },
+      term: slot.term,
+      day: updatedDay,
+      room: updatedRoom,
+      $or: [
+        { startTime: { $lt: updatedEnd }, endTime: { $gt: updatedStart } }
+      ]
+    }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'code' } });
+
+    if (conflict) {
+      throw new ServiceError(
+        409,
+        `Room conflict detected: ${updatedRoom} on ${updatedDay} ${updatedStart}-${updatedEnd} overlaps with ${conflict.offering?.course?.code ?? 'another course'} (${conflict.type} group ${conflict.groupNumber}) ${conflict.startTime}-${conflict.endTime}.`
+      );
+    }
+  }
+
+  // Group Number Unique Check
+  if (type || groupNumber) {
+    const updatedType = type || slot.type;
+    const updatedGroup = groupNumber || slot.groupNumber;
+    if (!Number.isInteger(updatedGroup) || updatedGroup < 1) throw new ServiceError(400, 'Group number must be a positive whole number.');
+
+    const duplicate = await CourseSlot.findOne({
+      _id: { $ne: slotId },
+      offering: offeringId,
+      type: updatedType,
+      groupNumber: updatedGroup
+    });
+    if (duplicate) throw new ServiceError(409, `Offering already has a ${updatedType} group ${updatedGroup}.`);
+  }
+
+  // Apply updates
+  if (type) slot.type = type;
+  if (groupNumber) slot.groupNumber = groupNumber;
+  if (day) slot.day = day;
+  if (startTime) slot.startTime = startTime;
+  if (endTime) slot.endTime = endTime;
+  if (room) slot.room = room;
+  if (maxCapacity) slot.maxCapacity = maxCapacity;
+
+  await slot.save();
+  return { id: slot._id, ...slot.toJSON() };
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus, updateOffering, updateSlot };
