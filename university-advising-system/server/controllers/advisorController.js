@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
 const Student = require('../models/Student');
+const mongoose = require('mongoose');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const isValidUniversityEmail = require('../utils/emailValidator');
 const emailService = require('../services/emailService');
@@ -171,6 +172,90 @@ exports.getAllAdvising = async (req, res, next) => {
       success: true,
       count: data.length,
       data: data
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Req 53 - View specific advising student details
+exports.getAdvisingStudentDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier (ID or studentId) is required',
+      });
+    }
+
+    // Build lookup condition: match either Mongo _id OR studentId (e.g., 64-12345)
+    const isObjectId = mongoose.Types.ObjectId.isValid(id);
+    const lookupQuery = {
+      studentType: 'ADVISING',
+      $or: isObjectId ? [{ _id: id }, { studentId: id }] : [{ studentId: id }],
+    };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({
+        path: 'user',
+        select: 'fullName email status createdAt',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email',
+        },
+      })
+      .lean();
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Advising student not found',
+      });
+    }
+
+    // Resolve assigned advisor details
+    let assignedAdvisor = null;
+    if (student.advisor) {
+      assignedAdvisor = {
+        advisorId: student.advisor._id,
+        name:
+          student.advisor.user && student.advisor.user.fullName
+            ? student.advisor.user.fullName
+            : 'Unassigned',
+        email:
+          student.advisor.user && student.advisor.user.email
+            ? student.advisor.user.email
+            : 'N/A',
+      };
+    }
+
+    // Format advising details response
+    const studentDetails = {
+      studentId: student.studentId,
+      mongoId: student._id,
+      fullName: student.user ? student.user.fullName : 'N/A',
+      gucEmail: student.user ? student.user.email : 'N/A',
+      accountStatus: student.user ? student.user.status : 'INACTIVE',
+      faculty: student.faculty,
+      major: student.major,
+      studyGroup: student.studyGroup || 'N/A',
+      currentSemester: student.currentSemester || 1,
+      gpa: student.gpa,
+      academicStanding: student.academicStanding || 'GOOD_ACADEMIC_STANDING',
+      enrollmentStatus: student.enrollmentStatus,
+      assignedAdvisor: assignedAdvisor,
+      lastUpdated: student.updatedAt,
+      createdAt: student.createdAt,
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: studentDetails,
     });
   } catch (error) {
     next(error);
