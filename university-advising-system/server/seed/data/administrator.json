@@ -1,0 +1,9 @@
+[
+    {
+        "fullName": "Administrator",
+        "email": "admin@guc.edu.eg",
+        "password": "admin123",
+        "role": "ADMINISTRATOR",
+        "status": "ACTIVE"
+    }
+]
