@@ -254,4 +254,29 @@ async function deleteSlot(offeringId, slotId) {
   );
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot };
+async function updatePublicationStatus(id, status) {
+  if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
+  if (!CourseOffering.PUBLICATION_STATUSES.includes(status)) {
+    throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
+  }
+
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  if (status === 'draft') {
+    const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
+    if (assignedSlots.length) {
+      throw new ServiceError(
+        409,
+        'This offering cannot be unpublished because it has assigned students in active schedules.',
+        assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
+      );
+    }
+  }
+
+  offering.publicationStatus = status;
+  await offering.save();
+  return { id: offering._id, publicationStatus: offering.publicationStatus };
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus };

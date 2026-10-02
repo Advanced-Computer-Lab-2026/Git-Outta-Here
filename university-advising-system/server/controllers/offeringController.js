@@ -35,3 +35,7 @@ exports.deleteOffering = handle(async (req) => ({
 exports.deleteSlot = handle(async (req) => ({
   data: await offeringService.deleteSlot(req.params.id, req.params.slotId),
 }));
+
+exports.togglePublicationStatus = handle(async (req) => ({
+  data: await offeringService.updatePublicationStatus(req.params.id, req.body.status),
+}));
