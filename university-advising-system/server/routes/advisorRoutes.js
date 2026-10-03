@@ -15,6 +15,9 @@ router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filte
 //temp testing without authorization
 // router.get('/advisingstudents', controller.getAllAdvising);
 
+// Req 53 — View specific student's advising details
+router.get('/advising-students/:id', auth, role(['ADVISOR']), controller.getAdvisingStudentDetails);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
