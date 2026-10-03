@@ -20,6 +20,14 @@ const UserSchema = new mongoose.Schema({
 
     status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
 
+    // Link to the university staff registry
+
+    registeredStaff: { type: mongoose.Schema.Types.ObjectId, ref: 'RegisteredStaff', required: false },
+
+    // Password reset (Req 2.0) — OTP is stored hashed; never fetched by default.
+    passwordResetToken: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
+
     // Suggested By AI But I Don't Think We Need It For Now, But We Can Keep It In Case We Want To Add It Later - Salma
 
     /*
@@ -28,11 +36,9 @@ const UserSchema = new mongoose.Schema({
 
     phone: { type: String, trim: true },
 
-    // Useful for password-reset / account-verification functionality
+    // Useful for account-verification functionality
 
     isEmailVerified: { type: Boolean, default: false },
-    passwordResetToken: { type: String, select: false },
-    passwordResetExpires: { type: Date, select: false },
 
     */
 

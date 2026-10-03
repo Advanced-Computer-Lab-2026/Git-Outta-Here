@@ -1,12 +1,14 @@
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
 const Student = require('../models/Student');
+const mongoose = require('mongoose');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const isValidUniversityEmail = require('../utils/emailValidator');
 const emailService = require('../services/emailService');
 const generateOtp = require('../utils/generateOtp');
 const { hashPassword } = require('../utils/passwordUtils');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
 const AcademicRecord = require('../models/AcademicRecord');
 const mongoose = require('mongoose');
 
@@ -77,7 +79,8 @@ exports.create = async (req, res, next) => {
       role: 'ADVISOR',
       status: 'INACTIVE',
       setupToken,
-      setupTokenExpires: expires
+      setupTokenExpires: expires,
+      registeredStaff: staff._id
     });
 
     try {
@@ -150,10 +153,14 @@ exports.lookup = async (req, res, next) => {
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
-    .populate({path: 'advisor', populate: {
+    .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({path: 'advisor', populate: {
         path: 'user',
         select: 'fullName'
-      }});
+      }}).lean();
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -161,11 +168,11 @@ exports.getAllAdvising = async (req, res, next) => {
       }
       return {
         studentID: student.studentId,
-        studentName: student.fullName,
-        gucEmail: student.gucEmail,
+        studentName: student.user ? student.user.fullName: 'N/A',
+        gucEmail: student.user ? student.user.email: 'N/A',
         advisor: advisorName,
         workflow: student.scheduleStatus,
-        blocking: student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
+        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt
       };
     });
@@ -179,6 +186,261 @@ exports.getAllAdvising = async (req, res, next) => {
   }
 };
 
+// Req 51 - Search for an advising student using student ID, full name, or GUC email
+exports.searchAdvisingStudents = async (req, res, next) => {
+  try {
+    const { query } = req.query;
+
+    if (!query || !query.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search query parameter is required (e.g., ?query=64-12345)',
+      });
+    }
+
+    const searchTerm = query.trim();
+    const searchRegex = new RegExp(searchTerm, 'i'); // Case-insensitive regex
+
+    //search matching student full names or emails in User
+    const matchingUsers = await User.find({
+      role: 'STUDENT',
+      $or: [{ fullName: searchRegex }, { email: searchRegex }],
+    }).select('_id');
+
+    const userIds = matchingUsers.map((u) => u._id);
+
+    // search in Student model matching studentId directly OR referencing any matched User IDs
+    const matchingStudents = await Student.find({
+      studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE',
+      $or: [
+        { studentId: searchRegex },
+        { user: { $in: userIds } }
+      ],
+    })
+      .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName',
+        },
+      })
+      .lean();
+
+    // Format response payload using the populated User documents
+    const data = matchingStudents.map((student) => {
+      let advisorName = 'Unassigned';
+      if (
+        student.advisor &&
+        student.advisor.user &&
+        student.advisor.user.fullName
+      ) {
+        advisorName = student.advisor.user.fullName;
+      }
+
+      return {
+        studentID: student.studentId, // Stored as XX-XXXX
+        studentName: student.user ? student.user.fullName : 'N/A',
+        gucEmail: student.user ? student.user.email : 'N/A',
+        advisor: advisorName,
+        workflow: student.academicStanding || 'N/A',
+        blocking:
+          student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        lastUpdate: student.updatedAt,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      data: data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Req 52 - Filter advising students by Advisor, Major, Advising Reason, Schedule Status, & Pending Requests
+exports.filterAdvisingStudents = async (req, res, next) => {
+  try {
+    const { advisor, major, advisingReason, scheduleStatus, pendingRequestType } = req.query;
+
+    const queryFilter = {
+      studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE',
+    };
+
+    // Advisor Filter ('me' or specific Advisor ObjectId)
+    if (advisor) {
+      if (advisor === 'me') {
+        const currentAdvisor = await Advisor.findOne({ user: req.user._id || req.user.id });
+        if (currentAdvisor) {
+          queryFilter.advisor = currentAdvisor._id;
+        } else {
+          return res.status(200).json({ success: true, count: 0, data: [] });
+        }
+      } else {
+        queryFilter.advisor = advisor;
+      }
+    }
+
+    // Major Filter
+    if (major) {
+      queryFilter.major = major.toUpperCase();
+    }
+
+    // Advising Reason Filter (uses advisingReason field from Student model)
+    if (advisingReason) {
+      queryFilter.advisingReason = { $regex: new RegExp(advisingReason, 'i') };
+    }
+
+    // Schedule Status Filter
+    if (scheduleStatus) {
+      queryFilter.scheduleStatus = scheduleStatus;
+    }
+
+    // Pending Request Type Filter using Helper Utility
+    if (pendingRequestType) {
+      const studentIds = await getStudentsWithPendingRequests(pendingRequestType);
+
+      // If no matching requests were found, force query to return empty results
+      if (studentIds.length === 0) {
+        return res.status(200).json({ success: true, count: 0, data: [] });
+      }
+
+      queryFilter._id = { $in: studentIds };
+    }
+
+    // Execute query with double-populated User models
+    const filteredStudents = await Student.find(queryFilter)
+      .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName',
+        },
+      })
+      .lean();
+
+    // Map response output
+    const data = filteredStudents.map((student) => {
+      let advisorName = 'Unassigned';
+      if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
+        advisorName = student.advisor.user.fullName;
+      }
+
+      return {
+        studentID: student.studentId,
+        studentName: student.user ? student.user.fullName : 'N/A',
+        gucEmail: student.user ? student.user.email : 'N/A',
+        major: student.major,
+        advisor: advisorName,
+        workflow: student.academicStanding || 'N/A',
+        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        lastUpdate: student.updatedAt,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      data: data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+// Req 53 - View specific advising student details
+exports.getAdvisingStudentDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier (ID or studentId) is required',
+      });
+    }
+
+    // Build lookup condition: match either Mongo _id OR studentId (e.g., 64-12345)
+    const isObjectId = mongoose.Types.ObjectId.isValid(id);
+    const lookupQuery = {
+      studentType: 'ADVISING',
+      $or: isObjectId ? [{ _id: id }, { studentId: id }] : [{ studentId: id }],
+    };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({
+        path: 'user',
+        select: 'fullName email status createdAt',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email',
+        },
+      })
+      .lean();
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Advising student not found',
+      });
+    }
+
+    // Resolve assigned advisor details
+    let assignedAdvisor = null;
+    if (student.advisor) {
+      assignedAdvisor = {
+        advisorId: student.advisor._id,
+        name:
+          student.advisor.user && student.advisor.user.fullName
+            ? student.advisor.user.fullName
+            : 'Unassigned',
+        email:
+          student.advisor.user && student.advisor.user.email
+            ? student.advisor.user.email
+            : 'N/A',
+      };
+    }
+
+    // Format advising details response
+    const studentDetails = {
+      studentId: student.studentId,
+      mongoId: student._id,
+      fullName: student.user ? student.user.fullName : 'N/A',
+      gucEmail: student.user ? student.user.email : 'N/A',
+      accountStatus: student.user ? student.user.status : 'INACTIVE',
+      faculty: student.faculty,
+      major: student.major,
+      studyGroup: student.studyGroup || 'N/A',
+      currentSemester: student.currentSemester || 1,
+      gpa: student.gpa,
+      academicStanding: student.academicStanding || 'GOOD_ACADEMIC_STANDING',
+      enrollmentStatus: student.enrollmentStatus,
+      assignedAdvisor: assignedAdvisor,
+      lastUpdated: student.updatedAt,
+      createdAt: student.createdAt,
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: studentDetails,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 // Req 54 - View Student Academic History
 exports.getStudentAcademicHistory = async (req, res, next) => {
   try {
