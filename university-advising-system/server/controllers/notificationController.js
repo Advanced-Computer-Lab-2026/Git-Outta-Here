@@ -1,41 +1,35 @@
+const notificationService = require('../services/notificationService');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
-// Controller: Advisement notifications feed
-exports.getAll = async (req, res, next) => {
+// Req 5 — view own notifications, mark them read.
+// Every handler is scoped by req.user.id; there is no :userId path.
+
+exports.getMine = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const unreadOnly = req.query.unreadOnly === 'true';
+    const notifications = await notificationService.listForUser(req.user.id, { unreadOnly });
+    return successResponse(res, { notifications }, 'Notifications fetched');
   } catch (err) {
     next(err);
   }
 };
 
-exports.getById = async (req, res, next) => {
+exports.markAsRead = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    const updated = await notificationService.markAsRead(req.user.id, req.params.id);
+    if (!updated) {
+      return errorResponse(res, 'Notification not found', 404);
+    }
+    return successResponse(res, { notification: updated }, 'Notification marked as read');
   } catch (err) {
     next(err);
   }
 };
 
-exports.create = async (req, res, next) => {
+exports.markAllAsRead = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
+    const count = await notificationService.markAllAsRead(req.user.id);
+    return successResponse(res, { updated: count }, 'All notifications marked as read');
   } catch (err) {
     next(err);
   }
