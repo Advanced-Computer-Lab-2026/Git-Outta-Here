@@ -2,6 +2,7 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 const User = require('../models/User');
 const { hashPassword } = require('../utils/passwordUtils');
 const authService = require('../services/authService');
+const userProfileService = require('../services/userProfileService');
 
 exports.login = async (req, res, next) => {
   try {
@@ -72,15 +73,11 @@ exports.setupPassword = async (req, res, next) => {
 
 exports.getCurrentUser = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id).select('fullName email role');
-    if (!user) {
+    const profile = await userProfileService.buildProfile(req.user.id);
+    if (!profile) {
       return errorResponse(res, 'User not found', 404);
     }
-    return successResponse(
-      res,
-      { user: { id: user._id, name: user.fullName, email: user.email, role: user.role.toLowerCase() } },
-      'Current user fetched'
-    );
+    return successResponse(res, { user: profile }, 'Current user fetched');
   } catch (err) {
     next(err);
   }

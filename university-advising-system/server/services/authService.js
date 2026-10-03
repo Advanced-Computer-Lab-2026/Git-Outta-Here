@@ -10,6 +10,7 @@ const {
   isGucStudentEmail
 } = require('../utils/emailValidator');
 const { JWT_SECRET, JWT_EXPIRES_IN } = require('../config/env');
+const userProfileService = require('./userProfileService');
 
 // Req 2.0 — password reset via OTP.
 const RESET_OTP_LENGTH = 6;
@@ -73,21 +74,13 @@ class AuthService {
       }
     }
 
+    const profile = await userProfileService.buildProfile(user._id);
     const token = jwt.sign(
       { id: user._id.toString(), email: user.email, role: user.role },
       JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
-
-    return {
-      token,
-      user: {
-        id: user._id.toString(),
-        name: user.fullName,
-        email: user.email,
-        role: user.role
-      }
-    };
+    return { token, user: profile };
   }
 
   /* ------------------------------------------------------------------ */

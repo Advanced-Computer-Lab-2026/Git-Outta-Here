@@ -9,6 +9,7 @@ export default function Sidebar() {
   const menuConfig = {
     student: [
       { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/profile', label: 'My Profile' },
       { to: '/student/courses', label: 'Course Catalog' },
       { to: '/student/schedule', label: 'My Schedule' },
       { to: '/student/transcript', label: 'Transcript' },
@@ -18,6 +19,7 @@ export default function Sidebar() {
     ],
     advisor: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/profile', label: 'My Profile' },
       { to: '/advisor/students', label: 'Advisees' },
       { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
       { to: '/advisor/requests', label: 'Requests Queue' },
@@ -25,6 +27,7 @@ export default function Sidebar() {
     ],
     coordinator: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
+      { to: '/coordinator/profile', label: 'My Profile' },
       { to: '/coordinator/students', label: 'Students' },
       { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/requests', label: 'Escalated Requests' },
@@ -33,6 +36,7 @@ export default function Sidebar() {
     ],
     administrator: [
       { to: '/admin/dashboard', label: 'Dashboard' },
+      { to: '/admin/profile', label: 'My Profile' },
       { to: '/admin/users', label: 'User Directory' },
       { to: '/admin/terms', label: 'Academic Terms' },
       { to: '/admin/courses', label: 'Course Master' },
