@@ -1,0 +1,108 @@
+# Server File Structure & Overview
+
+This document details the backend architecture of the University Advising System, describing the purpose of each file.
+
+```text
+university-advising-system/server/
+├── config/                         # Configuration settings
+│   ├── db.js                       # MongoDB connection and database configuration
+│   └── env.js                      # Environment variable management
+├── controllers/                    # Request handlers (orchestrates services and responses)
+│   ├── activityController.js       # Handles activity history and logging requests
+│   ├── advisorController.js        # Manages advisor-student assignments and advisor profiles
+│   ├── authController.js            # Handles user login, registration, and password resets
+│   ├── calendarController.js        # Manages calendar integrations and events
+│   ├── courseController.js         # CRUD operations for academic courses
+│   ├── exitExamController.js       # Handles exit exam applications and approvals
+│   ├── extraHoursController.js     # Manages requests for extra academic hours
+│   ├── graduationController.js     # Logic for graduation plans and tracking
+│   ├── mandatoryCourseController.js# Handles requests to remove mandatory courses
+│   ├── notificationController.js    # Manages system notifications and alerts
+│   ├── offeringController.js       # Manages course offerings per term
+│   ├── paymentController.js        # Processes payments for extra hours/services
+│   ├── scheduleController.js       # Core logic for creating and managing student schedules
+│   ├── slotChangeController.js     # Handles requests to change time slots
+│   ├── studentController.js        # Manages student profiles and academic records
+│   ├── swapController.js           # Logic for swapping slots between students
+│   ├── templateController.js        # Manages schedule templates
+│   ├── termController.js           # Handles academic term definitions
+│   ├── userController.js           # General user account management
+│   └── walletController.js         # Manages virtual wallets and balances
+├── middleware/                     # Request interceptors
+│   ├── authMiddleware.js           # Validates JWT tokens for authentication
+│   ├── errorMiddleware.js          # Centralized error handling and formatting
+│   ├── roleMiddleware.js           # Restricts access based on user roles (Admin, Advisor, etc.)
+│   └── validationMiddleware.js      # Validates incoming request bodies using schemas
+├── models/                         # Data schemas (Mongoose/MongoDB)
+│   ├── AcademicTerm.js             # Schema for academic terms (e.g., Fall 2026)
+│   ├── Advisor.js                  # Schema for advisor-specific data
+│   ├── CalendarIntegration.js       # Schema for third-party calendar syncs
+│   ├── Course.js                   # Schema for course definitions
+│   ├── CourseOffering.js           # Schema for courses offered in a specific term
+│   ├── CourseSlot.js               # Schema for specific time slots of a course
+│   ├── DeferredCharge.js            # Schema for pending payments
+│   ├── ExitExamRequest.js          # Schema for graduation exit exam requests
+│   ├── ExtraHoursRequest.js        # Schema for extra hours requests
+│   ├── GraduationPlan.js            # Schema for tracking a student's path to graduation
+│   ├── MandatoryCourseRemovalRequest.js # Schema for mandatory course waivers
+│   ├── Notification.js              # Schema for system notifications
+│   ├── Payment.js                  # Schema for completed financial transactions
+│   ├── ProcessedSchedule.js         # Schema for finalized student schedules
+│   ├── RegisteredStaff.js         # Schema for university staff registry
+│   ├── ScheduleActivity.js         # Schema for logging schedule changes
+│   ├── ScheduleGroup.js            # Schema for grouping related schedules
+│   ├── ScheduleTemplate.js          # Schema for reusable schedule patterns
+│   ├── SchedulingPreference.js     # Schema for student/advisor time preferences
+│   ├── SlotChangeRequest.js        # Schema for requests to move a course slot
+│   ├── Student.js                  # Schema for student academic and personal data
+│   ├── SwapRequest.js               # Schema for slot swap requests between users
+│   ├── User.js                     # Core user account schema (credentials, roles)
+│   ├── Wallet.js                   # Schema for user financial wallets
+│   └── WalletTransaction.js        # Schema for individual wallet credits/debits
+├── routes/                         # API Endpoint definitions (maps URLs to controllers)
+│   ├── activityRoutes.js           # Routes for /api/activity
+│   ├── advisorRoutes.js            # Routes for /api/advisor
+│   ├── authRoutes.js               # Routes for /api/auth
+│   ├── calendarRoutes.js          # Routes for /api/calendar
+│   ├── courseRoutes.js             # Routes for /api/courses
+│   ├── exitExamRoutes.js           # Routes for /api/exit-exam
+│   ├── extraHoursRoutes.js         # Routes for /api/extra-hours
+│   ├── graduationRoutes.js         # Routes for /api/graduation
+│   ├── mandatoryCourseRoutes.js    # Routes for /api/mandatory-courses
+│   ├── notificationRoutes.js       # Routes for /api/notifications
+│   ├── offeringRoutes.js           # Routes for /api/offerings
+│   ├── paymentRoutes.js            # Routes for /api/payments
+│   ├── scheduleRoutes.js           # Routes for /api/schedule
+│   ├── slotChangeRoutes.js         # Routes for /api/slot-change
+│   ├── studentRoutes.js            # Routes for /api/students
+│   ├── swapRoutes.js               # Routes for /api/swap
+│   ├── templateRoutes.js           # Routes for /api/templates
+│   ├── termRoutes.js               # Routes for /api/terms
+│   ├── userRoutes.js               # Routes for /api/users
+│   └── walletRoutes.js             # Routes for /api/wallet
+├── services/                       # Core business logic (Reusable logic used by controllers)
+│   ├── activityService.js          # Logic for tracking and retrieving activities
+│   ├── authService.js              # Logic for password hashing and token generation
+│   ├── calendarService.js          # Logic for interfacing with external calendars
+│   ├── emailService.js             # Logic for sending automated emails
+│   ├── extraHoursService.js        # Business rules for extra hours allocation
+│   ├── graduationService.js        # Logic for calculating graduation progress
+│   ├── notificationService.js      # Logic for triggering and delivering notifications
+│   ├── offeringService.js          # Logic for managing course availability
+│   ├── paymentService.js           # Logic for processing financial transactions
+│   ├── scheduleService.js          # Complex logic for schedule generation and conflicts
+│   └── scheduleValidationService.js# Logic for verifying if a schedule is valid
+├── seed/                           # Database initialization
+│   ├── data/                       # JSON files containing initial seed data
+│   └── seed.js                     # Script to populate the database with initial data
+├── utils/                          # Helper utilities
+│   ├── csvParser.js                # Utility to import courses/users from CSV
+│   ├── emailValidator.js           # Utility to check email formats
+│   ├── generateOtp.js             # Utility for generating one-time passwords
+│   ├── passwordUtils.js            # Utility for password encryption/comparison
+│   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
+│   └── responseUtils.js            # Utility for standardized API responses
+├── validators/                     # Request validation schemas
+│   └── authValidators.js           # Validation rules for auth requests (email, password length)
+└── server.js                       # Entry point: initializes Express and connects components
+```
