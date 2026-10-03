@@ -14,7 +14,6 @@ const { buildTranscriptData } = require('../utils/transcriptHelper');
 const AcademicRecord = require('../models/AcademicRecord');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
-const mongoose = require('mongoose');
 
 // Controller: Advisor profile and advisee roster
 

@@ -19,6 +19,10 @@ router.post('/reset-password', validate(resetPasswordSchema), controller.resetPa
 // Salma - Account activation for new advisors
 router.post('/setup-password', controller.setupPassword);
 
+router.get('/me', auth, controller.getCurrentUser);
+
+router.post('/logout', auth, controller.logout);
+
 // Existing generic CRUD routes (kept as-is).
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
