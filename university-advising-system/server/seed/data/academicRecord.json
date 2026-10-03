@@ -1,0 +1,29 @@
+[
+  {
+    "studentId": "64-12345",
+    "courseCode": "CSEN 101",
+    "academicYear": "2024-2025",
+    "termSeason": "WINTER",
+    "semester": 1,
+    "grade": "A",
+    "status": "COMPLETED"
+  },
+  {
+    "studentId": "64-12345",
+    "courseCode": "MATH 101",
+    "academicYear": "2024-2025",
+    "termSeason": "WINTER",
+    "semester": 1,
+    "grade": "B+",
+    "status": "COMPLETED"
+  },
+  {
+    "studentId": "64-12345",
+    "courseCode": "CSEN 301",
+    "academicYear": "2024-2025",
+    "termSeason": "SPRING",
+    "semester": 3,
+    "grade": "F",
+    "status": "FAILED"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "studentId": "64-12345",
+    "status": "ACTIVE",
+    "preferredDaysOff": ["Thursday", "Saturday"],
+    "preferredTimeSlots": ["SLOT_1", "SLOT_2"],
+    "metadata": {
+      "priorityOrder": ["1. Days Off (Thursday)", "2. Early Morning Slots"],
+      "notes": "Back to back lectures preferred on Tuesdays"
+    }
+  }
+]

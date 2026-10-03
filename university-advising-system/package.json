@@ -12,7 +12,8 @@
     "server": "npm --prefix server run dev",
     "install:all": "npm install && npm --prefix client install && npm --prefix server install",
     "build": "npm --prefix client run build",
-    "seed": "node seed/seed.js"
+    "seed": "node seed/seed.js",
+    "test": "jest --runInBand --detectOpenHandles"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
