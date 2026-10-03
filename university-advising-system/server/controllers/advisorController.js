@@ -12,6 +12,8 @@ const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
 const { createTranscriptPDF } = require('../utils/transcriptPDF');
 const { buildTranscriptData } = require('../utils/transcriptHelper');
 const AcademicRecord = require('../models/AcademicRecord');
+const SchedulingPreference = require('../models/SchedulingPreference');
+const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const mongoose = require('mongoose');
 
 // Controller: Advisor profile and advisee roster
@@ -628,3 +630,99 @@ exports.downloadStudentTranscriptPDF = async (req, res, next) => {
     next(error);
   }
 };
+
+// Req 58 - View Advising Student's Submitted Scheduling Preferences
+exports.getStudentSchedulingPreferences = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+
+    if (!studentIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier is required',
+      });
+    }
+
+    // Find Student
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({ path: 'user', select: 'fullName email' })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found',
+      });
+    }
+
+    // Fetch Latest Submitted Preference Record for Student
+    const preferenceRecord = await SchedulingPreference.findOne({
+      student: student._id,
+      status: { $in: ['ACTIVE', 'SUBMITTED'] },
+    })
+      .sort({ updatedAt: -1 }) // Get most recently updated submission
+      .lean();
+
+    // Construct Standardized Response Payload
+    const advisorName = student.advisor?.user?.fullName || 'Unassigned';
+
+    // Fallback response when student has submitted NO preferences
+    if (!preferenceRecord) {
+      return res.status(200).json({
+        success: true,
+        message: 'No scheduling preferences submitted by this student. Schedule can be created/updated using standard academic rules.',
+        data: {
+          studentDetails: {
+            studentId: student.studentId,
+            studentName: student.user ? student.user.fullName : 'N/A',
+            major: student.major,
+            faculty: student.faculty,
+            advisor: advisorName,
+          },
+          hasSubmittedPreferences: false,
+          preferences: null,
+          lastUpdated: null,
+        },
+      });
+    }
+
+    // Extract priority order from metadata or default list
+    const priorityOrder =
+      preferenceRecord.metadata?.priorityOrder ||
+      preferenceRecord.metadata?.priorities ||
+      ['Preferred Days Off', 'Preferred Time Slots'];
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        studentDetails: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          major: student.major,
+          faculty: student.faculty,
+          advisor: advisorName,
+        },
+        hasSubmittedPreferences: true,
+        lastUpdated: preferenceRecord.updatedAt,
+        preferences: {
+          preferredDaysOff: preferenceRecord.preferredDaysOff || [],
+          preferredTimeSlots: preferenceRecord.preferredTimeSlots || [],
+          priorityOrder: priorityOrder,
+          notes: preferenceRecord.metadata?.notes || 'None',
+          status: preferenceRecord.status,
+          rawMetadata: preferenceRecord.metadata || {},
+        },
+        advisingGuidance:
+          'Preferences should be satisfied when feasible, but preserving prerequisite, capacity, and academic rules takes precedence.',
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
