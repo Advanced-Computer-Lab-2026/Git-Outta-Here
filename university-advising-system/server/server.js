@@ -25,6 +25,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
 const activityRoutes = require('./routes/activityRoutes');
 const templateRoutes = require('./routes/templateRoutes'); // added by ai
+const profileRoutes = require('./routes/profileRoutes');
 const app = express();
 
 // Database Connection
@@ -45,6 +46,7 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/advisors', advisorRoutes);

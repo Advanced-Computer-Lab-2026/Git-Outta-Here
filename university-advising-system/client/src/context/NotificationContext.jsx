@@ -6,12 +6,11 @@ export const NotificationContext = createContext(null);
 
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
-  const { user } = useAuth();   // ← observe auth state so we can reset on logout
+  const { user } = useAuth();
 
   useEffect(() => {
-    // Re-fetch when the user changes (login) — but only if authenticated.
     if (!user) {
-      setNotifications([]);     // ← reset on logout
+      setNotifications([]);
       return;
     }
     notificationService.getAll()
@@ -20,11 +19,42 @@ export function NotificationProvider({ children }) {
   }, [user]);
 
   const reset = () => setNotifications([]);
+
+  // ─── Req 5: mutators with optimistic updates ──────────────────────────
+  const markAsRead = async (id) => {
+    const previous = notifications;
+    setNotifications(prev =>
+      prev.map(n => (n._id === id ? { ...n, isRead: true } : n))
+    );
+    try {
+      await notificationService.markAsRead(id);
+    } catch {
+      setNotifications(previous);   // roll back on failure
+    }
+  };
+
+  const markAllAsRead = async () => {
+    const previous = notifications;
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    try {
+      await notificationService.markAllAsRead();
+    } catch {
+      setNotifications(previous);
+    }
+  };
+
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
     <NotificationContext.Provider
-      value={{ notifications, unreadCount, setNotifications, reset }}
+      value={{
+        notifications,
+        unreadCount,
+        setNotifications,
+        reset,
+        markAsRead,
+        markAllAsRead,
+      }}
     >
       {children}
     </NotificationContext.Provider>
