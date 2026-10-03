@@ -60,7 +60,7 @@ async function seed() {
     console.log('✅ Seed successful.');
 
     // Use the secret that the server is ACTUALLY using
-    const secret = "super_secret_jwt_advising_key_2026";
+    const secret = process.env.JWT_SECRET || JWT_SECRET;
 
     const studentToken = jwt.sign(
       { id: studentUser._id.toString(), email: studentUser.email, role: studentUser.role },
