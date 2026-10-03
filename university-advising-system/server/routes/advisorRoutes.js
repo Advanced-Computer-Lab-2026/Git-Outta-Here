@@ -6,7 +6,10 @@ const role = require('../middleware/roleMiddleware');
 
 
 //requirement 50 
-router.get('/advisingstudents', auth, role(['advisor']), controller.getAllAdvising);
+router.get('/advisingstudents', auth, role(['ADVISOR']), controller.getAllAdvising);
+
+//requirement 51
+router.get('/advising-students/search', auth, role(['ADVISOR']), controller.searchAdvisingStudents);
 router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filterAdvisingStudents);
 
 //temp testing without authorization

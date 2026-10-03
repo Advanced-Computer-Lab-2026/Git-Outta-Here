@@ -1,0 +1,34 @@
+[
+  {
+    "fullName": "Albus Dumbledore",
+    "email": "albus.dumbledore@guc.edu.eg"
+  },
+  {
+    "fullName": "Minerva McGonagall",
+    "email": "minerva.mcgonagall@guc.edu.eg"
+  },
+  {
+    "name": "Mina Abdelmassih",
+    "email": "mina.abdelmassih@guc.edu.eg"
+  },
+  {
+    "name": "Mariam Fahmy",
+    "email": "mariam.fahmy@guc.edu.eg"
+  },
+  {
+    "name": "Kirollos Emad",
+    "email": "kirollos.emad@guc.edu.eg"
+  },
+  {
+    "name": "Youssef El-Sherbiny",
+    "email": "youssef.elsherbiny@guc.edu.eg"
+  },
+  {
+    "name": "Nourhan Ahmed",
+    "email": "nourhan.ahmed@guc.edu.eg"
+  },
+  {
+    "fullName": "Severus Snape",
+    "email": "severus.snape@guc.edu.eg"
+  }
+]

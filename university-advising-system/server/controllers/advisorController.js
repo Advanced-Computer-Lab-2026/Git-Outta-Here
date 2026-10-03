@@ -76,7 +76,8 @@ exports.create = async (req, res, next) => {
       role: 'ADVISOR',
       status: 'INACTIVE',
       setupToken,
-      setupTokenExpires: expires
+      setupTokenExpires: expires,
+      registeredStaff: staff._id
     });
 
     try {
@@ -149,10 +150,14 @@ exports.lookup = async (req, res, next) => {
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
-    .populate({path: 'advisor', populate: {
+    .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({path: 'advisor', populate: {
         path: 'user',
         select: 'fullName'
-      }});
+      }}).lean();
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -160,11 +165,11 @@ exports.getAllAdvising = async (req, res, next) => {
       }
       return {
         studentID: student.studentId,
-        studentName: student.fullName,
-        gucEmail: student.gucEmail,
+        studentName: student.user ? student.user.fullName: 'N/A',
+        gucEmail: student.user ? student.user.email: 'N/A',
         advisor: advisorName,
         workflow: student.scheduleStatus,
-        blocking: student.academicStanding === 'Regular' ? 'None' : student.academicStanding,
+        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt
       };
     });
@@ -178,7 +183,84 @@ exports.getAllAdvising = async (req, res, next) => {
   }
 };
 
-// Req 2 - Filter advising students
+// Req 51 - Search for an advising student using student ID, full name, or GUC email
+exports.searchAdvisingStudents = async (req, res, next) => {
+  try {
+    const { query } = req.query;
+
+    if (!query || !query.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search query parameter is required (e.g., ?query=64-12345)',
+      });
+    }
+
+    const searchTerm = query.trim();
+    const searchRegex = new RegExp(searchTerm, 'i'); // Case-insensitive regex
+
+    //search matching student full names or emails in User
+    const matchingUsers = await User.find({
+      role: 'STUDENT',
+      $or: [{ fullName: searchRegex }, { email: searchRegex }],
+    }).select('_id');
+
+    const userIds = matchingUsers.map((u) => u._id);
+
+    // search in Student model matching studentId directly OR referencing any matched User IDs
+    const matchingStudents = await Student.find({
+      studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE',
+      $or: [
+        { studentId: searchRegex },
+        { user: { $in: userIds } }
+      ],
+    })
+      .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName',
+        },
+      })
+      .lean();
+
+    // Format response payload using the populated User documents
+    const data = matchingStudents.map((student) => {
+      let advisorName = 'Unassigned';
+      if (
+        student.advisor &&
+        student.advisor.user &&
+        student.advisor.user.fullName
+      ) {
+        advisorName = student.advisor.user.fullName;
+      }
+
+      return {
+        studentID: student.studentId, // Stored as XX-XXXX
+        studentName: student.user ? student.user.fullName : 'N/A',
+        gucEmail: student.user ? student.user.email : 'N/A',
+        advisor: advisorName,
+        workflow: student.academicStanding || 'N/A',
+        blocking:
+          student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        lastUpdate: student.updatedAt,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      data: data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+// Req 52 - Filter advising students
 exports.filterAdvisingStudents = async (req, res, next) => {
   try {
     const { advisor, major, advisingReason, scheduleStatus, pendingRequestType } = req.query;
