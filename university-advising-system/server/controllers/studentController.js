@@ -1,36 +1,66 @@
 const Student = require("../models/Student");
+const Advisor = require("../models/Advisor");
+const ScheduleActivity = require("../models/ScheduleActivity");
+const emailService = require("../services/emailService");
+const User = require("../models/User");
 const { successResponse, errorResponse } = require("../utils/responseUtils");
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
   try {
-    // Fetch all students and populate the advisor's name
-    const students = await Student.find({})
-      .populate("advisor", "fullName")
-      .select(
-        "fullName gucEmail studentId studentType major currentSemester advisor scheduleStatus updatedAt",
-      );
+    const students = await Student.aggregate([
+      // 1. Join with User collection to get fullName and gucEmail
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user',
+          foreignField: '_id',
+          as: 'userData'
+        }
+      },
+      { $unwind: { path: '$userData', preserveNullAndEmptyArrays: true }  },
 
-    // Map the data to include the specific fields requested in Req 9
-    const workflowList = students.map((student) => ({
-      fullName: student.fullName,
-      gucEmail: student.gucEmail,
-      studentId: student.studentId,
-      studentType: student.studentType,
-      major: student.major,
-      currentSemester: student.currentSemester,
-      advisor: student.advisor ? student.advisor.fullName : "Not Assigned",
-      workflowStatus: student.scheduleStatus,
-      // Blocking step is a calculated value; adding placeholder as per Req 9
-      blockingStep: student.blockingStep || "None",
-      lastUpdate: student.updatedAt,
-    }));
+      // 2. Join with Advisor collection to get Advisor's name
+      {
+        $lookup: {
+          from: 'advisors',
+          localField: 'advisor',
+          foreignField: '_id',
+          as: 'advisorData'
+        }
+      },
+      { $unwind: { path: '$advisorData', preserveNullAndEmptyArrays: true } },
+      //connect advisor to user to get advisor name
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'advisorData.user',
+          foreignField: '_id',
+          as: 'advisorUserData'
+        }
+      },
+      { $unwind: { path: '$advisorUserData', preserveNullAndEmptyArrays: true } },
 
-    return successResponse(
-      res,
-      workflowList,
-      "Student workflow list fetched successfully",
-    );
+
+      // 3. Project the final fields required by Req 9
+      {
+        $project: {
+          _id: 0,
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.email',
+          studentId: 1,
+          studentType: 1,
+          major: 1,
+          currentSemester: 1,
+          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          blockingStep: { $literal: 'None' },
+          lastUpdate: '$updatedAt'
+        }
+      }
+    ]);
+
+    return successResponse(res, students, 'Student workflow list fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -62,7 +92,7 @@ exports.search = async (req, res, next) => {
           $or: [
             { studentId: query },
             { 'userData.fullName': { $regex: query, $options: 'i' } },
-            { 'userData.gucEmail': query }
+            { 'userData.email': query }
           ]
         }
       },
@@ -78,18 +108,29 @@ exports.search = async (req, res, next) => {
       },
       { $unwind: { path: '$advisorData', preserveNullAndEmptyArrays: true } },
 
+      //connect advisor to user to get advisor name
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'advisorData.user',
+          foreignField: '_id',
+          as: 'advisorUserData'
+        }
+      },
+      { $unwind: { path: '$advisorUserData', preserveNullAndEmptyArrays: true } },
+
       // 4. Project only the fields required by Req 10
       {
         $project: {
           _id: 0,
           fullName: '$userData.fullName',
-          gucEmail: '$userData.gucEmail',
+          gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
           major: 1,
           currentSemester: 1,
-          advisor: '$advisorData.fullName',
-          workflowStatus: '$scheduleStatus',
+         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           updatedAt: 1
         }
       }
@@ -103,7 +144,30 @@ exports.search = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, "Fetched record");
+    const student = await Student.findById(req.params.id)
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email'
+        }
+      });
+
+    if (!student) {
+      return errorResponse(res, 'Student not found', 'Not Found', 404);
+    }
+
+    const advisorDetails = student.advisor && student.advisor.user
+      ? {
+          name: student.advisor.user.fullName,
+          email: student.advisor.user.email
+        }
+      : 'No advisor assigned';
+
+    return successResponse(res, {
+      studentId: student.studentId,
+      advisor: advisorDetails
+    }, "Advisor details fetched successfully");
   } catch (err) {
     next(err);
   }
@@ -143,49 +207,59 @@ exports.filter = async (req, res, next) => {
     }
 
     if (query.accountStatus) {
-      filters.accountStatus = query.accountStatus;
+       filters['userData.status'] = query.accountStatus;
     }
 
     const students = await Student.aggregate([
       {
-        // ... other stages like $lookup to join tables ...
+
         $lookup: {
           from: "advisors", // The collection to join with
           localField: "advisor", // Field from the Student collection
           foreignField: "_id", // Field from the Advisor collection
-          as: "advisorDetails", // Alias for the joined data
+          as: "advisorData", // Alias for the joined data
         },
       },
       {
-        $unwind: "$advisorDetails", preserveNullAndEmptyArrays: true  // Unwind the advisorDetails array to get a single object
+        $unwind:{path: "$advisorData", preserveNullAndEmptyArrays: true}  // Unwind the advisorData array to get a single object
       },{
        $lookup: {
           from: "users", // The collection to join with
           localField: "user", // Field from the Student collection
           foreignField: "_id", // Field from the Advisor collection
-          as: "userDetails", // Alias for the joined data
+          as: "userData", // Alias for the joined data
         },
       },
       {
-        $unwind: "$userDetails", // Unwind the userDetails array to get a single object
+        $unwind:{path: "$userData", preserveNullAndEmptyArrays: true}, // Unwind the userData array to get a single object
+      },{
+       $lookup: {
+          from: "users", // The collection to join with
+          localField: "advisorData.user", // Field from the Student collection
+          foreignField: "_id", // Field from the Advisor collection
+          as: "advisorUserData", // Alias for the joined data
+        },
       },
       {
-        $match: filters, // <--- This is where your dynamic object goes!
+        $unwind:{path: "$advisorUserData", preserveNullAndEmptyArrays: true}, // Unwind the advisorUserData array to get a single object
+      },
+      {
+        $match: filters,
       },
       {
         $project: {
           _id: 0,
-          fullName: "$userDetails.fullName",
-          gucEmail: "$userDetails.gucEmail",
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
           major: 1,
           currentSemester: 1,
-          advisor: "$advisorDetails.fullName",
-          workflowStatus: "$scheduleStatus",
-          updatedAt: 1,
+         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          updatedAt: '$updatedAt',
         },
-      }, 
+      },
     ]);
     return successResponse(
       res,
@@ -216,6 +290,89 @@ exports.update = async (req, res, next) => {
 exports.remove = async (req, res, next) => {
   try {
     return successResponse(res, { id: req.params.id }, "Removed successfully");
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.assignAdvisor = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { advisorId } = req.body;
+
+    if (!advisorId) {
+      return errorResponse(res, 'Advisor ID is required', 'Bad Request', 400);
+    }
+
+    // 1. Validation: Student exists and is active
+    const student = await Student.findById(id);
+    if (!student) {
+      return errorResponse(res, 'Student not found', 'Not Found', 404);
+    }
+    if (student.enrollmentStatus !== 'ACTIVE') {
+      return errorResponse(res, 'Cannot assign advisor to an inactive student', 'Bad Request', 400);
+    }
+
+    // 2. Validation: Advisor exists and is active
+    const advisor = await Advisor.findById(advisorId);
+    if (!advisor) {
+      return errorResponse(res, 'Advisor not found', 'Not Found', 404);
+    }
+    if (advisor.status !== 'ACTIVE') {
+      return errorResponse(res, 'Cannot assign a removed advisor', 'Bad Request', 400);
+    }
+
+    const previousAdvisorId = student.advisor;
+    const now = new Date();
+
+    // 3. Update Student Model (Hybrid Approach)
+
+    // a. Update current advisor
+    student.advisor = advisorId;
+
+    // b. Update advisorHistory array
+    // Close previous assignment if it exists
+    if (student.advisorHistory && student.advisorHistory.length > 0) {
+      const currentAssignment = student.advisorHistory.find(h => !h.removedAt);
+      if (currentAssignment) {
+        currentAssignment.removedAt = now;
+      }
+    }
+
+    // Add new assignment
+    student.advisorHistory.push({
+      advisor: advisorId,
+      assignedAt: now,
+      removedAt: null
+    });
+
+    await student.save();
+
+    // 4. Audit Log (ScheduleActivity)
+    await ScheduleActivity.create({
+      name: 'ADVISOR_ASSIGNMENT',
+      status: 'ACTIVE',
+      metadata: {
+        studentId: id,
+        previousAdvisor: previousAdvisorId,
+        newAdvisor: advisorId,
+        changedBy: req.user._id // Assuming authMiddleware populates req.user
+      }
+    });
+
+    // 5. Email Notification
+    const advisorUser = await User.findById(advisor.user);
+    await emailService.execute({
+      template: 'ADVISOR_ASSIGNED',
+      email: advisorUser.email,
+      name: advisorUser.fullName
+    });
+
+    return successResponse(res, {
+      studentId: id,
+      advisorId: advisorId
+    }, 'Advisor assigned successfully');
+
   } catch (err) {
     next(err);
   }

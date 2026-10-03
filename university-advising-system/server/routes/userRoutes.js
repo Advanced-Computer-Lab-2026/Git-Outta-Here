@@ -8,5 +8,6 @@ router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);
 router.delete('/:id', auth, controller.remove);
+router.put('/status', auth, controller.updateStatus);
 
 module.exports = router;

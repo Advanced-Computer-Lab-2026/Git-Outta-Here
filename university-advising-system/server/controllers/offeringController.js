@@ -35,3 +35,15 @@ exports.deleteOffering = handle(async (req) => ({
 exports.deleteSlot = handle(async (req) => ({
   data: await offeringService.deleteSlot(req.params.id, req.params.slotId),
 }));
+
+exports.togglePublicationStatus = handle(async (req) => ({
+  data: await offeringService.updatePublicationStatus(req.params.id, req.body.status),
+}));
+
+exports.updateOffering = handle(async (req) => ({
+  data: await offeringService.updateOffering(req.params.id, req.body),
+}));
+
+exports.updateSlot = handle(async (req) => ({
+  data: await offeringService.updateSlot(req.params.id, req.params.slotId, req.body),
+}));
