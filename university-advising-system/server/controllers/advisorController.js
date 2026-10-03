@@ -7,6 +7,7 @@ const emailService = require('../services/emailService');
 const generateOtp = require('../utils/generateOtp');
 const { hashPassword } = require('../utils/passwordUtils');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
 
 // Controller: Advisor profile and advisee roster
 
@@ -246,6 +247,101 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         workflow: student.academicStanding || 'N/A',
         blocking:
           student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        lastUpdate: student.updatedAt,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      data: data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Req 52 - Filter advising students by Advisor, Major, Advising Reason, Schedule Status, & Pending Requests
+exports.filterAdvisingStudents = async (req, res, next) => {
+  try {
+    const { advisor, major, advisingReason, scheduleStatus, pendingRequestType } = req.query;
+
+    const queryFilter = {
+      studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE',
+    };
+
+    // Advisor Filter ('me' or specific Advisor ObjectId)
+    if (advisor) {
+      if (advisor === 'me') {
+        const currentAdvisor = await Advisor.findOne({ user: req.user._id || req.user.id });
+        if (currentAdvisor) {
+          queryFilter.advisor = currentAdvisor._id;
+        } else {
+          return res.status(200).json({ success: true, count: 0, data: [] });
+        }
+      } else {
+        queryFilter.advisor = advisor;
+      }
+    }
+
+    // Major Filter
+    if (major) {
+      queryFilter.major = major.toUpperCase();
+    }
+
+    // Advising Reason Filter (uses advisingReason field from Student model)
+    if (advisingReason) {
+      queryFilter.advisingReason = { $regex: new RegExp(advisingReason, 'i') };
+    }
+
+    // Schedule Status Filter
+    if (scheduleStatus) {
+      queryFilter.scheduleStatus = scheduleStatus;
+    }
+
+    // Pending Request Type Filter using Helper Utility
+    if (pendingRequestType) {
+      const studentIds = await getStudentsWithPendingRequests(pendingRequestType);
+
+      // If no matching requests were found, force query to return empty results
+      if (studentIds.length === 0) {
+        return res.status(200).json({ success: true, count: 0, data: [] });
+      }
+
+      queryFilter._id = { $in: studentIds };
+    }
+
+    // Execute query with double-populated User models
+    const filteredStudents = await Student.find(queryFilter)
+      .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName',
+        },
+      })
+      .lean();
+
+    // Map response output
+    const data = filteredStudents.map((student) => {
+      let advisorName = 'Unassigned';
+      if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
+        advisorName = student.advisor.user.fullName;
+      }
+
+      return {
+        studentID: student.studentId,
+        studentName: student.user ? student.user.fullName : 'N/A',
+        gucEmail: student.user ? student.user.email : 'N/A',
+        major: student.major,
+        advisor: advisorName,
+        workflow: student.academicStanding || 'N/A',
+        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt,
       };
     });

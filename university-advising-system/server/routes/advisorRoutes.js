@@ -10,6 +10,7 @@ router.get('/advisingstudents', auth, role(['ADVISOR']), controller.getAllAdvisi
 
 //requirement 51
 router.get('/advising-students/search', auth, role(['ADVISOR']), controller.searchAdvisingStudents);
+router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filterAdvisingStudents);
 
 //temp testing without authorization
 // router.get('/advisingstudents', controller.getAllAdvising);
