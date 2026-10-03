@@ -3,10 +3,18 @@ const router = express.Router();
 const controller = require('../controllers/authController');
 const auth = require('../middleware/authMiddleware');
 const validate = require('../middleware/validationMiddleware');
-const { loginSchema } = require('../validators/authValidators');
+const {
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema
+} = require('../validators/authValidators');
 
 // Req 1.0 — Log in with GUC email + password (no auth required).
 router.post('/login', validate(loginSchema), controller.login);
+
+// Req 2
+router.post('/forgot-password', validate(forgotPasswordSchema), controller.forgotPassword);
+router.post('/reset-password', validate(resetPasswordSchema), controller.resetPassword);
 
 // Salma - Account activation for new advisors
 router.post('/setup-password', controller.setupPassword);
