@@ -19,6 +19,7 @@ router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filte
 router.get('/advising-students/:id', auth, role(['ADVISOR']), controller.getAdvisingStudentDetails);
 
 router.get('/academic-history/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentAcademicHistory);
+router.get('/transcript/:studentIdentifier/:academicYear', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentTranscriptByYear);
 
 router.get('/lookup', auth, controller.lookup);
 router.get('/', auth, controller.getAll);
