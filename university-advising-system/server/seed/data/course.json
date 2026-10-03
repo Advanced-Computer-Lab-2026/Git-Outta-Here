@@ -340,7 +340,7 @@
     "creditHours": 6,
     "courseType": "core",
     "faculty": "MET",
-    "major": "CSEN",
+    "major": "CS",
     "recommendedSemester": [
       5
     ],
@@ -466,7 +466,7 @@
     "creditHours": 4,
     "courseType": "core",
     "faculty": "MET",
-    "major": "CSEN",
+    "major": "CS",
     "recommendedSemester": [
       6
     ],
@@ -485,7 +485,7 @@
     "creditHours": 4,
     "courseType": "core",
     "faculty": "MET",
-    "major": "CSEN",
+    "major": "CS",
     "recommendedSemester": [
       6
     ],
@@ -556,25 +556,6 @@
     "lectureHours": 3,
     "tutorialHours": 2,
     "labHours": 0,
-    "status": "ACTIVE"
-  },
-  {
-    "courseCode": "DMET 502",
-    "courseName": "Computer Graphics",
-    "creditHours": 6,
-    "courseType": "core",
-    "faculty": "MET",
-    "major": "CS",
-    "recommendedSemesters": [
-      7
-    ],
-    "prerequisites": [
-      "CSEN 202",
-      "CSEN 301"
-    ],
-    "lectureHours": 2,
-    "tutorialHours": 2,
-    "labHours": 2,
     "status": "ACTIVE"
   },
   {
@@ -1338,7 +1319,7 @@
   {
     "courseCode": "BACH801",
     "courseName": "Bachelor Project",
-    "creditHours": null,
+    "creditHours": 6,
     "courseType": "core",
     "major": "BOTH",
     "recommendedSemesters": [

@@ -1,10 +1,11 @@
 const errorHandler = (err, req, res, next) => {
-  console.error('[System Error]:', err);
   const status = err.statusCode || 500;
+  if (status >= 500) {
+    console.error('[System Error]:', err);
+  }
   res.status(status).json({
     success: false,
-    message: err.message || 'Internal Server Error',
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    message: err.message || 'Internal Server Error'
   });
 };
 
