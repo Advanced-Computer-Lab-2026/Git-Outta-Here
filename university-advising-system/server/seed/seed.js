@@ -11,11 +11,14 @@ const Course = require('../models/Course');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
+const RegisteredStaff = require('../models/RegisteredStaff');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
 const advisingStudents = require('./data/advisingStudents.json');
 const administratorData = require('./data/administrator.json');
+const coordinatorData = require('./data/coordinator.json');
+const registeredStaffData = require('./data/registeredStaff.json');
 const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
@@ -23,8 +26,24 @@ const courseSlotData = require('./data/courseSlot.json');
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
 
 /**
+ * 0. Registered Staff
+ *    Inserts all registered staff members first to act as the whitelist.
+ *    Returns a map { email -> RegisteredStaff._id }.
+ */
+async function seedRegisteredStaff() {
+  const cleaned = registeredStaffData.map(({ _id, ...rest }) => rest);
+  const inserted = await RegisteredStaff.insertMany(cleaned);
+  console.log(`Inserted ${inserted.length} registered staff`);
+
+  const staffMap = {};
+  inserted.forEach((s) => {
+    staffMap[s.email.toLowerCase()] = s._id;
+  });
+  return staffMap;
+}
+
+/**
  * 1. Courses
- *    Strips any hard-coded _id values so Mongo generates fresh ones.
  */
 async function seedCourses() {
   const cleaned = courses.map(({ _id, ...rest }) => rest);
@@ -34,12 +53,9 @@ async function seedCourses() {
 
 /**
  * 2. Advisors
- *    - Inserts a User per advisor (hashed password, role ADVISOR).
- *    - Inserts an Advisor doc referencing that User.
- *    - Returns a map { advisorEmail -> Advisor._id } for later use.
+ *    - Now uses staffMap to link to RegisteredStaff.
  */
-async function seedAdvisors() {
-  // advisors.json uses `name`; User model uses `fullName`
+async function seedAdvisors(staffMap) {
   const userPayloads = await Promise.all(
     advisors.map(async (a) => ({
       fullName: a.name,
@@ -47,6 +63,7 @@ async function seedAdvisors() {
       password: await hashPassword(a.password),
       role: a.role,
       status: a.status,
+      registeredStaff: staffMap[a.email.toLowerCase()] || null,
     }))
   );
 
@@ -58,7 +75,6 @@ async function seedAdvisors() {
   );
   console.log(`Inserted ${advisorDocs.length} advisors`);
 
-  // Map advisor email -> Advisor._id
   const advisorMap = {};
   users.forEach((u, i) => {
     advisorMap[u.email] = advisorDocs[i]._id;
@@ -68,9 +84,6 @@ async function seedAdvisors() {
 
 /**
  * 3. Advising Students
- *    - Inserts a User per student (hashed password, role STUDENT).
- *    - Inserts a Student doc referencing that User and the resolved Advisor.
- *    - `advisorEmail` in the JSON is resolved to an Advisor._id via advisorMap.
  */
 async function seedAdvisingStudents(advisorMap) {
   const userPayloads = await Promise.all(
@@ -112,38 +125,38 @@ async function seedAdvisingStudents(advisorMap) {
 }
 
 /**
- * 4. Administrator  (needed as createdBy for CourseOffering)
- *    Inserts the system Administrator user with a stable _id so that
- *    courseOffering.json can reference it by string.
- *    Returns a map { jsonId -> User._id }.
+ * 4. Administrator & Coordinator
  */
-async function seedAdministrator() {
+async function seedStaffUsers(staffMap) {
+  // Combine admin and coordinator data
+  const allStaff = [...administratorData, ...coordinatorData];
+
   const userPayloads = await Promise.all(
-    administratorData.map(async (a) => ({
-      _id: new mongoose.Types.ObjectId(a._id),
-      fullName: a.fullName,
-      email: a.email.toLowerCase(),
-      password: await hashPassword(a.password),
-      role: a.role,
-      status: a.status,
+    allStaff.map(async (s) => ({
+      _id: s._id ? new mongoose.Types.ObjectId(s._id) : undefined,
+      fullName: s.fullName,
+      email: s.email.toLowerCase(),
+      password: await hashPassword(s.password),
+      role: s.role,
+      status: s.status,
+      registeredStaff: staffMap[s.email.toLowerCase()] || null,
     }))
   );
 
   const users = await User.insertMany(userPayloads);
-  console.log(`Inserted ${users.length} administrator user(s)`);
+  console.log(`Inserted ${users.length} admin/coordinator user(s)`);
 
   const adminMap = {};
   administratorData.forEach((a, i) => {
-    adminMap[a._id] = users[i]._id;
+    // Find the user created for this admin email
+    const user = users.find(u => u.email === a.email.toLowerCase());
+    if (user) adminMap[a._id] = user._id;
   });
   return adminMap;
 }
 
 /**
- * 5. Academic Term  (Req 22 / 23)
- *    Inserts the Winter 2026 academic term with a stable _id so that
- *    courseOffering.json and courseSlot.json can reference it by string.
- *    Returns a map { jsonId -> AcademicTerm._id }.
+ * 5. Academic Term
  */
 async function seedAcademicTerm() {
   const termPayloads = academicTermData.map((t) => ({
@@ -169,15 +182,9 @@ async function seedAcademicTerm() {
 }
 
 /**
- * 6. Course Offerings  (Req 22 / 23)
- *    - Resolves courseCode -> Course._id (looked up from DB after seedCourses).
- *    - Resolves termId string -> AcademicTerm._id via termMap.
- *    - Resolves createdBy string -> User._id via adminMap.
- *    - Keeps the stable _id from courseOffering.json so slots can reference it.
- *    Returns a map { jsonOfferingId -> mongoose.Types.ObjectId }.
+ * 6. Course Offerings
  */
 async function seedCourseOfferings(termMap, adminMap) {
-  // Build courseCode -> Course._id lookup from the DB
   const allCourses = await Course.find({}, 'courseCode _id').lean();
   const courseCodeMap = {};
   allCourses.forEach((c) => {
@@ -204,7 +211,6 @@ async function seedCourseOfferings(termMap, adminMap) {
   const offerings = await CourseOffering.insertMany(offeringPayloads);
   console.log(`Inserted ${offerings.length} course offerings`);
 
-  // Build a map keyed by the json _id string
   const offeringMap = {};
   offeringPayloads.forEach((p) => {
     offeringMap[p._id.toString()] = p._id;
@@ -213,13 +219,10 @@ async function seedCourseOfferings(termMap, adminMap) {
 }
 
 /**
- * 7. Course Slots  (Req 22 / 23)
- *    - Resolves offeringId string -> CourseOffering._id via offeringMap.
- *    - Resolves termId string -> AcademicTerm._id via termMap.
+ * 7. Course Slots
  */
 async function seedCourseSlots(termMap, offeringMap) {
   const slotPayloads = courseSlotData.map((s) => {
-    // offeringMap keys are stored as the _id.toString() (24-char hex)
     const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
     if (!offeringId) {
       console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
@@ -248,12 +251,28 @@ async function seed() {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB');
 
+    // 0. Staff Registry First
+    const staffMap = await seedRegisteredStaff();
+
+    // 1. Courses
     await seedCourses();
-    const advisorMap = await seedAdvisors();
+
+    // 2. Advisors (linked to staff)
+    const advisorMap = await seedAdvisors(staffMap);
+
+    // 3. Students
     await seedAdvisingStudents(advisorMap);
-    const adminMap = await seedAdministrator();
+
+    // 4. Admins & Coordinators (linked to staff)
+    const adminMap = await seedStaffUsers(staffMap);
+
+    // 5. Terms
     const termMap = await seedAcademicTerm();
+
+    // 6. Offerings
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
+
+    // 7. Slots
     await seedCourseSlots(termMap, offeringMap);
 
     console.log('Seeding complete');
@@ -264,4 +283,4 @@ async function seed() {
   }
 }
 
-seed();
+seed();
