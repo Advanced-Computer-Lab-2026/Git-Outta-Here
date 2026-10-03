@@ -13,9 +13,17 @@ export function NotificationProvider({ children }) {
       setNotifications([]);
       return;
     }
-    notificationService.getAll()
-      .then(res => setNotifications(res.notifications || []))
-      .catch(() => {});
+    notificationService
+      .getAll()
+      .then((res) => {
+        // The API response format is: { success: true, data: { notifications: [...] }, message: "..." }
+        // The service wrapper already returns 'res.data' from axios, so 'res' here is the server's body.
+        const list = res.data?.notifications || res.notifications || [];
+        setNotifications(list);
+      })
+      .catch((err) => {
+        console.error('Failed to fetch notifications:', err);
+      });
   }, [user]);
 
   const reset = () => setNotifications([]);

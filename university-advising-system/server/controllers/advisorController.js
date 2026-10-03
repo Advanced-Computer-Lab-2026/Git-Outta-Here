@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
 const Student = require('../models/Student');
+const Course = require('../models/Course');
 const mongoose = require('mongoose');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const isValidUniversityEmail = require('../utils/emailValidator');

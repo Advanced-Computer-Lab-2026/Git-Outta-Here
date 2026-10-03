@@ -25,6 +25,17 @@ const courseSlotData = require('./data/courseSlot.json');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
 
+async function clearDatabase() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to clear database in production');
+  }
+  const collections = await mongoose.connection.db.collections();
+  for (const collection of collections) {
+    await collection.deleteMany({});
+  }
+  console.log(`Cleared ${collections.length} collection(s)`);
+}
+
 /**
  * 0. Registered Staff
  *    Inserts all registered staff members first to act as the whitelist.
@@ -248,8 +259,13 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
+    console.log('MONGO_URI =', JSON.stringify(process.env.MONGO_URI));
+console.log('Using:', MONGO_URI);
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB');
+
+    // 0. Wipe existing data
+    await clearDatabase();
 
     // 0. Staff Registry First
     const staffMap = await seedRegisteredStaff();
