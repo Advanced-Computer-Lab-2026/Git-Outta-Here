@@ -7,26 +7,32 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // On mount: if a token exists, validate it by fetching /auth/me.
   useEffect(() => {
     const token = localStorage.getItem('token');
-    if (token) {
-      authService.getCurrentUser()
-        .then(data => setUser(data.user))
-        .catch(() => localStorage.removeItem('token'))
-        .finally(() => setLoading(false));
-    } else {
+    if (!token) {
       setLoading(false);
+      return;
     }
+    authService.getCurrentUser()
+      .then((envelope) => setUser(envelope.data.user))   // FIX: unwrap envelope
+      .catch(() => localStorage.removeItem('token'))
+      .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
-    const res = await authService.login(email, password);
-    localStorage.setItem('token', res.token);
-    setUser(res.user);
-    return res.user;
+    const envelope = await authService.login(email, password);
+    const { token, user: loggedInUser } = envelope.data;  // FIX: unwrap envelope
+    localStorage.setItem('token', token);
+    setUser(loggedInUser);
+    return loggedInUser;
   };
 
+  // ─── Req 3: Logout ─────────────────────────────────────────────────────
+  // Fire-and-forget the server call so logout is instant even if the
+  // network is down. Then clear local state and the stored token.
   const logout = () => {
+    authService.logout().catch(() => { /* swallow — client is source of truth */ });
     localStorage.removeItem('token');
     setUser(null);
   };

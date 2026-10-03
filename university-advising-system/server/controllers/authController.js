@@ -1,6 +1,7 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const User = require('../models/User');
 const { hashPassword } = require('../utils/passwordUtils');
+const authService = require('../services/authService');
 
 exports.login = async (req, res, next) => {
   try {
@@ -67,6 +68,28 @@ exports.setupPassword = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+exports.getCurrentUser = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id).select('fullName email role');
+    if (!user) {
+      return errorResponse(res, 'User not found', 404);
+    }
+    return successResponse(
+      res,
+      { user: { id: user._id, name: user.fullName, email: user.email, role: user.role.toLowerCase() } },
+      'Current user fetched'
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Stateless JWT: the server has nothing to invalidate. This endpoint exists
+// for semantic clarity, audit hooks, and future token-blacklist support.
+exports.logout = async (req, res) => {
+  return successResponse(res, {}, 'Logged out successfully');
 };
 
 // Controller: User authentication, login, refresh, logout, password recovery
