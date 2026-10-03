@@ -726,3 +726,137 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
   }
 };
 
+// Req 61 - View Advising Student's Failed & Unattended Courses as Mandatory Candidates
+exports.getMandatoryCourseCandidates = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+
+    if (!studentIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier is required',
+      });
+    }
+
+    // 1. Locate Student
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({ path: 'user', select: 'fullName email' })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found',
+      });
+    }
+
+    // 2. Query Approved Course Removal Requests to determine excluded courses
+    const approvedRemovals = await MandatoryCourseRemovalRequest.find({
+      student: student._id,
+      status: 'APPROVED',
+    }).lean();
+
+    const excludedCourseIds = new Set();
+    approvedRemovals.forEach((removal) => {
+      if (removal.course) {
+        excludedCourseIds.add(removal.course.toString());
+      } else if (removal.metadata?.courseId) {
+        excludedCourseIds.add(removal.metadata.courseId.toString());
+      }
+    });
+
+    // 3. Query All Academic Records for this student
+    const academicRecords = await AcademicRecord.find({ student: student._id })
+      .populate('course')
+      .lean();
+
+    const failedCourses = [];
+    const attemptedOrCurrentCourseIds = new Set();
+
+    academicRecords.forEach((record) => {
+      if (!record.course) return;
+
+      const courseIdStr = record.course._id.toString();
+      attemptedOrCurrentCourseIds.add(courseIdStr);
+
+      const isFailed =
+        record.status === 'FAILED' || record.grade === 'F' || record.grade === 'FF';
+
+      // If failed and NOT excluded by an approved removal
+      if (isFailed && !excludedCourseIds.has(courseIdStr)) {
+        failedCourses.push({
+          courseId: record.course._id,
+          courseCode: record.course.courseCode,
+          courseName: record.course.courseName,
+          creditHours: record.course.creditHours,
+          failedSemester: record.semester,
+          grade: record.grade || 'F',
+          reason: 'Failed in previous semester',
+        });
+      }
+    });
+
+    // 4. Query All Active Mandatory/Required Courses for Student's Major & Faculty
+    const curriculumCourses = await Course.find({
+      status: 'ACTIVE',
+      faculty: student.faculty,
+      major: { $in: [student.major, 'BOTH'] },
+    }).lean();
+
+    const unattendedCourses = [];
+
+    curriculumCourses.forEach((course) => {
+      const courseIdStr = course._id.toString();
+
+      // Unattended = course never attempted/registered AND not excluded by an approved removal
+      if (
+        !attemptedOrCurrentCourseIds.has(courseIdStr) &&
+        !excludedCourseIds.has(courseIdStr)
+      ) {
+        unattendedCourses.push({
+          courseId: course._id,
+          courseCode: course.courseCode,
+          courseName: course.courseName,
+          creditHours: course.creditHours,
+          recommendedSemesters: course.recommendedSemesters || [],
+          prerequisites: course.prerequisites || [],
+          offeringSeason: course.offeringSeason || [],
+          reason: 'Required core course not yet attended',
+        });
+      }
+    });
+
+    // 5. Build Response Payload
+    const advisorName = student.advisor?.user?.fullName || 'Unassigned';
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        studentDetails: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          major: student.major,
+          faculty: student.faculty,
+          advisor: advisorName,
+          currentSemester: student.currentSemester,
+        },
+        summary: {
+          totalFailedCandidates: failedCourses.length,
+          totalUnattendedCandidates: unattendedCourses.length,
+          totalApprovedRemovalsCount: approvedRemovals.length,
+        },
+        mandatoryCandidates: {
+          failedCourses,
+          unattendedCourses,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
