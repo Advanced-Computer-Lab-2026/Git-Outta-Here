@@ -9,25 +9,10 @@ const generateOtp = require('../utils/generateOtp');
 const { hashPassword } = require('../utils/passwordUtils');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
+const { createTranscriptPDF } = require('../utils/transcriptPDF');
+const { buildTranscriptData } = require('../utils/transcriptHelper');
 const AcademicRecord = require('../models/AcademicRecord');
 const mongoose = require('mongoose');
-
-// gpa ranges (req 55)
-const GRADE_POINTS = {
-  'A+': 0.7,
-  'A': 1.0,
-  'A-': 1.3,
-  'B+': 1.7,
-  'B': 2.0,
-  'B-': 2.3,
-  'C+': 2.7,
-  'C': 3.0,
-  'C-': 3.3,
-  'D+': 3.7,
-  'D': 4.0,
-  'F': 5.0,
-  'FF': 5.0,
-};
 
 // Controller: Advisor profile and advisee roster
 
@@ -607,143 +592,39 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 exports.getStudentTranscriptByYear = async (req, res, next) => {
   try {
     const { studentIdentifier, academicYear } = req.params;
-
-    if (!studentIdentifier || !academicYear) {
-      return res.status(400).json({
-        success: false,
-        message: 'Student identifier and academic year are required',
-      });
-    }
-
-    // 1. Locate Student
-    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
-    const lookupQuery = isObjectId
-      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
-      : { studentId: studentIdentifier };
-
-    const student = await Student.findOne(lookupQuery)
-      .populate({ path: 'user', select: 'fullName email'})
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName'} });
-
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: 'Student not found',
-      });
-    }
-
-    // 2. Access Authorization: Students can ONLY view their own transcript
-    if (req.user.role === 'STUDENT') {
-      const loggedInUserId = (req.user._id || req.user.id).toString();
-      const studentUserId = student.user ? student.user._id.toString() : '';
-
-      if (loggedInUserId !== studentUserId) {
-        return res.status(403).json({
-          success: false,
-          message: 'Forbidden: You are only allowed to view your own transcript',
-        });
-      }
-
-      if (student.studentType !== 'ADVISING') {
-        return res.status(403).json({
-          success: false,
-          message: 'Access restricted to advising students',
-        });
-      }
-    }
-
-    // 3. Query All Academic Records (to compute Cumulative GPA & Year Specifics)
-    const allStudentRecords = await AcademicRecord.find({ student: student._id })
-      .populate('course')
-      .populate('term')
-      .lean();
-
-    // 4. Initialize Term Categories for the Selected Academic Year
-    const terms = {
-      WINTER: [],
-      SPRING: [],
-      SUMMER: [],
-      FIRST_MAKEUP: [],
-      SECOND_MAKEUP: [],
-    };
-
-    let yearCreditsAttempted = 0;
-    let yearCreditsEarned = 0;
-    let yearQualityPoints = 0;
-    let totalGradedYearCredits = 0;
-
-    allStudentRecords.forEach((rec) => {
-      if (!rec.course) return;
-
-      const isCurrentSelectedYear = rec.academicYear === academicYear;
-      const creditHours = rec.course.creditHours || 0;
-      const numericGrade = GRADE_POINTS[rec.grade];
-
-      // If record belongs to the requested Academic Year, add to term breakdown
-      if (isCurrentSelectedYear) {
-        const coursePayload = {
-          courseCode: rec.course.courseCode,
-          courseName: rec.course.courseName,
-          creditHours: creditHours,
-          grade: rec.grade || 'N/A',
-          status: rec.status,
-          semester: rec.semester,
-        };
-
-        const season = rec.termSeason ? rec.termSeason.toUpperCase() : 'WINTER';
-        if (terms[season]) {
-          terms[season].push(coursePayload);
-        }
-
-        yearCreditsAttempted += creditHours;
-        if (rec.status === 'COMPLETED' && rec.grade !== 'F' && rec.grade !== 'FF') {
-          yearCreditsEarned += creditHours;
-        }
-
-        if (numericGrade !== undefined && rec.status === 'COMPLETED') {
-          yearQualityPoints += numericGrade * creditHours;
-          totalGradedYearCredits += creditHours;
-        }
-      }
-    });
-
-    // Compute Academic Year GPA
-    const academicYearGPA =
-      totalGradedYearCredits > 0
-        ? parseFloat((yearQualityPoints / totalGradedYearCredits).toFixed(2))
-        : 0;
-
-    // Retrieve Cumulative GPA directly from the Student Model (or calculated fallback)
-    const cumulativeGPA = student.gpa !== undefined ? student.gpa : 0.0;
-    const advisorName = student.advisor?.user?.fullName || 'Unassigned';
+    const transcriptData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
 
     return res.status(200).json({
       success: true,
-      data: {
-        studentDetails: {
-          studentId: student.studentId,
-          studentName: student.user ? student.user.fullName : 'N/A',
-          major: student.major,
-          faculty: student.faculty,
-          advisor: advisorName,
-          cumulativeGPA: cumulativeGPA, 
-        },
-        academicYear,
-        summary: {
-          academicYearGPA: academicYearGPA,
-          totalCreditsAttempted: yearCreditsAttempted,
-          totalCreditsEarned: yearCreditsEarned,
-        },
-        transcript: {
-          winter: terms.WINTER,
-          spring: terms.SPRING,
-          summer: terms.SUMMER,
-          firstMakeup: terms.FIRST_MAKEUP,
-          secondMakeup: terms.SECOND_MAKEUP,
-        },
-      },
+      data: transcriptData,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+};
+
+// Req 56 - Download Transcript as PDF
+exports.downloadStudentTranscriptPDF = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+
+    // Build common transcript data
+    const transcriptData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
+
+    // Set PDF attachment response headers
+    const filename = `Transcript_${transcriptData.studentDetails.studentId}_${academicYear}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    // Stream PDF directly to HTTP response
+    createTranscriptPDF(transcriptData, res);
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
     next(error);
   }
 };
