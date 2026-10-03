@@ -585,3 +585,138 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
     next(error);
   }
 };
+
+// Req 55 - View Academic Year Transcript
+exports.getStudentTranscriptByYear = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+
+    if (!studentIdentifier || !academicYear) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier and academic year are required',
+      });
+    }
+
+    // 1. Locate Student
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({
+        path: 'user',
+        select: 'fullName email',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName',
+        },
+      });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found',
+      });
+    }
+
+    // 2. Access Authorization: Students can ONLY view their own transcript
+    if (req.user.role === 'STUDENT') {
+      const loggedInUserId = (req.user._id || req.user.id).toString();
+      const studentUserId = student.user ? student.user._id.toString() : '';
+
+      if (loggedInUserId !== studentUserId) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: You are only allowed to view your own transcript',
+        });
+      }
+
+      if (student.studentType !== 'ADVISING') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access restricted to advising students',
+        });
+      }
+    }
+
+    // 3. Fetch Academic Records for the target academic year
+    const records = await AcademicRecord.find({
+      student: student._id,
+      academicYear: academicYear,
+    })
+      .populate('course')
+      .populate('term')
+      .lean();
+
+    // 4. Initialize Term Bucket Categories
+    const terms = {
+      WINTER: [],
+      SPRING: [],
+      SUMMER: [],
+      FIRST_MAKEUP: [],
+      SECOND_MAKEUP: [],
+    };
+
+    let totalYearCreditsAttempted = 0;
+    let totalYearCreditsEarned = 0;
+
+    records.forEach((rec) => {
+      if (!rec.course) return;
+
+      const coursePayload = {
+        courseCode: rec.course.courseCode,
+        courseName: rec.course.courseName,
+        creditHours: rec.course.creditHours,
+        grade: rec.grade || 'N/A',
+        status: rec.status,
+        semester: rec.semester,
+      };
+
+      const season = rec.termSeason ? rec.termSeason.toUpperCase() : 'WINTER';
+
+      if (terms[season]) {
+        terms[season].push(coursePayload);
+      }
+
+      totalYearCreditsAttempted += rec.course.creditHours || 0;
+      if (rec.status === 'COMPLETED' && rec.grade !== 'F' && rec.grade !== 'FF') {
+        totalYearCreditsEarned += rec.course.creditHours || 0;
+      }
+    });
+
+    const advisorName = student.advisor?.user?.fullName || 'Unassigned';
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        studentDetails: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          major: student.major,
+          faculty: student.faculty,
+          advisor: advisorName,
+          gpa: student.gpa,
+        },
+        academicYear,
+        summary: {
+          totalCreditsAttempted: totalYearCreditsAttempted,
+          totalCreditsEarned: totalYearCreditsEarned,
+        },
+        transcript: {
+          winter: terms.WINTER,
+          spring: terms.SPRING,
+          summer: terms.SUMMER,
+          firstMakeup: terms.FIRST_MAKEUP,
+          secondMakeup: terms.SECOND_MAKEUP,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
