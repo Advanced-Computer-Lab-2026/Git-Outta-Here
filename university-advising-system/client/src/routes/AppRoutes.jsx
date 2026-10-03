@@ -4,6 +4,7 @@ import Navbar from '../components/common/Navbar/Navbar';
 import Sidebar from '../components/common/Sidebar/Sidebar';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
+import NotificationsView from '../components/common/NotificationsView/NotificationsView';
 
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
@@ -81,7 +82,7 @@ export default function AppRoutes() {
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
           <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
-          <Route path="/student/notifications" element={<DashboardLayout><NotificationsPage /></DashboardLayout>} />
+          <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
 
         {/* Advisor Routes */}
@@ -93,6 +94,7 @@ export default function AppRoutes() {
           <Route path="/advisor/requests" element={<DashboardLayout><AdvisorRequestsPage /></DashboardLayout>} />
           <Route path="/advisor/graduation-plans" element={<DashboardLayout><AdvisorGraduationPlansPage /></DashboardLayout>} />
           <Route path="/advisor/profile" element={<DashboardLayout><AdvisorProfilePage /></DashboardLayout>} />
+          <Route path="/advisor/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
@@ -105,6 +107,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/financials" element={<DashboardLayout><FinancialRecordsPage /></DashboardLayout>} />
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
           <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
+          <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
 
         {/* Administrator Routes */}
@@ -116,6 +119,7 @@ export default function AppRoutes() {
           <Route path="/admin/offerings" element={<DashboardLayout><OfferingsPage /></DashboardLayout>} />
           <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
           <Route path="/admin/profile" element={<DashboardLayout><AdminProfilePage /></DashboardLayout>} />
+          <Route path="/admin/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
       </Route>
 
