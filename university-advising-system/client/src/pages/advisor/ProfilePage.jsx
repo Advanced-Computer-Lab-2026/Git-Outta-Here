@@ -1,7 +1,7 @@
 // client/src/pages/advisor/ProfilePage.jsx
 import React, { useEffect, useState } from 'react';
-import { profileService } from '../../../services/profileService';
-import { ProfileView } from '../../../components/common/ProfileView/ProfileView';
+import { profileService } from '../../services/profileService';
+import { ProfileView } from '../../components/common/ProfileView/ProfileView';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);

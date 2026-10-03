@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../common/ErrorMessage/ErrorMessage';
 import Button from '../common/Button/Button';
 
 export default function LoginForm() {
   const { login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,7 +17,18 @@ export default function LoginForm() {
     setError('');
     setLoading(true);
     try {
-      await login(email, password);
+      const user = await login(email, password);
+
+      // Redirect to dashboard based on role
+      const rolePaths = {
+        student: '/student/dashboard',
+        advisor: '/advisor/dashboard',
+        coordinator: '/coordinator/dashboard',
+        administrator: '/admin/dashboard',
+      };
+
+      const destination = rolePaths[user.role] || '/login';
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please verify credentials.');
     } finally {
