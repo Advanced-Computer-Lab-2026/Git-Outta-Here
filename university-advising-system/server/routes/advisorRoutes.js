@@ -18,6 +18,8 @@ router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filte
 // Req 53 — View specific student's advising details
 router.get('/advising-students/:id', auth, role(['ADVISOR']), controller.getAdvisingStudentDetails);
 
+router.get('/academic-history/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentAcademicHistory);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);

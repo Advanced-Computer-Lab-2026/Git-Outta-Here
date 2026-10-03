@@ -9,6 +9,8 @@ const generateOtp = require('../utils/generateOtp');
 const { hashPassword } = require('../utils/passwordUtils');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
+const AcademicRecord = require('../models/AcademicRecord');
+const mongoose = require('mongoose');
 
 // Controller: Advisor profile and advisee roster
 
@@ -434,6 +436,150 @@ exports.getAdvisingStudentDetails = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: studentDetails,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+// Req 54 - View Student Academic History
+exports.getStudentAcademicHistory = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+
+    if (!studentIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier (studentId or Mongo ID) is required',
+      });
+    }
+
+    // find Student
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({
+        path: 'user',
+        select: 'fullName email status',
+      })
+      .populate({
+        path: 'advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email',
+        },
+      });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student record not found',
+      });
+    }
+
+    // add rule: Advising Students can ONLY view their OWN history
+    if (req.user.role === 'STUDENT') {
+      const loggedInUserId = (req.user._id || req.user.id).toString();
+      const studentUserId = student.user ? student.user._id.toString() : '';
+
+      if (loggedInUserId !== studentUserId) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: Students are only allowed to view their own academic history',
+        });
+      }
+
+      if (student.studentType !== 'ADVISING') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access restricted to advising students only',
+        });
+      }
+    }
+
+    // Fetch All Academic Records for this student
+    const records = await AcademicRecord.find({ student: student._id })
+      .populate('course')
+      .lean();
+
+    const completedCourses = [];
+    const currentCourses = [];
+    const completedCourseIds = new Set();
+    let completedHours = 0;
+
+    records.forEach((rec) => {
+      if (!rec.course) return;
+
+      const courseData = {
+        courseCode: rec.course.courseCode,
+        courseName: rec.course.courseName,
+        creditHours: rec.course.creditHours,
+        courseType: rec.course.courseType,
+      };
+
+      if (rec.status === 'COMPLETED') {
+        completedCourses.push({
+          ...courseData,
+          grade: rec.grade || 'P',
+          semesterTaken: rec.semester,
+        });
+        completedCourseIds.add(rec.course._id.toString());
+        // Add to completed hours if not FAILED
+        if (rec.grade !== 'F' && rec.grade !== 'FF') {
+          completedHours += rec.course.creditHours || 0;
+        }
+      } else if (rec.status === 'CURRENT') {
+        currentCourses.push({
+          ...courseData,
+          semester: rec.semester || student.currentSemester,
+        });
+      }
+    });
+
+    // Calculate Remaining Courses
+    // Find active courses matching student's major (or BOTH) and faculty
+    const eligibleCourses = await Course.find({
+      status: 'ACTIVE',
+      faculty: student.faculty,
+      major: { $in: [student.major, 'BOTH'] },
+    }).lean();
+
+    const remainingCourses = eligibleCourses
+      .filter((c) => !completedCourseIds.has(c._id.toString()))
+      .map((c) => ({
+        courseCode: c.courseCode,
+        courseName: c.courseName,
+        creditHours: c.creditHours,
+        prerequisites: c.prerequisites || [],
+        offeringSeason: c.offeringSeason || 'Winter',
+        recommendedSemester: c.recommendedSemester,
+      }));
+
+    // Structure Output
+    const advisorName =
+      student.advisor && student.advisor.user && student.advisor.user.fullName
+        ? student.advisor.user.fullName
+        : 'Unassigned';
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          gucEmail: student.user ? student.user.email : 'N/A',
+          major: student.major,
+          advisor: advisorName,
+          gpa: student.gpa || 0,
+          completedHours: completedHours,
+          currentSemester: student.currentSemester || 1,
+        },
+        completedCourses,
+        currentCourses,
+        remainingCourses,
+      },
     });
   } catch (error) {
     next(error);
