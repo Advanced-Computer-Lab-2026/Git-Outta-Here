@@ -12,6 +12,23 @@ const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
 const AcademicRecord = require('../models/AcademicRecord');
 const mongoose = require('mongoose');
 
+// gpa ranges (req 55)
+const GRADE_POINTS = {
+  'A+': 0.7,
+  'A': 1.0,
+  'A-': 1.3,
+  'B+': 1.7,
+  'B': 2.0,
+  'B-': 2.3,
+  'C+': 2.7,
+  'C': 3.0,
+  'C-': 3.3,
+  'D+': 3.7,
+  'D': 4.0,
+  'F': 5.0,
+  'FF': 5.0,
+};
+
 // Controller: Advisor profile and advisee roster
 
 exports.getAll = async (req, res, next) => {
@@ -605,17 +622,8 @@ exports.getStudentTranscriptByYear = async (req, res, next) => {
       : { studentId: studentIdentifier };
 
     const student = await Student.findOne(lookupQuery)
-      .populate({
-        path: 'user',
-        select: 'fullName email',
-      })
-      .populate({
-        path: 'advisor',
-        populate: {
-          path: 'user',
-          select: 'fullName',
-        },
-      });
+      .populate({ path: 'user', select: 'fullName email'})
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName'} });
 
     if (!student) {
       return res.status(404).json({
@@ -644,16 +652,13 @@ exports.getStudentTranscriptByYear = async (req, res, next) => {
       }
     }
 
-    // 3. Fetch Academic Records for the target academic year
-    const records = await AcademicRecord.find({
-      student: student._id,
-      academicYear: academicYear,
-    })
+    // 3. Query All Academic Records (to compute Cumulative GPA & Year Specifics)
+    const allStudentRecords = await AcademicRecord.find({ student: student._id })
       .populate('course')
       .populate('term')
       .lean();
 
-    // 4. Initialize Term Bucket Categories
+    // 4. Initialize Term Categories for the Selected Academic Year
     const terms = {
       WINTER: [],
       SPRING: [],
@@ -662,33 +667,54 @@ exports.getStudentTranscriptByYear = async (req, res, next) => {
       SECOND_MAKEUP: [],
     };
 
-    let totalYearCreditsAttempted = 0;
-    let totalYearCreditsEarned = 0;
+    let yearCreditsAttempted = 0;
+    let yearCreditsEarned = 0;
+    let yearQualityPoints = 0;
+    let totalGradedYearCredits = 0;
 
-    records.forEach((rec) => {
+    allStudentRecords.forEach((rec) => {
       if (!rec.course) return;
 
-      const coursePayload = {
-        courseCode: rec.course.courseCode,
-        courseName: rec.course.courseName,
-        creditHours: rec.course.creditHours,
-        grade: rec.grade || 'N/A',
-        status: rec.status,
-        semester: rec.semester,
-      };
+      const isCurrentSelectedYear = rec.academicYear === academicYear;
+      const creditHours = rec.course.creditHours || 0;
+      const numericGrade = GRADE_POINTS[rec.grade];
 
-      const season = rec.termSeason ? rec.termSeason.toUpperCase() : 'WINTER';
+      // If record belongs to the requested Academic Year, add to term breakdown
+      if (isCurrentSelectedYear) {
+        const coursePayload = {
+          courseCode: rec.course.courseCode,
+          courseName: rec.course.courseName,
+          creditHours: creditHours,
+          grade: rec.grade || 'N/A',
+          status: rec.status,
+          semester: rec.semester,
+        };
 
-      if (terms[season]) {
-        terms[season].push(coursePayload);
-      }
+        const season = rec.termSeason ? rec.termSeason.toUpperCase() : 'WINTER';
+        if (terms[season]) {
+          terms[season].push(coursePayload);
+        }
 
-      totalYearCreditsAttempted += rec.course.creditHours || 0;
-      if (rec.status === 'COMPLETED' && rec.grade !== 'F' && rec.grade !== 'FF') {
-        totalYearCreditsEarned += rec.course.creditHours || 0;
+        yearCreditsAttempted += creditHours;
+        if (rec.status === 'COMPLETED' && rec.grade !== 'F' && rec.grade !== 'FF') {
+          yearCreditsEarned += creditHours;
+        }
+
+        if (numericGrade !== undefined && rec.status === 'COMPLETED') {
+          yearQualityPoints += numericGrade * creditHours;
+          totalGradedYearCredits += creditHours;
+        }
       }
     });
 
+    // Compute Academic Year GPA
+    const academicYearGPA =
+      totalGradedYearCredits > 0
+        ? parseFloat((yearQualityPoints / totalGradedYearCredits).toFixed(2))
+        : 0;
+
+    // Retrieve Cumulative GPA directly from the Student Model (or calculated fallback)
+    const cumulativeGPA = student.gpa !== undefined ? student.gpa : 0.0;
     const advisorName = student.advisor?.user?.fullName || 'Unassigned';
 
     return res.status(200).json({
@@ -700,12 +726,13 @@ exports.getStudentTranscriptByYear = async (req, res, next) => {
           major: student.major,
           faculty: student.faculty,
           advisor: advisorName,
-          gpa: student.gpa,
+          cumulativeGPA: cumulativeGPA, 
         },
         academicYear,
         summary: {
-          totalCreditsAttempted: totalYearCreditsAttempted,
-          totalCreditsEarned: totalYearCreditsEarned,
+          academicYearGPA: academicYearGPA,
+          totalCreditsAttempted: yearCreditsAttempted,
+          totalCreditsEarned: yearCreditsEarned,
         },
         transcript: {
           winter: terms.WINTER,
