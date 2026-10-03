@@ -84,7 +84,7 @@ university-advising-system/server/
 │   ├── activityService.js          # Logic for tracking and retrieving activities
 │   ├── authService.js              # Logic for password hashing and token generation
 │   ├── calendarService.js          # Logic for interfacing with external calendars
-│   ├── emailService.js             # Logic for sending automated emails
+│   ├── emailService.js             # Sends transactional emails (advisor invitations, password-reset OTPs) via SMTP with a console fallback in dev
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
 │   ├── notificationService.js      # Logic for triggering and delivering notifications

@@ -12,6 +12,30 @@ exports.login = async (req, res, next) => {
   }
 };
 
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.forgotPassword(email);
+    return successResponse(
+      res,
+      {}, // deliberately empty — do not leak `sent` to real clients
+      'If an account with that email exists, a password reset code has been sent.'
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { email, token, newPassword } = req.body;
+    const result = await authService.resetPassword({ email, token, newPassword });
+    return successResponse(res, result, 'Password reset successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Salma
 exports.setupPassword = async (req, res, next) => {
   try {

@@ -13,6 +13,21 @@ class EmailService {
         pass: process.env.EMAIL_PASS,
       },
     });
+
+    // True when SMTP is not fully configured. In that case, emails are
+    // printed to the console instead of being sent — useful in development.
+    this.usingConsoleFallback = !(
+      process.env.EMAIL_HOST &&
+      process.env.EMAIL_USER &&
+      process.env.EMAIL_PASS
+    );
+
+    if (this.usingConsoleFallback && process.env.NODE_ENV === 'production') {
+      console.warn(
+        '[emailService] SMTP is not configured. Emails will be logged to the console. ' +
+        'Set EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS to enable real delivery.'
+      );
+    }
   }
 
   async execute(params) {
@@ -38,9 +53,38 @@ class EmailService {
         subject = 'Advisor Assignment';
         body = `Hello ${name},\n\nYou have been assigned to a student.`;
         break;
+      // Req 2.0 — password reset via OTP
+      case 'PASSWORD_RESET_OTP':
+        subject = 'Your password reset code';
+        body =
+          `Hello ${name},\n\n` +
+          `Your password reset code is: ${token}\n\n` +
+          `This code expires in 10 minutes and can only be used once.\n` +
+          `If you did not request a password reset, you can safely ignore this email.\n\n` +
+          `— University Advising System`;
+        break;
       default:
         subject = 'University Advising System Notification';
         body = `Hello ${name},\n\nYou have a new notification from the system.`;
+    }
+
+    // Dev / unconfigured-SMTP fallback: print the email instead of sending it.
+    if (this.usingConsoleFallback) {
+      console.log(
+        '\n' +
+        '──────────────────────────────────────────────\n' +
+        '  [DEV] Email not sent (SMTP not configured)\n' +
+        `  Template: ${template}\n` +
+        `  To:       ${email}\n` +
+        `  Subject:  ${subject}\n` +
+        '  Body:\n' +
+        body
+          .split('\n')
+          .map((line) => '    ' + line)
+          .join('\n') +
+        '\n──────────────────────────────────────────────\n'
+      );
+      return { success: true, messageId: 'console-fallback' };
     }
 
     try {
