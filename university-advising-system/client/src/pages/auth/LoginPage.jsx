@@ -1,17 +1,45 @@
 import React from 'react';
 import LoginForm from '../../components/auth/LoginForm';
-import { Link } from 'react-router-dom';
+import styles from './LoginPage.module.css';
+import gucLogo from '../../assets/images/guc.png';
 
 export default function LoginPage() {
   return (
-    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: '400px', background: '#fff', padding: '2rem', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ marginBottom: '1.5rem', textAlign: 'center' }}>University Advising Login</h2>
-        <LoginForm />
-        <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.85rem' }}>
-          <Link to="/forgot-password" style={{ color: '#1d4ed8' }}>Forgot your password?</Link>
+    <main className={styles.loginContainer}>
+
+      <section className={styles.hero}>
+        <div className={styles.gucBanner}>
+          <div className={styles.gucStripes}>
+            <span className={styles.stripeBlack}></span>
+            <span className={styles.stripeRed}></span>
+            <span className={styles.stripeYellow}></span>
+          </div>
+          <div className={styles.gucTitle}>
+            <span className={styles.gucText}>GUC</span>
+            <span className={styles.portalText}>
+              German University in Cairo <br />
+              Scheduling Portal
+            </span>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section className={styles.loginPanel}>
+        <div className={styles.loginContent}>
+          <img
+            className={styles.gucLogo}
+            src={gucLogo}
+            alt="German University in Cairo"
+          />
+
+          <div className={styles.welcome}>
+            <h1>Welcome</h1>
+            <p>Please enter your details</p>
+          </div>
+
+          <LoginForm />
+        </div>
+      </section>
+    </main>
   );
 }
