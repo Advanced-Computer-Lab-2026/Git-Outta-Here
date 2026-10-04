@@ -7,22 +7,24 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 // ==========================================
 exports.submitPreferences = async (req, res, next) => {
   try {
-    let studentId = req.user ? req.user._id : req.body.studentId;
+    const userId = req.user ? (req.user._id || req.user.id) : req.body.userId;
+    let studentId = req.body.studentId;
 
-    // If they sent a string like 'mock-student-123' instead of a real Mongo ObjectId,
-    // let's look them up in the Student table to get their real _id
-    if (studentId && !studentId.toString().match(/^[0-9a-fA-F]{24}$/)) {
-      const studentRecord = await Student.findOne({ studentId: studentId });
+    // Look up the actual Student record linked to this User ID
+    if (userId && !studentId) {
+      const studentRecord = await Student.findOne({ user: userId });
       if (studentRecord) {
-        studentId = studentRecord.user; // Use the real ObjectId
+        studentId = studentRecord._id; // Use the Student's ObjectId
+      }
+    }
+
+    // Fallback for testing if still not found
+    if (!studentId) {
+      const fallbackStudent = await Student.findOne({});
+      if (fallbackStudent) {
+        studentId = fallbackStudent._id;
       } else {
-        // Fallback to the first student in the DB for testing purposes
-        const fallbackStudent = await Student.findOne({});
-        if (fallbackStudent) {
-          studentId = fallbackStudent.user;
-        } else {
-          return errorResponse(res, 'No students found in the database. Please seed the database first.', 404);
-        }
+        return errorResponse(res, 'No students found in the database. Please seed the database first.', 404);
       }
     }
 
@@ -34,7 +36,8 @@ exports.submitPreferences = async (req, res, next) => {
       avoidedTimeRanges,
       preferredGroups,
       notes,
-      priorityOrder
+      priorityOrder,
+      preferredDaysToAttend
     } = req.body;
 
     // 1. Search if the student already submitted preferences for this specific term
@@ -53,6 +56,7 @@ exports.submitPreferences = async (req, res, next) => {
       preference.preferredGroups = preferredGroups || [];
       preference.metadata = {
         priorityOrder: priorityOrder || [],
+        preferredDaysToAttend: preferredDaysToAttend || [],
         notes: notes || ''
       };
       preference.status = 'SUBMITTED';
@@ -73,6 +77,7 @@ exports.submitPreferences = async (req, res, next) => {
         preferredGroups: preferredGroups || [],
         metadata: {
           priorityOrder: priorityOrder || [],
+          preferredDaysToAttend: preferredDaysToAttend || [],
           notes: notes || ''
         }
       });
