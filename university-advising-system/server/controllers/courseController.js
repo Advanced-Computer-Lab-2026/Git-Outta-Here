@@ -1,3 +1,5 @@
+const fs = require('fs');
+const csv = require('csv-parser');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const Course = require('../models/Course');
 
@@ -75,4 +77,118 @@ exports.remove = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+// Req 128: Import multiple courses from CSV
+exports.importCSV = async (req, res, next) => {
+  if (!req.file) {
+    return errorResponse(res, 'No CSV file uploaded', 400);
+  }
+
+  const results = [];
+  const errors = [];
+  let rowIndex = 1;
+
+  fs.createReadStream(req.file.path)
+    .pipe(csv())
+    .on('data', (data) => {
+      rowIndex++;
+      let rowErrors = [];
+
+      // Validate required fields
+      if (!data.courseCode || !data.courseCode.trim()) rowErrors.push('Missing courseCode');
+      if (!data.courseName || !data.courseName.trim()) rowErrors.push('Missing courseName');
+      
+      if (!data.creditHours || isNaN(data.creditHours)) {
+        rowErrors.push('creditHours must be a valid number');
+      }
+
+      if (!data.courseType || !['core', 'elective', 'huma'].includes(data.courseType.toLowerCase())) {
+        rowErrors.push('courseType must be core, elective, or huma');
+      }
+
+      // Validate recommendedSemesters (e.g., "5,6" or "5")
+      let parsedSemesters = [];
+      if (data.recommendedSemesters) {
+        const sems = data.recommendedSemesters.split(',').map(s => parseInt(s.trim()));
+        if (sems.some(s => isNaN(s) || s < 1 || s > 10)) {
+          rowErrors.push('recommendedSemesters must be numbers between 1 and 10');
+        } else {
+          parsedSemesters = sems;
+        }
+      } else {
+         rowErrors.push('Missing recommendedSemesters');
+      }
+
+      // Validate offeringSeason
+      let parsedSeasons = [];
+      if (data.offeringSeason) {
+         const seasons = data.offeringSeason.split(',').map(s => s.trim());
+         const validSeasons = ['Winter', 'Spring', 'Summer'];
+         if (seasons.some(s => !validSeasons.includes(s))) {
+            rowErrors.push('offeringSeason must be Winter, Spring, or Summer');
+         } else {
+            parsedSeasons = seasons;
+         }
+      }
+
+      if (rowErrors.length > 0) {
+        errors.push(`Row ${rowIndex}: ${rowErrors.join(', ')}`);
+      } else {
+        results.push({
+          courseCode: data.courseCode.trim(),
+          courseName: data.courseName.trim(),
+          creditHours: Number(data.creditHours),
+          courseType: data.courseType.toLowerCase(),
+          faculty: data.faculty ? data.faculty.trim() : 'MET',
+          major: data.major ? data.major.trim().toUpperCase() : 'BOTH',
+          recommendedSemesters: parsedSemesters,
+          offeringSeason: parsedSeasons.length ? parsedSeasons : undefined,
+          prerequisites: data.prerequisites ? data.prerequisites.split(',').map(s => s.trim()).filter(Boolean) : [],
+          lectureHours: data.lectureHours ? Number(data.lectureHours) : 0,
+          tutorialHours: data.tutorialHours ? Number(data.tutorialHours) : 0,
+          labHours: data.labHours ? Number(data.labHours) : 0
+        });
+      }
+    })
+    .on('end', async () => {
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+
+      if (errors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'CSV validation failed. No courses were imported.',
+          errors: errors
+        });
+      }
+
+      try {
+         const bulkOps = results.map(course => ({
+            updateOne: {
+               filter: { courseCode: course.courseCode },
+               update: { $set: course },
+               upsert: true
+            }
+         }));
+
+         if (bulkOps.length === 0) {
+            return successResponse(res, null, 'CSV file was empty.');
+         }
+
+         const bulkResult = await Course.bulkWrite(bulkOps);
+         return successResponse(res, {
+            matched: bulkResult.matchedCount,
+            inserted: bulkResult.upsertedCount,
+            modified: bulkResult.modifiedCount
+         }, `Successfully imported ${results.length} courses!`);
+
+      } catch (err) {
+         next(err);
+      }
+    })
+    .on('error', (err) => {
+       if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+       next(err);
+    });
 };
