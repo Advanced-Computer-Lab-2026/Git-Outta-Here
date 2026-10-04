@@ -120,9 +120,11 @@ exports.importCSV = async (req, res, next) => {
          rowErrors.push('Missing recommendedSemesters');
       }
 
-      // Validate offeringSeason
+      // Validate offeringSeason (STRICT)
       let parsedSeasons = [];
-      if (data.offeringSeason) {
+      if (!data.offeringSeason || !data.offeringSeason.trim()) {
+         rowErrors.push('Missing offeringSeason');
+      } else {
          const seasons = data.offeringSeason.split(',').map(s => s.trim());
          const validSeasons = ['Winter', 'Spring', 'Summer'];
          if (seasons.some(s => !validSeasons.includes(s))) {
@@ -130,6 +132,30 @@ exports.importCSV = async (req, res, next) => {
          } else {
             parsedSeasons = seasons;
          }
+      }
+
+      // Validate faculty (STRICT)
+      if (!data.faculty || !data.faculty.trim()) {
+         rowErrors.push('Missing faculty');
+      }
+
+      // Validate major (STRICT)
+      let parsedMajor = 'BOTH';
+      if (!data.major || !data.major.trim()) {
+         rowErrors.push('Missing major');
+      } else {
+         parsedMajor = data.major.trim().toUpperCase();
+         if (!['CS', 'DMET', 'BOTH'].includes(parsedMajor)) {
+            rowErrors.push('major must be CS, DMET, or BOTH');
+         }
+      }
+
+      // Process prerequisites (can be empty string if no prerequisites, but column must exist)
+      let parsedPrereqs = [];
+      if (data.prerequisites !== undefined) {
+         parsedPrereqs = data.prerequisites.split(',').map(s => s.trim()).filter(Boolean);
+      } else {
+         rowErrors.push('Missing prerequisites column');
       }
 
       if (rowErrors.length > 0) {
@@ -140,11 +166,11 @@ exports.importCSV = async (req, res, next) => {
           courseName: data.courseName.trim(),
           creditHours: Number(data.creditHours),
           courseType: data.courseType.toLowerCase(),
-          faculty: data.faculty ? data.faculty.trim() : 'MET',
-          major: data.major ? data.major.trim().toUpperCase() : 'BOTH',
+          faculty: data.faculty.trim(),
+          major: parsedMajor,
           recommendedSemesters: parsedSemesters,
-          offeringSeason: parsedSeasons.length ? parsedSeasons : undefined,
-          prerequisites: data.prerequisites ? data.prerequisites.split(',').map(s => s.trim()).filter(Boolean) : [],
+          offeringSeason: parsedSeasons,
+          prerequisites: parsedPrereqs,
           lectureHours: data.lectureHours ? Number(data.lectureHours) : 0,
           tutorialHours: data.tutorialHours ? Number(data.tutorialHours) : 0,
           labHours: data.labHours ? Number(data.labHours) : 0
@@ -181,7 +207,7 @@ exports.importCSV = async (req, res, next) => {
             matched: bulkResult.matchedCount,
             inserted: bulkResult.upsertedCount,
             modified: bulkResult.modifiedCount
-         }, `Successfully imported ${results.length} courses!`);
+         }, `Successfully imported ${results.length} courses!`, 201);
 
       } catch (err) {
          next(err);
