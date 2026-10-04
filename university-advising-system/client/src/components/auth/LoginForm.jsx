@@ -1,32 +1,66 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import ErrorMessage from '../common/ErrorMessage/ErrorMessage';
-import Button from '../common/Button/Button';
+import styles from '../../pages/auth/LoginPage.module.css';
 
 export default function LoginForm() {
   const { login } = useAuth();
   const navigate = useNavigate();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [touched, setTouched] = useState({ email: false, password: false });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const validateEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  const handleBlur = (field) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const handleEmailChange = (e) => {
+    setEmail(e.target.value);
+    if (error) setError('');
+  };
+
+  const handlePasswordChange = (e) => {
+    setPassword(e.target.value);
+    if (error) setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    const missingEmail = !email.trim();
+    const missingPassword = !password;
+
+    if (missingEmail || missingPassword) {
+      setTouched({
+        email: missingEmail,
+        password: missingPassword,
+      });
+      return;
+    }
+
+    if (!validateEmail(email)) {
+      setError('Invalid email format');
+      return;
+    }
+
     setLoading(true);
     try {
       const user = await login(email, password);
-
-      // Redirect to dashboard based on role
       const rolePaths = {
-        student: '/student/dashboard',
-        advisor: '/advisor/dashboard',
-        coordinator: '/coordinator/dashboard',
         administrator: '/admin/dashboard',
+        coordinator: '/coordinator/dashboard',
+        advisor: '/advisor/dashboard',
+        student: '/student/dashboard',
+        advising_student: '/student/dashboard',
       };
-
       const destination = rolePaths[user.role] || '/login';
       navigate(destination, { replace: true });
     } catch (err) {
@@ -37,30 +71,40 @@ export default function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-      <ErrorMessage message={error} />
-      <div>
-        <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.85rem' }}>University Email</label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="user@university.edu"
-          style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-        />
+    <form onSubmit={handleSubmit} className={styles.loginForm} noValidate>
+      <div className={styles.inputGroup}>
+        <div className={styles.inputWrapper}>
+          <input
+            type="email"
+            className={`${styles.inputField} ${touched.email && !email ? styles.inputError : ''}`}
+            value={email}
+            onChange={handleEmailChange}
+            onBlur={() => handleBlur('email')}
+            placeholder={touched.email && !email ? 'Required Field' : 'Enter GUC Email'}
+            aria-invalid={touched.email && !email}
+          />
+        </div>
       </div>
-      <div>
-        <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.85rem' }}>Password</label>
-        <input
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-        />
+
+      <div className={styles.inputGroup}>
+        <div className={styles.inputWrapper}>
+          <input
+            type="password"
+            className={`${styles.inputField} ${touched.password && !password ? styles.inputError : ''}`}
+            value={password}
+            onChange={handlePasswordChange}
+            onBlur={() => handleBlur('password')}
+            placeholder={touched.password && !password ? 'Required Field' : 'Enter Password'}
+            aria-invalid={touched.password && !password}
+          />
+        </div>
       </div>
-      <Button type="submit" disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</Button>
+
+      {error && <div className={styles.errorText}>{error}</div>}
+
+      <button type="submit" className={styles.signInButton} disabled={loading}>
+        {loading ? 'Signing in...' : 'Sign in'}
+      </button>
     </form>
   );
 }

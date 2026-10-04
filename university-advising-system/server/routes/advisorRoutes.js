@@ -6,7 +6,7 @@ const role = require('../middleware/roleMiddleware');
 
 
 //requirement 50 
-router.get('/advisingstudents', auth, role(['ADVISOR']), controller.getAllAdvising);
+router.get('/advising-students', auth, role(['ADVISOR']), controller.getAllAdvising);
 
 //requirement 51
 router.get('/advising-students/search', auth, role(['ADVISOR']), controller.searchAdvisingStudents);
