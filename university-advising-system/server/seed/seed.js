@@ -24,6 +24,16 @@ const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
+/**
+ * Helper function to safely cast string to ObjectId if valid
+ */
+function toValidObjectId(id) {
+  if (!id) return undefined;
+  if (mongoose.Types.ObjectId.isValid(id)) {
+    return new mongoose.Types.ObjectId(id);
+  }
+  return undefined;
+}
 
 async function clearDatabase() {
   if (process.env.NODE_ENV === 'production') {
@@ -57,7 +67,32 @@ async function seedRegisteredStaff() {
  * 1. Courses
  */
 async function seedCourses() {
-  const cleaned = courses.map(({ _id, ...rest }) => rest);
+  const majorMapping = {
+    CSEN: 'CS',
+    DMET: 'DMET',
+    BOTH: 'BOTH',
+    CS: 'CS',
+  };
+
+  const seenCodes = new Set();
+  const cleaned = [];
+
+  for (const item of courses) {
+    const { _id, major, creditHours, credits, credit_hours, courseCode, ...rest } = item;
+
+    if (!courseCode || seenCodes.has(courseCode)) continue;
+    seenCodes.add(courseCode);
+
+    const resolvedCreditHours = creditHours ?? credits ?? credit_hours ?? 6;
+    const resolvedMajor = majorMapping[major] || 'BOTH';
+
+    cleaned.push({
+      ...rest,
+      courseCode,
+      major: resolvedMajor,
+      creditHours: Number(resolvedCreditHours),
+    });
+  }
   const inserted = await Course.insertMany(cleaned);
   console.log(`Inserted ${inserted.length} courses`);
 }
@@ -149,7 +184,7 @@ async function seedStaffUsers(staffMap) {
       email: s.email.toLowerCase(),
       password: await hashPassword(s.password),
       role: s.role,
-      status: s.status,
+      status: s.status || 'ACTIVE',
       registeredStaff: staffMap[s.email.toLowerCase()] || null,
     }))
   );
@@ -171,7 +206,7 @@ async function seedStaffUsers(staffMap) {
  */
 async function seedAcademicTerm() {
   const termPayloads = academicTermData.map((t) => ({
-    _id: new mongoose.Types.ObjectId(t._id),
+    _id: toValidObjectId(t._id),
     name: t.name,
     status: t.status,
     termStart: new Date(t.termStart),
@@ -187,7 +222,9 @@ async function seedAcademicTerm() {
 
   const termMap = {};
   academicTermData.forEach((t, i) => {
-    termMap[t._id] = terms[i]._id;
+    const objId = terms[i]._id;
+    if (t._id) termMap[t._id] = objId;
+    termMap[objId.toString()] = objId;
   });
   return termMap;
 }
@@ -217,13 +254,13 @@ async function seedCourseOfferings(termMap, adminMap) {
   }
 
   return {
-    _id: new mongoose.Types.ObjectId(o._id),
+    _id: toValidObjectId(o._id) || new mongoose.Types.ObjectId(),
     course: courseId,
-    term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
+    term: termMap[o.termId] || toValidObjectId(o.termId),
     instructors: o.instructors,
     eligibleGroups: o.eligibleGroups,
     publicationStatus: o.publicationStatus,
-    createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
+    createdBy: adminMap[o.createdBy] || toValidObjectId(o.createdBy),
   };
 }).filter(Boolean);
 
@@ -242,14 +279,14 @@ async function seedCourseOfferings(termMap, adminMap) {
  */
 async function seedCourseSlots(termMap, offeringMap) {
   const slotPayloads = courseSlotData.map((s) => {
-    const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
+    const offeringId = offeringMap[s.offeringId] || toValidObjectId(s.offeringId);;
     if (!offeringId) {
       console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
       return null;
     }
     return {
       offering: offeringId,
-      term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
+      term: termMap[s.termId] || toValidObjectId(s.termId),
       type: s.type,
       groupNumber: s.groupNumber,
       day: s.day,
@@ -267,10 +304,12 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
-    console.log('MONGO_URI =', JSON.stringify(process.env.MONGO_URI));
-console.log('Using:', MONGO_URI);
-    await mongoose.connect(MONGO_URI);
-    console.log('Connected to MongoDB');
+    if (mongoose.connection.readyState === 0) {
+      console.log('MONGO_URI =', JSON.stringify(process.env.MONGO_URI));
+      console.log('Using:', MONGO_URI);
+      await mongoose.connect(MONGO_URI);
+      console.log('Connected to MongoDB');
+    }
 
     // 0. Wipe existing data
     await clearDatabase();
@@ -300,11 +339,20 @@ console.log('Using:', MONGO_URI);
     await seedCourseSlots(termMap, offeringMap);
 
     console.log('Seeding complete');
-    process.exit(0);
   } catch (err) {
     console.error('Seeding failed:', err);
-    process.exit(1);
+    throw err;
   }
 }
+if (require.main === module) {
+  seed()
+    .then(async () => {
+      await mongoose.connection.close();
+      process.exit(0);
+    })
+    .catch(() => {
+      process.exit(1);
+    });
+}
 
-seed();
+module.exports = seed;
