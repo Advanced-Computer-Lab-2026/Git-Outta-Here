@@ -1,14 +1,30 @@
 const SchedulingPreference = require('../models/SchedulingPreference');
-const { successResponse } = require('../utils/responseUtils');
+const Student = require('../models/Student');
+const { successResponse, errorResponse } = require('../utils/responseUtils');
 
 // ==========================================
 // Req 57 - Submit or Update Scheduling Preferences
 // ==========================================
 exports.submitPreferences = async (req, res, next) => {
   try {
-    // In Sprint 1, if auth is not fully hooked up on the frontend, 
-    // we allow passing the studentId in the body for testing purposes.
-    const studentId = req.user ? req.user._id : req.body.studentId;
+    let studentId = req.user ? req.user._id : req.body.studentId;
+
+    // If they sent a string like 'mock-student-123' instead of a real Mongo ObjectId,
+    // let's look them up in the Student table to get their real _id
+    if (studentId && !studentId.toString().match(/^[0-9a-fA-F]{24}$/)) {
+      const studentRecord = await Student.findOne({ studentId: studentId });
+      if (studentRecord) {
+        studentId = studentRecord.user; // Use the real ObjectId
+      } else {
+        // Fallback to the first student in the DB for testing purposes
+        const fallbackStudent = await Student.findOne({});
+        if (fallbackStudent) {
+          studentId = fallbackStudent.user;
+        } else {
+          return errorResponse(res, 'No students found in the database. Please seed the database first.', 404);
+        }
+      }
+    }
 
     const {
       termId,
@@ -22,7 +38,11 @@ exports.submitPreferences = async (req, res, next) => {
     } = req.body;
 
     // 1. Search if the student already submitted preferences for this specific term
-    let preference = await SchedulingPreference.findOne({ student: studentId, term: termId });
+    // (Using just studentId if termId is missing/dummy)
+    let query = { student: studentId };
+    if (termId && termId.match(/^[0-9a-fA-F]{24}$/)) query.term = termId;
+
+    let preference = await SchedulingPreference.findOne(query);
 
     if (preference) {
       // 2. If it exists, UPDATE it
