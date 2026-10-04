@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const { PORT, CLIENT_URL } = require('./config/env');
+const config = require('./config/env');
 const errorHandler = require('./middleware/errorMiddleware');
 
 // Route imports
@@ -29,12 +29,12 @@ const profileRoutes = require('./routes/profileRoutes');
 const app = express();
 
 // Database Connection
-if (process.env.NODE_ENV !== 'test') {
+if (config.NODE_ENV !== 'test') {
   connectDB();
 }
 
 // Middleware
-app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(cors({ origin: config.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
@@ -75,9 +75,9 @@ app.use('/api/offerings', require('./routes/offeringRoutes'));
 // Error Handling Middleware
 app.use(errorHandler);
 
-if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
-    console.log(`University Advising Server running on port ${PORT}`);
+if (config.NODE_ENV !== 'test') {
+  app.listen(config.PORT, () => {
+    console.log(`University Advising Server running on port ${config.PORT}`);
   });
 }
 

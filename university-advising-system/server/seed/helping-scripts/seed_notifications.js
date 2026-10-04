@@ -1,15 +1,11 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const User = require('../../models/User');
 const Notification = require('../../models/Notification');
-const { hashPassword } = require('../../utils/passwordUtils');
-const { JWT_SECRET } = require('../../config/env');
-const jwt = require('jsonwebtoken');
+const config = require('../../config/env');
 
 async function seed() {
   try {
-    const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
+    const uri = config.MONGO_URI;
     await mongoose.connect(uri);
     console.log('Connected to MongoDB for seeding...');
     console.log('MONGO_URI =', JSON.stringify(uri));

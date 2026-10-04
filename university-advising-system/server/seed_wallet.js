@@ -1,5 +1,5 @@
-require('dotenv').config({ path: './.env.example' });
 const mongoose = require('mongoose');
+const config = require('./config/env');
 const User = require('./models/User');
 const Student = require('./models/Student');
 const Wallet = require('./models/Wallet');
@@ -7,7 +7,7 @@ const WalletTransaction = require('./models/WalletTransaction');
 
 async function seedWallet() {
   try {
-    const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/university_advising';
+    const MONGO_URI = config.MONGO_URI;
     console.log('Connecting to:', MONGO_URI);
     await mongoose.connect(MONGO_URI);
     console.log('DB Connected!');

@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const config = require('../../config/env');
 const User = require('../../models/User');
 const Student = require('../../models/Student');
 const { hashPassword } = require('../../utils/passwordUtils');
@@ -11,7 +10,7 @@ const jwt = require('jsonwebtoken');
 async function seed() {
   try {
     // Connect to MongoDB - adjust URI if different
-    const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
+    const uri = config.MONGO_URI;
     await mongoose.connect(uri);
     console.log('Connected to MongoDB for seeding...');
     console.log('MONGO_URI =', JSON.stringify(uri));
@@ -60,7 +59,7 @@ async function seed() {
     console.log('✅ Seed successful.');
 
     // Use the secret that the server is ACTUALLY using
-    const secret = process.env.JWT_SECRET || JWT_SECRET;
+    const secret = config.JWT_SECRET;
 
     const studentToken = jwt.sign(
       { id: studentUser._id.toString(), email: studentUser.email, role: studentUser.role },

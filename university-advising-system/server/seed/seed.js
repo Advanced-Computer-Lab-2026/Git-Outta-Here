@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+const config = require('../config/env');
 
 const { hashPassword } = require('../utils/passwordUtils');
 
@@ -23,10 +22,10 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
+const MONGO_URI = config.MONGO_URI;
 
 async function clearDatabase() {
-  if (process.env.NODE_ENV === 'production') {
+  if (config.NODE_ENV === 'production') {
     throw new Error('Refusing to clear database in production');
   }
   const collections = await mongoose.connection.db.collections();
@@ -267,9 +266,9 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
-    console.log('MONGO_URI =', JSON.stringify(process.env.MONGO_URI));
-console.log('Using:', MONGO_URI);
-    await mongoose.connect(MONGO_URI);
+    console.log('MONGO_URI =', JSON.stringify(config.MONGO_URI));
+console.log('Using:', config.MONGO_URI);
+    await mongoose.connect(config.MONGO_URI);
     console.log('Connected to MongoDB');
 
     // 0. Wipe existing data
