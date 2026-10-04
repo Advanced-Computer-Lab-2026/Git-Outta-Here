@@ -1,31 +1,22 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    // Create a transporter using SMTP settings from environment variables
-    this.transporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST,
-      port: process.env.EMAIL_PORT,
-      secure: process.env.EMAIL_SECURE === 'true', // true for 465, false for other ports
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
+    this.resend = new Resend(config.RESEND_API_KEY);
 
-    // True when SMTP is not fully configured. In that case, emails are
-    // printed to the console instead of being sent — useful in development.
-    this.usingConsoleFallback = !(
-      process.env.EMAIL_HOST &&
-      process.env.EMAIL_USER &&
-      process.env.EMAIL_PASS
-    );
+    // True when the Resend API key is not configured. In that case, emails
+    // are printed to the console instead of being sent — useful in development.
+    this.usingConsoleFallback = !config.RESEND_API_KEY;
 
-    if (this.usingConsoleFallback && process.env.NODE_ENV === 'production') {
+    // Change this to your verified domain sender once you've set one up in Resend.
+    // Until then, 'onboarding@resend.dev' works for testing.
+    this.fromAddress = config.EMAIL_FROM || 'University Advising System <onboarding@resend.dev>';
+
+    if (this.usingConsoleFallback) {
       console.warn(
-        '[emailService] SMTP is not configured. Emails will be logged to the console. ' +
-        'Set EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS to enable real delivery.'
+        '[emailService] RESEND_API_KEY is not set. Emails will be logged to the console. ' +
+        'Set RESEND_API_KEY in your .env to enable real delivery.'
       );
     }
   }
@@ -68,12 +59,12 @@ class EmailService {
         body = `Hello ${name},\n\nYou have a new notification from the system.`;
     }
 
-    // Dev / unconfigured-SMTP fallback: print the email instead of sending it.
+    // Dev / unconfigured-API-key fallback: print the email instead of sending it.
     if (this.usingConsoleFallback) {
       console.log(
         '\n' +
         '──────────────────────────────────────────────\n' +
-        '  [DEV] Email not sent (SMTP not configured)\n' +
+        '  [DEV] Email not sent (RESEND_API_KEY not set)\n' +
         `  Template: ${template}\n` +
         `  To:       ${email}\n` +
         `  Subject:  ${subject}\n` +
@@ -88,13 +79,19 @@ class EmailService {
     }
 
     try {
-      const info = await this.transporter.sendMail({
-        from: `"University Advising System" <${process.env.EMAIL_USER}>`,
-        to: email,
+      const { data, error } = await this.resend.emails.send({
+        from: this.fromAddress,
+        to: [email],
         subject: subject,
         text: body,
       });
-      return { success: true, messageId: info.messageId };
+
+      if (error) {
+        console.error('[emailService] Resend returned an error:', error);
+        return { success: false, error: error.message || JSON.stringify(error) };
+      }
+
+      return { success: true, messageId: data.id };
     } catch (error) {
       console.error('Email sending failed:', error);
       return { success: false, error: error.message };
