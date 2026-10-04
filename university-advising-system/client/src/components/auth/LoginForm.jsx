@@ -61,7 +61,8 @@ export default function LoginForm() {
         student: '/student/dashboard',
         advising_student: '/student/dashboard',
       };
-      const destination = rolePaths[user.role] || '/login';
+      const normalizedRole = user.role ? user.role.toLowerCase() : '';
+      const destination = rolePaths[normalizedRole] || '/login';
       navigate(destination, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please verify credentials.');
