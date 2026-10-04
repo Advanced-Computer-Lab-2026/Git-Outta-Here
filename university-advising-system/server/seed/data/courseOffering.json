@@ -35,18 +35,7 @@
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
   },
-  {
-    "_id": "6abfc004c872370a0ea11803",
-    "courseCode": "ELCT 301",
-    "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Omar Khalil"],
-    "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
-  },
+  
   {
     "_id": "6abfc005c872370a0ea11804",
     "courseCode": "CSEN 301",

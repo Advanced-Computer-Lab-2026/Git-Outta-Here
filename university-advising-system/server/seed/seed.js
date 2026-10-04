@@ -203,21 +203,29 @@ async function seedCourseOfferings(termMap, adminMap) {
   });
 
   const offeringPayloads = courseOfferingData.map((o) => {
-    const courseId = courseCodeMap[o.courseCode];
-    if (!courseId) {
-      console.warn(`Course not found for code "${o.courseCode}" – skipping offering`);
-      return null;
-    }
-    return {
-      _id: new mongoose.Types.ObjectId(o._id),
-      course: courseId,
-      term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
-      instructors: o.instructors,
-      eligibleGroups: o.eligibleGroups,
-      publicationStatus: o.publicationStatus,
-      createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
-    };
-  }).filter(Boolean);
+  // Skip ELCT301 offerings
+  if (o.courseCode === 'ELCT301') {
+    console.warn(`Skipping offering for "${o.courseCode}"`);
+    return null;
+  }
+
+  const courseId = courseCodeMap[o.courseCode];
+
+  if (!courseId) {
+    console.warn(`Course not found for code "${o.courseCode}" – skipping offering`);
+    return null;
+  }
+
+  return {
+    _id: new mongoose.Types.ObjectId(o._id),
+    course: courseId,
+    term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
+    instructors: o.instructors,
+    eligibleGroups: o.eligibleGroups,
+    publicationStatus: o.publicationStatus,
+    createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
+  };
+}).filter(Boolean);
 
   const offerings = await CourseOffering.insertMany(offeringPayloads);
   console.log(`Inserted ${offerings.length} course offerings`);

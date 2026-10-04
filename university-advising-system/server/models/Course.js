@@ -7,7 +7,7 @@ const CourseSchema = new mongoose.Schema({
   courseType:          { type: String, enum: ['core','elective','huma'], required: true },
   faculty:             { type: String, default: 'MET' },
   major:               { type: String, enum: ['CS','DMET','BOTH'], default: 'BOTH' },
-  recommendedSemesters:{type: [Number],required: true, validate: {
+  recommendedSemester:{type: [Number],required: true, validate: {
     validator: (semesters) =>
       semesters.every((s) => s >= 1 && s <= 10),
     message: "Semesters must be between 1 and 10",
