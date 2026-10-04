@@ -645,6 +645,24 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/guc_advising';
+
+async function clearDatabase() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to clear database in production');
+  }
+  const collections = await mongoose.connection.db.collections();
+  for (const collection of collections) {
+    await collection.deleteMany({});
+  }
+  console.log(`Cleared ${collections.length} collection(s)`);
+}
+
+/**
+ * 0. Registered Staff
+ *    Inserts all registered staff members first to act as the whitelist.
+ *    Returns a map { email -> RegisteredStaff._id }.
+ */
 function toValidObjectId(id) {
   if (!id) return new mongoose.Types.ObjectId();
   if (mongoose.Types.ObjectId.isValid(id) && String(id).length === 24) {
@@ -836,6 +854,30 @@ async function seedCourseOfferings(termMap, adminMap) {
     courseCodeMap[c.courseCode] = c._id;
   });
 
+  const offeringPayloads = courseOfferingData.map((o) => {
+  // Skip ELCT301 offerings
+  if (o.courseCode === 'ELCT301') {
+    console.warn(`Skipping offering for "${o.courseCode}"`);
+    return null;
+  }
+
+  const courseId = courseCodeMap[o.courseCode];
+
+  if (!courseId) {
+    console.warn(`Course not found for code "${o.courseCode}" – skipping offering`);
+    return null;
+  }
+
+  return {
+    _id: new mongoose.Types.ObjectId(o._id),
+    course: courseId,
+    term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
+    instructors: o.instructors,
+    eligibleGroups: o.eligibleGroups,
+    publicationStatus: o.publicationStatus,
+    createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
+  };
+}).filter(Boolean);
   const offeringPayloads = courseOfferingData
     .map((o) => {
       const courseId = courseCodeMap[o.courseCode];
@@ -895,6 +937,11 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
+    console.log('MONGO_URI =', JSON.stringify(process.env.MONGO_URI));
+console.log('Using:', MONGO_URI);
+    await clearDatabase();
+
+    // 0. Wipe existing data
     await clearDatabase();
 
     const staffMap = await seedRegisteredStaff();

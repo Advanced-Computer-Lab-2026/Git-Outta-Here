@@ -1,6 +1,6 @@
 [
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -12,7 +12,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -24,7 +24,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -36,7 +36,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -48,7 +48,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -60,7 +60,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco01c872370a0ea11800",
+    "offeringId": "6abfc001c872370a0ea11800",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 4,
@@ -72,203 +72,10 @@
     "assignedCount": 0
   },
 
-  {
-    "offeringId": "6abfco02c872370a0ea11801",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "08:15",
-    "endTime": "10:00",
-    "room": "C7.301 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco02c872370a0ea11801",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "08:15",
-    "endTime": "10:00",
-    "room": "C7.301 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco02c872370a0ea11801",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 3,
-    "day": "Wednesday",
-    "startTime": "08:15",
-    "endTime": "10:00",
-    "room": "C7.301 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
+  
 
   {
-    "offeringId": "6abfco03c872370a0ea11802",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lecture",
-    "groupNumber": 1,
-    "day": "Saturday",
-    "startTime": "10:15",
-    "endTime": "12:00",
-    "room": "H14",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco03c872370a0ea11802",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lecture",
-    "groupNumber": 2,
-    "day": "Monday",
-    "startTime": "10:15",
-    "endTime": "12:00",
-    "room": "H14",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco03c872370a0ea11802",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "C5.101",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco03c872370a0ea11802",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "C5.102",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco03c872370a0ea11802",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 3,
-    "day": "Wednesday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "C5.103",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lecture",
-    "groupNumber": 1,
-    "day": "Saturday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "H16",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lecture",
-    "groupNumber": 2,
-    "day": "Monday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "H16",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "14:15",
-    "endTime": "16:00",
-    "room": "C6.201",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "14:15",
-    "endTime": "16:00",
-    "room": "C6.202",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 3,
-    "day": "Wednesday",
-    "startTime": "14:15",
-    "endTime": "16:00",
-    "room": "C6.203",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 1,
-    "day": "Thursday",
-    "startTime": "08:15",
-    "endTime": "10:00",
-    "room": "C7.201 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 2,
-    "day": "Thursday",
-    "startTime": "10:15",
-    "endTime": "12:00",
-    "room": "C7.201 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfco04c872370a0ea11803",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 3,
-    "day": "Thursday",
-    "startTime": "12:15",
-    "endTime": "14:00",
-    "room": "C7.201 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-
-  {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -280,7 +87,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -292,7 +99,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -304,7 +111,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -316,7 +123,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -328,7 +135,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -340,7 +147,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -352,7 +159,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco05c872370a0ea11804",
+    "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 3,
@@ -365,7 +172,7 @@
   },
 
   {
-    "offeringId": "6abfco06c872370a0ea11805",
+    "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -377,7 +184,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco06c872370a0ea11805",
+    "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -389,7 +196,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco06c872370a0ea11805",
+    "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -401,7 +208,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco06c872370a0ea11805",
+    "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -413,7 +220,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco06c872370a0ea11805",
+    "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -426,7 +233,7 @@
   },
 
   {
-    "offeringId": "6abfco07c872370a0ea11806",
+    "offeringId": "6abfc007c872370a0ea11806",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -438,7 +245,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco07c872370a0ea11806",
+    "offeringId": "6abfc007c872370a0ea11806",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -450,7 +257,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco07c872370a0ea11806",
+    "offeringId": "6abfc007c872370a0ea11806",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -462,7 +269,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco07c872370a0ea11806",
+    "offeringId": "6abfc007c872370a0ea11806",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -474,7 +281,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco07c872370a0ea11806",
+    "offeringId": "6abfc007c872370a0ea11806",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -487,7 +294,7 @@
   },
 
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -499,7 +306,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -511,7 +318,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -523,7 +330,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -535,7 +342,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -547,7 +354,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -559,7 +366,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -571,7 +378,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco08c872370a0ea11807",
+    "offeringId": "6abfc008c872370a0ea11807",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 3,
@@ -584,7 +391,7 @@
   },
 
   {
-    "offeringId": "6abfco09c872370a0ea11808",
+    "offeringId": "6abfc009c872370a0ea11808",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -596,7 +403,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco09c872370a0ea11808",
+    "offeringId": "6abfc009c872370a0ea11808",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -608,7 +415,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco09c872370a0ea11808",
+    "offeringId": "6abfc009c872370a0ea11808",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -620,7 +427,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco09c872370a0ea11808",
+    "offeringId": "6abfc009c872370a0ea11808",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -632,7 +439,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco09c872370a0ea11808",
+    "offeringId": "6abfc009c872370a0ea11808",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -645,7 +452,7 @@
   },
 
   {
-    "offeringId": "6abfco10c872370a0ea11809",
+    "offeringId": "6abfc010c872370a0ea11809",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -657,7 +464,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco10c872370a0ea11809",
+    "offeringId": "6abfc010c872370a0ea11809",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -669,7 +476,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco10c872370a0ea11809",
+    "offeringId": "6abfc010c872370a0ea11809",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -681,7 +488,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco10c872370a0ea11809",
+    "offeringId": "6abfc010c872370a0ea11809",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -693,7 +500,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco10c872370a0ea11809",
+    "offeringId": "6abfc010c872370a0ea11809",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -706,7 +513,7 @@
   },
 
   {
-    "offeringId": "6abfco11c872370a0ea1180a",
+    "offeringId": "6abfc011c872370a0ea1180a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -718,7 +525,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco11c872370a0ea1180a",
+    "offeringId": "6abfc011c872370a0ea1180a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -730,7 +537,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco11c872370a0ea1180a",
+    "offeringId": "6abfc011c872370a0ea1180a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -742,7 +549,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco11c872370a0ea1180a",
+    "offeringId": "6abfc011c872370a0ea1180a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -755,7 +562,7 @@
   },
 
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -767,7 +574,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -779,7 +586,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -791,7 +598,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -803,7 +610,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -815,7 +622,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco12c872370a0ea1180b",
+    "offeringId": "6abfc012c872370a0ea1180b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -828,7 +635,7 @@
   },
 
   {
-    "offeringId": "6abfco13c872370a0ea1180c",
+    "offeringId": "6abfc013c872370a0ea1180c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -840,7 +647,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco13c872370a0ea1180c",
+    "offeringId": "6abfc013c872370a0ea1180c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -853,7 +660,7 @@
   },
 
   {
-    "offeringId": "6abfco14c872370a0ea1180d",
+    "offeringId": "6abfc014c872370a0ea1180d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -865,7 +672,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco14c872370a0ea1180d",
+    "offeringId": "6abfc014c872370a0ea1180d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -878,7 +685,7 @@
   },
 
   {
-    "offeringId": "6abfco15c872370a0ea1180e",
+    "offeringId": "6abfc015c872370a0ea1180e",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -890,7 +697,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco15c872370a0ea1180e",
+    "offeringId": "6abfc015c872370a0ea1180e",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -903,7 +710,7 @@
   },
 
   {
-    "offeringId": "6abfco16c872370a0ea1180f",
+    "offeringId": "6abfc016c872370a0ea1180f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -915,7 +722,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco16c872370a0ea1180f",
+    "offeringId": "6abfc016c872370a0ea1180f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -928,7 +735,7 @@
   },
 
   {
-    "offeringId": "6abfco17c872370a0ea11810",
+    "offeringId": "6abfc017c872370a0ea11810",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -940,7 +747,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco17c872370a0ea11810",
+    "offeringId": "6abfc017c872370a0ea11810",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -953,7 +760,7 @@
   },
 
   {
-    "offeringId": "6abfco18c872370a0ea11811",
+    "offeringId": "6abfc018c872370a0ea11811",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -965,7 +772,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco18c872370a0ea11811",
+    "offeringId": "6abfc018c872370a0ea11811",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -978,7 +785,7 @@
   },
 
   {
-    "offeringId": "6abfco19c872370a0ea11812",
+    "offeringId": "6abfc019c872370a0ea11812",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -990,7 +797,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco19c872370a0ea11812",
+    "offeringId": "6abfc019c872370a0ea11812",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1003,7 +810,7 @@
   },
 
   {
-    "offeringId": "6abfco20c872370a0ea11813",
+    "offeringId": "6abfc020c872370a0ea11813",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1015,7 +822,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco20c872370a0ea11813",
+    "offeringId": "6abfc020c872370a0ea11813",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1028,7 +835,7 @@
   },
 
   {
-    "offeringId": "6abfco21c872370a0ea11814",
+    "offeringId": "6abfc021c872370a0ea11814",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1040,7 +847,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco21c872370a0ea11814",
+    "offeringId": "6abfc021c872370a0ea11814",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1052,7 +859,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco21c872370a0ea11814",
+    "offeringId": "6abfc021c872370a0ea11814",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1064,7 +871,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco21c872370a0ea11814",
+    "offeringId": "6abfc021c872370a0ea11814",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1077,7 +884,7 @@
   },
 
   {
-    "offeringId": "6abfco22c872370a0ea11815",
+    "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1089,7 +896,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco22c872370a0ea11815",
+    "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1101,7 +908,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco22c872370a0ea11815",
+    "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1113,7 +920,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco22c872370a0ea11815",
+    "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1126,7 +933,7 @@
   },
 
   {
-    "offeringId": "6abfco23c872370a0ea11816",
+    "offeringId": "6abfc023c872370a0ea11816",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1138,7 +945,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco23c872370a0ea11816",
+    "offeringId": "6abfc023c872370a0ea11816",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1150,7 +957,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco23c872370a0ea11816",
+    "offeringId": "6abfc023c872370a0ea11816",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1162,7 +969,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco23c872370a0ea11816",
+    "offeringId": "6abfc023c872370a0ea11816",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1175,7 +982,7 @@
   },
 
   {
-    "offeringId": "6abfco24c872370a0ea11817",
+    "offeringId": "6abfc024c872370a0ea11817",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1187,7 +994,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco24c872370a0ea11817",
+    "offeringId": "6abfc024c872370a0ea11817",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1199,7 +1006,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco24c872370a0ea11817",
+    "offeringId": "6abfc024c872370a0ea11817",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1211,7 +1018,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco24c872370a0ea11817",
+    "offeringId": "6abfc024c872370a0ea11817",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1224,7 +1031,7 @@
   },
 
   {
-    "offeringId": "6abfco25c872370a0ea11818",
+    "offeringId": "6abfc025c872370a0ea11818",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1236,7 +1043,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco25c872370a0ea11818",
+    "offeringId": "6abfc025c872370a0ea11818",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1248,7 +1055,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco25c872370a0ea11818",
+    "offeringId": "6abfc025c872370a0ea11818",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1260,7 +1067,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco25c872370a0ea11818",
+    "offeringId": "6abfc025c872370a0ea11818",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1273,7 +1080,7 @@
   },
 
   {
-    "offeringId": "6abfco26c872370a0ea11819",
+    "offeringId": "6abfc026c872370a0ea11819",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1285,7 +1092,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco26c872370a0ea11819",
+    "offeringId": "6abfc026c872370a0ea11819",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1297,7 +1104,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco26c872370a0ea11819",
+    "offeringId": "6abfc026c872370a0ea11819",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1309,7 +1116,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco26c872370a0ea11819",
+    "offeringId": "6abfc026c872370a0ea11819",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1322,7 +1129,7 @@
   },
 
   {
-    "offeringId": "6abfco27c872370a0ea1181a",
+    "offeringId": "6abfc027c872370a0ea1181a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1334,7 +1141,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco27c872370a0ea1181a",
+    "offeringId": "6abfc027c872370a0ea1181a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1346,7 +1153,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco27c872370a0ea1181a",
+    "offeringId": "6abfc027c872370a0ea1181a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1359,7 +1166,7 @@
   },
 
   {
-    "offeringId": "6abfco28c872370a0ea1181b",
+    "offeringId": "6abfc028c872370a0ea1181b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1371,7 +1178,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco28c872370a0ea1181b",
+    "offeringId": "6abfc028c872370a0ea1181b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1383,7 +1190,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco28c872370a0ea1181b",
+    "offeringId": "6abfc028c872370a0ea1181b",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1396,7 +1203,7 @@
   },
 
   {
-    "offeringId": "6abfco29c872370a0ea1181c",
+    "offeringId": "6abfc029c872370a0ea1181c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -1408,7 +1215,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco29c872370a0ea1181c",
+    "offeringId": "6abfc029c872370a0ea1181c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -1421,7 +1228,7 @@
   },
 
   {
-    "offeringId": "6abfco30c872370a0ea1181d",
+    "offeringId": "6abfc030c872370a0ea1181d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1433,7 +1240,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco30c872370a0ea1181d",
+    "offeringId": "6abfc030c872370a0ea1181d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1445,7 +1252,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco30c872370a0ea1181d",
+    "offeringId": "6abfc030c872370a0ea1181d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1458,7 +1265,7 @@
   },
 
   {
-    "offeringId": "6abfco31c872370a0ea1181e",
+    "offeringId": "6abfc031c872370a0ea1181e",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -1470,7 +1277,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco31c872370a0ea1181e",
+    "offeringId": "6abfc031c872370a0ea1181e",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -1483,7 +1290,7 @@
   },
 
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1495,7 +1302,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1507,7 +1314,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1519,7 +1326,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1531,7 +1338,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1543,7 +1350,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -1555,7 +1362,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -1567,7 +1374,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco32c872370a0ea1181f",
+    "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 3,
@@ -1580,7 +1387,7 @@
   },
 
   {
-    "offeringId": "6abfco33c872370a0ea11820",
+    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1592,7 +1399,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco33c872370a0ea11820",
+    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1604,7 +1411,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco33c872370a0ea11820",
+    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1616,7 +1423,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco33c872370a0ea11820",
+    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1628,7 +1435,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco33c872370a0ea11820",
+    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1641,7 +1448,7 @@
   },
 
   {
-    "offeringId": "6abfco34c872370a0ea11821",
+    "offeringId": "6abfc034c872370a0ea11821",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -1653,7 +1460,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco34c872370a0ea11821",
+    "offeringId": "6abfc034c872370a0ea11821",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -1665,7 +1472,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco34c872370a0ea11821",
+    "offeringId": "6abfc034c872370a0ea11821",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 3,
@@ -1678,7 +1485,7 @@
   },
 
   {
-    "offeringId": "6abfco35c872370a0ea11822",
+    "offeringId": "6abfc035c872370a0ea11822",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1690,7 +1497,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco35c872370a0ea11822",
+    "offeringId": "6abfc035c872370a0ea11822",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1702,7 +1509,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco35c872370a0ea11822",
+    "offeringId": "6abfc035c872370a0ea11822",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1714,7 +1521,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco35c872370a0ea11822",
+    "offeringId": "6abfc035c872370a0ea11822",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1726,7 +1533,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco35c872370a0ea11822",
+    "offeringId": "6abfc035c872370a0ea11822",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1739,7 +1546,7 @@
   },
 
   {
-    "offeringId": "6abfco36c872370a0ea11823",
+    "offeringId": "6abfc036c872370a0ea11823",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1751,7 +1558,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco36c872370a0ea11823",
+    "offeringId": "6abfc036c872370a0ea11823",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1763,7 +1570,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco36c872370a0ea11823",
+    "offeringId": "6abfc036c872370a0ea11823",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1775,7 +1582,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco36c872370a0ea11823",
+    "offeringId": "6abfc036c872370a0ea11823",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1788,7 +1595,7 @@
   },
 
   {
-    "offeringId": "6abfco37c872370a0ea11824",
+    "offeringId": "6abfc037c872370a0ea11824",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1800,7 +1607,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco37c872370a0ea11824",
+    "offeringId": "6abfc037c872370a0ea11824",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1812,7 +1619,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco37c872370a0ea11824",
+    "offeringId": "6abfc037c872370a0ea11824",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1824,7 +1631,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco37c872370a0ea11824",
+    "offeringId": "6abfc037c872370a0ea11824",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1837,7 +1644,7 @@
   },
 
   {
-    "offeringId": "6abfco38c872370a0ea11825",
+    "offeringId": "6abfc038c872370a0ea11825",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1849,7 +1656,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco38c872370a0ea11825",
+    "offeringId": "6abfc038c872370a0ea11825",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1861,7 +1668,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco38c872370a0ea11825",
+    "offeringId": "6abfc038c872370a0ea11825",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1873,7 +1680,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco38c872370a0ea11825",
+    "offeringId": "6abfc038c872370a0ea11825",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1885,7 +1692,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco38c872370a0ea11825",
+    "offeringId": "6abfc038c872370a0ea11825",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1898,7 +1705,7 @@
   },
 
   {
-    "offeringId": "6abfco39c872370a0ea11826",
+    "offeringId": "6abfc039c872370a0ea11826",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1910,7 +1717,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco39c872370a0ea11826",
+    "offeringId": "6abfc039c872370a0ea11826",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1922,7 +1729,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco39c872370a0ea11826",
+    "offeringId": "6abfc039c872370a0ea11826",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1934,7 +1741,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco39c872370a0ea11826",
+    "offeringId": "6abfc039c872370a0ea11826",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -1946,7 +1753,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco39c872370a0ea11826",
+    "offeringId": "6abfc039c872370a0ea11826",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -1959,7 +1766,7 @@
   },
 
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -1971,7 +1778,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -1983,7 +1790,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -1995,7 +1802,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -2007,7 +1814,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -2019,7 +1826,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
@@ -2031,7 +1838,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
@@ -2043,7 +1850,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco40c872370a0ea11827",
+    "offeringId": "6abfc040c872370a0ea11827",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 3,
@@ -2056,7 +1863,7 @@
   },
 
   {
-    "offeringId": "6abfco41c872370a0ea11828",
+    "offeringId": "6abfc041c872370a0ea11828",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -2068,7 +1875,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco41c872370a0ea11828",
+    "offeringId": "6abfc041c872370a0ea11828",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -2080,7 +1887,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco41c872370a0ea11828",
+    "offeringId": "6abfc041c872370a0ea11828",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -2092,7 +1899,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco41c872370a0ea11828",
+    "offeringId": "6abfc041c872370a0ea11828",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
@@ -2105,7 +1912,7 @@
   },
 
   {
-    "offeringId": "6abfco42c872370a0ea11829",
+    "offeringId": "6abfc042c872370a0ea11829",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
@@ -2117,7 +1924,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco42c872370a0ea11829",
+    "offeringId": "6abfc042c872370a0ea11829",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
@@ -2129,7 +1936,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco42c872370a0ea11829",
+    "offeringId": "6abfc042c872370a0ea11829",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
@@ -2141,7 +1948,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco42c872370a0ea11829",
+    "offeringId": "6abfc042c872370a0ea11829",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
@@ -2153,7 +1960,7 @@
     "assignedCount": 0
   },
   {
-    "offeringId": "6abfco42c872370a0ea11829",
+    "offeringId": "6abfc042c872370a0ea11829",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
