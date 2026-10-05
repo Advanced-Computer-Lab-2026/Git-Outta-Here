@@ -11,9 +11,7 @@ class EmailService {
       auth: {
         user: config.GMAIL_USER,   // your full Gmail address
         pass: config.GMAIL_APP_PASSWORD, // 16-char App Password, NOT your normal password
-      },
-      debug: true,   // show debug output
-      logger: true   // log information to console
+      }
     });
 
     // True when Gmail credentials are not configured. In that case, emails

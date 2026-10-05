@@ -2,7 +2,7 @@ const http = require('http');
 const assert = require('assert');
 
 // Configuration: Adjust the port if your server runs on something else
-const PORT = 5000;
+const PORT = 4000;
 const HOST = 'localhost';
 const BASE_URL = `http://${HOST}:${PORT}`;
 

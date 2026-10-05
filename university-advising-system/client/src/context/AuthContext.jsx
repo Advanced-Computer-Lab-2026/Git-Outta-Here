@@ -7,7 +7,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On mount: if a token exists, validate it by fetching /auth/me.
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -15,30 +14,38 @@ export function AuthProvider({ children }) {
       return;
     }
     authService.getCurrentUser()
-      .then((envelope) => setUser(envelope.data.user))   // FIX: unwrap envelope
+      .then((envelope) => setUser(envelope.data.user))
       .catch(() => localStorage.removeItem('token'))
       .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
     const envelope = await authService.login(email, password);
-    const { token, user: loggedInUser } = envelope.data;  // FIX: unwrap envelope
+    const { token, user: loggedInUser } = envelope.data;
     localStorage.setItem('token', token);
     setUser(loggedInUser);
     return loggedInUser;
   };
 
-  // ─── Req 3: Logout ─────────────────────────────────────────────────────
-  // Fire-and-forget the server call so logout is instant even if the
-  // network is down. Then clear local state and the stored token.
   const logout = () => {
-    authService.logout().catch(() => { /* swallow — client is source of truth */ });
+    authService.logout().catch(() => {});
     localStorage.removeItem('token');
     setUser(null);
   };
 
+  // ─── Req 2: Password reset ─────────────────────────────────────────────
+  const forgotPassword = async (email) => {
+    return authService.forgotPassword(email);   // returns envelope
+  };
+
+  const resetPassword = async (email, token, newPassword) => {
+    return authService.resetPassword(email, token, newPassword); // returns envelope
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{ user, login, logout, forgotPassword, resetPassword, loading }}
+    >
       {children}
     </AuthContext.Provider>
   );
