@@ -24,7 +24,7 @@ const CARD_SHADOW = '0px 4px 4px 4px rgba(0, 0, 0, 0.25)';
 /** Page background. Figma's rotated radial gradient is unsupported, so the same
     look is approximated with two stacked radial gradients (yellow bloom from
     the bottom-left fading to white).                                        */
-const pageBackground = {
+export const coordinatorPageBackground = {
   background: `
     radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
     radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
@@ -81,7 +81,7 @@ const SIDEBAR_LINKS = [
   { to: '/coordinator/profile', label: 'Account Details', icon: profileIcon },
 ];
 
-function Sidebar() {
+export function CoordinatorSidebar() {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -177,8 +177,8 @@ function AdvisorCarousel({ items, renderItem, emptyLabel }) {
 
   // Guard: if the data reloads shorter (or empties), keep the index in range.
   useEffect(() => {
-    setIndex((current) => (total === 0 ? 0 : current % total));
-  }, [total]);
+    setIndex(0);
+  }, [items]);
 
   if (total === 0) {
     return (
@@ -258,7 +258,7 @@ function ListRowContent({ email, subtitle }) {
           fontSize: 12,
           fontWeight: 400,
           letterSpacing: '0.01em',
-          textTransform: 'uppercase',
+          textTransform: 'lowercase',
           color: '#000000',
           // Long emails must ellipsis rather than spill past the pill border.
           whiteSpace: 'nowrap',
@@ -270,6 +270,40 @@ function ListRowContent({ email, subtitle }) {
       </div>
       <div style={{ fontSize: 10, fontWeight: 200, letterSpacing: '0.01em', textTransform: 'uppercase', color: '#000000' }}>
         {subtitle}
+      </div>
+    </div>
+  );
+}
+
+function AdvisorRowContent({ name, email }) {
+  return (
+    <div style={{ fontFamily: "'Kantumruy Pro', system-ui, sans-serif", minWidth: 0, flex: 1 }}>
+      <div
+        title={name || undefined}
+        style={{
+          fontSize: 12,
+          fontWeight: 500,
+          textTransform: 'uppercase',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {name || 'Name unavailable'}
+      </div>
+      <div
+        title={email || undefined}
+        style={{
+          fontSize: 10,
+          fontWeight: 300,
+          textTransform: 'lowercase',
+          color: GREY_70,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {email || 'Email unavailable'}
       </div>
     </div>
   );
@@ -370,7 +404,7 @@ function MiniCalendar() {
  * The search field. Sits inside the card's horizontal padding rather than
  * carrying its own width:100%, which previously made it overflow the card.
  */
-function SearchField() {
+function SearchField({ value, onChange }) {
   return (
     <div
       style={{
@@ -388,9 +422,20 @@ function SearchField() {
       }}
     >
       <img src={searchIcon} alt="" style={{ width: 16, height: 16, flexShrink: 0 }} />
-      <span style={{ fontFamily: "'Kantumruy Pro', system-ui, sans-serif", fontSize: 11, color: GREY_70 }}>
-        Search
-      </span>
+      {onChange ? (
+        <input
+          type="search"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Search advisors"
+          aria-label="Search advisors by name or email"
+          style={{ width: '100%', border: 0, outline: 0, fontFamily: "'Kantumruy Pro', system-ui, sans-serif", fontSize: 11, color: GREY_70 }}
+        />
+      ) : (
+        <span style={{ fontFamily: "'Kantumruy Pro', system-ui, sans-serif", fontSize: 11, color: GREY_70 }}>
+          Search
+        </span>
+      )}
     </div>
   );
 }
@@ -400,7 +445,7 @@ function CardTitle({ children }) {
     <h2
       style={{
         margin: 0,
-        padding: '0 8px',
+        padding: '0 24px',
         fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
         fontSize: 32,
         fontWeight: 500,
@@ -428,6 +473,8 @@ function Card({
   bodyScroll = false,
   showSearch = true,
   centerBody = false,
+  searchValue,
+  onSearchChange,
 }) {
   return (
     <section
@@ -442,7 +489,7 @@ function Card({
       }}
     >
       <CardTitle>{title}</CardTitle>
-      {showSearch && <SearchField />}
+      {showSearch && <SearchField value={searchValue} onChange={onSearchChange} />}
 
       {/* minHeight:0 lets the flex child scroll instead of growing the card. */}
       <div
@@ -473,6 +520,7 @@ export default function CoordinatorDashboard() {
   const navigate = useNavigate();
   const [advisors, setAdvisors] = useState([]);
   const [students, setStudents] = useState([]);
+  const [advisorSearch, setAdvisorSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -508,9 +556,17 @@ export default function CoordinatorDashboard() {
 
   /** Advisor records nest the user doc under `user`. */
   const advisorRows = useMemo(
-    () => advisors.map((a) => ({ email: a.user?.email, subtitle: 'Advisor' })),
+    () => advisors.map((a) => ({ name: a.user?.fullName, email: a.user?.email })),
     [advisors]
   );
+  const matchingAdvisorRows = useMemo(() => {
+    const searchTerm = advisorSearch.trim().toLocaleLowerCase();
+    if (!searchTerm) return advisorRows;
+    return advisorRows.filter((advisor) => (
+      advisor.name?.toLocaleLowerCase().startsWith(searchTerm)
+      || advisor.email?.toLocaleLowerCase().startsWith(searchTerm)
+    ));
+  }, [advisorRows, advisorSearch]);
 
   /** studentType is 'NORMAL' | 'ADVISING'. */
   const studentRows = useMemo(
@@ -524,8 +580,8 @@ export default function CoordinatorDashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || '';
 
   return (
-    <div style={{ ...pageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-      <Sidebar />
+    <div style={{ ...coordinatorPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <CoordinatorSidebar />
 
       <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
@@ -580,11 +636,16 @@ export default function CoordinatorDashboard() {
 
             {/* Column 2 — Advisors carousel above the calendar. */}
             <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 16, minHeight: 0 }}>
-              <Card title="Advisors" height={270}>
+              <Card
+                title="Advisors"
+                height={270}
+                searchValue={advisorSearch}
+                onSearchChange={setAdvisorSearch}
+              >
                 <AdvisorCarousel
-                  items={advisorRows}
-                  emptyLabel="No advisors found."
-                  renderItem={(row) => <ListRowContent email={row.email} subtitle={row.subtitle} />}
+                  items={matchingAdvisorRows}
+                  emptyLabel={advisorSearch.trim() ? 'No advisors match this search.' : 'No advisors found.'}
+                  renderItem={(row) => <AdvisorRowContent name={row.name} email={row.email} />}
                 />
                 <div style={{ textAlign: 'center', marginTop: 8 }}>
                   <PillButton color={YELLOW} onClick={() => navigate('/coordinator/advisors')}>View All</PillButton>
@@ -607,7 +668,7 @@ export default function CoordinatorDashboard() {
                   textAlign: 'center',
                 }}
               >
-                No messages received
+                No messages received yet
               </p>
             </Card>
           </div>

@@ -12,6 +12,16 @@ class EmailService {
       config.GMAIL_APP_PASSWORD
     );
 
+    this.transporter = this.usingConsoleFallback
+      ? null
+      : nodemailer.createTransport({
+          service: 'gmail',
+          auth: {
+            user: config.GMAIL_USER,
+            pass: config.GMAIL_APP_PASSWORD,
+          },
+        });
+
     // The "from" address shown to recipients.
     this.fromAddress = config.EMAIL_FROM ||
       `"University Advising System" <${config.GMAIL_USER}>`;

@@ -111,7 +111,7 @@ export default function AppRoutes() {
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
           <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
           <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
-          <Route path="/coordinator/advisors" element={<DashboardLayout><CoordinatorAdvisorsPage /></DashboardLayout>} />
+          <Route path="/coordinator/advisors" element={<FullBleedLayout><CoordinatorAdvisorsPage /></FullBleedLayout>} />
           <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
           <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
           <Route path="/coordinator/financials" element={<DashboardLayout><FinancialRecordsPage /></DashboardLayout>} />
