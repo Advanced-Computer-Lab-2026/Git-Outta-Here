@@ -47,3 +47,13 @@ exports.updateOffering = handle(async (req) => ({
 exports.updateSlot = handle(async (req) => ({
   data: await offeringService.updateSlot(req.params.id, req.params.slotId, req.body),
 }));
+
+exports.createSlot = handle(async (req) => ({
+  status: 201,
+  data: await offeringService.createSlot(req.params.id, req.body),
+}));
+
+exports.getOfferingSlots = handle(async (req) => {
+  const details = await offeringService.getOfferingDetails(req.params.id);
+  return { data: details.slots || [] };
+});
