@@ -1,23 +1,46 @@
-const { Resend } = require('resend');
+const nodemailer = require('nodemailer');
 const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    this.usingConsoleFallback = !config.RESEND_API_KEY;
+    // Create a transporter using Gmail SMTP with an App Password.
+    this.transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 587,              // 587 for STARTTLS, 465 for SSL
+      secure: false,          // false for 587, true for 465
+      auth: {
+        user: config.GMAIL_USER,   // your full Gmail address
+        pass: config.GMAIL_APP_PASSWORD, // 16-char App Password, NOT your normal password
+      },
+      debug: true,   // show debug output
+      logger: true   // log information to console
+    });
 
-    if (!this.usingConsoleFallback) {
-      this.resend = new Resend(config.RESEND_API_KEY);
-    }
+    // True when Gmail credentials are not configured. In that case, emails
+    // are printed to the console instead of being sent — useful in development.
+    this.usingConsoleFallback = !(
+      config.GMAIL_USER &&
+      config.GMAIL_APP_PASSWORD
+    );
 
-    // Change this to your verified domain sender once you've set one up in Resend.
-    // Until then, 'onboarding@resend.dev' works for testing.
-    this.fromAddress = config.EMAIL_FROM || 'University Advising System <onboarding@resend.dev>';
+    // The "from" address shown to recipients.
+    this.fromAddress = config.EMAIL_FROM ||
+      `"University Advising System" <${config.GMAIL_USER}>`;
 
     if (this.usingConsoleFallback) {
       console.warn(
-        '[emailService] RESEND_API_KEY is not set. Emails will be logged to the console. ' +
-        'Set RESEND_API_KEY in your .env to enable real delivery.'
+        '[emailService] Gmail credentials are not configured. Emails will be logged to the console. ' +
+        'Set GMAIL_USER and GMAIL_APP_PASSWORD in your .env to enable real delivery.'
       );
+    } else {
+      // Verify the connection at startup so failures are obvious, not silent.
+      this.transporter.verify((err) => {
+        if (err) {
+          console.error('[emailService] Gmail SMTP verification failed:', err.message);
+        } else {
+          console.log('[emailService] Gmail SMTP transporter is ready.');
+        }
+      });
     }
   }
 
@@ -59,12 +82,12 @@ class EmailService {
         body = `Hello ${name},\n\nYou have a new notification from the system.`;
     }
 
-    // Dev / unconfigured-API-key fallback: print the email instead of sending it.
+    // Dev / unconfigured-credentials fallback: print the email instead of sending it.
     if (this.usingConsoleFallback) {
       console.log(
         '\n' +
         '──────────────────────────────────────────────\n' +
-        '  [DEV] Email not sent (RESEND_API_KEY not set)\n' +
+        '  [DEV] Email not sent (Gmail not configured)\n' +
         `  Template: ${template}\n` +
         `  To:       ${email}\n` +
         `  Subject:  ${subject}\n` +
@@ -79,23 +102,13 @@ class EmailService {
     }
 
     try {
-      if (this.usingConsoleFallback) {
-        return { success: true, messageId: 'console-fallback' };
-      }
-
-      const { data, error } = await this.resend.emails.send({
+      const info = await this.transporter.sendMail({
         from: this.fromAddress,
-        to: [email],
+        to: email,
         subject: subject,
         text: body,
       });
-
-      if (error) {
-        console.error('[emailService] Resend returned an error:', error);
-        return { success: false, error: error.message || JSON.stringify(error) };
-      }
-
-      return { success: true, messageId: data.id };
+      return { success: true, messageId: info.messageId };
     } catch (error) {
       console.error('Email sending failed:', error);
       return { success: false, error: error.message };
