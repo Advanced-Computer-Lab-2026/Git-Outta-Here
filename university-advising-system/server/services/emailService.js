@@ -3,11 +3,11 @@ const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    this.resend = new Resend(config.RESEND_API_KEY);
-
-    // True when the Resend API key is not configured. In that case, emails
-    // are printed to the console instead of being sent — useful in development.
     this.usingConsoleFallback = !config.RESEND_API_KEY;
+
+    if (!this.usingConsoleFallback) {
+      this.resend = new Resend(config.RESEND_API_KEY);
+    }
 
     // Change this to your verified domain sender once you've set one up in Resend.
     // Until then, 'onboarding@resend.dev' works for testing.
@@ -79,6 +79,10 @@ class EmailService {
     }
 
     try {
+      if (this.usingConsoleFallback) {
+        return { success: true, messageId: 'console-fallback' };
+      }
+
       const { data, error } = await this.resend.emails.send({
         from: this.fromAddress,
         to: [email],

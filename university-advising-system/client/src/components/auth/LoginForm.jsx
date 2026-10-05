@@ -101,7 +101,12 @@ export default function LoginForm() {
         </div>
       </div>
 
-      {error && <div className={styles.errorText}>{error}</div>}
+      <div className={styles.formFooter}>
+        <a href="/forgot-password" className={styles.forgotPassword}>
+          Forgot Password?
+        </a>
+        {error && <div className={styles.errorText}>{error}</div>}
+      </div>
 
       <button type="submit" className={styles.signInButton} disabled={loading}>
         {loading ? 'Signing in...' : 'Sign in'}
