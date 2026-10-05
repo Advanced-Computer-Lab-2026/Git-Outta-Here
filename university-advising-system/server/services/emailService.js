@@ -3,14 +3,22 @@ const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    this.resend = new Resend(config.RESEND_API_KEY);
-
     // True when Gmail credentials are not configured. In that case, emails
     // are printed to the console instead of being sent — useful in development.
     this.usingConsoleFallback = !(
       config.GMAIL_USER &&
       config.GMAIL_APP_PASSWORD
     );
+
+    this.transporter = this.usingConsoleFallback
+      ? null
+      : nodemailer.createTransport({
+          service: 'gmail',
+          auth: {
+            user: config.GMAIL_USER,
+            pass: config.GMAIL_APP_PASSWORD,
+          },
+        });
 
     // The "from" address shown to recipients.
     this.fromAddress = config.EMAIL_FROM ||
