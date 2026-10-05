@@ -9,7 +9,6 @@ import advisorIcon from '../../assets/icons/Advisor.png';
 import studentIcon from '../../assets/icons/Student.png';
 import scheduleIcon from '../../assets/icons/Schedule.png';
 import profileIcon from '../../assets/icons/Profile.png';
-import arrowIcon from '../../assets/icons/Arrow.png';
 import advisorArrowIcon from '../../assets/icons/Advisor Arrow.png';
 import searchIcon from '../../assets/icons/Search.png';
 /* ── Design tokens, lifted from the Figma spec ──────────────────────────────
@@ -92,7 +91,7 @@ function Sidebar() {
   };
 
   return (
-    <aside style={{ ...cardStyle, width: 224, minHeight: 771, padding: '16px 0', display: 'flex', flexDirection: 'column' }}>
+    <aside style={{ ...cardStyle, width: 224, height: 630, padding: '16px 0', display: 'flex', flexDirection: 'column' }}>
       <img src={gucLogo} alt="GUC" style={{ width: 94.47, height: 100, alignSelf: 'center', objectFit: 'contain' }} />
 
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 15, marginTop: 35, flex: 1 }}>
@@ -120,6 +119,7 @@ function NavItem({ to, label, icon }) {
         alignItems: 'center',
         gap: 8,
         padding: '8px',
+        marginLeft: 16,
         background: 'transparent',
         border: 'none',
         borderRadius: 8,
@@ -194,14 +194,16 @@ function AdvisorCarousel({ items, renderItem, emptyLabel }) {
         icon={advisorArrowIcon}
         label="Previous advisor"
         disabled={total < 2}
+        flipped
         onClick={() => setIndex((i) => (i - 1 + total) % total)}
       />
 
-      <div style={{ flex: 1, minWidth: 0, ...rowStyle, height: 57, display: 'flex', alignItems: 'center', padding: '0 24px' }}>        {renderItem(items[index])}
+      <div style={{ flex: 1, minWidth: 0, ...rowStyle, height: 57, display: 'flex', alignItems: 'center', padding: '0 24px' }}>
+        {renderItem(items[index])}
       </div>
 
       <ArrowButton
-        icon={arrowIcon}
+        icon={advisorArrowIcon}
         label="Next advisor"
         disabled={total < 2}
         onClick={() => setIndex((i) => (i + 1) % total)}
@@ -210,7 +212,7 @@ function AdvisorCarousel({ items, renderItem, emptyLabel }) {
   );
 }
 
-function ArrowButton({ icon, label, onClick, disabled }) {
+function ArrowButton({ icon, label, onClick, disabled, flipped = false }) {
   return (
     <button
       onClick={onClick}
@@ -231,7 +233,11 @@ function ArrowButton({ icon, label, onClick, disabled }) {
         padding: 5,
       }}
     >
-      <img src={icon} alt={label} style={{ width: 24, height: 24 }} />
+      <img
+        src={icon}
+        alt={label}
+        style={{ width: 24, height: 24, transform: flipped ? 'rotate(180deg)' : 'none' }}
+      />
     </button>
   );
 }
@@ -271,7 +277,7 @@ function ListRowContent({ email, subtitle }) {
 
 /* ── Calendar ────────────────────────────────────────────────────────────── */
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Sat'];
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
  * Minimal month grid for the design's calendar card. Days render in real
@@ -300,8 +306,8 @@ function MiniCalendar() {
   const isCurrentMonth = offset === 0;
 
   return (
-    <div style={{ padding: 16, fontFamily: "'SF Pro Display', system-ui, sans-serif" }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+    <div style={{ width: '100%', height: '100%', minHeight: 0, padding: 12, display: 'flex', flexDirection: 'column', fontFamily: "'SF Pro Display', system-ui, sans-serif" }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <button
           aria-label="Previous month"
           onClick={() => setOffset((o) => o - 1)}
@@ -319,23 +325,25 @@ function MiniCalendar() {
         </button>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 6 }}>
         {WEEKDAY_LABELS.map((day) => (
-          <span key={day} style={{ width: 24, textAlign: 'center', fontSize: 10, fontWeight: 500, color: '#7E818C' }}>
+          <span key={day} style={{ textAlign: 'center', fontSize: 11, fontWeight: 500, color: '#7E818C' }}>
             {day}
           </span>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 24px)', gap: 6, justifyContent: 'space-between' }}>
+      <div style={{ display: 'grid', flex: 1, minHeight: 0, gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridTemplateRows: 'repeat(6, minmax(0, 1fr))', gap: 4 }}>
         {days.map((day, i) => {
           const isToday = day && isCurrentMonth && day === today;
           return (
             <div
               key={`${day}-${i}`}
               style={{
-                width: 24,
-                height: 24,
+                width: '100%',
+                height: '100%',
+                maxHeight: 32,
+                justifySelf: 'center',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -409,10 +417,18 @@ function CardTitle({ children }) {
 /**
  * A card from the design (Frame 4 / 5 / 6 / 7).
  *
- * `bodyHeight` is fixed so every column lines up with the design's 547px
- * card rather than stretching to the tallest sibling.
+ * The card fills the grid cell so the outer cards and the stacked middle
+ * column remain aligned with the sidebar height.
  */
-function Card({ title, children, footer, height = 547, bodyScroll = false, showSearch = true }) {
+function Card({
+  title,
+  children,
+  footer,
+  height = '100%',
+  bodyScroll = false,
+  showSearch = true,
+  centerBody = false,
+}) {
   return (
     <section
       style={{
@@ -436,6 +452,8 @@ function Card({ title, children, footer, height = 547, bodyScroll = false, showS
           overflowY: bodyScroll ? 'auto' : 'hidden',
           display: 'flex',
           flexDirection: 'column',
+          justifyContent: centerBody ? 'center' : 'flex-start',
+          alignItems: centerBody ? 'center' : 'stretch',
           gap: 15,
           padding: '0 24px',
         }}
@@ -506,11 +524,11 @@ export default function CoordinatorDashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || '';
 
   return (
-    <div style={{ ...pageBackground, minHeight: '100vh', padding: 32, display: 'flex', gap: 32 }}>
+    <div style={{ ...pageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
       <Sidebar />
 
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
           <h1
             style={{
               margin: 0,
@@ -524,9 +542,7 @@ export default function CoordinatorDashboard() {
             Welcome{firstName ? `, ${firstName}!` : '!'}
           </h1>
 
-          <div style={{ paddingTop: 12 }}>
-            <PillButton color={GREEN} onClick={() => navigate('/coordinator/students')}>Active</PillButton>
-          </div>
+          <PillButton color={GREEN} onClick={() => navigate('/coordinator/students')}>Active</PillButton>
         </header>
 
         {error && (
@@ -538,21 +554,20 @@ export default function CoordinatorDashboard() {
         {loading ? (
           <p style={{ fontFamily: "'Kantumruy Pro', system-ui, sans-serif" }}>Loading...</p>
         ) : (
-          // Three fixed columns matching the design: Students (tall, scrolls)
-          // | Advisors (tall, carousel) + Calendar below it | Inbox (tall).
-          // Calendar sits under the Advisors column, per the Figma layout.
+          // Students and Inbox fill the full card row; Advisors and Calendar
+          // split the same height with a 16px gap between them.
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 345px)',
-              gap: 24,
-              alignItems: 'start',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: 16,
+              alignItems: 'stretch',
+              height: 520,
             }}
           >
             {/* Column 1 — Students: every student, scrollable */}
             <Card
               title="Students"
-              height={547}
               bodyScroll
               footer={<PillButton color={YELLOW} onClick={() => navigate('/coordinator/students')}>View All</PillButton>}
             >
@@ -563,35 +578,33 @@ export default function CoordinatorDashboard() {
               />
             </Card>
 
-            {/* Column 2 — Advisors carousel, with the calendar beneath it.
-                The 178px card holds only the title and the single advisor row;
-                its search field and View All button are omitted so the arrows
-                are never clipped. */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              <Card title="Advisors" height={178} showSearch={false}>
+            {/* Column 2 — Advisors carousel above the calendar. */}
+            <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', gap: 16, minHeight: 0 }}>
+              <Card title="Advisors" height={270}>
                 <AdvisorCarousel
                   items={advisorRows}
                   emptyLabel="No advisors found."
                   renderItem={(row) => <ListRowContent email={row.email} subtitle={row.subtitle} />}
                 />
-                <div style={{ textAlign: 'center', marginTop: 12 }}>
+                <div style={{ textAlign: 'center', marginTop: 8 }}>
                   <PillButton color={YELLOW} onClick={() => navigate('/coordinator/advisors')}>View All</PillButton>
                 </div>
               </Card>
 
-              <section style={{ ...cardStyle, boxSizing: 'border-box', padding: 16, opacity: 0.9 }}>
+              <section style={{ ...cardStyle, boxSizing: 'border-box', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: 0.9 }}>
                 <MiniCalendar />
               </section>
             </div>
 
-            {/* Column 3 — Inbox, same height as the Students card */}
-            <Card title="Inbox" height={547} showSearch={false}>
+            {/* Column 3 — Inbox, same full height as the Students card */}
+            <Card title="Inbox" showSearch={false} centerBody>
               <p
                 style={{
                   margin: 0,
                   fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
                   fontSize: 14,
                   color: GREY_70,
+                  textAlign: 'center',
                 }}
               >
                 No messages received
