@@ -71,11 +71,22 @@ exports.getWeeklySchedule = async (req, res, next) => {
       .sort({ updatedAt: -1 });
     if (!schedule) return errorResponse(res, 'No schedule', 404);
 
+    //fix will add this to match the reqs strictly — status gating for owners
     if (isOwner && !isStaff) {
-       const isAdvising = student.studentType === 'ADVISING';
-      if (isAdvising && !['Ready for Student Review','Processed'].includes(schedule.scheduleStatus))
-        return errorResponse(res, 'Schedule not yet available for review', 403);
+      // Normal Student: only Processed
+      if (student.studentType === 'NORMAL') {
+        if (schedule.scheduleStatus !== 'Processed') {
+          return errorResponse(res, 'Schedule not yet available', 403);
+        }
+      }
+      // Advising Student: only Ready for Student Review or Processed
+      if (student.studentType === 'ADVISING') {
+        if (!['Ready for Student Review','Processed'].includes(schedule.scheduleStatus)) {
+          return errorResponse(res, 'Schedule not yet available for review', 403);
+        }
+      }
     }
+    //fix end
 
     return successResponse(res, schedule, 'Fetched weekly schedule');
   } catch (e) { next(e); }
@@ -89,9 +100,13 @@ exports.getRegisteredCourses = async (req, res, next) => {
     const student = await Student.findOne({ studentId: req.params.studentId });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
-     const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(req.user.role);
-    if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
+     //fix will add this to match the reqs strictly — spec actors are only Normal/Advising Student
+    if (req.user.role !== 'STUDENT') {
+      return errorResponse(res, 'Forbidden', 403);
+    }
+    const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+    if (!isOwner) return errorResponse(res, 'Forbidden', 403);
+    //fix end
 
     const sched = await ProcessedSchedule
       .findOne({ student: student._id })
@@ -124,9 +139,14 @@ exports.getCourseSlots = async (req, res, next) => {
     const student = await Student.findOne({ studentId: req.params.studentId });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
-     const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(req.user.role);
-    if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
+     //fix will add this to match the reqs strictly — spec actors are only Normal/Advising Student
+    if (req.user.role !== 'STUDENT') {
+      return errorResponse(res, 'Forbidden', 403);
+    }
+    const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+    if (!isOwner) return errorResponse(res, 'Forbidden', 403);
+    //fix end
+
 
     const sched = await ProcessedSchedule
       .findOne({ student: student._id })
