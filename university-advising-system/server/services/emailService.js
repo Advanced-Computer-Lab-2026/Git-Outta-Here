@@ -3,7 +3,7 @@ const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    this.resend = new Resend(config.RESEND_API_KEY);
+    // this.resend = new Resend(config.RESEND_API_KEY);
 
     // True when Gmail credentials are not configured. In that case, emails
     // are printed to the console instead of being sent — useful in development.
