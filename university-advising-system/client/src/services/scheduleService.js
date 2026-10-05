@@ -1,6 +1,28 @@
 import api from './api';
 
 export const scheduleService = {
+
   getMySchedule: async (termId) => (await api.get(`/schedules/my?termId=${termId}`)).data,
   generateSchedule: async (data) => (await api.post('/schedules/generate', data)).data,
-};
+
+  //natalie
+  // Req. 30 — assign/reassign a normal student to a schedule group (coordinator)
+  assignGroup: async ({ studentId, studyGroup, term }) =>
+    (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
+
+  // Req. 31 — weekly schedule for a specific student
+  getWeeklySchedule: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/weekly`)).data,
+
+  // Req. 32 — registered courses + credit hours
+  getRegisteredCourses: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/courses`)).data,
+
+  // Req. 33 — slot details for one course
+  getCourseSlots: async (studentId, courseCode) =>
+    (await api.get(`/schedules/${studentId}/courses/${encodeURIComponent(courseCode)}`)).data,
+
+  // Req. 34 — eligible swap groups
+  getSwapEligibleGroups: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
+}; //natalie
