@@ -66,6 +66,14 @@ function DashboardLayout({ children }) {
   );
 }
 
+/**
+ * The coordinator dashboard ships its own sidebar and page background to match
+ * the Figma spec, so it opts out of the shared Navbar + Sidebar chrome.
+ */
+function FullBleedLayout({ children }) {
+  return <main>{children}</main>;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -103,7 +111,7 @@ export default function AppRoutes() {
 
         {/* Coordinator Routes */}
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
-          <Route path="/coordinator/dashboard" element={<DashboardLayout><CoordinatorDashboard /></DashboardLayout>} />
+          <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
           <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
           <Route path="/coordinator/advisors" element={<DashboardLayout><CoordinatorAdvisorsPage /></DashboardLayout>} />
           <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
