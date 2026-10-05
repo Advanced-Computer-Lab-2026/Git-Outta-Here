@@ -1,6 +1,10 @@
 const User = require('../models/User');
 const Student = require('../models/Student');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+// Required so the `populate({ path: 'advisor' })` below can resolve the
+// Advisor schema. Without this import the model is never registered and
+// every STUDENT login throws "Schema hasn't been registered for model Advisor".
+const Advisor = require('../models/Advisor'); // eslint-disable-line no-unused-vars
 
 class UserProfileService {
   /**
