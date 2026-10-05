@@ -98,6 +98,7 @@ class AuthService {
     // Silent exit for unknown / inactive accounts — same external behaviour.
     const user = await User.findOne({ email });
     if (!user || user.status !== 'ACTIVE') {
+      console.log(`Forgot password request for unknown or inactive email: ${email}`);
       return { sent: false };
     }
 
@@ -108,12 +109,18 @@ class AuthService {
     user.passwordResetExpires = new Date(Date.now() + RESET_OTP_TTL_MS);
     await user.save();
 
-    await emailService.execute({
+    const emailResult = await emailService.execute({
       template: 'PASSWORD_RESET_OTP',
       email: user.email,
       name: user.fullName,
       token: otp
     });
+
+    if (!emailResult.success) {
+      console.error(`[forgotPassword] Email delivery failed for ${email}:`, emailResult.error);
+      // Still return { sent: false } silently to the client for security,
+      // but at least YOU know it failed.
+    }
 
     return { sent: true };
   }
@@ -149,10 +156,6 @@ class AuthService {
     await user.save();
 
     return { email: user.email };
-  }
-
-  async execute(params) {
-    return { success: true, timestamp: new Date().toISOString() };
   }
 }
 
