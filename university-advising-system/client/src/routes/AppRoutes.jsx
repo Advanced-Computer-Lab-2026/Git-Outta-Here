@@ -5,7 +5,7 @@ import Sidebar from '../components/common/Sidebar/Sidebar';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import NotificationsView from '../components/common/NotificationsView/NotificationsView';
-
+import ScheduleTemplate from '../components/schedule/ScheduleTemplate'; //natalie
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
@@ -108,6 +108,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
           <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
           <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
         </Route>
 
         {/* Administrator Routes */}
