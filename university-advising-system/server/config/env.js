@@ -11,7 +11,8 @@ module.exports = {
   MONGO_URI: process.env.MONGO_URI,
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN,
-  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  GMAIL_USER: process.env.GMAIL_USER,
+  GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD,
   EMAIL_FROM: process.env.EMAIL_FROM,
   PAYMENT_SECRET_KEY: process.env.PAYMENT_SECRET_KEY,
   PAYMENT_PUBLIC_KEY: process.env.PAYMENT_PUBLIC_KEY
