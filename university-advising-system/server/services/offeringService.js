@@ -38,8 +38,11 @@ const summarize = (slots) =>
 function normalizePayload(body = {}) {
   const errors = [];
 
-  if (!isId(body.courseId)) errors.push('A valid courseId is required.');
-  if (!isId(body.termId)) errors.push('A valid termId is required.');
+  const courseId = body.courseId || body.course;
+  const termId = body.termId || body.term;
+
+  if (!isId(courseId)) errors.push('A valid courseId is required.');
+  if (!isId(termId)) errors.push('A valid termId is required.');
 
   const instructors = [
     ...new Set(
@@ -68,16 +71,14 @@ function normalizePayload(body = {}) {
   if (!eligibleGroups.length) errors.push('At least one eligible major/semester group is required.');
 
   const rawSlots = Array.isArray(body.slots) ? body.slots : [];
-  if (!rawSlots.length) errors.push('At least one lecture, tutorial or lab slot is required.');
-
   const slots = rawSlots.map((s) => ({
     type: String(s?.type ?? '').toLowerCase(),
-    groupNumber: Number(s?.groupNumber),
+    groupNumber: Number(s?.groupNumber ?? s?.group),
     day: s?.day,
     startTime: String(s?.startTime ?? ''),
     endTime: String(s?.endTime ?? ''),
     room: String(s?.room ?? '').trim().toUpperCase(),
-    maxCapacity: Number(s?.maxCapacity),
+    maxCapacity: Number(s?.maxCapacity ?? s?.capacity),
   }));
 
   const seenSlotKeys = new Set();
@@ -101,7 +102,7 @@ function normalizePayload(body = {}) {
 
   if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
 
-  return { courseId: body.courseId, termId: body.termId, instructors, eligibleGroups, slots };
+  return { courseId, termId, instructors, eligibleGroups, slots };
 }
 
 /** Full offering with populated course/term, all slots and a capacity summary (used by Req 22 and Req 23). */
@@ -195,7 +196,7 @@ async function listOfferings({ termId, status } = {}) {
   if (!(await AcademicTerm.exists({ _id: termId }))) throw new ServiceError(404, 'Academic term not found.');
 
   const filter = { term: termId, ...(status && { publicationStatus: status }) };
-  const offerings = await CourseOffering.find(filter).populate('course', 'code name creditHours courseType');
+  const offerings = await CourseOffering.find(filter).populate('course', 'courseCode courseName creditHours courseType');
 
   const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });
   const slotsByOffering = new Map();
@@ -322,12 +323,87 @@ async function updateOffering(id, updateData) {
   return { id: offering._id, ...offering.toJSON() };
 }
 
-async function updateSlot(offeringId, slotId, updateData) {
+async function createSlot(offeringId, slotData = {}) {
+  if (!isId(offeringId)) throw new ServiceError(400, 'Invalid offering id.');
+  const offering = await CourseOffering.findById(offeringId);
+  if (!offering) throw new ServiceError(404, 'Course offering not found.');
+
+  const type = String(slotData.type ?? '').toLowerCase();
+  const groupNumber = Number(slotData.groupNumber !== undefined ? slotData.groupNumber : slotData.group);
+  const day = slotData.day;
+  const startTime = String(slotData.startTime ?? '');
+  const endTime = String(slotData.endTime ?? '');
+  const room = String(slotData.room ?? '').trim().toUpperCase();
+  const maxCapacity = Number(slotData.maxCapacity !== undefined ? slotData.maxCapacity : slotData.capacity);
+
+  const errors = [];
+  if (!CourseSlot.SLOT_TYPES.includes(type)) errors.push('Type must be lecture, tutorial or lab.');
+  if (!Number.isInteger(groupNumber) || groupNumber < 1) errors.push('Group number must be a positive whole number.');
+  if (!CourseSlot.DAYS.includes(day)) errors.push(`Day must be one of: ${CourseSlot.DAYS.join(', ')}.`);
+  if (!CourseSlot.TIME_REGEX.test(startTime) || !CourseSlot.TIME_REGEX.test(endTime)) {
+    errors.push('Start and end times must use the HH:mm format.');
+  } else if (toMinutes(startTime) >= toMinutes(endTime)) {
+    errors.push('End time must be after start time.');
+  }
+  if (!room) errors.push('Room is required.');
+  if (!Number.isInteger(maxCapacity) || maxCapacity < 1) errors.push('Maximum capacity must be a positive whole number.');
+
+  if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
+
+  // Group number uniqueness check within offering
+  const duplicate = await CourseSlot.findOne({
+    offering: offeringId,
+    type,
+    groupNumber
+  });
+  if (duplicate) throw new ServiceError(409, `Offering already has a ${type} group ${groupNumber}.`);
+
+  // Room conflict check in the term
+  const conflict = await CourseSlot.findOne({
+    term: offering.term,
+    day,
+    room,
+    $or: [
+      { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
+    ]
+  }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode code' } });
+
+  if (conflict) {
+    const courseCode = conflict.offering?.course?.courseCode || conflict.offering?.course?.code || 'another course';
+    throw new ServiceError(
+      409,
+      `Room conflict detected: ${room} on ${day} ${startTime}-${endTime} overlaps with ${courseCode} (${conflict.type} group ${conflict.groupNumber}) ${conflict.startTime}-${conflict.endTime}.`
+    );
+  }
+
+  const slot = await CourseSlot.create({
+    offering: offering._id,
+    term: offering.term,
+    type,
+    groupNumber,
+    day,
+    startTime,
+    endTime,
+    room,
+    maxCapacity,
+    assignedCount: 0
+  });
+
+  return { id: slot._id, ...slot.toJSON() };
+}
+
+async function updateSlot(offeringId, slotId, updateData = {}) {
   if (!isId(offeringId) || !isId(slotId)) throw new ServiceError(400, 'Invalid offering or slot id.');
   const slot = await CourseSlot.findOne({ _id: slotId, offering: offeringId });
   if (!slot) throw new ServiceError(404, 'Slot not found in this offering.');
 
-  const { type, groupNumber, day, startTime, endTime, room, maxCapacity } = updateData;
+  const type = updateData.type;
+  const groupNumber = updateData.groupNumber !== undefined ? Number(updateData.groupNumber) : (updateData.group !== undefined ? Number(updateData.group) : undefined);
+  const day = updateData.day;
+  const startTime = updateData.startTime;
+  const endTime = updateData.endTime;
+  const room = updateData.room !== undefined ? String(updateData.room).trim().toUpperCase() : undefined;
+  const maxCapacity = updateData.maxCapacity !== undefined ? Number(updateData.maxCapacity) : (updateData.capacity !== undefined ? Number(updateData.capacity) : undefined);
 
   // Capacity Check
   if (maxCapacity !== undefined) {
@@ -398,4 +474,4 @@ async function updateSlot(offeringId, slotId, updateData) {
   return { id: slot._id, ...slot.toJSON() };
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus, updateOffering, updateSlot };
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus, updateOffering, createSlot, updateSlot };
