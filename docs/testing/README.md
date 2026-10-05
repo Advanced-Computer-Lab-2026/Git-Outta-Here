@@ -8,7 +8,7 @@ The system includes standalone test scripts written in native Node.js to verify 
 
 ## Prerequisites
 
-1. **Server Running**: The backend server must be active and listening on `http://localhost:4000`.
+1. **Server Running**: The backend server must be active and listening on `http://localhost:5000`.
 2. **Database**: MongoDB must be running.
 3. **Environment**: A `.env` file must exist in `university-advising-system/server/` with the correct `MONGO_URI` and `JWT_SECRET`.
 
@@ -59,4 +59,4 @@ node tests/notification_test.js
 
 - **Invalid JWT Token**: Ensure you have run the seed scripts and exported the latest tokens to your shell environment.
 - **404 Not Found**: Verify that the server is running and that the API paths in the test scripts match the current implementation.
-- **Connection Refused**: Ensure the server is running on port 4000.
+- **Connection Refused**: Ensure the server is running on port 5000.

@@ -2,7 +2,7 @@ require('dotenv').config();
 
 // Load environment variables from .env file
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 module.exports = {
   NODE_ENV: process.env.NODE_ENV,
