@@ -3,7 +3,16 @@ const config = require('../config/env');
 
 class EmailService {
   constructor() {
-    this.resend = new Resend(config.RESEND_API_KEY);
+    // Create a transporter using Gmail SMTP with an App Password.
+    this.transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 587,              // 587 for STARTTLS, 465 for SSL
+      secure: false,          // false for 587, true for 465
+      auth: {
+        user: config.GMAIL_USER,   // your full Gmail address
+        pass: config.GMAIL_APP_PASSWORD, // 16-char App Password, NOT your normal password
+      }
+    });
 
     // True when the Resend API key is not configured. In that case, emails
     // are printed to the console instead of being sent — useful in development.

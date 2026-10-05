@@ -1,7 +1,7 @@
 const http = require('http');
 const assert = require('assert');
 
-const PORT = 5000;
+const PORT = 4000;
 const HOST = 'localhost';
 
 async function request(path, method, body, token = null) {
