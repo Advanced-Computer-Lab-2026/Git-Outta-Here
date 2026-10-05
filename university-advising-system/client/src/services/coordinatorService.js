@@ -16,6 +16,16 @@ export const coordinatorService = {
     const { data } = await api.get('/students');
     return Array.isArray(data?.data) ? data.data : [];
   },
+
+  /** Create or reactivate an advisor by registered staff email. */
+  addAdvisor: async (email) => (await api.post('/advisors', { email })).data,
+
+  /** Soft-remove an advisor profile without deleting its history. */
+  removeAdvisor: async (advisorId) => (await api.delete(`/advisors/${advisorId}`)).data,
+
+  /** Look up an existing user before offering registered-staff enrollment. */
+  lookupAdvisorUser: async (email) =>
+    (await api.get('/advisors/lookup', { params: { email } })).data,
 };
 
 export default coordinatorService;
