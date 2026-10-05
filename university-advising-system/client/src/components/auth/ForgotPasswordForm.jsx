@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import Button from '../common/Button/Button';
 import ErrorMessage from '../common/ErrorMessage/ErrorMessage';
 
 export default function ForgotPasswordForm() {
-  const { forgotPassword } = useAuth();
-  const navigate = useNavigate();
-
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
