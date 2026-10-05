@@ -14,9 +14,12 @@ export default function ResetPasswordForm() {
   const [confirm, setConfirm] = useState('');
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleReset = (e) => {
+  const handleReset = async (e) => {
     e.preventDefault();
+    setError('');
+
     if (password !== confirm) {
       setError('Passwords do not match');
       return;
@@ -94,7 +97,9 @@ export default function ResetPasswordForm() {
               style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
             />
           </div>
-          <Button type="submit">Update Password</Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Updating…' : 'Update Password'}
+          </Button>
         </>
       )}
     </form>

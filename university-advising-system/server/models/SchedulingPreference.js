@@ -51,6 +51,7 @@ const SchedulingPreferenceSchema = new mongoose.Schema({
   // Dynamic metadata storing explicit priority ranking, custom notes, and avoiding overlapping rules
   metadata: {
     priorityOrder: [{ type: String }], // e.g., ["Days Off First", "Morning Slots First"]
+    preferredDaysToAttend: [{ type: String }], // Days the student specifically wants to come to campus
     notes: { type: String },           // Optional notes left by the student for the advisor
   }
 }, { timestamps: true });

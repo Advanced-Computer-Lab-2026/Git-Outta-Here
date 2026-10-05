@@ -1,10 +1,294 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { scheduleService } from '../../services/scheduleService';
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
+
+// Your team's actual slot start/end times
+const SLOTS = [
+  { start: '08:15', end: '09:45' },
+  { start: '10:00', end: '11:30' },
+  { start: '11:45', end: '13:15' },
+  { start: '13:45', end: '15:15' },
+  { start: '15:45', end: '17:15' },
+];
+
+const YELLOW = '#F5C518';
+const YELLOW_LIGHT = '#FFF7DB';
+const YELLOW_DARK = '#8B6914';
+const YELLOW_GAP = '#F2D46B';   // ⚠️ darker yellow for "Free" gap cells
+const BORDER = '#E7E5DC';
+const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 
 export default function WeeklySchedule() {
+  const { user } = useAuth();
+  const params = useParams();
+  const studentId = params.studentId || user?.studentId;
+
+  const [schedule, setSchedule] = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [totalCH, setTotalCH] = useState(0);
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [eligibleGroups, setEligibleGroups] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!studentId) { setLoading(false); return; }
+
+    scheduleService.getWeeklySchedule(studentId)
+      .then(r => setSchedule(r.data || r))
+      .catch(e => setError(e.response?.data?.message || e.message))
+      .finally(() => setLoading(false));
+
+    scheduleService.getRegisteredCourses(studentId)
+      .then(r => {
+        const d = r.data || r;
+        setCourses(d.courses || []);
+        setTotalCH(d.totalCreditHours || 0);
+      })
+      .catch(() => {});
+
+    scheduleService.getSwapEligibleGroups(studentId)
+      .then(r => setEligibleGroups(r.data || r || []))
+      .catch(() => setEligibleGroups([]));
+  }, [studentId]);
+
+  const loadCourseDetail = async (code) => {
+    try {
+      const r = await scheduleService.getCourseSlots(studentId, code);
+      setSelectedCourse(r.data || r);
+    } catch { setSelectedCourse(null); }
+  };
+
+  const handlePrint = () => window.print();
+
+  const cardStyle = {
+    background: '#fff',
+    borderRadius: 20,
+    boxShadow: CARD_SHADOW,
+    border: `1px solid ${BORDER}`,
+    padding: '1.5rem',
+    marginBottom: 20,
+  };
+
+  if (loading) return <div style={{ padding: '2rem' }}>Loading…</div>;
+  if (error) return <div style={{ padding: '2rem', color: '#991B1B' }}>{error}</div>;
+  if (!schedule) return <div style={{ padding: '2rem', color: '#6B7280' }}>No schedule found.</div>;
+
+  // Find the slot that occupies a given day + time row
+  const slotFor = (day, rowStart, rowEnd) =>
+    (schedule.slots || []).find(s => {
+      if (s.day !== day) return false;
+      return s.startTime === rowStart && s.endTime === rowEnd;
+    });
+
+  // ⚠️ NEW: for a given day, find the index of the first and last occupied slot
+  // Returns { firstIdx, lastIdx } or null if the day is completely free
+  const daySpan = (day) => {
+    const indices = [];
+    SLOTS.forEach((row, idx) => {
+      if (slotFor(day, row.start, row.end)) indices.push(idx);
+    });
+    if (indices.length === 0) return null;
+    return { firstIdx: indices[0], lastIdx: indices[indices.length - 1] };
+  };
+
   return (
-    <div className="weeklyschedule-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-      <h3>Weekly Timetable Grid View</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for WeeklySchedule.</p>
+    <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
+      {/* Header + Print button (Req. 49) */}
+      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
+          <p style={{ margin: '4px 0 0', color: '#6B7280', fontSize: 14 }}>
+            {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
+          </p>
+        </div>
+        <button
+          onClick={handlePrint}
+          style={{
+            background: YELLOW, color: '#1A1A1A', border: 'none',
+            padding: '12px 24px', borderRadius: 999, fontWeight: 700,
+            cursor: 'pointer', fontSize: 14,
+            boxShadow: '0 4px 12px rgba(245,197,24,0.45)',
+          }}
+        >
+          🖨️ Print / Save as PDF
+        </button>
+      </div>
+
+      {/* ===== Req. 31 — Weekly calendar ===== */}
+      <div style={cardStyle}>
+        <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Weekly Calendar</h3>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead>
+              <tr>
+                <th style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>Time</th>
+                {DAYS.map(d => (
+                  <th key={d} style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}` }}>{d}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {SLOTS.map((row, idx) => (
+                <tr key={idx}>
+                  <td style={{ padding: 10, border: `1px solid ${BORDER}`, fontFamily: 'monospace', whiteSpace: 'nowrap', color: '#6B7280', fontWeight: 600, background: '#fafafa' }}>
+                    {row.start} – {row.end}
+                  </td>
+                  {DAYS.map(d => {
+                    const slot = slotFor(d, row.start, row.end);
+                    const span = daySpan(d);
+
+                    // Determine cell type:
+                    // 1. Has a class → YELLOW_LIGHT
+                    // 2. No class, but INSIDE the day's span → "Free" gap → YELLOW_GAP
+                    // 3. No class, outside the span (before or after all classes) → white
+                    let background = '#FFFFFF';
+                    let isGap = false;
+                    if (slot) {
+                      background = YELLOW_LIGHT;
+                    } else if (span && idx > span.firstIdx && idx < span.lastIdx) {
+                      background = YELLOW_GAP;
+                      isGap = true;
+                    }
+
+                    return (
+                      <td
+                        key={d}
+                        style={{
+                          padding: 8,
+                          border: `1px solid ${BORDER}`,
+                          verticalAlign: 'top',
+                          minWidth: 110,
+                          background,
+                          textAlign: isGap ? 'center' : 'left',
+                          color: isGap ? '#5C4300' : 'inherit',
+                          fontWeight: isGap ? 700 : 'inherit',
+                          fontSize: isGap ? 12 : 'inherit',
+                        }}
+                      >
+                        {slot && (
+                          <>
+                            <div style={{ fontWeight: 700, fontSize: 12 }}>{slot.courseCode}</div>
+                            <div style={{ textTransform: 'capitalize', color: '#6B7280', fontSize: 11 }}>{slot.componentType}</div>
+                            <div style={{ color: '#6B7280', fontSize: 11 }}>{slot.room}</div>
+                          </>
+                        )}
+                        {isGap && <div>Free</div>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>
+          Yellow cells = classes · darker yellow = free gap within your day · white = day off
+        </div>
+      </div>
+
+      {/* ===== Req. 32 — Registered courses + CH ===== */}
+      <div style={cardStyle}>
+        <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>
+          Registered Courses <span style={{ color: '#6B7280', fontWeight: 500 }}>(Total: {totalCH} CH)</span>
+        </h3>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+          <thead>
+            <tr>
+              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Code</th>
+              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Course Name</th>
+              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Credit Hours</th>
+              <th className="no-print" style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {courses.map(c => (
+              <tr key={c.courseCode} style={{ borderTop: `1px solid ${BORDER}` }}>
+                <td style={{ padding: 12, fontWeight: 600 }}>{c.courseCode}</td>
+                <td style={{ padding: 12 }}>{c.courseName}</td>
+                <td style={{ padding: 12 }}>{c.creditHours}</td>
+                <td className="no-print" style={{ padding: 12 }}>
+                  <button
+                    onClick={() => loadCourseDetail(c.courseCode)}
+                    style={{
+                      background: YELLOW, color: '#1A1A1A', border: 'none',
+                      padding: '6px 14px', borderRadius: 999, fontWeight: 600,
+                      cursor: 'pointer', fontSize: 13,
+                    }}
+                  >
+                    View Slots
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {courses.length === 0 && (
+              <tr>
+                <td colSpan="4" style={{ padding: 24, textAlign: 'center', color: '#9CA3AF' }}>No registered courses</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ===== Req. 33 — Course slot details ===== */}
+      {selectedCourse && (
+        <div className="no-print" style={{ ...cardStyle, background: '#F9FAFB' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+              {selectedCourse.courseCode} — Assigned Slots
+            </h3>
+            <button
+              onClick={() => setSelectedCourse(null)}
+              style={{ background: 'none', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: 14, textDecoration: 'underline' }}
+            >
+              Close
+            </button>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+            {(selectedCourse.slots || []).map((s, i) => (
+              <li key={i} style={{ marginBottom: 6 }}>
+                <strong style={{ textTransform: 'capitalize' }}>{s.componentType}</strong> — Group {s.groupNumber} — {s.day} {s.startTime}–{s.endTime} — Room {s.room}
+              </li>
+            ))}
+            {(!selectedCourse.slots || selectedCourse.slots.length === 0) && (
+              <li style={{ color: '#9CA3AF' }}>No slots assigned.</li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {/* ===== Req. 34 — Eligible swap groups ===== */}
+      {eligibleGroups.length > 0 && (
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Eligible Groups for Whole-Schedule Swap</h3>
+          {eligibleGroups.map(g => (
+            <div key={g.groupNumber} style={{ padding: 12, marginBottom: 12, border: `1px solid ${BORDER}`, borderRadius: 12 }}>
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>Group {g.groupNumber}</div>
+              <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
+                {(g.schedule || []).map((s, i) => (
+                  <li key={i} style={{ marginBottom: 2 }}>
+                    {s.courseCode} — <span style={{ textTransform: 'capitalize' }}>{s.componentType}</span> — {s.day} {s.startTime}–{s.endTime} — Room {s.room}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Print CSS (Req. 49) */}
+      <style>{`
+        @media print {
+          .no-print { display: none !important; }
+          body { background: white; }
+          h1, h3 { page-break-after: avoid; }
+          table { page-break-inside: auto; }
+          tr { page-break-inside: avoid; }
+        }
+      `}</style>
     </div>
   );
 }

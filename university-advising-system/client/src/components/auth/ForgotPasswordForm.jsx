@@ -11,11 +11,13 @@ export default function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
+    // Basic client-side validation
     if (!email) {
       setError('Please provide a valid institutional email');
       return;
@@ -23,19 +25,24 @@ export default function ForgotPasswordForm() {
 
     setLoading(true);
     try {
-      const envelope = await forgotPassword(email);
-      // envelope = { success, data: {}, message }
-      setSent(true);
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
 
-      // Hand off to the reset page with the email pre-filled.
-      navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+      // The backend should always return 200 for valid-format emails,
+      // even if the account doesn't exist, to avoid leaking which
+      // emails are registered.
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Something went wrong. Please try again.');
+      }
+
+      setSent(true);
     } catch (err) {
-      // Axios throws on non-2xx. The server's message lives in err.response.data.
-      const message =
-        err.response?.data?.message ||
-        Object.values(err.response?.data?.errors || {}).join(', ') ||
-        'Something went wrong. Please try again.';
-      setError(message);
+      console.error('[forgot-password] Raw error:', err);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -46,7 +53,7 @@ export default function ForgotPasswordForm() {
       <ErrorMessage message={error} />
       {sent ? (
         <div style={{ color: '#16a34a', padding: '0.75rem', background: '#dcfce7', borderRadius: '6px' }}>
-          Password reset instructions have been dispatched to {email}.
+          If an account exists for {email}, password reset instructions have been sent.
         </div>
       ) : (
         <>
@@ -57,10 +64,13 @@ export default function ForgotPasswordForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
               style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
             />
           </div>
-          <Button type="submit">Send Reset Link</Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Sending…' : 'Send Reset Link'}
+          </Button>
         </>
       )}
     </form>

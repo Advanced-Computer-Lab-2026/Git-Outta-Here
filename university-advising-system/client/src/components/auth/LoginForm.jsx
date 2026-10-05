@@ -61,7 +61,8 @@ export default function LoginForm() {
         student: '/student/dashboard',
         advising_student: '/student/dashboard',
       };
-      const destination = rolePaths[user.role] || '/login';
+      const normalizedRole = user.role ? user.role.toLowerCase() : '';
+      const destination = rolePaths[normalizedRole] || '/login';
       navigate(destination, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please verify credentials.');
@@ -100,7 +101,12 @@ export default function LoginForm() {
         </div>
       </div>
 
-      {error && <div className={styles.errorText}>{error}</div>}
+      <div className={styles.formFooter}>
+        <a href="/forgot-password" className={styles.forgotPassword}>
+          Forgot Password?
+        </a>
+        {error && <div className={styles.errorText}>{error}</div>}
+      </div>
 
       <button type="submit" className={styles.signInButton} disabled={loading}>
         {loading ? 'Signing in...' : 'Sign in'}

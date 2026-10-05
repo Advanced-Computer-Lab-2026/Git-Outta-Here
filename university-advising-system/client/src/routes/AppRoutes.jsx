@@ -5,7 +5,9 @@ import Sidebar from '../components/common/Sidebar/Sidebar';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import NotificationsView from '../components/common/NotificationsView/NotificationsView';
-
+import ScheduleTemplate from '../components/schedule/ScheduleTemplate'; //natalie
+import ScheduleGroup from '../components/schedule/ScheduleGroup'; //natalie
+import WeeklySchedule from '../components/schedule/WeeklySchedule'; //natalie
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
@@ -15,7 +17,7 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 import StudentDashboard from '../pages/student/StudentDashboard';
 import ProfilePage from '../pages/student/ProfilePage';
 import CoursesPage from '../pages/student/CoursesPage';
-import SchedulePage from '../pages/student/SchedulePage';
+//import SchedulePage from '../pages/student/SchedulePage';
 import TranscriptPage from '../pages/student/TranscriptPage';
 import GraduationPage from '../pages/student/GraduationPage';
 import StudentRequestsPage from '../pages/student/RequestsPage';
@@ -78,7 +80,8 @@ export default function AppRoutes() {
           <Route path="/student/dashboard" element={<DashboardLayout><StudentDashboard /></DashboardLayout>} />
           <Route path="/student/profile" element={<DashboardLayout><ProfilePage /></DashboardLayout>} />
           <Route path="/student/courses" element={<DashboardLayout><CoursesPage /></DashboardLayout>} />
-          <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />
+        { /* <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />*/}
+        <Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
           <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
@@ -91,6 +94,7 @@ export default function AppRoutes() {
           <Route path="/advisor/students" element={<DashboardLayout><AdvisorStudentsPage /></DashboardLayout>} />
           <Route path="/advisor/students/:id" element={<DashboardLayout><AdvisorStudentDetailsPage /></DashboardLayout>} />
           <Route path="/advisor/schedule-builder" element={<DashboardLayout><ScheduleBuilderPage /></DashboardLayout>} />
+          <Route path="/advisor/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/advisor/requests" element={<DashboardLayout><AdvisorRequestsPage /></DashboardLayout>} />
           <Route path="/advisor/graduation-plans" element={<DashboardLayout><AdvisorGraduationPlansPage /></DashboardLayout>} />
           <Route path="/advisor/profile" element={<DashboardLayout><AdvisorProfilePage /></DashboardLayout>} />
@@ -108,6 +112,9 @@ export default function AppRoutes() {
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
           <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
           <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
+          <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+          <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
         </Route>
 
         {/* Administrator Routes */}
@@ -120,6 +127,7 @@ export default function AppRoutes() {
           <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
           <Route path="/admin/profile" element={<DashboardLayout><AdminProfilePage /></DashboardLayout>} />
           <Route path="/admin/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/admin/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
         </Route>
       </Route>
 
