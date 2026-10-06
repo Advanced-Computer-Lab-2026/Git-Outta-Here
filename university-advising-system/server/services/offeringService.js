@@ -195,7 +195,12 @@ async function listOfferings({ termId, status } = {}) {
   }
   if (!(await AcademicTerm.exists({ _id: termId }))) throw new ServiceError(404, 'Academic term not found.');
 
-  const filter = { term: termId, ...(status && { publicationStatus: status }) };
+  const activeCourses = await Course.find({ status: 'ACTIVE' }).select('_id').lean();
+  const filter = {
+    term: termId,
+    course: { $in: activeCourses.map((course) => course._id) },
+    ...(status && { publicationStatus: status }),
+  };
   const offerings = await CourseOffering.find(filter).populate('course', 'courseCode courseName creditHours courseType');
 
   const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });

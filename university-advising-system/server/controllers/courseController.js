@@ -6,7 +6,8 @@ const Course = require('../models/Course');
 // Controller: Course catalog management and CSV import
 exports.getAll = async (req, res, next) => {
   try {
-    const courses = await Course.find({ status: 'ACTIVE' });
+    const filter = req.query.includeInactive === 'true' ? {} : { status: 'ACTIVE' };
+    const courses = await Course.find(filter);
     return successResponse(res, courses, 'Fetched successfully');
   } catch (err) {
     next(err);
