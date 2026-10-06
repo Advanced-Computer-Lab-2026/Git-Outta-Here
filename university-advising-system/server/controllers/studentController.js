@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Student = require("../models/Student");
 const Advisor = require("../models/Advisor");
 const ScheduleActivity = require("../models/ScheduleActivity");
@@ -45,7 +46,7 @@ exports.getAll = async (req, res, next) => {
       // 3. Project the final fields required by Req 9
       {
         $project: {
-          _id: 0,
+          _id: 1,
           fullName: '$userData.fullName',
           gucEmail: '$userData.email',
           studentId: 1,
@@ -122,7 +123,7 @@ exports.search = async (req, res, next) => {
       // 4. Project only the fields required by Req 10
       {
         $project: {
-          _id: 0,
+          _id: 1,
           fullName: '$userData.fullName',
           gucEmail: '$userData.email',
           studentId: 1,
@@ -146,6 +147,10 @@ exports.getById = async (req, res, next) => {
   try {
     const student = await Student.findById(req.params.id)
       .populate({
+        path: 'user',
+        select: 'fullName email'
+      })
+      .populate({
         path: 'advisor',
         populate: {
           path: 'user',
@@ -165,9 +170,13 @@ exports.getById = async (req, res, next) => {
       : 'No advisor assigned';
 
     return successResponse(res, {
+      fullName: student.user?.fullName,
+      gucEmail: student.user?.email,
       studentId: student.studentId,
+      major: student.major,
+      currentSemester: student.currentSemester,
       advisor: advisorDetails
-    }, "Advisor details fetched successfully");
+    }, "Student details fetched successfully");
   } catch (err) {
     next(err);
   }
@@ -183,8 +192,8 @@ exports.filter = async (req, res, next) => {
     }
 
     if (query.assignedAdvisor) {
-      filters.advisor = query.assignedAdvisor;
-    }
+  filters.advisor = new mongoose.Types.ObjectId(query.assignedAdvisor);
+}
 
     if (query.major) {
       filters.major = query.major;
@@ -248,7 +257,7 @@ exports.filter = async (req, res, next) => {
       },
       {
         $project: {
-          _id: 0,
+          _id: 1,
           fullName: '$userData.fullName',
           gucEmail: '$userData.email',
           studentId: 1,

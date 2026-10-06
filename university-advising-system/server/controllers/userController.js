@@ -4,7 +4,8 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 // Controller: User account CRUD and role updates
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const users = await User.find().select('fullName email role status');
+    return successResponse(res, users, 'Users fetched successfully');
   } catch (err) {
     next(err);
   }
