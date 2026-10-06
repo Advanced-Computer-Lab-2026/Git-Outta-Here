@@ -285,7 +285,7 @@ export default function AdminDashboard() {
 
       const results = await Promise.allSettled([
         adminService.getStudents(),
-        adminService.getCourses(),
+        adminService.getCourses({ includeInactive: true }),
         adminService.getCurrentTerm(),
       ]);
 

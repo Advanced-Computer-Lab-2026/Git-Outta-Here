@@ -10,9 +10,11 @@ export const adminService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
-  /** All courses, each with type ('CORE' | 'ELECTIVE' | 'HUMANITIES'). */
-  getCourses: async () => {
-    const { data } = await api.get('/courses');
+  /** Courses, each with type ('CORE' | 'ELECTIVE' | 'HUMANITIES'). */
+  getCourses: async ({ includeInactive = false } = {}) => {
+    const { data } = await api.get('/courses', {
+      params: includeInactive ? { includeInactive: true } : undefined,
+    });
     return Array.isArray(data?.data) ? data.data : [];
   },
 
