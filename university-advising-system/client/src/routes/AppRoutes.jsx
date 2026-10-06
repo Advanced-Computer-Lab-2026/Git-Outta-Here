@@ -45,6 +45,8 @@ import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
+import AdminStudentsPage from '../pages/administrator/StudentsPage';
+import AdminStudentDetailsPage from '../pages/administrator/StudentDetailsPage';
 import UsersPage from '../pages/administrator/UsersPage';
 import TermsPage from '../pages/administrator/TermsPage';
 import AdminCoursesPage from '../pages/administrator/CoursesPage';
@@ -128,6 +130,8 @@ export default function AppRoutes() {
         {/* Administrator Routes */}
         <Route element={<RoleRoute allowedRoles={['administrator']} />}>
           <Route path="/admin/dashboard" element={<DashboardLayout><AdminDashboard /></DashboardLayout>} />
+          <Route path="/admin/students" element={<DashboardLayout><AdminStudentsPage /></DashboardLayout>} />
+          <Route path="/admin/students/:id" element={<DashboardLayout><AdminStudentDetailsPage /></DashboardLayout>} />
           <Route path="/admin/users" element={<DashboardLayout><UsersPage /></DashboardLayout>} />
           <Route path="/admin/terms" element={<DashboardLayout><TermsPage /></DashboardLayout>} />
           <Route path="/admin/courses" element={<DashboardLayout><AdminCoursesPage /></DashboardLayout>} />
