@@ -4,6 +4,8 @@ const controller = require('../controllers/studentController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
 
+router.get('/academic-history/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentAcademicHistory);
+
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
