@@ -24,6 +24,8 @@ export default function UsersPage() {
 
   const handleToggleStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    
+    console.log(`Toggling status for user ${id} from ${currentStatus} to ${newStatus}`);
     try {
       await userService.updateUserStatus(id, newStatus);
       // Optimistic update

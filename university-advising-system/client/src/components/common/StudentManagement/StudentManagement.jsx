@@ -92,7 +92,7 @@ export default function StudentManagement({ role }) {
       title: 'Actions',
       render: (_, row) => (
         <Link
-          to={`/${role === 'administrator' ? 'admin' : role}/students/${row._id}`}
+          to={`/${role === 'administrator' ? 'admin' : role }/students/${row._id}`}
           style={{
             padding: '0.3rem 0.7rem',
             fontSize: '0.8rem',

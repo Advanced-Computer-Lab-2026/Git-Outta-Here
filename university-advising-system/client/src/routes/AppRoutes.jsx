@@ -47,6 +47,7 @@ import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import AdminDashboard from '../pages/administrator/AdminDashboard';
 import AdminStudentsPage from '../pages/administrator/StudentsPage';
 import AdminStudentDetailsPage from '../pages/administrator/StudentDetailsPage';
+import CoordinatorStudentDetailsPage from '../pages/coordinator/StudentDetailsPage';
 import UsersPage from '../pages/administrator/UsersPage';
 import TermsPage from '../pages/administrator/TermsPage';
 import AdminCoursesPage from '../pages/administrator/CoursesPage';
@@ -115,6 +116,8 @@ export default function AppRoutes() {
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
           <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
           <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
+          <Route path="/coordinator/students/:id" element={<DashboardLayout><CoordinatorStudentDetailsPage /></DashboardLayout>} />
+
           <Route path="/coordinator/advisors" element={<FullBleedLayout><CoordinatorAdvisorsPage /></FullBleedLayout>} />
           <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
           <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
