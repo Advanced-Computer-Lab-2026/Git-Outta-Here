@@ -45,6 +45,9 @@ import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
+import AdminStudentsPage from '../pages/administrator/StudentsPage';
+import AdminStudentDetailsPage from '../pages/administrator/StudentDetailsPage';
+import CoordinatorStudentDetailsPage from '../pages/coordinator/StudentDetailsPage';
 import UsersPage from '../pages/administrator/UsersPage';
 import TermsPage from '../pages/administrator/TermsPage';
 import AdminCoursesPage from '../pages/administrator/CoursesPage';
@@ -117,6 +120,8 @@ export default function AppRoutes() {
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
           <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
           <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
+          <Route path="/coordinator/students/:id" element={<DashboardLayout><CoordinatorStudentDetailsPage /></DashboardLayout>} />
+
           <Route path="/coordinator/advisors" element={<FullBleedLayout><CoordinatorAdvisorsPage /></FullBleedLayout>} />
           <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
           <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
@@ -131,7 +136,9 @@ export default function AppRoutes() {
 
         {/* Administrator Routes */}
         <Route element={<RoleRoute allowedRoles={['administrator']} />}>
-          <Route path="/admin/dashboard" element={<FullBleedLayout><AdminDashboard /></FullBleedLayout>} />
+          <Route path="/admin/dashboard" element={<DashboardLayout><AdminDashboard /></DashboardLayout>} />
+          <Route path="/admin/students" element={<DashboardLayout><AdminStudentsPage /></DashboardLayout>} />
+          <Route path="/admin/students/:id" element={<DashboardLayout><AdminStudentDetailsPage /></DashboardLayout>} />
           <Route path="/admin/users" element={<DashboardLayout><UsersPage /></DashboardLayout>} />
           <Route path="/admin/terms" element={<DashboardLayout><TermsPage /></DashboardLayout>} />
           <Route path="/admin/courses" element={<DashboardLayout><AdminCoursesPage /></DashboardLayout>} />

@@ -41,6 +41,7 @@ export default function Sidebar() {
       { to: '/admin/dashboard', label: 'Dashboard' },
       { to: '/admin/profile', label: 'My Profile' },
       { to: '/admin/notifications', label: 'Notifications' },
+      { to: '/admin/students', label: 'Students' },
       { to: '/admin/users', label: 'User Directory' },
       { to: '/admin/terms', label: 'Academic Terms' },
       { to: '/admin/courses', label: 'Course Master' },
