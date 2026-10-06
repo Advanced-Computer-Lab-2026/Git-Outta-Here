@@ -352,10 +352,7 @@ export default function AdminDashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Admin';
 
   return (
-    <div style={{ ...pageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-      <Sidebar />
-
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <header>
           <h1
             style={{
@@ -406,10 +403,29 @@ export default function AdminDashboard() {
               />
             </div>
 
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <button
+                onClick={() => navigate('/admin/import')}
+                style={{
+                  padding: '12px 24px',
+                  background: YELLOW,
+                  color: '#000',
+                  border: `1px solid ${BORDER}`,
+                  borderRadius: 50,
+                  fontFamily: FONT,
+                  fontSize: 16,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  boxShadow: CARD_SHADOW
+                }}
+              >
+                Import Courses (CSV)
+              </button>
+            </div>
+
             <CurrentTermCard term={term} onManage={() => navigate('/admin/academic-terms')} />
           </div>
         )}
-      </main>
     </div>
   );
 }

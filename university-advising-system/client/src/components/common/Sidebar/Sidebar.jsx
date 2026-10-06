@@ -1,10 +1,86 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
+import gucLogo from '../../../assets/images/guc.png'; // Make sure this path resolves correctly! 
+
+const YELLOW = '#FFCB05';
+const BORDER = '#D9D9D9';
+const CARD_SHADOW = '0px 4px 4px 4px rgba(0, 0, 0, 0.25)';
+const FONT = "'Kantumruy Pro', system-ui, sans-serif";
+
+const cardStyle = {
+  background: '#FFFFFF',
+  border: `1px solid ${BORDER}`,
+  boxShadow: CARD_SHADOW,
+  borderRadius: 16,
+};
+
+function PillButton({ children, onClick, color, width = 'auto' }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        background: color,
+        border: `1px solid ${BORDER}`,
+        borderRadius: 50,
+        padding: '10px 24px',
+        fontFamily: FONT,
+        fontWeight: 500,
+        fontSize: 16,
+        color: '#000000',
+        cursor: 'pointer',
+        boxShadow: CARD_SHADOW,
+        width,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function NavItem({ to, label }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const active = pathname === to;
+
+  return (
+    <button
+      onClick={() => navigate(to)}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        padding: '12px 16px',
+        marginLeft: 16,
+        marginRight: 16,
+        background: active ? '#f1f5f9' : 'transparent',
+        border: 'none',
+        borderRadius: 8,
+        cursor: 'pointer',
+        textAlign: 'left',
+        fontFamily: FONT,
+        fontWeight: 500,
+        fontSize: 12,
+        letterSpacing: '0.01em',
+        textTransform: 'uppercase',
+        color: active ? '#000000' : '#64748b',
+        transition: 'background 0.2s',
+      }}
+    >
+      {label}
+    </button>
+  );
+}
 
 export default function Sidebar() {
-  const { user } = useAuth();
-  const role = user?.role || 'student';
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const role = user?.role ? user.role.toLowerCase() : 'student';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   const menuConfig = {
     student: [
@@ -53,27 +129,18 @@ export default function Sidebar() {
   const links = menuConfig[role] || menuConfig.student;
 
   return (
-    <aside style={{ width: '240px', background: '#0f172a', color: '#fff', minHeight: '100vh', padding: '1.5rem 1rem' }}>
-      <div style={{ textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '1px', marginBottom: '1.5rem', color: '#94a3b8' }}>
-        {role} Navigation
-      </div>
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+    <aside style={{ ...cardStyle, width: 224, minHeight: 630, padding: '24px 0', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+      <img src={gucLogo} alt="GUC" style={{ width: 94.47, height: 100, alignSelf: 'center', objectFit: 'contain' }} />
+
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 24, flex: 1 }}>
         {links.map(l => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            style={({ isActive }) => ({
-              padding: '0.6rem 0.8rem',
-              borderRadius: '6px',
-              color: isActive ? '#fff' : '#cbd5e1',
-              background: isActive ? '#1e3a8a' : 'transparent',
-              textDecoration: 'none'
-            })}
-          >
-            {l.label}
-          </NavLink>
+          <NavItem key={l.to} to={l.to} label={l.label} />
         ))}
       </nav>
+
+      <div style={{ alignSelf: 'center', marginTop: '24px' }}>
+        <PillButton color={YELLOW} onClick={handleLogout}>Logout</PillButton>
+      </div>
     </aside>
   );
 }
