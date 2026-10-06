@@ -6,6 +6,8 @@ const emailService = require("../services/emailService");
 const User = require("../models/User");
 const { successResponse, errorResponse } = require("../utils/responseUtils");
 const AcademicRecord = require('../models/AcademicRecord');
+const { createTranscriptPDF } = require('../utils/transcriptPDF');
+const { buildTranscriptData } = require('../utils/transcriptHelper');
 const Course = require('../models/Course');
 
 // Controller: Student academic profiles and records
@@ -526,6 +528,69 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       },
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Req 55 - View Academic Year Transcript
+ * Endpoint: GET /api/students/transcript/:studentIdentifier/:academicYear
+ */
+exports.getStudentTranscriptByYear = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+    
+    // Build raw transcript data
+    const rawData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
+
+    // Correctly map keys from rawData.studentDetails
+    const transcriptData = {
+      studentName: rawData.studentDetails?.studentName || 'N/A', // Fixed from fullName
+      studentId: rawData.studentDetails?.studentId || studentIdentifier,
+      major: rawData.studentDetails?.major || 'N/A',
+      currentSemester: rawData.studentDetails?.currentSemester || 'N/A', // Now present in helper
+      gpa: rawData.studentDetails?.cumulativeGPA ?? 'N/A', // Fixed from gpa
+      academicYear: academicYear,
+      transcript: rawData.transcript, // Preserve seasonal term buckets
+      summary: rawData.summary,
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: transcriptData,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+};
+
+/**
+ * Req 56 - Download Transcript as PDF
+ * Endpoint: GET /api/students/transcript/:studentIdentifier/:academicYear/pdf
+ */
+exports.downloadStudentTranscriptPDF = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+
+    // Build common transcript data
+    const transcriptData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
+
+    const studentId = transcriptData.studentDetails?.studentId || studentIdentifier;
+    const filename = `Transcript_${studentId}_${academicYear}.pdf`;
+
+    // Set PDF attachment response headers
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    // Stream PDF directly to HTTP response
+    createTranscriptPDF(transcriptData, res);
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
     next(error);
   }
 };

@@ -5,6 +5,21 @@ const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
 
 router.get('/academic-history/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.getStudentAcademicHistory);
+// Req 55 - View Transcript
+router.get(
+  '/transcript/:studentIdentifier/:academicYear',
+  auth,
+  role(['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'STUDENT']),
+  controller.getStudentTranscriptByYear
+);
+
+// Req 56 - Download Transcript PDF
+router.get(
+  '/transcript/:studentIdentifier/:academicYear/pdf',
+  auth,
+  role(['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'STUDENT']),
+  controller.downloadStudentTranscriptPDF
+);
 
 router.get('/', auth, controller.getAll);
 router.get('/filter', auth,controller.filter);
