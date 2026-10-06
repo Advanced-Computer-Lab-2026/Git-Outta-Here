@@ -22,6 +22,19 @@ export default function StudentManagement({ role }) {
     accountStatus: '',
   });
 
+  // Academic History Modal State (Req 54 / Req 5)
+  const [academicHistory, setAcademicHistory] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
+  const [activeHistoryTab, setActiveHistoryTab] = useState('completed');
+  // Transcript Modal State (Req 55 & Req 56)
+  const [transcriptData, setTranscriptData] = useState(null);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
+  const [transcriptError, setTranscriptError] = useState(null);
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState('2023-2024');
+  const [selectedStudentForTranscript, setSelectedStudentForTranscript] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
   const loadStudents = useCallback(async (query = null, filterParams = null) => {
     setLoading(true);
     try {
@@ -68,6 +81,118 @@ export default function StudentManagement({ role }) {
     loadStudents(null, newFilters);
   };
 
+  // View Academic History Handler
+  const handleViewAcademicHistory = async (e, studentIdentifier) => {
+    e.stopPropagation();
+    setHistoryLoading(true);
+    setHistoryError(null);
+    setAcademicHistory(null);
+    setActiveHistoryTab('completed');
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`/api/students/academic-history/${studentIdentifier}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to load academic history');
+      }
+
+      setAcademicHistory(result.data);
+    } catch (err) {
+      setHistoryError(err.message);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  // View Transcript Handler (Req 55)
+  const fetchTranscript = async (studentIdentifier, academicYear) => {
+    setTranscriptLoading(true);
+    setTranscriptError(null);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`/api/students/transcript/${studentIdentifier}/${academicYear}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to load transcript');
+      }
+
+      setTranscriptData(result.data);
+    } catch (err) {
+      setTranscriptError(err.message);
+    } finally {
+      setTranscriptLoading(false);
+    }
+  };
+
+  const handleOpenTranscriptModal = (e, studentIdentifier) => {
+    e.stopPropagation();
+    setSelectedStudentForTranscript(studentIdentifier);
+    setTranscriptData(null);
+    fetchTranscript(studentIdentifier, selectedAcademicYear);
+  };
+
+  const handleYearChange = (e) => {
+    const newYear = e.target.value;
+    setSelectedAcademicYear(newYear);
+    if (selectedStudentForTranscript) {
+      fetchTranscript(selectedStudentForTranscript, newYear);
+    }
+  };
+
+  // Download Transcript PDF Handler (Req 56)
+  const handleDownloadTranscriptPDF = async () => {
+    if (!selectedStudentForTranscript) return;
+    setDownloadingPdf(true);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(
+        `/api/students/transcript/${selectedStudentForTranscript}/${selectedAcademicYear}/pdf`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to download transcript PDF');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Transcript_${selectedStudentForTranscript}_${selectedAcademicYear}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setTranscriptError(err.message);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const columns = [
     {
       key: 'fullName',
@@ -90,23 +215,60 @@ export default function StudentManagement({ role }) {
     {
       key: 'actions',
       title: 'Actions',
-      render: (_, row) => (
-        <Link
-          to={`/${role === 'administrator' ? 'admin' : role }/students/${row._id}`}
-          style={{
-            padding: '0.3rem 0.7rem',
-            fontSize: '0.8rem',
-            borderRadius: '4px',
-            background: '#1e3a8a',
-            color: '#fff',
-            textDecoration: 'none',
-            fontWeight: '500',
-            display: 'inline-block'
-          }}
-        >
-          View Details
-        </Link>
-      )
+      render: (_, row) => {
+        const studentIdentifier = row.studentId || row._id;
+        return (
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Link
+              to={`/${role === 'administrator' ? 'admin' : role }/students/${row._id}`}
+              style={{
+                padding: '0.3rem 0.7rem',
+                fontSize: '0.8rem',
+                borderRadius: '4px',
+                background: '#1e3a8a',
+                color: '#fff',
+                textDecoration: 'none',
+                fontWeight: '500',
+                display: 'inline-block'
+              }}
+            >
+              View Details
+            </Link>
+            <button
+              type="button"
+              onClick={(e) => handleViewAcademicHistory(e, studentIdentifier)}
+              style={{
+                padding: '0.3rem 0.7rem',
+                fontSize: '0.8rem',
+                borderRadius: '4px',
+                background: '#0d9488',
+                color: '#fff',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: '500'
+              }}
+            >
+              History
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleOpenTranscriptModal(e, studentIdentifier)}
+              style={{
+                padding: '0.3rem 0.7rem',
+                fontSize: '0.8rem',
+                borderRadius: '4px',
+                background: '#2563eb',
+                color: '#fff',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: '500'
+              }}
+            >
+              Transcript
+            </button>
+          </div>
+        );
+    }
     },
   ];
 
@@ -216,6 +378,463 @@ export default function StudentManagement({ role }) {
         <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading students...</div>
       ) : (
         <Table columns={columns} data={students} keyField="studentId" />
+      )}
+
+      {/* Academic History Modal */}
+      {(academicHistory || historyLoading || historyError) && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000,
+          }}
+          onClick={() => setAcademicHistory(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '8px',
+              padding: '1.5rem',
+              width: '90%',
+              maxWidth: '650px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '1rem',
+                borderBottom: '1px solid #e2e8f0',
+                paddingBottom: '0.5rem',
+              }}
+            >
+              <h3 style={{ margin: 0, color: '#1e3a8a' }}>ACADEMIC HISTORY</h3>
+              <button
+                type="button"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '1.2rem',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                }}
+                onClick={() => setAcademicHistory(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            {historyLoading && (
+              <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>
+                Loading academic history...
+              </div>
+            )}
+            {historyError && (
+              <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>
+                {historyError}
+              </div>
+            )}
+
+            {academicHistory && (
+              <div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.75rem',
+                    backgroundColor: '#f8fafc',
+                    padding: '1rem',
+                    borderRadius: '6px',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Student
+                    </span>
+                    <strong>{academicHistory.summary.studentName}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      ID / Major
+                    </span>
+                    <strong>
+                      {academicHistory.summary.studentId} ({academicHistory.summary.major})
+                    </strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      GPA
+                    </span>
+                    <strong>{academicHistory.summary.gpa}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Completed Hours
+                    </span>
+                    <strong>{academicHistory.summary.completedHours} hrs</strong>
+                  </div>
+                </div>
+
+                {/* Tabs */}
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                  {['completed', 'current', 'remaining'].map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveHistoryTab(tab)}
+                      style={{
+                        padding: '0.4rem 0.8rem',
+                        borderRadius: '4px',
+                        border: '1px solid #cbd5e1',
+                        background: activeHistoryTab === tab ? '#1e3a8a' : '#f1f5f9',
+                        color: activeHistoryTab === tab ? '#fff' : '#334155',
+                        cursor: 'pointer',
+                        textTransform: 'capitalize',
+                        fontSize: '0.85rem',
+                        fontWeight: '500',
+                      }}
+                    >
+                      {tab} ({academicHistory[`${tab}Courses`]?.length || 0})
+                    </button>
+                  ))}
+                </div>
+
+                {/* Tab Content */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {activeHistoryTab === 'completed' &&
+                    (academicHistory.completedCourses?.length === 0 ? (
+                      <div style={{ color: '#64748b' }}>No completed courses recorded.</div>
+                    ) : (
+                      academicHistory.completedCourses.map((c, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            padding: '0.5rem 0.75rem',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          <div>
+                            <strong>{c.courseCode} - {c.courseName}</strong>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                              Semester: {c.semesterTaken} | Hours: {c.creditHours}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              alignSelf: 'center',
+                              padding: '0.2rem 0.5rem',
+                              backgroundColor: '#dcfce7',
+                              color: '#166534',
+                              borderRadius: '4px',
+                              fontWeight: 'bold',
+                              fontSize: '0.85rem',
+                            }}
+                          >
+                            {c.grade}
+                          </span>
+                        </div>
+                      ))
+                    ))}
+
+                  {activeHistoryTab === 'current' &&
+                    (academicHistory.currentCourses?.length === 0 ? (
+                      <div style={{ color: '#64748b' }}>No current courses enrolled.</div>
+                    ) : (
+                      academicHistory.currentCourses.map((c, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            padding: '0.5rem 0.75rem',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          <div>
+                            <strong>{c.courseCode} - {c.courseName}</strong>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                              Semester: {c.semester} | Hours: {c.creditHours}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              alignSelf: 'center',
+                              padding: '0.2rem 0.5rem',
+                              backgroundColor: '#dbeafe',
+                              color: '#1e40af',
+                              borderRadius: '4px',
+                              fontWeight: 'bold',
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            IN PROGRESS
+                          </span>
+                        </div>
+                      ))
+                    ))}
+
+                  {activeHistoryTab === 'remaining' &&
+                    (academicHistory.remainingCourses?.length === 0 ? (
+                      <div style={{ color: '#64748b' }}>
+                        No remaining courses. All requirements met!
+                      </div>
+                    ) : (
+                      academicHistory.remainingCourses.map((c, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            padding: '0.5rem 0.75rem',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          <div>
+                            <strong>{c.courseCode} - {c.courseName}</strong>
+                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                              Hours: {c.creditHours} | Season:{' '}
+                              {Array.isArray(c.offeringSeason)
+                                ? c.offeringSeason.join(', ')
+                                : c.offeringSeason}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              alignSelf: 'center',
+                              padding: '0.2rem 0.5rem',
+                              backgroundColor: '#fef3c7',
+                              color: '#92400e',
+                              borderRadius: '4px',
+                              fontWeight: 'bold',
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            REMAINING
+                          </span>
+                        </div>
+                      ))
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Transcript Modal (Req 55 & Req 56) */}
+      {(selectedStudentForTranscript || transcriptLoading || transcriptError) && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 1000,
+          }}
+          onClick={() => setSelectedStudentForTranscript(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '8px',
+              padding: '1.5rem',
+              width: '90%',
+              maxWidth: '700px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '1rem',
+                borderBottom: '1px solid #e2e8f0',
+                paddingBottom: '0.5rem',
+              }}
+            >
+              <h3 style={{ margin: 0, color: '#1e3a8a' }}>ACADEMIC TRANSCRIPT</h3>
+              <button
+                type="button"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '1.2rem',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                }}
+                onClick={() => setSelectedStudentForTranscript(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Year Selector & Action Controls */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '1rem',
+                marginBottom: '1rem',
+                backgroundColor: '#f8fafc',
+                padding: '0.75rem 1rem',
+                borderRadius: '6px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: '#334155' }}>
+                  Academic Year:
+                </label>
+                <select
+                  value={selectedAcademicYear}
+                  onChange={handleYearChange}
+                  style={{
+                    padding: '0.3rem 0.6rem',
+                    borderRadius: '4px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.85rem',
+                  }}
+                >
+                  <option value="2023-2024">2023-2024</option>
+                  <option value="2022-2023">2022-2023</option>
+                  <option value="2021-2022">2021-2022</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDownloadTranscriptPDF}
+                disabled={downloadingPdf || transcriptLoading}
+                style={{
+                  padding: '0.4rem 0.8rem',
+                  fontSize: '0.85rem',
+                  borderRadius: '4px',
+                  background: '#15803d',
+                  color: '#fff',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontWeight: '500',
+                  opacity: downloadingPdf ? 0.7 : 1,
+                }}
+              >
+                {downloadingPdf ? 'Downloading PDF...' : 'Download PDF'}
+              </button>
+            </div>
+
+            {transcriptLoading && (
+              <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>
+                Loading transcript...
+              </div>
+            )}
+
+            {transcriptError && (
+              <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>
+                {transcriptError}
+              </div>
+            )}
+
+            {transcriptData && (
+              <div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.75rem',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Student Name
+                    </span>
+                    <strong>{transcriptData.studentName || transcriptData.student?.fullName || 'N/A'}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Student ID
+                    </span>
+                    <strong>{transcriptData.studentId || selectedStudentForTranscript}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Major / Semester
+                    </span>
+                    <strong>{transcriptData.major} (Sem {transcriptData.currentSemester})</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                      Cumulative GPA
+                    </span>
+                    <strong>{transcriptData.gpa || transcriptData.cgpa || 'N/A'}</strong>
+                  </div>
+                </div>
+
+                <h4 style={{ color: '#1e3a8a', marginBottom: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
+                  Courses for {selectedAcademicYear}
+                </h4>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {(!transcriptData.courses || transcriptData.courses.length === 0) ? (
+                    <div style={{ color: '#64748b' }}>No course records found for this academic year.</div>
+                  ) : (
+                    transcriptData.courses.map((course, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          padding: '0.5rem 0.75rem',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        <div>
+                          <strong>{course.code || course.courseCode} - {course.name || course.courseName}</strong>
+                          <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            Credit Hours: {course.creditHours} | Semester: {course.semester}
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            alignSelf: 'center',
+                            padding: '0.2rem 0.5rem',
+                            backgroundColor: '#e0f2fe',
+                            color: '#0369a1',
+                            borderRadius: '4px',
+                            fontWeight: 'bold',
+                            fontSize: '0.85rem',
+                          }}
+                        >
+                          {course.grade || 'N/A'}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

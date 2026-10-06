@@ -20,7 +20,7 @@ exports.buildTranscriptData = async (studentIdentifier, academicYear, requesting
   // 1. Locate Student Record
   const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
   const lookupQuery = isObjectId
-    ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+    ? { $or: [{ _id: studentIdentifier },{ user: studentIdentifier }, { studentId: studentIdentifier }] }
     : { studentId: studentIdentifier };
 
   const student = await Student.findOne(lookupQuery)
@@ -122,6 +122,7 @@ exports.buildTranscriptData = async (studentIdentifier, academicYear, requesting
       faculty: student.faculty,
       advisor: advisorName,
       cumulativeGPA: cumulativeGPA,
+      currentSemester: student.currentSemester || 'N/A',
     },
     academicYear,
     summary: {
