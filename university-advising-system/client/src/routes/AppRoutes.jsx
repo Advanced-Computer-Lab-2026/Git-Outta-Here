@@ -57,9 +57,15 @@ function DashboardLayout({ children }) {
   return (
     <div>
       <Navbar />
-      <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+      <div style={{ display: 'flex' }}>
+        <Sidebar />
+        <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+          {children}
+        </main>
+      </div>
+      {/* <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
         {children}
-      </main>
+      </main> */}
     </div>
   );
 }
