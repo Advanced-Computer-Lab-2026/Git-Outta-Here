@@ -51,6 +51,7 @@ import CoordinatorStudentDetailsPage from '../pages/coordinator/StudentDetailsPa
 import UsersPage from '../pages/administrator/UsersPage';
 import TermsPage from '../pages/administrator/TermsPage';
 import AdminCoursesPage from '../pages/administrator/CoursesPage';
+import OfferingDetailsPage from '../pages/administrator/OfferingDetailsPage';
 import OfferingsPage from '../pages/administrator/OfferingsPage';
 import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
@@ -65,6 +66,9 @@ function DashboardLayout({ children }) {
           {children}
         </main>
       </div>
+      {/* <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+        {children}
+      </main> */}
     </div>
   );
 }
@@ -139,6 +143,8 @@ export default function AppRoutes() {
           <Route path="/admin/terms" element={<DashboardLayout><TermsPage /></DashboardLayout>} />
           <Route path="/admin/courses" element={<DashboardLayout><AdminCoursesPage /></DashboardLayout>} />
           <Route path="/admin/offerings" element={<DashboardLayout><OfferingsPage /></DashboardLayout>} />
+          <Route path="/admin/offerings/:id" element={<DashboardLayout><OfferingDetailsPage /></DashboardLayout>} />
+          <Route path="/offerings/:id" element={<DashboardLayout><OfferingDetailsPage /></DashboardLayout>} />
           <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
           <Route path="/admin/profile" element={<DashboardLayout><AdminProfilePage /></DashboardLayout>} />
           <Route path="/admin/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />

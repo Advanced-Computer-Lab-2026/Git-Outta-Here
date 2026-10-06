@@ -12,10 +12,14 @@ router.post('/', offeringController.createOffering);
 
 router.get('/', offeringController.getOfferings);
 router.get('/:id', offeringController.getOfferingById);
+router.get('/:id/slots', offeringController.getOfferingSlots);
+
+router.post('/:id/slots', offeringController.createSlot);
 
 router.delete('/:id', offeringController.deleteOffering);
 router.delete('/:id/slots/:slotId', offeringController.deleteSlot);
 router.patch('/:id/publish', offeringController.togglePublicationStatus);
+router.patch('/:id/publication', offeringController.togglePublicationStatus);
 router.put('/:id', offeringController.updateOffering);
 router.put('/:id/slots/:slotId', offeringController.updateSlot);
 
