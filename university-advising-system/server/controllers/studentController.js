@@ -55,6 +55,7 @@ exports.getAll = async (req, res, next) => {
           gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
+          academicStanding:1,
           major: 1,
            currentSemester: 1,
            advisorId: '$advisorData._id',
@@ -63,7 +64,7 @@ exports.getAll = async (req, res, next) => {
           advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           blockingStep: { $literal: 'None' },
-          lastUpdate: '$updatedAt'
+          updatedAt: 1
         }
       }
     ]);
@@ -187,9 +188,17 @@ exports.getById = async (req, res, next) => {
       : 'No advisor assigned';
 
     return successResponse(res, {
+      _id: student._id,
       fullName: student.user?.fullName,
       gucEmail: student.user?.email,
       studentId: student.studentId,
+      studentType: student.studentType,
+      faculty: student.faculty,
+      gpa: student.gpa,
+      academicStanding: student.academicStanding,
+      enrollmentStatus: student.enrollmentStatus,
+      createdAt: student.createdAt,
+      updatedAt: student.updatedAt,
       major: student.major,
       currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
@@ -295,12 +304,16 @@ exports.filter = async (req, res, next) => {
           gucEmail: '$userData.email',
           studentId: 1,
           studentType: 1,
+          academicStanding:1,
           major: 1,
-          currentSemester: 1,
-         advisorId: '$advisorData._id',
-         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+           currentSemester: 1,
+           advisorId: '$advisorData._id',
+           advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          studyGroup: 1,
+          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
-          updatedAt: '$updatedAt',
+          blockingStep: { $literal: 'None' },
+          updatedAt: 1
         },
       },
     ]);

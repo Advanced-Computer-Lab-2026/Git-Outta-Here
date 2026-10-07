@@ -46,8 +46,26 @@ export default function StudentDetailsPage() {
 
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student ID</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentId}</div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Academic Standing</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.academicStanding}</div>
+        
+        
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GPA</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gpa}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student Type</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentType}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
+
+          
         </div>
         <div>
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Faculty</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.faculty}</div>
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Major</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.major}</div>
 
