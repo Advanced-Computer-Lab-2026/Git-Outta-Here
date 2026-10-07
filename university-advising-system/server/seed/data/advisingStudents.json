@@ -13,7 +13,8 @@
     "gpa": 3.2,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mina.abdelmassih@guc.edu.eg"
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 1
   },
   {
     "fullName": "Sara Hassan Ibrahim",
@@ -29,7 +30,8 @@
     "gpa": 3.85,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mariam.fahmy@guc.edu.eg"
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "currentSemester": 3
   },
   {
     "fullName": "Omar Khaled Mahmoud",
@@ -45,7 +47,8 @@
     "gpa": 2.95,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mina.abdelmassih@guc.edu.eg"
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 5
   },
   {
     "fullName": "Nour Adel Farouk",
@@ -61,7 +64,8 @@
     "gpa": 3.1,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "kirollos.emad@guc.edu.eg"
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "currentSemester": 7
   },
   {
     "fullName": "Youssef Tarek Samir",
@@ -77,7 +81,8 @@
     "gpa": 3.75,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "youssef.elsherbiny@guc.edu.eg"
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "currentSemester": 9
   },
   {
     "fullName": "Mariam Hany Rashad",
@@ -93,7 +98,8 @@
     "gpa": 3.4,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mariam.fahmy@guc.edu.eg"
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "currentSemester": 1
   },
   {
     "fullName": "Karim Mostafa Nabil",
@@ -109,7 +115,8 @@
     "gpa": 3.9,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "nourhan.ahmed@guc.edu.eg"
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "currentSemester": 3
   },
   {
     "fullName": "Layla Sherif Amin",
@@ -125,7 +132,8 @@
     "gpa": 2.8,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "kirollos.emad@guc.edu.eg"
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "currentSemester": 5
   },
   {
     "fullName": "Hassan Mahmoud Fathy",
@@ -141,7 +149,8 @@
     "gpa": 3.55,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "youssef.elsherbiny@guc.edu.eg"
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "currentSemester": 7
   },
   {
     "fullName": "Dina Wael Kamal",
@@ -157,6 +166,7 @@
     "gpa": 3.65,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "nourhan.ahmed@guc.edu.eg"
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "currentSemester": 9
   }
 ]

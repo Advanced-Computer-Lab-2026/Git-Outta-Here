@@ -427,6 +427,7 @@ exports.getAdvisingStudentDetails = async (req, res, next) => {
       accountStatus: student.user ? student.user.status : 'INACTIVE',
       faculty: student.faculty,
       major: student.major,
+      currentSemester: student.currentSemester,
       studyGroup: student.studyGroup || 'N/A',
       gpa: student.gpa,
       academicStanding: student.academicStanding || 'GOOD_ACADEMIC_STANDING',
@@ -536,7 +537,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       } else if (rec.status === 'CURRENT') {
         currentCourses.push({
           ...courseData,
-          semester: rec.semester || student.studyGroup,
+          semester: rec.semester || student.currentSemester,
         });
       }
     });
@@ -577,7 +578,8 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
           advisor: advisorName,
           gpa: student.gpa || 0,
           completedHours: completedHours,
-          studyGroup: student.studyGroup || 1,
+          currentSemester: student.currentSemester,
+          studyGroup: student.studyGroup,
         },
         completedCourses,
         currentCourses,

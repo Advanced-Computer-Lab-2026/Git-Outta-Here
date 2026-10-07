@@ -12,7 +12,8 @@
     "studyGroup": 1,
     "gpa": 3.42,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 1
   },
   {
     "fullName": "Ali Youssef Nasser",
@@ -27,7 +28,8 @@
     "studyGroup": 3,
     "gpa": 3.68,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 3
   },
   {
     "fullName": "Rania Mostafa Ibrahim",
@@ -42,7 +44,8 @@
     "studyGroup": 5,
     "gpa": 2.91,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 5
   },
   {
     "fullName": "Tarek Samir Ali",
@@ -57,7 +60,8 @@
     "studyGroup": 7,
     "gpa": 3.14,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 7
   },
   {
     "fullName": "Lina Adel Farouk",
@@ -72,7 +76,8 @@
     "studyGroup": 9,
     "gpa": 3.81,
     "academicStanding": "PROBATION",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 9
   },
   {
     "fullName": "Mahmoud Hassan Ezzat",
@@ -87,7 +92,8 @@
     "studyGroup": 1,
     "gpa": 3.06,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 1
   },
   {
     "fullName": "Salma Khaled Ramadan",
@@ -102,7 +108,8 @@
     "studyGroup": 3,
     "gpa": 3.59,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 3
   },
   {
     "fullName": "Yasmin Wael Nabil",
@@ -117,7 +124,8 @@
     "studyGroup": 5,
     "gpa": 2.73,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 5
   },
   {
     "fullName": "Omar Reda Ibrahim",
@@ -132,7 +140,8 @@
     "studyGroup": 7,
     "gpa": 3.93,
     "academicStanding": "PROBATION",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 7
   },
   {
     "fullName": "Heba Mohamed Tarek",
@@ -147,6 +156,7 @@
     "studyGroup": 9,
     "gpa": 3.47,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
-    "enrollmentStatus": "ACTIVE"
+    "enrollmentStatus": "ACTIVE",
+    "currentSemester": 9
   }
 ]

@@ -7,6 +7,7 @@ const StudentSchema = new mongoose.Schema({
     studentType: { type: String, required: true, enum: ['NORMAL', 'ADVISING'], default: 'NORMAL' },
     faculty: { type: String, required: true, default: 'MET' },
     major: { type: String, required: true, enum: ['CS', 'DMET'] },
+    currentSemester: { type: Number, enum: [1, 3, 5, 7, 9], min: 1 },
     studyGroup: { type: Number, min: 1 },
     gpa: { type: Number, min: 0.7, max: 5.0 },
     academicStanding: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
