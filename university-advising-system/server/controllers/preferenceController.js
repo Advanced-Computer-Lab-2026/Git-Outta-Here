@@ -31,13 +31,11 @@ exports.submitPreferences = async (req, res, next) => {
     const {
       termId,
       preferredDaysOff,
-      avoidedDays,
+      preferredDaysToAttend,
       preferredTimeSlots,
-      avoidedTimeRanges,
       preferredGroups,
-      notes,
       priorityOrder,
-      preferredDaysToAttend
+      notes
     } = req.body;
 
     // 1. Search if the student already submitted preferences for this specific term
@@ -50,15 +48,11 @@ exports.submitPreferences = async (req, res, next) => {
     if (preference) {
       // 2. If it exists, UPDATE it
       preference.preferredDaysOff = preferredDaysOff || [];
-      preference.avoidedDays = avoidedDays || [];
+      preference.preferredDaysToAttend = preferredDaysToAttend || [];
       preference.preferredTimeSlots = preferredTimeSlots || [];
-      preference.avoidedTimeRanges = avoidedTimeRanges || [];
       preference.preferredGroups = preferredGroups || [];
-      preference.metadata = {
-        priorityOrder: priorityOrder || [],
-        preferredDaysToAttend: preferredDaysToAttend || [],
-        notes: notes || ''
-      };
+      preference.priorityOrder = priorityOrder || [];
+      preference.notes = notes || '';
       preference.status = 'SUBMITTED';
       
       await preference.save();
@@ -71,15 +65,11 @@ exports.submitPreferences = async (req, res, next) => {
         term: termId,
         status: 'SUBMITTED',
         preferredDaysOff: preferredDaysOff || [],
-        avoidedDays: avoidedDays || [],
+        preferredDaysToAttend: preferredDaysToAttend || [],
         preferredTimeSlots: preferredTimeSlots || [],
-        avoidedTimeRanges: avoidedTimeRanges || [],
         preferredGroups: preferredGroups || [],
-        metadata: {
-          priorityOrder: priorityOrder || [],
-          preferredDaysToAttend: preferredDaysToAttend || [],
-          notes: notes || ''
-        }
+        priorityOrder: priorityOrder || [],
+        notes: notes || ''
       });
       
       await preference.save();
