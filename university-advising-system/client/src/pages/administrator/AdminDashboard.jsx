@@ -215,8 +215,6 @@ export default function AdminDashboard() {
         } catch (e) {
           failures.push('course offerings');
         }
-      } else if (termRes.status === 'rejected' || !termRes.value) {
-        failures.push('course offerings');
       }
 
       if (failures.length) setError(`Could not load ${failures.join(', ')}.`);
@@ -319,13 +317,13 @@ export default function AdminDashboard() {
                   padding: '12px 24px',
                   background: YELLOW,
                   color: '#000',
-                  border: `1px solid ${BORDER}`,
+                  border: cardStyle.border,
                   borderRadius: 50,
                   fontFamily: FONT,
                   fontSize: 16,
                   fontWeight: 500,
                   cursor: 'pointer',
-                  boxShadow: CARD_SHADOW
+                  boxShadow: cardStyle.boxShadow
                 }}
               >
                 Import Courses (CSV)
@@ -335,6 +333,7 @@ export default function AdminDashboard() {
             <CurrentTermCard term={term} onManage={() => navigate('/admin/academic-terms')} />
           </div>
         )}
+      </main>
     </div>
   );
 }
