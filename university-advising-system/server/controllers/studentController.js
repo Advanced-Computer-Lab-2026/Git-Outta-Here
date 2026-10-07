@@ -5,6 +5,10 @@ const ScheduleActivity = require("../models/ScheduleActivity");
 const emailService = require("../services/emailService");
 const User = require("../models/User");
 const { successResponse, errorResponse } = require("../utils/responseUtils");
+const AcademicRecord = require('../models/AcademicRecord');
+const { createTranscriptPDF } = require('../utils/transcriptPDF');
+const { buildTranscriptData } = require('../utils/transcriptHelper');
+const Course = require('../models/Course');
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
@@ -52,6 +56,9 @@ exports.getAll = async (req, res, next) => {
           studentId: 1,
           studentType: 1,
           major: 1,
+          
+           advisorId: '$advisorData._id',
+           advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
           advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
@@ -129,6 +136,9 @@ exports.search = async (req, res, next) => {
           studentId: 1,
           studentType: 1,
           major: 1,
+          
+          advisorId: '$advisorData._id',
+          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
@@ -156,6 +166,13 @@ exports.getById = async (req, res, next) => {
           path: 'user',
           select: 'fullName email'
         }
+      })
+      .populate({
+        path: 'advisorHistory.advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email'
+        }
       });
 
     if (!student) {
@@ -175,7 +192,18 @@ exports.getById = async (req, res, next) => {
       studentId: student.studentId,
       major: student.major,
       studyGroup: student.studyGroup,
-      advisor: advisorDetails
+      advisor: advisorDetails,
+      advisorHistory: student.advisorHistory.map((assignment) => ({
+        advisor: assignment.advisor && assignment.advisor.user
+          ? {
+              id: assignment.advisor._id,
+              name: assignment.advisor.user.fullName,
+              email: assignment.advisor.user.email
+            }
+          : null,
+        assignedAt: assignment.assignedAt,
+        removedAt: assignment.removedAt
+      }))
     }, "Student details fetched successfully");
   } catch (err) {
     next(err);
@@ -264,6 +292,7 @@ exports.filter = async (req, res, next) => {
           studentType: 1,
           major: 1,
           currentSemester: 1,
+         advisorId: '$advisorData._id',
          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           updatedAt: '$updatedAt',
@@ -312,6 +341,9 @@ exports.assignAdvisor = async (req, res, next) => {
     if (!advisorId) {
       return errorResponse(res, 'Advisor ID is required', 'Bad Request', 400);
     }
+    if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(advisorId)) {
+      return errorResponse(res, 'Student ID or advisor ID is invalid', 'Bad Request', 400);
+    }
 
     // 1. Validation: Student exists and is active
     const student = await Student.findById(id);
@@ -323,37 +355,55 @@ exports.assignAdvisor = async (req, res, next) => {
     }
 
     // 2. Validation: Advisor exists and is active
-    const advisor = await Advisor.findById(advisorId);
+    const advisor = await Advisor.findById(advisorId).populate('user');
     if (!advisor) {
       return errorResponse(res, 'Advisor not found', 'Not Found', 404);
     }
-    if (advisor.status !== 'ACTIVE') {
-      return errorResponse(res, 'Cannot assign a removed advisor', 'Bad Request', 400);
+    if (
+      advisor.status !== 'ACTIVE'
+      || advisor.user?.status !== 'ACTIVE'
+      || advisor.user?.role !== 'ADVISOR'
+      || !advisor.user?.registeredStaff
+    ) {
+      return errorResponse(res, 'Cannot assign an inactive advisor', 'Bad Request', 400);
     }
 
     const previousAdvisorId = student.advisor;
+    if (previousAdvisorId?.equals(advisor._id)) {
+      return successResponse(res, {
+        studentId: id,
+        advisorId: advisorId
+      }, 'Advisor is already assigned to this student');
+    }
     const now = new Date();
 
-    // 3. Update Student Model (Hybrid Approach)
-
-    // a. Update current advisor
     student.advisor = advisorId;
 
-    // b. Update advisorHistory array
-    // Close previous assignment if it exists
-    if (student.advisorHistory && student.advisorHistory.length > 0) {
-      const currentAssignment = student.advisorHistory.find(h => !h.removedAt);
-      if (currentAssignment) {
-        currentAssignment.removedAt = now;
+    const history = student.advisorHistory || [];
+    const hasPreviousAssignment = previousAdvisorId
+      && history.some((assignment) => (
+        !assignment.removedAt && assignment.advisor?.equals(previousAdvisorId)
+      ));
+    history.forEach((assignment) => {
+      if (!assignment.removedAt) {
+        assignment.removedAt = now;
       }
+    });
+
+    if (previousAdvisorId && !hasPreviousAssignment) {
+      history.push({
+        advisor: previousAdvisorId,
+        assignedAt: null,
+        removedAt: now
+      });
     }
 
-    // Add new assignment
-    student.advisorHistory.push({
+    history.push({
       advisor: advisorId,
       assignedAt: now,
       removedAt: null
     });
+    student.advisorHistory = history;
 
     await student.save();
 
@@ -370,11 +420,10 @@ exports.assignAdvisor = async (req, res, next) => {
     });
 
     // 5. Email Notification
-    const advisorUser = await User.findById(advisor.user);
     await emailService.execute({
       template: 'ADVISOR_ASSIGNED',
-      email: advisorUser.email,
-      name: advisorUser.fullName
+      email: advisor.user.email,
+      name: advisor.user.fullName
     });
 
     return successResponse(res, {
@@ -384,5 +433,209 @@ exports.assignAdvisor = async (req, res, next) => {
 
   } catch (err) {
     next(err);
+  }
+};
+// Req 54 - View Student Academic History
+exports.getStudentAcademicHistory = async (req, res, next) => {
+  try {
+    let { studentIdentifier } = req.params;
+
+    if (!studentIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Student identifier (studentId or Mongo ID) is required',
+      });
+    }
+
+    // 1. If identifier is 'me', lookup student using the authenticated user's ID
+    let lookupQuery;
+    if (studentIdentifier === 'me') {
+      const userId = req.user._id || req.user.id;
+      lookupQuery = { user: userId };
+    } else {
+      const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+      lookupQuery = isObjectId
+        ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+        : { studentId: studentIdentifier };
+    }
+
+    const student = await Student.findOne(lookupQuery)
+      .populate({ path: 'user', select: 'fullName email status' })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } });
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student record not found',
+      });
+    }
+
+    // add rule: Advising Students can ONLY view their OWN history
+    if (req.user.role === 'STUDENT') {
+      const loggedInUserId = (req.user._id || req.user.id).toString();
+      const studentUserId = student.user ? student.user._id.toString() : '';
+
+      if (loggedInUserId !== studentUserId) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: Students are only allowed to view their own academic history',
+        });
+      }
+
+      if (student.studentType !== 'ADVISING') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access restricted to advising students only',
+        });
+      }
+    }
+
+    // Fetch All Academic Records for this student
+    const records = await AcademicRecord.find({ student: student._id })
+      .populate('course')
+      .lean();
+
+    const completedCourses = [];
+    const currentCourses = [];
+    const completedCourseIds = new Set();
+    let completedHours = 0;
+
+    records.forEach((rec) => {
+      if (!rec.course) return;
+
+      const courseData = {
+        courseCode: rec.course.courseCode,
+        courseName: rec.course.courseName,
+        creditHours: rec.course.creditHours,
+        courseType: rec.course.courseType,
+      };
+
+      if (rec.status === 'COMPLETED') {
+        completedCourses.push({
+          ...courseData,
+          grade: rec.grade || 'P',
+          semesterTaken: rec.semester,
+        });
+        completedCourseIds.add(rec.course._id.toString());
+        // Add to completed hours if not FAILED
+        if (rec.grade !== 'F' && rec.grade !== 'FF') {
+          completedHours += rec.course.creditHours || 0;
+        }
+      } else if (rec.status === 'CURRENT') {
+        currentCourses.push({
+          ...courseData,
+          semester: rec.semester || student.currentSemester,
+        });
+      }
+    });
+
+    // Calculate Remaining Courses
+    // Find active courses matching student's major (or BOTH) and faculty
+    const eligibleCourses = await Course.find({
+      status: 'ACTIVE',
+      faculty: student.faculty,
+      major: { $in: [student.major, 'BOTH'] },
+    }).lean();
+
+    const remainingCourses = eligibleCourses
+      .filter((c) => !completedCourseIds.has(c._id.toString()))
+      .map((c) => ({
+        courseCode: c.courseCode,
+        courseName: c.courseName,
+        creditHours: c.creditHours,
+        prerequisites: c.prerequisites || [],
+        offeringSeason: c.offeringSeason || 'Winter',
+        recommendedSemester: c.recommendedSemester,
+      }));
+
+    // Structure Output
+    const advisorName =
+      student.advisor && student.advisor.user && student.advisor.user.fullName
+        ? student.advisor.user.fullName
+        : 'Unassigned';
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          gucEmail: student.user ? student.user.email : 'N/A',
+          major: student.major,
+          advisor: advisorName,
+          gpa: student.gpa || 0,
+          completedHours: completedHours,
+          currentSemester: student.currentSemester || 1,
+        },
+        completedCourses,
+        currentCourses,
+        remainingCourses,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Req 55 - View Academic Year Transcript
+ * Endpoint: GET /api/students/transcript/:studentIdentifier/:academicYear
+ */
+exports.getStudentTranscriptByYear = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+    
+    // Build raw transcript data
+    const rawData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
+
+    // Correctly map keys from rawData.studentDetails
+    const transcriptData = {
+      studentName: rawData.studentDetails?.studentName || 'N/A', // Fixed from fullName
+      studentId: rawData.studentDetails?.studentId || studentIdentifier,
+      major: rawData.studentDetails?.major || 'N/A',
+      currentSemester: rawData.studentDetails?.currentSemester || 'N/A', // Now present in helper
+      gpa: rawData.studentDetails?.cumulativeGPA ?? 'N/A', // Fixed from gpa
+      academicYear: academicYear,
+      transcript: rawData.transcript, // Preserve seasonal term buckets
+      summary: rawData.summary,
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: transcriptData,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+};
+
+/**
+ * Req 56 - Download Transcript as PDF
+ * Endpoint: GET /api/students/transcript/:studentIdentifier/:academicYear/pdf
+ */
+exports.downloadStudentTranscriptPDF = async (req, res, next) => {
+  try {
+    const { studentIdentifier, academicYear } = req.params;
+
+    // Build common transcript data
+    const transcriptData = await buildTranscriptData(studentIdentifier, academicYear, req.user);
+
+    const studentId = transcriptData.studentDetails?.studentId || studentIdentifier;
+    const filename = `Transcript_${studentId}_${academicYear}.pdf`;
+
+    // Set PDF attachment response headers
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    // Stream PDF directly to HTTP response
+    createTranscriptPDF(transcriptData, res);
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    next(error);
   }
 };

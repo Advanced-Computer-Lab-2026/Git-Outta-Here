@@ -1,0 +1,3 @@
+courseCode,courseName,creditHours,courseType,faculty,major,recommendedSemesters,offeringSeason,prerequisites
+CSEN 101,Intro to CS,four,core,MET,BOTH,"1,2","Winter,Spring",
+CSEN 102,,6,faketype,MET,CS,"11","Autumn",

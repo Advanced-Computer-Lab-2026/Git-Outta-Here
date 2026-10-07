@@ -21,6 +21,7 @@ import CoursesPage from '../pages/student/CoursesPage';
 import TranscriptPage from '../pages/student/TranscriptPage';
 import GraduationPage from '../pages/student/GraduationPage';
 import StudentRequestsPage from '../pages/student/RequestsPage';
+import PreferencesPage from '../pages/student/PreferencesPage';
 import WalletPage from '../pages/student/WalletPage';
 import NotificationsPage from '../pages/student/NotificationsPage';
 
@@ -42,6 +43,8 @@ import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlans
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
 import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
+import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
+
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -56,19 +59,21 @@ import OfferingsPage from '../pages/administrator/OfferingsPage';
 import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 
+const YELLOW = '#FFCB05';
+const pageBackground = {
+  background: `
+    radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
+    radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
+  `,
+};
+
 function DashboardLayout({ children }) {
   return (
-    <div>
-      <Navbar />
-      <div style={{ display: 'flex' }}>
-        <Sidebar />
-        <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
-          {children}
-        </main>
-      </div>
-      {/* <main style={{ flex: 1, minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div style={{ ...pageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <Sidebar />
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {children}
-      </main> */}
+      </main>
     </div>
   );
 }
@@ -100,6 +105,7 @@ export default function AppRoutes() {
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
           <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
+          <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
           <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
 
@@ -132,6 +138,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
           <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
         </Route>
 
         {/* Administrator Routes */}

@@ -7,7 +7,7 @@ export default defineConfig({
     port: 5173, // or 5173 depending on your dev setup
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
       },
