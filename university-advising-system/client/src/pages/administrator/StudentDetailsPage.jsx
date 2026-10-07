@@ -46,8 +46,36 @@ export default function StudentDetailsPage() {
 
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student ID</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentId}</div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Academic Standing</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.academicStanding}</div>
         </div>
         <div>
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GPA</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gpa}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student Type</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentType}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advisor History</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisorHistory && student.advisorHistory.length > 0 ? (
+            student.advisorHistory.map((assignment, index) => (
+              <div key={index} style={{ marginBottom: '0.5rem' }}>
+                <strong>{assignment.advisor?.name || 'Not Assigned'}</strong> - {assignment.assignedAt}
+              </div>
+            ))
+          ) : (
+            <div>No advisor history available.</div>
+          )}</div>
+          
+        </div>
+        <div>
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Faculty</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.faculty}</div>
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Major</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.major}</div>
 
