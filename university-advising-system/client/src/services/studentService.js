@@ -24,5 +24,9 @@ export const studentService = {
   getStudentDetails: async (id) => {
     const response = await api.get(`/students/${id}`);
     return response.data.data;
-  }
+  },
+  assignAdvisor: async (studentId, advisorId) => {
+    const response = await api.patch(`/students/${studentId}/advisor`, { advisorId });
+    return response.data.data;
+  },
 };

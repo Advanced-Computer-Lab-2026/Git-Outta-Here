@@ -5,6 +5,12 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import StatusBadge from '../StatusBadge/StatusBadge';
+import searchIcon from '../../../assets/icons/Search.png';
+import './StudentManagement.css';
+
+const isActiveAdvisor = (advisor) => advisor.status === 'ACTIVE'
+  && advisor.user?.status === 'ACTIVE'
+  && Boolean(advisor.user?.registeredStaff);
 
 export default function StudentManagement({ role }) {
   const [students, setStudents] = useState([]);
@@ -34,6 +40,12 @@ export default function StudentManagement({ role }) {
   const [selectedAcademicYear, setSelectedAcademicYear] = useState('2023-2024');
   const [selectedStudentForTranscript, setSelectedStudentForTranscript] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [advisorModalStudent, setAdvisorModalStudent] = useState(null);
+  const [advisorSearch, setAdvisorSearch] = useState('');
+  const [advisorAssignmentBusyId, setAdvisorAssignmentBusyId] = useState('');
+  const [advisorAssignmentError, setAdvisorAssignmentError] = useState('');
+  const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
+  const [advisorLoadError, setAdvisorLoadError] = useState('');
 
   const loadStudents = useCallback(async (query = null, filterParams = null) => {
     setLoading(true);
@@ -61,10 +73,13 @@ export default function StudentManagement({ role }) {
           loadStudents(),
           studentService.getAllAdvisors()
         ]);
-        console.log('Advisor Data received:', advisorData);
         setAdvisors(advisorData || []);
+        setAdvisorLoadError('');
       } catch (err) {
         console.error('Error initializing data:', err);
+        setAdvisorLoadError(
+          err.response?.data?.message || err.message || 'Could not load active advisors.'
+        );
       }
     };
     initData();
@@ -155,6 +170,41 @@ export default function StudentManagement({ role }) {
     }
   };
 
+  const handleOpenAdvisorModal = (event, student) => {
+    event.stopPropagation();
+    setAdvisorModalStudent(student);
+    setAdvisorSearch('');
+    setAdvisorAssignmentError('');
+    setAdvisorAssignmentNotice('');
+  };
+
+  const handleAssignAdvisor = async (advisor) => {
+    if (!advisorModalStudent) return;
+
+    setAdvisorAssignmentBusyId(advisor._id);
+    setAdvisorAssignmentError('');
+    setAdvisorAssignmentNotice('');
+    try {
+      await studentService.assignAdvisor(advisorModalStudent._id, advisor._id);
+      const advisorName = advisor.user?.fullName || 'Advisor';
+      setStudents((currentStudents) => currentStudents.map((student) => (
+        student._id === advisorModalStudent._id
+          ? { ...student, advisor: advisorName, advisorId: advisor._id }
+          : student
+      )));
+      setAdvisorModalStudent((currentStudent) => currentStudent
+        ? { ...currentStudent, advisor: advisorName, advisorId: advisor._id }
+        : currentStudent);
+      setAdvisorAssignmentNotice(`${advisorName} is now assigned to this student.`);
+    } catch (error) {
+      setAdvisorAssignmentError(
+        error.response?.data?.message || error.message || 'Could not assign this advisor.'
+      );
+    } finally {
+      setAdvisorAssignmentBusyId('');
+    }
+  };
+
   // Download Transcript PDF Handler (Req 56)
   const handleDownloadTranscriptPDF = async () => {
     if (!selectedStudentForTranscript) return;
@@ -215,57 +265,65 @@ export default function StudentManagement({ role }) {
     {
       key: 'actions',
       title: 'Actions',
+      align: 'center',
+      nowrap: true,
+      minWidth: role === 'coordinator' ? 390 : 290,
       render: (_, row) => {
         const studentIdentifier = row.studentId || row._id;
+        const actionStyle = (background, color) => ({
+          minWidth: 76,
+          height: 34,
+          padding: '0 12px',
+          border: background === '#FFFFFF' ? '1px solid #000000' : 'none',
+          boxSizing: 'border-box',
+          borderRadius: 50,
+          background,
+          color,
+          fontSize: '0.8rem',
+          fontWeight: 700,
+          lineHeight: 1,
+          whiteSpace: 'nowrap',
+          textDecoration: 'none',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+        });
         return (
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', flexWrap: 'nowrap', alignItems: 'center', whiteSpace: 'nowrap' }}>
             <Link
+              className="student-management-action-button"
               to={`/${role === 'administrator' ? 'admin' : role }/students/${row._id}`}
-              style={{
-                padding: '0.3rem 0.7rem',
-                fontSize: '0.8rem',
-                borderRadius: '4px',
-                background: '#1e3a8a',
-                color: '#fff',
-                textDecoration: 'none',
-                fontWeight: '500',
-                display: 'inline-block'
-              }}
+              style={actionStyle('#000000', '#FFFFFF')}
             >
-              View Details
+              Details
             </Link>
             <button
+              className="student-management-action-button"
               type="button"
               onClick={(e) => handleViewAcademicHistory(e, studentIdentifier)}
-              style={{
-                padding: '0.3rem 0.7rem',
-                fontSize: '0.8rem',
-                borderRadius: '4px',
-                background: '#0d9488',
-                color: '#fff',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: '500'
-              }}
+              style={actionStyle('#D9534F', '#FFFFFF')}
             >
               History
             </button>
             <button
+              className="student-management-action-button"
               type="button"
               onClick={(e) => handleOpenTranscriptModal(e, studentIdentifier)}
-              style={{
-                padding: '0.3rem 0.7rem',
-                fontSize: '0.8rem',
-                borderRadius: '4px',
-                background: '#2563eb',
-                color: '#fff',
-                border: 'none',
-                cursor: 'pointer',
-                fontWeight: '500'
-              }}
+              style={actionStyle('#FFCB05', '#FFFFFF')}
             >
               Transcript
             </button>
+            {role === 'coordinator' && (
+              <button
+                className="student-management-action-button"
+                type="button"
+                onClick={(event) => handleOpenAdvisorModal(event, row)}
+                style={actionStyle('#FFFFFF', '#000000')}
+              >
+                Advisor
+              </button>
+            )}
           </div>
         );
     }
@@ -273,7 +331,7 @@ export default function StudentManagement({ role }) {
   ];
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
+    <div style={{ padding: '2rem', maxWidth: role === 'coordinator' ? 'none' : '1200px', margin: '0 auto', background: role === 'coordinator' ? '#FFFFFF' : undefined }}>
       <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>GUC Student Directory</h2>
 
       <div style={{
@@ -377,7 +435,191 @@ export default function StudentManagement({ role }) {
       {loading ? (
         <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading students...</div>
       ) : (
-        <Table columns={columns} data={students} keyField="studentId" />
+        <Table
+          columns={columns}
+          data={students}
+          keyField="studentId"
+          minWidth={role === 'coordinator' ? 1500 : undefined}
+        />
+      )}
+
+      {role === 'coordinator' && advisorModalStudent && (
+        <div
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !advisorAssignmentBusyId) {
+              setAdvisorModalStudent(null);
+            }
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            background: 'rgba(0, 0, 0, 0.45)',
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-advisor-dialog-title"
+            style={{
+              width: 640,
+              maxWidth: '100%',
+              maxHeight: '85vh',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: 24,
+              border: '1px solid #D9D9D9',
+              borderRadius: 20,
+              background: '#FFFFFF',
+              boxShadow: '0px 4px 4px 4px rgba(0, 0, 0, 0.25)',
+            }}
+          >
+            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 18 }}>
+              <div>
+                <h2 id="student-advisor-dialog-title" style={{ margin: 0, fontSize: 24, fontWeight: 500 }}>
+                  Assign Advisor
+                </h2>
+                <p style={{ margin: '6px 0 0', color: '#64748b' }}>
+                  {advisorModalStudent.fullName || 'Student'}
+                  {advisorModalStudent.studentId && ` · ${advisorModalStudent.studentId}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdvisorModalStudent(null)}
+                disabled={Boolean(advisorAssignmentBusyId)}
+                aria-label="Close advisor assignment"
+                style={{ border: 0, background: 'transparent', fontSize: 28, cursor: advisorAssignmentBusyId ? 'default' : 'pointer' }}
+              >
+                &times;
+              </button>
+            </header>
+
+            <label htmlFor="student-advisor-search" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
+              Search active advisors by name or email
+            </label>
+            <div style={{
+              height: 48,
+              boxSizing: 'border-box',
+              marginBottom: 16,
+              padding: '0 18px',
+              border: '1px solid #000000',
+              borderRadius: 24,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+            }}>
+              <img src={searchIcon} alt="" aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }} />
+              <input
+                id="student-advisor-search"
+                type="search"
+                value={advisorSearch}
+                onChange={(event) => setAdvisorSearch(event.target.value)}
+                placeholder="Search advisors by name or email"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  padding: 0,
+                  border: 0,
+                  outline: 0,
+                  fontSize: 15,
+                }}
+              />
+            </div>
+
+            {advisorAssignmentError && (
+              <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>
+                {advisorAssignmentError}
+              </p>
+            )}
+            {advisorAssignmentNotice && (
+              <p role="status" style={{ margin: '0 0 12px', color: '#15803D' }}>
+                {advisorAssignmentNotice}
+              </p>
+            )}
+            {advisorLoadError && (
+              <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>
+                {advisorLoadError}
+              </p>
+            )}
+
+            <div style={{ overflowY: 'auto', display: 'grid', gap: 12, padding: '4px 6px 8px 2px' }}>
+              {!advisorLoadError && advisors
+                .filter(isActiveAdvisor)
+                .filter((advisor) => {
+                  const term = advisorSearch.trim().toLocaleLowerCase();
+                  return !term
+                    || advisor.user?.fullName?.toLocaleLowerCase().includes(term)
+                    || advisor.user?.email?.toLocaleLowerCase().includes(term);
+                })
+                .map((advisor) => {
+                  const assigned = advisorModalStudent.advisorId === advisor._id;
+                  const busy = advisorAssignmentBusyId === advisor._id;
+                  return (
+                    <article
+                      key={advisor._id}
+                      style={{
+                        minHeight: 78,
+                        padding: '14px 18px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 16,
+                        border: '1px solid #D9D9D9',
+                        borderRadius: 18,
+                        boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.12)',
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 17, fontWeight: 500 }}>
+                          {advisor.user?.fullName || 'Name unavailable'}
+                        </strong>
+                        <span style={{ display: 'block', marginTop: 4, color: '#848A95', fontSize: 13, overflowWrap: 'anywhere' }}>
+                          {advisor.user?.email || 'Email unavailable'}
+                        </span>
+                      </div>
+                      <button
+                        className="student-management-action-button"
+                        type="button"
+                        disabled={assigned || Boolean(advisorAssignmentBusyId)}
+                        onClick={() => handleAssignAdvisor(advisor)}
+                        style={{
+                          minWidth: 100,
+                          height: 34,
+                          border: 0,
+                          borderRadius: 50,
+                          background: assigned ? '#000000' : '#FFCB05',
+                          color: '#FFFFFF',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          cursor: assigned || advisorAssignmentBusyId ? 'default' : 'pointer',
+                          opacity: busy ? 0.65 : 1,
+                        }}
+                      >
+                        {busy ? 'Please wait' : assigned ? 'Assigned' : 'Assign'}
+                      </button>
+                    </article>
+                  );
+                })}
+              {!advisorLoadError && advisors.filter(isActiveAdvisor).filter((advisor) => {
+                const term = advisorSearch.trim().toLocaleLowerCase();
+                return !term
+                  || advisor.user?.fullName?.toLocaleLowerCase().includes(term)
+                  || advisor.user?.email?.toLocaleLowerCase().includes(term);
+              }).length === 0 && (
+                <p style={{ margin: 0, padding: 12, color: '#848A95' }}>
+                  {advisorSearch.trim() ? 'No active advisors match this search.' : 'No active advisors are available.'}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* Academic History Modal */}

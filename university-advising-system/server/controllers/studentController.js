@@ -57,7 +57,8 @@ exports.getAll = async (req, res, next) => {
           studentType: 1,
           major: 1,
           currentSemester: 1,
-          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+           advisorId: '$advisorData._id',
+           advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           blockingStep: { $literal: 'None' },
           lastUpdate: '$updatedAt'
@@ -134,7 +135,8 @@ exports.search = async (req, res, next) => {
           studentType: 1,
           major: 1,
           currentSemester: 1,
-         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          advisorId: '$advisorData._id',
+          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           updatedAt: 1
         }
@@ -160,6 +162,13 @@ exports.getById = async (req, res, next) => {
           path: 'user',
           select: 'fullName email'
         }
+      })
+      .populate({
+        path: 'advisorHistory.advisor',
+        populate: {
+          path: 'user',
+          select: 'fullName email'
+        }
       });
 
     if (!student) {
@@ -179,7 +188,18 @@ exports.getById = async (req, res, next) => {
       studentId: student.studentId,
       major: student.major,
       currentSemester: student.currentSemester,
-      advisor: advisorDetails
+      advisor: advisorDetails,
+      advisorHistory: student.advisorHistory.map((assignment) => ({
+        advisor: assignment.advisor && assignment.advisor.user
+          ? {
+              id: assignment.advisor._id,
+              name: assignment.advisor.user.fullName,
+              email: assignment.advisor.user.email
+            }
+          : null,
+        assignedAt: assignment.assignedAt,
+        removedAt: assignment.removedAt
+      }))
     }, "Student details fetched successfully");
   } catch (err) {
     next(err);
@@ -268,6 +288,7 @@ exports.filter = async (req, res, next) => {
           studentType: 1,
           major: 1,
           currentSemester: 1,
+         advisorId: '$advisorData._id',
          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
           updatedAt: '$updatedAt',
@@ -316,6 +337,9 @@ exports.assignAdvisor = async (req, res, next) => {
     if (!advisorId) {
       return errorResponse(res, 'Advisor ID is required', 'Bad Request', 400);
     }
+    if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(advisorId)) {
+      return errorResponse(res, 'Student ID or advisor ID is invalid', 'Bad Request', 400);
+    }
 
     // 1. Validation: Student exists and is active
     const student = await Student.findById(id);
@@ -327,37 +351,55 @@ exports.assignAdvisor = async (req, res, next) => {
     }
 
     // 2. Validation: Advisor exists and is active
-    const advisor = await Advisor.findById(advisorId);
+    const advisor = await Advisor.findById(advisorId).populate('user');
     if (!advisor) {
       return errorResponse(res, 'Advisor not found', 'Not Found', 404);
     }
-    if (advisor.status !== 'ACTIVE') {
-      return errorResponse(res, 'Cannot assign a removed advisor', 'Bad Request', 400);
+    if (
+      advisor.status !== 'ACTIVE'
+      || advisor.user?.status !== 'ACTIVE'
+      || advisor.user?.role !== 'ADVISOR'
+      || !advisor.user?.registeredStaff
+    ) {
+      return errorResponse(res, 'Cannot assign an inactive advisor', 'Bad Request', 400);
     }
 
     const previousAdvisorId = student.advisor;
+    if (previousAdvisorId?.equals(advisor._id)) {
+      return successResponse(res, {
+        studentId: id,
+        advisorId: advisorId
+      }, 'Advisor is already assigned to this student');
+    }
     const now = new Date();
 
-    // 3. Update Student Model (Hybrid Approach)
-
-    // a. Update current advisor
     student.advisor = advisorId;
 
-    // b. Update advisorHistory array
-    // Close previous assignment if it exists
-    if (student.advisorHistory && student.advisorHistory.length > 0) {
-      const currentAssignment = student.advisorHistory.find(h => !h.removedAt);
-      if (currentAssignment) {
-        currentAssignment.removedAt = now;
+    const history = student.advisorHistory || [];
+    const hasPreviousAssignment = previousAdvisorId
+      && history.some((assignment) => (
+        !assignment.removedAt && assignment.advisor?.equals(previousAdvisorId)
+      ));
+    history.forEach((assignment) => {
+      if (!assignment.removedAt) {
+        assignment.removedAt = now;
       }
+    });
+
+    if (previousAdvisorId && !hasPreviousAssignment) {
+      history.push({
+        advisor: previousAdvisorId,
+        assignedAt: null,
+        removedAt: now
+      });
     }
 
-    // Add new assignment
-    student.advisorHistory.push({
+    history.push({
       advisor: advisorId,
       assignedAt: now,
       removedAt: null
     });
+    student.advisorHistory = history;
 
     await student.save();
 
@@ -374,11 +416,10 @@ exports.assignAdvisor = async (req, res, next) => {
     });
 
     // 5. Email Notification
-    const advisorUser = await User.findById(advisor.user);
     await emailService.execute({
       template: 'ADVISOR_ASSIGNED',
-      email: advisorUser.email,
-      name: advisorUser.fullName
+      email: advisor.user.email,
+      name: advisor.user.fullName
     });
 
     return successResponse(res, {

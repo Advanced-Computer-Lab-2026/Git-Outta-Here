@@ -58,6 +58,51 @@ export default function StudentDetailsPage() {
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisor?.name || student.advisor}</div>
         </div>
       </div>
+      <section style={{
+        marginTop: '1.5rem',
+        background: '#fff',
+        padding: '2rem',
+        borderRadius: '8px',
+        border: '1px solid #e2e8f0',
+      }}>
+        <h3 style={{ margin: '0 0 1rem', color: '#1e3a8a' }}>Advisor History</h3>
+        {student.advisorHistory?.length ? (
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            {[...student.advisorHistory].reverse().map((assignment, index) => (
+              <div
+                key={`${assignment.advisor?.id || 'unknown'}-${assignment.assignedAt || index}`}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  padding: '0.75rem 1rem',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '6px',
+                }}
+              >
+                <div>
+                  <strong>{assignment.advisor?.name || 'Advisor unavailable'}</strong>
+                  {assignment.advisor?.email && (
+                    <div style={{ color: '#64748b', fontSize: '0.9rem' }}>
+                      {assignment.advisor.email}
+                    </div>
+                  )}
+                </div>
+                <span style={{ color: '#64748b', fontSize: '0.9rem', textAlign: 'right' }}>
+                  {assignment.removedAt ? 'Former advisor' : 'Current advisor'}
+                  <br />
+                  {assignment.assignedAt
+                    ? new Date(assignment.assignedAt).toLocaleDateString()
+                    : 'Assignment date unavailable'}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p style={{ margin: 0, color: '#64748b' }}>No advisor assignment history is available.</p>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,13 +1,25 @@
 import React from 'react';
 
-export default function Table({ columns = [], data = [], keyField = 'id' }) {
+export default function Table({ columns = [], data = [], keyField = 'id', minWidth }) {
   return (
-    <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+    <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#FFFFFF' }}>
+      <table style={{ width: '100%', minWidth, borderCollapse: 'collapse', textAlign: 'left', background: '#FFFFFF' }}>
         <thead>
           <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
             {columns.map(col => (
-              <th key={col.key} style={{ padding: '0.75rem 1rem', fontSize: '0.85rem', color: '#64748b' }}>{col.title}</th>
+              <th
+                key={col.key}
+                style={{
+                  padding: '0.75rem 1rem',
+                  fontSize: '0.85rem',
+                  color: '#64748b',
+                  textAlign: col.align || 'left',
+                  whiteSpace: col.nowrap ? 'nowrap' : undefined,
+                  minWidth: col.minWidth,
+                }}
+              >
+                {col.title}
+              </th>
             ))}
           </tr>
         </thead>
@@ -20,7 +32,17 @@ export default function Table({ columns = [], data = [], keyField = 'id' }) {
             data.map(row => (
               <tr key={row[keyField]} style={{ borderBottom: '1px solid #f1f5f9' }}>
                 {columns.map(col => (
-                  <td key={col.key} style={{ padding: '0.75rem 1rem', fontSize: '0.9rem' }}>
+                  <td
+                    key={col.key}
+                    style={{
+                      padding: '0.75rem 1rem',
+                      fontSize: '0.9rem',
+                      background: '#FFFFFF',
+                      textAlign: col.align || 'left',
+                      whiteSpace: col.nowrap ? 'nowrap' : undefined,
+                      minWidth: col.minWidth,
+                    }}
+                  >
                     {col.render ? col.render(row[col.key], row) : row[col.key]}
                   </td>
                 ))}
