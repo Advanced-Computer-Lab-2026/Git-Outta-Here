@@ -42,13 +42,16 @@ export default function WeeklySchedule() {
       .catch(e => setError(e.response?.data?.message || e.message))
       .finally(() => setLoading(false));
 
+      //fix here
     scheduleService.getRegisteredCourses(studentId)
-      .then(r => {
-        const d = r.data || r;
-        setCourses(d.courses || []);
-        setTotalCH(d.totalCreditHours || 0);
-      })
-      .catch(() => {});
+  .then(r => {
+    const d = r.data || r;
+    setCourses(d.courses || []);
+    setTotalCH(d.totalCreditHours || 0);
+  })
+  .catch(e => {
+    console.error('registered-courses failed:', e.response?.status, e.response?.data || e.message);
+  });//fix ends
 
     scheduleService.getSwapEligibleGroups(studentId)
       .then(r => setEligibleGroups(r.data || r || []))
