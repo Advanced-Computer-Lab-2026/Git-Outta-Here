@@ -1,0 +1,6 @@
+courseId,title,creditHours,season,faculty,major,prerequisites
+CSEN102,Introduction to Computer Science,4,WINTER,MET,CS,
+CSEN103,Maths,4,WINTER,MET,CS,CSEN102
+CHEMP,Chemistry,4,SPRING,MET,CS,
+PHY101,Physics,4,WINTER,MET,CS,
+PT101,Production Technology,2,SPRING,MET,CS,
