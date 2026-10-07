@@ -1,0 +1,14 @@
+.student-management-action-button {
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+.student-management-action-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.student-management-action-button:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
