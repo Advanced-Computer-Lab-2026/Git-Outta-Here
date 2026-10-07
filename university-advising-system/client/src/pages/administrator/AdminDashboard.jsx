@@ -1,35 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
-
-import gucLogo from '../../assets/images/guc.png';
-import dashboardIcon from '../../assets/icons/Dashboard.png';
-import advisorIcon from '../../assets/icons/Advisor.png';
-import studentIcon from '../../assets/icons/Student.png';
-import scheduleIcon from '../../assets/icons/Schedule.png';
-import profileIcon from '../../assets/icons/Profile.png';
+import AdminSidebar, { adminPageBackground, cardStyle } from '../../components/administrator/AdminSidebar';
 
 /* ── Design tokens (same as the coordinator dashboard) ───────────────────── */
 const YELLOW = '#FFCB05';
 const GREY_70 = '#848A95';
-const BORDER = '#D9D9D9';
-const CARD_SHADOW = '0px 4px 4px 4px rgba(0, 0, 0, 0.25)';
 const FONT = "'Kantumruy Pro', system-ui, sans-serif";
-
-const pageBackground = {
-  background: `
-    radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
-    radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
-  `,
-};
-
-const cardStyle = {
-  background: '#FFFFFF',
-  border: `1px solid ${BORDER}`,
-  boxShadow: CARD_SHADOW,
-  borderRadius: '20px',
-};
 
 /** Pill button. Width is adjustable because "View Offerings" needs more room than "Logout". */
 function PillButton({ color, children, width = 100, ...rest }) {
@@ -51,78 +29,6 @@ function PillButton({ color, children, width = 100, ...rest }) {
       }}
     >
       {children}
-    </button>
-  );
-}
-
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
-
-const SIDEBAR_LINKS = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: dashboardIcon },
-  { to: '/admin/students', label: 'Students', icon: studentIcon },
-  { to: '/admin/academic-terms', label: 'Academic Terms', icon: scheduleIcon },
-  { to: '/admin/courses', label: 'Courses', icon: advisorIcon },
-  { to: '/admin/offerings', label: 'Course Offerings', icon: scheduleIcon },
-  { to: '/admin/user-accounts', label: 'User Accounts', icon: profileIcon },
-  { to: '/admin/profile', label: 'Account Details', icon: profileIcon },
-];
-
-function Sidebar() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
-
-  return (
-    <aside style={{ ...cardStyle, width: 224, height: 630, padding: '16px 0', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-      <img src={gucLogo} alt="GUC" style={{ width: 94.47, height: 100, alignSelf: 'center', objectFit: 'contain' }} />
-
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 24, flex: 1 }}>
-        {SIDEBAR_LINKS.map((link) => (
-          <NavItem key={link.to} {...link} />
-        ))}
-      </nav>
-
-      <div style={{ alignSelf: 'center' }}>
-        <PillButton color={YELLOW} onClick={handleLogout}>Logout</PillButton>
-      </div>
-    </aside>
-  );
-}
-
-function NavItem({ to, label, icon }) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation(); // re-renders on route change, unlike window.location
-  const active = pathname === to;
-
-  return (
-    <button
-      onClick={() => navigate(to)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '8px',
-        marginLeft: 16,
-        background: 'transparent',
-        border: 'none',
-        borderRadius: 8,
-        cursor: 'pointer',
-        textAlign: 'left',
-        fontFamily: FONT,
-        fontWeight: 500,
-        fontSize: 10,
-        letterSpacing: '0.01em',
-        textTransform: 'uppercase',
-        color: '#000000',
-        opacity: active ? 1 : 0.75,
-      }}
-    >
-      <img src={icon} alt="" style={{ width: 24, height: 24 }} />
-      {label}
     </button>
   );
 }
@@ -325,8 +231,8 @@ export default function AdminDashboard() {
   const studentStats = useMemo(() => ({
     total: students.length,
     lines: [
-      { label: 'Normal', value: countBy(students, (s) => s.studentType === 'NORMAL') },
-      { label: 'Advising', value: countBy(students, (s) => s.studentType === 'ADVISING') },
+      { label: 'Normal', value: countBy(students, (s) => s.studentType?.toUpperCase() === 'NORMAL') },
+      { label: 'Advising', value: countBy(students, (s) => s.studentType?.toUpperCase() === 'ADVISING') },
     ],
   }), [students]);
 
@@ -352,8 +258,8 @@ export default function AdminDashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Admin';
 
   return (
-    <div style={{ ...pageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-      <Sidebar />
+    <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <AdminSidebar />
 
       <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <header>

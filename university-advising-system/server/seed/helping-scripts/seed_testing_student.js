@@ -40,7 +40,7 @@ async function seed() {
       studentId: 'S12435',
       studentType: 'NORMAL',
       major: 'CS',
-      currentSemester: 4,
+      studyGroup: 5,
       academicStanding: 'GOOD_ACADEMIC_STANDING',
       advisor: null,
       enrollmentStatus: 'ACTIVE'

@@ -3,12 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import adminService from '../../services/adminService';
 import Table from '../../components/common/Table/Table';
-import Button from '../../components/common/Button/Button';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Loading from '../../components/common/Loading/Loading';
-import ErrorMessage from '../../components/common/ErrorMessage/ErrorMessage';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
+import AdminSidebar, { adminPageBackground } from '../../components/administrator/AdminSidebar';
 
 export default function OfferingDetailsPage() {
   const { id } = useParams();
@@ -187,14 +186,15 @@ export default function OfferingDetailsPage() {
       key: 'type',
       render: (val) => {
         const typeStr = String(val || '').toLowerCase();
-        let bg = '#dbeafe';
-        let color = '#1e40af';
+        // Yellow, orange, and amber theme for slot badges
+        let bg = '#FFEDD5'; // orange-100
+        let color = '#C2410C'; // orange-700
         if (typeStr === 'tutorial') {
-          bg = '#fef3c7';
-          color = '#92400e';
+          bg = '#FEF3C7'; // yellow/amber-100
+          color = '#92400E'; // amber-800
         } else if (typeStr === 'lab') {
-          bg = '#f3e8ff';
-          color = '#6b21a8';
+          bg = '#FEF9C3'; // yellow-100
+          color = '#854D0E'; // yellow-800
         }
         return (
           <span style={{
@@ -237,23 +237,44 @@ export default function OfferingDetailsPage() {
       key: 'actions',
       render: (_, row) => (
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => {
               setSlotEditingData(row);
               setIsSlotModalOpen(true);
             }}
+            style={{
+              padding: '0.3rem 0.75rem',
+              borderRadius: '50px',
+              border: '1px solid #F59E0B',
+              background: '#FEF3C7',
+              color: '#92400E',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              transition: 'background-color 0.2s',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = '#FDE68A'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = '#FEF3C7'; }}
           >
             Edit
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
+          </button>
+          <button
+            type="button"
             onClick={() => handleDeleteSlot(row._id || row.id)}
+            style={{
+              padding: '0.3rem 0.75rem',
+              borderRadius: '50px',
+              border: 'none',
+              background: '#DC2626',
+              color: '#FFFFFF',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+            }}
           >
             Delete
-          </Button>
+          </button>
         </div>
       )
     }
@@ -262,9 +283,12 @@ export default function OfferingDetailsPage() {
   // Explicit Loading State
   if (loading) {
     return (
-      <div style={{ padding: '4rem 2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', background: '#ffffff', minHeight: '80vh' }}>
-        <Loading />
-        <p style={{ color: '#64748b', fontSize: '1rem', fontWeight: 500 }}>Loading course offering details...</p>
+      <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+        <AdminSidebar />
+        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', minHeight: '60vh' }}>
+          <Loading />
+          <p style={{ color: '#64748b', fontSize: '1rem', fontWeight: 500 }}>Loading course offering details...</p>
+        </main>
       </div>
     );
   }
@@ -272,24 +296,51 @@ export default function OfferingDetailsPage() {
   // Explicit Fallback Error State
   if (error || !offering) {
     return (
-      <div style={{ padding: '3rem 2rem', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh', background: '#f8fafc' }}>
-        <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #fee2e2', padding: '2.5rem', maxWidth: '520px', width: '100%', textAlign: 'center', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>⚠️</div>
-          <h2 style={{ color: '#dc2626', margin: '0 0 0.5rem 0', fontSize: '1.35rem', fontWeight: 600 }}>
-            Offering Details Error
-          </h2>
-          <p style={{ color: '#64748b', margin: '0 0 1.5rem 0', fontSize: '0.925rem', lineHeight: 1.5 }}>
-            {error || 'The requested course offering could not be found or loaded.'}
-          </p>
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-            <Button variant="outline" onClick={loadData}>
-              Try Again
-            </Button>
-            <Button variant="primary" onClick={() => navigate('/admin/offerings')}>
-              Back to Course Offerings
-            </Button>
+      <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+        <AdminSidebar />
+        <main style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+          <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #fee2e2', padding: '2.5rem', maxWidth: '520px', width: '100%', textAlign: 'center', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>⚠️</div>
+            <h2 style={{ color: '#dc2626', margin: '0 0 0.5rem 0', fontSize: '1.35rem', fontWeight: 600 }}>
+              Offering Details Error
+            </h2>
+            <p style={{ color: '#64748b', margin: '0 0 1.5rem 0', fontSize: '0.925rem', lineHeight: 1.5 }}>
+              {error || 'The requested course offering could not be found or loaded.'}
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={loadData}
+                style={{
+                  padding: '0.5rem 1.2rem',
+                  borderRadius: '50px',
+                  border: '1px solid #F59E0B',
+                  background: '#FFFBEB',
+                  color: '#92400E',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/admin/offerings')}
+                style={{
+                  padding: '0.5rem 1.2rem',
+                  borderRadius: '50px',
+                  border: 'none',
+                  background: '#FFCB05',
+                  color: '#000000',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Back to Course Offerings
+              </button>
+            </div>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -299,88 +350,179 @@ export default function OfferingDetailsPage() {
   const termName = offering.term?.name || 'Term';
 
   return (
-    <div style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '2rem', background: '#ffffff', minHeight: '100vh' }}>
-      {/* Header section with course code, name, publication status, and management buttons */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', borderBottom: '4px solid #FFCB05', paddingBottom: '1.25rem' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-            <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 700, color: '#0f172a' }}>
-              {courseCode} - {courseName}
-            </h1>
-            <StatusBadge status={offering.publicationStatus} />
-          </div>
-          <p style={{ color: '#64748b', margin: '0 0 0.5rem 0', fontSize: '0.95rem' }}>
-            <strong>Term:</strong> {termName} &nbsp;|&nbsp; <strong>Instructor(s):</strong> {offering.instructors?.join(', ') || 'None assigned'}
-          </p>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.85rem', color: '#475569', background: '#f1f5f9', padding: '0.2rem 0.6rem', borderRadius: '4px' }}>
-              <strong>Eligible Groups:</strong> {offering.eligibleGroups?.map(g => `${g.major} (Sem ${g.semester})`).join(', ') || 'All'}
-            </span>
-          </div>
-        </div>
+    <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <AdminSidebar />
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Button variant="outline" onClick={() => setIsOfferingModalOpen(true)}>
-            Edit Offering
-          </Button>
-          <Button
-            variant={offering.publicationStatus === 'draft' ? 'primary' : 'outline'}
-            onClick={handleToggleStatus}
-          >
-            {offering.publicationStatus === 'draft' ? 'Publish Offering' : 'Unpublish Offering'}
-          </Button>
-          <Button variant="danger" onClick={handleDeleteOffering}>
-            Delete Offering
-          </Button>
-        </div>
-      </header>
-
-      {/* Slots Section: Lecture, Tutorial, Lab slot management */}
-      <section style={{ background: '#fffbe6', padding: '1.5rem', borderRadius: '12px', border: '1px solid #FFCB05', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: '#0f172a' }}>
-              Course Slots &amp; Timetable
-            </h3>
-            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              Manage lecture, tutorial, and lab groups, room allocations, and student quotas.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setSlotEditingData({});
-              setIsSlotModalOpen(true);
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* Navigation back button */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/offerings')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '0.45rem 1.1rem',
+              borderRadius: '50px',
+              border: '1px solid #F59E0B',
+              background: '#FFFBEB',
+              color: '#92400E',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              transition: 'background-color 0.2s',
             }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = '#FDE68A'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFBEB'; }}
           >
-            + Add Slot
-          </Button>
+            ← Back to Course Offerings
+          </button>
         </div>
 
-        <div style={{ background: '#ffffff', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-          <Table columns={slotColumns} data={slots} keyField="_id" />
-        </div>
-      </section>
+        {/* Header section with course code, name, publication status, and management buttons */}
+        <header style={{
+          background: '#FFFFFF',
+          borderRadius: '16px',
+          border: '1px solid #E5E7EB',
+          borderTop: '5px solid #FFCB05',
+          padding: '1.5rem',
+          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: '1rem',
+          flexWrap: 'wrap'
+        }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+              <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 700, color: '#0f172a' }}>
+                {courseCode} - {courseName}
+              </h1>
+              <StatusBadge status={offering.publicationStatus} />
+            </div>
+            <p style={{ color: '#64748b', margin: '0 0 0.5rem 0', fontSize: '0.95rem' }}>
+              <strong>Term:</strong> {termName} &nbsp;|&nbsp; <strong>Instructor(s):</strong> {offering.instructors?.join(', ') || 'None assigned'}
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.85rem', color: '#92400E', background: '#FEF3C7', padding: '0.2rem 0.6rem', borderRadius: '4px', border: '1px solid #FDE68A' }}>
+                <strong>Eligible Groups:</strong> {offering.eligibleGroups?.map(g => `${g.major} (Sem ${g.semester})`).join(', ') || 'All'}
+              </span>
+            </div>
+          </div>
 
-      {/* Edit Offering Form */}
-      {isOfferingModalOpen && (
-        <OfferingFormModal
-          isOpen={isOfferingModalOpen}
-          onClose={() => setIsOfferingModalOpen(false)}
-          onSubmit={handleUpdateOffering}
-          initialData={offering}
-          courses={courses}
-          terms={terms}
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setIsOfferingModalOpen(true)}
+              style={{
+                padding: '0.5rem 1.1rem',
+                borderRadius: '50px',
+                border: '1px solid #F59E0B',
+                background: '#FFFBEB',
+                color: '#92400E',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+              }}
+            >
+              Edit Offering
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleStatus}
+              style={{
+                padding: '0.5rem 1.1rem',
+                borderRadius: '50px',
+                border: offering.publicationStatus === 'draft' ? 'none' : '1px solid #F59E0B',
+                background: offering.publicationStatus === 'draft' ? '#FFCB05' : '#FEF3C7',
+                color: offering.publicationStatus === 'draft' ? '#000000' : '#92400E',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                boxShadow: offering.publicationStatus === 'draft' ? '0 2px 4px rgba(251, 191, 36, 0.4)' : 'none',
+              }}
+            >
+              {offering.publicationStatus === 'draft' ? 'Publish Offering' : 'Unpublish Offering'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteOffering}
+              style={{
+                padding: '0.5rem 1.1rem',
+                borderRadius: '50px',
+                border: 'none',
+                background: '#DC2626',
+                color: '#FFFFFF',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+              }}
+            >
+              Delete Offering
+            </button>
+          </div>
+        </header>
+
+        {/* Slots Section: Lecture, Tutorial, Lab slot management */}
+        <section style={{ background: '#fffbe6', padding: '1.5rem', borderRadius: '16px', border: '1px solid #FFCB05', boxShadow: '0 2px 4px rgba(245, 158, 11, 0.08)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: '#0f172a' }}>
+                Course Slots &amp; Timetable
+              </h3>
+              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                Manage lecture, tutorial, and lab groups, room allocations, and student quotas.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSlotEditingData({});
+                setIsSlotModalOpen(true);
+              }}
+              style={{
+                padding: '0.45rem 1.1rem',
+                borderRadius: '50px',
+                border: 'none',
+                background: '#FFCB05',
+                color: '#000000',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                boxShadow: '0 2px 4px rgba(251, 191, 36, 0.4)',
+              }}
+            >
+              + Add Slot
+            </button>
+          </div>
+
+          <div style={{ background: '#ffffff', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+            <Table columns={slotColumns} data={slots} keyField="_id" />
+          </div>
+        </section>
+
+        {/* Edit Offering Form */}
+        {isOfferingModalOpen && (
+          <OfferingFormModal
+            isOpen={isOfferingModalOpen}
+            onClose={() => setIsOfferingModalOpen(false)}
+            onSubmit={handleUpdateOffering}
+            initialData={offering}
+            courses={courses}
+            terms={terms}
+          />
+        )}
+
+        {/* Add / Edit Slot Modal */}
+        <SlotFormModal
+          isOpen={isSlotModalOpen}
+          onClose={() => setIsSlotModalOpen(false)}
+          onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
+          initialData={slotEditingData}
         />
-      )}
-
-      {/* Add / Edit Slot Modal */}
-      <SlotFormModal
-        isOpen={isSlotModalOpen}
-        onClose={() => setIsSlotModalOpen(false)}
-        onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
-        initialData={slotEditingData}
-      />
+      </main>
     </div>
   );
 }

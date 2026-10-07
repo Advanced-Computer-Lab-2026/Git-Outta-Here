@@ -264,7 +264,7 @@ function InstructorMultiSelect({
                 borderTop: '1px solid #f1f5f9',
                 background: '#f8fafc',
                 fontSize: '0.85rem',
-                color: '#2563eb',
+                color: '#D97706',
                 cursor: 'pointer',
                 fontWeight: 600,
               }}
@@ -607,9 +607,22 @@ export default function OfferingFormPanel({
                 </div>
               ))}
               <div>
-                <Button variant="outline" size="sm" type="button" onClick={addGroup}>
+                <button
+                  type="button"
+                  onClick={addGroup}
+                  style={{
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '6px',
+                    border: '1px solid #F59E0B',
+                    background: '#FFFBEB',
+                    color: '#92400E',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
                   + Add Group
-                </Button>
+                </button>
               </div>
             </div>
           </div>
@@ -617,7 +630,21 @@ export default function OfferingFormPanel({
           {/* Action Buttons */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit">Save Offering</Button>
+            <button
+              type="submit"
+              style={{
+                padding: '0.6rem 1.2rem',
+                borderRadius: '6px',
+                border: 'none',
+                background: '#FFCB05',
+                color: '#000000',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 2px 4px rgba(251, 191, 36, 0.4)'
+              }}
+            >
+              Save Offering
+            </button>
           </div>
         </form>
       </div>

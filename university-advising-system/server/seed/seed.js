@@ -15,6 +15,7 @@ const RegisteredStaff = require('../models/RegisteredStaff');
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
 const advisingStudents = require('./data/advisingStudents.json');
+const normalStudents = require('./data/normalStudents.json');
 const administratorData = require('./data/administrator.json');
 const coordinatorData = require('./data/coordinator.json');
 const registeredStaffData = require('./data/registeredStaff.json');
@@ -122,7 +123,6 @@ async function seedAdvisingStudents(advisorMap) {
       faculty: s.faculty,
       major: s.major,
       studyGroup: s.studyGroup,
-      currentSemester: s.currentSemester,
       gpa: s.gpa,
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
@@ -135,7 +135,44 @@ async function seedAdvisingStudents(advisorMap) {
 }
 
 /**
- * 4. Administrator & Coordinator
+ * 4. Normal Students
+ */
+async function seedNormalStudents() {
+  const userPayloads = await Promise.all(
+    normalStudents.map(async (s) => ({
+      fullName: s.fullName,
+      email: s.email.toLowerCase(),
+      password: await hashPassword(s.password),
+      role: s.role,
+      status: s.status,
+    }))
+  );
+
+  const users = await User.insertMany(userPayloads);
+  console.log(`Inserted ${users.length} normal-student users`);
+
+  const studentDocs = users.map((u, i) => {
+    const s = normalStudents[i];
+    return {
+      user: u._id,
+      studentId: s.studentId,
+      studentType: s.studentType,
+      faculty: s.faculty,
+      major: s.major,
+      studyGroup: s.studyGroup,
+      gpa: s.gpa,
+      academicStanding: s.academicStanding,
+      enrollmentStatus: s.enrollmentStatus,
+      advisor: null,
+    };
+  });
+
+  const inserted = await Student.insertMany(studentDocs);
+  console.log(`Inserted ${inserted.length} normal students`);
+}
+
+/**
+ * 5. Administrator & Coordinator
  */
 async function seedStaffUsers(staffMap) {
   // Combine admin and coordinator data
@@ -283,19 +320,22 @@ console.log('Using:', config.MONGO_URI);
     // 2. Advisors (linked to staff)
     const advisorMap = await seedAdvisors(staffMap);
 
-    // 3. Students
+    // 3. Advising Students
     await seedAdvisingStudents(advisorMap);
 
-    // 4. Admins & Coordinators (linked to staff)
+    // 4. Normal Students
+    await seedNormalStudents();
+
+    // 5. Admins & Coordinators (linked to staff)
     const adminMap = await seedStaffUsers(staffMap);
 
-    // 5. Terms
+    // 6. Terms
     const termMap = await seedAcademicTerm();
 
-    // 6. Offerings
+    // 7. Offerings
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
 
-    // 7. Slots
+    // 8. Slots
     await seedCourseSlots(termMap, offeringMap);
 
     console.log('Seeding complete');
