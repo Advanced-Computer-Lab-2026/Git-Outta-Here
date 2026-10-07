@@ -79,6 +79,7 @@ const SIDEBAR_LINKS = [
   { to: '/coordinator/students', label: 'Manage Students', icon: studentIcon },
   { to: '/coordinator/schedule-templates', label: 'Manage Schedules', icon: scheduleIcon },
   { to: '/coordinator/profile', label: 'Account Details', icon: profileIcon },
+  { to: '/coordinator/schedule-builder', label: 'Schedule Builder', icon: scheduleIcon}
 ];
 
 export function CoordinatorSidebar() {

@@ -43,6 +43,8 @@ import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlans
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
 import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
+import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
+
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -136,6 +138,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
           <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
         </Route>
 
         {/* Administrator Routes */}
