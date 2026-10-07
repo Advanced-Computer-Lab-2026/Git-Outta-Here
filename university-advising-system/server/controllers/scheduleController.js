@@ -24,7 +24,7 @@ exports.assignGroup = async (req, res, next) => {
 
     const tpl = await ScheduleTemplate.findOne({
       major: student.major,
-      semester: student.currentSemester,
+      semester: student.studyGroup,
       studyGroup,
       term,
     });

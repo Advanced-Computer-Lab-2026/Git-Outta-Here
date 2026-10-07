@@ -17,7 +17,6 @@ export default function Navbar() {
   return (
     <header className="navbar" style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem 2rem', background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
       <div className="nav-brand">
-        <Link to="/" style={{ fontWeight: 'bold', fontSize: '1.25rem', color: '#1d4ed8' }}>University Advising</Link>
       </div>
       <div className="nav-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
         <NotificationBell />
