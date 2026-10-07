@@ -101,9 +101,6 @@ exports.getRegisteredCourses = async (req, res, next) => {
     if (!student) return errorResponse(res, 'Student not found', 404);
 
      //fix will add this to match the reqs strictly — spec actors are only Normal/Advising Student
-    if (req.user.role !== 'STUDENT') {
-      return errorResponse(res, 'Forbidden', 403);
-    }
     const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
     if (!isOwner) return errorResponse(res, 'Forbidden', 403);
     //fix end
@@ -113,21 +110,28 @@ exports.getRegisteredCourses = async (req, res, next) => {
       .sort({ updatedAt: -1 });
     if (!sched) return successResponse(res, { courses: [], totalCreditHours: 0 }, 'No schedule');
 
+    // //fix — this is why you'd get 6 instead of 18 after fixing the 403:
+    //         template slots store "Math103" / "ELCT201" (no space, mixed case)
+    //         but the catalogue stores "MATH 103" / "ELCT 201".
+    //         Normalize both sides so the join actually matches.
+    const normalize = c => (c || '').replace(/\s+/g, '').toUpperCase();
+
     const codes = [...new Set(sched.slots.map(s => s.courseCode))];
-    const catalog = await Course.find({ courseCode: { $in: codes } });
-    const map = Object.fromEntries(catalog.map(c => [c.courseCode, c]));
+    const allCourses = await Course.find({}).select('courseCode courseName creditHours');
+    const byNorm = Object.fromEntries(allCourses.map(c => [normalize(c.courseCode), c]));
 
     let total = 0;
     const courses = codes.map(code => {
-      const ch = map[code]?.creditHours || 0;
+      const c = byNorm[normalize(code)];
+      const ch = c?.creditHours || 0;
       total += ch;
       return {
-        courseCode: code,
-        courseName: map[code]?.courseName || '',
+        courseCode: c?.courseCode || code,
+        courseName: c?.courseName || '',
         creditHours: ch,
       };
     });
-
+    // //fix ends here
     return successResponse(res, { courses, totalCreditHours: total }, 'Fetched registered courses');
   } catch (e) { next(e); }
 };

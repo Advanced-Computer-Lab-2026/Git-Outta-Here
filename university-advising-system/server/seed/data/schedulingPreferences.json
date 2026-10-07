@@ -1,0 +1,32 @@
+[
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "termId": "6abf8000c872370a0ea11700", 
+    "status": "SUBMITTED",
+    "preferredDaysOff": ["Saturday", "Thursday"],
+    "preferredDaysToAttend": ["Sunday", "Monday", "Tuesday", "Wednesday"],
+    "preferredTimeSlots": ["Early Morning", "Late Morning"],
+    "avoidedTimeRanges": ["Late Afternoon"],
+    "preferredGroups": ["Group 1", "Group 2"],
+    "metadata": {
+      "priorityOrder": ["Ideal Days Off", "Preferred Days to Attend"],
+      "preferredDaysToAttend": ["Sunday", "Monday", "Tuesday", "Wednesday"],
+      "notes": "I commute from very far away."
+    }
+  },
+  {
+    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "termId": "6abf8000c872370a0ea11700",
+    "status": "SUBMITTED",
+    "preferredDaysOff": ["Thursday"],
+    "preferredDaysToAttend": [],
+    "preferredTimeSlots": ["Afternoon", "Late Afternoon"],
+    "avoidedTimeRanges": ["Early Morning"],
+    "preferredGroups": ["Group 5"],
+    "metadata": {
+      "priorityOrder": ["Preferred Time Slots"],
+      "preferredDaysToAttend": [],
+      "notes": "I work part time in the mornings."
+    }
+  }
+]

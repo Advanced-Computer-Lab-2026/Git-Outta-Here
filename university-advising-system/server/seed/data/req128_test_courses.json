@@ -1,0 +1,29 @@
+[
+  {
+    "courseId": "CSEN102",
+    "title": "Introduction to Computer Science",
+    "creditHours": 4,
+    "season": "WINTER",
+    "faculty": "MET",
+    "major": "CS",
+    "prerequisites": []
+  },
+  {
+    "courseId": "CSEN103",
+    "title": "Maths",
+    "creditHours": 4,
+    "season": "WINTER",
+    "faculty": "MET",
+    "major": "CS",
+    "prerequisites": ["CSEN102"]
+  },
+  {
+    "courseId": "CHEMP",
+    "title": "Chemistry",
+    "creditHours": 4,
+    "season": "SPRING",
+    "faculty": "MET",
+    "major": "CS",
+    "prerequisites": []
+  }
+]
