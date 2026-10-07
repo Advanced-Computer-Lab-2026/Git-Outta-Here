@@ -56,7 +56,7 @@ exports.getAll = async (req, res, next) => {
           studentId: 1,
           studentType: 1,
           major: 1,
-          
+           currentSemester: 1,
            advisorId: '$advisorData._id',
            advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
@@ -136,7 +136,7 @@ exports.search = async (req, res, next) => {
           studentId: 1,
           studentType: 1,
           major: 1,
-          
+          currentSemester: 1,
           advisorId: '$advisorData._id',
           advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
@@ -191,6 +191,7 @@ exports.getById = async (req, res, next) => {
       gucEmail: student.user?.email,
       studentId: student.studentId,
       major: student.major,
+      currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
       advisor: advisorDetails,
       advisorHistory: student.advisorHistory.map((assignment) => ({
@@ -225,6 +226,10 @@ exports.filter = async (req, res, next) => {
 
     if (query.major) {
       filters.major = query.major;
+    }
+
+    if (query.currentSemester) {
+      filters.currentSemester = parseInt(query.currentSemester, 10);
     }
 
     if (query.studyGroup) {
