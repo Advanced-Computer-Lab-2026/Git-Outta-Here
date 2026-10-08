@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import { useAuth } from '../../hooks/useAuth';
 
 export default function WalletPage() {
   const [walletData, setWalletData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const { user } = useAuth();
+  const studentId = user?.studentId;
+
   useEffect(() => {
-    // Fetch mock data (student ID doesn't matter for the mock)
-    api.get('/wallet/history/mock-student-123')
+    if (!studentId) {
+      setLoading(false);
+      return;
+    }
+    // Fetch actual wallet data using the logged-in student's ID
+    api.get(`/wallet/history/${studentId}`)
       .then((res) => {
         setWalletData(res.data.data);
       })
