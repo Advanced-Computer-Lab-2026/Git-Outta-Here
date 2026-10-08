@@ -13,6 +13,7 @@ const StudentSchema = new mongoose.Schema({
     academicStanding: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
     enrollmentStatus: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
     advisor: { type: mongoose.Schema.Types.ObjectId, ref: 'Advisor', default: null },
+    currentAdvisorAssignedAt: { type: Date },
     advisorHistory: [{
       advisor: { type: mongoose.Schema.Types.ObjectId, ref: 'Advisor' },
       assignedAt: { type: Date, default: Date.now },
