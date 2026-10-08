@@ -24,9 +24,11 @@ export default function PreferencesPage() {
 
   useEffect(() => {
     setLoading(true);
-    api.get('/preferences/my')
+    // Add timestamp to prevent aggressive browser caching of GET requests
+    api.get(`/preferences/my?_t=${new Date().getTime()}`)
       .then((res) => {
         const data = res.data.data;
+        console.log("DEBUG - Fetched preferences:", data);
         if (data) {
           setPreferredDaysOff(data.preferredDaysOff || []);
           setPreferredDaysToAttend(data.preferredDaysToAttend || []);
@@ -41,7 +43,10 @@ export default function PreferencesPage() {
           }
         }
       })
-      .catch((err) => console.error('Error fetching preferences', err))
+      .catch((err) => {
+        console.error('Error fetching preferences', err);
+        alert('DEBUG ERROR: Failed to fetch preferences: ' + (err.response?.data?.message || err.message));
+      })
       .finally(() => setLoading(false));
   }, []);
 
