@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom'; //natalie
 import { studentService } from '../../services/studentService';
+import { formatDateTime } from '../../utils/dateUtils';
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
@@ -121,9 +122,9 @@ const goToSchedule = () => {
                 <span style={{ color: '#64748b', fontSize: '0.9rem', textAlign: 'right' }}>
                   {assignment.removedAt ? 'Former advisor' : 'Current advisor'}
                   <br />
-                  {assignment.assignedAt
-                    ? new Date(assignment.assignedAt).toLocaleDateString()
-                    : 'Assignment date unavailable'}
+                  Assigned: {formatDateTime(assignment.assignedAt) || 'Date unavailable'}
+                  <br />
+                  Removed: {formatDateTime(assignment.removedAt) || 'Not removed'}
                 </span>
               </div>
             ))}

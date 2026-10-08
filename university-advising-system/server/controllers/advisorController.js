@@ -128,14 +128,38 @@ exports.remove = async (req, res, next) => {
     const userEmail = advisor.user.email;
     const userName = advisor.user.fullName;
 
-    // Soft remove the advisor profile
+    const now = new Date();
+    const assignedStudents = await Student.find({ advisor: advisor._id });
+    for (const student of assignedStudents) {
+      const history = student.advisorHistory || [];
+      const currentAssignment = history.find((assignment) => (
+        !assignment.removedAt && assignment.advisor?.equals(advisor._id)
+      ));
+      const assignedAt = student.currentAdvisorAssignedAt
+        || currentAssignment?.assignedAt
+        || student.createdAt
+        || now;
+
+      if (currentAssignment) {
+        currentAssignment.assignedAt ||= assignedAt;
+        currentAssignment.removedAt = now;
+      } else {
+        history.push({
+          advisor: advisor._id,
+          assignedAt,
+          removedAt: now
+        });
+      }
+
+      student.advisor = null;
+      student.currentAdvisorAssignedAt = undefined;
+      student.advisorHistory = history;
+      await student.save();
+    }
+
+    // Soft remove the advisor profile and deactivate its linked user.
     await Advisor.updateOne({ _id: req.params.id }, { status: 'REMOVED' });
-
-    // Set linked user to inactive
     await User.updateOne({ _id: advisor.user._id }, { status: 'INACTIVE' });
-
-    // Set advisor to null for all assigned students
-    await Student.updateMany({ advisor: req.params.id }, { advisor: null });
 
     // Notify the advisor
     await emailService.execute({
