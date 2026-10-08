@@ -498,6 +498,8 @@ exports.getAdvisingStudentDetails = async (req, res, next) => {
   }
 };
 // Req 54 - View Student Academic History
+
+// Req 4 / 54 - View Student Academic History (Advisor Controller)
 exports.getStudentAcademicHistory = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -509,23 +511,17 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       });
     }
 
-    // find Student
+    // 1. Find Student
     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
     const lookupQuery = isObjectId
       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
       : { studentId: studentIdentifier };
 
     const student = await Student.findOne(lookupQuery)
-      .populate({
-        path: 'user',
-        select: 'fullName email status',
-      })
+      .populate({ path: 'user', select: 'fullName email status role' })
       .populate({
         path: 'advisor',
-        populate: {
-          path: 'user',
-          select: 'fullName email',
-        },
+        populate: { path: 'user', select: 'fullName email' },
       });
 
     if (!student) {
@@ -535,27 +531,33 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       });
     }
 
-    // add rule: Advising Students can ONLY view their OWN history
-    if (req.user.role === 'STUDENT') {
-      const loggedInUserId = (req.user._id || req.user.id).toString();
-      const studentUserId = student.user ? student.user._id.toString() : '';
+    // 2. Authorization Rules Check:
+    // Target student MUST be an ADVISING student
+    if (student.studentType !== 'ADVISING') {
+      return res.status(403).json({
+        success: false,
+        message: 'Academic history is accessible for advising students only',
+      });
+    }
 
+    const loggedInUserId = (req.user._id || req.user.id).toString();
+    const studentUserId = student.user ? student.user._id.toString() : '';
+
+    if (req.user.role === 'STUDENT') {
       if (loggedInUserId !== studentUserId) {
         return res.status(403).json({
           success: false,
           message: 'Forbidden: Students are only allowed to view their own academic history',
         });
       }
-
-      if (student.studentType !== 'ADVISING') {
-        return res.status(403).json({
-          success: false,
-          message: 'Access restricted to advising students only',
-        });
-      }
+    } else if (!['ADVISOR', 'COORDINATOR', 'ADMIN'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Unauthorized access to student academic history',
+      });
     }
 
-    // Fetch All Academic Records for this student
+    // 3. Fetch All Academic Records for this student
     const records = await AcademicRecord.find({ student: student._id })
       .populate('course')
       .lean();
@@ -581,9 +583,10 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
           grade: rec.grade || 'P',
           semesterTaken: rec.semester,
         });
-        completedCourseIds.add(rec.course._id.toString());
-        // Add to completed hours if not FAILED
+
+        // Add to completed hours and set of passed courses if not failed
         if (rec.grade !== 'F' && rec.grade !== 'FF') {
+          completedCourseIds.add(rec.course._id.toString());
           completedHours += rec.course.creditHours || 0;
         }
       } else if (rec.status === 'CURRENT') {
@@ -594,8 +597,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       }
     });
 
-    // Calculate Remaining Courses
-    // Find active courses matching student's major (or BOTH) and faculty
+    // 4. Calculate Remaining Courses
     const eligibleCourses = await Course.find({
       status: 'ACTIVE',
       faculty: student.faculty,
@@ -607,13 +609,13 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       .map((c) => ({
         courseCode: c.courseCode,
         courseName: c.courseName,
-        creditHours: c.creditHours,
+        creditHours: c.creditHours || 0,
         prerequisites: c.prerequisites || [],
-        offeringSeason: c.offeringSeason || 'Winter',
-        recommendedSemester: c.recommendedSemester,
+        offeringSeason: c.offeringSeason || [],
+        recommendedSemester: c.recommendedSemester || [],
       }));
 
-    // Structure Output
+    // 5. Structure Output
     const advisorName =
       student.advisor && student.advisor.user && student.advisor.user.fullName
         ? student.advisor.user.fullName
@@ -630,8 +632,8 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
           advisor: advisorName,
           gpa: student.gpa || 0,
           completedHours: completedHours,
-          currentSemester: student.currentSemester,
-          studyGroup: student.studyGroup,
+          currentSemester: student.currentSemester || 1,
+          studyGroup: student.studyGroup || null,
         },
         completedCourses,
         currentCourses,

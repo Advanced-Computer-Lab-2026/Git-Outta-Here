@@ -48,6 +48,12 @@ const AdvisingStudentsList = () => {
   const [historyError, setHistoryError] = useState(null);
   const [activeHistoryTab, setActiveHistoryTab] = useState('completed');
 
+  // Modal close handler to clear error and data simultaneously
+  const closeHistoryModal = () => {
+    setAcademicHistory(null);
+    setHistoryError(null);
+  };
+
   // Academic Year Transcript State (Req 55 & 56 / Req 6 & 7)
   const [transcriptData, setTranscriptData] = useState(null);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
@@ -208,7 +214,6 @@ const AdvisingStudentsList = () => {
     setHistoryError(null);
     setAcademicHistory(null);
     setActiveHistoryTab('completed');
-
     try {
       const token = getAuthToken();
       const response = await fetch(`/api/advisors/academic-history/${studentIdentifier}`, {
@@ -218,12 +223,10 @@ const AdvisingStudentsList = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-
       const result = await response.json();
       if (!response.ok) {
         throw new Error(result.message || 'Failed to load academic history');
       }
-
       setAcademicHistory(result.data);
     } catch (err) {
       setHistoryError(err.message);
@@ -520,9 +523,25 @@ const handleViewSchedule = (studentId) => {
               >
                 <option value="">All Statuses</option>
                 <option value="Processed">PROCESSED</option>
-                <option value="PENDING">PENDING</option>
+                <option value="Ready for Student Review">READY FOR REVIEW</option>
+                <option value="SCHEDULE ASSIGNED">SCHEDULE ASSIGNED</option>
+                <option value="SWAP COMPLETED">SWAP COMPLETED</option>
                 <option value="APPROVED">APPROVED</option>
-                <option value="REJECTED">REJECTED</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="SWAP REQUEST OPEN">SWAP REQUEST OPEN</option>
+                <option value="CHANGE REQUEST PENDING">CHANGE REQUEST PENDING</option>
+                <option value="PENDING APPROVAL">PENDING APPROVAL</option>
+                <option value="AWAITING PAYMENT CHOICE">AWAITING PAYMENT CHOICE</option>
+                <option value="READY TO PROCESS">READY TO PROCESS</option>
+                <option value="PENDING">PENDING</option>
+                <option value="NOT STARTED">NOT STARTED</option>
+                <option value="DRAFT">DRAFT</option>
+                <option value="SWAP WITHDRAWN">SWAP WITHDRAWN</option>
+                <option value="SWAP EXPIRED">SWAP EXPIRED</option>
+                <option value="DEFERRED TO NEXT INSTALLMENT">DEFERRED TO NEXT INSTALLMENT</option>
+                <option value="REOPENED">REOPENED</option>
+                <option value="NOT ASSIGNED">NOT ASSIGNED</option>
+
               </select>
             </div>
 
@@ -711,11 +730,11 @@ const handleViewSchedule = (studentId) => {
 
       {/* Academic History Overlay (Req 54 / Req 5) */}
       {(academicHistory || historyLoading || historyError) && (
-        <div className="modal-backdrop" onClick={() => setAcademicHistory(null)}>
+        <div className="modal-backdrop" onClick={closeHistoryModal}>
           <div className="modal-card dashboard-card history-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 className="modal-title">ACADEMIC HISTORY</h3>
-              <button type="button" className="modal-close-btn" onClick={() => setAcademicHistory(null)}>
+              <button type="button" className="modal-close-btn" onClick={closeHistoryModal}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -726,8 +745,9 @@ const handleViewSchedule = (studentId) => {
             {historyLoading && <div className="state-message">Loading academic history...</div>}
             {historyError && <div className="state-message error-message">{historyError}</div>}
 
-            {academicHistory && (
+            {academicHistory && !historyLoading && (
               <div className="modal-body">
+                {/* Summary Grid - Fully matched with studentController / advisorController payload */}
                 <div className="history-summary-grid">
                   <div className="summary-item">
                     <span className="summary-label">Student</span>
@@ -736,6 +756,14 @@ const handleViewSchedule = (studentId) => {
                   <div className="summary-item">
                     <span className="summary-label">ID / Major</span>
                     <span className="summary-value">{academicHistory.summary.studentId} ({academicHistory.summary.major})</span>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-label">Advisor</span>
+                    <span className="summary-value">{academicHistory.summary.advisor || 'Unassigned'}</span>
+                  </div>
+                  <div className="summary-item">
+                    <span className="summary-label">Current Semester</span>
+                    <span className="summary-value">Semester {academicHistory.summary.currentSemester}</span>
                   </div>
                   <div className="summary-item">
                     <span className="summary-label">GPA</span>
@@ -747,30 +775,32 @@ const handleViewSchedule = (studentId) => {
                   </div>
                 </div>
 
+                {/* Category Tabs */}
                 <div className="history-tabs">
                   <button
                     type="button"
                     className={`history-tab-btn ${activeHistoryTab === 'completed' ? 'active' : ''}`}
                     onClick={() => setActiveHistoryTab('completed')}
                   >
-                    Completed ({academicHistory.completedCourses.length})
+                    Completed ({academicHistory.completedCourses?.length || 0})
                   </button>
                   <button
                     type="button"
                     className={`history-tab-btn ${activeHistoryTab === 'current' ? 'active' : ''}`}
                     onClick={() => setActiveHistoryTab('current')}
                   >
-                    Current ({academicHistory.currentCourses.length})
+                    Current ({academicHistory.currentCourses?.length || 0})
                   </button>
                   <button
                     type="button"
                     className={`history-tab-btn ${activeHistoryTab === 'remaining' ? 'active' : ''}`}
                     onClick={() => setActiveHistoryTab('remaining')}
                   >
-                    Remaining ({academicHistory.remainingCourses.length})
+                    Remaining ({academicHistory.remainingCourses?.length || 0})
                   </button>
                 </div>
 
+                {/* Course List Tab Contents */}
                 <div className="history-course-list">
                   {activeHistoryTab === 'completed' && (
                     academicHistory.completedCourses.length === 0 ? (
@@ -808,15 +838,27 @@ const handleViewSchedule = (studentId) => {
                     academicHistory.remainingCourses.length === 0 ? (
                       <div className="state-message">No remaining courses. All requirements met!</div>
                     ) : (
-                      academicHistory.remainingCourses.map((c, i) => (
-                        <div key={i} className="history-course-row">
-                          <div className="course-main-info">
-                            <span className="course-code">{c.courseCode} - {c.courseName}</span>
-                            <span className="course-sub">Hours: {c.creditHours} | Season: {c.offeringSeason}</span>
+                      academicHistory.remainingCourses.map((c, i) => {
+                        const prereqsText = Array.isArray(c.prerequisites) && c.prerequisites.length > 0
+                          ? c.prerequisites.join(', ')
+                          : 'None';
+
+                        const seasonText = Array.isArray(c.offeringSeason) && c.offeringSeason.length > 0
+                          ? c.offeringSeason.join(', ')
+                          : (c.offeringSeason || 'N/A');
+
+                        return (
+                          <div key={i} className="history-course-row">
+                            <div className="course-main-info">
+                              <span className="course-code">{c.courseCode} - {c.courseName}</span>
+                              <span className="course-sub">
+                                Hours: {c.creditHours} | Season: {seasonText} | Prerequisites: {prereqsText}
+                              </span>
+                            </div>
+                            <span className="remaining-badge">REMAINING</span>
                           </div>
-                          <span className="remaining-badge">REMAINING</span>
-                        </div>
-                      ))
+                        );
+                      })
                     )
                   )}
                 </div>
