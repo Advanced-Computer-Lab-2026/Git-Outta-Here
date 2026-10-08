@@ -34,29 +34,42 @@ export default function WeeklySchedule() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+   //fix starts here — only students fetch CH data + swap eligibility.
+  //         Staff (advisor/coordinator/administrator) get a 403 on those endpoints,
+  //         and the UI falls back to "0 CH / No registered courses".
+  const isStudent = user?.role === 'student';
+
   useEffect(() => {
     if (!studentId) { setLoading(false); return; }
 
+    // weekly schedule — everyone
     scheduleService.getWeeklySchedule(studentId)
       .then(r => setSchedule(r.data || r))
       .catch(e => setError(e.response?.data?.message || e.message))
       .finally(() => setLoading(false));
 
-      //fix here
-    scheduleService.getRegisteredCourses(studentId)
-  .then(r => {
-    const d = r.data || r;
-    setCourses(d.courses || []);
-    setTotalCH(d.totalCreditHours || 0);
-  })
-  .catch(e => {
-    console.error('registered-courses failed:', e.response?.status, e.response?.data || e.message);
-  });//fix ends
+    // registered courses + CH — students only
+    if (isStudent) {
+      scheduleService.getRegisteredCourses(studentId)
+        .then(r => {
+          const d = r.data || r;
+          setCourses(d.courses || []);
+          setTotalCH(d.totalCreditHours || 0);
+        })
+        .catch(e => {
+          console.error('registered-courses failed:', e.response?.status, e.response?.data || e.message);
+        });
 
-    scheduleService.getSwapEligibleGroups(studentId)
-      .then(r => setEligibleGroups(r.data || r || []))
-      .catch(() => setEligibleGroups([]));
-  }, [studentId]);
+      // swap eligibility — normal students only (server enforces this too)
+      if (user?.studentType === 'NORMAL') {
+        scheduleService.getSwapEligibleGroups(studentId)
+          .then(r => setEligibleGroups(r.data || r || []))
+          .catch(() => setEligibleGroups([]));
+      }
+    }
+  }, [studentId, isStudent, user?.studentType]);
+  //fix ends here
+
 
   const loadCourseDetail = async (code) => {
     try {
@@ -87,7 +100,7 @@ export default function WeeklySchedule() {
       return s.startTime === rowStart && s.endTime === rowEnd;
     });
 
-  // ⚠️ NEW: for a given day, find the index of the first and last occupied slot
+  //  NEW: for a given day, find the index of the first and last occupied slot
   // Returns { firstIdx, lastIdx } or null if the day is completely free
   const daySpan = (day) => {
     const indices = [];
@@ -100,26 +113,31 @@ export default function WeeklySchedule() {
 
   return (
     <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
-      {/* Header + Print button (Req. 49) */}
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
-          <p style={{ margin: '4px 0 0', color: '#6B7280', fontSize: 14 }}>
-            {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
-          </p>
-        </div>
-        <button
-          onClick={handlePrint}
-          style={{
-            background: YELLOW, color: '#1A1A1A', border: 'none',
-            padding: '12px 24px', borderRadius: 999, fontWeight: 700,
-            cursor: 'pointer', fontSize: 14,
-            boxShadow: '0 4px 12px rgba(245,197,24,0.45)',
-          }}
-        >
-          🖨️ Print / Save as PDF
-        </button>
-      </div>
+     {/* Header + Print button (Req. 49) */}
+<div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+  <div>
+    <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
+    <p style={{ margin: '4px 0 0', color: '#6B7280', fontSize: 14 }}>
+      {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
+    </p>
+  </div>
+
+  {/* //fix starts here — Req. 49 print/download is students-only */}
+  {isStudent && (
+    <button
+      onClick={handlePrint}
+      style={{
+        background: YELLOW, color: '#1A1A1A', border: 'none',
+        padding: '12px 24px', borderRadius: 999, fontWeight: 700,
+        cursor: 'pointer', fontSize: 14,
+        boxShadow: '0 4px 12px rgba(245,197,24,0.45)',
+      }}
+    >
+      🖨️ Print / Save as PDF
+    </button>
+  )}
+  {/* //fix ends here */}
+</div>
 
       {/* ===== Req. 31 — Weekly calendar ===== */}
       <div style={cardStyle}>
@@ -152,7 +170,7 @@ export default function WeeklySchedule() {
                     let isGap = false;
                     if (slot) {
                       background = YELLOW_LIGHT;
-                    } else if (span && idx > span.firstIdx && idx < span.lastIdx) {
+                    } else if (span && idx < span.lastIdx) {
                       background = YELLOW_GAP;
                       isGap = true;
                     }
@@ -193,48 +211,52 @@ export default function WeeklySchedule() {
         </div>
       </div>
 
-      {/* ===== Req. 32 — Registered courses + CH ===== */}
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>
-          Registered Courses <span style={{ color: '#6B7280', fontWeight: 500 }}>(Total: {totalCH} CH)</span>
-        </h3>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr>
-              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Code</th>
-              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Course Name</th>
-              <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Credit Hours</th>
-              <th className="no-print" style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses.map(c => (
-              <tr key={c.courseCode} style={{ borderTop: `1px solid ${BORDER}` }}>
-                <td style={{ padding: 12, fontWeight: 600 }}>{c.courseCode}</td>
-                <td style={{ padding: 12 }}>{c.courseName}</td>
-                <td style={{ padding: 12 }}>{c.creditHours}</td>
-                <td className="no-print" style={{ padding: 12 }}>
-                  <button
-                    onClick={() => loadCourseDetail(c.courseCode)}
-                    style={{
-                      background: YELLOW, color: '#1A1A1A', border: 'none',
-                      padding: '6px 14px', borderRadius: 999, fontWeight: 600,
-                      cursor: 'pointer', fontSize: 13,
-                    }}
-                  >
-                    View Slots
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {courses.length === 0 && (
+     {/* //fix starts here — Req. 32 is students-only per spec; hide from staff to avoid the 0 CH artefact */}
+      {isStudent && (
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>
+            Registered Courses <span style={{ color: '#6B7280', fontWeight: 500 }}>(Total: {totalCH} CH)</span>
+          </h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <thead>
               <tr>
-                <td colSpan="4" style={{ padding: 24, textAlign: 'center', color: '#9CA3AF' }}>No registered courses</td>
+                <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Code</th>
+                <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Course Name</th>
+                <th style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Credit Hours</th>
+                <th className="no-print" style={{ padding: 12, textAlign: 'left', background: YELLOW_LIGHT, color: YELLOW_DARK }}>Actions</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {courses.map(c => (
+                <tr key={c.courseCode} style={{ borderTop: `1px solid ${BORDER}` }}>
+                  <td style={{ padding: 12, fontWeight: 600 }}>{c.courseCode}</td>
+                  <td style={{ padding: 12 }}>{c.courseName}</td>
+                  <td style={{ padding: 12 }}>{c.creditHours}</td>
+                  <td className="no-print" style={{ padding: 12 }}>
+                    <button
+                      onClick={() => loadCourseDetail(c.courseCode)}
+                      style={{
+                        background: YELLOW, color: '#1A1A1A', border: 'none',
+                        padding: '6px 14px', borderRadius: 999, fontWeight: 600,
+                        cursor: 'pointer', fontSize: 13,
+                      }}
+                    >
+                      View Slots
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {courses.length === 0 && (
+                <tr>
+                  <td colSpan="4" style={{ padding: 24, textAlign: 'center', color: '#9CA3AF' }}>No registered courses</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {/* //fix ends here */}
+
 
       {/* ===== Req. 33 — Course slot details ===== */}
       {selectedCourse && (
