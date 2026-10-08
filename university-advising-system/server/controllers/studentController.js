@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 const Student = require("../models/Student");
 const Advisor = require("../models/Advisor");
 const ScheduleActivity = require("../models/ScheduleActivity");
-const emailService = require("../services/emailService");
 const User = require("../models/User");
 const { successResponse, errorResponse } = require("../utils/responseUtils");
 const AcademicRecord = require('../models/AcademicRecord');
@@ -224,17 +223,19 @@ exports.getById = async (req, res, next) => {
       currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
       advisor: advisorDetails,
-      advisorHistory: student.advisorHistory.map((assignment) => ({
-        advisor: assignment.advisor && assignment.advisor.user
-          ? {
-              id: assignment.advisor._id,
-              name: assignment.advisor.user.fullName,
-              email: assignment.advisor.user.email
-            }
-          : null,
-        assignedAt: assignment.assignedAt,
-        removedAt: assignment.removedAt
-      }))
+      advisorHistory: student.advisorHistory
+        .filter((assignment) => assignment.removedAt)
+        .map((assignment) => ({
+          advisor: assignment.advisor && assignment.advisor.user
+            ? {
+                id: assignment.advisor._id,
+                name: assignment.advisor.user.fullName,
+                email: assignment.advisor.user.email
+              }
+            : null,
+          assignedAt: assignment.assignedAt,
+          removedAt: assignment.removedAt
+        }))
     }, "Student details fetched successfully");
   } catch (err) {
     next(err);
@@ -430,29 +431,29 @@ exports.assignAdvisor = async (req, res, next) => {
     student.advisor = advisorId;
 
     const history = student.advisorHistory || [];
-    const hasPreviousAssignment = previousAdvisorId
-      && history.some((assignment) => (
+    const previousAssignment = previousAdvisorId
+      && history.find((assignment) => (
         !assignment.removedAt && assignment.advisor?.equals(previousAdvisorId)
       ));
-    history.forEach((assignment) => {
-      if (!assignment.removedAt) {
-        assignment.removedAt = now;
-      }
-    });
 
-    if (previousAdvisorId && !hasPreviousAssignment) {
-      history.push({
-        advisor: previousAdvisorId,
-        assignedAt: null,
-        removedAt: now
-      });
+    if (previousAdvisorId) {
+      const previousAssignedAt = student.currentAdvisorAssignedAt
+        || previousAssignment?.assignedAt
+        || student.createdAt
+        || now;
+      if (previousAssignment) {
+        previousAssignment.assignedAt ||= previousAssignedAt;
+        previousAssignment.removedAt = now;
+      } else {
+        history.push({
+          advisor: previousAdvisorId,
+          assignedAt: previousAssignedAt,
+          removedAt: now
+        });
+      }
     }
 
-    history.push({
-      advisor: advisorId,
-      assignedAt: now,
-      removedAt: null
-    });
+    student.currentAdvisorAssignedAt = now;
     student.advisorHistory = history;
 
     await student.save();
@@ -467,13 +468,6 @@ exports.assignAdvisor = async (req, res, next) => {
         newAdvisor: advisorId,
         changedBy: req.user._id // Assuming authMiddleware populates req.user
       }
-    });
-
-    // 5. Email Notification
-    await emailService.execute({
-      template: 'ADVISOR_ASSIGNED',
-      email: advisor.user.email,
-      name: advisor.user.fullName
     });
 
     return successResponse(res, {

@@ -25,7 +25,7 @@ This section covers the relationship between students and their academic advisor
   - **Input**: `req.params.id` (Student), `req.body { advisorId }`
   - **Logic**: 
     1. Validates that both student and advisor are `ACTIVE`.
-    2. Updates `Student.advisor` and pushes to `Student.advisorHistory`.
+    2. Updates `Student.advisor` and `currentAdvisorAssignedAt`; when reassigning, it closes the previous advisor history entry with assignment and removal timestamps. Current assignments are not listed in history until they end.
     3. Creates a `ScheduleActivity` audit log.
     4. Sends an `ADVISOR_ASSIGNED` email via `emailService`.
 
@@ -40,7 +40,7 @@ This section covers the relationship between students and their academic advisor
 - `remove(req, res, next)`
   - **Logic**: 
     1. Sets `Advisor.status = 'REMOVED'` and `User.status = 'INACTIVE'`.
-    2. Sets `advisor = null` for all assigned students.
+  2. Closes the advisor history entry for each assigned student, clears `currentAdvisorAssignedAt`, and sets `advisor = null`.
     3. Sends `ADVISOR_REMOVED` email.
 - `getAllAdvising(req, res, next)`
   - **Logic**: Fetches all `ADVISING` students who are `ACTIVE`, projecting their workflow status and blocking steps (e.g., PROBATION).
@@ -54,5 +54,6 @@ This section covers the relationship between students and their academic advisor
 Manages the human element of the system:
 - **Student Records**: Managing academic history and personal details.
 - **Advisor Assignment**: Linking students to specific advisors.
+- **Advisor History**: Records former advisors' name, email, assignment date/time, and removal date/time. The active assignment timestamp is stored separately until the assignment ends.
 - **Staff Registry**: maintaining the `RegisteredStaff` list for university personnel.
 - **Advisee Lists**: Allowing advisors to view and manage all students assigned to them.

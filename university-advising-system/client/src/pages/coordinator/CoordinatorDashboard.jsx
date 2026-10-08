@@ -567,7 +567,9 @@ export default function CoordinatorDashboard() {
 
   /** Advisor records nest the user doc under `user`. */
   const advisorRows = useMemo(
-    () => advisors.map((a) => ({ name: a.user?.fullName, email: a.user?.email })),
+    () => advisors
+      .filter((advisor) => advisor.status === 'ACTIVE' && advisor.user?.status === 'ACTIVE')
+      .map((advisor) => ({ name: advisor.user?.fullName, email: advisor.user?.email })),
     [advisors]
   );
   const matchingAdvisorRows = useMemo(() => {
