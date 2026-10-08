@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../../services/authStorage';
 import { Link, useNavigate } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
 import Table from '../Table/Table';
@@ -50,6 +51,12 @@ export default function StudentManagement({ role }) {
   const [advisorAssignmentError, setAdvisorAssignmentError] = useState('');
   const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
   const [advisorLoadError, setAdvisorLoadError] = useState('');
+
+  useEffect(() => {
+    if (!advisorAssignmentNotice) return undefined;
+    const timeout = window.setTimeout(() => setAdvisorAssignmentNotice(''), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [advisorAssignmentNotice]);
 
   // Scheduling Preferences Modal State (Req 58 / Coordinator)
   const [preferenceData, setPreferenceData] = useState(null);
@@ -121,7 +128,7 @@ export default function StudentManagement({ role }) {
     setAcademicHistory(null);
     setActiveHistoryTab('completed');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/students/academic-history/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -146,7 +153,7 @@ export default function StudentManagement({ role }) {
     setTranscriptLoading(true);
     setTranscriptError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/students/transcript/${studentIdentifier}/${academicYear}`, {
         method: 'GET',
         headers: {
@@ -224,7 +231,7 @@ export default function StudentManagement({ role }) {
     if (!selectedStudentForTranscript) return;
     setDownloadingPdf(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/students/transcript/${selectedStudentForTranscript}/${selectedAcademicYear}/pdf`,
         {
@@ -264,7 +271,7 @@ export default function StudentManagement({ role }) {
     setPreferenceError(null);
     setPreferenceData(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/scheduling-preferences/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -293,7 +300,7 @@ export default function StudentManagement({ role }) {
     setMandatoryData(null);
     setActiveMandatoryTab('failed');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/mandatory-candidates/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -328,7 +335,8 @@ export default function StudentManagement({ role }) {
     { key: 'advisor', title: 'Assigned Advisor', render: (val) => val || 'Not Assigned' },
     { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val} /> },
     { key: 'blockingStep', title: 'Blocking Step' },
-    { key: 'lastUpdate', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },
+    { key: 'academicStanding', title: 'Academic Standing' },
+    { key: 'updatedAt', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },
     {
       key: 'actions',
       title: 'Actions',
@@ -479,7 +487,7 @@ export default function StudentManagement({ role }) {
           label="Major"
           options={[
             { label: 'All', value: '' },
-            { label: 'MET', value: 'MET' },
+            { label: 'CS', value: 'CS' },
             { label: 'DMET', value: 'DMET' },
           ]}
           selected={filters.major}
@@ -489,6 +497,7 @@ export default function StudentManagement({ role }) {
           label="Status"
           options={[
             { label: 'All', value: '' },
+            {label: 'Not Assigned', value: 'Not Assigned'},
             { label: 'Schedule Assigned', value: 'Schedule Assigned' },
             { label: 'Pending Approval', value: 'Pending Approval' },
             { label: 'Swap Completed', value: 'Swap Completed' },
@@ -500,9 +509,9 @@ export default function StudentManagement({ role }) {
           label="Standing"
           options={[
             { label: 'All', value: '' },
-            { label: 'Good Standing', value: 'Good Standing' },
-            { label: 'Warning', value: 'Warning' },
-            { label: 'Probation', value: 'Probation' },
+            { label: 'Good Standing', value: 'GOOD_ACADEMIC_STANDING' },
+            { label: 'Warning', value: 'WARNING' },
+            { label: 'Probation', value: 'PROBATION' },
           ]}
           selected={filters.academicStanding}
           onChange={(val) => handleFilterChange('academicStanding', val)}
@@ -511,9 +520,9 @@ export default function StudentManagement({ role }) {
           label="Blocking Step"
           options={[
             { label: 'All', value: '' },
-            { label: 'None', value: 'None' },
-            { label: 'Advisor Approval', value: 'Advisor Approval' },
-            { label: 'Payment', value: 'Payment' },
+            { label: 'None', value: 'NONE' },
+            { label: 'Advisor Approval', value: 'ADVISOR_APPROVAL' },
+            { label: 'Payment', value: 'PAYMENT' },
           ]}
           selected={filters.blockingStep}
           onChange={(val) => handleFilterChange('blockingStep', val)}
@@ -522,9 +531,8 @@ export default function StudentManagement({ role }) {
           label="Account"
           options={[
             { label: 'All', value: '' },
-            { label: 'Active', value: 'Active' },
-            { label: 'Inactive', value: 'Inactive' },
-            { label: 'Suspended', value: 'Suspended' },
+            { label: 'Active', value: 'ACTIVE' },
+            { label: 'Inactive', value: 'INACTIVE' }
           ]}
           selected={filters.accountStatus}
           onChange={(val) => handleFilterChange('accountStatus', val)}

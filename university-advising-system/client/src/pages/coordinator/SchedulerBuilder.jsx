@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../services/authStorage';
 import { useSearchParams } from 'react-router-dom';
 import '../Advisor/AdvisingStudentsList.css';
 
@@ -18,7 +19,7 @@ const CoordinatorScheduleBuilderPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const headers = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,

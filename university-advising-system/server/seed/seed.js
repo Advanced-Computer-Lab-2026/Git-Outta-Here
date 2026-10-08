@@ -11,6 +11,8 @@ const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
+const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
@@ -18,6 +20,7 @@ const SchedulingPreference = require('../models/SchedulingPreference');
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
 const advisingStudents = require('./data/advisingStudents.json');
+const normalStudents = require('./data/normalStudents.json');
 const administratorData = require('./data/administrator.json');
 const coordinatorData = require('./data/coordinator.json');
 const registeredStaffData = require('./data/registeredStaff.json');
@@ -128,12 +131,15 @@ async function seedAdvisingStudents(advisorMap) {
       studentType: s.studentType,
       faculty: s.faculty,
       major: s.major,
-      studyGroup: s.studyGroup,
       currentSemester: s.currentSemester,
+      studyGroup: s.studyGroup,
       gpa: s.gpa,
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
+      workflowStatus: s.workflowStatus,
+      blockingStep: s.blockingStep,
+      updatedAt: new Date(),
     };
   });
 
@@ -142,7 +148,85 @@ async function seedAdvisingStudents(advisorMap) {
 }
 
 /**
- * 4. Administrator & Coordinator
+ * 4. Normal Students
+ */
+async function seedNormalStudents() {
+  const userPayloads = await Promise.all(
+    normalStudents.map(async (s) => ({
+      fullName: s.fullName,
+      email: s.email.toLowerCase(),
+      password: await hashPassword(s.password),
+      role: s.role,
+      status: s.status,
+    }))
+  );
+
+  const users = await User.insertMany(userPayloads);
+  console.log(`Inserted ${users.length} normal-student users`);
+
+  const studentDocs = users.map((u, i) => {
+    const s = normalStudents[i];
+    return {
+      user: u._id,
+      studentId: s.studentId,
+      studentType: s.studentType,
+      faculty: s.faculty,
+      major: s.major,
+      currentSemester: s.currentSemester,
+      studyGroup: s.studyGroup,
+      gpa: s.gpa,
+      academicStanding: s.academicStanding,
+      enrollmentStatus: s.enrollmentStatus,
+      advisor: null,
+      updatedAt: new Date(),
+    };
+  });
+
+  const insertedStudents = await Student.insertMany(studentDocs);
+  console.log(`Inserted ${insertedStudents.length} normal students`);
+
+  // Now, for students who have a studyGroup, we create a ProcessedSchedule
+  // so their computed status becomes 'Processed' (Schedule Assigned)
+  const schedulePayloads = [];
+  const term = await AcademicTerm.findOne({ status: 'ACTIVE' });
+
+  if (!term) {
+    console.warn('No active academic term found, skipping automatic schedule seeding');
+    return;
+  }
+
+  for (let i = 0; i < insertedStudents.length; i++) {
+    const student = insertedStudents[i];
+    const sData = normalStudents[i];
+
+    if (sData.studyGroup) {
+      const tpl = await ScheduleTemplate.findOne({
+        major: sData.major,
+        semester: sData.currentSemester,
+        studyGroup: sData.studyGroup,
+        term: term._id,
+      });
+
+      if (tpl) {
+        schedulePayloads.push({
+          student: student._id,
+          term: term._id,
+          studyGroup: sData.studyGroup,
+          slots: tpl.slots,
+          scheduleStatus: 'Processed',
+        });
+      }
+    }
+  }
+
+  if (schedulePayloads.length > 0) {
+    await ProcessedSchedule.insertMany(schedulePayloads);
+    console.log(`Created ${schedulePayloads.length} processed schedules for normal students`);
+  }
+}
+
+/**
+ * 5. Administrator & Coordinator
  */
 async function seedStaffUsers(staffMap) {
   // Combine admin and coordinator data
@@ -290,19 +374,22 @@ console.log('Using:', config.MONGO_URI);
     // 2. Advisors (linked to staff)
     const advisorMap = await seedAdvisors(staffMap);
 
-    // 3. Students
+    // 3. Advising Students
     await seedAdvisingStudents(advisorMap);
 
-    // 4. Admins & Coordinators (linked to staff)
+    // 4. Normal Students
+    await seedNormalStudents();
+
+    // 5. Admins & Coordinators (linked to staff)
     const adminMap = await seedStaffUsers(staffMap);
 
-    // 5. Terms
+    // 6. Terms
     const termMap = await seedAcademicTerm();
 
-    // 6. Offerings
+    // 7. Offerings
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
 
-    // 7. Slots
+    // 8. Slots
     await seedCourseSlots(termMap, offeringMap);
     await ExtraHoursRequest.insertMany(extraHoursData);
     await SwapRequest.insertMany(swapData);

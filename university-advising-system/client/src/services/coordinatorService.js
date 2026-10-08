@@ -11,6 +11,12 @@ export const coordinatorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  /** Registered staff who do not yet have a User account. */
+  getUnlinkedRegisteredStaff: async () => {
+    const { data } = await api.get('/advisors/registered-staff');
+    return Array.isArray(data?.data) ? data.data : [];
+  },
+
   /** All students, already joined with their user email and studentType. */
   getStudents: async () => {
     const { data } = await api.get('/students');

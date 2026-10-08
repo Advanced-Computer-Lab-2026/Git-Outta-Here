@@ -175,7 +175,21 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit">{isEditing ? 'Save Changes' : 'Create Slot'}</Button>
+          <button
+            type="submit"
+            style={{
+              padding: '0.6rem 1.2rem',
+              borderRadius: '6px',
+              border: 'none',
+              background: '#FFCB05',
+              color: '#000000',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 2px 4px rgba(251, 191, 36, 0.4)'
+            }}
+          >
+            {isEditing ? 'Save Changes' : 'Create Slot'}
+          </button>
         </div>
       </form>
     </Modal>

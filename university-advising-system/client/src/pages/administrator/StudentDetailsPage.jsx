@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom'; //natalie
 import { studentService } from '../../services/studentService';
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();       //natalie
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,6 +27,13 @@ export default function StudentDetailsPage() {
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>;
   if (!student) return <div style={{ padding: '2rem', textAlign: 'center' }}>Student not found.</div>;
 
+  // schedule button
+const goToSchedule = () => {
+  if (!student?.studentId) return;
+  navigate(`/admin/schedule/${student.studentId}`);
+};
+//natalie
+
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
       <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Student Details</h2>
@@ -35,7 +44,8 @@ export default function StudentDetailsPage() {
         border: '1px solid #e2e8f0',
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
-        gap: '1.5rem'
+        gap: '1.5rem',
+        alignItems: 'start',
       }}>
         <div>
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Full Name</label>
@@ -46,8 +56,29 @@ export default function StudentDetailsPage() {
 
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student ID</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentId}</div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Academic Standing</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.academicStanding}</div>
+        
+        
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GPA</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gpa}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student Type</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentType}</div>
+          
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
+
+           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Last Updated At</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.updatedAt && new Date(student.updatedAt).toLocaleDateString()}</div>
+
+          
         </div>
         <div>
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Faculty</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.faculty}</div>
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Major</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.major}</div>
 
@@ -57,6 +88,26 @@ export default function StudentDetailsPage() {
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advisor</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisor?.name || student.advisor}</div>
         </div>
+        {/* //schedule button starts here */}
+<div style={{ gridColumn: '1 / -1', textAlign: 'right', marginTop: '0.5rem' }}>
+  <button
+    onClick={goToSchedule}
+    style={{
+      background: '#F5C518',
+      color: '#1A1A1A',
+      border: 'none',
+      padding: '10px 22px',
+      borderRadius: 999,
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontSize: 14,
+      boxShadow: '0 2px 6px rgba(245,197,24,0.4)',
+    }}
+  >
+    View Schedule
+  </button>
+</div>
+{/* //ends here - natalie */}
       </div>
     </div>
   );

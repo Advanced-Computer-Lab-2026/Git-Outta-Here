@@ -1,6 +1,11 @@
 import React from 'react';
 
 export function ProfileView({ title, fields }) {
+
+  const visibleFields = fields.filter(
+    ({ value }) => value !== null && value !== undefined && value !== ''
+  );
+
   return (
     <div style={{ padding: '2rem', maxWidth: '800px' }}>
       <h2 style={{ marginBottom: '1.5rem', color: '#1e3a8a' }}>{title}</h2>

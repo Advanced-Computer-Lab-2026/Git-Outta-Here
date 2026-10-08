@@ -35,6 +35,7 @@ async function seedWallet() {
         faculty: 'MET',
         major: 'CS',
         currentSemester: 5,
+        studyGroup: 5,
         gpa: 2.5,
         academicStanding: 'PROBATION'
       });

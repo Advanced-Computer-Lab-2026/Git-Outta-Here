@@ -3,6 +3,10 @@ const User = require('../models/User');
 const { hashPassword } = require('../utils/passwordUtils');
 const authService = require('../services/authService');
 const userProfileService = require('../services/userProfileService');
+const Advisor = require('../models/Advisor');
+const RegisteredStaff = require('../models/RegisteredStaff');
+const crypto = require('crypto');
+const { MIN_PASSWORD_LENGTH } = require('../validators/authValidators');
 
 exports.login = async (req, res, next) => {
   try {
@@ -41,29 +45,72 @@ exports.resetPassword = async (req, res, next) => {
 // Salma
 exports.setupPassword = async (req, res, next) => {
   try {
-    const { email, token, newPassword } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const { token, newPassword } = req.body;
 
-    if (!email || !token || !newPassword) {
+    if (!email || typeof token !== 'string' || typeof newPassword !== 'string') {
       return errorResponse(res, 'Email, token, and new password are required', 400);
     }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      return errorResponse(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 400);
+    }
 
-    const user = await User.findOne({ email, setupToken: token });
-
-    if (!user) {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const staff = await RegisteredStaff.findOne({
+      email,
+      setupInvitationTokenHash: tokenHash
+    }).select('+setupInvitationTokenHash +setupInvitationExpiresAt');
+    if (!staff) {
+      const legacyUser = await User.findOne({ email, setupToken: token })
+        .select('+setupToken +setupTokenExpires');
+      if (legacyUser) {
+        if (!legacyUser.setupTokenExpires || new Date() > legacyUser.setupTokenExpires) {
+          return errorResponse(res, 'Activation token has expired', 400);
+        }
+        legacyUser.password = await hashPassword(newPassword);
+        legacyUser.status = 'ACTIVE';
+        legacyUser.setupToken = undefined;
+        legacyUser.setupTokenExpires = undefined;
+        await legacyUser.save();
+        return successResponse(res, { email: legacyUser.email }, 'Password set successfully. Your account is now active.');
+      }
       return errorResponse(res, 'Invalid email or activation token', 400);
     }
 
-    if (user.setupTokenExpires && new Date() > user.setupTokenExpires) {
+    if (!staff.setupInvitationExpiresAt || new Date() > staff.setupInvitationExpiresAt) {
       return errorResponse(res, 'Activation token has expired', 400);
     }
 
-    const hashedPassword = await hashPassword(newPassword);
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return errorResponse(res, 'An account with this email already exists', 409);
+    }
 
-    user.password = hashedPassword;
-    user.status = 'ACTIVE';
-    user.setupToken = undefined;
-    user.setupTokenExpires = undefined;
-    await user.save();
+    const hashedPassword = await hashPassword(newPassword);
+    let user;
+    let advisor;
+
+    try {
+      user = await User.create({
+        fullName: staff.fullName,
+        email: staff.email,
+        password: hashedPassword,
+        role: 'ADVISOR',
+        status: 'ACTIVE',
+        registeredStaff: staff._id
+      });
+      advisor = await Advisor.create({ user: user._id, status: 'ACTIVE' });
+      staff.setupInvitationTokenHash = undefined;
+      staff.setupInvitationExpiresAt = undefined;
+      await staff.save();
+    } catch (creationError) {
+      if (advisor) await Advisor.deleteOne({ _id: advisor._id });
+      if (user) await User.deleteOne({ _id: user._id });
+      if (creationError.code === 11000) {
+        return errorResponse(res, 'An account with this email already exists', 409);
+      }
+      throw creationError;
+    }
 
     return successResponse(res, { email: user.email }, 'Password set successfully. Your account is now active.');
   } catch (err) {

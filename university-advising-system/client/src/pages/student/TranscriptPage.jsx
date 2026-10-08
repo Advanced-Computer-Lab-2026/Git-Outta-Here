@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../services/authStorage';
 
 export default function TranscriptPage() {
   const [academicYear, setAcademicYear] = useState('2023/2024');
@@ -17,7 +18,7 @@ export default function TranscriptPage() {
       }
 
       // Fallback: parse JWT payload
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (token) {
         const payloadBase64 = token.split('.')[1];
         const decodedPayload = JSON.parse(atob(payloadBase64));
@@ -42,7 +43,7 @@ export default function TranscriptPage() {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/students/transcript/${studentIdentifier}/${encodeURIComponent(academicYear)}`,
         {
@@ -80,7 +81,7 @@ export default function TranscriptPage() {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/students/transcript/${studentIdentifier}/${encodeURIComponent(academicYear)}/pdf`,
         {

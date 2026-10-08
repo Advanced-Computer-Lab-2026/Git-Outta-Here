@@ -7,8 +7,8 @@ const StudentSchema = new mongoose.Schema({
     studentType: { type: String, required: true, enum: ['NORMAL', 'ADVISING'], default: 'NORMAL' },
     faculty: { type: String, required: true, default: 'MET' },
     major: { type: String, required: true, enum: ['CS', 'DMET'] },
-    studyGroup: { type: String, trim: true },
-    currentSemester: { type: Number, min: 1 }, 
+    currentSemester: { type: Number, enum: [1, 3, 5, 7, 9], min: 1 },
+    studyGroup: { type: Number, min: 1 },
     gpa: { type: Number, min: 0.7, max: 5.0 },
     academicStanding: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
     enrollmentStatus: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
@@ -18,7 +18,7 @@ const StudentSchema = new mongoose.Schema({
       assignedAt: { type: Date, default: Date.now },
       removedAt: { type: Date }
     }],
-
+    blockingStep: { type: String, required: true, default: 'None' },
   },
 
   { timestamps: true }
@@ -43,7 +43,6 @@ module.exports = mongoose.model('Student', StudentSchema);
   academicStanding: { type: String, required: true },
   studyGroup:       { type: String },
   enrollmentStatus: { type: String, required: true },
-  currentSemester:  { type: Number, required: true },
   enrollmentDate:   { type: Date, required: true },
   advisor:          { type: mongoose.Schema.Types.ObjectId, ref: 'Advisor' },
   scheduleStatus:   { type: String, required: true },

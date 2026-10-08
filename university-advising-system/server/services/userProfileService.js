@@ -53,6 +53,7 @@ class UserProfileService {
       studentType: student.studentType,        // 'NORMAL' | 'ADVISING'
       major: student.major,                    // 'CS' | 'DMET'
       currentSemester: student.currentSemester,
+      studyGroup: student.studyGroup,
       academicStanding: student.academicStanding, // 'PROBATION' | 'GOOD_ACADEMIC_STANDING'
       advisor,
       scheduleStatus: await this.computeScheduleStatus(student._id),

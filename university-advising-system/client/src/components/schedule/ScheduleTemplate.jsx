@@ -8,7 +8,20 @@ const YELLOW_LIGHT = '#FFF7DB';
 const YELLOW_DARK = '#8B6914';
 const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 const BORDER = '#E7E5DC';
+//fix for start <end
+const toMin = (t) => {
+  if (!t || typeof t !== 'string') return NaN;
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
 
+const invalidSlots = (slots = []) =>
+  slots.filter((s) => {
+    const a = toMin(s.startTime);
+    const b = toMin(s.endTime);
+    return !Number.isNaN(a) && !Number.isNaN(b) && a >= b;
+  });
+  //fix ends
 export default function ScheduleTemplate() {
   const [form, setForm] = useState(EMPTY);
   const [templates, setTemplates] = useState([]);
@@ -46,6 +59,12 @@ export default function ScheduleTemplate() {
 
   const submit = async (e) => {
     e.preventDefault();
+    //fix starts here — refuse to submit invalid slots even if the button guard fails
+    if (invalidSlots(form.slots).length > 0) {
+      setError('Fix all slots where start time is not before end time.');
+      return;
+    }
+    //fix ends here
     setError(''); setSuccess(''); setLoading(true);
     try {
       if (editingId) {
@@ -81,6 +100,11 @@ export default function ScheduleTemplate() {
     fontFamily: 'inherit',
   };
 
+  
+  //fix starts here — computed guards used by the warning banner + submit button
+  const badSlots = invalidSlots(form.slots);
+  const hasInvalidSlots = badSlots.length > 0;
+  //fix ends here
   return (
     <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
       <h1 style={{ margin: '0 0 1.5rem', fontSize: 28, fontWeight: 700 }}>
@@ -248,10 +272,33 @@ export default function ScheduleTemplate() {
           </div>
         )}
 
+           {/* //fix starts here — warning banner listing the invalid slots */}
+        {hasInvalidSlots && (
+          <div style={{
+            padding: '10px 14px',
+            background: '#FEF3C7',
+            color: '#92400E',
+            borderRadius: 10,
+            marginBottom: 12,
+            fontSize: 13,
+          }}>
+            ⚠️ {badSlots.length} slot{badSlots.length > 1 ? 's have' : ' has'} a start time ≥ end time. Fix before saving:
+            <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
+              {badSlots.map((s, i) => (
+                <li key={i}>
+                  {s.courseCode || '(no code)'} · {s.componentType} · {s.day} · {s.startTime}–{s.endTime}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {/* //fix ends here */}
+
         <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+          {/* //fix starts here — disable submit when a slot is invalid */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || hasInvalidSlots}
             style={{
               background: YELLOW,
               color: '#1A1A1A',
@@ -259,14 +306,15 @@ export default function ScheduleTemplate() {
               padding: '12px 28px',
               borderRadius: 999,
               fontWeight: 700,
-              cursor: loading ? 'not-allowed' : 'pointer',
+              cursor: (loading || hasInvalidSlots) ? 'not-allowed' : 'pointer',
               fontSize: 15,
               boxShadow: '0 4px 12px rgba(245,197,24,0.45)',
-              opacity: loading ? 0.7 : 1,
+              opacity: (loading || hasInvalidSlots) ? 0.7 : 1,
             }}
           >
             {loading ? 'Saving...' : (editingId ? 'Update Template' : 'Create Template')}
           </button>
+          {/* //fix ends here */}
           {editingId && (
             <button
               type="button"

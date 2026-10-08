@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../services/authStorage';
 import './AdvisingStudentsList.css';
 
 const CoursePage = () => {
@@ -13,7 +14,7 @@ const CoursePage = () => {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       // Calls the endpoint using 'me' or self identifier for student's own session
       const response = await fetch('/api/students/academic-history/me', {
         method: 'GET',

@@ -118,7 +118,7 @@ class AuthService {
 
     if (!emailResult.success) {
       console.error(`[forgotPassword] Email delivery failed for ${email}:`, emailResult.error);
-      // Still return { sent: false } silently to the client for security,
+      // Still return { sent: true } silently to the client for security,
       // but at least YOU know it failed.
     }
 
@@ -126,7 +126,11 @@ class AuthService {
   }
 
   async resetPassword({ email: rawEmail, token, newPassword }) {
-    if (typeof rawEmail !== 'string' || typeof token !== 'string' || typeof newPassword !== 'string') {
+    if (
+      typeof rawEmail !== 'string' ||
+      typeof token !== 'string' ||
+      typeof newPassword !== 'string'
+    ) {
       throw httpError(400, 'Invalid or expired reset code');
     }
 
@@ -136,18 +140,20 @@ class AuthService {
     const user = await User.findOne({ email })
       .select('+passwordResetToken +passwordResetExpires');
 
-    if (
-      !user ||
-      !user.passwordResetToken ||
-      !user.passwordResetExpires ||
-      user.passwordResetExpires.getTime() < Date.now()
-    ) {
+    // No user, or no pending reset at all.
+    if (!user || !user.passwordResetToken || !user.passwordResetExpires) {
       throw httpError(400, 'Invalid or expired reset code');
     }
 
+    // Expired OTP.
+    if (user.passwordResetExpires.getTime() < Date.now()) {
+      throw httpError(400, 'Reset code has expired. Please request a new one.');
+    }
+
+    // Wrong OTP for this email → 401 per spec.
     const otpMatches = await comparePassword(otp, user.passwordResetToken);
     if (!otpMatches) {
-      throw httpError(400, 'Invalid or expired reset code');
+      throw httpError(401, 'Incorrect reset code. Please check your email and try again.');
     }
 
     user.password = await hashPassword(newPassword);

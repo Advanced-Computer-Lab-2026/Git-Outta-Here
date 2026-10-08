@@ -10,6 +10,7 @@
 // // // // }
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../services/authStorage';
 import { useNavigate } from 'react-router-dom';
 import './AdvisingStudentsList.css';
 
@@ -73,7 +74,7 @@ const AdvisingStudentsList = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch('/api/advisors/advising-students', {
         method: 'GET',
         headers: {
@@ -106,7 +107,7 @@ const AdvisingStudentsList = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/advisors/advising-students/search?query=${encodeURIComponent(searchQuery.trim())}`,
         {
@@ -138,7 +139,7 @@ const AdvisingStudentsList = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const queryParams = new URLSearchParams();
 
       if (filterParams.advisor) queryParams.append('advisor', filterParams.advisor);
@@ -178,7 +179,7 @@ const AdvisingStudentsList = () => {
     setSelectedStudent(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/advising-students/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -209,7 +210,7 @@ const AdvisingStudentsList = () => {
     setActiveHistoryTab('completed');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/academic-history/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -237,7 +238,7 @@ const AdvisingStudentsList = () => {
     setTranscriptError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/transcript/${studentId}/${year}`, {
         method: 'GET',
         headers: {
@@ -280,7 +281,7 @@ const AdvisingStudentsList = () => {
 
     setDownloadingPdf(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/advisors/transcript/${activeTranscriptStudent}/${selectedAcademicYear}/pdf`,
         {
@@ -328,7 +329,7 @@ const AdvisingStudentsList = () => {
     setPreferenceData(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/scheduling-preferences/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -381,7 +382,7 @@ const AdvisingStudentsList = () => {
     setActiveMandatoryTab('failed');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/mandatory-candidates/${studentIdentifier}`, {
         method: 'GET',
         headers: {

@@ -9,12 +9,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "CS",
-    "studyGroup": null,
-    "currentSemester": 5,
-    "gpa": 3.20,
+    "studyGroup": 1,
+    "gpa": 3.2,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mina.abdelmassih@guc.edu.eg"
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 1
   },
   {
     "fullName": "Sara Hassan Ibrahim",
@@ -26,12 +26,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "DMET",
-    "studyGroup": null,
-    "currentSemester": 6,
+    "studyGroup": 3,
     "gpa": 3.85,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mariam.fahmy@guc.edu.eg"
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "currentSemester": 3
   },
   {
     "fullName": "Omar Khaled Mahmoud",
@@ -43,12 +43,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "CS",
-    "studyGroup": null,
-    "currentSemester": 8,
+    "studyGroup": 5,
     "gpa": 2.95,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mina.abdelmassih@guc.edu.eg"
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 5
   },
   {
     "fullName": "Nour Adel Farouk",
@@ -60,12 +60,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "DMET",
-    "studyGroup": null,
-    "currentSemester": 4,
-    "gpa": 3.10,
+    "studyGroup": 7,
+    "gpa": 3.1,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "kirollos.emad@guc.edu.eg"
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "currentSemester": 7
   },
   {
     "fullName": "Youssef Tarek Samir",
@@ -77,12 +77,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "CS",
-    "studyGroup": null,
-    "currentSemester": 7,
+    "studyGroup": 9,
     "gpa": 3.75,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "youssef.elsherbiny@guc.edu.eg"
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "currentSemester": 9
   },
   {
     "fullName": "Mariam Hany Rashad",
@@ -94,12 +94,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "DMET",
-    "studyGroup": null,
-    "currentSemester": 9,
-    "gpa": 3.40,
+    "studyGroup": 1,
+    "gpa": 3.4,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "mariam.fahmy@guc.edu.eg"
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "currentSemester": 1
   },
   {
     "fullName": "Karim Mostafa Nabil",
@@ -111,12 +111,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "CS",
-    "studyGroup": null,
-    "currentSemester": 10,
-    "gpa": 3.90,
+    "studyGroup": 3,
+    "gpa": 3.9,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "nourhan.ahmed@guc.edu.eg"
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "currentSemester": 3
   },
   {
     "fullName": "Layla Sherif Amin",
@@ -128,12 +128,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "DMET",
-    "studyGroup": null,
-    "currentSemester": 3,
-    "gpa": 2.80,
+    "studyGroup": 5,
+    "gpa": 2.8,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "kirollos.emad@guc.edu.eg"
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "currentSemester": 5
   },
   {
     "fullName": "Hassan Mahmoud Fathy",
@@ -145,12 +145,12 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "CS",
-    "studyGroup": null,
-    "currentSemester": 6,
+    "studyGroup": 7,
     "gpa": 3.55,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "youssef.elsherbiny@guc.edu.eg"
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "currentSemester": 7
   },
   {
     "fullName": "Dina Wael Kamal",
@@ -162,11 +162,11 @@
     "studentType": "ADVISING",
     "faculty": "MET",
     "major": "DMET",
-    "studyGroup": null,
-    "currentSemester": 8,
+    "studyGroup": 9,
     "gpa": 3.65,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "advisorEmail": "nourhan.ahmed@guc.edu.eg"
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "currentSemester": 9
   }
 ]
