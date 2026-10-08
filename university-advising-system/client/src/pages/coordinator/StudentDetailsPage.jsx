@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom'; //natalie
 import { studentService } from '../../services/studentService';
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
+    const navigate = useNavigate();       //natalie
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -24,6 +26,13 @@ export default function StudentDetailsPage() {
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>;
   if (!student) return <div style={{ padding: '2rem', textAlign: 'center' }}>Student not found.</div>;
+
+   // schedule button
+const goToSchedule = () => {
+  if (!student?.studentId) return;
+  navigate(`/coordinator/schedule/${student.studentId}`);
+};
+//natalie
 
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
@@ -120,6 +129,26 @@ export default function StudentDetailsPage() {
           <p style={{ margin: 0, color: '#64748b' }}>No advisor assignment history is available.</p>
         )}
       </section>
+       {/* //schedule button starts here */}
+<div style={{ gridColumn: '1 / -1', textAlign: 'right', marginTop: '0.5rem' }}>
+  <button
+    onClick={goToSchedule}
+    style={{
+      background: '#F5C518',
+      color: '#1A1A1A',
+      border: 'none',
+      padding: '10px 22px',
+      borderRadius: 999,
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontSize: 14,
+      boxShadow: '0 2px 6px rgba(245,197,24,0.4)',
+    }}
+  >
+    View Schedule
+  </button>
+</div>
+{/* //ends here - natalie */}
     </div>
   );
 }
