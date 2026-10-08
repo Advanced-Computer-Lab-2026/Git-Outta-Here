@@ -46,8 +46,18 @@ exports.getAll = async (req, res, next) => {
       },
       { $unwind: { path: '$advisorUserData', preserveNullAndEmptyArrays: true } },
 
+      // 3. Join with ProcessedSchedule to get dynamic status for normal students
+      {
+        $lookup: {
+          from: 'processedschedules',
+          localField: '_id',
+          foreignField: 'student',
+          as: 'scheduleData'
+        }
+      },
+      { $unwind: { path: '$scheduleData', preserveNullAndEmptyArrays: true } },
 
-      // 3. Project the final fields required by Req 9
+      // 4. Project the final fields required by Req 9
       {
         $project: {
           _id: 1,
@@ -61,8 +71,19 @@ exports.getAll = async (req, res, next) => {
            advisorId: '$advisorData._id',
            advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
-          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
-          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          workflowStatus: {
+            $cond: {
+              if: { $eq: ['$studentType', 'NORMAL'] },
+              then: {
+                $cond: {
+                  if: { $eq: ['$scheduleData.scheduleStatus', 'Processed'] },
+                  then: 'Schedule Assigned',
+                  else: { $ifNull: ['$scheduleData.scheduleStatus', 'Not Assigned'] }
+                }
+              },
+              else: { $ifNull: ['$scheduleStatus', 'Not Assigned'] }
+            }
+          },
           blockingStep: { $literal: 'None' },
           updatedAt: 1
         }
@@ -310,8 +331,19 @@ exports.filter = async (req, res, next) => {
            advisorId: '$advisorData._id',
            advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
-          advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
-          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          workflowStatus: {
+            $cond: {
+              if: { $eq: ['$studentType', 'NORMAL'] },
+              then: {
+                $cond: {
+                  if: { $eq: ['$scheduleData.scheduleStatus', 'Processed'] },
+                  then: 'Schedule Assigned',
+                  else: { $ifNull: ['$scheduleData.scheduleStatus', 'Not Assigned'] }
+                }
+              },
+              else: { $ifNull: ['$scheduleStatus', 'Not Assigned'] }
+            }
+          },
           blockingStep: { $literal: 'None' },
           updatedAt: 1
         },
