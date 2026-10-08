@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import styles from './PreferencesPage.module.css';
 
@@ -21,6 +21,30 @@ export default function PreferencesPage() {
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    api.get('/preferences/my')
+      .then((res) => {
+        const data = res.data.data;
+        if (data) {
+          setPreferredDaysOff(data.preferredDaysOff || []);
+          setPreferredDaysToAttend(data.preferredDaysToAttend || []);
+          setPreferredTimeSlots(data.preferredTimeSlots || []);
+          setAvoidedTimeRanges(data.avoidedTimeRanges || []);
+          setPreferredGroups(data.preferredGroups || []);
+          setNotes(data.notes || '');
+          if (data.priorityOrder && data.priorityOrder.length > 0) {
+            const newOrder = ['', '', '', ''];
+            data.priorityOrder.forEach((p, i) => { if (i < 4) newOrder[i] = p; });
+            setPriorityOrder(newOrder);
+          }
+        }
+      })
+      .catch((err) => console.error('Error fetching preferences', err))
+      .finally(() => setLoading(false));
+  }, []);
+
 
   const toggleArrayItem = (array, setArray, item) => {
     if (array.includes(item)) {

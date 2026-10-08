@@ -80,3 +80,27 @@ exports.submitPreferences = async (req, res, next) => {
     next(err); // Pass error to global error handler
   }
 };
+
+// ==========================================
+// Req 57 - Get My Scheduling Preferences
+// ==========================================
+exports.getMyPreferences = async (req, res, next) => {
+  try {
+    const userId = req.user ? (req.user._id || req.user.id) : null;
+    if (!userId) {
+      return errorResponse(res, 'Unauthorized', 401);
+    }
+    
+    const studentRecord = await Student.findOne({ user: userId });
+    if (!studentRecord) {
+      return successResponse(res, null, 'Student profile not found');
+    }
+
+    // Find the latest preference for this student
+    const preference = await SchedulingPreference.findOne({ student: studentRecord._id }).sort({ createdAt: -1 });
+    
+    return successResponse(res, preference, 'Preferences fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
