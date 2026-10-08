@@ -13,9 +13,7 @@
     "gpa": 3.42,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 1,
-    "workflowStatus": "Schedule Assigned",
-    "blockingStep": "None"
+    "currentSemester": 1
   },
   {
     "fullName": "Ali Youssef Nasser",
@@ -31,9 +29,7 @@
     "gpa": 3.68,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 3,
-    "workflowStatus": "Swap Request Open",
-    "blockingStep": "Advisor Approval"
+    "currentSemester": 3
   },
   {
     "fullName": "Rania Mostafa Ibrahim",
@@ -49,9 +45,7 @@
     "gpa": 2.91,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 5,
-    "workflowStatus": "Swap Completed",
-    "blockingStep": "None"
+    "currentSemester": 5
   },
   {
     "fullName": "Tarek Samir Ali",
@@ -67,9 +61,7 @@
     "gpa": 3.14,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 7,
-    "workflowStatus": "Swap Withdrawn",
-    "blockingStep": "None"
+    "currentSemester": 7
   },
   {
     "fullName": "Lina Adel Farouk",
@@ -85,9 +77,7 @@
     "gpa": 3.81,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 9,
-    "workflowStatus": "Swap Expired",
-    "blockingStep": "None"
+    "currentSemester": 9
   },
   {
     "fullName": "Mahmoud Hassan Ezzat",
@@ -103,9 +93,7 @@
     "gpa": 3.06,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 1,
-    "workflowStatus": "Schedule Assigned",
-    "blockingStep": "Payment"
+    "currentSemester": 1
   },
   {
     "fullName": "Salma Khaled Ramadan",
@@ -121,9 +109,7 @@
     "gpa": 3.59,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 3,
-    "workflowStatus": "Swap Request Open",
-    "blockingStep": "Advisor Approval"
+    "currentSemester": 3
   },
   {
     "fullName": "Yasmin Wael Nabil",
@@ -139,9 +125,7 @@
     "gpa": 2.73,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 5,
-    "workflowStatus": "Swap Completed",
-    "blockingStep": "None"
+    "currentSemester": 5
   },
   {
     "fullName": "Omar Reda Ibrahim",
@@ -157,9 +141,7 @@
     "gpa": 3.93,
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 7,
-    "workflowStatus": "Schedule Assigned",
-    "blockingStep": "Payment"
+    "currentSemester": 7
   },
   {
     "fullName": "Heba Mohamed Tarek",
@@ -175,8 +157,7 @@
     "gpa": 3.47,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
-    "currentSemester": 9,
-    "workflowStatus": "Swap Request Open",
-    "blockingStep": "None"
+    "currentSemester": 9
   }
 ]
+  

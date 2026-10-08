@@ -11,6 +11,8 @@ const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
+const ScheduleTemplate = require('../models/ScheduleTemplate');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -157,7 +159,6 @@ async function seedNormalStudents() {
 
   const studentDocs = users.map((u, i) => {
     const s = normalStudents[i];
-    console.log(`Seeding student ${s.studentId} with status: ${s.workflowStatus}`);
     return {
       user: u._id,
       studentId: s.studentId,
@@ -170,14 +171,51 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
-      workflowStatus: s.workflowStatus,
-      blockingStep: s.blockingStep,
       updatedAt: new Date(),
     };
   });
 
-  const inserted = await Student.insertMany(studentDocs);
-  console.log(`Inserted ${inserted.length} normal students`);
+  const insertedStudents = await Student.insertMany(studentDocs);
+  console.log(`Inserted ${insertedStudents.length} normal students`);
+
+  // Now, for students who have a studyGroup, we create a ProcessedSchedule
+  // so their computed status becomes 'Processed' (Schedule Assigned)
+  const schedulePayloads = [];
+  const term = await AcademicTerm.findOne({ status: 'ACTIVE' });
+
+  if (!term) {
+    console.warn('No active academic term found, skipping automatic schedule seeding');
+    return;
+  }
+
+  for (let i = 0; i < insertedStudents.length; i++) {
+    const student = insertedStudents[i];
+    const sData = normalStudents[i];
+
+    if (sData.studyGroup) {
+      const tpl = await ScheduleTemplate.findOne({
+        major: sData.major,
+        semester: sData.currentSemester,
+        studyGroup: sData.studyGroup,
+        term: term._id,
+      });
+
+      if (tpl) {
+        schedulePayloads.push({
+          student: student._id,
+          term: term._id,
+          studyGroup: sData.studyGroup,
+          slots: tpl.slots,
+          scheduleStatus: 'Processed',
+        });
+      }
+    }
+  }
+
+  if (schedulePayloads.length > 0) {
+    await ProcessedSchedule.insertMany(schedulePayloads);
+    console.log(`Created ${schedulePayloads.length} processed schedules for normal students`);
+  }
 }
 
 /**
