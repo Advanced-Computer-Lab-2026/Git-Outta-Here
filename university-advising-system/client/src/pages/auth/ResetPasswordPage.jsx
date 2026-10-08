@@ -1,13 +1,21 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import ResetPasswordForm from '../../components/auth/ResetPasswordForm';
+import styles from './ResetPasswordPage.module.css';
 
 export default function ResetPasswordPage() {
   return (
-    <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: '400px', background: '#fff', padding: '2rem', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ marginBottom: '1.5rem', textAlign: 'center' }}>Set New Password</h2>
-        <ResetPasswordForm />
-      </div>
-    </div>
+    <main className={styles.page}>
+      <section className={styles.card}>
+        <h2 className={styles.title}>Set New Password</h2>
+        <p className={styles.subtitle}>
+          Enter the code we emailed you, then choose a new password.
+        </p>
+        <ResetPasswordForm styles={styles} />
+        <Link to="/login" className={styles.backLink}>
+          Back to sign in
+        </Link>
+      </section>
+    </main>
   );
 }

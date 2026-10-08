@@ -67,15 +67,27 @@ class EmailService {
         body = `Hello ${name},\n\nYou have been assigned to a student.`;
         break;
       // Req 2.0 — password reset via OTP
-      case 'PASSWORD_RESET_OTP':
+      case 'PASSWORD_RESET_OTP': {
         subject = 'Your password reset code';
+
+        const resetBase = (config.CLIENT_URL || '').replace(/\/$/, '');
+        const resetLink =
+          `${resetBase}/reset-password` +
+          `?email=${encodeURIComponent(email)}` +
+          `&token=${encodeURIComponent(token)}`;
+
         body =
           `Hello ${name},\n\n` +
+          `We received a request to reset your password for the University Advising System.\n\n` +
           `Your password reset code is: ${token}\n\n` +
+          `Click the link below to reset your password. The email and code will be ` +
+          `pre-filled for you:\n\n` +
+          `${resetLink}\n\n` +
           `This code expires in 10 minutes and can only be used once.\n` +
           `If you did not request a password reset, you can safely ignore this email.\n\n` +
           `— University Advising System`;
         break;
+      }
       default:
         subject = 'University Advising System Notification';
         body = `Hello ${name},\n\nYou have a new notification from the system.`;
