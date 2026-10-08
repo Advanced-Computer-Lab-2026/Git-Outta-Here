@@ -8,11 +8,10 @@ const CoursePage = () => {
   const [error, setError] = useState(null);
   const [activeHistoryTab, setActiveHistoryTab] = useState('completed');
 
-  // Fetch student's own academic history on mount (Requirement 5)
+  // Fetch student's own academic history on mount (Requirement 4 / 5)
   const fetchMyAcademicHistory = useCallback(async () => {
     setLoading(true);
     setError(null);
-
     try {
       const token = getAuthToken();
       // Calls the endpoint using 'me' or self identifier for student's own session
@@ -23,12 +22,10 @@ const CoursePage = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-
       const result = await response.json();
       if (!response.ok) {
         throw new Error(result.message || 'Failed to load your academic history');
       }
-
       setAcademicHistory(result.data);
     } catch (err) {
       setError(err.message);
@@ -58,7 +55,7 @@ const CoursePage = () => {
 
         {academicHistory && !loading && (
           <div className="modal-body" style={{ padding: 0 }}>
-            {/* Student Summary Header Grid */}
+            {/* Student Summary Header Grid - Updated to satisfy all required fields */}
             <div className="history-summary-grid">
               <div className="summary-item">
                 <span className="summary-label">Student</span>
@@ -69,6 +66,14 @@ const CoursePage = () => {
                 <span className="summary-value">
                   {academicHistory.summary.studentId} ({academicHistory.summary.major})
                 </span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-label">Advisor</span>
+                <span className="summary-value">{academicHistory.summary.advisor || 'Unassigned'}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-label">Current Semester</span>
+                <span className="summary-value">Semester {academicHistory.summary.currentSemester}</span>
               </div>
               <div className="summary-item">
                 <span className="summary-label">Cumulative GPA</span>
@@ -143,17 +148,27 @@ const CoursePage = () => {
                 academicHistory.remainingCourses.length === 0 ? (
                   <div className="state-message">No remaining courses. All degree requirements met!</div>
                 ) : (
-                  academicHistory.remainingCourses.map((c, i) => (
-                    <div key={i} className="history-course-row">
-                      <div className="course-main-info">
-                        <span className="course-code">{c.courseCode} - {c.courseName}</span>
-                        <span className="course-sub">
-                          Hours: {c.creditHours} | Offering Season: {Array.isArray(c.offeringSeason) ? c.offeringSeason.join(', ') : c.offeringSeason}
-                        </span>
+                  academicHistory.remainingCourses.map((c, i) => {
+                    const prereqsText = Array.isArray(c.prerequisites) && c.prerequisites.length > 0
+                      ? c.prerequisites.join(', ')
+                      : 'None';
+                      
+                    const seasonText = Array.isArray(c.offeringSeason) && c.offeringSeason.length > 0
+                      ? c.offeringSeason.join(', ')
+                      : (c.offeringSeason || 'N/A');
+
+                    return (
+                      <div key={i} className="history-course-row">
+                        <div className="course-main-info">
+                          <span className="course-code">{c.courseCode} - {c.courseName}</span>
+                          <span className="course-sub">
+                            Hours: {c.creditHours} | Offering Season: {seasonText} | Prerequisites: {prereqsText}
+                          </span>
+                        </div>
+                        <span className="remaining-badge">REMAINING</span>
                       </div>
-                      <span className="remaining-badge">REMAINING</span>
-                    </div>
-                  ))
+                    );
+                  })
                 )
               )}
             </div>

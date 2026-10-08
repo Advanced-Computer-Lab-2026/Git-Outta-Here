@@ -1,12 +1,12 @@
 const mongoose = require('mongoose');
 const config = require('../config/env');
-
 const { hashPassword } = require('../utils/passwordUtils');
 
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
+const AcademicRecord = require('../models/AcademicRecord');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
@@ -18,8 +18,6 @@ const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
-
-
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -33,11 +31,8 @@ const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
 const swapData = require('./data/swapRequest.json');
-// const preferenceData = require('./data/schedulingPreferences.json');
-// const templateData = require('./data/scheduleTemplate.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
-
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -54,14 +49,11 @@ async function clearDatabase() {
 
 /**
  * 0. Registered Staff
- *    Inserts all registered staff members first to act as the whitelist.
- *    Returns a map { email -> RegisteredStaff._id }.
  */
 async function seedRegisteredStaff() {
   const cleaned = registeredStaffData.map(({ _id, ...rest }) => rest);
   const inserted = await RegisteredStaff.insertMany(cleaned);
   console.log(`Inserted ${inserted.length} registered staff`);
-
   const staffMap = {};
   inserted.forEach((s) => {
     staffMap[s.email.toLowerCase()] = s._id;
@@ -80,7 +72,6 @@ async function seedCourses() {
 
 /**
  * 2. Advisors
- *    - Now uses staffMap to link to RegisteredStaff.
  */
 async function seedAdvisors(staffMap) {
   const userPayloads = await Promise.all(
@@ -93,7 +84,6 @@ async function seedAdvisors(staffMap) {
       registeredStaff: staffMap[a.email.toLowerCase()] || null,
     }))
   );
-
   const users = await User.insertMany(userPayloads);
   console.log(`Inserted ${users.length} advisor users`);
 
@@ -110,7 +100,33 @@ async function seedAdvisors(staffMap) {
 }
 
 /**
- * 3. Advising Students
+ * 3. Academic Terms
+ */
+async function seedAcademicTerm() {
+  const termPayloads = academicTermData.map((t) => ({
+    _id: new mongoose.Types.ObjectId(t._id),
+    name: t.name,
+    status: t.status,
+    termStart: new Date(t.termStart),
+    termEnd: new Date(t.termEnd),
+    teachingStart: new Date(t.teachingStart),
+    teachingEnd: new Date(t.teachingEnd),
+    advisingDeadline: new Date(t.advisingDeadline),
+    scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
+  }));
+
+  const terms = await AcademicTerm.insertMany(termPayloads);
+  console.log(`Inserted ${terms.length} academic term(s)`);
+
+  const termMap = {};
+  academicTermData.forEach((t, i) => {
+    termMap[t._id] = terms[i]._id;
+  });
+  return termMap;
+}
+
+/**
+ * 4. Advising Students
  */
 async function seedAdvisingStudents(advisorMap) {
   const userPayloads = await Promise.all(
@@ -122,7 +138,6 @@ async function seedAdvisingStudents(advisorMap) {
       status: s.status,
     }))
   );
-
   const users = await User.insertMany(userPayloads);
   console.log(`Inserted ${users.length} advising-student users`);
 
@@ -156,7 +171,7 @@ async function seedAdvisingStudents(advisorMap) {
 }
 
 /**
- * 4. Normal Students
+ * 5. Normal Students
  */
 async function seedNormalStudents() {
   const userPayloads = await Promise.all(
@@ -168,7 +183,6 @@ async function seedNormalStudents() {
       status: s.status,
     }))
   );
-
   const users = await User.insertMany(userPayloads);
   console.log(`Inserted ${users.length} normal-student users`);
 
@@ -193,11 +207,8 @@ async function seedNormalStudents() {
   const insertedStudents = await Student.insertMany(studentDocs);
   console.log(`Inserted ${insertedStudents.length} normal students`);
 
-  // Now, for students who have a studyGroup, we create a ProcessedSchedule
-  // so their computed status becomes 'Processed' (Schedule Assigned)
   const schedulePayloads = [];
   const term = await AcademicTerm.findOne({ status: 'ACTIVE' });
-
   if (!term) {
     console.warn('No active academic term found, skipping automatic schedule seeding');
     return;
@@ -206,7 +217,6 @@ async function seedNormalStudents() {
   for (let i = 0; i < insertedStudents.length; i++) {
     const student = insertedStudents[i];
     const sData = normalStudents[i];
-
     if (sData.studyGroup) {
       const tpl = await ScheduleTemplate.findOne({
         major: sData.major,
@@ -214,7 +224,6 @@ async function seedNormalStudents() {
         studyGroup: sData.studyGroup,
         term: term._id,
       });
-
       if (tpl) {
         schedulePayloads.push({
           student: student._id,
@@ -234,12 +243,138 @@ async function seedNormalStudents() {
 }
 
 /**
- * 5. Administrator & Coordinator
+ * 6. Transcripts / Academic Records Seeding
+ */
+async function seedTranscripts() {
+  const allStudents = await Student.find({});
+  const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+
+  if (allCourses.length === 0) {
+    console.warn('No active courses found. Skipping transcript seeding.');
+    return;
+  }
+
+  const passingGrades = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
+  const recordsToInsert = [];
+
+  for (const student of allStudents) {
+    const currentSem = student.currentSemester || 1;
+    // Map to track unique combinations of (courseId, academicYear, termSeason)
+    const registeredKeys = new Set();
+    // Track courses the student failed and needs to retake
+    const pendingFailedCourses = [];
+
+    const eligibleCourses = allCourses.filter(
+      (c) => c.major === 'BOTH' || c.major === student.major
+    );
+
+    // Higher fail rate for advising students / probation students
+    const isProbationOrAdvising = student.academicStanding === 'PROBATION' || student.gpa < 2.0;
+
+    // 1. Process Past Completed Semesters (sem < currentSem)
+    for (let sem = 1; sem < currentSem; sem++) {
+      const yearOffset = Math.floor((sem - 1) / 2);
+      const startYear = 2023 - (Math.ceil(currentSem / 2) - yearOffset);
+      const academicYear = `${startYear}-${startYear + 1}`; // Using hyphens
+      const termSeason = sem % 2 === 1 ? 'WINTER' : 'SPRING';
+
+      // Pick regular new courses for this semester
+      const semCourses = eligibleCourses.filter((c) => {
+        const recSems = Array.isArray(c.recommendedSemester)
+          ? c.recommendedSemester
+          : c.recommendedSemesters || [];
+        return recSems.includes(sem);
+      }).slice(0, 4);
+
+      // Mix in any pending failed course retakes from earlier semesters
+      const retakeCourse = pendingFailedCourses.shift();
+      const coursesToAssign = retakeCourse ? [retakeCourse, ...semCourses] : semCourses;
+
+      for (const course of coursesToAssign) {
+        const courseId = course._id.toString();
+        const recordKey = `${courseId}_${academicYear}_${termSeason}`;
+
+        if (registeredKeys.has(recordKey)) continue;
+
+        // Decide whether this attempt is a Fail ('F') or Pass
+        // ~35% failure chance for probation/advising students, ~5% for normal students
+        const shouldFail = isProbationOrAdvising ? Math.random() < 0.35 : Math.random() < 0.05;
+
+        if (shouldFail) {
+          recordsToInsert.push({
+            student: student._id,
+            course: course._id,
+            semester: sem,
+            academicYear: academicYear,
+            termSeason: termSeason,
+            status: 'COMPLETED',
+            grade: 'F',
+          });
+          // Queue this course to be retaken in a later term
+          pendingFailedCourses.push(course);
+        } else {
+          recordsToInsert.push({
+            student: student._id,
+            course: course._id,
+            semester: sem,
+            academicYear: academicYear,
+            termSeason: termSeason,
+            status: 'COMPLETED',
+            grade: passingGrades[Math.floor(Math.random() * passingGrades.length)],
+          });
+        }
+
+        registeredKeys.add(recordKey);
+      }
+    }
+
+    // 2. Process Current Semester (In-Progress / Retakes)
+    const currentYearOffset = Math.floor((currentSem - 1) / 2);
+    const currentStartYear = 2023 - (Math.ceil(currentSem / 2) - currentYearOffset);
+    const currentAcademicYear = `${currentStartYear}-${currentStartYear + 1}`;
+    const currentTermSeason = currentSem % 2 === 1 ? 'WINTER' : 'SPRING';
+
+    // Current fresh courses
+    const currentSemCourses = eligibleCourses.filter((c) => {
+      const recSems = Array.isArray(c.recommendedSemester)
+        ? c.recommendedSemester
+        : c.recommendedSemesters || [];
+      return recSems.includes(currentSem);
+    }).slice(0, 4);
+
+    // Combine remaining retakes with new courses
+    const currentCoursesToAssign = [...pendingFailedCourses, ...currentSemCourses];
+
+    for (const course of currentCoursesToAssign) {
+      const courseId = course._id.toString();
+      const recordKey = `${courseId}_${currentAcademicYear}_${currentTermSeason}`;
+
+      if (registeredKeys.has(recordKey)) continue;
+
+      recordsToInsert.push({
+        student: student._id,
+        course: course._id,
+        semester: currentSem,
+        academicYear: currentAcademicYear,
+        termSeason: currentTermSeason,
+        status: 'CURRENT',
+      });
+
+      registeredKeys.add(recordKey);
+    }
+  }
+
+  if (recordsToInsert.length > 0) {
+    await AcademicRecord.insertMany(recordsToInsert);
+    console.log(`Inserted ${recordsToInsert.length} academic records across ${allStudents.length} students (including failed course records)`);
+  }
+}
+
+/**
+ * 7. Administrator & Coordinator
  */
 async function seedStaffUsers(staffMap) {
-  // Combine admin and coordinator data
   const allStaff = [...administratorData, ...coordinatorData];
-
   const userPayloads = await Promise.all(
     allStaff.map(async (s) => ({
       _id: s._id ? new mongoose.Types.ObjectId(s._id) : undefined,
@@ -256,42 +391,15 @@ async function seedStaffUsers(staffMap) {
   console.log(`Inserted ${users.length} admin/coordinator user(s)`);
 
   const adminMap = {};
-  administratorData.forEach((a, i) => {
-    // Find the user created for this admin email
-    const user = users.find(u => u.email === a.email.toLowerCase());
+  administratorData.forEach((a) => {
+    const user = users.find((u) => u.email === a.email.toLowerCase());
     if (user) adminMap[a._id] = user._id;
   });
   return adminMap;
 }
 
 /**
- * 5. Academic Term
- */
-async function seedAcademicTerm() {
-  const termPayloads = academicTermData.map((t) => ({
-    _id: new mongoose.Types.ObjectId(t._id),
-    name: t.name,
-    status: t.status,
-    termStart: new Date(t.termStart),
-    termEnd: new Date(t.termEnd),
-    teachingStart: new Date(t.teachingStart),
-    teachingEnd: new Date(t.teachingEnd),
-    advisingDeadline: new Date(t.advisingDeadline),
-    scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
-  }));
-
-  const terms = await AcademicTerm.insertMany(termPayloads);
-  console.log(`Inserted ${terms.length} academic term(s)`);
-
-  const termMap = {};
-  academicTermData.forEach((t, i) => {
-    termMap[t._id] = terms[i]._id;
-  });
-  return termMap;
-}
-
-/**
- * 6. Course Offerings
+ * 8. Course Offerings
  */
 async function seedCourseOfferings(termMap, adminMap) {
   const allCourses = await Course.find({ status: 'ACTIVE' }, 'courseCode _id').lean();
@@ -300,30 +408,28 @@ async function seedCourseOfferings(termMap, adminMap) {
     courseCodeMap[c.courseCode] = c._id;
   });
 
-  const offeringPayloads = courseOfferingData.map((o) => {
-  // Skip ELCT301 offerings
-  if (o.courseCode === 'ELCT301') {
-    console.warn(`Skipping offering for "${o.courseCode}"`);
-    return null;
-  }
-
-  const courseId = courseCodeMap[o.courseCode];
-
-  if (!courseId) {
-    console.warn(`Course not found for code "${o.courseCode}" – skipping offering`);
-    return null;
-  }
-
-  return {
-    _id: new mongoose.Types.ObjectId(o._id),
-    course: courseId,
-    term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
-    instructors: o.instructors,
-    eligibleGroups: o.eligibleGroups,
-    publicationStatus: o.publicationStatus,
-    createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
-  };
-}).filter(Boolean);
+  const offeringPayloads = courseOfferingData
+    .map((o) => {
+      if (o.courseCode === 'ELCT301') {
+        console.warn(`Skipping offering for "${o.courseCode}"`);
+        return null;
+      }
+      const courseId = courseCodeMap[o.courseCode];
+      if (!courseId) {
+        console.warn(`Course not found for code "${o.courseCode}" – skipping offering`);
+        return null;
+      }
+      return {
+        _id: new mongoose.Types.ObjectId(o._id),
+        course: courseId,
+        term: termMap[o.termId] || new mongoose.Types.ObjectId(o.termId),
+        instructors: o.instructors,
+        eligibleGroups: o.eligibleGroups,
+        publicationStatus: o.publicationStatus,
+        createdBy: adminMap[o.createdBy] || new mongoose.Types.ObjectId(o.createdBy),
+      };
+    })
+    .filter(Boolean);
 
   const offerings = await CourseOffering.insertMany(offeringPayloads);
   console.log(`Inserted ${offerings.length} course offerings`);
@@ -336,28 +442,30 @@ async function seedCourseOfferings(termMap, adminMap) {
 }
 
 /**
- * 7. Course Slots
+ * 9. Course Slots
  */
 async function seedCourseSlots(termMap, offeringMap) {
-  const slotPayloads = courseSlotData.map((s) => {
-    const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
-    if (!offeringId) {
-      console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
-      return null;
-    }
-    return {
-      offering: offeringId,
-      term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
-      type: s.type,
-      groupNumber: s.groupNumber,
-      day: s.day,
-      startTime: s.startTime,
-      endTime: s.endTime,
-      room: s.room,
-      maxCapacity: s.maxCapacity,
-      assignedCount: s.assignedCount || 0,
-    };
-  }).filter(Boolean);
+  const slotPayloads = courseSlotData
+    .map((s) => {
+      const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
+      if (!offeringId) {
+        console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
+        return null;
+      }
+      return {
+        offering: offeringId,
+        term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
+        type: s.type,
+        groupNumber: s.groupNumber,
+        day: s.day,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        room: s.room,
+        maxCapacity: s.maxCapacity,
+        assignedCount: s.assignedCount || 0,
+      };
+    })
+    .filter(Boolean);
 
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
@@ -366,53 +474,51 @@ async function seedCourseSlots(termMap, offeringMap) {
 async function seed() {
   try {
     console.log('MONGO_URI =', JSON.stringify(config.MONGO_URI));
-console.log('Using:', config.MONGO_URI);
+    console.log('Using:', config.MONGO_URI);
     await mongoose.connect(config.MONGO_URI);
     console.log('Connected to MongoDB');
 
     // 0. Wipe existing data
     await clearDatabase();
 
-    // 0. Staff Registry First
+    // 1. Staff Registry
     const staffMap = await seedRegisteredStaff();
 
-    // 1. Courses
+    // 2. Courses
     await seedCourses();
 
-    // 2. Advisors (linked to staff)
+    // 3. Advisors
     const advisorMap = await seedAdvisors(staffMap);
 
-    // 3. Advising Students
-    await seedAdvisingStudents(advisorMap);
-
-    // 4. Normal Students
-    await seedNormalStudents();
-
-    // 5. Admins & Coordinators (linked to staff)
-    const adminMap = await seedStaffUsers(staffMap);
-
-    // 6. Terms
+    // 4. Academic Terms
     const termMap = await seedAcademicTerm();
 
-    // 7. Offerings
-    const offeringMap = await seedCourseOfferings(termMap, adminMap);
+    // 5. Students
+    await seedAdvisingStudents(advisorMap);
+    await seedNormalStudents();
 
-    // 8. Slots
+    // 6. Transcripts / Academic Records
+    await seedTranscripts();
+
+    // 7. Admins & Coordinators
+    const adminMap = await seedStaffUsers(staffMap);
+
+    // 8. Offerings & Slots
+    const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
+
     await ExtraHoursRequest.insertMany(extraHoursData);
     await SwapRequest.insertMany(swapData);
-    // await StudentPreference.insertMany(preferenceData);
-    // await SchedulingPreference.insertMany(preferenceData);
 
-    
-    // 9. Extra CSV Courses (Req 128)
+    // 9. Extra CSV Courses
     const csvCourses = [
-      { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemesters: [1,2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-      { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
-      { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-      { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
-      { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemesters: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
+      { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemester: [1, 2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
+      { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemester: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
     ];
+
     for (const c of csvCourses) {
       await Course.findOneAndUpdate({ courseCode: c.courseCode }, c, { upsert: true });
     }
@@ -425,15 +531,15 @@ console.log('Using:', config.MONGO_URI);
         const student = await Student.findOne({ user: u._id });
         if (student) {
           const prefDoc = new SchedulingPreference({
-             student: student._id,
-             term: null,
-             status: pref.status || 'SUBMITTED',
-             idealDaysOff: pref.idealDaysOff || [],
-             preferredDaysToAttend: pref.preferredDaysToAttend || [],
-             preferredTimeSlots: pref.preferredTimeSlots || [],
-             preferredGroups: pref.preferredGroups || [],
-             priorityOrder: pref.priorityOrder || [],
-             notes: pref.notes || ''
+            student: student._id,
+            term: null,
+            status: pref.status || 'SUBMITTED',
+            idealDaysOff: pref.idealDaysOff || [],
+            preferredDaysToAttend: pref.preferredDaysToAttend || [],
+            preferredTimeSlots: pref.preferredTimeSlots || [],
+            preferredGroups: pref.preferredGroups || [],
+            priorityOrder: pref.priorityOrder || [],
+            notes: pref.notes || '',
           });
           await prefDoc.save();
         }
@@ -465,11 +571,12 @@ console.log('Using:', config.MONGO_URI);
         const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
         await WalletTransaction.insertMany([
           { wallet: wallet._id, amount: 3000, type: 'payment', resultingBalance: 3000, metadata: { notes: 'Initial Tuition Payment' } },
-          { wallet: wallet._id, amount: -500, type: 'debit', resultingBalance: 2500, metadata: { notes: 'Course Registration Fee - CSEN 102' } }
+          { wallet: wallet._id, amount: -500, type: 'debit', resultingBalance: 2500, metadata: { notes: 'Course Registration Fee - CSEN 102' } },
         ]);
       }
     }
     console.log('Inserted test wallet for Ahmed Ali');
+
     console.log('Seeding complete');
     process.exit(0);
   } catch (err) {
