@@ -16,6 +16,10 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
+const Wallet = require('../models/Wallet');
+const WalletTransaction = require('../models/WalletTransaction');
+
+
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -31,6 +35,9 @@ const extraHoursData = require('./data/extraHours.json');
 const swapData = require('./data/swapRequest.json');
 // const preferenceData = require('./data/schedulingPreferences.json');
 // const templateData = require('./data/scheduleTemplate.json');
+const studentSchedulesData = require('./data/studentSchedules.json');
+const schedulingPreferencesData = require('./data/schedulingPreferences.json');
+
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -397,6 +404,72 @@ console.log('Using:', config.MONGO_URI);
     // await StudentPreference.insertMany(preferenceData);
     // await SchedulingPreference.insertMany(preferenceData);
 
+    
+    // 9. Extra CSV Courses (Req 128)
+    const csvCourses = [
+      { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemesters: [1,2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
+      { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemesters: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
+      { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemesters: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
+    ];
+    for (const c of csvCourses) {
+      await Course.findOneAndUpdate({ courseCode: c.courseCode }, c, { upsert: true });
+    }
+    console.log('Inserted extra CSV test courses');
+
+    // 10. Scheduling Preferences
+    for (const pref of schedulingPreferencesData) {
+      const u = await User.findOne({ email: pref.studentEmail });
+      if (u) {
+        const student = await Student.findOne({ user: u._id });
+        if (student) {
+          const prefDoc = new SchedulingPreference({
+             student: student._id,
+             term: null,
+             status: pref.status || 'SUBMITTED',
+             idealDaysOff: pref.idealDaysOff || [],
+             preferredDaysToAttend: pref.preferredDaysToAttend || [],
+             preferredTimeSlots: pref.preferredTimeSlots || [],
+             preferredGroups: pref.preferredGroups || [],
+             priorityOrder: pref.priorityOrder || [],
+             notes: pref.notes || ''
+          });
+          await prefDoc.save();
+        }
+      }
+    }
+    console.log('Inserted scheduling preferences');
+
+    // 11. Fake Student Schedules
+    for (const s of studentSchedulesData) {
+      const u = await User.findOne({ email: s.studentEmail });
+      if (u) {
+        const student = await Student.findOne({ user: u._id });
+        if (student) {
+          await ProcessedSchedule.findOneAndUpdate(
+            { student: student._id },
+            { student: student._id, term: 'Winter 2027', slots: s.slots, scheduleStatus: s.scheduleStatus },
+            { upsert: true }
+          );
+        }
+      }
+    }
+    console.log('Inserted fake student schedules');
+
+    // 12. Wallet for Ahmed Ali
+    const ahmedUser = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
+    if (ahmedUser) {
+      const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
+      if (ahmedStudent) {
+        const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
+        await WalletTransaction.insertMany([
+          { wallet: wallet._id, amount: 3000, type: 'payment', resultingBalance: 3000, metadata: { notes: 'Initial Tuition Payment' } },
+          { wallet: wallet._id, amount: -500, type: 'debit', resultingBalance: 2500, metadata: { notes: 'Course Registration Fee - CSEN 102' } }
+        ]);
+      }
+    }
+    console.log('Inserted test wallet for Ahmed Ali');
     console.log('Seeding complete');
     process.exit(0);
   } catch (err) {
