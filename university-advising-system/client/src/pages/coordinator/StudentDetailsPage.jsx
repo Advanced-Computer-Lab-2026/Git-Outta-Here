@@ -68,6 +68,9 @@ const goToSchedule = () => {
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
 
+           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Last Updated At</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.updatedAt && new Date(student.updatedAt).toLocaleDateString()}</div>
+
           
         </div>
         <div>
