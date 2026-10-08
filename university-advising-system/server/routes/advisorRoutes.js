@@ -25,6 +25,7 @@ router.get('/scheduling-preferences/:studentIdentifier', auth, role(['ADVISOR', 
 router.get('/mandatory-candidates/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getMandatoryCourseCandidates);
 
 router.get('/lookup', auth, controller.lookup);
+router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', controller.create); // auth temporarily commented for Postman testing Req 11 -> router.post('/', auth, controller.create); - Salma

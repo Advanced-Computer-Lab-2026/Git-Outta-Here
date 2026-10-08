@@ -15,6 +15,7 @@ const { buildTranscriptData } = require('../utils/transcriptHelper');
 const AcademicRecord = require('../models/AcademicRecord');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
+const crypto = require('crypto');
 
 // Controller: Advisor profile and advisee roster
 
@@ -22,6 +23,18 @@ exports.getAll = async (req, res, next) => {
   try {
     const advisors = await Advisor.find().populate('user');
     return successResponse(res, advisors, 'Fetched successfully');
+  } catch (err) { next(err) }
+};
+
+exports.getUnlinkedRegisteredStaff = async (req, res, next) => {
+  try {
+    const staff = await RegisteredStaff.find().select('fullName email').lean();
+    const existingUsers = await User.find({
+      email: { $in: staff.map((entry) => entry.email) }
+    }).select('email').lean();
+    const userEmails = new Set(existingUsers.map((user) => user.email.toLowerCase()));
+    const unlinkedStaff = staff.filter((entry) => !userEmails.has(entry.email.toLowerCase()));
+    return successResponse(res, unlinkedStaff, 'Fetched registered staff without user accounts');
   } catch (err) { next(err) }
 };
 
@@ -38,7 +51,7 @@ exports.getById = async (req, res, next) => {
 // Salma
 exports.create = async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
     if (!email) { return errorResponse(res, 'Email is required', 400) }
 
@@ -70,39 +83,30 @@ exports.create = async (req, res, next) => {
       return errorResponse(res, 'A user with this email already exists and is active', 400);
     }
 
-    // 3. Create new advisor flow
-    const setupToken = generateOtp(6);
-    const tempPassword = generateOtp(12); // Temporary password to satisfy schema
-    const expires = new Date();
-    expires.setHours(expires.getHours() + 24); // Token valid for 24 hours
+    // Keep pending invitations on RegisteredStaff; accounts are created only
+    // after the invitee chooses a password.
+    const setupToken = crypto.randomBytes(32).toString('hex');
+    const setupTokenHash = crypto.createHash('sha256').update(setupToken).digest('hex');
+    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    staff.setupInvitationTokenHash = setupTokenHash;
+    staff.setupInvitationExpiresAt = expires;
+    await staff.save();
 
-    const user = await User.create({
-      fullName: staff.fullName,
-      email,
-      password: tempPassword,
-      role: 'ADVISOR',
-      status: 'INACTIVE',
-      setupToken,
-      setupTokenExpires: expires,
-      registeredStaff: staff._id
+    const emailResult = await emailService.execute({
+      template: 'ADVISOR_INVITATION',
+      email: staff.email,
+      name: staff.fullName,
+      token: setupToken
     });
 
-    try {
-      const advisor = await Advisor.create({ user: user._id, status: 'ACTIVE' });
-
-      await emailService.execute({
-        template: 'ADVISOR_INVITATION',
-        email: user.email,
-        name: user.fullName,
-        token: setupToken
-      });
-
-      return successResponse(res, { fullName: staff.fullName }, 'Advisor invitation sent successfully', 201);
-    } catch (advisorErr) {
-      await User.findByIdAndDelete(user._id);
-      throw advisorErr;
+    if (!emailResult.success) {
+      staff.setupInvitationTokenHash = undefined;
+      staff.setupInvitationExpiresAt = undefined;
+      await staff.save();
+      return errorResponse(res, 'Could not send the advisor invitation email. Please try again.', 502);
     }
 
+    return successResponse(res, { fullName: staff.fullName }, 'Advisor invitation sent successfully', 201);
   } catch (err) { next(err) }
 };
 

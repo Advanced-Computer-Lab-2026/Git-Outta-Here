@@ -14,5 +14,8 @@ export const authService = {
   resetPassword: async (email, token, newPassword) =>
     (await api.post('/auth/reset-password', { email, token, newPassword })).data,
 
+  setupPassword: async (email, token, newPassword) =>
+    (await api.post('/auth/setup-password', { email, token, newPassword })).data,
+
   logout: async () => (await api.post('/auth/logout')).data,
 };

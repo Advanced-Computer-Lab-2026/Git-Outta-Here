@@ -52,7 +52,7 @@ class EmailService {
     switch (template) {
       case 'ADVISOR_INVITATION':
         subject = 'Welcome to the University Advising System';
-        body = `Hello ${name},\n\nYou have been added as an Advisor to the university advising system. Please set up your password to get started.\n\nYour activation token is: ${token}\n\nYou can set your password at: ${config.CLIENT_URL}/setup-password`;
+        body = `Hello ${name},\n\nYou have been added as a pending Advisor in the university advising system. Set up your password using the link below within 24 hours to activate your account:\n\n${config.CLIENT_URL}/setup-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}\n\nIf you did not expect this invitation, you can ignore this email.`;
         break;
       case 'ADVISOR_REACTIVATED':
         subject = 'Your Advisor Account has been Reactivated';
