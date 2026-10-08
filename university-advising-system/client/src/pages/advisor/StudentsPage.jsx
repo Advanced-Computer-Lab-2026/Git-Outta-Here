@@ -514,6 +514,7 @@ const AdvisingStudentsList = () => {
                 onChange={(e) => setFilterParams({ ...filterParams, scheduleStatus: e.target.value })}
               >
                 <option value="">All Statuses</option>
+                <option value="Processed">PROCESSED</option>
                 <option value="PENDING">PENDING</option>
                 <option value="APPROVED">APPROVED</option>
                 <option value="REJECTED">REJECTED</option>
@@ -570,7 +571,7 @@ const AdvisingStudentsList = () => {
                   </div>
                   <div className="student-details">
                     <div className="student-name-row">
-                      <span className="student-email">{student.gucEmail.toUpperCase()}</span>
+                      <span className="student-email">{student.gucEmail ? student.gucEmail.toUpperCase() : 'N/A'} ({student.studentID})</span>
                       <div className="student-action-btns">
                         <button
                           type="button"
@@ -605,6 +606,13 @@ const AdvisingStudentsList = () => {
                     <span className="student-subtitle">
                       {student.studentName !== 'N/A' ? `${student.studentName.toUpperCase()} | ` : ''}ADVISING STUDENT
                     </span>
+                    {/* Added required fields display */}
+                    <div className="student-meta-info" style={{ marginTop: '8px', fontSize: '0.85rem', color: '#555' }}>
+                      <div><strong>Advisor:</strong> {student.advisor || 'Unassigned'}</div>
+                      <div><strong>Workflow Status:</strong> {student.workflow || 'N/A'}</div>
+                      <div><strong>Blocking Step:</strong> {student.blocking || 'None'}</div>
+                      <div><strong>Last Updated:</strong> {student.lastUpdate ? new Date(student.lastUpdate).toLocaleString() : 'N/A'}</div>
+                    </div>
                   </div>
                 </div>
               ))

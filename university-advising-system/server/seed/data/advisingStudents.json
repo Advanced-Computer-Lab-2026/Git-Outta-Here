@@ -14,7 +14,8 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "currentSemester": 1
+    "currentSemester": 1,
+    "advisingReason": "Overload"
   },
   {
     "fullName": "Sara Hassan Ibrahim",

@@ -18,7 +18,8 @@ const StudentSchema = new mongoose.Schema({
       assignedAt: { type: Date, default: Date.now },
       removedAt: { type: Date }
     }],
-    blockingStep: { type: String, required: true, default: 'None' },
+    blockingStep: { type: String, default: 'None' },
+    advisingReason:   { type: String }
   },
 
   { timestamps: true }
