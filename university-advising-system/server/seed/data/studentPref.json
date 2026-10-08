@@ -1,0 +1,10 @@
+[
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "termId": "6abf8000c872370a0ea11700",
+    "preferredCourses": ["CSEN 501", "CSEN 502", "MATH 501"],
+    "preferredDays": ["Saturday", "Monday", "Wednesday"],
+    "preferredTimeSlot": "MORNING",
+    "updatedAt": "2026-09-08T14:00:00.000Z"
+  }
+]

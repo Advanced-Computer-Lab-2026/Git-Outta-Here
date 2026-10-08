@@ -1,0 +1,12 @@
+[
+  {
+    "_id": "673c00000000000000000401",
+    "requesterStudentEmail": "ahmed.ali@student.guc.edu.eg",
+    "targetStudentEmail": "omar.khaled@student.guc.edu.eg",
+    "courseCode": "CSEN 501",
+    "offeredSlotId": "673c00000000000000000201",
+    "desiredSlotId": "673c00000000000000000202",
+    "status": "PENDING",
+    "createdAt": "2026-09-15T09:00:00.000Z"
+  }
+]

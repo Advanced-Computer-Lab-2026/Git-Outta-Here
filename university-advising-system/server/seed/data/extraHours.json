@@ -1,0 +1,21 @@
+[
+  {
+    "_id": "673c00000000000000000301",
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "requestedCreditHours": 22,
+    "currentCreditHours": 18,
+    "reason": "Graduating semester requires additional elective course",
+    "status": "PENDING",
+    "createdAt": "2026-09-10T10:00:00.000Z"
+  },
+  {
+    "_id": "673c00000000000000000302",
+    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "requestedCreditHours": 20,
+    "currentCreditHours": 16,
+    "reason": "Overload for minor requirements",
+    "status": "APPROVED",
+    "advisorComment": "Eligible due to high GPA",
+    "createdAt": "2026-09-12T11:30:00.000Z"
+  }
+]
