@@ -52,6 +52,11 @@ export default function StudentManagement({ role }) {
   const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
   const [advisorLoadError, setAdvisorLoadError] = useState('');
 
+  const closeHistoryModal = () => {
+  setAcademicHistory(null);
+  setHistoryError(null);
+  };
+
   useEffect(() => {
     if (!advisorAssignmentNotice) return undefined;
     const timeout = window.setTimeout(() => setAdvisorAssignmentNotice(''), 5000);
@@ -129,7 +134,7 @@ export default function StudentManagement({ role }) {
     setActiveHistoryTab('completed');
     try {
       const token = getAuthToken();
-      const response = await fetch(`/api/students/academic-history/${studentIdentifier}`, {
+      const response = await fetch(`/api/advisors/academic-history/${studentIdentifier}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -706,7 +711,7 @@ export default function StudentManagement({ role }) {
             alignItems: 'center',
             zIndex: 1000,
           }}
-          onClick={() => setAcademicHistory(null)}
+          onClick={closeHistoryModal}
         >
           <div
             style={{
@@ -735,15 +740,18 @@ export default function StudentManagement({ role }) {
               <button
                 type="button"
                 style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
-                onClick={() => setAcademicHistory(null)}
+                onClick={closeHistoryModal}
               >
                 ✕
               </button>
             </div>
+
             {historyLoading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading academic history...</div>}
             {historyError && <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>{historyError}</div>}
-            {academicHistory && (
+
+            {academicHistory && !historyLoading && (
               <div>
+                {/* Summary Grid - Formatted with Advisor & Current Semester */}
                 <div
                   style={{
                     display: 'grid',
@@ -766,6 +774,14 @@ export default function StudentManagement({ role }) {
                     </strong>
                   </div>
                   <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Advisor</span>
+                    <strong>{academicHistory.summary.advisor || 'Unassigned'}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Current Semester</span>
+                    <strong>Semester {academicHistory.summary.currentSemester}</strong>
+                  </div>
+                  <div>
                     <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>GPA</span>
                     <strong>{academicHistory.summary.gpa}</strong>
                   </div>
@@ -774,7 +790,8 @@ export default function StudentManagement({ role }) {
                     <strong>{academicHistory.summary.completedHours} hrs</strong>
                   </div>
                 </div>
-                {/* Tabs */}
+
+                {/* Category Tabs */}
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
                   {['completed', 'current', 'remaining'].map((tab) => (
                     <button
@@ -797,6 +814,7 @@ export default function StudentManagement({ role }) {
                     </button>
                   ))}
                 </div>
+
                 {/* Tab Content */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   {activeHistoryTab === 'completed' &&
@@ -826,8 +844,8 @@ export default function StudentManagement({ role }) {
                             style={{
                               alignSelf: 'center',
                               padding: '0.2rem 0.5rem',
-                              backgroundColor: '#dcfce7',
-                              color: '#166534',
+                              backgroundColor: c.grade === 'F' ? '#fee2e2' : '#dcfce7',
+                              color: c.grade === 'F' ? '#991b1b' : '#166534',
                               borderRadius: '4px',
                               fontWeight: 'bold',
                               fontSize: '0.85rem',
@@ -838,6 +856,7 @@ export default function StudentManagement({ role }) {
                         </div>
                       ))
                     ))}
+
                   {activeHistoryTab === 'current' &&
                     (academicHistory.currentCourses?.length === 0 ? (
                       <div style={{ color: '#64748b' }}>No current courses enrolled.</div>
@@ -877,45 +896,57 @@ export default function StudentManagement({ role }) {
                         </div>
                       ))
                     ))}
+
                   {activeHistoryTab === 'remaining' &&
                     (academicHistory.remainingCourses?.length === 0 ? (
                       <div style={{ color: '#64748b' }}>No remaining courses. All requirements met!</div>
                     ) : (
-                      academicHistory.remainingCourses.map((c, i) => (
-                        <div
-                          key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '0.5rem 0.75rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '4px',
-                          }}
-                        >
-                          <div>
-                            <strong>
-                              {c.courseCode} - {c.courseName}
-                            </strong>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                              Hours: {c.creditHours} | Season:{' '}
-                              {Array.isArray(c.offeringSeason) ? c.offeringSeason.join(', ') : c.offeringSeason}
-                            </div>
-                          </div>
-                          <span
+                      academicHistory.remainingCourses.map((c, i) => {
+                        const prereqsText =
+                          Array.isArray(c.prerequisites) && c.prerequisites.length > 0
+                            ? c.prerequisites.join(', ')
+                            : 'None';
+
+                        const seasonText =
+                          Array.isArray(c.offeringSeason) && c.offeringSeason.length > 0
+                            ? c.offeringSeason.join(', ')
+                            : c.offeringSeason || 'N/A';
+
+                        return (
+                          <div
+                            key={i}
                             style={{
-                              alignSelf: 'center',
-                              padding: '0.2rem 0.5rem',
-                              backgroundColor: '#fef3c7',
-                              color: '#92400e',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              padding: '0.5rem 0.75rem',
+                              border: '1px solid #e2e8f0',
                               borderRadius: '4px',
-                              fontWeight: 'bold',
-                              fontSize: '0.75rem',
                             }}
                           >
-                            REMAINING
-                          </span>
-                        </div>
-                      ))
+                            <div>
+                              <strong>
+                                {c.courseCode} - {c.courseName}
+                              </strong>
+                              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                                Hours: {c.creditHours} | Season: {seasonText} | Prerequisites: {prereqsText}
+                              </div>
+                            </div>
+                            <span
+                              style={{
+                                alignSelf: 'center',
+                                padding: '0.2rem 0.5rem',
+                                backgroundColor: '#fef3c7',
+                                color: '#92400e',
+                                borderRadius: '4px',
+                                fontWeight: 'bold',
+                                fontSize: '0.75rem',
+                              }}
+                            >
+                              REMAINING
+                            </span>
+                          </div>
+                        );
+                      })
                     ))}
                 </div>
               </div>
