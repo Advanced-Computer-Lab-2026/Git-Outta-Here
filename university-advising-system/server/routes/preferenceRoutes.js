@@ -8,5 +8,6 @@ const auth = require('../middleware/authMiddleware');
 // POST /api/preferences/submit
 // ========================================================
 router.post('/submit', auth, preferenceController.submitPreferences);
+router.get('/my', auth, preferenceController.getMyPreferences);
 
 module.exports = router;

@@ -360,6 +360,11 @@ const AdvisingStudentsList = () => {
     navigate(`/advisor/schedule-builder?studentId=${encodeURIComponent(studentId)}`);
   };
 
+  // button for schedule 
+const handleViewSchedule = (studentId) => {
+  if (!studentId) return;
+  navigate(`/advisor/schedule/${studentId}`);
+};//fix ends here natalie
   // Reset search and filters
   const handleResetAll = () => {
     setSearchQuery('');
@@ -706,6 +711,19 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
             )}
+            
+            {/* schedule button natalue */}
+<div className="modal-footer-actions" style={{ marginTop: '1rem' }}>
+  <button
+    type="button"
+    className="btn-yellow full-width-btn"
+    onClick={() => handleViewSchedule(selectedStudent.studentId)}
+  >
+    🗓️ View Schedule
+  </button>
+</div>
+{/* //fix ends here */}
+
           </div>
         </div>
       )}
