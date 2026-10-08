@@ -1,0 +1,1026 @@
+**Chat Title:** MERN Project — M6 (Req. 28, 29, 30, 31, 32, 33, 34, 49)
+
+---
+
+**Me (Natalie):**
+hey. i have req 28-34 and 49...i attached the req excel sheet (it has multiple pages) ….its the standard schedule templates and the weekly schedule view, plus the download/print for schedule. this is my project structure [image]. do you think i should start with models or controllers
+
+**AI:**
+Start with the models. The controllers depend on the shape of the data, so getting the schemas right first saves you a rewrite later.
+
+For your reqs, which models do you actually need?
+
+- `ScheduleTemplate` — Req. 28, 29 (create/update templates)
+- `ProcessedSchedule` — Req. 30 (assign) plus Req. 31, 32, 33, 34 (read schedule)
+- `Course` — Req. 32 (to look up credit hours per course)
+
+But before we write anything, can you show me two things: the current `ScheduleTemplate.js` and `ProcessedSchedule.js` (even if they're stubs), and the `Student.js` and `User.js` — because your controller logic will depend on which model holds `studentId`, `studyGroup`, `major`, `currentSemester`.
+
+**Me:**
+[sends ScheduleTemplate.js stub]
+[sends ProcessedSchedule.js stub]
+[sends Student.js]
+[sends User.js]
+
+okay these are them
+
+**AI:**
+Reading them now.
+
+`Student.js` has: `user` (ref to User), `studentId`, `studentType` (NORMAL/ADVISING), `major`, `studyGroup`, `currentSemester`, `gpa`, `academicStanding`, `enrollmentStatus`, `advisor`.
+
+`User.js` has: `fullName`, `email`, `password`, `role` (STUDENT/ADVISOR/COORDINATOR/ADMINISTRATOR), `status`, `setupToken`.
+
+So all the student academic stuff lives on `Student`. That's a clean split — User is the login layer, Student is the academic layer.
+
+**Two things this implies for your code, just so we're aligned before you start:**
+
+1. When you look up a student by `studentId`, you're querying `Student`, not `User`.
+2. When you check "is this logged-in user the owner of this student record?", you compare `req.user.id` to `student.user.toString()` — not `student._id`. They're different ObjectIds.
+
+The second one is a common bug. Worth confirming with whoever wrote your auth middleware what field name the JWT actually uses. `id`, `_id`, `userId`?
+
+**Me:**
+i think the auth is `id`. but let me check. anyway, can you tell me why `student.user` and not `student._id`
+
+**AI:**
+Because the JWT payload contains the **User's** `_id`, not the Student's `_id`. They're two different ObjectIds.
+
+The chain is: a person logs in → they have a `User` account → their academic record is a separate `Student` document that references that User via `student.user`.
+
+So when the token says "this request is from user id X," and you want to check "is this the same person as student Y," you compare:
+- `req.user.id` (from JWT) = the User's `_id`
+- `student.user` = the ref stored on the Student pointing to that User
+
+If you compared to `student._id`, that's the Student's own id, which nothing in the JWT references. It would never match.
+
+**Me:**
+okay that makes sense. so when i write assignGroup for req 30, i query Student right
+
+**AI:**
+Yes. `Student.findOne({ studentId, studentType: 'NORMAL' })`.
+
+Note the enum. Your schema uses uppercase (`'NORMAL'`). If you write `'normal'`, the query returns null and you'll spend an hour confused.
+
+**Me:**
+wait actually why is it uppercase here. does that matter everywhere
+
+**AI:**
+Yes, everywhere. Your team's enums are uppercase across the board:
+- `Student.studentType`: `'NORMAL'`, `'ADVISING'`
+- `Student.academicStanding`: `'PROBATION'`, `'GOOD_ACADEMIC_STANDING'`
+- `Student.enrollmentStatus`: `'ACTIVE'`, `'INACTIVE'`
+- `User.role`: `'STUDENT'`, `'ADVISOR'`, `'COORDINATOR'`, `'ADMINISTRATOR'`
+
+The `roleMiddleware` (which your routes use) does `allowedRoles.includes(req.user.role)`. If your route says `role(['coordinator'])` and the JWT says `COORDINATOR`, it fails with 403.
+
+Same with any `.includes(req.user.role)` in your controllers. Always uppercase.
+
+**Me:**
+ohh im stupid I misunderstood...anyway now the schedule template schema. give me something
+
+**AI:**
+No, don’t say that. You are actually smart. Misunderstandings happen to the best of us. Here's what I'd put:
+
+```js
+const mongoose = require('mongoose');
+
+const SlotSchema = new mongoose.Schema({
+  courseCode:    String,
+  componentType: { type: String, enum: ['lecture','tutorial','lab'] },
+  groupNumber:   String,
+  day:           String,
+  startTime:     String,
+  endTime:       String,
+  room:          String,
+}, { _id: false });
+
+const ScheduleTemplateSchema = new mongoose.Schema({
+  major:      { type: String, enum: ['CS','DMET'], required: true },
+  semester:   { type: Number, required: true },
+  studyGroup: { type: String, required: true },
+  term:       { type: String, required: true },
+  slots:      [SlotSchema],
+}, { timestamps: true });
+
+ScheduleTemplateSchema.index(
+  { major: 1, semester: 1, studyGroup: 1, term: 1 },
+  { unique: true }
+);
+
+module.exports = mongoose.model('ScheduleTemplate', ScheduleTemplateSchema);
+```
+
+The four identifying fields come straight from Req. 28: "by major, semester and study group." Term is implied — a template for the Winter term isn't valid for the Spring term.
+
+The unique index prevents two templates for the same major/semester/group/term. Without it, Req. 30 gets ambiguous — when you assign a student to "G1 in CS semester 3 Winter", which of two templates do you copy?
+
+**Me:**
+why do you disable _id on the slot
+
+**AI:**
+Because subdocuments get their own `_id` by default, and you don't need one — you identify a slot by its `courseCode` + `componentType` + `groupNumber`, or just by its position in the array. Disabling `_id` keeps the documents clean and avoids a useless index.
+
+If you were referencing a slot from elsewhere (like a swap request pointing to a specific slot), you'd want `_id`. But nothing in your reqs does that.
+
+**Me:**
+okay. now ProcessedSchedule
+
+**AI:**
+Two decisions first, and I want your reasoning before I give you code:
+
+1. Should `student` ref `Student` or `User`?
+2. Do the slots need the same shape as the template, or more fields?
+
+**Me:**
+1 - Student i think, cause everything about the student is there. major, semester, studyGroup
+2 - more fields maybe, cause once its processed i dont want to join Course every time to get the name
+
+**AI:**
+Agreed on both. Here's the schema:
+
+```js
+const mongoose = require('mongoose');
+
+const SlotSchema = new mongoose.Schema({
+  courseCode:    String,
+  courseName:    String,
+  componentType: { type: String, enum: ['lecture','tutorial','lab'] },
+  groupNumber:   String,
+  day:           String,
+  startTime:     String,
+  endTime:       String,
+  room:          String,
+  instructor:    String,
+}, { _id: false });
+
+const ProcessedScheduleSchema = new mongoose.Schema({
+  student:        { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+  term:           { type: String, required: true },
+  studyGroup:     String,
+  slots:          [SlotSchema],
+  scheduleStatus: { type: String, default: 'Processed' },
+}, { timestamps: true });
+
+ProcessedScheduleSchema.index({ student: 1, term: 1 }, { unique: true });
+
+module.exports = mongoose.model('ProcessedSchedule', ProcessedScheduleSchema);
+```
+
+Notes:
+- `scheduleStatus` is a separate concept from any `status` field the team uses for soft-delete. It's the workflow state — 'Draft', 'Ready for Student Review', 'Processed', etc. Req. 31's comments care about this (incomplete drafts are hidden from students).
+- Unique index on (student, term) so reassignment updates the same doc instead of creating a duplicate.
+
+**Me:**
+okay now the controller. this is my current one [sends scheduleController.js]
+**AI:**
+Right — that would silently fail. `User.findOne({ studentId })` returns null because `User` has no `studentId` field. And even if it did, `studentType: 'normal'` would never match `'NORMAL'`.
+
+Two-line fix per function:
+- Replace `User` with `Student` in student queries
+- Replace all lowercase enum values with uppercase
+
+Then the ownership check. In `getWeeklySchedule` you had:
+
+```js
+const isOwner = me.id && me.id.toString() === student._id.toString();
+```
+
+Should be:
+
+```js
+const isOwner = me.id && me.id.toString() === student.user.toString();
+```
+
+And the staff check:
+
+```js
+const isStaff = ['ADVISOR','COORDINATOR','ADMINISTRATOR'].includes(me.role);
+```
+
+Want me to go through your assignGroup and Req. 31-34 functions one at a time?
+
+**Me:**
+yes
+
+**AI:**
+**`assignGroup` (Req. 30) — logic:**
+
+1. `const { studentId, studyGroup, term } = req.body` — validate all present.
+2. `Student.findOne({ studentId, studentType: 'NORMAL' })` — 404 if none.
+3. `ScheduleTemplate.findOne({ major: student.major, semester: student.currentSemester, studyGroup, term })` — 404 if no template.
+4. `student.studyGroup = studyGroup; await student.save();`
+5. Upsert ProcessedSchedule:
+```js
+const schedule = await ProcessedSchedule.findOneAndUpdate(
+  { student: student._id, term },
+  { $set: { studyGroup, slots: tpl.slots, scheduleStatus: 'Processed' } },
+  { upsert: true, new: true }
+);
+```
+6. Return `{ student, schedule }`.
+
+The upsert handles both first-time assignment and reassignment without duplicating the schedule.
+
+**`getWeeklySchedule` (Req. 31):**
+
+The role rule from spec:
+- Normal student: only their own schedule.
+- Advising student: their own, but only when `scheduleStatus` is 'Ready for Student Review' or 'Processed'. Otherwise 403.
+- Staff: any advising student's schedule.
+
+Code:
+```js
+const student = await Student.findOne({ studentId: req.params.studentId });
+if (!student) return errorResponse(res, 'Student not found', 404);
+
+const isOwner = req.user.id === student.user.toString();
+const isStaff = ['ADVISOR','COORDINATOR','ADMINISTRATOR'].includes(req.user.role);
+if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
+
+const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
+if (!schedule) return errorResponse(res, 'No schedule', 404);
+
+if (isOwner && !isStaff && student.studentType === 'ADVISING') {
+  if (!['Ready for Student Review','Processed'].includes(schedule.scheduleStatus))
+    return errorResponse(res, 'Schedule not yet available for review', 403);
+}
+```
+
+**`getRegisteredCourses` (Req. 32):** Same ownership check. Then:
+- unique codes from `sched.slots`
+- `Course.find({ courseCode: { $in: codes } })`
+- sum `creditHours`
+- return `{ courses, totalCreditHours }`
+
+**`getCourseSlots` (Req. 33):** Same ownership check. Then filter schedule's slots by `req.params.courseCode`.
+
+**`getSwapEligibleGroups` (Req. 34):** This one's stricter — only the normal student themselves. So `if (req.user.role !== 'STUDENT') return 403`. Then owner check. Then:
+- Load own processed schedule.
+- `mySet = [...new Set(slots.map(s => s.courseCode))].sort().join('|')`.
+- Query `ScheduleTemplate.find({ term: mySched.term, studyGroup: { $ne: mySched.studyGroup } })`.
+- Filter candidates whose sorted-set-string equals `mySet`.
+- Return `{ groupNumber, schedule: t.slots }` for each.
+
+The sorted-string comparison is the exact course-set match. Any extra or missing course breaks it, which is what Req. 34's comment says.
+
+**Me:**
+okay i did all of that. now my routes. [sends scheduleRoutes.js]
+
+**AI:**
+Missing one thing — you use `role(['COORDINATOR'])` in the assign-group route but there's no `const role = require('../middleware/roleMiddleware');` at the top. Add it.
+
+Also, put specific routes before generic ones. `/:studentId/weekly` and `/:studentId/courses` before the CRUD `/:id`. Not strictly required for 2-segment paths (Express wouldn't match them to a 1-segment `:id`), but it's defensive — if you ever add `/:studentId` for something, it'd shadow `/:id`.
+
+**Me:**
+wait but `assign-group` is a POST and `/:id` is a GET. does it matter
+
+**AI:**
+No, different HTTP methods don't collide. `POST /assign-group` and `GET /:id` are separate route entries — Express checks method + path.
+
+But the general rule stands: literal paths before parametrized ones is a habit worth keeping. Because the day you add a GET route like `/assign-group/something`, if it's below `/:id`, it'll fail. Better to establish the pattern now.
+
+**Me:**
+okay. now templateRoutes. [sends templateRoutes.js]
+
+**AI:**
+That one looks fine. Roles are uppercase, controller functions are wired correctly, paths are clean.
+
+**Me:**
+now server.js. [sends server.js]
+
+**AI:**
+`app.use('/api/templates', templateRoutes);` is there. Make sure the require at the top matches the file name exactly.
+
+**Me:**
+okay. now the last one, req 49. i want the easiest way possible. no backend, no library
+
+**AI:**
+`window.print()`. One function, one button.
+
+```js
+const handlePrint = () => window.print();
+```
+
+The browser's native print dialog handles both actions from the spec — the user can print to paper or "Save as PDF." No pdfkit, no html2pdf, no new endpoint.
+
+One small addition: add a print stylesheet so buttons and headers don't show up on paper:
+
+```css
+@media print {
+  .no-print { display: none !important; }
+}
+```
+
+Then add `className="no-print"` to the button bar. Done.
+
+**Me:**
+okay. so all of req 28-34 plus 49 needs frontend now. i'll do it later. thanks
+
+**AI:**
+Sounds good. When you're ready for the frontend, the whole thing fits on one page — `WeeklySchedule.jsx` — covering the calendar (Req. 31), courses (Req. 32), slot details (Req. 33), eligible groups (Req. 34), and the print button (Req. 49). One file, one route, all your reads.
+
+**Me:**
+okay wait before i do the frontend, i want to double check the backend. i'll send you all my files + the jsons and you tell me if anything's off
+**AI:**
+Sure, send them.
+**Me:**
+[sends templateController.js]
+[sends scheduleController.js]
+[sends templateRoutes.js]
+[sends scheduleRoutes.js]
+[sends ScheduleTemplate.js]
+[sends ProcessedSchedule.js]
+**AI:**
+Reading through them.
+templateController.js — fine. Only cosmetic note: the comment on create says "Req. 28 — Coordinator creates a standard schedule template redoing it on correct branch" — that second line is a leftover note, delete it.
+scheduleController.js — much better. Enum casing consistent, Student queries instead of User, ownership checks use student.user.toString(). One thing: in assignGroup, since you're updating both student.studyGroup and the schedule's studyGroup, make sure the order is: save student first, then upsert schedule. Otherwise if the schedule upsert fails, the student's group is already changed. It's the same transaction in practice but the order reads better.
+templateRoutes.js — clean.
+scheduleRoutes.js — has the missing role import fix? Let me see it again in the version you sent. Yes, looks like it's there now.
+ScheduleTemplate.js — correct.
+ProcessedSchedule.js — correct, ref is Student, index is there.
+
+**Me:**
+okay and now the jsons. send me two versions of advisors and courses for sem 9&10. i want to see the clean base version first
+
+**AI:**
+Sure. Here's `advisors.json` with dummy names:
+
+```json
+[
+  { "name": "Advisor One",   "email": "advisor1@guc.edu.eg", "password": "Advisor@123", "role": "ADVISOR", "status": "ACTIVE" },
+  { "name": "Advisor Two",   "email": "advisor2@guc.edu.eg", "password": "Advisor@123", "role": "ADVISOR", "status": "ACTIVE" },
+  { "name": "Advisor Three", "email": "advisor3@guc.edu.eg", "password": "Advisor@123", "role": "ADVISOR", "status": "ACTIVE" },
+  { "name": "Advisor Four",  "email": "advisor4@guc.edu.eg", "password": "Advisor@123", "role": "ADVISOR", "status": "ACTIVE" },
+  { "name": "Advisor Five",  "email": "advisor5@guc.edu.eg", "password": "Advisor@123", "role": "ADVISOR", "status": "ACTIVE" }
+]
+```
+
+And `courses9to10.json`: 
+
+```json
+[
+  { "courseCode": "DMET 901", "courseName": "Computer Vision", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 9, "offeringSeason": "Winter", "prerequisites": ["DMET 502"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "CSEN 901", "courseName": "Artificial Intelligence", "creditHours": 4, "courseType": "core", "major": "CS", "recommendedSemester": 9, "offeringSeason": "Winter", "prerequisites": ["CSEN 301"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "CSEN 903", "courseName": "Advanced Computer Lab", "creditHours": 4, "courseType": "core", "major": "CS", "recommendedSemester": 9, "offeringSeason": "Winter", "prerequisites": [], "lectureHours": 0, "tutorialHours": 0, "labHours": 4 },
+  { "courseCode": "DMET 902", "courseName": "Advanced Video Processing", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 9, "offeringSeason": "Winter", "prerequisites": ["DMET 603", "DMET 703"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "DMET 904", "courseName": "Advanced Media Lab", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 9, "offeringSeason": "Winter", "prerequisites": [], "lectureHours": 0, "tutorialHours": 0, "labHours": 4 },
+  { "courseCode": "HUMA 1001", "courseName": "Project Management", "creditHours": 4, "courseType": "huma", "major": "BOTH", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": [], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "SEM 1000", "courseName": "Seminar", "creditHours": 2, "courseType": "huma", "major": "BOTH", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": [], "lectureHours": 2, "tutorialHours": 0, "labHours": 0 },
+  { "courseCode": "CSEN 1001", "courseName": "Computer and Network Security", "creditHours": 4, "courseType": "core", "major": "CS", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": [], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "CSEN 1002", "courseName": "Advanced Computer Lab", "creditHours": 4, "courseType": "core", "major": "CS", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": [], "lectureHours": 0, "tutorialHours": 0, "labHours": 4 },
+  { "courseCode": "CSEN 1003", "courseName": "Compiler", "creditHours": 4, "courseType": "core", "major": "CS", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": ["CSEN 502"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "DMET 1001", "courseName": "Image Processing", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": ["DMET 603"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 },
+  { "courseCode": "DMET 1002", "courseName": "Advanced Media Lab", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": [], "lectureHours": 0, "tutorialHours": 0, "labHours": 4 },
+  { "courseCode": "DMET 1003", "courseName": "Audio and Acoustics", "creditHours": 4, "courseType": "core", "major": "DMET", "recommendedSemester": 10, "offeringSeason": "Spring", "prerequisites": ["DMET 603", "COMM 401"], "lectureHours": 2, "tutorialHours": 2, "labHours": 0 }
+]
+```
+
+**Me:**
+okay wait. the team said the recommendedSemester should be an array, and we should set winter courses to active and spring courses to inactive. here are the updated files — are they correct?
+
+[sends advisors.json with real names]
+[sends courses9to10.json with arrays + status]
+
+**AI:**
+Checking both.
+
+**`advisors.json`** — 5 entries, all with `role: "ADVISOR"` and `status: "ACTIVE"`. Emails all end in `@guc.edu.eg`. The seed script reads `a.name` (not `a.fullName`), and you used `name` — correct. Field names match the schema. ✅
+
+**`courses9to10.json`** — verifying against `Course.js`:
+- `recommendedSemester` is now an array ✅ — but you'll need to update the schema to `{ type: [Number] }` if it's still `Number`. Check with whoever owns `Course.js`.
+- `status` field present ✅
+- Winter courses (semester 9): `status: "ACTIVE"` ✅ — 5 of them (DMET 901, CSEN 901, CSEN 903, DMET 902, DMET 904)
+- Spring courses (semester 10): `status: "INACTIVE"` ✅ — 8 of them
+- All other fields unchanged and correct ✅
+- No electives — correct, M5 owns those ✅
+
+One thing to verify with your team: does the spec actually need a `status` field on courses? It's not in Req. 18's field list. If the team decided to add it for "currently offered," fine — but confirm that's the intent and not just a soft-delete flag that should default to ACTIVE for everything.
+
+Otherwise both files are correct.
+
+**Me:**
+okay thanks
+**AI:**
+Anytime. When you're ready for the frontend, the whole thing fits on one page — WeeklySchedule.jsx — covering the calendar (Req. 31), courses (Req. 32), slot details (Req. 33), eligible groups (Req. 34), and the print button (Req. 49).
+**Chat Title:** MERN Project — M6 (Req. 28, 29, 30, 31, 32, 33, 34, 49) — Frontend
+
+---
+
+**Me (Natalie):**
+okay new day. backend is done and merged. now i need to do the frontend for my reqs. i have the folder structure here [image] — components/schedule/ has ScheduleTemplate.jsx, ScheduleGroup.jsx, WeeklySchedule.jsx as stubs. what do i do first
+
+**AI:**
+Start with the smallest service layer before you touch any `.jsx` file. Reason: your components need functions to call, and those functions need to live somewhere. If you start with the UI, you'll end up writing API calls inline and then having to refactor them out later.
+
+Your team's pattern is: `services/xxxService.js` wraps all API calls, and `components/xxx.jsx` imports from the service. So before building any page, you need two service files:
+
+1. **`services/templateService.js`** — new file, for Req. 28, 29 (create/update/list templates)
+2. **`services/scheduleService.js`** — already exists, but you need to append methods for Req. 30, 31, 32, 33, 34
+
+Want me to write out the service files first?
+
+**Me:**
+so the service is just a JS file that exports functions that call api.get / api.post?
+
+**AI:**
+Yeah, exactly that. It's a thin wrapper. Look at how `courseService.js` is set up in your project:
+
+```js
+import api from './api';
+
+export const courseService = {
+  getAll: async (params) => (await api.get('/courses', { params })).data,
+  getById: async (id) => (await api.get(`/courses/${id}`)).data,
+  importBatch: async (formData) => (await api.post('/courses/import', formData, { ... })).data,
+};
+```
+
+`api` is the axios instance from `services/api.js`. It already has the base URL (`http://localhost:5000/api`) and an interceptor that attaches the JWT from localStorage to every request. So you don't repeat that in every call — the interceptor handles it.
+
+Your template service follows the same shape:
+
+```js
+import api from './api';
+
+export const templateService = {
+  create: async ({ major, semester, studyGroup, term, slots }) =>
+    (await api.post('/templates', { major, semester, studyGroup, term, slots })).data,
+  update: async (id, { major, semester, studyGroup, term, slots }) =>
+    (await api.put(`/templates/${id}`, { major, semester, studyGroup, term, slots })).data,
+  getAll: async () => (await api.get('/templates')).data,
+};
+```
+
+Three methods. No React. No JSX. Just async functions that return `.data` (the response body).
+
+**Me:**
+okay and for scheduleService.js, the file already has getMySchedule and generateSchedule from someone else. do i add mine to the same object?
+
+**AI:**
+Yes, but **only append**. Don't modify the two existing methods — they belong to another member and their code depends on them staying as-is.
+
+The pattern for the file becomes:
+
+```js
+import api from './api';
+
+export const scheduleService = {
+  // ─── existing (another member) ───
+  getMySchedule: async (termId) => (await api.get(`/schedules/my?termId=${termId}`)).data,
+  generateSchedule: async (data) => (await api.post('/schedules/generate', data)).data,
+
+  // ─── yours (M6) ───
+  assignGroup: async ({ studentId, studyGroup, term }) =>
+    (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
+
+  getWeeklySchedule: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/weekly`)).data,
+
+  getRegisteredCourses: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/courses`)).data,
+
+  getCourseSlots: async (studentId, courseCode) =>
+    (await api.get(`/schedules/${studentId}/courses/${encodeURIComponent(courseCode)}`)).data,
+
+  getSwapEligibleGroups: async (studentId) =>
+    (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
+};
+```
+
+One thing to watch: `encodeURIComponent(courseCode)`. Course codes like `CSEN 102` have a space in them, and spaces aren't valid in URLs. If you build the URL without encoding, the request goes to `/courses/CSEN 102` and the space breaks the routing. `encodeURIComponent` turns `"CSEN 102"` into `"CSEN%20102"`, which the backend correctly decodes back to a space when reading `req.params.courseCode`.
+
+**Me:**
+okay done both service files. now the ScheduleTemplate page. code?
+
+**AI:**
+The page has two halves:
+
+**Top — form.** Four inputs for the template's identity (major, semester, studyGroup, term) plus a dynamic list of slots. Each slot has 7 fields (courseCode, componentType, groupNumber, day, startTime, endTime, room). You need an "+ Add Slot" button that appends an empty slot to state, and a "×" per row to remove it.
+
+**Bottom — existing templates table.** Shows what's already saved. Each row has an "Edit" button that loads that template's data into the form so the coordinator can modify it and save with Req. 29.
+
+Here's the full component: [paste ScheduleTemplate.jsx with plain styling]
+
+Key state: `form` (the current template being edited/created), `templates` (the list), `editingId` (null for create, set to `_id` for edit), `loading`, `error`, `success`.
+
+The `submit` handler branches on `editingId`: if set, calls `templateService.update(editingId, form)`; if null, calls `templateService.create(form)`. Same form, different endpoint.
+
+Save the file. Vite hot-reloads. But you won't see anything yet — no route points to it.
+
+**Me:**
+so to see it i need to add the route first?
+
+**AI:**
+Yes — two things need to be in place for the component to actually render:
+
+1. **The file** — `ScheduleTemplate.jsx` with the real code
+2. **A route** — a URL path in `AppRoutes.jsx` that points to it
+
+Without the route, React Router has no way to know that URL `/coordinator/schedule-templates` should render your component. It just sits in the codebase, unused, and nothing ever mounts it.
+
+Add the import at the top of `AppRoutes.jsx`:
+
+```jsx
+import ScheduleTemplate from '../components/schedule/ScheduleTemplate';
+```
+
+Then inside the coordinator role block — the one that starts with `<Route element={<RoleRoute allowedRoles={['coordinator']} />}>` — add:
+
+```jsx
+<Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} />
+```
+
+The `DashboardLayout` wrapper matters — it renders the navbar and sidebar around your page, matching how every other coordinator route is set up. Without it, your page would render but with no navigation around it.
+
+Save. Vite hot-reloads. Navigate to `http://localhost:5173/coordinator/schedule-templates` while logged in as a coordinator and you'll see the page.
+
+**Me:**
+okay added. but the page shows "Network Error"
+
+**AI:**
+"Network Error" from axios means the request never reached a server — either the backend isn't running, or it crashed, or it's listening on a different port than the frontend expects.
+
+Three things to check:
+
+1. **Is the backend running?** Open the terminal where you ran `npm run dev` in `server/`. It should show:
+   ```
+   University Advising Server running on port 5000
+   MongoDB Connected: localhost
+   ```
+   If it crashed or shows a different message, that's the problem.
+
+2. **Is MongoDB running?** The backend needs it. If you see `MongoServerError: connect ECONNREFUSED 127.0.0.1:27017` in the backend terminal, start MongoDB:
+   ```powershell
+   net start MongoDB
+   ```
+   (Run as Administrator.)
+
+3. **Is the frontend hitting the right URL?** In `services/api.js`, the base URL should be `http://localhost:5000/api`. If it says something else (like a different port), that's the mismatch.
+
+Once both are running, refresh the browser. The "Network Error" should disappear.
+
+**Me:**
+backend crashes. error says "Missing API key. Pass it to the constructor new Resend". not my file — it's emailService.js
+
+**AI:**
+Yeah, `emailService.js` initializes the Resend client at module load, and Resend needs an API key. Without one in `env`, the module throws on import, which crashes the entire server before it can listen on port 5000.
+
+Two options:
+
+**Option A — quick local fix:** create `server/.env` with a dummy key so the server starts. Email won't actually send, but you don't need email for your reqs.
+
+```
+RESEND_API_KEY=re_test_dummy_key
+MONGO_URI=mongodb://localhost:27017/university_advising
+JWT_SECRET=dev_secret_change_me_later_12345
+JWT_EXPIRES_IN=7d
+PORT=5000
+CLIENT_URL=http://localhost:5173
+```
+
+Then restart the backend (`Ctrl+C` then `npm run dev`). It should print `MongoDB Connected` and `running on port 5000`. Now the frontend can reach it.
+
+**Option B — flag it to your team:** the file shouldn't crash on missing key. It should check `process.env.RESEND_API_KEY` and either skip email setup or use a fallback. That's a code improvement someone can make later.
+
+`.env` is gitignored, so it stays on your machine. Nobody else sees it, and it doesn't affect their setup.
+
+**Me:**
+made it. restarted. created a template and it worked! yayyy
+
+**AI:**
+That's Req. 28 working end-to-end: form submit → axios POST → backend validation → MongoDB insert → 201 response → success message + table refresh.
+
+Now test Req. 29: click the **Edit** button on the row you just created. The form should populate with that template's data (major, semester, studyGroup, term, slots). Change something — say, add another slot — then click **Update Template**. The row in the table should reflect the change.
+
+**Me:**
+works. styling is plain though. can we make it match the design mockup? yellow theme, rounded cards, pills?
+
+**AI:**
+Yes — the logic stays exactly the same, only the `style={{...}}` values change. Here's the restyled version: [paste yellow-themed ScheduleTemplate.jsx]
+
+Key visual changes:
+
+- **Buttons** — `background: YELLOW` + `borderRadius: 999` (pill shape) + a soft box-shadow for depth
+- **Cards** — `borderRadius: 20`, `boxShadow: '0 4px 20px rgba(0,0,0,0.06)'`, thin border
+- **Table headers** — `background: YELLOW_LIGHT` (`#FFF7DB`) with `color: YELLOW_DARK` (`#8B6914`) for readable contrast
+- **Inputs** — bigger padding (`10px 12px`), `borderRadius: 10`, softer border color
+- **Typography** — larger heading, more line-height
+
+The color constants live at the top so you can tweak them all from one place:
+
+```js
+const YELLOW = '#F5C518';
+const YELLOW_LIGHT = '#FFF7DB';
+const YELLOW_DARK = '#8B6914';
+const BORDER = '#E7E5DC';
+const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
+```
+
+Save, Vite reloads, refresh the page.
+
+**Me:**
+yayyy looks good. next page: ScheduleGroup.jsx for Req. 30
+
+**AI:**
+This one's much simpler — no table, no dynamic lists. Just a form with three inputs and a submit button.
+
+Fields:
+- `studentId` — the student's ID (XX-XXXX format)
+- `studyGroup` — like "G1", "G2"
+- `term` — like "Winter 2027"
+
+Plus a success/error message and a loading state.
+
+Here's the styled version: [paste yellow-themed ScheduleGroup.jsx]
+
+The state is minimal: `form`, `msg`, `loading`. On submit, calls `scheduleService.assignGroup(form)` and sets `msg` based on success/error.
+
+Same pattern as the last page: form-card layout, yellow pill button, yellow-tinted success state, red-tinted error state.
+
+**Me:**
+where do i add the route?
+
+**AI:**
+Same coordinator role block in `AppRoutes.jsx`. Add the import near your other schedule imports:
+
+```jsx
+import ScheduleGroup from '../components/schedule/ScheduleGroup';
+```
+
+And the route:
+
+```jsx
+<Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
+```
+
+Put it next to your `/coordinator/schedule-templates` route — keeps your routes grouped together, easier to find later.
+
+Save. Vite reloads. Navigate to `http://localhost:5173/coordinator/assign-group`.
+
+**Me:**
+it renders. when i try to assign a student it says "Normal student not found"
+
+**AI:**
+That's an expected issue with the test data. Your seed only inserted **advising** students, but Req. 30 specifically needs a **normal** student (the endpoint queries `Student.findOne({ studentId, studentType: 'NORMAL' })`). Since no student in your DB matches that, the backend correctly returns 404 "Normal student not found."
+
+Two ways to handle this:
+
+**Option 1 — ask your team to add normal students to the seed.** That's the proper fix. The seed should include both advising and normal students so everyone can test Req. 30 and Req. 31. Message the group chat: *"Seed only has advising students — can someone add normal students so I can test Req. 30?"*
+
+**Option 2 — install MongoDB Compass and flip one student manually.** Open Compass → `university_advising` DB → `students` collection → find one → change `studentType` from `"ADVISING"` to `"NORMAL"` → save. Then assign that student to a group.
+
+**Me:**
+i dont want to go through database or seeding right now. is there a way to test locally without touching the DB?
+
+**AI:**
+Yeah — you can temporarily mock the `assignGroup` method in `scheduleService.js` so it returns a fake success response instead of hitting the API. That way you can verify the whole UI flow (button click → success message → form reset) without needing a real normal student in the database.
+
+Open `scheduleService.js` and change just that one method:
+
+```js
+// ⚠️ TEMPORARY — for preview only. Revert before committing.
+assignGroup: async ({ studentId, studyGroup, term }) => ({
+  success: true,
+  data: {
+    student: { id: 'mock-id', studentId, studyGroup },
+    schedule: { term, studyGroup, slots: [] },
+  },
+}),
+```
+
+Save it. Vite reloads. Go back to `/coordinator/assign-group` — type `64-10001` / `G1` / `Winter 2027` and click the button. You'll see the green success message **"Assigned 64-10001 to group G1"** and the form clears. That's the UI working correctly.
+
+Then **revert the mock** before you commit anything:
+
+```bash
+git checkout -- client/src/services/scheduleService.js
+```
+
+This restores the file to its last committed state (with the real API call). Now the file is clean and won't ship fake data.
+
+Once your team adds normal students to the seed, the real version will work end-to-end.
+
+**Me:**
+okay tested with mock, success flow works, reverted. now the big one: WeeklySchedule.jsx for Req. 31, 32, 33, 34, 49
+
+**AI:**
+This page covers 5 reqs, so it's the largest of the three. The layout top to bottom:
+
+1. **Header bar** — title, current group/term info, and the **Print / Save as PDF** button (Req. 49). The button has `className="no-print"` so it disappears when printing.
+2. **Weekly calendar** — a grid where rows are time slots and columns are days. Each cell either shows a class (yellow), a "Free" gap (darker yellow), or nothing (white). Covers Req. 31.
+3. **Registered courses table** — each row is a course, with code, name, credit hours, and a "View Slots" button. Below the title, the total credit hours. Covers Req. 32.
+4. **Course slot details panel** — when "View Slots" is clicked, this opens inline showing all slots (lecture, tutorial, lab) for that course. Covers Req. 33.
+5. **Eligible swap groups section** — only renders if the backend returns matches (normal students only). Shows each eligible group number and its complete schedule. Covers Req. 34.
+
+**Me:**
+the calendar. my team's slots are 1.5 hours. 8:15, 10:00, 11:45, 13:45, 15:45. how does that work with a grid?
+
+**AI:**
+You have two options for how the grid is structured:
+
+**Option A — hourly rows.** Rows are 08:00, 09:00, 10:00, ..., 21:00. A 1.5-hour slot from 08:15 to 09:45 would occupy both the 08:00 row and the 09:00 row. Visually this means each class spans two rows, and empty rows pop up between classes awkwardly.
+
+**Option B — slot-time rows.** Rows are your team's actual slot times: 08:15–09:45, 10:00–11:30, 11:45–13:15, 13:45–15:15, 15:45–17:15. Each class occupies exactly one row. Cleaner, matches reality.
+
+**Option B is the right choice here** — your team's structure is fixed (5 slots per day), so the grid should mirror that. No overlap, no partial rows, everything aligns.
+
+**Me:**
+option b. but i want to see the free gaps within a day highlighted differently
+
+**AI:**
+Good — the grid needs three distinct cell states:
+
+- **Yellow** (`#FFF7DB`) = a class is scheduled here
+- **Darker yellow "Free"** (e.g. `#F2D46B`) = no class, but this cell is *between* two classes on the same day. Means the student has a break.
+- **White** = no class, and this cell is *before the first class* or *after the last class* of the day. Means the day hasn't started or has already ended.
+
+To compute this, you need a helper that finds the first and last class index for each day:
+
+```js
+const daySpan = (day) => {
+  const indices = [];
+  SLOTS.forEach((row, idx) => {
+    if (slotFor(day, row.start, row.end)) indices.push(idx);
+  });
+  if (indices.length === 0) return null;
+  return { firstIdx: indices[0], lastIdx: indices[indices.length - 1] };
+};
+```
+
+Then in the render, for each cell:
+
+```js
+let background = '#FFFFFF';   // default: white
+let isGap = false;
+if (slot) {
+  background = YELLOW_LIGHT;                  // has class
+} else if (span && idx > span.firstIdx && idx < span.lastIdx) {
+  background = YELLOW_GAP;                    // gap between classes
+  isGap = true;
+}
+```
+
+And render "Free" text in gap cells.
+
+**Me:**
+code?
+
+**AI:**
+[paste WeeklySchedule.jsx with `daySpan` helper + `YELLOW_GAP = '#F2D46B'` + gap logic]
+
+Save it. Vite hot-reloads.
+
+**Me:**
+i tested with mock data locally because i can't seed normal students right now. can you give me the full scheduleService.js with the mock so i can preview the page without the DB?
+
+**AI:**
+Yes. Add at the top of `scheduleService.js`:
+
+```js
+// ═══════════════════════════════════════════════════════════════
+// ⚠️ TEMPORARY MOCK DATA — for preview only.
+// DELETE THIS BLOCK + revert the 4 methods below before committing.
+// ═══════════════════════════════════════════════════════════════
+const MOCK_SCHEDULE = {
+  studyGroup: 'G1', term: 'Winter 2027', scheduleStatus: 'Processed',
+  slots: [
+    { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '08:15', endTime: '09:45', room: 'H13' },
+    { courseCode: 'CSEN 102', componentType: 'tutorial', groupNumber: '1', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.201' },
+    { courseCode: 'CSEN 102', componentType: 'lab', groupNumber: '1', day: 'Thursday', startTime: '15:45', endTime: '17:15', room: 'C7.101 LAB' },
+    { courseCode: 'MATH 103', componentType: 'lecture', groupNumber: '1', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14' },
+    { courseCode: 'MATH 103', componentType: 'tutorial', groupNumber: '1', day: 'Wednesday', startTime: '08:15', endTime: '09:45', room: 'C4.101' },
+    { courseCode: 'PHYS 101', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H15' },
+    { courseCode: 'CSEN 202', componentType: 'lecture', groupNumber: '1', day: 'Monday', startTime: '11:45', endTime: '13:15', room: 'H16' },
+    { courseCode: 'CSEN 202', componentType: 'lab', groupNumber: '1', day: 'Tuesday', startTime: '13:45', endTime: '15:15', room: 'C7.201 LAB' },
+    { courseCode: 'ELCT 201', componentType: 'lecture', groupNumber: '1', day: 'Wednesday', startTime: '11:45', endTime: '13:15', room: 'H13' },
+  ],
+};
+
+const MOCK_COURSES = {
+  courses: [
+    { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 6 },
+    { courseCode: 'MATH 103', courseName: 'Maths', creditHours: 8 },
+    { courseCode: 'PHYS 101', courseName: 'Physics', creditHours: 5 },
+    { courseCode: 'CSEN 202', courseName: 'Introduction to Computer Programming', creditHours: 6 },
+    { courseCode: 'ELCT 201', courseName: 'Digital Logic Design', creditHours: 4 },
+  ],
+  totalCreditHours: 29,
+};
+
+const MOCK_ELIGIBLE = [
+  {
+    groupNumber: 'G2',
+    schedule: [
+      { courseCode: 'CSEN 102', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H20' },
+      { courseCode: 'MATH 103', componentType: 'lecture', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'H21' },
+    ],
+  },
+];
+// ═══════════════════════════════════════════════════════════════
+// END TEMPORARY MOCK DATA
+// ═══════════════════════════════════════════════════════════════
+```
+
+Then swap the 4 methods:
+
+```js
+getWeeklySchedule: async () => ({ success: true, data: MOCK_SCHEDULE }),
+getRegisteredCourses: async () => ({ success: true, data: MOCK_COURSES }),
+getSwapEligibleGroups: async () => ({ success: true, data: MOCK_ELIGIBLE }),
+getCourseSlots: async (studentId, courseCode) => ({
+  success: true,
+  data: { courseCode, slots: MOCK_SCHEDULE.slots.filter(s => s.courseCode === courseCode) },
+}),
+```
+
+The `assignGroup` method stays real — that one you tested separately.
+
+**Revert before committing:** `git checkout -- client/src/services/scheduleService.js`
+
+**Me:**
+wait i accidentally pasted the JSX into scheduleService.js and vite is throwing "Failed to parse source for import analysis because the content contains invalid JS syntax"
+
+**AI:**
+Yeah, that error means Vite found JSX (`<div>`, `return (...)`) inside a `.js` file. Vite only parses JSX in `.jsx` files — `.js` is treated as plain JavaScript, and `<div>` isn't valid JS syntax.
+
+Fix it by restoring the file:
+
+```bash
+git checkout -- client/src/services/scheduleService.js
+```
+
+That resets `scheduleService.js` to its last committed version — no JSX, just the real API methods.
+
+Then paste the correct content into the right place:
+
+- **Service file** (`.js`, no JSX) → `client/src/services/scheduleService.js`
+- **Component file** (`.jsx`, with JSX) → `client/src/components/schedule/WeeklySchedule.jsx`
+
+Rule of thumb: if the code contains `<div>` tags, `return (...)`, or `useState`, it goes in a `.jsx` file. If it's just `import ...` and `async function`, it can go in a `.js` file.
+
+**Me:**
+fixed. mock is in place. now the calendar renders with all 9 slots. but the gaps look too similar to the classes. can you make the gap color darker?
+
+**AI:**
+Yeah — the default `#F2D46B` reads too close to the light yellow classes. Bump it up. Change the constant at the top of `WeeklySchedule.jsx`:
+
+```js
+const YELLOW_GAP = '#E5C14E';   // ← darker, more visible
+```
+
+Or if you want even more contrast:
+
+- `#D4B03F` — quite dark
+- `#C9A83B` — very dark, near-mustard
+- `#E8CB6B` — middle ground
+
+Just make sure it's still clearly *different* from both `YELLOW_LIGHT` (`#FFF7DB`) and white — the whole point is that a person looking at the schedule can tell "class" vs "gap" vs "off" at a glance.
+
+**Me:**
+#E5C14E looks good. but i also noticed the printed PDF has no colors
+
+**AI:**
+That's a browser default. When you print (or "Save as PDF"), most browsers strip background colors and images to save ink — unless you explicitly tell them not to.
+
+The fix is to add `print-color-adjust: exact` to your print CSS. Replace the `<style>` block at the bottom of `WeeklySchedule.jsx` with:
+
+```jsx
+<style>{`
+  @media print {
+    .no-print { display: none !important; }
+    body { background: white; }
+    h1, h3 { page-break-after: avoid; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+
+    /* Force background colors to print */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+  }
+`}</style>
+```
+
+The three `print-color-adjust` lines cover Chrome/Safari/Edge (`-webkit-`), the modern standard, and old Firefox. Together they tell the browser "don't optimize away these colors, I want them exactly as-is."
+
+Save. Refresh. Print again. The yellow cells, headers, and darker-yellow "Free" gaps will all appear in the PDF.
+
+**Me:**
+i also want to hide the print button when printing
+
+**AI:**
+Already handled — the button has `className="no-print"`, and the print CSS contains `.no-print { display: none !important; }` inside the `@media print` block. So the button renders on screen but disappears in the PDF.
+
+Same treatment applies to anything else you want hidden when printing: give it `className="no-print"` and it's excluded from the printed output.
+
+**Me:**
+okay tested again — calendar, courses, view slots, print, colors — all working. now what routes do i add?
+
+**AI:**
+Add routes for all four role blocks, since Req. 31's actors are Normal Student / Advising Student / Advisor / Coordinator / Administrator.
+
+**Student route** — no `:studentId` in the URL, because a student views their *own* schedule. The component falls back to `user.studentId` from `useAuth()`:
+
+```jsx
+<Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+```
+
+**Advisor route** — `:studentId` in the URL so an advisor can open any student's schedule:
+
+```jsx
+<Route path="/advisor/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+```
+
+**Coordinator route** — same pattern:
+
+```jsx
+<Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+```
+
+**Admin route** — same:
+
+```jsx
+<Route path="/admin/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+```
+
+Also, remember to remove (or comment out) the existing `/student/schedule` route that currently points to the old `SchedulePage` stub — otherwise you'd have two routes on the same path, and React Router uses the first one.
+
+**Me:**
+should i hide the print button for staff since Req. 49 is students only?
+
+**AI:**
+Two valid interpretations:
+
+**Strict reading** — Req. 49's actor column says only Normal Student / Advising Student, so the print button should only appear for students:
+
+```jsx
+{user?.role === 'STUDENT' && (
+  <button onClick={handlePrint} className="no-print">🖨️ Print / Save as PDF</button>
+)}
+```
+
+**Practical reading** — an advisor might want to print a copy to discuss with a student. It doesn't hurt anything if staff can also print, since the endpoint itself already restricts who can access the underlying data.
+
+Honestly, this is a team decision. Ask in the group chat: *"Should the print button be students-only per Req. 49's actor column, or is it fine for staff to see it too?"* If nobody objects, leaving it visible is the safe default — it's not incorrect, just broader than the strict reading.
+
+**Me:**
+okay. tested everything locally with the mock and it all works. reverting the mock now. is this the last step?
+
+**AI:**
+Almost. Reverting the mock is the important part — you don't want to ship fake data. Run:
+
+```bash
+git checkout -- client/src/services/scheduleService.js
+```
+
+Then verify the revert took:
+
+```bash
+git status
+```
+
+`git status` should show only two modified files:
+
+```
+modified: client/src/components/schedule/WeeklySchedule.jsx
+modified: client/src/routes/AppRoutes.jsx
+```
+
+`scheduleService.js` should **not** appear. If it does, the revert didn't fully take — run `git checkout -- client/src/services/scheduleService.js` again.
+
+Then stage and commit only your real files:
+
+```bash
+git add client/src/components/schedule/WeeklySchedule.jsx
+git add client/src/routes/AppRoutes.jsx
+git diff --cached --name-only   # verify exactly 2 files
+git commit -m "feat(m6): WeeklySchedule page for Req. 31, 32, 33, 34, 49"
+git push
+```
+
+After that, open a PR on GitHub → merge → don't delete the branch.
+
+**Me:**
+done. all my frontend is merged now. i think im completely done
+
+**AI:**
+Let's verify against your full scope:
+
+**Backend** — Req. 28, 29, 30, 31, 32, 33, 34, 49 ✅
+**Frontend** — ScheduleTemplate.jsx, ScheduleGroup.jsx, WeeklySchedule.jsx ✅
+**Routes** — 6 total across 4 role blocks (student, advisor, coordinator, admin) ✅
+**MongoDB** — 5 advisors + courses Sem 9–10 ✅
+**Merged** — all in main ✅
+
+The only thing still pending: the seed needs **normal students** for Req. 30 to be demo-able with real data. That's not your responsibility — you've flagged it, the team owns it. Once the seed is updated, your pages will work end-to-end.
+
+**Me:**
+great. taking a break now MWAHAHAHAHA
+
+**AI:**
+MWAHAHAAHHA!!!Well deserved. You debugged an entire stack today. 💚
+
+---
