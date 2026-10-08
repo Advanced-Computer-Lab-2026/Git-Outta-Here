@@ -96,6 +96,34 @@ export default function TermsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const { termStart, termEnd, teachingStart, teachingEnd, advisingDeadline, scheduleSwapDeadline } = formData;
+
+    if (new Date(termStart) >= new Date(termEnd)) {
+      alert('Term Start Date must be before Term End Date');
+      return;
+    }
+    if (new Date(teachingStart) >= new Date(teachingEnd)) {
+      alert('Teaching Start Date must be before Teaching End Date');
+      return;
+    }
+    if (new Date(teachingStart) < new Date(termStart)) {
+      alert('Teaching Start Date must be after (or equal to) Term Start Date');
+      return;
+    }
+    if (new Date(teachingEnd) > new Date(termEnd)) {
+      alert('Teaching End Date must be before (or equal to) Term End Date');
+      return;
+    }
+    if (new Date(advisingDeadline) <= new Date(termStart)) {
+      alert('Advising Deadline must be after Term Start Date');
+      return;
+    }
+    if (new Date(scheduleSwapDeadline) <= new Date(termStart)) {
+      alert('Schedule Swap Deadline must be after Term Start Date');
+      return;
+    }
+
     try {
       if (modalType === 'create') {
         await termService.createTerm(formData);
