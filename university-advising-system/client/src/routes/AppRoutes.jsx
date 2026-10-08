@@ -12,6 +12,7 @@ import WeeklySchedule from '../components/schedule/WeeklySchedule'; //natalie
 import LoginPage from '../pages/auth/LoginPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
+import SetupPasswordPage from '../pages/auth/SetupPasswordPage';
 
 // Student Pages
 import StudentDashboard from '../pages/student/StudentDashboard';
@@ -92,6 +93,7 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/setup-password" element={<SetupPasswordPage />} />
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>

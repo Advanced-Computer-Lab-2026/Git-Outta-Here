@@ -205,6 +205,7 @@ function AdvisorDetails({ advisor, students, onClose }) {
 export default function AdvisorsPage() {
   const navigate = useNavigate();
   const [advisors, setAdvisors] = useState([]);
+  const [registeredStaff, setRegisteredStaff] = useState([]);
   const [students, setStudents] = useState([]);
   const [query, setQuery] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
@@ -215,37 +216,53 @@ export default function AdvisorsPage() {
   const [notice, setNotice] = useState('');
   const [noticeTone, setNoticeTone] = useState('info');
 
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timeout = window.setTimeout(() => setNotice(''), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
   const loadDirectory = useCallback(async () => {
-    const [advisorList, studentList] = await Promise.all([
+    const [advisorList, studentList, staffList] = await Promise.all([
       coordinatorService.getAdvisors(),
       coordinatorService.getStudents(),
+      coordinatorService.getUnlinkedRegisteredStaff(),
     ]);
     setAdvisors(advisorList);
     setStudents(studentList);
+    setRegisteredStaff(staffList);
+    setError('');
     return advisorList;
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+    let refreshing = false;
 
-    Promise.all([
-      coordinatorService.getAdvisors(),
-      coordinatorService.getStudents(),
-    ])
-      .then(([advisorList, studentList]) => {
-        if (cancelled) return;
-        setAdvisors(advisorList);
-        setStudents(studentList);
-      })
-      .catch((loadError) => {
-        if (!cancelled) setError(getErrorMessage(loadError, 'Could not load advisors.'));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    const refreshDirectory = () => {
+      if (cancelled || refreshing || document.visibilityState !== 'visible') return;
+      refreshing = true;
+      loadDirectory()
+        .catch((loadError) => {
+          if (!cancelled) setError(getErrorMessage(loadError, 'Could not load advisors.'));
+        })
+        .finally(() => {
+          refreshing = false;
+          if (!cancelled) setLoading(false);
+        });
+    };
 
-    return () => { cancelled = true; };
-  }, []);
+    refreshDirectory();
+    const interval = window.setInterval(refreshDirectory, 10000);
+    window.addEventListener('focus', refreshDirectory);
+    document.addEventListener('visibilitychange', refreshDirectory);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshDirectory);
+      document.removeEventListener('visibilitychange', refreshDirectory);
+    };
+  }, [loadDirectory]);
 
   const filteredAdvisors = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
@@ -255,14 +272,27 @@ export default function AdvisorsPage() {
       || advisor.user?.email?.toLocaleLowerCase().includes(term)
     ));
   }, [advisors, query]);
+  const filteredRegisteredStaff = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    if (!term) return registeredStaff;
+    return registeredStaff.filter((staff) => (
+      staff.fullName?.toLocaleLowerCase().includes(term)
+      || staff.email?.toLocaleLowerCase().includes(term)
+    ));
+  }, [registeredStaff, query]);
 
   const advisorEmails = useMemo(
     () => new Set(advisors.map((advisor) => advisor.user?.email?.toLocaleLowerCase()).filter(Boolean)),
     [advisors]
   );
+  const registeredStaffEmails = useMemo(
+    () => new Set(registeredStaff.map((staff) => staff.email?.toLocaleLowerCase()).filter(Boolean)),
+    [registeredStaff]
+  );
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const canCheckCandidate = normalizedQuery.includes('@')
     && !advisorEmails.has(normalizedQuery)
+    && !registeredStaffEmails.has(normalizedQuery)
     && candidateEmail.toLocaleLowerCase() !== normalizedQuery;
 
   const handleAction = async (advisor, active) => {
@@ -339,6 +369,22 @@ export default function AdvisorsPage() {
       }
     } catch (addError) {
       setError(getErrorMessage(addError, 'Could not add this advisor.'));
+    } finally {
+      setBusyKey('');
+    }
+  };
+
+  const inviteRegisteredStaff = async (staff) => {
+    setBusyKey(staff.email);
+    setError('');
+    setNotice('');
+    try {
+      await coordinatorService.addAdvisor(staff.email);
+      setNotice(`Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`);
+      setNoticeTone('added');
+      await loadDirectory();
+    } catch (inviteError) {
+      setError(getErrorMessage(inviteError, 'Could not send the advisor invitation.'));
     } finally {
       setBusyKey('');
     }
@@ -428,10 +474,33 @@ export default function AdvisorsPage() {
                   );
                 })}
 
-                {filteredAdvisors.length === 0 && !candidateEmail && (
+                {filteredAdvisors.length === 0 && filteredRegisteredStaff.length === 0 && !candidateEmail && (
                   <p style={{ margin: 0, padding: 12, color: GREY }}>
-                    {query.trim() ? 'No advisors match this search.' : 'No advisors found.'}
+                    {query.trim() ? 'No advisors or registered staff match this search.' : 'No advisors found.'}
                   </p>
+                )}
+
+                {filteredRegisteredStaff.length > 0 && (
+                  <>
+                    <h3 style={{ margin: '12px 0 0', fontSize: 18, fontWeight: 500 }}>Registered Staff</h3>
+                    {filteredRegisteredStaff.map((staff) => (
+                      <article
+                        key={staff._id}
+                        style={{ ...cardStyle, minHeight: 88, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 20, boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.12)' }}
+                      >
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <strong style={{ display: 'block', fontSize: 18, fontWeight: 500 }}>{staff.fullName}</strong>
+                          <span style={{ color: GREY, fontSize: 13, overflowWrap: 'anywhere' }}>{staff.email}</span>
+                        </div>
+                        <span style={{ minWidth: 80, textAlign: 'center', color: GREY, fontSize: 13, fontWeight: 500 }}>Inactive</span>
+                        <ActionButton
+                          active={false}
+                          disabled={busyKey === staff.email}
+                          onClick={() => inviteRegisteredStaff(staff)}
+                        />
+                      </article>
+                    ))}
+                  </>
                 )}
 
                 {candidateEmail && (

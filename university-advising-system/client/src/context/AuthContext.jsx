@@ -1,5 +1,11 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
+import {
+  clearAuthSession,
+  getAuthToken,
+  getCachedAuthUser,
+  setAuthSession,
+} from '../services/authStorage';
 
 export const AuthContext = createContext(null);
 
@@ -7,23 +13,46 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // On mount: if a token exists, validate it by fetching /auth/me.
+  // Restore the cached profile while validating the persisted token.
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
+    const cachedUser = getCachedAuthUser();
+    if (cachedUser) {
+      try {
+        setUser(JSON.parse(cachedUser));
+      } catch (error) {
+        console.error('Could not restore the cached user profile:', error);
+        sessionStorage.removeItem('authUser');
+      }
+    }
+
     if (!token) {
+      clearAuthSession();
+      setUser(null);
       setLoading(false);
       return;
     }
     authService.getCurrentUser()
-      .then((envelope) => setUser(envelope.data.user))   // FIX: unwrap envelope
-      .catch(() => localStorage.removeItem('token'))
+      .then((envelope) => {
+        const currentUser = envelope.data.user;
+        sessionStorage.setItem('authUser', JSON.stringify(currentUser));
+        setUser(currentUser);
+      })
+      .catch((error) => {
+        if ([401, 403].includes(error.response?.status)) {
+          clearAuthSession();
+          setUser(null);
+          return;
+        }
+        console.error('Could not validate the current session:', error);
+      })
       .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
     const envelope = await authService.login(email, password);
-    const { token, user: loggedInUser } = envelope.data;  // FIX: unwrap envelope
-    localStorage.setItem('token', token);
+    const { token, user: loggedInUser } = envelope.data;
+    setAuthSession(token, loggedInUser);
     setUser(loggedInUser);
     return loggedInUser;
   };
@@ -33,7 +62,7 @@ export function AuthProvider({ children }) {
   // network is down. Then clear local state and the stored token.
   const logout = () => {
     authService.logout().catch(() => { /* swallow — client is source of truth */ });
-    localStorage.removeItem('token');
+    clearAuthSession();
     setUser(null);
   };
 

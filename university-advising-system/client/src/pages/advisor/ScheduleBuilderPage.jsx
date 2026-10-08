@@ -1,4 +1,5 @@
 // // import React from 'react';
+import { getAuthToken } from '../../services/authStorage';
 
 // // export default function ScheduleBuilderPage() {
 // //   return (
@@ -33,7 +34,7 @@ const ScheduleBuilderPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const headers = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,

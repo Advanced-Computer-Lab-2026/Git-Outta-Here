@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getAuthToken } from '../../../services/authStorage';
 import { Link, useNavigate } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
 import Table from '../Table/Table';
@@ -50,6 +51,12 @@ export default function StudentManagement({ role }) {
   const [advisorAssignmentError, setAdvisorAssignmentError] = useState('');
   const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
   const [advisorLoadError, setAdvisorLoadError] = useState('');
+
+  useEffect(() => {
+    if (!advisorAssignmentNotice) return undefined;
+    const timeout = window.setTimeout(() => setAdvisorAssignmentNotice(''), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [advisorAssignmentNotice]);
 
   // Scheduling Preferences Modal State (Req 58 / Coordinator)
   const [preferenceData, setPreferenceData] = useState(null);
@@ -121,7 +128,7 @@ export default function StudentManagement({ role }) {
     setAcademicHistory(null);
     setActiveHistoryTab('completed');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/students/academic-history/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -146,7 +153,7 @@ export default function StudentManagement({ role }) {
     setTranscriptLoading(true);
     setTranscriptError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/students/transcript/${studentIdentifier}/${academicYear}`, {
         method: 'GET',
         headers: {
@@ -224,7 +231,7 @@ export default function StudentManagement({ role }) {
     if (!selectedStudentForTranscript) return;
     setDownloadingPdf(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(
         `/api/students/transcript/${selectedStudentForTranscript}/${selectedAcademicYear}/pdf`,
         {
@@ -264,7 +271,7 @@ export default function StudentManagement({ role }) {
     setPreferenceError(null);
     setPreferenceData(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/scheduling-preferences/${studentIdentifier}`, {
         method: 'GET',
         headers: {
@@ -293,7 +300,7 @@ export default function StudentManagement({ role }) {
     setMandatoryData(null);
     setActiveMandatoryTab('failed');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       const response = await fetch(`/api/advisors/mandatory-candidates/${studentIdentifier}`, {
         method: 'GET',
         headers: {

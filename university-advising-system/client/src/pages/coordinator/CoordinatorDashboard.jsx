@@ -405,7 +405,7 @@ function MiniCalendar() {
  * The search field. Sits inside the card's horizontal padding rather than
  * carrying its own width:100%, which previously made it overflow the card.
  */
-function SearchField({ value, onChange }) {
+function SearchField({ value, onChange, placeholder = 'Search advisors', ariaLabel = 'Search advisors by name or email' }) {
   return (
     <div
       style={{
@@ -428,8 +428,8 @@ function SearchField({ value, onChange }) {
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Search advisors"
-          aria-label="Search advisors by name or email"
+          placeholder={placeholder}
+          aria-label={ariaLabel}
           style={{ width: '100%', border: 0, outline: 0, fontFamily: "'Kantumruy Pro', system-ui, sans-serif", fontSize: 11, color: GREY_70 }}
         />
       ) : (
@@ -476,6 +476,8 @@ function Card({
   centerBody = false,
   searchValue,
   onSearchChange,
+  searchPlaceholder,
+  searchAriaLabel,
 }) {
   return (
     <section
@@ -490,7 +492,14 @@ function Card({
       }}
     >
       <CardTitle>{title}</CardTitle>
-      {showSearch && <SearchField value={searchValue} onChange={onSearchChange} />}
+      {showSearch && (
+        <SearchField
+          value={searchValue}
+          onChange={onSearchChange}
+          placeholder={searchPlaceholder}
+          ariaLabel={searchAriaLabel}
+        />
+      )}
 
       {/* minHeight:0 lets the flex child scroll instead of growing the card. */}
       <div
@@ -522,6 +531,7 @@ export default function CoordinatorDashboard() {
   const [advisors, setAdvisors] = useState([]);
   const [students, setStudents] = useState([]);
   const [advisorSearch, setAdvisorSearch] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -573,10 +583,21 @@ export default function CoordinatorDashboard() {
   const studentRows = useMemo(
     () => students.map((s) => ({
       email: s.gucEmail,
+      fullName: s.fullName,
+      studentId: s.studentId,
       subtitle: s.studentType === 'ADVISING' ? 'Advising Student' : 'Normal Student',
     })),
     [students]
   );
+  const matchingStudentRows = useMemo(() => {
+    const term = studentSearch.trim().toLocaleLowerCase();
+    if (!term) return studentRows;
+    return studentRows.filter((student) => (
+      student.fullName?.toLocaleLowerCase().startsWith(term)
+      || student.email?.toLocaleLowerCase().startsWith(term)
+      || student.studentId?.toLocaleLowerCase().startsWith(term)
+    ));
+  }, [studentRows, studentSearch]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || '';
 
@@ -626,11 +647,15 @@ export default function CoordinatorDashboard() {
             <Card
               title="Students"
               bodyScroll
+              searchValue={studentSearch}
+              onSearchChange={setStudentSearch}
+              searchPlaceholder="Search students"
+              searchAriaLabel="Search students by name, email, or ID"
               footer={<PillButton color={YELLOW} onClick={() => navigate('/coordinator/students')}>View All</PillButton>}
             >
               <ScrollList
-                items={studentRows}
-                emptyLabel="No students found."
+                items={matchingStudentRows}
+                emptyLabel={studentSearch.trim() ? 'No students match this search.' : 'No students found.'}
                 renderItem={(row) => <ListRowContent email={row.email} subtitle={row.subtitle} />}
               />
             </Card>
