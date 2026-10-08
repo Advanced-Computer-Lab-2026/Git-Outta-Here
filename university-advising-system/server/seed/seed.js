@@ -13,6 +13,9 @@ const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const SwapRequest = require('../models/SwapRequest');
+const SchedulingPreference = require('../models/SchedulingPreference');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -24,6 +27,10 @@ const registeredStaffData = require('./data/registeredStaff.json');
 const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
+const extraHoursData = require('./data/extraHours.json');
+const swapData = require('./data/swapRequest.json');
+// const preferenceData = require('./data/schedulingPreferences.json');
+// const templateData = require('./data/scheduleTemplate.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -132,6 +139,7 @@ async function seedAdvisingStudents(advisorMap) {
       advisor: advisorId || null,
       workflowStatus: s.workflowStatus,
       blockingStep: s.blockingStep,
+      advisingReason: s.advisingReason,
       updatedAt: new Date(),
     };
   });
@@ -384,6 +392,10 @@ console.log('Using:', config.MONGO_URI);
 
     // 8. Slots
     await seedCourseSlots(termMap, offeringMap);
+    await ExtraHoursRequest.insertMany(extraHoursData);
+    await SwapRequest.insertMany(swapData);
+    // await StudentPreference.insertMany(preferenceData);
+    // await SchedulingPreference.insertMany(preferenceData);
 
     console.log('Seeding complete');
     process.exit(0);

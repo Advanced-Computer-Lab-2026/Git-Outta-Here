@@ -16,6 +16,7 @@ const AcademicRecord = require('../models/AcademicRecord');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const crypto = require('crypto');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 
 // Controller: Advisor profile and advisee roster
 
@@ -160,7 +161,7 @@ exports.lookup = async (req, res, next) => {
 // Requirement 50 - view a list of advising students
 exports.getAllAdvising = async (req, res, next) => {
   try {
-    const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
+    const allAdvising = await Student.find({ studentType: 'ADVISING'})
     .populate({
         path: 'user',
         select: 'fullName email',
@@ -255,7 +256,7 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         studentName: student.user ? student.user.fullName : 'N/A',
         gucEmail: student.user ? student.user.email : 'N/A',
         advisor: advisorName,
-        workflow: student.academicStanding || 'N/A',
+        workflow: student.scheduleStatus || 'N/A',
         blocking:
           student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt,
@@ -279,7 +280,6 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     const queryFilter = {
       studentType: 'ADVISING',
-      enrollmentStatus: 'ACTIVE',
     };
 
     // Advisor Filter ('me' or specific Advisor ObjectId)
@@ -308,7 +308,18 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     // Schedule Status Filter
     if (scheduleStatus) {
-      queryFilter.scheduleStatus = scheduleStatus;
+      const matchingSchedules = await ProcessedSchedule.find({
+        scheduleStatus: scheduleStatus,
+        status: 'ACTIVE',
+      }).select('student');
+
+      const studentIdsFromSchedules = matchingSchedules.map((s) => s.student);
+
+      if (studentIdsFromSchedules.length === 0) {
+        return res.status(200).json({ success: true, count: 0, data: [] });
+      }
+
+      queryFilter._id = { $in: studentIdsFromSchedules };
     }
 
     // Pending Request Type Filter using Helper Utility
@@ -338,12 +349,25 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
+    // Fetch corresponding active ProcessedSchedule records to resolve workflow status for each student
+    const studentIds = filteredStudents.map((s) => s._id);
+    const schedules = await ProcessedSchedule.find({
+      student: { $in: studentIds },
+      status: 'ACTIVE',
+    }).lean();
+
+    // Map schedule status by student ID string
+    const scheduleMap = new Map();
+    schedules.forEach((sch) => {
+      scheduleMap.set(sch.student.toString(), sch.scheduleStatus);
+    });
     // Map response output
     const data = filteredStudents.map((student) => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
         advisorName = student.advisor.user.fullName;
       }
+      const workflowStatus = scheduleMap.get(student._id.toString()) || 'N/A';
 
       return {
         studentID: student.studentId,
@@ -351,7 +375,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
         gucEmail: student.user ? student.user.email : 'N/A',
         major: student.major,
         advisor: advisorName,
-        workflow: student.academicStanding || 'N/A',
+        workflow: workflowStatus,
         blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt,
       };
