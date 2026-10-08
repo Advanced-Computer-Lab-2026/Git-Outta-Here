@@ -128,6 +128,9 @@ async function seedAdvisingStudents(advisorMap) {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
+      workflowStatus: s.workflowStatus,
+      blockingStep: s.blockingStep,
+      updatedAt: new Date(),
     };
   });
 
@@ -154,6 +157,7 @@ async function seedNormalStudents() {
 
   const studentDocs = users.map((u, i) => {
     const s = normalStudents[i];
+    console.log(`Seeding student ${s.studentId} with status: ${s.workflowStatus}`);
     return {
       user: u._id,
       studentId: s.studentId,
@@ -166,6 +170,9 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
+      workflowStatus: s.workflowStatus,
+      blockingStep: s.blockingStep,
+      updatedAt: new Date(),
     };
   });
 

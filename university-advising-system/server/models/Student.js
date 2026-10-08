@@ -19,6 +19,7 @@ const StudentSchema = new mongoose.Schema({
       removedAt: { type: Date }
     }],
     blockingStep: { type: String, required: true, default: 'None' },
+    workflowStatus: { type: String, required: true,enum: ['Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired', 'Schedule Assigned'], default: 'Schedule Assigned' },
   },
 
   { timestamps: true }
