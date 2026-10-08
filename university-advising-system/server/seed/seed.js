@@ -144,6 +144,7 @@ async function seedAdvisingStudents(advisorMap) {
   const studentDocs = users.map((u, i) => {
     const s = advisingStudents[i];
     const advisorId = advisorMap[s.advisorEmail.toLowerCase()];
+    const assignedAt = advisorId ? new Date() : undefined;
     if (!advisorId) {
       console.warn(`No Advisor found for ${s.advisorEmail}, setting advisor=null`);
     }
@@ -159,10 +160,11 @@ async function seedAdvisingStudents(advisorMap) {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
+      currentAdvisorAssignedAt: assignedAt,
       workflowStatus: s.workflowStatus,
       blockingStep: s.blockingStep,
       advisingReason: s.advisingReason,
-      updatedAt: new Date(),
+      updatedAt: assignedAt || new Date(),
     };
   });
 
