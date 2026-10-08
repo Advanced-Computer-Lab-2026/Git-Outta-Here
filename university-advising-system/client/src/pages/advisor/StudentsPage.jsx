@@ -515,9 +515,10 @@ const AdvisingStudentsList = () => {
               >
                 <option value="">All Statuses</option>
                 <option value="Processed">PROCESSED</option>
-                <option value="PENDING">PENDING</option>
+                <option value="Ready for Student Review">READY FOR REVIEW</option>
+                {/* <option value="PENDING">PENDING</option>
                 <option value="APPROVED">APPROVED</option>
-                <option value="REJECTED">REJECTED</option>
+                <option value="REJECTED">REJECTED</option> */}
               </select>
             </div>
 
