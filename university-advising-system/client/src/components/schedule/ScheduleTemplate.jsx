@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 
 const EMPTY = { major: 'CS', semester: 1, studyGroup: 'G1', term: '', slots: [] };
@@ -23,6 +24,7 @@ const invalidSlots = (slots = []) =>
   });
   //fix ends
 export default function ScheduleTemplate() {
+  const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [templates, setTemplates] = useState([]);
   const [error, setError] = useState('');
@@ -89,6 +91,16 @@ export default function ScheduleTemplate() {
   };
 
   const cancelEdit = () => { setForm(EMPTY); setEditingId(null); };
+
+  const assignStudent = (template) => {
+    const params = new URLSearchParams({
+      major: template.major,
+      semester: String(template.semester),
+      studyGroup: template.studyGroup,
+      term: template.term,
+    });
+    navigate(`/coordinator/assign-group?${params.toString()}`);
+  };
 
   const inputStyle = {
     padding: '10px 12px',
@@ -365,21 +377,41 @@ export default function ScheduleTemplate() {
                 <td style={{ padding: '14px 16px' }}>{t.term}</td>
                 <td style={{ padding: '14px 16px' }}>{(t.slots || []).length}</td>
                 <td style={{ padding: '14px 16px' }}>
-                  <button
-                    onClick={() => edit(t)}
-                    style={{
-                      background: YELLOW,
-                      color: '#1A1A1A',
-                      border: 'none',
-                      padding: '6px 14px',
-                      borderRadius: 999,
-                      fontWeight: 600,
-                      fontSize: 13,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Edit
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={() => edit(t)}
+                      style={{
+                        background: YELLOW,
+                        color: '#1A1A1A',
+                        border: 'none',
+                        padding: '6px 14px',
+                        borderRadius: 999,
+                        fontWeight: 600,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => assignStudent(t)}
+                      style={{
+                        background: '#1A1A1A',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        padding: '6px 14px',
+                        borderRadius: 999,
+                        fontWeight: 600,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Assign a student
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

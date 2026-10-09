@@ -33,6 +33,7 @@ const extraHoursData = require('./data/extraHours.json');
 const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
+const transcriptData = require('./data/transcripts.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -250,6 +251,14 @@ async function seedNormalStudents() {
 async function seedTranscripts() {
   const allStudents = await Student.find({});
   const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  const transcriptStudentEmails = new Set(transcriptData.map((transcript) => transcript.studentEmail));
+  const studentsByEmail = new Map(
+    (await User.find({ email: { $in: [...transcriptStudentEmails] } }).select('_id email'))
+      .map((user) => [user.email, user._id])
+  );
+  const studentIdsByUserId = new Map(allStudents.map((student) => [student.user.toString(), student]));
+  const transcriptUserIds = new Set([...studentsByEmail.values()].map((userId) => userId.toString()));
+  const coursesByCode = new Map(allCourses.map((course) => [course.courseCode, course]));
 
   if (allCourses.length === 0) {
     console.warn('No active courses found. Skipping transcript seeding.');
@@ -257,9 +266,40 @@ async function seedTranscripts() {
   }
 
   const passingGrades = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
-  const recordsToInsert = [];
+  const recordsToInsert = transcriptData.flatMap(({ studentEmail, records }) => {
+    const userId = studentsByEmail.get(studentEmail);
+    if (!userId) {
+      throw new Error(`Transcript fixture user not found: ${studentEmail}`);
+    }
+    const student = studentIdsByUserId.get(userId.toString());
+    if (!student) {
+      throw new Error(`Transcript fixture student not found: ${studentEmail}`);
+    }
+
+    return records.map((record) => {
+      const course = coursesByCode.get(record.courseCode);
+      if (!course) {
+        throw new Error(`Transcript fixture course not found or inactive: ${record.courseCode}`);
+      }
+      if (course.major !== 'BOTH' && course.major !== student.major) {
+        throw new Error(`Transcript course ${record.courseCode} is not valid for ${studentEmail}`);
+      }
+
+      return {
+        student: student._id,
+        course: course._id,
+        semester: record.semester,
+        academicYear: record.academicYear,
+        termSeason: record.termSeason,
+        status: record.status,
+        grade: record.grade,
+      };
+    });
+  });
 
   for (const student of allStudents) {
+    if (transcriptUserIds.has(student.user.toString())) continue;
+
     const currentSem = student.currentSemester || 1;
     // Map to track unique combinations of (courseId, academicYear, termSeason)
     const registeredKeys = new Set();

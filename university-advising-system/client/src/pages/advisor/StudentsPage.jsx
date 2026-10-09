@@ -1020,6 +1020,14 @@ const handleViewSchedule = (studentId) => {
                       {preferenceData.hasSubmittedPreferences ? 'SUBMITTED' : 'NOT SUBMITTED'}
                     </span>
                   </div>
+                  <div className="summary-item">
+                    <span className="summary-label">Last Updated</span>
+                    <span className="summary-value">
+                      {preferenceData.lastUpdated
+                        ? new Date(preferenceData.lastUpdated).toLocaleString()
+                        : 'N/A'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Preferences Body / Unsubmitted Warning */}
