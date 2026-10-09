@@ -28,8 +28,8 @@ async function seed() {
     const hashedPassword = await hashPassword(password);
 
     const studentUser = await User.create({
-      fullName: 'Rodaina Soliman',
-      email: 'rodaina.seliman@student.guc.edu.eg',
+      fullName: 'Rana Walid',
+      email: 'rana.abdelrazek@student.guc.edu.eg',
       password: hashedPassword,
       role: 'STUDENT',
       status: 'ACTIVE'
@@ -37,10 +37,10 @@ async function seed() {
 
     await Student.create({
       user: studentUser._id,
-      studentId: 'S12435',
+      studentId: '61-13007',
       studentType: 'NORMAL',
       major: 'CS',
-      currentSemester: 5,
+      currentSemester: 7,
       studyGroup: 5,
       academicStanding: 'GOOD_ACADEMIC_STANDING',
       advisor: null,
