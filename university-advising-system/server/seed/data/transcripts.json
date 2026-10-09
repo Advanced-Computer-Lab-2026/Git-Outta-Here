@@ -1,0 +1,24 @@
+[
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "records": [
+      { "courseCode": "CSEN 102", "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 103", "grade": "B+", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "PHYS 101", "grade": "B", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "AS 102", "grade": "A", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" }
+    ]
+  },
+  {
+    "studentEmail": "tarek.samir@student.guc.edu.eg",
+    "records": [
+      { "courseCode": "CSEN 102", "grade": "B+", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 103", "grade": "B", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 301", "grade": "A-", "status": "COMPLETED", "semester": 3, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 301", "grade": "B+", "status": "COMPLETED", "semester": 3, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "ELCT 301", "grade": "B", "status": "COMPLETED", "semester": 3, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 501", "grade": "A", "status": "COMPLETED", "semester": 5, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 503", "grade": "B+", "status": "COMPLETED", "semester": 5, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 501", "grade": "A-", "status": "COMPLETED", "semester": 5, "academicYear": "2022/2023", "termSeason": "WINTER" }
+    ]
+  }
+]

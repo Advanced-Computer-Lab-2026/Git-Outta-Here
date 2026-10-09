@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { scheduleService } from '../../services/scheduleService';
 
 const YELLOW = '#F5C518';
@@ -6,7 +7,18 @@ const BORDER = '#E7E5DC';
 const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 
 export default function ScheduleGroup() {
-  const [form, setForm] = useState({ studentId: '', studyGroup: '', term: '' });
+  const [searchParams] = useSearchParams();
+  const selectedTemplate = {
+    major: searchParams.get('major') || '',
+    semester: searchParams.get('semester') || '',
+    studyGroup: searchParams.get('studyGroup') || '',
+    term: searchParams.get('term') || '',
+  };
+  const [form, setForm] = useState({
+    studentId: '',
+    studyGroup: selectedTemplate.studyGroup,
+    term: selectedTemplate.term,
+  });
   const [msg, setMsg] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -49,6 +61,12 @@ export default function ScheduleGroup() {
       <p style={{ color: '#6B7280', marginBottom: 24, fontSize: 14 }}>
         A student's processed schedule is created from the assigned group's published template.
       </p>
+
+      {selectedTemplate.major && selectedTemplate.semester && (
+        <p style={{ color: '#4B5563', marginBottom: 16, fontSize: 14 }}>
+          Selected template: {selectedTemplate.major} · Semester {selectedTemplate.semester} · Group {selectedTemplate.studyGroup} · {selectedTemplate.term}
+        </p>
+      )}
 
       {msg && (
         <div style={{

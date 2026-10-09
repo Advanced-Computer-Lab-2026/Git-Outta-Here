@@ -7,6 +7,8 @@ const GRADE_POINTS = {
   'C+': 2.7, 'C': 3.0, 'C-': 3.3, 'D+': 3.7, 'D': 4.0, 'F': 5.0, 'FF': 5.0,
 };
 
+const normalizeAcademicYear = (year) => year.replace(/[/-]/g, '-');
+
 /**
  * Fetches and structures transcript data with cumulative GPA and term breakdowns
  */
@@ -74,7 +76,8 @@ exports.buildTranscriptData = async (studentIdentifier, academicYear, requesting
   allStudentRecords.forEach((rec) => {
     if (!rec.course) return;
 
-    const isCurrentSelectedYear = rec.academicYear === academicYear;
+    const isCurrentSelectedYear =
+      normalizeAcademicYear(rec.academicYear) === normalizeAcademicYear(academicYear);
     const creditHours = rec.course.creditHours || 0;
     const numericGrade = GRADE_POINTS[rec.grade];
 

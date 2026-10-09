@@ -12,6 +12,14 @@ import './StudentManagement.css';
 const isActiveAdvisor = (advisor) =>
   advisor.status === 'ACTIVE' && advisor.user?.status === 'ACTIVE' && Boolean(advisor.user?.registeredStaff);
 
+const TRANSCRIPT_TERMS = [
+  { key: 'winter', label: 'Winter Term' },
+  { key: 'spring', label: 'Spring Term' },
+  { key: 'summer', label: 'Summer Term' },
+  { key: 'firstMakeup', label: 'First Makeup Exam' },
+  { key: 'secondMakeup', label: 'Second Makeup Exam' },
+];
+
 export default function StudentManagement({ role }) {
   const navigate = useNavigate();
 
@@ -40,7 +48,7 @@ export default function StudentManagement({ role }) {
   const [transcriptData, setTranscriptData] = useState(null);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [transcriptError, setTranscriptError] = useState(null);
-  const [selectedAcademicYear, setSelectedAcademicYear] = useState('2023-2024');
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState('2022-2023');
   const [selectedStudentForTranscript, setSelectedStudentForTranscript] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -497,6 +505,18 @@ export default function StudentManagement({ role }) {
           ]}
           selected={filters.major}
           onChange={(val) => handleFilterChange('major', val)}
+        />
+        <Filter
+          label="Current Semester"
+          options={[
+            { label: 'All', value: '' },
+            ...[1, 3, 5, 7, 9].map((semester) => ({
+              label: `Semester ${semester}`,
+              value: String(semester),
+            })),
+          ]}
+          selected={filters.currentSemester}
+          onChange={(val) => handleFilterChange('currentSemester', val)}
         />
         <Filter
           label="Status"
@@ -1079,43 +1099,55 @@ export default function StudentManagement({ role }) {
                   Courses for {selectedAcademicYear}
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {!transcriptData.courses || transcriptData.courses.length === 0 ? (
+                  {TRANSCRIPT_TERMS.every(
+                    ({ key }) => !transcriptData.transcript?.[key]?.length
+                  ) ? (
                     <div style={{ color: '#64748b' }}>No course records found for this academic year.</div>
                   ) : (
-                    transcriptData.courses.map((course, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          padding: '0.5rem 0.75rem',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        <div>
-                          <strong>
-                            {course.code || course.courseCode} - {course.name || course.courseName}
-                          </strong>
-                          <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                            Credit Hours: {course.creditHours} | Semester: {course.semester}
+                    TRANSCRIPT_TERMS.map(({ key, label }) => {
+                      const courses = transcriptData.transcript?.[key] || [];
+                      if (courses.length === 0) return null;
+
+                      return (
+                        <section key={key}>
+                          <h5 style={{ margin: '0.75rem 0 0.5rem', color: '#334155' }}>{label}</h5>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            {courses.map((course, idx) => (
+                              <div
+                                key={`${course.courseCode}-${idx}`}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  padding: '0.5rem 0.75rem',
+                                  border: '1px solid #e2e8f0',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                <div>
+                                  <strong>{course.courseCode} - {course.courseName}</strong>
+                                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                                    Credit Hours: {course.creditHours} | Semester: {course.semester}
+                                  </div>
+                                </div>
+                                <span
+                                  style={{
+                                    alignSelf: 'center',
+                                    padding: '0.2rem 0.5rem',
+                                    backgroundColor: '#e0f2fe',
+                                    color: '#0369a1',
+                                    borderRadius: '4px',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.85rem',
+                                  }}
+                                >
+                                  {course.grade || 'N/A'}
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                        </div>
-                        <span
-                          style={{
-                            alignSelf: 'center',
-                            padding: '0.2rem 0.5rem',
-                            backgroundColor: '#e0f2fe',
-                            color: '#0369a1',
-                            borderRadius: '4px',
-                            fontWeight: 'bold',
-                            fontSize: '0.85rem',
-                          }}
-                        >
-                          {course.grade || 'N/A'}
-                        </span>
-                      </div>
-                    ))
+                        </section>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -1204,6 +1236,14 @@ export default function StudentManagement({ role }) {
                   <div>
                     <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Submission Status</span>
                     <strong>{preferenceData.hasSubmittedPreferences ? 'SUBMITTED' : 'NOT SUBMITTED'}</strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Last Updated</span>
+                    <strong>
+                      {preferenceData.lastUpdated
+                        ? new Date(preferenceData.lastUpdated).toLocaleString()
+                        : 'N/A'}
+                    </strong>
                   </div>
                 </div>
 

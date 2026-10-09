@@ -1,5 +1,17 @@
 [
   {
+    "studentEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "term": "Winter 2027",
+    "scheduleStatus": "Processed",
+    "slots": [
+      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture", "componentType": "lecture", "groupNumber": "5", "day": "Sunday", "startTime": "08:15", "endTime": "09:45", "room": "H16" },
+      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture", "componentType": "tutorial", "groupNumber": "5", "day": "Monday", "startTime": "08:15", "endTime": "09:45", "room": "C5.203" },
+      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "lecture", "groupNumber": "5", "day": "Tuesday", "startTime": "10:00", "endTime": "11:30", "room": "C4.103" },
+      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "tutorial", "groupNumber": "5", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C5.204" },
+      { "courseCode": "CSEN 704", "courseName": "Advanced Computer Lab", "componentType": "lab", "groupNumber": "5", "day": "Thursday", "startTime": "13:45", "endTime": "15:15", "room": "C7.104" }
+    ]
+  },
+  {
     "studentEmail": "ahmed.ali@student.guc.edu.eg",
     "term": "Winter 2027",
     "scheduleStatus": "Ready for Student Review",

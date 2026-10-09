@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getAuthToken } from '../../services/authStorage';
 
 export default function TranscriptPage() {
-  const [academicYear, setAcademicYear] = useState('2023/2024');
+  const [academicYear, setAcademicYear] = useState('2022/2023');
   const [transcriptData, setTranscriptData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);

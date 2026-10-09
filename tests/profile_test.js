@@ -62,7 +62,7 @@ async function runTests() {
 
     const studentProfile = res1.body.data.user;
     assert.strictEqual(studentProfile.role, 'student', 'Role should be lowercase student');
-    assert.strictEqual(studentProfile.studentId, 'S12345', 'Student ID should match seed data');
+    assert.strictEqual(studentProfile.studentId, '61-13007', 'Student ID should match seed data');
     assert.strictEqual(studentProfile.major, 'CS', 'Major should match seed data');
     console.log('✅ Passed');
 
@@ -74,7 +74,7 @@ async function runTests() {
 
     const advisorProfile = res2.body.data.user;
     assert.strictEqual(advisorProfile.role, 'advisor', 'Role should be lowercase advisor');
-    assert.strictEqual(advisorProfile.name, 'Advisor Test', 'Name should match seed data');
+    assert.strictEqual(advisorProfile.name, 'Mina Abdelmassih', 'Name should match seed data');
     assert.strictEqual(advisorProfile.studentId, undefined, 'Advisor should NOT have studentId');
     assert.strictEqual(advisorProfile.major, undefined, 'Advisor should NOT have major');
     console.log('✅ Passed');

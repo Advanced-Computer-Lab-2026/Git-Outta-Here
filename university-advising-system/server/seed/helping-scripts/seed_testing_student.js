@@ -7,52 +7,49 @@ const { hashPassword } = require('../../utils/passwordUtils');
 
 async function seed() {
   try {
-    // Connect to MongoDB - adjust URI if different
-    const uri = config.MONGO_URI;
-    await mongoose.connect(uri);
+    await mongoose.connect(config.MONGO_URI);
     console.log('Connected to MongoDB for seeding...');
-    console.log('MONGO_URI =', JSON.stringify(uri));
-
-    const testEmails = ['rodaina.seliman@student.guc.edu.eg'];
-
-    // Delete existing test records to ensure clean state
-    const usersToDelete = await User.find({ email: { $in: testEmails } });
-    const userIds = usersToDelete.map(u => u._id);
-    console.log('Deleting existing test users and students...');
-    console.log('Users to delete:', usersToDelete.map(u => u.email));
-    console.log('Students to delete:', usersToDelete.map(u => u.studentId));
-    await User.deleteMany({ email: { $in: testEmails } });
-    await Student.deleteMany({ user: { $in: userIds } });
 
     const password = 'Password123!';
     const hashedPassword = await hashPassword(password);
 
-    const studentUser = await User.create({
-      fullName: 'Rana Walid',
-      email: 'rana.abdelrazek@student.guc.edu.eg',
-      password: hashedPassword,
-      role: 'STUDENT',
-      status: 'ACTIVE'
-    });
+    const studentUser = await User.findOneAndUpdate(
+      { email: 'rana.abdelrazek@student.guc.edu.eg' },
+      {
+        $set: {
+          fullName: 'Rana Walid',
+          password: hashedPassword,
+          role: 'STUDENT',
+          status: 'ACTIVE',
+        },
+      },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
 
-    await Student.create({
-      user: studentUser._id,
-      studentId: '61-13007',
-      studentType: 'NORMAL',
-      major: 'CS',
-      currentSemester: 7,
-      studyGroup: 5,
-      academicStanding: 'GOOD_ACADEMIC_STANDING',
-      advisor: null,
-      enrollmentStatus: 'ACTIVE'
-    });
+    await Student.findOneAndUpdate(
+      { user: studentUser._id },
+      {
+        $set: {
+          studentId: '61-13007',
+          studentType: 'NORMAL',
+          faculty: 'MET',
+          major: 'CS',
+          currentSemester: 7,
+          studyGroup: 5,
+          academicStanding: 'GOOD_ACADEMIC_STANDING',
+          advisor: null,
+          enrollmentStatus: 'ACTIVE',
+        },
+      },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
 
     console.log('✅ Seed successful.');
-
-    process.exit(0);
   } catch (err) {
     console.error('❌ Seeding failed:', err);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect();
   }
 }
 
