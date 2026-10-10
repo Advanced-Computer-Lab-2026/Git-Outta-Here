@@ -28,7 +28,7 @@ router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);
 router.get('/:id', auth, controller.getById);
-router.post('/', controller.create); // auth temporarily commented for Postman testing Req 11 -> router.post('/', auth, controller.create); - Salma
+router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);
 router.delete('/:id', auth, controller.remove);
 
