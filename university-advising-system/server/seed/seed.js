@@ -611,10 +611,22 @@ async function seed() {
       const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
       if (ahmedStudent) {
         const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
-        await WalletTransaction.insertMany([
-          { wallet: wallet._id, amount: 3000, type: 'payment', resultingBalance: 3000, metadata: { notes: 'Initial Tuition Payment' } },
-          { wallet: wallet._id, amount: -500, type: 'debit', resultingBalance: 2500, metadata: { notes: 'Course Registration Fee - CSEN 102' } },
-        ]);
+       await WalletTransaction.insertMany([
+  { 
+    wallet: wallet._id, 
+    amount: 3000, 
+    type: 'payment', 
+    relatedRequest: 'Initial Tuition Payment', 
+    resultingBalance: 3000 
+  },
+  { 
+    wallet: wallet._id, 
+    amount: -500, 
+    type: 'debit', 
+    relatedRequest: 'Course Registration Fee - CSEN 102', 
+    resultingBalance: 2500 
+  },
+]);
       }
     }
     console.log('Inserted test wallet for Ahmed Ali');
