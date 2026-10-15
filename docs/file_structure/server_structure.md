@@ -20,6 +20,7 @@ university-advising-system/server/
 │   ├── notificationController.js    # Manages system notifications and alerts
 │   ├── offeringController.js       # Manages course offerings per term
 │   ├── paymentController.js        # Processes payments for extra hours/services
+│   ├── preferenceController.js     # Manages student and advisor scheduling preferences
 │   ├── scheduleController.js       # Core logic for creating and managing student schedules
 │   ├── slotChangeController.js     # Handles requests to change time slots
 │   ├── studentController.js        # Manages student profiles and academic records
@@ -34,6 +35,7 @@ university-advising-system/server/
 │   ├── roleMiddleware.js           # Restricts access based on user roles (Admin, Advisor, etc.)
 │   └── validationMiddleware.js      # Validates incoming request bodies using schemas
 ├── models/                         # Data schemas (Mongoose/MongoDB)
+│   ├── AcademicRecord.js             # Schema for student academic history and credits
 │   ├── AcademicTerm.js             # Schema for academic terms (e.g., Fall 2026)
 │   ├── Advisor.js                  # Schema for advisor-specific data
 │   ├── CalendarIntegration.js       # Schema for third-party calendar syncs
@@ -72,6 +74,8 @@ university-advising-system/server/
 │   ├── notificationRoutes.js       # Routes for /api/notifications
 │   ├── offeringRoutes.js           # Routes for /api/offerings
 │   ├── paymentRoutes.js            # Routes for /api/payments
+│   ├── preferenceRoutes.js        # Routes for /api/preferences
+│   ├── profileRoutes.js            # Routes for /api/profiles
 │   ├── scheduleRoutes.js           # Routes for /api/schedule
 │   ├── slotChangeRoutes.js         # Routes for /api/slot-change
 │   ├── studentRoutes.js            # Routes for /api/students
@@ -84,16 +88,18 @@ university-advising-system/server/
 │   ├── activityService.js          # Logic for tracking and retrieving activities
 │   ├── authService.js              # Logic for password hashing and token generation
 │   ├── calendarService.js          # Logic for interfacing with external calendars
-│   ├── emailService.js             # Sends transactional emails (advisor invitations, password-reset OTPs) via SMTP with a console fallback in dev
+│   ├── emailService.js             # Sends transactional emails via SMTP
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
 │   ├── notificationService.js      # Logic for triggering and delivering notifications
 │   ├── offeringService.js          # Logic for managing course availability
 │   ├── paymentService.js           # Logic for processing financial transactions
 │   ├── scheduleService.js          # Complex logic for schedule generation and conflicts
-│   └── scheduleValidationService.js# Logic for verifying if a schedule is valid
+│   ├── scheduleValidationService.js# Logic for verifying if a schedule is valid
+│   └── userProfileService.js           # Logic for managing and updating user profiles
 ├── seed/                           # Database initialization
 │   ├── data/                       # JSON files containing initial seed data
+│   ├── helping-scripts/                       # Test-assisting seed scripts
 │   └── seed.js                     # Script to populate the database with initial data
 ├── utils/                          # Helper utilities
 │   ├── csvParser.js                # Utility to import courses/users from CSV
@@ -101,7 +107,10 @@ university-advising-system/server/
 │   ├── generateOtp.js             # Utility for generating one-time passwords
 │   ├── passwordUtils.js            # Utility for password encryption/comparison
 │   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
-│   └── responseUtils.js            # Utility for standardized API responses
+│   ├── requestHelper.js            # Utility for standardized request handling
+│   ├── responseUtils.js            # Utility for standardized API responses
+│   ├── transcriptHelper.js         # Utility for generating transcript data
+│   └── transcriptPDF.js           # Utility for generating PDF transcripts
 ├── validators/                     # Request validation schemas
 │   └── authValidators.js           # Validation rules for auth requests (email, password length)
 └── server.js                       # Entry point: initializes Express and connects components

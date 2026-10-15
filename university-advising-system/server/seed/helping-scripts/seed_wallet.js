@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
-const config = require('./config/env');
-const User = require('./models/User');
-const Student = require('./models/Student');
-const Wallet = require('./models/Wallet');
-const WalletTransaction = require('./models/WalletTransaction');
+const config = require('../../config/env');
+const User = require('../../models/User');
+const Student = require('../../models/Student');
+const Wallet = require('../../models/Wallet');
+const WalletTransaction = require('../../models/WalletTransaction');
 
 async function seedWallet() {
   try {
