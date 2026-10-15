@@ -1,57 +1,63 @@
 # Scheduling API
 
-Endpoints for managing student schedules, assignments, and slot modifications.
+Handles the assignment, retrieval, and modification of student schedules.
 
-## Schedule Management
-
-### 1. `POST /api/schedules/assign-group` (Coordinator Only)
-Assigns a student to a standard schedule group based on a template.
-- **Request Body**:
-  ```json
-  {
-    "studentId": "STUDENT_ID",
-    "studyGroup": 1,
-    "term": "TERM_ID"
-  }
-  ```
-- **Response**: `200 OK`
-- **Possible Status Codes**: `404` (Student not found or Template not found).
-
-### 2. `GET /api/schedules/:studentId/weekly`
-Fetches the most recent processed schedule for a student.
-- **Response**:
-  - **Status**: `200 OK`
-  - **Body**:
-    ```json
-    {
-      "student": "ID",
-      "term": "ID",
-      "slots": [
-        { "courseCode": "CSEN 101", "day": "Sunday", "startTime": "08:00", "endTime": "10:00", "room": "R1" }
-      ],
-      "scheduleStatus": "Processed | Ready for Student Review"
-    }
-    ```
-- **Possible Status Codes**: `403` (Forbidden if not owner/staff or if status is not yet available for review).
-
-### 3. `GET /api/schedules/:studentId/courses`
-Fetches a list of registered courses and total credit hours.
-- **Response**: `{ "courses": [...], "totalCreditHours": 15 }`
-
-### 4. `GET /api/schedules/:studentId/swap-eligible-groups` (Student Only)
-Returns other study groups that have the exact same course set.
-- **Response**: `Array<{ groupNumber: number, schedule: Array<Slot> }>`
+## General Information
+- **Base URL**: `/api/schedule`
+- **Auth Header**: Required (JWT)
 
 ---
 
-## Slot Modification & Swaps
+## Endpoints
 
-### 1. `POST /api/slot-changes`
-Submit a request to change a course time slot.
-- **Request Body**: `{ "studentId": "...", "courseCode": "...", "newSlot": { ... } }`
-- **Status**: `201 Created`
+### 1. `POST /assign-group`
+Assigns a normal student to a standard schedule group based on a template.
+- **Auth**: **Coordinator only**.
+- **Request Body**:
+  ```json
+  {
+    "studentId": "64-12345",
+    "studyGroup": "1",
+    "term": "TERM_ID"
+  }
+  ```
+- **Response**: `200 OK` with the updated student record and the `ProcessedSchedule`.
+- **Error Codes**: `404 Not Found` if the student or the corresponding template for their major/semester is not found.
 
-### 2. `POST /api/swaps`
-Initiate a slot swap request with another student.
-- **Request Body**: `{ "studentId": "...", "targetStudentId": "...", "courseCode": "..." }`
-- **Status**: `201 Created`
+### 2. `GET /:studentId/weekly`
+Retrieves the processed weekly calendar for a student.
+- **Auth**: Owner (Student) or Staff.
+- **Status Gating**: 
+  - `NORMAL` students only see schedules with status `Processed`.
+  - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
+- **Response**: `200 OK` with the `ProcessedSchedule` object.
+
+### 3. `GET /:studentId/courses`
+Returns the list of courses the student is registered for and the total credit hours.
+- **Auth**: Owner (Student).
+- **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "courses": [
+        { "courseCode": "CSEN 101", "courseName": "...", "creditHours": 3 },
+        ...
+      ],
+      "totalCreditHours": 15
+    }
+  }
+  ```
+
+### 4. `GET /:studentId/courses/:courseCode`
+Fetches the specific time slots for a given course in a student's schedule.
+- **Auth**: Owner (Student).
+- **Response**: `200 OK` with a list of matching slots.
+
+### 5. `GET /:studentId/swap-eligible-groups`
+Identifies other study groups in the same term that have the exact same course set as the student.
+- **Auth**: `NORMAL` students only.
+- **Response**: `200 OK` with an array of eligible groups and their schedules.
+
+### 6. Generic CRUD
+- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).

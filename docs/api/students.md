@@ -1,38 +1,65 @@
-# Students & Advisors API
+# Students & Academic Records API
 
-Endpoints for managing academic profiles and advisor-student assignments.
+Handles student profiles, academic history, and the generation of transcripts.
 
-## Student Management
-
-### 1. `GET /api/students`
-Fetches a list of students with their current workflow status and assigned advisor.
-- **Response**: `200 OK` (List of students with `fullName`, `gucEmail`, `studentId`, `major`, `workflowStatus`, `advisor`).
-
-### 2. `GET /api/students/search?query={query}`
-Search for students by ID, Name, or Email.
-- **Response**: `200 OK` (Filtered list of students).
-
-### 3. `PATCH /api/students/:id/advisor` (Coordinator Only)
-Assigns a new advisor to a student.
-- **Request Body**: `{ "advisorId": "ADVISOR_ID" }`
-- **Response**: `200 OK`
-- **Possible Status Codes**: `400` (Inactive student/advisor), `404` (Not found).
+## General Information
+- **Base URL**: `/api/students`
+- **Auth Header**: Required (JWT)
 
 ---
 
-## Advisor Management
+## Endpoints
 
-### 1. `POST /api/advisors`
-Invites a staff member to be an advisor.
-- **Request Body**: `{ "email": "staff@guc.edu.eg" }`
-- **Response**: `201 Created` (Triggers an invitation email with a setup token).
-- **Possible Status Codes**: `400` (Invalid email), `404` (Not in university registry).
+### 1. `GET /academic-history/:studentIdentifier`
+Returns a detailed audit of a student's academic progress.
+- **Auth**: Student (self only), Advisor, or Coordinator.
+- **Requirements**: Target student MUST be an `ADVISING` student.
+- **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "summary": {
+        "studentId": "...",
+        "completedHours": 45,
+        "currentSemester": 5,
+        ...
+      },
+      "completedCourses": [ { "courseCode": "...", "grade": "A", ... }, ... ],
+      "currentCourses": [ ... ],
+      "remainingCourses": [ { "courseCode": "...", "prerequisites": [...], ... }, ... ]
+    }
+  }
+  ```
 
-### 2. `DELETE /api/advisors/:id`
-Removes an advisor (Soft delete).
-- **Action**: Sets advisor to `REMOVED`, User to `INACTIVE`, and unassigns all students.
-- **Status**: `200 OK`
+### 2. `GET /transcript/:studentIdentifier/:academicYear`
+Retrieves the academic transcript for a specific year, broken down by season.
+- **Auth**: Student (self only), Advisor, Coordinator, or Administrator.
+- **Response**: `200 OK` with the aggregated transcript data.
 
-### 3. `GET /api/advisors/advisingstudents` (Advisor Only)
-Fetches the list of students currently assigned to the authenticated advisor.
-- **Response**: `200 OK` (List of students including `blocking` status like PROBATION).
+### 3. `GET /transcript/:studentIdentifier/:academicYear/pdf`
+Streams a formal PDF version of the transcript.
+- **Auth**: Same as `/transcript`.
+- **Response**: `application/pdf` attachment.
+
+### 4. `GET /filter`
+Advanced search for students using criteria.
+- **Query Parameters**: `studentType`, `assignedAdvisor`, `major`, `currentSemester`, `studyGroup`, `academicStanding`, `workflowStatus`, `blockingStep`, `accountStatus`.
+- **Response**: `200 OK` with a list of students including their `workflowStatus`.
+
+### 5. `GET /search`
+Quick search by Student ID, Full Name, or Email.
+- **Query Parameters**: `query` (Required).
+
+### 6. `GET /:id`
+Fetches a comprehensive student profile, including advisor history.
+- **Response**: `200 OK` with details including `advisorHistory`.
+
+### 7. `PATCH /:id/advisor`
+Assigns a new advisor to a student.
+- **Auth**: **Coordinator only**.
+- **Request Body**: `{ "advisorId": "ADVISOR_ID" }`
+- **Logic**: Updates the student record and creates a `ScheduleActivity` audit log.
+
+### 8. Generic CRUD
+- `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of student records).

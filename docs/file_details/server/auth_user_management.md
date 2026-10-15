@@ -1,5 +1,6 @@
-# Authentication & User Management
-This section covers the logic for user accounts, authentication, and identity management.
+# Identity & Access Management
+
+This section covers the logic for user accounts, authentication, identity management, and role-based access control.
 
 ## Related Files
 
@@ -8,90 +9,90 @@ Maps incoming HTTP requests to controller methods.
 - `POST /login` $\rightarrow$ `authController.login` (Validates via `loginSchema`)
 - `POST /forgot-password` $\rightarrow$ `authController.forgotPassword` (Validates via `forgotPasswordSchema`)
 - `POST /reset-password` $\rightarrow$ `authController.resetPassword` (Validates via `resetPasswordSchema`)
-- `POST /setup-password` $\rightarrow$ `authController.setupPassword`
-- `GET /` $\rightarrow$ `authController.getAll` (Protected)
-- `GET /:id` $\rightarrow$ `authController.getById` (Protected)
-- `POST /` $\rightarrow$ `authController.create` (Protected)
-- `PUT /:id` $\rightarrow$ `authController.update` (Protected)
-- `DELETE /:id` $\rightarrow$ `authController.remove` (Protected)
+- `POST /setup-password` $\rightarrow$ `authController.setupPassword` (Activation for new staff)
+- `GET /me` $\rightarrow$ `authController.getCurrentUser` (Protected: returns role-conditional profile)
+- `POST /logout` $\rightarrow$ `authController.logout` (Protected)
+- **Generic User CRUD** (Protected):
+    - `GET /` $\rightarrow$ `authController.getAll`
+    - `GET /:id` $\rightarrow$ `authController.getById`
+    - `POST /` $\rightarrow$ `authController.create`
+    - `PUT /:id` $\rightarrow$ `authController.update`
+    - `DELETE /:id` $\rightarrow$ `authController.remove`
 
 ### 2. Controller: `authController.js`
-Handles the request/response cycle.
+Orchestrates the request/response cycle for identity operations.
 - `login(req, res, next)`
   - **Input**: `req.body { email, password }`
-  - **Action**: Calls `authService.login`
-  - **Returns**: `200 OK` with JWT token and user profile on success.
+  - **Action**: Calls `authService.login`.
+  - **Returns**: `200 OK` with JWT token and user profile.
 - `setupPassword(req, res, next)`
   - **Input**: `req.body { email, token, newPassword }`
-  - **Action**: Validates activation token, hashes password, and sets user status to `ACTIVE`.
+  - **Action**: 
+    1. Hashes the provided token and checks against `RegisteredStaff` (invitation flow) or `User` (legacy flow).
+    2. Validates token expiration.
+    3. Hashes `newPassword` and sets `User.status` to `ACTIVE`.
+    4. If new staff, creates both `User` (role: `ADVISOR`) and `Advisor` records.
   - **Returns**: `200 OK` on successful account activation.
 - `forgotPassword(req, res, next)`
   - **Input**: `req.body { email }`
-  - **Action**: Calls `authService.forgotPassword` to generate an OTP and email it.
-  - **Returns**: `200 OK` with a generic message, **identical** whether or not the email exists (prevents account enumeration).
+  - **Action**: Calls `authService.forgotPassword`.
+  - **Returns**: `200 OK` with a generic message (prevents account enumeration).
 - `resetPassword(req, res, next)`
   - **Input**: `req.body { email, token, newPassword }`
-  - **Action**: Calls `authService.resetPassword` to verify the OTP and update the password.
-  - **Returns**: `200 OK` with `{ email }` on success; `400 Bad Request` (`"Invalid or expired reset code"`) on any failure.
-- `getAll`, `getById`, `create`, `update`, `remove`
-  - **Standard CRUD**: Generic handlers for user management (Protected).
+  - **Action**: Calls `authService.resetPassword` to verify OTP and update password.
+  - **Returns**: `200 OK` on success.
+- `getCurrentUser(req, res, next)`
+  - **Action**: Uses `userProfileService.buildProfile(req.user.id)` to fetch a consolidated profile.
+  - **Returns**: `200 OK` with a role-specific profile.
 
-### 3. Service: `authService.js`
-Contains the core business logic.
+### 3. Services
+#### `authService.js`
+The core security logic.
 - `async login(rawEmail, password)`
-  - **Input**: `(string, string)`
   - **Logic**: 
-    1. Trims and lowercases email.
-    2. Validates domain against role (Staff vs Student).
-    3. Verifies password using `comparePassword`.
-    4. Checks `User.status === 'ACTIVE'`.
-    5. For students, verifies `Student.enrollmentStatus === 'ACTIVE'`.
-    6. Generates a JWT token containing `id`, `email`, and `role`.
-  - **Returns**: `{ token, user: { id, name, email, role } }`
-  - **Throws**: `httpError` (400, 401, or 403) based on failure reason.
-- `async forgotPassword(rawEmail)` *(Req 2.0)*
-  - **Input**: `(string)`
-  - **Logic**:
-    1. Trims and lowercases email.
-    2. Looks up the user. If the user does not exist **or** is inactive, returns `{ sent: false }` silently — no email, no leak.
-    3. Generates a 6-digit OTP via `generateOtp(6)`.
-    4. Hashes it with `hashPassword` and stores it on `passwordResetToken`, with `passwordResetExpires = now + 10 minutes`.
-    5. Calls `emailService.execute({ template: 'PASSWORD_RESET_OTP', ... })`.
-  - **Returns**: `{ sent: boolean }`
-  - **Constants**: `RESET_OTP_LENGTH = 6`, `RESET_OTP_TTL_MS = 10 * 60 * 1000`.
+    1. Validates GUC email domain against the user's role (Staff vs Student).
+    2. Verifies hashed password using `comparePassword`.
+    3. Enforces `User.status === 'ACTIVE'`.
+    4. If student, verifies `Student.enrollmentStatus === 'ACTIVE'`.
+    5. Generates a JWT containing `id`, `email`, and `role`.
+  - **Returns**: `{ token, user: profile }`.
+- `async forgotPassword(rawEmail)`
+  - **Logic**: 
+    1. Verifies account exists and is active.
+    2. Generates a 6-digit OTP $\rightarrow$ hashes it $\rightarrow$ stores in `User.passwordResetToken`.
+    3. Sends OTP via `emailService`.
+  - **Returns**: `{ sent: boolean }` (silently).
+- `async resetPassword({ email, token, newPassword })`
+  - **Logic**: 
+    1. Verifies OTP exists and is not expired.
+    2. Validates OTP using `comparePassword`.
+    3. Hashes and stores `newPassword`, then clears the reset token.
+  - **Returns**: `{ email }`.
 
-- `async resetPassword({ email, token, newPassword })` *(Req 2.0)*
-  - **Input**: `({ string, string, string })`
-  - **Logic**:
-    1. Trims and lowercases email; trims OTP.
-    2. Loads the user with `+passwordResetToken +passwordResetExpires`.
-    3. If the user has no token or the token is expired → throws `400 "Invalid or expired reset code"`.
-    4. Verifies the OTP with `comparePassword`.
-    5. Hashes and stores `newPassword`.
-    6. Clears `passwordResetToken` and `passwordResetExpires` (OTP is single-use).
-  - **Returns**: `{ email }`
-  - **Throws**: `httpError(400, 'Invalid or expired reset code')` for all failure modes (unknown email, missing/expired token, wrong OTP).
+#### `userProfileService.js`
+Consolidates data from multiple models into a single profile object.
+- `async buildProfile(userId)`
+  - **Logic**: 
+    1. Fetches basic `User` data.
+    2. If role is `STUDENT`, fetches the corresponding `Student` record and populates the assigned `Advisor`.
+    3. Computes `scheduleStatus` by checking the latest `ProcessedSchedule`.
+  - **Returns**: A profile object (lowercase role, advisor details for students, etc.).
 
-### 4. Model: `User.js` (Mongoose Schema)
-- **Fields**: 
-  - `fullName` (String), `email` (String, unique, lowercase), `password` (String, hidden, `select: false`), `role` (Enum: STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR), `status` (Enum: ACTIVE, INACTIVE).
-  - `setupToken` (String, hidden), `setupTokenExpires` (Date, hidden) — used by the advisor-invitation flow.
-  - `passwordResetToken` (String, hidden) — **bcrypt hash** of the current reset OTP.
-  - `passwordResetExpires` (Date, hidden) — when the current reset OTP stops being valid.
-  - `registeredStaff` (ObjectId, ref: RegisteredStaff) — links a `User` to the university staff registry.
-- **Timestamps**: Enabled (`createdAt`, `updatedAt`).
+### 4. Models
+- **`User.js`**: Core identity schema.
+  - **Key Fields**: `email` (unique), `password` (hidden), `role` (`STUDENT`, `ADVISOR`, `COORDINATOR`, `ADMINISTRATOR`), `status` (`ACTIVE`, `INACTIVE`), `passwordResetToken` (hashed OTP).
+- **`RegisteredStaff.js`**: Registry for staff invited to the system.
+  - **Key Fields**: `email`, `setupInvitationTokenHash` (hashed activation token), `setupInvitationExpiresAt`.
 
 ### 5. Middleware & Validators
-- `authMiddleware.js`: Verifies JWT in the `Authorization` header.
-- `authValidators.js`: Exports `MIN_PASSWORD_LENGTH`, `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema`.
-  - `loginSchema` — requires a valid GUC email and a password of at least `MIN_PASSWORD_LENGTH` (6) characters.
-  - `forgotPasswordSchema` — requires a valid GUC email.
-  - `resetPasswordSchema` — requires a valid GUC email, a 6-digit `token`, and a `newPassword` of at least 6 characters.
-  - All schemas share a single `passwordError` helper so the password rule lives in one place.
+- **`authMiddleware.js`**: Extracts JWT from the `Authorization` header and attaches the decoded user to `req.user`.
+- **`authValidators.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
+- **`passwordUtils.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
+- **`generateOtp.js`**: Generates a cryptographically secure 6-digit numeric string.
 
-## Functionality
-Handles the entire identity lifecycle:
-- **Login**: Validating credentials, enforcing role/domain and active-account rules, and issuing JWT tokens. There is no self-service sign-up; accounts are provisioned externally.
-- **Password Management**: Handling "Forgot Password" and "Reset Password" flows via a 6-digit OTP emailed to the user's GUC address. The OTP is valid for 10 minutes and is single-use.
- - **Profile Management**: Updating user personal information and roles.
- - **Access Control**: Ensuring only authenticated users can reach protected endpoints via the `authMiddleware`.
+## Functionality Summary
+This system implements a "Closed-Loop" identity model:
+- **No Self-Registration**: Accounts are provisioned via `RegisteredStaff` invitations or admin creation.
+- **Strict Domain Validation**: Users must use a valid GUC email matching their assigned role.
+- **Secure Password Recovery**: Uses time-limited (10 min), single-use, hashed OTPs delivered via email.
+- **Role-Based Profiles**: The profile logic dynamically expands the data returned based on whether the user is a student or staff member.

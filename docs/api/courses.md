@@ -1,72 +1,68 @@
-# Courses & Offerings API
+# Courses API
 
-Endpoints for managing the master course catalog and term-specific offerings.
+Handles the global course catalog and bulk imports.
 
-## Course Catalog Endpoints
-
-### 1. `GET /api/courses`
-Fetches all active courses in the master catalog.
-- **Response**:
-  - **Status**: `200 OK`
-  - **Body**: `Array<Course>`
-    ```json
-    [
-      {
-        "courseCode": "CSEN 901",
-        "courseName": "Course Name",
-        "creditHours": 3,
-        "courseType": "core | elective | huma",
-        "faculty": "MET",
-        "major": "CS | DMET | BOTH",
-        "recommendedSemesters": [1, 2]
-      }
-    ]
-    ```
-
-### 2. `POST /api/courses`
-Creates a new course in the catalog.
-- **Request Body**: `{ "courseCode": "...", "courseName": "...", "creditHours": 3, "courseType": "..." }`
-- **Status**: `201 Created`
-- **Possible Status Codes**: `400` (Missing fields), `409` (Duplicate code).
-
-### 3. `POST /api/courses/import`
-Bulk upload courses via CSV.
-- **Request Body**: `multipart/form-data` (File)
-- **Status**: `200 OK`
+## General Information
+- **Base URL**: `/api/courses`
+- **Auth Header**: Required (JWT)
 
 ---
 
-## Course Offering Endpoints (Admin Only)
+## Endpoints
 
-### 1. `POST /api/offerings`
-Creates a specific offering for a course in a given term.
-- **Request Body**:
-  ```json
-  {
-    "courseId": "ID",
-    "termId": "ID",
-    "instructors": ["Name 1", "Name 2"],
-    "eligibleGroups": [{ "major": "CS", "semester": 1 }],
-    "slots": [
-      { "type": "lecture", "groupNumber": 1, "day": "Sunday", "startTime": "08:00", "endTime": "10:00", "room": "R101", "maxCapacity": 40 }
-    ]
-  }
-  ```
-- **Response**: `201 Created` (Returns offering details + slot summary)
-- **Possible Status Codes**: `400` (Validation failed), `404` (Course/Term not found), `409` (Room conflict or duplicate offering).
+### 1. `POST /import-csv`
+Imports multiple courses from a CSV file.
+- **Request Body**: `multipart/form-data`
+  - `file`: CSV file
+- **CSV Column Requirements**:
+  - `courseCode`: Unique identifier (e.g., "CSEN 901")
+  - `courseName`: Full name of the course
+  - `creditHours`: Valid number
+  - `courseType`: `core`, `elective`, or `huma`
+  - `recommendedSemesters`: Comma-separated numbers 1-10 (e.g., "5,6")
+  - `offeringSeason`: `Winter`, `Spring`, or `Summer` (comma-separated)
+  - `faculty`: Department name
+  - `major`: `CS`, `DMET`, or `BOTH`
+  - `prerequisites`: Comma-separated course codes (can be empty)
+- **Response**:
+  - **Status**: `201 Created`
+  - **Body**:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "matched": 10,
+        "inserted": 5,
+        "modified": 5
+      },
+      "message": "Successfully imported X courses!"
+    }
+    ```
+- **Error Codes**:
+  - `400 Bad Request`: No file uploaded, or CSV validation failed. Returns an `errors` array detailing problematic rows.
 
-### 2. `GET /api/offerings?termId={termId}`
-List all offerings for a term.
-- **Response**: `200 OK` (List of offerings with populated course data and capacity summaries).
+### 2. `GET /`
+Fetches all active courses.
+- **Query Parameters**:
+  - `includeInactive` (`true` | `false`): If true, returns all courses regardless of status.
+- **Response**:
+  - **Status**: `200 OK`
+  - **Body**: `{ "success": true, "data": [ { "courseCode": "...", ... }, ... ], "message": "Fetched successfully" }`
 
-### 3. `PATCH /api/offerings/:id/publish`
-Toggles visibility of an offering.
-- **Request Body**: `{ "status": "draft | published" }`
-- **Status**: `200 OK`
-- **Possible Status Codes**: `409` (Cannot unpublish if students are already assigned).
+### 3. `GET /:id`
+Fetches a single course by its MongoDB ID.
+- **Response**: `200 OK` or `404 Not Found`.
 
-### 4. `PUT /api/offerings/:id/slots/:slotId`
-Update a specific time slot.
-- **Request Body**: `{ "room": "...", "startTime": "...", "endTime": "...", "maxCapacity": ... }`
-- **Status**: `200 OK`
-- **Possible Status Codes**: `409` (Room conflict or capacity reduction below current assignments).
+### 4. `POST /`
+Creates a new course.
+- **Request Body**: `{ "courseCode": "...", "courseName": "...", "creditHours": 3, "courseType": "core" }`
+- **Error Codes**: `409 Conflict` if `courseCode` already exists.
+
+### 5. `PUT /:id`
+Updates course details.
+- **Request Body**: Partial course object.
+- **Error Codes**: `409 Conflict` if the new `courseCode` is already used by another course.
+
+### 6. `DELETE /:id`
+Removes a course from the catalog.
+- **Response**: `200 OK` or `404 Not Found`.
