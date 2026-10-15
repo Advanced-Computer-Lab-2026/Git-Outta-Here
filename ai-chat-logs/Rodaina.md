@@ -18,3 +18,4 @@ This file will contain links to AI chat logs used by team member Rodaina Soliman
 
 | AI Model | URL | Purpose |
 | :--- | :--- | :--- |
+| Claude Code | [Documentation](https://docs.google.com/document/d/1y9kfz4t8gwwVRQaVINhxdIvYpAPv3e0GzAn1ZRV7gYk/edit?usp=sharing) | Updating documentation for the project |
