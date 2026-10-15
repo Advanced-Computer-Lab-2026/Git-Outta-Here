@@ -1,34 +1,42 @@
-# Scheduling & Academic Planning
-This section covers the most complex part of the client: building schedules, visualizing the weekly plan, and requesting changes.
+# Scheduling & Planning Frontend
+
+This section describes the frontend implementation of the scheduling system, including the weekly calendar views, the advisor's schedule builder, and the student's preference submission.
 
 ## Related Files
 
-### 1. Services: `scheduleService.js`, `slotChangeService.js`, `swapService.js`
-Abstraction over the backend scheduling API.
-- **`scheduleService`**:
-  - `getMySchedule(termId)` $\rightarrow$ `GET /schedules/my?termId=...`
-  - `generateSchedule(data)` $\rightarrow$ `POST /schedules/generate`
-- **`slotChangeService`**:
-  - `requestChange(data)` $\rightarrow$ `POST /slot-changes`
-  - `getAll()` $\rightarrow$ `GET /slot-changes`
-- **`swapService`**:
-  - `createSwapRequest(data)` $\rightarrow$ `POST /swaps`
-  - `getPendingSwaps()` $\rightarrow$ `GET /swaps/pending`
+### 1. Pages
+#### Student Views
+- **`SchedulePage.jsx`**: The main view for students to see their weekly calendar.
+- **`PreferencesPage.jsx`**: Interface for students to submit their preferred days off, time slots, and groups.
 
-### 2. Utility: `scheduleUtils.js`
-Provides pure logic for client-side validation.
-- `checkScheduleConflict(slotA, slotB)`: Returns `true` if two slots are on the same day and their time ranges overlap.
+#### Advisor Views
+- **`ScheduleBuilderPage.jsx`**: The core tool for advisors to manually build and validate schedules for advisees.
 
-### 3. Components & Pages
-- **`ScheduleBuilder.jsx`**: The interactive advisor tool for constructing a student's weekly plan.
-- **`WeeklySchedule.jsx`**: A grid-based visualization of the timetable.
-- **`SlotChangeRequest.jsx`**: The form used by students to propose a new time slot.
-- **`ScheduleSwap.jsx`**: The interface for initiating and accepting slot swaps with other students.
+### 2. Components
+#### `components/schedule/`
+- **`WeeklySchedule.jsx`**: A calendar-style visualization of courses across the week.
+- **`ScheduleGroup.jsx`**: Component for managing or viewing group-based assignments.
+- **`ScheduleSwap.jsx`**: UI for requesting a slot swap with another student.
+- **`SlotChangeRequest.jsx`**: Form for requesting a change in a course slot.
+- **`ScheduleTemplate.jsx`**: View for selecting or editing schedule patterns.
+
+#### `components/advisor/`
+- **`ScheduleBuilder.jsx`**: The interactive logic for picking slots and checking conflicts.
+- **`ScheduleValidation.jsx`**: Visual feedback for conflict detection (e.g., room or time clashes).
+- **`SlotSelector.jsx`**: Tool for picking a specific slot from an offering.
+
+### 3. Services
+- **`scheduleService.js`**: API calls for fetching weekly schedules and assigning groups.
+- **`slotChangeService.js`**: API calls for managing slot change requests.
+- **`swapService.js`**: API calls for managing swap requests.
+- **`templateService.js`**: API calls for managing schedule templates.
+
+### 4. Utils
+- **`scheduleUtils.js`**: Helper functions for time calculations, overlap detection, and calendar formatting.
 
 ## Functionality
-Provides the visual tools for time management:
-- **Interactive Builder**: Allowing advisors to drag/drop or select slots for students.
-- **Calendar Visualization**: Rendering the weekly academic grid for students.
-- **Conflict UI**: Highlighting overlapping courses during the building process using `checkScheduleConflict`.
-- **Change Requests**: Forms for students to request a slot change or a swap with a peer.
-- **Templates**: Selecting pre-defined schedule patterns to populate a student's plan.
+The frontend implements a complex scheduling workflow:
+1.  **Visualization**: Using `WeeklySchedule` to render slots from `ProcessedSchedule` data.
+2.  **Preference Collection**: Using `PreferencesPage` to gather student needs before the advisor builds the schedule.
+3.  **Interactive Building**: The `ScheduleBuilder` allows advisors to drag-and-drop or select slots, calling `scheduleValidationService` on the backend to ensure the resulting plan is valid.
+4.  **Modification Flow**: Providing students with a way to request swaps or changes, which are then reviewed by the advisor in the `RequestList`.
