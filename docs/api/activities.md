@@ -1,36 +1,51 @@
-# Activity Audit API
+# System Infrastructure API
 
-Endpoints for tracking and auditing advising activities.
+Handles system-wide notifications and audit logs.
 
-## Endpoints
+## General Information
+- **Base URL**: `/api/notifications` and `/api/activity`
+- **Auth Header**: Required (JWT)
 
-### 1. `GET /api/activities`
-Fetches all activity audit logs.
+---
+
+## Notifications Endpoints (`/api/notifications`)
+
+### 1. `GET /`
+Fetches notifications for the authenticated user.
+- **Query Parameters**:
+  - `unreadOnly` (`true` | `false`): If true, returns only unread alerts.
 - **Response**:
-  - **Status**: `200 OK`
-  - **Body**: `{ "success": true, "data": [], "message": "Fetched successfully" }`
+  ```json
+  {
+    "success": true,
+    "data": {
+      "notifications": [
+        { "title": "...", "message": "...", "isRead": false, ... },
+        ...
+      ]
+    }
+  }
+  ```
 
-### 2. `GET /api/activities/:id`
-Fetches a specific activity log entry.
-- **Response**:
-  - **Status**: `200 OK`
-  - **Body**: `{ "success": true, "data": { "id": "..." }, "message": "Fetched record" }`
+### 2. `PATCH /:id/read`
+Marks a specific notification as read.
+- **Response**: `200 OK` with the updated notification.
 
-### 3. `POST /api/activities`
-Creates a new activity log entry.
-- **Request Body**: Log details (User, Action, Timestamp, etc.).
-- **Response**:
-  - **Status**: `201 Created`
-  - **Body**: `{ "success": true, "data": { ...activity }, "message": "Created successfully" }`
+### 3. `POST /read-all`
+Marks all notifications for the authenticated user as read.
+- **Response**: `200 OK` with the count of updated records.
 
-### 4. `PUT /api/activities/:id`
-Updates an activity record.
-- **Response**:
-  - **Status**: `200 OK`
-  - **Body**: `{ "success": true, "data": { ...updatedActivity }, "message": "Updated successfully" }`
+---
 
-### 5. `DELETE /api/activities/:id`
-Removes an activity record.
-- **Response**:
-  - **Status**: `200 OK`
-  - **Body**: `{ "success": true, "data": { "id": "..." }, "message": "Removed successfully" }`
+## Activity & Audit Endpoints (`/api/activity`)
+
+### 1. Generic CRUD
+- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`
+- **Purpose**: Provides an audit trail of critical system changes (e.g., advisor assignments).
+
+---
+
+## Other Infrastructure Endpoints
+
+### `/api/calendar`
+- **Generic CRUD**: endpoints for managing external calendar integrations.

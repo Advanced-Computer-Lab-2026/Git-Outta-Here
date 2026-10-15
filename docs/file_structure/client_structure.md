@@ -12,9 +12,12 @@ university-advising-system/client/
 │   │   └── images/                 # Application images and logos
 │   ├── components/                 # Reusable UI components divided by domain
 │   │   ├── administrator/          # Admin-specific UI
+│   │   │   ├── AdminSidebar.jsx         # Sidebar for admin panel
 │   │   │   ├── CourseManagement.jsx      # Interface for editing courses
 │   │   │   ├── CourseOfferingManagement.jsx # Interface for managing term offerings
 │   │   │   ├── ImportCourses.jsx          # CSV upload interface for courses
+│   │   │   ├── OfferingFormModal.jsx      # Modal for course offering details
+│   │   │   ├── SlotFormModal.jsx         # Modal for time slot details
 │   │   │   ├── TermManagement.jsx         # Academic term creation and editing
 │   │   │   └── UserManagement.jsx         # User account and role management
 │   │   ├── advisor/                # Advisor-specific UI
@@ -38,9 +41,14 @@ university-advising-system/client/
 │   │   │   ├── Modal/Modal.jsx            # Pop-up dialog container
 │   │   │   ├── Navbar/Navbar.jsx          # Top navigation bar
 │   │   │   ├── NotificationBell/NotificationBell.jsx # Notification alert icon
+│   │   │   ├── NotificationsView/NotificationsView.jsx # View for managing notifications
+│   │   │   ├── ProfileView/ProfileView.jsx # User profile display and settings
 │   │   │   ├── SearchBar/SearchBar.jsx     # Global search input
 │   │   │   ├── Sidebar/Sidebar.jsx        # Side navigation menu
 │   │   │   ├── StatusBadge/StatusBadge.jsx # Color-coded status indicators
+│   │   │   ├── StudentManagement/
+│   │   │   │   ├── StudentManagement.jsx # High-level student record management
+│   │   │   │   └── StudentManagement.css # Component styling
 │   │   │   └── Table/Table.jsx            # Standardized data table component
 │   │   ├── coordinator/              # Coordinator-specific UI
 │   │   │   ├── AdvisorManagement.jsx      # Managing advisor assignments
@@ -80,20 +88,72 @@ university-advising-system/client/
 │   │   ├── useAuth.js                     # Hook for accessing auth state/methods
 │   │   └── useNotifications.js             # Hook for managing notifications
 │   ├── pages/                      # Route-level page components
-│   │   ├── administrator/          # Admin page views (Dashboards, User Mgmt, etc.)
-│   │   ├── advisor/                # Advisor page views (Student Mgmt, Schedule Builder)
-│   │   ├── auth/                   # Auth page views (Login, Reset Password)
-│   │   ├── coordinator/            # Coordinator page views (Financials, Request Mgmt)
-│   │   └── student/                # Student page views (Profile, Wallet, Schedule)
+│   │   ├── administrator/          # Admin page views
+│   │   │   ├── AdminDashboard.jsx        # Admin main activity overview
+│   │   │   ├── CoursesPage.jsx            # Management page for all courses
+│   │   │   ├── ImportCoursesPage.jsx      # Interface for CSV course import
+│   │   │   ├── ImportCoursesPage.css      # Page styling
+│   │   │   ├── OfferingDetailsPage.jsx    # Detailed view of a course offering
+│   │   │   ├── OfferingsPage.jsx          # Management page for term offerings
+│   │   │   ├── ProfilePage.jsx            # Admin profile settings
+│   │   │   ├── StudentDetailsPage.jsx     # Detailed student view for admins
+│   │   │   ├── StudentsPage.jsx           # Management page for all students
+│   │   │   ├── TermsPage.jsx              # Academic term management
+│   │   │   └── UsersPage.jsx              # User account and role management
+│   │   ├── advisor/                # Advisor page views
+│   │   │   ├── AdvisingStudentList.css    # Styling
+│   │   │   ├── AdvisorDashboard.jsx       # Advisor main activity overview
+│   │   │   ├── GraduationPlansPage.jsx    # Reviewing student graduation paths
+│   │   │   ├── ProfilePage.jsx            # Advisor profile settings
+│   │   │   ├── RequestsPage.jsx           # Advisor's request queue
+│   │   │   ├── ScheduleBuilderPage.jsx    # Full-page schedule builder tool
+│   │   │   ├── StudentDetailsPage.jsx     # Detailed view of an advisee
+│   │   │   └── StudentsPage.jsx            # List of students assigned to advisor
+│   │   ├── auth/                   # Auth page views
+│   │   │   ├── ForgotPasswordPage.jsx             # Password reset request page
+│   │   │   ├── ForgotPasswordPage.module.css      # Page styling
+│   │   │   ├── LoginPage.jsx               # User login page
+│   │   │   ├── LoginPage.module.css        # Page styling
+│   │   │   ├── ResetPasswordPage.jsx              # New password entry page
+│   │   │   ├── ResetPasswordPage.module.css       # Page styling
+│   │   │   └── SetupPasswordPage.jsx      # Initial password setup page
+│   │   ├── coordinator/            # Coordinator page views
+│   │   │   ├── ActivityHistoryPage.jsx    # Global system activity logs
+│   │   │   ├── AdvisorsPage.jsx           # Managing advisor assignments
+│   │   │   ├── CoordinatorDashboard.jsx    # Coordinator main overview
+│   │   │   ├── FinancialRecordsPage.jsx    # Wallet and payment records
+│   │   │   ├── GraduationPlansPage.jsx    # Global graduation plan review
+│   │   │   ├── ProfilePage.jsx            # Coordinator profile settings
+│   │   │   ├── RequestsPage.jsx           # Global request management
+│   │   │   ├── SchedulerBuilder.jsx       # Coordinator's schedule tool
+│   │   │   ├── StudentDetailsPage.jsx     # Detailed student view for coordinators
+│   │   │   └── StudentsPage.jsx            # Global student record management
+│   │   └── student/                # Student page views
+│   │       ├── AdvisingStudentDashboard.jsx # Student's personalized overview
+│   │       ├── AdvisingStudentsList.jsx     # Styling
+│   │       ├── CoursesPage.jsx            # Student's registered courses
+│   │       ├── GraduationPage.jsx         # Personal graduation progress
+│   │       ├── NotificationsPage.jsx       # Personal notification center
+│   │       ├── PreferencesPage.jsx         # Scheduling preferences settings
+│   │       ├── PreferencesPage.module.css  # Page styling
+│   │       ├── ProfilePage.jsx            # Personal profile settings
+│   │       ├── RequestsPage.jsx           # Student's personal request history
+│   │       ├── SchedulePage.jsx           # Personal weekly schedule view
+│   │       ├── StudentDashboard.jsx        # General student overview
+│   │       ├── TranscriptPage.jsx          # Academic transcript view
+│   │       └── WalletPage.jsx              # Personal wallet and transactions
 │   ├── routes/                     # Navigation and Access Control
 │   │   ├── AppRoutes.jsx                  # Main route mapping
 │   │   ├── ProtectedRoute.jsx             # Guard for authenticated users
 │   │   └── RoleRoute.jsx                   # Guard for specific user roles
 │   ├── services/                   # API Communication Layer
-│   │   ├── api.js                         # Axios base configuration
+│   │   ├── adminService.js                # API calls for admin functions
 │   │   ├── advisorService.js              # API calls for advisor functions
+│   │   ├── api.js                         # Axios base configuration
 │   │   ├── authService.js                # API calls for login/logout/reset
+│   │   ├── authStorage.js                # Token and session storage management
 │   │   ├── calendarService.js             # API calls for calendar sync
+│   │   ├── coordinatorService.js         # API calls for coordinator functions
 │   │   ├── courseService.js               # API calls for course data
 │   │   ├── exitExamService.js             # API calls for exit exams
 │   │   ├── extraHoursService.js           # API calls for extra hours
@@ -102,12 +162,14 @@ university-advising-system/client/
 │   │   ├── notificationService.js        # API calls for notifications
 │   │   ├── offeringService.js             # API calls for term offerings
 │   │   ├── paymentService.js              # API calls for payments
+│   │   ├── profileService.js              # API calls for user profiles
 │   │   ├── scheduleService.js             # API calls for schedule management
 │   │   ├── slotChangeService.js           # API calls for slot changes
 │   │   ├── studentService.js              # API calls for student records
 │   │   ├── swapService.js                 # API calls for slot swaps
+│   │   ├── templateService.js             # API calls for schedule templates
 │   │   ├── termService.js                 # API calls for academic terms
-│   │   ├── userService.js                 # API calls for user profiles
+│   │   ├── userService.js                 # API calls for user accounts
 │   │   └── walletService.js              # API calls for wallet transactions
 │   ├── utils/                      # Utility helper functions
 │   │   ├── dateUtils.js                   # Formatting and manipulating dates
@@ -115,6 +177,7 @@ university-advising-system/client/
 │   │   ├── scheduleUtils.js               # Schedule-specific logic helpers
 │   │   └── validation.js                 # Client-side form validation
 │   ├── App.jsx                     # Root component providing context and routes
+│   ├── index.css                   # Root styling
 │   └── main.jsx                    # Application mounting point
 └── index.html                      # HTML entry point
 ```

@@ -13,3 +13,9 @@ This file will contain links to AI chat logs used by team member Rodaina Soliman
 | Deepseek | [Seeding](https://chat.deepseek.com/share/wls0wddqyob0mffmpi) | Seeding advising students and other seed files |
 | Deepseek | [Email Service Fixing](https://chat.deepseek.com/share/4p0jslhgtyg6a2llhm) | Fixing broken email service |
 | Deepseek | [Password Reset flow changes](https://chat.deepseek.com/share/4vwqhv7c528jm2e46w) | Fixing frontend and adjusting password reset functionality |
+
+## Sprint 2
+
+| AI Model | URL | Purpose |
+| :--- | :--- | :--- |
+| Claude Code | [Documentation](https://docs.google.com/document/d/1y9kfz4t8gwwVRQaVINhxdIvYpAPv3e0GzAn1ZRV7gYk/edit?usp=sharing) | Updating documentation for the project |

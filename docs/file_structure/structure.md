@@ -8,6 +8,7 @@ This document provides a visual representation of the project's file organizatio
 │   └── file_structure/          # File structure documentation
 │       └── structure.md        # This file
 ├── university-advising-system/ # Main application root
+│   ├── AI_RULES.md             # Project AI guidelines
 │   ├── client/                 # Frontend application (React)
 │   │   ├── public/             # Static assets
 │   │   └── src/                # Application source code
@@ -32,8 +33,8 @@ This document provides a visual representation of the project's file organizatio
 │   │       │   └── student/
 │   │       ├── routes/         # Routing configuration and guards
 │   │       ├── services/        # API service layers
-│   │       └── utils/           # Helper functions and validators
-│   │       └── App.jsx        # Main Application component
+│   │       ├── utils/           # Helper functions and validators
+│   │       ├── App.jsx        # Main Application component
 │   │       └── main.jsx        # React entry point
 │   ├── server/                 # Backend application (Node.js/Express)
 │   │   ├── config/             # Database and environment configuration
@@ -46,9 +47,9 @@ This document provides a visual representation of the project's file organizatio
 │   │   ├── utils/               # Backend utility functions
 │   │   ├── validators/         # Request validation logic
 │   │   └── server.js            # Entry point for the backend server
-│   └── docs/                   # System-specific documentation
-│       └── api/                # API endpoint documentation
-├── package-lock.json           # Root dependencies lock file
+│   ├── package-lock.json           # Root dependencies lock file
+│   ├── package.json                # Root package configuration
+│   └── README.md                   # Project overview
 ├── README.md                   # Project overview
 └── requirements.xlsx           # Project requirements specification
 ```

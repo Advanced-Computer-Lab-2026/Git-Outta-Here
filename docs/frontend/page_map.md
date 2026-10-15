@@ -8,6 +8,7 @@ This document lists all the available pages in the University Advising System an
 | Login | `/login` | Public |
 | Forgot Password | `/forgot-password` | Public |
 | Reset Password | `/reset-password` | Public |
+| Setup Password | `/setup-password` | Public |
 
 ## 🎓 Student Portal
 | Page | URL | Access |

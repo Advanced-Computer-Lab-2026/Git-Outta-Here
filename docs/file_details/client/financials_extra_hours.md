@@ -1,29 +1,31 @@
-# Financials & Extra Hours
-This section covers the digital wallet, payments for extra services, and requesting additional hours.
+# Financials & Extra Hours Frontend
+
+This section describes the frontend implementation of the virtual wallet, payment processing, and extra hours requests.
 
 ## Related Files
 
-### 1. Services: `walletService.js`, `paymentService.js`, `extraHoursService.js`
-Backend API wrappers for financial transactions.
-- **`walletService`**:
-  - `getBalance()` $\rightarrow$ `GET /wallet/balance`
-  - `getTransactions()` $\rightarrow$ `GET /wallet/transactions`
-- **`paymentService`**:
-  - `initiatePayment(data)` $\rightarrow$ `POST /payments/charge` (Starts a payment flow)
-  - `verifyPayment(paymentId)` $\rightarrow$ `GET /payments/verify/:id` (Checks transaction status)
-- **`extraHoursService`**:
-  - `submitRequest(data)` $\rightarrow$ `POST /extra-hours` (Submits a request for more hours)
-  - `getMyRequests()` $\rightarrow$ `GET /extra-hours/my` (Fetches history of requests)
+### 1. Pages
+#### Student Views
+- **`WalletPage.jsx`**: View for current balance and transaction history.
 
-### 2. Components & Pages
-- **`Wallet.jsx`**: Display of the current virtual balance and a list of recent transactions.
-- **`ExtraHoursRequest.jsx`**: Form to justify and request additional academic hours.
-- **`Payment.jsx`**: The interface for entering payment details and confirming the charge.
-- **`PaymentReceipt.jsx`**: A success view showing the payment ID and amount.
+#### Coordinator Views
+- **`FinancialRecordsPage.jsx`**: Global view of payments and wallet balances across the student body.
+
+### 2. Components
+#### `components/extraHours/`
+- **`Wallet.jsx`**: Component for displaying the current balance.
+- **`Payment.jsx`**: Interface for initiating a payment.
+- **`PaymentReceipt.jsx`**: Confirmation view after a successful transaction.
+- **`ExtraHoursRequest.jsx`**: Form for requesting additional credit hours.
+- **`ExtraHoursDetails.jsx`**: Detailed view of an existing request.
+
+### 3. Services
+- **`paymentService.js`**: API calls for processing payments.
+- **`walletService.js`**: API calls for balance and transaction history.
+- **`extraHoursService.js`**: API calls for requesting and managing extra hours.
 
 ## Functionality
-Handles the financial side of advising:
-- **Wallet Management**: Viewing the current balance and transaction history.
-- **Payment Processing**: Interface for paying for extra hours via the system.
-- **Hour Requests**: Form for students to request additional academic support.
-- **Receipts**: Visual confirmation of payment success.
+The frontend implements a "Digital Wallet" experience:
+1.  **Balance Tracking**: Real-time display of the student's available funds using `walletService`.
+2.  **Transaction Ledger**: Rendering a list of credits and debits with timestamps.
+3.  **Payment Workflow**: Providing a seamless flow from requesting extra hours $\rightarrow$ paying the fee $\rightarrow$ receiving a digital receipt.

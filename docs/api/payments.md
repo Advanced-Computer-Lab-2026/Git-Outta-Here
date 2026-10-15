@@ -1,31 +1,48 @@
-# Payments & Financials API
+# Financials & Wallet API
 
-Endpoints for virtual wallet management and extra hours payments.
+Handles payments for extra hours and the student's virtual wallet balance.
 
-## Wallet Endpoints
-
-### 1. `GET /api/wallet/balance`
-Fetches the current balance of the authenticated student.
-- **Response**: `{ "balance": 500.00, "currency": "EGP" }`
-
-### 2. `GET /api/wallet/history/:studentId`
-Fetches the transaction history for a specific student.
-- **Response**: `200 OK` (List of credits and debits).
+## General Information
+- **Base URL**: `/api/wallet` (for wallet/history) and `/api/payments` / `/api/extra-hours`
+- **Auth Header**: Required (JWT)
 
 ---
 
-## Payment Endpoints
+## Wallet Endpoints (`/api/wallet`)
 
-### 1. `POST /api/payments/charge`
-Processes a payment for a service (e.g., extra hours).
-- **Request Body**: `{ "amount": 100, "paymentMethod": "...", "description": "..." }`
-- **Response**: `201 Created` (Returns payment confirmation ID).
+### 1. `GET /history/:studentId`
+Fetches the wallet balance and a chronological ledger of all transactions.
+- **Response**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "balance": 150.00,
+      "transactions": [
+        { "_id": "...", "amount": 50, "type": "credit", "createdAt": "..." },
+        ...
+      ]
+    },
+    "message": "Fetched real wallet history"
+  }
+  ```
 
-### 2. `GET /api/payments/verify/:paymentId`
-Verifies the status of a specific transaction.
-- **Response**: `200 OK` (Status: Completed | Failed | Pending).
+### 2. Generic CRUD
+- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Internal management of wallet accounts).
 
-### 3. `POST /api/extra-hours`
-Submit a request for additional academic hours.
-- **Request Body**: `{ "courseCode": "...", "hours": 2, "reason": "..." }`
-- **Status**: `201 Created`
+---
+
+## Payments & Extra Hours Endpoints
+
+### `POST /api/extra-hours`
+Creates a request for additional credit hours.
+- **Auth**: Required.
+- **Response**: `201 Created`.
+
+### `POST /api/payments`
+Processes a payment for fees or extra hours.
+- **Auth**: Required.
+- **Response**: `201 Created`.
+
+### Generic CRUD
+- `GET`, `PUT`, `DELETE` endpoints for both `/api/extra-hours` and `/api/payments`.
