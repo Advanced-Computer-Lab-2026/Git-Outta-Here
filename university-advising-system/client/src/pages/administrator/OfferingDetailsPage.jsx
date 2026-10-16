@@ -7,7 +7,7 @@ import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Loading from '../../components/common/Loading/Loading';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
-import AdminSidebar, { adminPageBackground } from '../../components/administrator/AdminSidebar';
+import './adminOfferings.css';
 
 export default function OfferingDetailsPage() {
   const { id } = useParams();
@@ -25,6 +25,8 @@ export default function OfferingDetailsPage() {
   const [isOfferingModalOpen, setIsOfferingModalOpen] = useState(false);
   const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
   const [slotEditingData, setSlotEditingData] = useState({});
+  const [actionError, setActionError] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
 
   useEffect(() => {
     if (id) {
@@ -71,9 +73,6 @@ export default function OfferingDetailsPage() {
   const handleToggleStatus = async () => {
     if (!offering) return;
     const targetStatus = offering.publicationStatus === 'draft' ? 'published' : 'draft';
-    const confirmMsg = `Change publication status to ${targetStatus === 'published' ? 'Published' : 'Draft'}?`;
-    if (!window.confirm(confirmMsg)) return;
-
     try {
       await offeringService.toggleStatus(id, targetStatus);
       await loadData();
@@ -84,12 +83,11 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
     }
   };
 
   const handleDeleteOffering = async () => {
-    if (!window.confirm('Are you sure you want to delete this course offering? This action cannot be undone.')) return;
     try {
       await offeringService.delete(id);
       navigate('/admin/offerings');
@@ -100,7 +98,7 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
     }
   };
 
@@ -127,7 +125,8 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
+      throw new Error(fullMsg);
     }
   };
 
@@ -143,7 +142,8 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
+      throw new Error(fullMsg);
     }
   };
 
@@ -160,12 +160,12 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
+      throw new Error(fullMsg);
     }
   };
 
   const handleDeleteSlot = async (slotId) => {
-    if (!window.confirm('Delete this slot? Slots with assigned students cannot be deleted.')) return;
     try {
       await offeringService.deleteSlot(id, slotId);
       await loadData();
@@ -176,7 +176,27 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      alert(fullMsg);
+      setActionError(fullMsg);
+    }
+  };
+
+  const requestConfirmation = (type, slotId) => {
+    setActionError('');
+    setConfirmation({ type, slotId });
+  };
+
+  const handleConfirmAction = async () => {
+    const action = confirmation;
+    setConfirmation(null);
+    setActionError('');
+    if (!action) return;
+
+    if (action.type === 'status') {
+      await handleToggleStatus();
+    } else if (action.type === 'delete-offering') {
+      await handleDeleteOffering();
+    } else if (action.type === 'delete-slot') {
+      await handleDeleteSlot(action.slotId);
     }
   };
 
@@ -186,27 +206,8 @@ export default function OfferingDetailsPage() {
       key: 'type',
       render: (val) => {
         const typeStr = String(val || '').toLowerCase();
-        // Yellow, orange, and amber theme for slot badges
-        let bg = '#FFEDD5'; // orange-100
-        let color = '#C2410C'; // orange-700
-        if (typeStr === 'tutorial') {
-          bg = '#FEF3C7'; // yellow/amber-100
-          color = '#92400E'; // amber-800
-        } else if (typeStr === 'lab') {
-          bg = '#FEF9C3'; // yellow-100
-          color = '#854D0E'; // yellow-800
-        }
         return (
-          <span style={{
-            textTransform: 'uppercase',
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            padding: '0.2rem 0.6rem',
-            borderRadius: '4px',
-            backgroundColor: bg,
-            color: color,
-            display: 'inline-block'
-          }}>
+          <span className={`admin-offerings__slot-type is-${typeStr}`}>
             {typeStr}
           </span>
         );
@@ -240,38 +241,18 @@ export default function OfferingDetailsPage() {
           <button
             type="button"
             onClick={() => {
+              setActionError('');
               setSlotEditingData(row);
               setIsSlotModalOpen(true);
             }}
-            style={{
-              padding: '0.3rem 0.75rem',
-              borderRadius: '50px',
-              border: '1px solid #F59E0B',
-              background: '#FEF3C7',
-              color: '#92400E',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              cursor: 'pointer',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#FDE68A'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = '#FEF3C7'; }}
+            className="admin-offerings__small-button"
           >
             Edit
           </button>
           <button
             type="button"
-            onClick={() => handleDeleteSlot(row._id || row.id)}
-            style={{
-              padding: '0.3rem 0.75rem',
-              borderRadius: '50px',
-              border: 'none',
-              background: '#DC2626',
-              color: '#FFFFFF',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              cursor: 'pointer',
-            }}
+            onClick={() => requestConfirmation('delete-slot', row._id || row.id)}
+            className="admin-offerings__small-button is-danger"
           >
             Delete
           </button>
@@ -283,65 +264,43 @@ export default function OfferingDetailsPage() {
   // Explicit Loading State
   if (loading) {
     return (
-      <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-        <AdminSidebar />
-        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', minHeight: '60vh' }}>
+        <div className="admin-offering-details__state">
           <Loading />
-          <p style={{ color: '#64748b', fontSize: '1rem', fontWeight: 500 }}>Loading course offering details...</p>
-        </main>
-      </div>
+          <p>Loading course offering details…</p>
+        </div>
     );
   }
 
   // Explicit Fallback Error State
   if (error || !offering) {
     return (
-      <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-        <AdminSidebar />
-        <main style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #fee2e2', padding: '2.5rem', maxWidth: '520px', width: '100%', textAlign: 'center', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>⚠️</div>
-            <h2 style={{ color: '#dc2626', margin: '0 0 0.5rem 0', fontSize: '1.35rem', fontWeight: 600 }}>
+        <div className="admin-offering-details__fallback">
+          <div className="admin-offering-details__fallback-card">
+            <div className="admin-offering-details__fallback-icon" aria-hidden="true">!</div>
+            <h2>
               Offering Details Error
             </h2>
-            <p style={{ color: '#64748b', margin: '0 0 1.5rem 0', fontSize: '0.925rem', lineHeight: 1.5 }}>
+            <p>
               {error || 'The requested course offering could not be found or loaded.'}
             </p>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+            <div className="admin-offering-details__fallback-actions">
               <button
                 type="button"
                 onClick={loadData}
-                style={{
-                  padding: '0.5rem 1.2rem',
-                  borderRadius: '50px',
-                  border: '1px solid #F59E0B',
-                  background: '#FFFBEB',
-                  color: '#92400E',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="admin-offerings__secondary"
               >
                 Try Again
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/admin/offerings')}
-                style={{
-                  padding: '0.5rem 1.2rem',
-                  borderRadius: '50px',
-                  border: 'none',
-                  background: '#FFCB05',
-                  color: '#000000',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="admin-offerings__primary"
               >
                 Back to Course Offerings
               </button>
             </div>
           </div>
-        </main>
-      </div>
+        </div>
     );
   }
 
@@ -350,170 +309,92 @@ export default function OfferingDetailsPage() {
   const termName = offering.term?.name || 'Term';
 
   return (
-    <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-      <AdminSidebar />
-
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
-        {/* Navigation back button */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/offerings')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '0.45rem 1.1rem',
-              borderRadius: '50px',
-              border: '1px solid #F59E0B',
-              background: '#FFFBEB',
-              color: '#92400E',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#FDE68A'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFBEB'; }}
-          >
-            ← Back to Course Offerings
-          </button>
-        </div>
-
-        {/* Header section with course code, name, publication status, and management buttons */}
-        <header style={{
-          background: '#FFFFFF',
-          borderRadius: '16px',
-          border: '1px solid #E5E7EB',
-          borderTop: '5px solid #FFCB05',
-          padding: '1.5rem',
-          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.04)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '1rem',
-          flexWrap: 'wrap'
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-              <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 700, color: '#0f172a' }}>
-                {courseCode} - {courseName}
-              </h1>
+    <div className="admin-offering-details">
+        <header className="admin-offering-details__header">
+          <div className="admin-offering-details__identity">
+            <p className="admin-offering-details__eyebrow">Course Offering</p>
+            <div className="admin-offering-details__title-row">
+              <h1>{courseCode} <span aria-hidden="true">/</span> {courseName}</h1>
               <StatusBadge status={offering.publicationStatus} />
             </div>
-            <p style={{ color: '#64748b', margin: '0 0 0.5rem 0', fontSize: '0.95rem' }}>
-              <strong>Term:</strong> {termName} &nbsp;|&nbsp; <strong>Instructor(s):</strong> {offering.instructors?.join(', ') || 'None assigned'}
+            <p className="admin-offering-details__description">
+              Offering details and scheduled course slots.
             </p>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.85rem', color: '#92400E', background: '#FEF3C7', padding: '0.2rem 0.6rem', borderRadius: '4px', border: '1px solid #FDE68A' }}>
-                <strong>Eligible Groups:</strong> {offering.eligibleGroups?.map(g => `${g.major} (Sem ${g.semester})`).join(', ') || 'All'}
-              </span>
-            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="admin-offering-details__actions">
             <button
               type="button"
-              onClick={() => setIsOfferingModalOpen(true)}
-              style={{
-                padding: '0.5rem 1.1rem',
-                borderRadius: '50px',
-                border: '1px solid #F59E0B',
-                background: '#FFFBEB',
-                color: '#92400E',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
+              onClick={() => {
+                setActionError('');
+                setIsOfferingModalOpen(true);
               }}
+              className="admin-offerings__secondary"
             >
               Edit Offering
             </button>
             <button
               type="button"
-              onClick={handleToggleStatus}
-              style={{
-                padding: '0.5rem 1.1rem',
-                borderRadius: '50px',
-                border: offering.publicationStatus === 'draft' ? 'none' : '1px solid #F59E0B',
-                background: offering.publicationStatus === 'draft' ? '#FFCB05' : '#FEF3C7',
-                color: offering.publicationStatus === 'draft' ? '#000000' : '#92400E',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
-                boxShadow: offering.publicationStatus === 'draft' ? '0 2px 4px rgba(251, 191, 36, 0.4)' : 'none',
-              }}
+              onClick={() => requestConfirmation('status')}
+              className="admin-offerings__primary"
             >
               {offering.publicationStatus === 'draft' ? 'Publish Offering' : 'Unpublish Offering'}
             </button>
             <button
               type="button"
-              onClick={handleDeleteOffering}
-              style={{
-                padding: '0.5rem 1.1rem',
-                borderRadius: '50px',
-                border: 'none',
-                background: '#DC2626',
-                color: '#FFFFFF',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
-              }}
+              onClick={() => requestConfirmation('delete-offering')}
+              className="admin-offerings__danger"
             >
               Delete Offering
             </button>
           </div>
         </header>
 
-        {/* Slots Section: Lecture, Tutorial, Lab slot management */}
-        <section style={{ background: '#fffbe6', padding: '1.5rem', borderRadius: '16px', border: '1px solid #FFCB05', boxShadow: '0 2px 4px rgba(245, 158, 11, 0.08)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+        <section className="admin-offering-details__summary">
+          <dl className="admin-offering-details__summary-grid">
+            <div><dt>Academic Term</dt><dd>{termName}</dd></div>
+            <div><dt>Instructors</dt><dd>{offering.instructors?.join(', ') || 'None assigned'}</dd></div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: '#0f172a' }}>
-                Course Slots &amp; Timetable
-              </h3>
-              <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-                Manage lecture, tutorial, and lab groups, room allocations, and student quotas.
-              </p>
+              <dt>Eligible Groups</dt>
+              <dd>{offering.eligibleGroups?.map(g => `${g.major} (Semester ${g.semester})`).join(', ') || 'All groups'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {actionError && <div className="admin-offerings__error" role="alert">{actionError}</div>}
+
+        <section className="admin-offering-details__slots">
+          <div className="admin-offering-details__section-heading">
+            <div>
+              <p className="admin-offerings__eyebrow">Scheduling</p>
+              <h2>Course Slots &amp; Timetable</h2>
+              <span>Manage lecture, tutorial, and lab groups, rooms, and student capacity.</span>
             </div>
             <button
               type="button"
               onClick={() => {
+                setActionError('');
                 setSlotEditingData({});
                 setIsSlotModalOpen(true);
               }}
-              style={{
-                padding: '0.45rem 1.1rem',
-                borderRadius: '50px',
-                border: 'none',
-                background: '#FFCB05',
-                color: '#000000',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
-                boxShadow: '0 2px 4px rgba(251, 191, 36, 0.4)',
-              }}
+              className="admin-offerings__primary"
             >
-              + Add Slot
+              Add Slot
             </button>
           </div>
 
-          <div style={{ background: '#ffffff', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-            <Table columns={slotColumns} data={slots} keyField="_id" />
-          </div>
+          <Table columns={slotColumns} data={slots} keyField="_id" className="admin-offerings__slots-table" />
         </section>
 
         {/* Edit Offering Form */}
-        {isOfferingModalOpen && (
-          <OfferingFormModal
-            isOpen={isOfferingModalOpen}
-            onClose={() => setIsOfferingModalOpen(false)}
-            onSubmit={handleUpdateOffering}
-            initialData={offering}
-            courses={courses}
-            terms={terms}
-          />
-        )}
+        <OfferingFormModal
+          isOpen={isOfferingModalOpen}
+          onClose={() => setIsOfferingModalOpen(false)}
+          onSubmit={handleUpdateOffering}
+          initialData={offering}
+          courses={courses}
+          terms={terms}
+        />
 
         {/* Add / Edit Slot Modal */}
         <SlotFormModal
@@ -522,7 +403,59 @@ export default function OfferingDetailsPage() {
           onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
           initialData={slotEditingData}
         />
-      </main>
+
+        {confirmation && (
+          <div
+            className="admin-offering-confirm__backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setConfirmation(null);
+            }}
+          >
+            <section
+              className="admin-offering-confirm"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="offering-confirm-title"
+              aria-describedby="offering-confirm-description"
+            >
+              <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
+              <p className="admin-offering-confirm__eyebrow">
+                {confirmation.type.startsWith('delete') ? 'Course Offering' : 'Publication Status'}
+              </p>
+              <h2 id="offering-confirm-title">
+                {confirmation.type === 'delete-offering'
+                  ? 'Delete this course offering?'
+                  : confirmation.type === 'delete-slot'
+                    ? 'Delete this course slot?'
+                    : `${offering.publicationStatus === 'draft' ? 'Publish' : 'Unpublish'} this offering?`}
+              </h2>
+              <p id="offering-confirm-description">
+                {confirmation.type === 'delete-offering'
+                  ? 'This course offering will be permanently removed. This action cannot be undone.'
+                  : confirmation.type === 'delete-slot'
+                    ? 'Slots with assigned students cannot be deleted.'
+                    : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
+              </p>
+              {actionError && <p className="admin-offering-confirm__error" role="alert">{actionError}</p>}
+              <div className="admin-offering-confirm__actions">
+                <button
+                  type="button"
+                  className="admin-offerings__secondary"
+                  onClick={() => setConfirmation(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={confirmation.type.startsWith('delete') ? 'admin-offerings__danger' : 'admin-offerings__primary'}
+                  onClick={handleConfirmAction}
+                >
+                  {confirmation.type.startsWith('delete') ? 'Delete' : 'Confirm'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
     </div>
   );
 }

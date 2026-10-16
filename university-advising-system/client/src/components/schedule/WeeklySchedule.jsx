@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import './adminSchedule.css';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
+const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
 // Your team's actual slot start/end times
 const SLOTS = [
@@ -21,7 +22,7 @@ const YELLOW_GAP = '#F2D46B';   // ⚠️ darker yellow for "Free" gap cells
 const BORDER = '#E7E5DC';
 const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 
-export default function WeeklySchedule() {
+export default function WeeklySchedule({ adminView = false }) {
   const { user } = useAuth();
   const params = useParams();
   const studentId = params.studentId || user?.studentId;
@@ -89,9 +90,21 @@ export default function WeeklySchedule() {
     marginBottom: 20,
   };
 
-  if (loading) return <div style={{ padding: '2rem' }}>Loading…</div>;
-  if (error) return <div style={{ padding: '2rem', color: '#991B1B' }}>{error}</div>;
-  if (!schedule) return <div style={{ padding: '2rem', color: '#6B7280' }}>No schedule found.</div>;
+  if (loading) {
+    return adminView
+      ? <div className="admin-schedule__state">Loading student schedule…</div>
+      : <div style={{ padding: '2rem' }}>Loading…</div>;
+  }
+  if (error) {
+    return adminView
+      ? <div className="admin-schedule__state is-error" role="alert">{error}</div>
+      : <div style={{ padding: '2rem', color: '#991B1B' }}>{error}</div>;
+  }
+  if (!schedule) {
+    return adminView
+      ? <div className="admin-schedule__state">No schedule found.</div>
+      : <div style={{ padding: '2rem', color: '#6B7280' }}>No schedule found.</div>;
+  }
 
   // Find the slot that occupies a given day + time row
   const slotFor = (day, rowStart, rowEnd) =>
@@ -112,12 +125,13 @@ export default function WeeklySchedule() {
   };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
+    <div className={adminView ? 'admin-schedule' : undefined} style={adminView ? undefined : { padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
      {/* Header + Print button (Req. 49) */}
-<div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+<div className={adminView ? 'admin-schedule__heading no-print' : 'no-print'} style={adminView ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
   <div>
-    <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
-    <p style={{ margin: '4px 0 0', color: '#6B7280', fontSize: 14 }}>
+    {adminView && <p className="admin-schedule__eyebrow">Student Schedule</p>}
+    <h1 className={adminView ? 'admin-schedule__title' : undefined} style={adminView ? undefined : { margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
+    <p className={adminView ? 'admin-schedule__subtitle' : undefined} style={adminView ? undefined : { margin: '4px 0 0', color: '#6B7280', fontSize: 14 }}>
       {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
     </p>
   </div>
@@ -140,9 +154,46 @@ export default function WeeklySchedule() {
 </div>
 
       {/* ===== Req. 31 — Weekly calendar ===== */}
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Weekly Calendar</h3>
-        <div style={{ overflowX: 'auto' }}>
+      <div className={adminView ? 'admin-schedule__calendar-card' : undefined} style={adminView ? undefined : cardStyle}>
+        <h3 className={adminView ? 'admin-schedule__calendar-title' : undefined} style={adminView ? undefined : { margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Weekly Calendar</h3>
+        <div className={adminView ? 'admin-schedule__table-scroll' : undefined} style={adminView ? undefined : { overflowX: 'auto' }}>
+          {adminView ? (
+            <table className="admin-schedule__table">
+              <thead>
+                <tr>
+                  <th className="admin-schedule__day-heading">Day</th>
+                  {SLOTS.map((slot) => (
+                    <th key={slot.start}>{slot.start} – {slot.end}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DAYS.map((day) => {
+                  const span = daySpan(day);
+                  return (
+                    <tr key={day}>
+                      <th scope="row" className="admin-schedule__day">{day}</th>
+                      {SLOTS.map((row, idx) => {
+                        const slot = slotFor(day, row.start, row.end);
+                        const isGap = !slot && Boolean(span && idx < span.lastIdx);
+                        return (
+                          <td key={row.start} className={slot ? 'is-booked' : isGap ? 'is-gap' : ''}>
+                            {slot ? (
+                              <div className="admin-schedule__slot">
+                                <strong>{slot.courseCode}</strong>
+                                <span>{slot.componentType}</span>
+                                <span>{slot.room}</span>
+                              </div>
+                            ) : isGap ? 'Free' : '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
               <tr>
@@ -205,10 +256,13 @@ export default function WeeklySchedule() {
               ))}
             </tbody>
           </table>
+          )}
         </div>
-        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>
-          Yellow cells = classes · darker yellow = free gap within your day · white = day off
-        </div>
+        {!adminView && (
+          <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>
+            Yellow cells = classes · darker yellow = free gap within your day · white = day off
+          </div>
+        )}
       </div>
 
      {/* //fix starts here — Req. 32 is students-only per spec; hide from staff to avoid the 0 CH artefact */}

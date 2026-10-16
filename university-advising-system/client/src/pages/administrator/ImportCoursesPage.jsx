@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import api from '../../services/api';
 import styles from './ImportCoursesPage.module.css';
 
@@ -7,10 +7,10 @@ export default function ImportCoursesPage() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState([]);
   const [successMessage, setSuccessMessage] = useState('');
+  const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
-    setFile(e.target.files[0]);
-    // Clear old messages when picking a new file
+    setFile(e.target.files?.[0] || null);
     setErrors([]);
     setSuccessMessage('');
   };
@@ -26,26 +26,23 @@ export default function ImportCoursesPage() {
     setErrors([]);
     setSuccessMessage('');
 
-    // Package the file for upload
     const formData = new FormData();
     formData.append('file', file);
 
     try {
-      // Send to our backend route using the central api interceptor (adds auth token automatically)
       const response = await api.post('/courses/import-csv', formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
       
-      // Show the beautiful 201 Success message
       setSuccessMessage(response.data.message);
       
-      // Reset the file input visually
       setFile(null);
-      document.getElementById('csvFileInput').value = '';
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     } catch (err) {
-      // Catch our 400 Bad Request error and display the row-level details
       if (err.response && err.response.data && err.response.data.errors) {
         setErrors(err.response.data.errors);
       } else {
@@ -58,42 +55,71 @@ export default function ImportCoursesPage() {
 
   return (
     <div className={styles.container}>
-      <h1 className={styles.title}>Batch Import Courses & Schedules</h1>
-      
-      <div className={styles.card}>
-        <p style={{ color: 'var(--gray, #838383)', marginBottom: '1rem' }}>
-          Upload a CSV file containing course data. Note: The file will be strictly validated against GUC academic rules. If ANY row contains an error, the entire file will be rejected to prevent corrupting the catalog.
+      <header className={styles.heading}>
+        <div className={styles.headingCopy}>
+          <p className={styles.eyebrow}>Course Management</p>
+          <h2 className={styles.title}>Bulk Course Import</h2>
+          <p className={styles.subtitle}>
+            Add courses and schedules to the catalog by uploading a CSV file.
+          </p>
+        </div>
+      </header>
+
+      <section className={styles.card} aria-labelledby="import-card-title">
+        <div className={styles.cardHeading}>
+          <div>
+            <p className={styles.cardEyebrow}>CSV Upload</p>
+            <h3 id="import-card-title">Import courses and schedules</h3>
+          </div>
+          <span className={styles.fileBadge}>.CSV</span>
+        </div>
+
+        <p className={styles.description}>
+          Select a CSV file containing course data. The file is validated against GUC academic rules.
+          If any row contains an error, the entire file is rejected so incomplete data is not added to
+          the catalog.
         </p>
-        
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <input 
+
+        <div className={styles.validationNote}>
+          <span className={styles.noteMark} aria-hidden="true">i</span>
+          <p>Review your CSV before uploading. Validation errors will identify the rows that need attention.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className={styles.form}>
+          <label className={styles.fileLabel} htmlFor="csvFileInput">CSV file</label>
+          <input
+            ref={fileInputRef}
             id="csvFileInput"
-            type="file" 
-            accept=".csv" 
+            type="file"
+            accept=".csv,text/csv"
             onChange={handleFileChange}
             className={styles.fileInput}
+            aria-describedby="csv-file-help"
           />
-          
-          <button 
-            type="submit" 
-            className={styles.uploadButton} 
-            disabled={loading || !file}
-          >
-            {loading ? 'Uploading...' : 'Upload Courses'}
-          </button>
+          <p id="csv-file-help" className={styles.fileHelp}>
+            {file ? `Selected: ${file.name}` : 'Choose a .csv file from your device.'}
+          </p>
+
+          <div className={styles.formActions}>
+            <button
+              type="submit"
+              className={styles.uploadButton}
+              disabled={loading}
+            >
+              {loading ? 'Uploading…' : 'Upload Courses'}
+            </button>
+          </div>
         </form>
 
-        {/* Success Box */}
         {successMessage && (
-          <div className={styles.successBox}>
+          <div className={styles.successBox} role="status" aria-live="polite">
             {successMessage}
           </div>
         )}
 
-        {/* Error Box */}
         {errors.length > 0 && (
-          <div className={styles.errorBox}>
-            <div className={styles.errorTitle}>Import Failed - Please fix these rows in Excel:</div>
+          <div className={styles.errorBox} role="alert" aria-live="assertive">
+            <div className={styles.errorTitle}>Import failed. Review these errors and update your CSV:</div>
             <ul className={styles.errorList}>
               {errors.map((error, index) => (
                 <li key={index}>{error}</li>
@@ -101,7 +127,7 @@ export default function ImportCoursesPage() {
             </ul>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

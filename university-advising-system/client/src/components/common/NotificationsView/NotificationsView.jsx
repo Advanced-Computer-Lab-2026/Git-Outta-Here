@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNotifications } from '../../../hooks/useNotifications';
+import './notificationsView.css';
 
 function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
@@ -20,51 +21,69 @@ export default function NotificationsPage() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '800px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h2 style={{ color: '#1e3a8a', margin: 0 }}>Notifications</h2>
+    <section className="notifications-page">
+      <header className="notifications-page__heading">
+        <div>
+          <p className="notifications-page__eyebrow">Updates</p>
+          <h2>Notifications</h2>
+          <p className="notifications-page__description">
+            Stay up to date with the latest activity and announcements.
+          </p>
+        </div>
         {unreadCount > 0 && (
           <button
+            type="button"
+            className="notifications-page__mark-all"
             onClick={markAllAsRead}
-            style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
           >
             Mark all as read
           </button>
         )}
+      </header>
+
+      <div className="notifications-page__summary" aria-live="polite">
+        <span>{notifications.length} {notifications.length === 1 ? 'notification' : 'notifications'}</span>
+        <span className="notifications-page__unread-count">
+          {unreadCount} unread
+        </span>
       </div>
 
       {notifications.length === 0 ? (
-        <div style={{ padding: '2rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', textAlign: 'center', color: '#64748b' }}>
-          No notifications yet.
+        <div className="notifications-page__empty">
+          <span className="notifications-page__empty-icon" aria-hidden="true">✓</span>
+          <h3>You’re all caught up</h3>
+          <p>New notifications will appear here.</p>
         </div>
       ) : (
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {notifications.map((n) => (
-            <li
-              key={n._id}
-              onClick={() => !n.isRead && markAsRead(n._id)}
-              style={{
-                padding: '1rem',
-                background: n.isRead ? '#fff' : '#eff6ff',
-                border: `1px solid ${n.isRead ? '#e2e8f0' : '#bfdbfe'}`,
-                borderRadius: '8px',
-                cursor: n.isRead ? 'default' : 'pointer',
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: '1rem',
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: n.isRead ? 500 : 700, color: '#0f172a' }}>{n.title}</div>
-                <div style={{ color: '#475569', marginTop: '0.25rem', fontSize: '0.9rem' }}>{n.message}</div>
-              </div>
-              <div style={{ color: '#94a3b8', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                {formatRelativeTime(n.createdAt)}
-              </div>
+        <ul className="notifications-page__list">
+          {notifications.map((notification) => (
+            <li key={notification._id}>
+              <button
+                type="button"
+                className={`notifications-page__item${notification.isRead ? '' : ' is-unread'}`}
+                onClick={() => {
+                  if (!notification.isRead) markAsRead(notification._id);
+                }}
+                aria-label={`${notification.isRead ? 'Read' : 'Unread'} notification: ${notification.title}`}
+              >
+                <span className="notifications-page__status" aria-hidden="true" />
+                <span className="notifications-page__copy">
+                  <span className="notifications-page__title">{notification.title}</span>
+                  <span className="notifications-page__message">{notification.message}</span>
+                </span>
+                <span className="notifications-page__meta">
+                  <time dateTime={notification.createdAt || undefined}>
+                    {formatRelativeTime(notification.createdAt)}
+                  </time>
+                  {!notification.isRead && (
+                    <span className="notifications-page__new">New</span>
+                  )}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

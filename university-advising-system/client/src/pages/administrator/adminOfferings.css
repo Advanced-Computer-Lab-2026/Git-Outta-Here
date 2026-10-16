@@ -1,0 +1,1104 @@
+.admin-offerings {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+  color: #171717;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offerings__heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 4px 0;
+}
+
+.admin-offerings__heading > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.admin-offerings__heading p,
+.admin-offerings__heading h2,
+.admin-offerings__heading span {
+  margin: 0;
+}
+
+.admin-offerings__eyebrow {
+  color: #737373;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-offerings__heading h2 {
+  color: #171717;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.admin-offerings__heading span {
+  color: #737373;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.admin-offerings__create {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #e5ce63;
+  border-radius: 10px;
+  background: #f4e7a1;
+  color: #171717;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.admin-offerings__create:hover {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
+.admin-offerings__create:focus-visible,
+.admin-offerings__filter-field input:focus-visible,
+.admin-offerings__filter-field select:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.5);
+  outline-offset: 2px;
+}
+
+.admin-offerings__filters {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid #e8e6e0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+}
+
+.admin-offerings__create-card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid #e8e6e0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+}
+
+.admin-offerings__create-card-heading h2 {
+  margin: 0;
+  color: #171717;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-offerings__create-card-heading p {
+  margin: 8px 0 0;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-offerings__filter-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-offerings__filter-field label {
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-offerings__clear {
+  min-height: 44px;
+  justify-self: start;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.admin-offerings__clear:hover {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.admin-offerings__clear:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.5);
+  outline-offset: 2px;
+}
+
+.admin-offerings__filter-field input,
+.admin-offerings__filter-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #e1dfd8;
+  border-radius: 10px;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 14px;
+}
+
+.admin-offerings__filter-field input::placeholder {
+  color: #99978f;
+}
+
+.admin-offerings__table {
+  max-width: 100%;
+  overflow-x: auto !important;
+  border: 1px solid #e8e6e0 !important;
+  border-radius: 16px !important;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+}
+
+.admin-offerings__table .data-table__table {
+  min-width: 640px;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  color: #292929;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offerings__table th {
+  padding: 16px 20px !important;
+  background: #f7f6f1 !important;
+  color: #62615c !important;
+  font-size: 12px !important;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: left !important;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-offerings__table td {
+  max-width: 360px;
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #f0efeb;
+  background: #fff !important;
+  color: #393939;
+  font-size: 14px !important;
+  text-align: left !important;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.admin-offerings__table .data-table__row:last-child td {
+  border-bottom: 0;
+}
+
+.admin-offerings__table .data-table__row.is-clickable {
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.admin-offerings__table .data-table__row.is-clickable:hover td,
+.admin-offerings__table .data-table__row.is-clickable:focus td {
+  background: #fcfbf6 !important;
+}
+
+.admin-offerings__table .data-table__row.is-clickable:focus {
+  outline: 2px solid #c5ad43;
+  outline-offset: -2px;
+}
+
+.admin-offerings__state {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: 1px solid #e8e6e0;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.admin-offerings__error {
+  padding: 16px 20px;
+  border: 1px solid #f1caca;
+  border-radius: 12px;
+  background: #fff8f8;
+  color: #a12c2c;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.admin-offerings__error > * {
+  margin: 0;
+}
+
+.admin-offerings__form-error {
+  padding: 12px 14px;
+  border: 1px solid #f1caca;
+  border-radius: 10px;
+  background: #fff8f8;
+  color: #a12c2c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-offerings__form-modal {
+  padding: 20px !important;
+  background: rgba(23, 23, 23, 0.48) !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offerings__form-modal .modal-dialog {
+  width: min(100%, 840px) !important;
+  max-width: 840px !important;
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  padding: 28px !important;
+  border: 1px solid #e8e6e0;
+  border-radius: 20px !important;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2) !important;
+}
+
+.admin-offerings__form-modal .modal-header {
+  margin-bottom: 16px !important;
+  padding-bottom: 16px !important;
+  border-bottom: 1px solid #f0efeb !important;
+}
+
+.admin-offerings__form-modal .modal-header h3 {
+  color: #171717;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-offerings__form-modal .modal-header button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px !important;
+  color: #62615c;
+  font-size: 24px !important;
+}
+
+.admin-offerings__form-modal .modal-header button:hover {
+  background: #f7f6f1 !important;
+}
+
+.admin-offerings__form-modal .modal-body {
+  color: #292929;
+  font-size: 14px;
+}
+
+.admin-offerings__form-intro {
+  margin: 0 0 24px;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-offerings__form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-offerings__create-card .admin-offerings__form-intro {
+  display: none;
+}
+
+.admin-offerings__form > div:not(.admin-offerings__form-actions):not(.admin-offerings__form-error) {
+  gap: 8px !important;
+}
+
+.admin-offerings__form > div:first-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.admin-offerings__eligible-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.42fr) 40px;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-offerings__eligible-row select {
+  min-width: 0;
+}
+
+.admin-offerings__group-remove,
+.admin-offerings__group-remove-placeholder {
+  width: 40px;
+  height: 40px;
+}
+
+.admin-offerings__group-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e7bcbc;
+  border-radius: 10px;
+  background: #fff8f8;
+  color: #a12c2c;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.admin-offerings__group-remove:hover {
+  border-color: #d98f8f;
+  background: #fff0f0;
+}
+
+.admin-offerings__group-remove:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.55);
+  outline-offset: 2px;
+}
+
+.admin-offerings__form label {
+  color: #555 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.admin-offerings__form input:not([type="checkbox"]),
+.admin-offerings__form select {
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border: 1px solid #e1dfd8 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #171717 !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+}
+
+.admin-offerings__form input:not([type="checkbox"]):focus,
+.admin-offerings__form select:focus {
+  border-color: #c5ad43 !important;
+  outline: 3px solid rgba(244, 231, 161, 0.45) !important;
+}
+
+.admin-offerings__selection-note {
+  color: #6a602d !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.admin-offerings__form-actions {
+  gap: 12px !important;
+  margin-top: 0 !important;
+  padding-top: 24px !important;
+  border-top: 1px solid #f0efeb !important;
+}
+
+.admin-offerings__form-actions button {
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border-radius: 10px !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.admin-offerings__form-actions button[type="button"] {
+  border: 1px solid #e1dfd8 !important;
+  background: #fff !important;
+  color: #393939 !important;
+}
+
+.admin-offerings__form-actions button[type="submit"] {
+  border: 1px solid #e5ce63 !important;
+  background: #f4e7a1 !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+}
+
+.admin-offerings__form > div[style*="position: relative"] > div[style*="position: absolute"] {
+  border-color: #e1dfd8 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 28px rgba(24, 24, 24, 0.14) !important;
+}
+
+.admin-offerings__form > div[style*="position: relative"] input {
+  min-height: 38px !important;
+}
+
+.admin-offerings__form > div[style*="position: relative"] span {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+.admin-offerings__form button[type="button"] {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+.admin-offerings__form .admin-offerings__selection-note + span {
+  color: #6a602d !important;
+}
+
+.admin-offering-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+  color: #171717;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offering-details__header,
+.admin-offering-details__summary,
+.admin-offering-details__slots,
+.admin-offering-details__fallback-card {
+  border: 1px solid #e8e6e0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+}
+
+.admin-offering-details__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+}
+
+.admin-offering-details__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-offering-details__eyebrow {
+  margin: 0;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-offering-details__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-offering-details__title-row h1 {
+  margin: 0;
+  color: #171717;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.admin-offering-details__title-row h1 span {
+  color: #c5ad43;
+  font-weight: 400;
+}
+
+.admin-offering-details__description {
+  margin: 0;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-offering-details__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-offerings__primary,
+.admin-offerings__secondary,
+.admin-offerings__danger,
+.admin-offerings__small-button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.admin-offerings__primary {
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
+}
+
+.admin-offerings__primary:hover {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+}
+
+.admin-offerings__secondary {
+  border-color: #e1dfd8;
+  background: #fff;
+  color: #393939;
+}
+
+.admin-offerings__secondary:hover {
+  background: #f7f6f1;
+}
+
+.admin-offerings__danger {
+  border-color: #e7bcbc;
+  background: #fff8f8;
+  color: #a12c2c;
+}
+
+.admin-offerings__danger:hover {
+  border-color: #d98f8f;
+  background: #fff0f0;
+}
+
+.admin-offerings__primary:focus-visible,
+.admin-offerings__secondary:focus-visible,
+.admin-offerings__danger:focus-visible,
+.admin-offerings__small-button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161,  0.55);
+  outline-offset: 2px;
+}
+
+.admin-offering-details__summary {
+  padding: 24px;
+}
+
+.admin-offering-details__summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.admin-offering-details__summary-grid > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #efeee9;
+  border-radius: 12px;
+  background: #fcfbf8;
+}
+
+.admin-offering-details__summary-grid dt {
+  color: #737373;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.admin-offering-details__summary-grid dd {
+  margin: 0;
+  color: #292929;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-offering-details__slots {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+}
+
+.admin-offering-details__section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.admin-offering-details__section-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-offering-details__section-heading h2 {
+  margin: 0;
+  color: #171717;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-offering-details__section-heading span {
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-offerings__slots-table {
+  max-width: 100%;
+  overflow-x: auto !important;
+  border: 1px solid #e8e6e0 !important;
+  border-radius: 12px !important;
+  background: #fff;
+}
+
+.admin-offerings__slots-table .data-table__table {
+  min-width: 760px;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  color: #292929;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offerings__slots-table th {
+  padding: 14px 16px !important;
+  background: #f7f6f1 !important;
+  color: #62615c !important;
+  font-size: 11px !important;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: left !important;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-offerings__slots-table td {
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #f0efeb;
+  background: #fff !important;
+  color: #393939;
+  font-size: 13px !important;
+  text-align: left !important;
+  vertical-align: middle;
+}
+
+.admin-offerings__slots-table .data-table__row:last-child td {
+  border-bottom: 0;
+}
+
+.admin-offerings__slot-type {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e8e6e0;
+  border-radius: 8px;
+  background: #f7f6f1;
+  color: #393939;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.admin-offerings__slot-type.is-tutorial,
+.admin-offerings__slot-type.is-lab {
+  border-color: #eee5bd;
+  background: #fcf9ec;
+  color: #5e5223;
+}
+
+.admin-offerings__small-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: #e1dfd8;
+  background: #fff;
+  color: #393939;
+  font-size: 13px;
+}
+
+.admin-offerings__small-button:hover {
+  background: #f7f6f1;
+}
+
+.admin-offerings__small-button.is-danger {
+  border-color: #e7bcbc;
+  background: #fff8f8;
+  color: #a12c2c;
+}
+
+.admin-offering-details__state,
+.admin-offering-details__fallback {
+  display: flex;
+  min-height: 50vh;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #737373;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offering-details__fallback-card {
+  width: min(100%, 520px);
+  padding: 32px;
+  text-align: center;
+}
+
+.admin-offering-details__fallback-icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #fff0f0;
+  color: #a12c2c;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.admin-offering-details__fallback-card h2 {
+  margin: 0 0 8px;
+  color: #171717;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.admin-offering-details__fallback-card p {
+  margin: 0 0 24px;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-offering-details__fallback-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.admin-offering-confirm__backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(23, 23, 23, 0.48);
+}
+
+.admin-offering-confirm {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid #e8e6e0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  color: #171717;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offering-confirm__icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #fbf5d9;
+  color: #7b6823;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.admin-offering-confirm__eyebrow {
+  margin: 0 0 8px;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-offering-confirm h2 {
+  margin: 0;
+  color: #171717;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-offering-confirm > p:not(.admin-offering-confirm__eyebrow) {
+  margin: 12px 0 24px;
+  color: #62615c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.admin-offering-confirm .admin-offering-confirm__error {
+  margin: -12px 0 20px;
+  color: #a12c2c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-offering-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-offerings__slot-modal {
+  padding: 20px !important;
+  background: rgba(23, 23, 23, 0.48) !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-offerings__slot-modal .modal-dialog {
+  width: min(100%, 680px) !important;
+  max-width: 680px !important;
+  max-height: min(88vh, 820px);
+  overflow-y: auto;
+  padding: 28px !important;
+  border: 1px solid #e8e6e0;
+  border-radius: 20px !important;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2) !important;
+}
+
+.admin-offerings__slot-modal .modal-header {
+  margin-bottom: 16px !important;
+  padding-bottom: 16px !important;
+  border-bottom: 1px solid #f0efeb !important;
+}
+
+.admin-offerings__slot-modal .modal-header h3 {
+  color: #171717;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-offerings__slot-modal .modal-header button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px !important;
+  color: #62615c;
+  font-size: 24px !important;
+}
+
+.admin-offerings__slot-modal .modal-header button:hover {
+  background: #f7f6f1 !important;
+}
+
+.admin-offerings__slot-modal .modal-body {
+  color: #292929;
+  font-size: 14px;
+}
+
+.admin-offerings__slot-form {
+  gap: 16px !important;
+  padding: 0 !important;
+}
+
+.admin-offerings__slot-form label {
+  color: #555 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.admin-offerings__slot-form input,
+.admin-offerings__slot-form select {
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border: 1px solid #e1dfd8 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #171717 !important;
+  font: inherit;
+  font-size: 14px !important;
+}
+
+.admin-offerings__slot-form input:focus,
+.admin-offerings__slot-form select:focus {
+  border-color: #c5ad43 !important;
+  outline: 3px solid rgba(244, 231, 161, 0.45) !important;
+}
+
+.admin-offerings__slot-form > div:last-child {
+  gap: 12px !important;
+  margin-top: 8px !important;
+  padding-top: 24px !important;
+  border-top: 1px solid #f0efeb !important;
+}
+
+.admin-offerings__slot-form > div:last-child > button[type="submit"] {
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border: 1px solid #e5ce63 !important;
+  border-radius: 10px !important;
+  background: #f4e7a1 !important;
+  color: #171717 !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.admin-offerings__slot-form > div:last-child > button:not([type="submit"]) {
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border: 1px solid #e1dfd8 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #393939 !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+@media (max-width: 700px) {
+  .admin-offerings__create-card {
+    padding: 24px;
+  }
+
+  .admin-offerings__heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-offering-details__header {
+    flex-direction: column;
+  }
+
+  .admin-offering-details__actions {
+    width: 100%;
+  }
+
+  .admin-offerings__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-offerings__slot-modal .modal-dialog {
+    padding: 24px !important;
+  }
+
+  .admin-offerings__form-modal .modal-dialog {
+    padding: 24px !important;
+  }
+
+  .admin-offering-details__summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-offering-details__slots {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-offerings__create-card {
+    gap: 20px;
+    padding: 16px;
+  }
+
+  .admin-offerings__filters {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .admin-offerings__slot-modal .modal-dialog {
+    padding: 20px !important;
+  }
+
+  .admin-offerings__form-modal .modal-dialog {
+    padding: 20px !important;
+  }
+
+  .admin-offerings__form > div:first-child,
+  .admin-offerings__eligible-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-offerings__group-remove-placeholder {
+    display: none;
+  }
+
+  .admin-offerings__group-remove {
+    justify-self: end;
+  }
+
+  .admin-offerings__form-actions,
+  .admin-offering-confirm__actions,
+  .admin-offering-details__fallback-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-offerings__form-actions button,
+  .admin-offerings__confirmation-actions button,
+  .admin-offering-details__fallback-actions button {
+    width: 100%;
+  }
+
+  .admin-offering-details__header,
+  .admin-offering-details__summary,
+  .admin-offering-details__slots {
+    padding: 20px;
+  }
+
+  .admin-offering-details__summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-offering-details__section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-offerings__slot-time-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-offerings__slot-form > div:last-child {
+    flex-direction: column-reverse;
+  }
+
+  .admin-offerings__slot-form > div:last-child button {
+    width: 100%;
+  }
+}

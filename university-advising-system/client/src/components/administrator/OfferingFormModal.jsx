@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Button from '../../components/common/Button/Button';
+import Modal from '../../components/common/Modal/Modal';
 
 // Default list of staff/instructors in the system
 const DEFAULT_INSTRUCTORS = [
@@ -36,9 +37,9 @@ const baseSelectStyle = {
 
 const selectedSelectStyle = {
   ...baseSelectStyle,
-  borderColor: '#22c55e',
-  backgroundColor: '#f0fdf4',
-  boxShadow: '0 0 0 2px rgba(34,197,94,0.15)',
+  borderColor: '#d6bd4c',
+  backgroundColor: '#fcf9ec',
+  boxShadow: '0 0 0 2px rgba(244,231,161,0.35)',
 };
 
 /**
@@ -124,13 +125,13 @@ function InstructorMultiSelect({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.25rem',
-                background: '#dcfce7',
-                color: '#166534',
+                background: '#f9f1c8',
+                color: '#5e5223',
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 padding: '0.2rem 0.5rem',
                 borderRadius: '4px',
-                border: '1px solid #86efac',
+                border: '1px solid #e5ce63',
               }}
             >
               {inst}
@@ -140,7 +141,7 @@ function InstructorMultiSelect({
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#166534',
+                  color: '#5e5223',
                   fontSize: '0.9rem',
                   lineHeight: 1,
                   cursor: 'pointer',
@@ -227,8 +228,8 @@ function InstructorMultiSelect({
                       padding: '0.45rem 0.75rem',
                       fontSize: '0.875rem',
                       cursor: 'pointer',
-                      background: isSelected ? '#f0fdf4' : 'transparent',
-                      color: isSelected ? '#166534' : '#1e293b',
+                      background: isSelected ? '#fcf9ec' : 'transparent',
+                      color: isSelected ? '#5e5223' : '#292929',
                       transition: 'background-color 0.15s',
                     }}
                     onMouseEnter={(e) => {
@@ -242,7 +243,7 @@ function InstructorMultiSelect({
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => {}} // Handled by div onClick
-                      style={{ cursor: 'pointer', accentColor: '#22c55e' }}
+                      style={{ cursor: 'pointer', accentColor: '#c5ad43' }}
                     />
                     <span style={{ fontWeight: isSelected ? 600 : 400 }}>{option}</span>
                   </div>
@@ -280,10 +281,11 @@ function InstructorMultiSelect({
 
 const EMPTY_DATA = {};
 
-export default function OfferingFormPanel({
+export default function OfferingFormModal({
   isOpen,
   onClose,
   onSubmit,
+  presentation = 'modal',
   initialData = EMPTY_DATA,
   courses = [],
   terms = [],
@@ -298,11 +300,13 @@ export default function OfferingFormPanel({
     publicationStatus: 'draft',
     eligibleGroups: [{ major: 'CS', semester: 1 }]
   });
+  const [formError, setFormError] = useState('');
 
   // Re-sync form data ONLY when modal/panel is opened or editing record changes.
   // Never re-sync on regular typing/selection renders!
   useEffect(() => {
     if (isOpen) {
+      setFormError('');
       if (initialData && (initialData._id || initialData.id)) {
         const rawGroups = initialData.eligibleGroups || [];
         const courseId = initialData.course?._id || initialData.course || initialData.courseId || '';
@@ -337,6 +341,7 @@ export default function OfferingFormPanel({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setFormError('');
     setFormData(prev => ({
       ...prev,
       [name]: value,
@@ -380,8 +385,16 @@ export default function OfferingFormPanel({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.course && !formData.courseId) {
+      setFormError('Select a course before saving this offering.');
+      return;
+    }
+    if (!formData.term && !formData.termId) {
+      setFormError('Select an academic term before saving this offering.');
+      return;
+    }
     if (!formData.instructors || formData.instructors.length === 0) {
-      alert('Please select at least one instructor.');
+      setFormError('Select at least one instructor before saving this offering.');
       return;
     }
     const courseId = formData.courseId || formData.course;
@@ -397,7 +410,9 @@ export default function OfferingFormPanel({
         semester: Number(g.semester) || 1
       }))
     };
-    onSubmit(payload);
+    Promise.resolve(onSubmit(payload)).catch((error) => {
+      setFormError(error.message || 'Could not save this course offering. Please try again.');
+    });
   };
 
   if (!isOpen) return null;
@@ -405,55 +420,14 @@ export default function OfferingFormPanel({
   const selectedCourseId = formData.courseId || formData.course || '';
   const selectedTermId = formData.termId || formData.term || '';
 
-  return (
-    <div style={{
-      border: '1px solid #e2e8f0',
-      borderRadius: '12px',
-      background: '#ffffff',
-      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-      overflow: 'hidden',
-    }}>
-      {/* Panel header with title and × close button */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '1rem 1.25rem',
-        borderBottom: '1px solid #e2e8f0',
-        background: '#f8fafc',
-      }}>
-        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: '#0f172a' }}>
-          {initialData._id || initialData.id ? 'Edit Course Offering' : 'Create Course Offering'}
-        </h3>
-        <button
-          onClick={onClose}
-          type="button"
-          aria-label="Close panel"
-          style={{
-            background: 'none',
-            border: '1px solid #e2e8f0',
-            borderRadius: '6px',
-            width: '32px',
-            height: '32px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.15rem',
-            cursor: 'pointer',
-            color: '#64748b',
-            lineHeight: 1,
-            transition: 'background 0.15s, color 0.15s',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = '#fee2e2'; e.currentTarget.style.color = '#dc2626'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#64748b'; }}
-        >
-          ×
-        </button>
-      </div>
+  const isEditing = Boolean(initialData._id || initialData.id);
 
-      {/* Form body */}
-      <div style={{ padding: '1.25rem' }}>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+  const content = (
+    <>
+      <div className="admin-offerings__form-intro">
+        Set the academic term, instructor assignments, publication status, and eligible student groups.
+      </div>
+      <form className="admin-offerings__form" onSubmit={handleSubmit} noValidate>
 
           {/* Course + Academic Term — two-column grid, both contained */}
           <div style={{
@@ -492,7 +466,7 @@ export default function OfferingFormPanel({
                 )}
               </select>
               {selectedCourseId && (
-                <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 500 }}>
+                <span className="admin-offerings__selection-note">
                   ✓ Course selected
                 </span>
               )}
@@ -525,7 +499,7 @@ export default function OfferingFormPanel({
                 )}
               </select>
               {selectedTermId && (
-                <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 500 }}>
+                <span className="admin-offerings__selection-note">
                   ✓ Term selected
                 </span>
               )}
@@ -539,11 +513,14 @@ export default function OfferingFormPanel({
             </label>
             <InstructorMultiSelect
               selectedInstructors={formData.instructors || []}
-              onChange={(newList) => setFormData(prev => ({ ...prev, instructors: newList }))}
+              onChange={(newList) => {
+                setFormError('');
+                setFormData(prev => ({ ...prev, instructors: newList }));
+              }}
               availableOptions={instructorsList}
             />
             {formData.instructors && formData.instructors.length > 0 && (
-              <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 500 }}>
+              <span className="admin-offerings__selection-note">
                 ✓ {formData.instructors.length} instructor{formData.instructors.length > 1 ? 's' : ''} selected
               </span>
             )}
@@ -570,13 +547,14 @@ export default function OfferingFormPanel({
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {(formData.eligibleGroups || []).map((group, idx) => (
-                <div key={idx} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <div key={idx} className="admin-offerings__eligible-row">
                   {/* Major Dropdown */}
                   <select
                     value={group.major || 'CS'}
                     onChange={(e) => handleGroupChange(idx, 'major', e.target.value)}
                     required
-                    style={{ ...baseSelectStyle, flex: 1 }}
+                    className="admin-offerings__eligible-major"
+                    style={{ ...baseSelectStyle }}
                   >
                     <option value="CS">CS (Computer Science)</option>
                     <option value="DMET">DMET (Digital Media Engineering)</option>
@@ -588,22 +566,26 @@ export default function OfferingFormPanel({
                     value={group.semester || 1}
                     onChange={(e) => handleGroupChange(idx, 'semester', e.target.value)}
                     required
-                    style={{ ...baseSelectStyle, width: '150px' }}
+                    className="admin-offerings__eligible-semester"
+                    style={{ ...baseSelectStyle }}
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(s => (
                       <option key={s} value={s}>Semester {s}</option>
                     ))}
                   </select>
 
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    type="button"
-                    onClick={() => removeGroup(idx)}
-                    title="Remove group"
-                  >
-                    ×
-                  </Button>
+                  {idx > 0 && (
+                    <button
+                      className="admin-offerings__group-remove"
+                      type="button"
+                      onClick={() => removeGroup(idx)}
+                      aria-label={`Remove eligible group ${idx + 1}`}
+                      title="Remove group"
+                    >
+                      ×
+                    </button>
+                  )}
+                  {idx === 0 && <span className="admin-offerings__group-remove-placeholder" aria-hidden="true" />}
                 </div>
               ))}
               <div>
@@ -628,7 +610,8 @@ export default function OfferingFormPanel({
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+          {formError && <div className="admin-offerings__form-error" role="alert">{formError}</div>}
+          <div className="admin-offerings__form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
             <button
               type="submit"
@@ -643,11 +626,33 @@ export default function OfferingFormPanel({
                 boxShadow: '0 2px 4px rgba(251, 191, 36, 0.4)'
               }}
             >
-              Save Offering
+              {isEditing ? 'Save Changes' : 'Create Offering'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </>
+  );
+
+  if (presentation === 'page') {
+    return isOpen ? (
+      <section className="admin-offerings__create-card">
+        <header className="admin-offerings__create-card-heading">
+          <h2>Create Course Offering</h2>
+          <p>Set the academic term, instructor assignments, publication status, and eligible student groups.</p>
+        </header>
+        {content}
+      </section>
+    ) : null;
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isEditing ? 'Edit Course Offering' : 'Create Course Offering'}
+      className="admin-offerings__form-modal"
+    >
+      {content}
+    </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getAuthToken } from '../../../services/authStorage';
 import { Link, useNavigate } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
@@ -26,6 +26,7 @@ export default function StudentManagement({ role }) {
   const [students, setStudents] = useState([]);
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
     studentType: '',
@@ -86,6 +87,7 @@ export default function StudentManagement({ role }) {
 
   const loadStudents = useCallback(async (query = null, filterParams = null) => {
     setLoading(true);
+    setListError('');
     try {
       let data;
       if (query) {
@@ -98,6 +100,7 @@ export default function StudentManagement({ role }) {
       setStudents(data);
     } catch (err) {
       console.error('Error loading students:', err);
+      setListError(err.response?.data?.message || 'Could not load students. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -124,13 +127,29 @@ export default function StudentManagement({ role }) {
 
   const handleSearch = (query) => {
     setSearchQuery(query);
-    loadStudents(query);
+    if (role !== 'administrator') loadStudents(query);
   };
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...filters, [key]: value };
     setFilters(newFilters);
     loadStudents(null, newFilters);
+  };
+
+  const handleClearFilters = () => {
+    const clearedFilters = {
+      studentType: '',
+      assignedAdvisor: '',
+      major: '',
+      currentSemester: '',
+      workflowStatus: '',
+      academicStanding: '',
+      blockingStep: '',
+      accountStatus: '',
+    };
+    setFilters(clearedFilters);
+    setSearchQuery('');
+    loadStudents();
   };
 
   // View Academic History Handler
@@ -450,30 +469,62 @@ export default function StudentManagement({ role }) {
     },
   ];
 
+  const visibleStudents = useMemo(() => {
+    if (role !== 'administrator' || !searchQuery.trim()) return students;
+    const query = searchQuery.trim().toLowerCase();
+    return students.filter((student) =>
+      [student.fullName, student.gucEmail, student.studentId]
+        .some((value) => String(value || '').toLowerCase().includes(query))
+    );
+  }, [role, searchQuery, students]);
+  const displayedColumns = role === 'administrator' ? columns.slice(0, 4) : columns;
+
   return (
     <div
+      className={role === 'administrator' ? 'admin-students' : undefined}
       style={{
-        padding: '2rem',
-        maxWidth: role === 'coordinator' ? 'none' : '1200px',
+        padding: role === 'administrator' ? 0 : '2rem',
+        maxWidth: role === 'coordinator' || role === 'administrator' ? 'none' : '1200px',
         margin: '0 auto',
         background: role === 'coordinator' ? '#FFFFFF' : undefined,
       }}
     >
-      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>GUC Student Directory</h2>
+      <header className={role === 'administrator' ? 'admin-students__heading' : undefined}>
+        {role === 'administrator' ? (
+          <>
+            <p>People</p>
+            <h2>Students</h2>
+            <span>Search and filter student records, then select a student to view their profile.</span>
+          </>
+        ) : (
+          <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>GUC Student Directory</h2>
+        )}
+      </header>
       <div
+        className={role === 'administrator' ? 'admin-students__filters' : undefined}
         style={{
-          display: 'flex',
+          display: role === 'administrator' ? 'grid' : 'flex',
+          gridTemplateColumns: role === 'administrator' ? 'repeat(3, minmax(0, 1fr))' : undefined,
           flexWrap: 'wrap',
-          gap: '1rem',
+          gap: role === 'administrator' ? '1rem' : '1rem',
           marginBottom: '1.5rem',
           alignItems: 'center',
-          background: '#f8fafc',
-          padding: '1rem',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
+          background: role === 'administrator' ? '#FFFFFF' : '#f8fafc',
+          padding: role === 'administrator' ? '1.5rem' : '1rem',
+          borderRadius: role === 'administrator' ? '16px' : '8px',
+          border: role === 'administrator' ? '1px solid #e8e6e0' : '1px solid #e2e8f0',
+          boxShadow: role === 'administrator' ? '0 8px 28px rgba(24, 24, 24, 0.045)' : undefined,
         }}
       >
-        <SearchBar value={searchQuery} onChange={handleSearch} placeholder="Search ID, Name, or Email..." />
+        <div className={role === 'administrator' ? 'admin-students__search' : undefined}>
+          {role === 'administrator' && <label htmlFor="admin-student-search">Search Students</label>}
+          <SearchBar
+            id={role === 'administrator' ? 'admin-student-search' : undefined}
+            value={searchQuery}
+            onChange={handleSearch}
+            placeholder="Search ID, name, or email..."
+          />
+        </div>
         <Filter
           label="Type"
           options={[
@@ -562,12 +613,33 @@ export default function StudentManagement({ role }) {
           selected={filters.accountStatus}
           onChange={(val) => handleFilterChange('accountStatus', val)}
         />
+        {role === 'administrator' && (
+          <button type="button" className="admin-students__clear" onClick={handleClearFilters}>
+            Clear Filters
+          </button>
+        )}
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading students...</div>
+      {listError ? (
+        <div className="admin-students__error" role="alert">
+          {listError}
+        </div>
+      ) : loading ? (
+        <div
+          className={role === 'administrator' ? 'admin-students__loading' : undefined}
+          style={role === 'administrator' ? undefined : { textAlign: 'center', padding: '2rem', color: '#64748b' }}
+        >
+          Loading students...
+        </div>
       ) : (
-        <Table columns={columns} data={students} keyField="studentId" minWidth={role === 'coordinator' ? 1700 : undefined} />
+        <Table
+          columns={displayedColumns}
+          data={visibleStudents}
+          keyField="studentId"
+          minWidth={role === 'coordinator' ? 1700 : undefined}
+          className={role === 'administrator' ? 'admin-students__table' : undefined}
+          onRowClick={role === 'administrator' ? (row) => navigate(`/admin/students/${row._id}`) : undefined}
+        />
       )}
 
       {/* Advisor Assignment Modal */}

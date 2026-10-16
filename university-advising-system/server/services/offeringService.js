@@ -189,19 +189,23 @@ async function createOffering(body, userId) {
 
 /** Offerings of one academic term, each with a capacity summary. Optional publication-status filter. */
 async function listOfferings({ termId, status } = {}) {
-  if (!isId(termId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
+  if (termId && !isId(termId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
   if (status && !CourseOffering.PUBLICATION_STATUSES.includes(status)) {
     throw new ServiceError(400, `status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
   }
-  if (!(await AcademicTerm.exists({ _id: termId }))) throw new ServiceError(404, 'Academic term not found.');
+  if (termId && !(await AcademicTerm.exists({ _id: termId }))) {
+    throw new ServiceError(404, 'Academic term not found.');
+  }
 
   const activeCourses = await Course.find({ status: 'ACTIVE' }).select('_id').lean();
   const filter = {
-    term: termId,
+    ...(termId && { term: termId }),
     course: { $in: activeCourses.map((course) => course._id) },
     ...(status && { publicationStatus: status }),
   };
-  const offerings = await CourseOffering.find(filter).populate('course', 'courseCode courseName creditHours courseType');
+  const offerings = await CourseOffering.find(filter)
+    .populate('course', 'courseCode courseName creditHours courseType')
+    .populate('term', 'name');
 
   const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });
   const slotsByOffering = new Map();
@@ -213,7 +217,7 @@ async function listOfferings({ termId, status } = {}) {
 
   return offerings
     .map((o) => ({ ...o.toJSON(), summary: summarize(slotsByOffering.get(String(o._id)) ?? []) }))
-    .sort((a, b) => (a.course?.code ?? '').localeCompare(b.course?.code ?? ''));
+    .sort((a, b) => (a.course?.courseCode ?? '').localeCompare(b.course?.courseCode ?? ''));
 }
 
 /** Deletes an offering and all of its slots. Blocked while any slot has assigned students. */

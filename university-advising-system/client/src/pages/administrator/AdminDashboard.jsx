@@ -2,30 +2,35 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
-import AdminSidebar, { adminPageBackground, cardStyle } from '../../components/administrator/AdminSidebar';
+import './adminDashboard.css';
 
-/* ── Design tokens (same as the coordinator dashboard) ───────────────────── */
-const YELLOW = '#FFCB05';
-const GREY_70 = '#848A95';
-const FONT = "'Kantumruy Pro', system-ui, sans-serif";
+const YELLOW = '#F4E7A1';
+const GREY_70 = '#737373';
+const FONT = 'Inter, system-ui, sans-serif';
+const cardStyle = {
+  background: '#fff',
+  border: '1px solid #e8e6e0',
+  borderRadius: 16,
+  boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+};
 
-/** Pill button. Width is adjustable because "View Offerings" needs more room than "Logout". */
+/** Compact call-to-action used on dashboard summary cards. */
 function PillButton({ color, children, width = 100, ...rest }) {
   return (
     <button
       {...rest}
       style={{
         width,
-        height: 30,
-        borderRadius: '50px',
-        border: 'none',
+        minHeight: 40,
+        borderRadius: 12,
+        border: '1px solid #e8e6e0',
         cursor: 'pointer',
         background: color,
-        color: '#FFFFFF',
+        color: '#171717',
         fontFamily: FONT,
-        fontWeight: 500,
-        fontSize: 16,
-        boxShadow: '0px 5px 2px rgba(0, 0, 0, 0.25)',
+        fontWeight: 600,
+        fontSize: 13,
+        boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
       }}
     >
       {children}
@@ -56,6 +61,7 @@ const countBy = (list, predicate) => list.filter(predicate).length;
 function StatCard({ title, total, lines, buttonLabel, onClick }) {
   return (
     <section
+      className="admin-dashboard-card"
       style={{
         ...cardStyle,
         boxSizing: 'border-box',
@@ -71,22 +77,20 @@ function StatCard({ title, total, lines, buttonLabel, onClick }) {
       <h2
         style={{
           margin: 0,
-          fontSize: 20,
-          fontWeight: 500,
-          letterSpacing: '0.01em',
-          textTransform: 'uppercase',
+          fontSize: 15,
+          fontWeight: 600,
           color: '#000000',
         }}
       >
         {title}
       </h2>
 
-      <div style={{ fontSize: 48, fontWeight: 500, lineHeight: 1.1, margin: '16px 0 12px', color: '#000000' }}>
+      <div style={{ fontSize: 40, fontWeight: 650, lineHeight: 1.1, margin: '16px 0 12px', color: '#171717' }}>
         {fmt(total)}
       </div>
 
       {/* flex:1 pushes the button to the bottom so all three cards line up. */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, color: '#000000' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, fontSize: 14, color: '#555' }}>
         {lines.map((line) => (
           <div key={line.label}>
             <span style={{ fontWeight: 500 }}>{fmt(line.value)}</span>{' '}
@@ -95,7 +99,7 @@ function StatCard({ title, total, lines, buttonLabel, onClick }) {
         ))}
       </div>
 
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 20 }}>
         <PillButton color={YELLOW} width={150} onClick={onClick}>{buttonLabel}</PillButton>
       </div>
     </section>
@@ -118,6 +122,7 @@ function CurrentTermCard({ term, onManage }) {
 
   return (
     <section
+      className="admin-dashboard-card admin-dashboard-current-term"
       style={{
         ...cardStyle,
         boxSizing: 'border-box',
@@ -133,10 +138,8 @@ function CurrentTermCard({ term, onManage }) {
       <h2
         style={{
           margin: 0,
-          fontSize: 20,
-          fontWeight: 500,
-          letterSpacing: '0.01em',
-          textTransform: 'uppercase',
+          fontSize: 15,
+          fontWeight: 600,
           color: '#000000',
         }}
       >
@@ -145,11 +148,11 @@ function CurrentTermCard({ term, onManage }) {
 
       {term ? (
         <>
-          <div style={{ fontSize: 32, fontWeight: 500, margin: '12px 0 16px', color: '#000000' }}>
+          <div style={{ fontSize: 32, fontWeight: 600, margin: '16px 0', color: '#171717' }}>
             {term.name}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, flex: 1 }}>
             <TermRow label="Registration" value={registration} />
             <TermRow label="Advising Deadline" value={fmtDate(term.advisingDeadline)} />
             <TermRow label="Swap Deadline" value={fmtDate(term.scheduleSwapDeadline)} />
@@ -161,7 +164,7 @@ function CurrentTermCard({ term, onManage }) {
         </p>
       )}
 
-      <div style={{ marginTop: 12 }}>
+      <div style={{ marginTop: 20 }}>
         <PillButton color={YELLOW} width={150} onClick={onManage}>Manage Term</PillButton>
       </div>
     </section>
@@ -256,23 +259,11 @@ export default function AdminDashboard() {
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Admin';
 
   return (
-    <div style={{ ...adminPageBackground, minHeight: '100vh', padding: 24, display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-      <AdminSidebar />
-
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <header>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: FONT,
-              fontSize: 48,
-              fontWeight: 500,
-              lineHeight: 1.1,
-              color: '#000000',
-            }}
-          >
-            Welcome, {firstName}!
-          </h1>
+    <div className="admin-dashboard">
+        <header className="admin-dashboard__welcome">
+          <p>Administrator overview</p>
+          <h2>Welcome back, {firstName}</h2>
+          <span>Here’s what’s happening across your scheduling system.</span>
         </header>
 
         {error && (
@@ -284,9 +275,9 @@ export default function AdminDashboard() {
         {loading ? (
           <p style={{ fontFamily: FONT }}>Loading...</p>
         ) : (
-          // Row 1: three summary cards. Row 2: current term, filling the remaining height.
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, height: 540 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+          // Summary cards share a row, with current term details below.
+          <div className="admin-dashboard__content">
+            <div className="admin-dashboard__stats">
               <StatCard
                 title="Students"
                 total={studentStats.total}
@@ -310,30 +301,9 @@ export default function AdminDashboard() {
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <button
-                onClick={() => navigate('/admin/import')}
-                style={{
-                  padding: '12px 24px',
-                  background: YELLOW,
-                  color: '#000',
-                  border: cardStyle.border,
-                  borderRadius: 50,
-                  fontFamily: FONT,
-                  fontSize: 16,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  boxShadow: cardStyle.boxShadow
-                }}
-              >
-                Import Courses (CSV)
-              </button>
-            </div>
-
             <CurrentTermCard term={term} onManage={() => navigate('/admin/academic-terms')} />
           </div>
         )}
-      </main>
     </div>
   );
 }

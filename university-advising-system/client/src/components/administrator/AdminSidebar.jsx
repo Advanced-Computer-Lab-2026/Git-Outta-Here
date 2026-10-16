@@ -1,141 +1,106 @@
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-
 import gucLogo from '../../assets/images/guc.png';
-import dashboardIcon from '../../assets/icons/Dashboard.png';
-import advisorIcon from '../../assets/icons/Advisor.png';
-import studentIcon from '../../assets/icons/Student.png';
-import scheduleIcon from '../../assets/icons/Schedule.png';
-import profileIcon from '../../assets/icons/Profile.png';
 
-const YELLOW = '#FFCB05';
-const BORDER = '#D9D9D9';
-const CARD_SHADOW = '0px 4px 4px 4px rgba(0, 0, 0, 0.25)';
-const FONT = "'Kantumruy Pro', system-ui, sans-serif";
+const navigationGroups = [
+  {
+    label: 'Overview',
+    items: [{ to: '/admin/dashboard', label: 'Dashboard' }],
+  },
+  {
+    label: 'People',
+    items: [
+      { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
+      { to: '/admin/users', label: 'User Accounts', match: ['/admin/users', '/admin/user-accounts'] },
+    ],
+  },
+  {
+    label: 'Academic',
+    items: [
+      { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
+      { to: '/admin/courses', label: 'Course Catalog' },
+      { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
+      { to: '/admin/import', label: 'Bulk Course Import' },
+    ],
+  },
+];
 
-export const cardStyle = {
-  background: '#FFFFFF',
-  border: `1px solid ${BORDER}`,
-  boxShadow: CARD_SHADOW,
-  borderRadius: '20px',
-};
-
-export const adminPageBackground = {
-  background: `
-    radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
-    radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
-  `,
-};
-
-function PillButton({ color, children, width = 100, ...rest }) {
-  return (
-    <button
-      {...rest}
-      style={{
-        width,
-        height: 30,
-        borderRadius: '50px',
-        border: 'none',
-        cursor: 'pointer',
-        background: color,
-        color: '#FFFFFF',
-        fontFamily: FONT,
-        fontWeight: 500,
-        fontSize: 16,
-        boxShadow: '0px 5px 2px rgba(0, 0, 0, 0.25)',
-      }}
-    >
-      {children}
-    </button>
+function isItemActive(pathname, item) {
+  return (item.match || [item.to]).some((prefix) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
-const SIDEBAR_LINKS = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: dashboardIcon },
-  { to: '/admin/students', label: 'Students', icon: studentIcon },
-  { to: '/admin/terms', label: 'Academic Terms', icon: scheduleIcon, matchPrefixes: ['/admin/academic-terms'] },
-  { to: '/admin/courses', label: 'Courses', icon: advisorIcon },
-  { to: '/admin/offerings', label: 'Course Offerings', icon: scheduleIcon, matchPrefixes: ['/offerings'] },
-  { to: '/admin/users', label: 'User Accounts', icon: profileIcon, matchPrefixes: ['/admin/user-accounts'] },
-  { to: '/admin/profile', label: 'Account Details', icon: profileIcon },
-];
-
-function NavItem({ to, label, icon, matchPrefixes = [] }) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const active =
-    pathname === to ||
-    pathname.startsWith(`${to}/`) ||
-    matchPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+function NavigationGroup({ group, pathname }) {
+  const hasActiveItem = group.items.some((item) => isItemActive(pathname, item));
+  const [isOpen, setIsOpen] = useState(hasActiveItem || group.label === 'Overview');
 
   return (
-    <button
-      onClick={() => navigate(to)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '8px',
-        marginLeft: 16,
-        background: 'transparent',
-        border: 'none',
-        borderRadius: 8,
-        cursor: 'pointer',
-        textAlign: 'left',
-        fontFamily: FONT,
-        fontWeight: 500,
-        fontSize: 10,
-        letterSpacing: '0.01em',
-        textTransform: 'uppercase',
-        color: '#000000',
-        opacity: active ? 1 : 0.75,
-      }}
-    >
-      <img src={icon} alt="" style={{ width: 24, height: 24 }} />
-      {label}
-    </button>
+    <section className="admin-nav-group">
+      <button
+        type="button"
+        className="admin-nav-group__toggle"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <span>{group.label}</span>
+        {group.items.length > 1 && (
+          <span aria-hidden="true" className={`admin-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+            ›
+          </span>
+        )}
+      </button>
+      {isOpen && (
+        <div className="admin-nav-group__items">
+          {group.items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/admin/dashboard'}
+              className={() => `admin-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
+            >
+              <span className="admin-nav-link__marker" aria-hidden="true" />
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
 export default function AdminSidebar() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const displayName = user?.name || user?.fullName || user?.email || 'Administrator';
 
   return (
-    <aside
-      style={{
-        ...cardStyle,
-        width: 224,
-        minHeight: 630,
-        padding: '16px 0',
-        display: 'flex',
-        flexDirection: 'column',
-        flexShrink: 0,
-      }}
-    >
-      <img
-        src={gucLogo}
-        alt="GUC"
-        style={{ width: 94.47, height: 100, alignSelf: 'center', objectFit: 'contain' }}
-      />
+    <aside className="admin-sidebar">
+      <NavLink to="/admin/dashboard" className="admin-sidebar__brand" aria-label="GUC scheduling portal dashboard">
+        <img src={gucLogo} alt="GUC" />
+        <span>Scheduling Portal</span>
+      </NavLink>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 24, flex: 1 }}>
-        {SIDEBAR_LINKS.map((link) => (
-          <NavItem key={link.to} {...link} />
+      <nav className="admin-sidebar__navigation" aria-label="Administrator navigation">
+        {navigationGroups.map((group) => (
+          <NavigationGroup key={group.label} group={group} pathname={pathname} />
         ))}
       </nav>
 
-      <div style={{ alignSelf: 'center' }}>
-        <PillButton color={YELLOW} onClick={handleLogout}>
-          Logout
-        </PillButton>
-      </div>
+      <NavLink
+        to="/admin/profile"
+        className="admin-sidebar__identity"
+        aria-label={`Administrator details for ${displayName}`}
+      >
+        <div className="admin-sidebar__avatar" aria-hidden="true">
+          {displayName.trim().charAt(0).toUpperCase()}
+        </div>
+        <div className="admin-sidebar__identity-copy">
+          <strong title={displayName}>{displayName}</strong>
+          <span>Administrator</span>
+        </div>
+      </NavLink>
     </aside>
   );
 }

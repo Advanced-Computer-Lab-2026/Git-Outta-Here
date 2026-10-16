@@ -1,9 +1,10 @@
 import React from 'react';
 
-export default function SearchBar({ value, onChange, placeholder = 'Search...' }) {
+export default function SearchBar({ value, onChange, placeholder = 'Search...', id }) {
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: '360px' }}>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}

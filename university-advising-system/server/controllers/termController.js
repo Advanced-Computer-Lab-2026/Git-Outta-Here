@@ -1,6 +1,22 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const AcademicTerm = require('../models/AcademicTerm');
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function termNameExists(name, excludedId) {
+  if (typeof name !== 'string') return false;
+  const exactName = escapeRegex(name.trim()).replace(/\s+/g, '\\s+');
+  const query = { name: { $regex: `^${exactName}$`, $options: 'i' } };
+  if (excludedId) query._id = { $ne: excludedId };
+  return AcademicTerm.exists(query);
+}
+
+function isDuplicateKeyError(err) {
+  return err.code === 11000;
+}
+
 // Controller: Academic term creation and active period activation
 exports.getAll = async (req, res, next) => {
   try {
@@ -26,15 +42,24 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
+    if (await termNameExists(req.body.name)) {
+      return errorResponse(res, 'An academic term with this name already exists', 409);
+    }
     const newTerm = await AcademicTerm.create(req.body);
     return successResponse(res, newTerm, 'Academic term created successfully', 201);
   } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      return errorResponse(res, 'An academic term with this name already exists', 409);
+    }
     next(err);
   }
 };
 
 exports.update = async (req, res, next) => {
   try {
+    if (await termNameExists(req.body.name, req.params.id)) {
+      return errorResponse(res, 'An academic term with this name already exists', 409);
+    }
     const updatedTerm = await AcademicTerm.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -46,6 +71,9 @@ exports.update = async (req, res, next) => {
 
     return successResponse(res, updatedTerm, 'Updated successfully');
   } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      return errorResponse(res, 'An academic term with this name already exists', 409);
+    }
     next(err);
   }
 };

@@ -5,4 +5,5 @@ export const termService = {
   getActive: async () => (await api.get('/terms/active')).data,
   createTerm: async (data) => (await api.post('/terms', data)).data,
   updateTerm: async (id, data) => (await api.put(`/terms/${id}`, data)).data,
+  deleteTerm: async (id) => (await api.delete(`/terms/${id}`)).data,
 };

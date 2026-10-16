@@ -1,114 +1,127 @@
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { useNavigate } from 'react-router-dom'; //natalie
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
+import './adminStudents.css';
+
+const displayValue = (value) => {
+  if (value === null || value === undefined || value === '') return '—';
+  return value;
+};
+
+const displayDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+};
+
+function DetailField({ label, value }) {
+  return (
+    <div className="admin-student-details__field">
+      <dt>{label}</dt>
+      <dd>{displayValue(value)}</dd>
+    </div>
+  );
+}
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
-  const navigate = useNavigate();       //natalie
+  const navigate = useNavigate();
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    let isCurrent = true;
+
     const fetchDetails = async () => {
+      setLoading(true);
+      setError('');
       try {
-        // The backend has getById in studentController
         const data = await studentService.getStudentDetails(id);
-        setStudent(data);
+        if (isCurrent) setStudent(data);
       } catch (err) {
-        console.error('Error loading details:', err);
+        console.error('Error loading student details:', err);
+        if (isCurrent) {
+          setError(err.response?.data?.message || 'Could not load this student profile. Please try again.');
+        }
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     };
+
     fetchDetails();
+    return () => {
+      isCurrent = false;
+    };
   }, [id]);
 
-  if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>;
-  if (!student) return <div style={{ padding: '2rem', textAlign: 'center' }}>Student not found.</div>;
+  if (loading) {
+    return <div className="admin-student-details__state">Loading student profile…</div>;
+  }
 
-  // schedule button
-const goToSchedule = () => {
-  if (!student?.studentId) return;
-  navigate(`/admin/schedule/${student.studentId}`);
-};
-//natalie
+  if (error || !student) {
+    return (
+      <div className="admin-student-details__state" role="alert">
+        {error || 'Student not found.'}
+      </div>
+    );
+  }
+
+  const advisor = typeof student.advisor === 'object' && student.advisor !== null
+    ? student.advisor
+    : { name: student.advisor || 'No advisor assigned' };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Student Details</h2>
-      <div style={{
-        background: '#fff',
-        padding: '2rem',
-        borderRadius: '8px',
-        border: '1px solid #e2e8f0',
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: '1.5rem',
-        alignItems: 'start',
-      }}>
-        <div>
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Full Name</label>
-          <div style={{ fontSize: '1.1rem', fontWeight: '500', marginBottom: '1rem' }}>{student.fullName}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GUC Email</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gucEmail}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student ID</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentId}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Academic Standing</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.academicStanding}</div>
-        
-        
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GPA</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gpa}</div>
-          
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student Type</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentType}</div>
-          
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
-
-           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Last Updated At</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.updatedAt && new Date(student.updatedAt).toLocaleDateString()}</div>
-
-          
+    <div className="admin-student-details">
+      <section className="admin-student-details__hero">
+        <div className="admin-student-details__avatar" aria-hidden="true">
+          {(student.fullName || 'S').trim().charAt(0).toUpperCase()}
         </div>
-        <div>
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Faculty</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.faculty}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Major</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.major}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Current Semester</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.currentSemester}</div>
-
-          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advisor</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisor?.name || student.advisor}</div>
+        <div className="admin-student-details__hero-copy">
+          <p className="admin-student-details__eyebrow">Student Profile</p>
+          <h2>{displayValue(student.fullName)}</h2>
+          <p className="admin-student-details__email">{displayValue(student.gucEmail)}</p>
+          <div className="admin-student-details__badges">
+            <span className="admin-student-details__badge admin-student-details__badge--yellow">
+              {displayValue(student.studentType)}
+            </span>
+            <span className="admin-student-details__badge">
+              {displayValue(student.enrollmentStatus)}
+            </span>
+          </div>
         </div>
-        {/* //schedule button starts here */}
-<div style={{ gridColumn: '1 / -1', textAlign: 'right', marginTop: '0.5rem' }}>
-  <button
-    onClick={goToSchedule}
-    style={{
-      background: '#F5C518',
-      color: '#1A1A1A',
-      border: 'none',
-      padding: '10px 22px',
-      borderRadius: 999,
-      fontWeight: 700,
-      cursor: 'pointer',
-      fontSize: 14,
-      boxShadow: '0 2px 6px rgba(245,197,24,0.4)',
-    }}
-  >
-    View Schedule
-  </button>
-</div>
-{/* //ends here - natalie */}
-      </div>
+        <button
+          type="button"
+          className="admin-student-details__schedule"
+          onClick={() => navigate(`/admin/schedule/${encodeURIComponent(student.studentId)}`)}
+          disabled={!student.studentId}
+        >
+          View Schedule
+        </button>
+      </section>
+
+      <section className="admin-student-details__section">
+        <h3>Student Information</h3>
+        <dl className="admin-student-details__grid">
+          <DetailField label="Student ID" value={student.studentId} />
+          <DetailField label="Faculty" value={student.faculty} />
+          <DetailField label="Major" value={student.major} />
+          <DetailField label="Current Semester" value={student.currentSemester} />
+          <DetailField label="Study Group" value={student.studyGroup} />
+          <DetailField label="Academic Standing" value={student.academicStanding} />
+          <DetailField label="GPA" value={student.gpa} />
+          <DetailField label="Enrollment Status" value={student.enrollmentStatus} />
+          <DetailField label="Last Updated" value={displayDate(student.updatedAt)} />
+        </dl>
+      </section>
+
+      {student.studentType === 'ADVISING' && (
+        <section className="admin-student-details__advisor">
+          <h3>Assigned Advisor</h3>
+          <p>{displayValue(advisor.name)}</p>
+          {advisor.email && <p>{advisor.email}</p>}
+        </section>
+      )}
     </div>
   );
 }
