@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
@@ -46,12 +46,22 @@ export default function AdminLayout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { logout } = useAuth();
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const isDashboard = pathname === '/admin/dashboard';
 
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
   };
+
+  useEffect(() => {
+    if (!showLogoutConfirmation) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowLogoutConfirmation(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showLogoutConfirmation]);
 
   return (
     <div className="admin-app">
@@ -77,13 +87,46 @@ export default function AdminLayout({ children }) {
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />
-            <button type="button" className="admin-logout-button" onClick={handleLogout}>
+            <button type="button" className="admin-logout-button" onClick={() => setShowLogoutConfirmation(true)}>
               Log out
             </button>
           </div>
         </header>
         <main className="admin-page-content">{children}</main>
       </div>
+      {showLogoutConfirmation && (
+        <div
+          className="admin-logout-confirm-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowLogoutConfirmation(false);
+          }}
+        >
+          <section
+            className="admin-logout-confirm-card"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="admin-logout-title"
+            aria-describedby="admin-logout-description"
+          >
+            <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+            <p className="admin-logout-confirm-eyebrow">Administrator Account</p>
+            <h2 id="admin-logout-title">Log out?</h2>
+            <p id="admin-logout-description">Are you sure you want to log out of your account?</p>
+            <div className="admin-logout-confirm-actions">
+              <button
+                type="button"
+                className="admin-logout-confirm-cancel"
+                onClick={() => setShowLogoutConfirmation(false)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="admin-logout-confirm-submit" onClick={handleLogout}>
+                Log out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
