@@ -1,9 +1,16 @@
 import React from 'react';
 
-export default function Table({ columns = [], data = [], keyField = 'id', minWidth }) {
+export default function Table({
+  columns = [],
+  data = [],
+  keyField = 'id',
+  minWidth,
+  className = '',
+  onRowClick,
+}) {
   return (
-    <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#FFFFFF' }}>
-      <table style={{ width: '100%', minWidth, borderCollapse: 'collapse', textAlign: 'left', background: '#FFFFFF' }}>
+    <div className={`data-table ${className}`} style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#FFFFFF' }}>
+      <table className="data-table__table" style={{ width: '100%', minWidth, borderCollapse: 'collapse', textAlign: 'left', background: '#FFFFFF' }}>
         <thead>
           <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
             {columns.map(col => (
@@ -30,7 +37,28 @@ export default function Table({ columns = [], data = [], keyField = 'id', minWid
             </tr>
           ) : (
             data.map(row => (
-              <tr key={row[keyField]} style={{ borderBottom: '1px solid #f1f5f9' }}>
+              <tr
+                key={row[keyField]}
+                className={onRowClick ? 'data-table__row is-clickable' : 'data-table__row'}
+                style={{ borderBottom: '1px solid #f1f5f9' }}
+                onClick={onRowClick ? (event) => {
+                  if (event.target.closest('button, a, input, select, textarea, [role="button"]')) {
+                    return;
+                  }
+                  onRowClick(row);
+                } : undefined}
+                onKeyDown={onRowClick ? (event) => {
+                  if (event.target !== event.currentTarget) {
+                    return;
+                  }
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onRowClick(row);
+                  }
+                } : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                aria-label={onRowClick ? `View ${row.fullName || 'record'} details` : undefined}
+              >
                 {columns.map(col => (
                   <td
                     key={col.key}

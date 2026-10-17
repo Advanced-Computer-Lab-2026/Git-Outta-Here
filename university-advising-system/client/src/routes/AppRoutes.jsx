@@ -59,6 +59,7 @@ import OfferingDetailsPage from '../pages/administrator/OfferingDetailsPage';
 import OfferingsPage from '../pages/administrator/OfferingsPage';
 import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
+import AdminLayout from '../components/administrator/AdminLayout';
 
 const YELLOW = '#FFCB05';
 const pageBackground = {
@@ -145,21 +146,23 @@ export default function AppRoutes() {
 
         {/* Administrator Routes */}
         <Route element={<RoleRoute allowedRoles={['administrator']} />}>
-          <Route path="/admin/dashboard" element={<FullBleedLayout><AdminDashboard /></FullBleedLayout>} />
-          <Route path="/admin/students" element={<DashboardLayout><AdminStudentsPage /></DashboardLayout>} />
-          <Route path="/admin/students/:id" element={<DashboardLayout><AdminStudentDetailsPage /></DashboardLayout>} />
-          <Route path="/admin/users" element={<DashboardLayout><UsersPage /></DashboardLayout>} />
+          <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
+          <Route path="/admin/students" element={<AdminLayout><AdminStudentsPage /></AdminLayout>} />
+          <Route path="/admin/students/:id" element={<AdminLayout><AdminStudentDetailsPage /></AdminLayout>} />
+          <Route path="/admin/users" element={<AdminLayout><UsersPage /></AdminLayout>} />
           <Route path="/admin/user-accounts" element={<Navigate to="/admin/users" replace />} />
-          <Route path="/admin/terms" element={<DashboardLayout><TermsPage /></DashboardLayout>} />
+          <Route path="/admin/terms" element={<AdminLayout><TermsPage /></AdminLayout>} />
           <Route path="/admin/academic-terms" element={<Navigate to="/admin/terms" replace />} />
-          <Route path="/admin/courses" element={<DashboardLayout><AdminCoursesPage /></DashboardLayout>} />
-          <Route path="/admin/offerings" element={<FullBleedLayout><OfferingsPage /></FullBleedLayout>} />
-          <Route path="/admin/offerings/:id" element={<FullBleedLayout><OfferingDetailsPage /></FullBleedLayout>} />
-          <Route path="/offerings/:id" element={<FullBleedLayout><OfferingDetailsPage /></FullBleedLayout>} />
-          <Route path="/admin/import" element={<DashboardLayout><ImportCoursesPage /></DashboardLayout>} />
-          <Route path="/admin/profile" element={<DashboardLayout><AdminProfilePage /></DashboardLayout>} />
-          <Route path="/admin/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
-          <Route path="/admin/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
+          <Route path="/admin/courses/new" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
+          <Route path="/admin/courses" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
+          <Route path="/admin/offerings/new" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
+          <Route path="/admin/offerings" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
+          <Route path="/admin/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />
+          <Route path="/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />
+          <Route path="/admin/import" element={<AdminLayout><ImportCoursesPage /></AdminLayout>} />
+          <Route path="/admin/profile" element={<AdminLayout><AdminProfilePage /></AdminLayout>} />
+          <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
+          <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
         </Route>
       </Route>
 

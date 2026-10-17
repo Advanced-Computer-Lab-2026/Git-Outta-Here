@@ -11,6 +11,7 @@ const SLOT_TYPES = [
 
 export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData = {} }) {
   const isEditing = Boolean(initialData?._id || initialData?.id);
+  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     type: 'lecture',
     groupNumber: 1,
@@ -23,6 +24,7 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
 
   useEffect(() => {
     if (isOpen) {
+      setFormError('');
       if (initialData && (initialData._id || initialData.id)) {
         setFormData({
           type: initialData.type || 'lecture',
@@ -49,6 +51,7 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setFormError('');
     setFormData(prev => ({
       ...prev,
       [name]: (name === 'groupNumber' || name === 'maxCapacity') ? (value ? Number(value) : '') : value
@@ -57,8 +60,16 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.groupNumber || !formData.day || !formData.startTime || !formData.endTime || !formData.room.trim() || !formData.maxCapacity) {
+      setFormError('Complete all required fields before saving this slot.');
+      return;
+    }
     if (formData.startTime && formData.endTime && formData.startTime >= formData.endTime) {
-      alert('End time must be after start time.');
+      setFormError('End time must be later than start time.');
+      return;
+    }
+    if (Number(formData.groupNumber) < 1 || Number(formData.maxCapacity) < 1) {
+      setFormError('Group number and maximum capacity must be at least 1.');
       return;
     }
 
@@ -72,12 +83,19 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
       maxCapacity: Number(formData.maxCapacity) || 30
     };
 
-    onSubmit(payload);
+    Promise.resolve(onSubmit(payload)).catch((error) => {
+      setFormError(error.message || 'Could not save this slot. Please try again.');
+    });
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Edit Slot' : 'Add Slot'}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '0.5rem 0' }}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isEditing ? 'Edit Slot' : 'Add Slot'}
+      className="admin-offerings__slot-modal"
+    >
+      <form className="admin-offerings__slot-form" onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '0.5rem 0' }}>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Slot Type</label>
@@ -122,7 +140,7 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
           </select>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div className="admin-offerings__slot-time-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Start Time (HH:mm)</label>
             <input
@@ -172,6 +190,8 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
             style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
           />
         </div>
+
+        {formError && <div className="admin-offerings__form-error" role="alert">{formError}</div>}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>

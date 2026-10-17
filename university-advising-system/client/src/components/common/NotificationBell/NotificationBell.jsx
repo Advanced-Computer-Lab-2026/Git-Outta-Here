@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
+import notificationBellIcon from '../../../assets/icons/Notification Bell.png';
 
 const PATHS = {
   student:       '/student/notifications',
@@ -22,9 +23,19 @@ export default function NotificationBell() {
     <Link
       to={path}
       aria-label={`Notifications (${unreadCount} unread)`}
-      style={{ position: 'relative', display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}
+      style={{
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        textDecoration: 'none',
+        color: 'inherit',
+      }}
     >
-      <span style={{ fontSize: '1.25rem' }}>🔔</span>
+      <img src={notificationBellIcon} alt="" style={{ width: 22, height: 22, objectFit: 'contain' }} />
       {unreadCount > 0 && (
         <span
           style={{
