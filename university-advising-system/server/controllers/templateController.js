@@ -72,3 +72,10 @@ exports.remove = async (req, res, next) => {
     return successResponse(res, null, 'Template deleted');
   } catch (e) { next(e); }
 };
+exports.deleteTemplate = async (req, res, next) => {
+  try {
+    const deleted = await ScheduleTemplate.findByIdAndDelete(req.params.id);
+    if (!deleted) return errorResponse(res, 'Template not found', 404);
+    return successResponse(res, {}, 'Template deleted successfully');
+  } catch (e) { next(e); }
+};

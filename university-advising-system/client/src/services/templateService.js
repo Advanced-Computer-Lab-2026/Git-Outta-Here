@@ -11,4 +11,5 @@ export const templateService = {
 
   // supporting part: list existing templates so the coordinator can pick one to update (Req. 29)
   getAll: async () => (await api.get('/templates')).data,
+  delete: async (id) => (await api.delete(`/templates/${id}`)).data,
 };

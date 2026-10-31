@@ -194,68 +194,68 @@ export default function WeeklySchedule({ adminView = false }) {
               </tbody>
             </table>
           ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead>
-              <tr>
-                <th style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>Time</th>
-                {DAYS.map(d => (
-                  <th key={d} style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}` }}>{d}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {SLOTS.map((row, idx) => (
-                <tr key={idx}>
-                  <td style={{ padding: 10, border: `1px solid ${BORDER}`, fontFamily: 'monospace', whiteSpace: 'nowrap', color: '#6B7280', fontWeight: 600, background: '#fafafa' }}>
-                    {row.start} – {row.end}
-                  </td>
-                  {DAYS.map(d => {
-                    const slot = slotFor(d, row.start, row.end);
-                    const span = daySpan(d);
+         <div style={{ overflowX: 'auto' }}>
+  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+    <thead>
+      <tr>
+        <th style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>Day</th>
+        {SLOTS.map((row, idx) => (
+          <th key={idx} style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>
+            {row.start} – {row.end}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {DAYS.map(d => (
+        <tr key={d}>
+          <td style={{ padding: 10, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fafafa', color: '#6B7280', whiteSpace: 'nowrap' }}>
+            {d}
+          </td>
+          {SLOTS.map((row, idx) => {
+            const slot = slotFor(d, row.start, row.end);
+            const span = daySpan(d);
+            
+            let background = '#FFFFFF';
+            let isGap = false;
+            if (slot) {
+              background = YELLOW_LIGHT;
+            } else if (span && idx < span.lastIdx) {
+              background = YELLOW_GAP;
+              isGap = true;
+            }
 
-                    // Determine cell type:
-                    // 1. Has a class → YELLOW_LIGHT
-                    // 2. No class, but INSIDE the day's span → "Free" gap → YELLOW_GAP
-                    // 3. No class, outside the span (before or after all classes) → white
-                    let background = '#FFFFFF';
-                    let isGap = false;
-                    if (slot) {
-                      background = YELLOW_LIGHT;
-                    } else if (span && idx < span.lastIdx) {
-                      background = YELLOW_GAP;
-                      isGap = true;
-                    }
-
-                    return (
-                      <td
-                        key={d}
-                        style={{
-                          padding: 8,
-                          border: `1px solid ${BORDER}`,
-                          verticalAlign: 'top',
-                          minWidth: 110,
-                          background,
-                          textAlign: isGap ? 'center' : 'left',
-                          color: isGap ? '#5C4300' : 'inherit',
-                          fontWeight: isGap ? 700 : 'inherit',
-                          fontSize: isGap ? 12 : 'inherit',
-                        }}
-                      >
-                        {slot && (
-                          <>
-                            <div style={{ fontWeight: 700, fontSize: 12 }}>{slot.courseCode}</div>
-                            <div style={{ textTransform: 'capitalize', color: '#6B7280', fontSize: 11 }}>{slot.componentType}</div>
-                            <div style={{ color: '#6B7280', fontSize: 11 }}>{slot.room}</div>
-                          </>
-                        )}
-                        {isGap && <div>Free</div>}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            return (
+              <td
+                key={idx}
+                style={{
+                  padding: 8,
+                  border: `1px solid ${BORDER}`,
+                  verticalAlign: 'top',
+                  minWidth: 110,
+                  background,
+                  textAlign: isGap ? 'center' : 'left',
+                  color: isGap ? '#5C4300' : 'inherit',
+                  fontWeight: isGap ? 700 : 'inherit',
+                  fontSize: isGap ? 12 : 'inherit',
+                }}
+              >
+                {slot && (
+                  <>
+                    <div style={{ fontWeight: 700, fontSize: 12 }}>{slot.courseCode}</div>
+                    <div style={{ textTransform: 'capitalize', color: '#6B7280', fontSize: 11 }}>{slot.componentType}</div>
+                    <div style={{ color: '#6B7280', fontSize: 11 }}>{slot.room}</div>
+                  </>
+                )}
+                {isGap && <div>Free</div>}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
           )}
         </div>
         {!adminView && (
@@ -346,13 +346,38 @@ export default function WeeklySchedule({ adminView = false }) {
           {eligibleGroups.map(g => (
             <div key={g.groupNumber} style={{ padding: 12, marginBottom: 12, border: `1px solid ${BORDER}`, borderRadius: 12 }}>
               <div style={{ fontWeight: 700, marginBottom: 6 }}>Group {g.groupNumber}</div>
-              <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
-                {(g.schedule || []).map((s, i) => (
-                  <li key={i} style={{ marginBottom: 2 }}>
-                    {s.courseCode} — <span style={{ textTransform: 'capitalize' }}>{s.componentType}</span> — {s.day} {s.startTime}–{s.endTime} — Room {s.room}
-                  </li>
-                ))}
-              </ul>
+             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginTop: 8 }}>
+  <thead>
+    <tr>
+      <th style={{ padding: 6, background: YELLOW_LIGHT, border: `1px solid ${BORDER}` }}>Day</th>
+      {SLOTS.map((row, idx) => (
+        <th key={idx} style={{ padding: 6, background: YELLOW_LIGHT, border: `1px solid ${BORDER}`, fontSize: 10 }}>
+          {row.start} – {row.end}
+        </th>
+      ))}
+    </tr>
+  </thead>
+  <tbody>
+    {DAYS.map(d => (
+      <tr key={d}>
+        <td style={{ padding: 6, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fafafa' }}>{d}</td>
+        {SLOTS.map((row, idx) => {
+          const slot = (g.schedule || []).find(s => s.day === d && s.startTime === row.start && s.endTime === row.end);
+          return (
+            <td key={idx} style={{ padding: 6, border: `1px solid ${BORDER}`, background: slot ? YELLOW_LIGHT : '#fff' }}>
+              {slot && (
+                <>
+                  <div style={{ fontWeight: 700, fontSize: 11 }}>{slot.courseCode}</div>
+                  <div style={{ color: '#6B7280', fontSize: 10 }}>{slot.room}</div>
+                </>
+              )}
+            </td>
+          );
+        })}
+      </tr>
+    ))}
+  </tbody>
+</table>
             </div>
           ))}
         </div>
