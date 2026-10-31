@@ -1,10 +1,15 @@
 const mongoose = require('mongoose');
 
-// Course slot swap request between two students with advisor approval pipeline
 const SwapRequestSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  requester: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+  requesterGroup: { type: String, required: true },
+  desiredGroups: [{ type: String, required: true }],
+  term: { type: String, required: true },
+  status: { 
+    type: String, 
+    enum: ['Open', 'Completed', 'Withdrawn', 'Expired'], 
+    default: 'Open' 
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('SwapRequest', SwapRequestSchema);
