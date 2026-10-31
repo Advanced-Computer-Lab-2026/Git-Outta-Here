@@ -9,6 +9,7 @@ export const scheduleService = {
   // Req. 30 — assign/reassign a normal student to a schedule group (coordinator)
   assignGroup: async ({ studentId, studyGroup, term }) =>
     (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
+  getNormalStudentsForAssign: async () => (await api.get('/schedules/normal-students')).data,
 
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>
@@ -25,4 +26,7 @@ export const scheduleService = {
   // Req. 34 — eligible swap groups
   getSwapEligibleGroups: async (studentId) =>
     (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
+
+  getAvailableGroups: async (term) => (await api.get(`/schedules/available-groups?term=${term}`)).data,
 }; //natalie
+

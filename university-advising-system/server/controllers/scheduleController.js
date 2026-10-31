@@ -200,3 +200,45 @@ exports.getSwapEligibleGroups = async (req, res, next) => {
     return successResponse(res, eligible, 'Fetched eligible groups');
   } catch (e) { next(e); }
 };
+// Replace the existing getNormalStudentsForAssign with this:
+exports.getNormalStudentsForAssign = async (req, res, next) => {
+  try {
+    const students = await Student.find({ studentType: 'NORMAL' })
+      .populate('user', 'fullName email')
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } }); // Added advisor populate
+    
+    const schedules = await ProcessedSchedule.find({});
+    const scheduleMap = {};
+    schedules.forEach(s => { scheduleMap[s.student.toString()] = s; });
+
+    const result = students.map(st => {
+      const schedule = scheduleMap[st._id.toString()];
+      return {
+        _id: st._id,
+        studentId: st.studentId,
+        fullName: st.user?.fullName || 'N/A',
+        major: st.major,
+        semester: st.currentSemester,
+        gpa: st.gpa, // Added
+        standing: st.academicStanding, // Added
+        advisor: st.advisor?.user?.fullName || 'None', // Added
+        studyGroup: st.studyGroup,
+        isAssigned: !!schedule,
+      };
+    });
+
+    return successResponse(res, result, 'Fetched students for assignment');
+  } catch (e) { next(e); }
+};
+exports.getAvailableGroups = async (req, res, next) => {
+  try {
+    const { term } = req.query;
+    const templates = await ScheduleTemplate.find({ term });
+    const groups = templates.map(t => ({
+      _id: t._id,
+      studyGroup: t.studyGroup,
+      label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${t.slots.map(s => s.courseCode).join(', ')}`
+    }));
+    return successResponse(res, groups, 'Fetched groups');
+  } catch (e) { next(e); }
+};

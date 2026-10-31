@@ -1,146 +1,153 @@
-import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import { scheduleService } from '../../services/scheduleService';
 
 const YELLOW = '#F5C518';
+const YELLOW_LIGHT = '#FFF7DB';
 const BORDER = '#E7E5DC';
-const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 
 export default function ScheduleGroup() {
-  const [searchParams] = useSearchParams();
-  const selectedTemplate = {
-    major: searchParams.get('major') || '',
-    semester: searchParams.get('semester') || '',
-    studyGroup: searchParams.get('studyGroup') || '',
-    term: searchParams.get('term') || '',
-  };
-  const [form, setForm] = useState({
-    studentId: '',
-    studyGroup: selectedTemplate.studyGroup,
-    term: selectedTemplate.term,
-  });
-  const [msg, setMsg] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [assignForm, setAssignForm] = useState({ studyGroup: '', term: 'Winter 2027' });
+  const [availableGroups, setAvailableGroups] = useState([]);
+  const [msg, setMsg] = useState({ type: '', text: '' });
 
-  const submit = async (e) => {
+  const loadStudents = () => {
+    setLoading(true);
+    scheduleService.getNormalStudentsForAssign()
+      .then(r => setStudents(r.data || r))
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { loadStudents(); }, []);
+
+  // This fetches the groups when you click "Assign"
+  useEffect(() => {
+    if (selectedStudent) {
+      scheduleService.getAvailableGroups(assignForm.term)
+        .then(r => setAvailableGroups(r.data || r))
+        .catch(err => console.error(err));
+    }
+  }, [selectedStudent, assignForm.term]);
+
+  const handleAssign = async (e) => {
     e.preventDefault();
-    setMsg(null); setLoading(true);
+    setMsg({ type: '', text: '' });
     try {
-      await scheduleService.assignGroup(form);
-      setMsg({ ok: true, text: `Assigned ${form.studentId} to group ${form.studyGroup}` });
-      setForm({ studentId: '', studyGroup: '', term: '' });
-    } catch (e) {
-      setMsg({ ok: false, text: e.response?.data?.message || e.message });
-    } finally { setLoading(false); }
+      await scheduleService.assignGroup({ 
+        studentId: selectedStudent.studentId, 
+        studyGroup: assignForm.studyGroup, 
+        term: assignForm.term 
+      });
+      setMsg({ type: 'success', text: `Assigned ${selectedStudent.fullName} to Group ${assignForm.studyGroup}` });
+      setSelectedStudent(null);
+      loadStudents(); 
+    } catch (err) {
+      setMsg({ type: 'error', text: err.response?.data?.message || err.message });
+    }
   };
 
-  const inputStyle = {
-    width: '100%',
-    padding: '12px 14px',
-    border: `1px solid ${BORDER}`,
-    borderRadius: 10,
-    fontSize: 14,
-    outline: 'none',
-    background: '#fff',
-    fontFamily: 'inherit',
-  };
-
-  const labelStyle = {
-    display: 'block',
-    fontSize: 13,
-    fontWeight: 600,
-    color: '#4B5563',
-    marginBottom: 6,
-  };
+  const inputStyle = { padding: '10px', border: `1px solid ${BORDER}`, borderRadius: 8, width: '100%', marginBottom: 12 };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: 640, margin: '0 auto' }}>
-      <h1 style={{ margin: '0 0 0.5rem', fontSize: 28, fontWeight: 700 }}>
-        Assign Student to Standard Group
-      </h1>
-      <p style={{ color: '#6B7280', marginBottom: 24, fontSize: 14 }}>
-        A student's processed schedule is created from the assigned group's published template.
-      </p>
+    <div style={{ padding: '2rem', maxWidth: 1200, margin: '0 auto' }}>
+      <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: '1.5rem' }}>Assign Students to Groups</h1>
 
-      {selectedTemplate.major && selectedTemplate.semester && (
-        <p style={{ color: '#4B5563', marginBottom: 16, fontSize: 14 }}>
-          Selected template: {selectedTemplate.major} · Semester {selectedTemplate.semester} · Group {selectedTemplate.studyGroup} · {selectedTemplate.term}
-        </p>
-      )}
-
-      {msg && (
-        <div style={{
-          padding: '12px 16px',
-          marginBottom: 16,
-          borderRadius: 12,
-          background: msg.ok ? '#DCFCE7' : '#FEE2E2',
-          color: msg.ok ? '#166534' : '#991B1B',
-          fontSize: 14,
-        }}>
+      {msg.text && (
+        <div style={{ padding: 12, marginBottom: 16, borderRadius: 8, background: msg.type === 'success' ? '#DCFCE7' : '#FEE2E2', color: msg.type === 'success' ? '#166534' : '#991B1B' }}>
           {msg.text}
         </div>
       )}
 
-      <form
-        onSubmit={submit}
-        style={{
-          background: '#fff',
-          padding: '1.75rem',
-          borderRadius: 20,
-          border: `1px solid ${BORDER}`,
-          boxShadow: CARD_SHADOW,
-        }}
-      >
-        <div style={{ marginBottom: 16 }}>
-          <label style={labelStyle}>Student ID</label>
-          <input
-            placeholder="e.g. 64-10001"
-            value={form.studentId}
-            onChange={e => setForm({ ...form, studentId: e.target.value })}
-            style={inputStyle}
-          />
-        </div>
+      <div style={{ background: '#fff', borderRadius: 16, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+          <thead>
+            <tr style={{ background: YELLOW_LIGHT, color: '#8B6914', textAlign: 'left' }}>
+              <th style={{ padding: 16 }}>Student ID</th>
+              <th style={{ padding: 16 }}>Name</th>
+              <th style={{ padding: 16 }}>Major / Sem</th>
+              <th style={{ padding: 16 }}>GPA</th>
+              <th style={{ padding: 16 }}>Standing</th>
+              <th style={{ padding: 16 }}>Advisor</th>
+              <th style={{ padding: 16 }}>Status</th>
+              <th style={{ padding: 16, textAlign: 'right' }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan="8" style={{ padding: 32, textAlign: 'center' }}>Loading...</td></tr>
+            ) : students.map(s => (
+              <tr key={s.studentId} style={{ borderTop: `1px solid ${BORDER}` }}>
+                <td style={{ padding: 16, fontWeight: 600 }}>{s.studentId}</td>
+                <td style={{ padding: 16 }}>{s.fullName}</td>
+                <td style={{ padding: 16 }}>{s.major} - Sem {s.semester}</td>
+                <td style={{ padding: 16 }}>{s.gpa || '-'}</td>
+                <td style={{ padding: 16 }}>
+                  <span style={{ color: s.standing === 'PROBATION' ? '#991B1B' : 'inherit' }}>
+                    {s.standing === 'GOOD_ACADEMIC_STANDING' ? 'Good' : (s.standing || '-')}
+                  </span>
+                </td>
+                <td style={{ padding: 16 }}>{s.advisor || '-'}</td>
+                <td style={{ padding: 16 }}>
+                  {s.isAssigned ? (
+                    <span style={{ padding: '4px 10px', background: '#DCFCE7', color: '#166534', borderRadius: 99, fontSize: 12, fontWeight: 700 }}>
+                      Group {s.studyGroup}
+                    </span>
+                  ) : (
+                    <span style={{ padding: '4px 10px', background: '#F3F4F6', color: '#4B5563', borderRadius: 99, fontSize: 12, fontWeight: 700 }}>
+                      Not Assigned
+                    </span>
+                  )}
+                </td>
+                <td style={{ padding: 16, textAlign: 'right' }}>
+                  <button 
+                    onClick={() => {
+                        setSelectedStudent(s);
+                        setAssignForm({ studyGroup: '', term: 'Winter 2027' });
+                    }}
+                    style={{ background: YELLOW, border: 'none', padding: '8px 16px', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    {s.isAssigned ? 'Reassign' : 'Assign'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        <div style={{ marginBottom: 16 }}>
-          <label style={labelStyle}>Study Group</label>
-          <input
-            placeholder="e.g. G1"
-            value={form.studyGroup}
-            onChange={e => setForm({ ...form, studyGroup: e.target.value })}
-            style={inputStyle}
-          />
-        </div>
+      {selectedStudent && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 500 }}>
+            <h3 style={{ marginTop: 0 }}>Assign {selectedStudent.fullName}</h3>
+            
+            <label style={{ fontSize: 13, fontWeight: 600 }}>Term</label>
+            <input value={assignForm.term} onChange={e => setAssignForm({...assignForm, term: e.target.value})} style={inputStyle} />
 
-        <div style={{ marginBottom: 24 }}>
-          <label style={labelStyle}>Term</label>
-          <input
-            placeholder="e.g. Winter 2027"
-            value={form.term}
-            onChange={e => setForm({ ...form, term: e.target.value })}
-            style={inputStyle}
-          />
-        </div>
+            <label style={{ fontSize: 13, fontWeight: 600 }}>Select Study Group</label>
+            <select 
+              value={assignForm.studyGroup} 
+              onChange={e => setAssignForm({...assignForm, studyGroup: e.target.value})} 
+              style={inputStyle}
+            >
+              <option value="">-- Choose a group --</option>
+              {availableGroups.map(g => (
+                <option key={g._id} value={g.studyGroup}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: '100%',
-            background: YELLOW,
-            color: '#1A1A1A',
-            border: 'none',
-            padding: '14px 24px',
-            borderRadius: 999,
-            fontWeight: 700,
-            fontSize: 15,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            boxShadow: '0 4px 12px rgba(245,197,24,0.45)',
-            opacity: loading ? 0.7 : 1,
-          }}
-        >
-          {loading ? 'Assigning...' : 'Assign Student to Group'}
-        </button>
-      </form>
+            <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+              <button onClick={() => setSelectedStudent(null)} style={{ flex: 1, padding: 12, background: '#F3F4F6', border: 'none', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <button onClick={handleAssign} style={{ flex: 1, padding: 12, background: YELLOW, border: 'none', borderRadius: 99, fontWeight: 700, cursor: 'pointer' }}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

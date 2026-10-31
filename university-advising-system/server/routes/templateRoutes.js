@@ -10,7 +10,7 @@ router.post('/', auth, role(['COORDINATOR']), controller.create);
 
 // Req. 29 — Update
 router.put('/:id', auth, role(['COORDINATOR']), controller.update);
-
+router.delete('/:id', auth, role(['COORDINATOR']), controller.deleteTemplate);
 // List for frontend
 router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
