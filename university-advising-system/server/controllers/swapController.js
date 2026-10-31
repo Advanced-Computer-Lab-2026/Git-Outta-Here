@@ -1,4 +1,6 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const Student = require('../models/Student');
+const SwapRequest = require('../models/SwapRequest');
 
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
@@ -40,3 +42,17 @@ exports.remove = async (req, res, next) => {
     next(err);
   }
 };
+// Req. 38 ... view my submitted requests
+exports.getMySwapRequests = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id });
+    
+    // ONLY NORMLA STUDENTTSSS
+    if (student.studentType !== 'NORMAL') {
+      return errorResponse(res, 'Whole-schedule swaps are for normal students only', 403);
+    }
+
+    const requests = await SwapRequest.find({ requester: student._id }).sort({ createdAt: -1 });
+    return successResponse(res, requests, 'My swap requests fetched');
+  } catch (e) { next(e); }
+};//natalie

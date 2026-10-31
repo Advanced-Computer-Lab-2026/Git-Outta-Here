@@ -35,12 +35,15 @@ export default function WeeklySchedule({ adminView = false }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+    const [mySwaps, setMySwaps] = useState([]); //sprint 2 req 38
+  const [mySlots, setMySlots] = useState([]);//sprint 2 req 38
+
    //fix starts here — only students fetch CH data + swap eligibility.
   //         Staff (advisor/coordinator/administrator) get a 403 on those endpoints,
   //         and the UI falls back to "0 CH / No registered courses".
   const isStudent = user?.role === 'student';
 
-  useEffect(() => {
+    useEffect(() => {
     if (!studentId) { setLoading(false); return; }
 
     // weekly schedule — everyone
@@ -49,8 +52,9 @@ export default function WeeklySchedule({ adminView = false }) {
       .catch(e => setError(e.response?.data?.message || e.message))
       .finally(() => setLoading(false));
 
-    // registered courses + CH — students only
+    // Only run the rest if the user is a student
     if (isStudent) {
+      // registered courses + CH
       scheduleService.getRegisteredCourses(studentId)
         .then(r => {
           const d = r.data || r;
@@ -61,16 +65,23 @@ export default function WeeklySchedule({ adminView = false }) {
           console.error('registered-courses failed:', e.response?.status, e.response?.data || e.message);
         });
 
-      // swap eligibility — normal students only (server enforces this too)
+      // swap eligibility (Normal students only)
       if (user?.studentType === 'NORMAL') {
         scheduleService.getSwapEligibleGroups(studentId)
           .then(r => setEligibleGroups(r.data || r || []))
           .catch(() => setEligibleGroups([]));
       }
+
+      // Req. 38 & 41: Fetch student's own requests
+      scheduleService.getMySwapRequests()
+        .then(r => setMySwaps(r.data || r))
+        .catch(console.error);
+
+      scheduleService.getMySlotRequests()
+        .then(r => setMySlots(r.data || r))
+        .catch(console.error);
     }
   }, [studentId, isStudent, user?.studentType]);
-  //fix ends here
-
 
   const loadCourseDetail = async (code) => {
     try {
@@ -382,7 +393,57 @@ export default function WeeklySchedule({ adminView = false }) {
           ))}
         </div>
       )}
+      {/* ===== Req. 38: My Swap Requests ===== */}
+       {isStudent && user?.studentType === 'NORMAL' && mySwaps.length > 0 && (
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>My Swap Requests</h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <thead>
+              <tr style={{ background: YELLOW_LIGHT, color: YELLOW_DARK, textAlign: 'left' }}>
+                <th style={{ padding: 12 }}>Desired Groups</th>
+                <th style={{ padding: 12 }}>Date</th>
+                <th style={{ padding: 12 }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mySwaps.map(req => (
+                <tr key={req._id} style={{ borderTop: `1px solid ${BORDER}` }}>
+                  <td style={{ padding: 12 }}>{req.desiredGroups.join(', ')}</td>
+                  <td style={{ padding: 12 }}>{new Date(req.createdAt).toLocaleDateString()}</td>
+                  <td style={{ padding: 12 }}>
+                    <span style={{ 
+                      padding: '4px 10px', borderRadius: 99, fontSize: 12, fontWeight: 700,
+                      background: req.status === 'Completed' ? '#DCFCE7' : req.status === 'Open' ? '#FEF3C7' : '#F3F4F6',
+                      color: req.status === 'Completed' ? '#166534' : req.status === 'Open' ? '#92400E' : '#4B5563'
+                    }}>
+                      {req.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
+      {/* ===== Req. 41: My Slot Change Requests ===== */}
+      {isStudent && mySlots.length > 0 && (
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>My Slot Change Requests</h3>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+            {mySlots.map(req => (
+              <li key={req._id} style={{ marginBottom: 8 }}>
+                <strong>{req.courseCode} ({req.componentType})</strong> — Status: {req.status}
+                {req.advisorResponse && (
+                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                    Advisor note: {req.advisorResponse}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {/* Print CSS (Req. 49) */}
       <style>{`
         @media print {
