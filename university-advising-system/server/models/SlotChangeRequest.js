@@ -1,10 +1,17 @@
 const mongoose = require('mongoose');
 
-// Single student request to move to an alternative section or slot
 const SlotChangeRequestSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
+  courseCode: { type: String, required: true },
+  componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'], required: true },
+  currentGroup: { type: String, required: true },
+  preferenceNote: { type: String },
+  status: { 
+    type: String, 
+    enum: ['Pending', 'Approved', 'Rejected', 'Withdrawn'], 
+    default: 'Pending' 
+  },
+  advisorResponse: { type: String }
 }, { timestamps: true });
 
 module.exports = mongoose.model('SlotChangeRequest', SlotChangeRequestSchema);
