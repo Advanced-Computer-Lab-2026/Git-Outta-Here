@@ -22,6 +22,8 @@ This document lists all the available pages in the University Advising System an
 | My Requests | `/student/requests` | Student |
 | Digital Wallet | `/student/wallet` | Student |
 | Notifications | `/student/notifications` | Student |
+| Calendar Sync | `/student/calendar` | Student |
+| Calendar OAuth Callback | `/student/calendar/callback` | Student |
 
 ## 👨‍🏫 Advisor Portal
 | Page | URL | Access |

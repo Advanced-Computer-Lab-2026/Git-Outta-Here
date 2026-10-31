@@ -23,6 +23,7 @@ import TranscriptPage from '../pages/student/TranscriptPage';
 import GraduationPage from '../pages/student/GraduationPage';
 import StudentRequestsPage from '../pages/student/RequestsPage';
 import PreferencesPage from '../pages/student/PreferencesPage';
+import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
 import NotificationsPage from '../pages/student/NotificationsPage';
 
@@ -109,6 +110,9 @@ export default function AppRoutes() {
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
           <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
           <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
+          <Route path="/student/calendar" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
+          {/* Req. 116 - Google redirects here with ?code= & ?state= */}
+          <Route path="/student/calendar/callback" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
           <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
         </Route>
 

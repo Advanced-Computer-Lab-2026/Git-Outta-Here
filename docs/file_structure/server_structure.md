@@ -11,7 +11,7 @@ university-advising-system/server/
 │   ├── activityController.js       # Handles activity history and logging requests
 │   ├── advisorController.js        # Manages advisor-student assignments and advisor profiles
 │   ├── authController.js            # Handles user login, registration, and password resets
-│   ├── calendarController.js        # Manages calendar integrations and events
+│   ├── calendarController.js        # Handles Google Calendar OAuth connection and schedule synchronization (Req. 116)
 │   ├── courseController.js         # CRUD operations for academic courses
 │   ├── exitExamController.js       # Handles exit exam applications and approvals
 │   ├── extraHoursController.js     # Manages requests for extra academic hours
@@ -38,7 +38,7 @@ university-advising-system/server/
 │   ├── AcademicRecord.js             # Schema for student academic history and credits
 │   ├── AcademicTerm.js             # Schema for academic terms (e.g., Fall 2026)
 │   ├── Advisor.js                  # Schema for advisor-specific data
-│   ├── CalendarIntegration.js       # Schema for third-party calendar syncs
+│   ├── CalendarIntegration.js       # Schema for encrypted third-party calendar OAuth links
 │   ├── Course.js                   # Schema for course definitions
 │   ├── CourseOffering.js           # Schema for courses offered in a specific term
 │   ├── CourseSlot.js               # Schema for specific time slots of a course
@@ -87,7 +87,7 @@ university-advising-system/server/
 ├── services/                       # Core business logic (Reusable logic used by controllers)
 │   ├── activityService.js          # Logic for tracking and retrieving activities
 │   ├── authService.js              # Logic for password hashing and token generation
-│   ├── calendarService.js          # Logic for interfacing with external calendars
+│   ├── calendarService.js          # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js             # Sends transactional emails via SMTP
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
@@ -109,6 +109,7 @@ university-advising-system/server/
 │   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
 │   ├── requestHelper.js            # Utility for standardized request handling
 │   ├── responseUtils.js            # Utility for standardized API responses
+│   ├── tokenCrypto.js              # AES-256-GCM encryption for stored OAuth tokens
 │   ├── transcriptHelper.js         # Utility for generating transcript data
 │   └── transcriptPDF.js           # Utility for generating PDF transcripts
 ├── validators/                     # Request validation schemas

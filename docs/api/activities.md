@@ -48,4 +48,4 @@ Marks all notifications for the authenticated user as read.
 ## Other Infrastructure Endpoints
 
 ### `/api/calendar`
-- **Generic CRUD**: endpoints for managing external calendar integrations.
+Google Calendar OAuth connection, schedule synchronization and `.ics` export. See [`docs/api/calendar.md`](./calendar.md) for the full contract.

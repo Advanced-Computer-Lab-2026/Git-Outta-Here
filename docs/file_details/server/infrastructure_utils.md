@@ -15,9 +15,14 @@ Handles the delivery and management of system notifications.
 Handles the auditing of system activities (e.g., advisor assignments).
 - `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` $\rightarrow$ `activityController` (Standard CRUD for audit logs).
 
-#### `calendarRoutes.js`
-Handles the export of schedules to external calendar formats.
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` $\rightarrow$ `calendarController` (Standard CRUD for calendar integrations).
+#### `calendarRoutes.js` (Req. 116)
+Handles third-party calendar connection and schedule synchronization. All routes are `STUDENT`-only and authenticated.
+- `GET /status` $\rightarrow$ `calendarController.getStatus` (connection state + schedule preview)
+- `GET /connect/:provider` $\rightarrow$ `calendarController.getConnectUrl` (returns the Google consent URL)
+- `POST /connect` $\rightarrow$ `calendarController.connect` (exchanges the authorization code for tokens)
+- `POST /sync` $\rightarrow$ `calendarController.sync` (creates recurring events for the processed schedule)
+- `POST /disconnect` $\rightarrow$ `calendarController.disconnect` (deletes events, revokes the token)
+- `GET /export` $\rightarrow$ `calendarController.exportIcs` (returns `text/calendar` with an `.ics` attachment)
 
 #### `advisorRoutes.js` (Infrastructure endpoints)
 - `GET /lookup` $\rightarrow$ `advisorController.lookup` (Search for user by email).
@@ -29,7 +34,7 @@ Orchestrates notification retrieval. Every handler is strictly scoped by `req.us
 #### `activityController.js`
 Standard CRUD for the `ScheduleActivity` model.
 #### `calendarController.js`
-Handles the logic for exporting student schedules to ICS/iCal formats.
+Wraps `calendarService` with a `handle` adapter that emits the standard `{ success, data, message }` envelope and maps `ServiceError.statusCode` to HTTP errors. `exportIcs` streams the calendar file instead of JSON and sets `Content-Disposition`, `X-Calendar-Timezone` and `X-Calendar-Event-Count`.
 
 ### 3. Services
 #### `notificationService.js`
@@ -39,8 +44,34 @@ The logic for dispatching and retrieving alerts.
 - `markAsRead(userId, notificationId)`: Updates the `isRead` status and sets `readAt` timestamp.
 #### `activityService.js`
 Logic for tracking and retrieving system-wide activities.
-#### `calendarService.js`
-Logic for interfacing with external calendar APIs.
+#### `calendarService.js` (Req. 116)
+Google Calendar OAuth 2.0 integration and recurring-event generation.
+- `getAuthorizationUrl(userId, provider)`
+  - **Input**: authenticated user id, provider id (`google`).
+  - **Logic**: Rejects unsupported providers and unconfigured servers (`503`). Signs a 10-minute JWT state (`purpose: calendar_oauth`, `sub`, one-time nonce) and builds the consent URL with `access_type=offline`, `prompt=consent` and the `calendar.events` scope.
+  - **Returns**: `{ provider, providerLabel, authorizationUrl, redirectUri, scopes }`.
+- `completeConnection({ userId, code, state })`
+  - **Logic**: Verifies the state signature/owner, exchanges the code at Google's token endpoint, resolves the calendar account email through userinfo (ID-token fallback), re-encrypts the access/refresh tokens, and resets the integration to `CONNECTED`. Fails when Google withholds a refresh token, because later syncs would not survive an hour.
+  - **Returns**: the same payload as `getStatus`.
+- `getStatus(userId)`
+  - **Logic**: Reads the `CalendarIntegration` (never selects tokens), plus the latest `ProcessedSchedule` to build `schedulePreview` (`readyToSync`, `reason`, `slotCount`, teaching dates).
+- `syncSchedule({ userId, termId, calendarId })`
+  - **Logic**:
+    1. Requires a `CONNECTED` integration and a schedule whose `scheduleStatus` is `Processed`.
+    2. Resolves the `AcademicTerm` by ObjectId **or** by name, because `ProcessedSchedule.term` is a free string.
+    3. Builds one recurring event per weekly slot over `teachingStart → teachingEnd`.
+    4. Deletes the previously recorded event IDs, then creates the new batch; a failure rolls back the partial batch and records `lastSyncError`.
+    5. Refreshes the access token with the stored refresh token when it is within 60 seconds of expiry; a rejected refresh marks the integration `NEEDS_REAUTH`.
+  - **Returns**: `{ provider, providerAccountEmail, calendarId, timezone, term, eventCount, syncedAt, events[] }`.
+- `disconnect(userId)`
+  - **Logic**: Deletes the recorded events, revokes the Google token, deletes the integration row.
+  - **Returns**: `{ disconnected: true, removedEvents }`.
+- `buildScheduleExport({ userId, termId })`
+  - **Logic**: Builds the same events and renders RFC 5545 iCalendar text (UTC instants, `RRULE:FREQ=WEEKLY;BYDAY=…;UNTIL=…`, 75-octet line folding, deterministic UIDs).
+  - **Returns**: `{ filename, ics, eventCount, timezone, term }`.
+
+#### `utils/tokenCrypto.js`
+AES-256-GCM envelope (`encrypt` / `decrypt`) for OAuth tokens. The key is `sha256(CALENDAR_TOKEN_SECRET || JWT_SECRET)`, so tokens are never stored in plaintext and the platform never handles a calendar password.
 #### `emailService.js`
 The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP.
 
@@ -49,13 +80,14 @@ The central utility for sending transactional emails (Invitations, OTPs, etc.) v
   - **Fields**: `userId` (ref), `type`, `title`, `message`, `isRead` (boolean), `readAt` (Date).
 - **`ScheduleActivity.js`**: Audit log for schedule-related changes.
   - **Fields**: `name` (e.g., `ADVISOR_ASSIGNMENT`), `status`, `metadata` (Mixed object containing old/new values).
-- **`CalendarIntegration.js`**: User preferences for external calendar sync.
+- **`CalendarIntegration.js`**: The OAuth link between a student and a third-party calendar (Req. 116).
+  - **Fields**: `user` (ref, unique per provider), `provider` (`google`), `providerAccountEmail`, `accessToken`/`refreshToken` (encrypted, `select: false`), `tokenExpiresAt`, `scopes`, `status` (`CONNECTED` | `NEEDS_REAUTH` | `DISCONNECTED`), `calendarId`, `timezone`, `lastSyncedAt`, `lastSyncStatus` (`NEVER` | `SUCCESS` | `FAILED`), `lastSyncError`, `lastSyncEventCount`, `syncedEvents[]` (`eventId`, `courseCode`, `componentType`, `day`, `startTime`, `endTime`).
 - **`Advisor.js`**: The advisor profile linked to a `User`.
   - **Fields**: `user` (ref), `status` (`ACTIVE` | `REMOVED`).
 
 ### 5. Core Infrastructure
 - **`config/db.js`**: MongoDB connection logic.
-- **`config/env.js`**: Environment variable management (JWT secrets, port, etc.).
+- **`config/env.js`**: Environment variable management (JWT secrets, port, Google OAuth client for Req. 116, university timezone, etc.).
 - **`middleware/authMiddleware.js`**: JWT verification and user attachment to `req.user`.
 - **`middleware/roleMiddleware.js`**: Role-based access control (RBAC) for specific endpoints.
 - **`middleware/errorMiddleware.js`**: Centralized error handling that formats `httpError` responses.
@@ -68,3 +100,4 @@ The infrastructure layer provides the "glue" that holds the feature modules toge
 2.  **Auditable Changes**: Critical actions (like changing an advisor) are logged in `ScheduleActivity` for transparency.
 3.  **Asynchronous Alerts**: The `notificationService` allows any part of the system to alert a user without knowing about the HTTP request/response cycle.
 4.  **Standardized API**: Every endpoint follows a consistent response structure, making the frontend integration predictable.
+5.  **Calendar Portability**: `calendarService` turns a processed schedule into recurring OAuth events or an `.ics` file, so the same weekly plan can live in Google Calendar, Outlook or any iCalendar client.

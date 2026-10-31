@@ -1,42 +1,78 @@
+const calendarService = require('../services/calendarService');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
-// Controller: Schedule export to ICS/iCal
-exports.getAll = async (req, res, next) => {
+// Wraps an async action: sends { success, message, data } or a structured error.
+const handle = (action, { status = 200, message = 'Success' } = {}) => async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const data = await action(req);
+    return successResponse(res, data, message, status);
   } catch (err) {
-    next(err);
+    if (err.statusCode) {
+      return errorResponse(res, err.message, err.statusCode, err.details || null);
+    }
+    return next(err);
   }
 };
 
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
+// Req. 116 - GET /api/calendar/status
+exports.getStatus = handle(
+  async (req) => calendarService.getStatus(req.user.id),
+  { message: 'Calendar synchronization status fetched' }
+);
 
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
+// Req. 116 - GET /api/calendar/connect/:provider
+// Returns the provider consent URL; the SPA redirects the browser to it.
+exports.getConnectUrl = handle(
+  async (req) => calendarService.getAuthorizationUrl(req.user.id, req.params.provider || 'google'),
+  { message: 'Calendar authorization URL generated' }
+);
 
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+// Req. 116 - POST /api/calendar/connect
+// Exchanges the OAuth authorization code (no calendar password is ever handled).
+exports.connect = handle(
+  async (req) => calendarService.completeConnection({
+    userId: req.user.id,
+    code: req.body?.code,
+    state: req.body?.state,
+  }),
+  { message: 'Google Calendar connected' }
+);
 
-exports.remove = async (req, res, next) => {
+// Req. 116 - POST /api/calendar/sync
+exports.sync = handle(
+  async (req) => calendarService.syncSchedule({
+    userId: req.user.id,
+    termId: req.body?.termId,
+    calendarId: req.body?.calendarId,
+  }),
+  { message: 'Processed schedule synchronized' }
+);
+
+// Req. 116 - POST /api/calendar/disconnect
+exports.disconnect = handle(
+  async (req) => calendarService.disconnect(req.user.id),
+  { message: 'Google Calendar disconnected' }
+);
+
+// Req. 116 - GET /api/calendar/export
+// iCalendar (.ics) download of the same recurring events, for any client that
+// prefers a subscription file over an OAuth connection.
+exports.exportIcs = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
+    const { filename, ics, eventCount, timezone } = await calendarService.buildScheduleExport({
+      userId: req.user.id,
+      termId: req.query.termId,
+    });
+
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('X-Calendar-Timezone', timezone);
+    res.setHeader('X-Calendar-Event-Count', String(eventCount));
+    return res.status(200).send(ics);
   } catch (err) {
-    next(err);
+    if (err.statusCode) {
+      return errorResponse(res, err.message, err.statusCode, err.details || null);
+    }
+    return next(err);
   }
 };

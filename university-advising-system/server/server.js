@@ -35,7 +35,12 @@ if (config.NODE_ENV !== 'test') {
 }
 
 // Middleware
-app.use(cors({ origin: config.CLIENT_URL, credentials: true }));
+app.use(cors({
+  origin: config.CLIENT_URL,
+  credentials: true,
+  // Req. 116 - let the SPA read the .ics download filename/metadata.
+  exposedHeaders: ['Content-Disposition', 'X-Calendar-Timezone', 'X-Calendar-Event-Count'],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));

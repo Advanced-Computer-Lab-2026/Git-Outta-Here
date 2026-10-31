@@ -46,6 +46,14 @@ export ADVISOR_TOKEN="your_token_here"
 
 Tests are located in the `tests/` folder at the root of the project.
 
+### Calendar Sync (Req. 116) specifics
+
+`tests/calendar_test.js` has two halves:
+- **Part A** (no server, no database): builds recurring events and the `.ics` file directly from `server/services/calendarService.js`. It proves the teaching-period `RRULE`, the university-timezone conversion, and that each event carries the course code/name, slot type, time, room and instructor.
+- **Part B** (server required): checks the HTTP contract — `401` without a JWT, `403` for staff, the status payload, the OAuth consent URL (`503` when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are unset), rejection of unsupported providers and forged OAuth state, sync refusal without a connection, and the `.ics` download headers.
+
+A real Google sync requires valid OAuth credentials and a connected account; without them the sync endpoint correctly answers `409`. The configuration variables are listed in [`docs/api/calendar.md`](../api/calendar.md).
+
 ### Test Matrix
 
 | Feature | Test Script | Seed Required | Verification Goal |
@@ -56,6 +64,7 @@ Tests are located in the `tests/` folder at the root of the project.
 | **User Profiles** | `tests/profile_test.js` | `seed_profiles.js` | Validates `/auth/me` and role-conditional data. |
 | **Notifications** | `tests/notification_test.js` | `seed_profiles.js`, `seed_notifications.js` | Verifies fetching, marking as read, and scoping. |
 | **Offerings** | `tests/offering_test.js` | `seed_profiles.js` | Tests offering creation, room conflict detection, and slotting. |
+| **Calendar Sync** | `tests/calendar_test.js` | `seed_profiles.js` (HTTP part only) | Verifies recurring-event generation, the `.ics` export, OAuth state rejection, and that no calendar password is ever requested. |
 | **Email Service** | `tests/email_test.js` | `seed_profiles.js` | Verifies the SMTP/Console fallback for emails. |
 
 ### Example Execution:
