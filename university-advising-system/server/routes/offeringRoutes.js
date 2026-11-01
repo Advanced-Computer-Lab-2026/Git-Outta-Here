@@ -5,24 +5,23 @@ const offeringController = require('../controllers/offeringController');
 
 const router = express.Router();
 
-// Every offering endpoint is Administrator-only.
-router.use('/', protect, authorizeRoles(['ADMINISTRATOR']));
+// All offering routes require authentication
+router.use(protect);
 
-router.post('/duplicate', offeringController.duplicateOfferings);
+// Read endpoints: accessible by Administrator and Coordinator
+router.get('/', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferings);
+router.get('/:id', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferingById);
+router.get('/:id/slots', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferingSlots);
 
-router.post('/', offeringController.createOffering);
-
-router.get('/', offeringController.getOfferings);
-router.get('/:id', offeringController.getOfferingById);
-router.get('/:id/slots', offeringController.getOfferingSlots);
-
-router.post('/:id/slots', offeringController.createSlot);
-
-router.delete('/:id', offeringController.deleteOffering);
-router.delete('/:id/slots/:slotId', offeringController.deleteSlot);
-router.patch('/:id/publish', offeringController.togglePublicationStatus);
-router.patch('/:id/publication', offeringController.togglePublicationStatus);
-router.put('/:id', offeringController.updateOffering);
-router.put('/:id/slots/:slotId', offeringController.updateSlot);
+// Modification endpoints: Administrator only
+router.post('/duplicate', authorizeRoles(['ADMINISTRATOR']), offeringController.duplicateOfferings);
+router.post('/', authorizeRoles(['ADMINISTRATOR']), offeringController.createOffering);
+router.post('/:id/slots', authorizeRoles(['ADMINISTRATOR']), offeringController.createSlot);
+router.delete('/:id', authorizeRoles(['ADMINISTRATOR']), offeringController.deleteOffering);
+router.delete('/:id/slots/:slotId', authorizeRoles(['ADMINISTRATOR']), offeringController.deleteSlot);
+router.patch('/:id/publish', authorizeRoles(['ADMINISTRATOR']), offeringController.togglePublicationStatus);
+router.patch('/:id/publication', authorizeRoles(['ADMINISTRATOR']), offeringController.togglePublicationStatus);
+router.put('/:id', authorizeRoles(['ADMINISTRATOR']), offeringController.updateOffering);
+router.put('/:id/slots/:slotId', authorizeRoles(['ADMINISTRATOR']), offeringController.updateSlot);
 
 module.exports = router;

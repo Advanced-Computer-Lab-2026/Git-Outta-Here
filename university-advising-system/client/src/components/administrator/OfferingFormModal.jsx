@@ -279,6 +279,30 @@ function InstructorMultiSelect({
   );
 }
 
+export function deriveEligibleGroupsFromCourse(course) {
+  if (!course) return [];
+  const rawMajor = String(course.major || 'BOTH').toUpperCase();
+  const majors = rawMajor === 'CS' ? ['CS']
+               : rawMajor === 'DMET' ? ['DMET']
+               : ['CS', 'DMET']; // 'BOTH' or default
+
+  const semesters = (Array.isArray(course.recommendedSemester) && course.recommendedSemester.length > 0)
+    ? course.recommendedSemester
+    : [1];
+
+  const groups = [];
+  semesters.forEach((sem) => {
+    const s = Number(sem);
+    if (Number.isInteger(s) && s >= 1 && s <= 10) {
+      majors.forEach((m) => {
+        groups.push({ major: m, semester: s });
+      });
+    }
+  });
+
+  return groups.length > 0 ? groups : [{ major: 'CS', semester: 1 }];
+}
+
 const EMPTY_DATA = {};
 
 export default function OfferingFormModal({
@@ -289,8 +313,28 @@ export default function OfferingFormModal({
   initialData = EMPTY_DATA,
   courses = [],
   terms = [],
+  currentTerm = null,
   instructorsList = []
 }) {
+  const resolvedCurrentTerm = currentTerm
+    || (initialData?.term && typeof initialData.term === 'object' ? initialData.term : null)
+    || (terms || []).find(t => String(t._id || t.id) === String(initialData?.termId || initialData?.term))
+    || (terms || []).find(t => t.status === 'ACTIVE' || t.isCurrent)
+    || (terms || [])[0]
+    || null;
+
+  const currentTermId = resolvedCurrentTerm?._id || resolvedCurrentTerm?.id || initialData?.termId || initialData?.term || '';
+  const termName = String(resolvedCurrentTerm?.name || '').trim();
+  const isWinter = /winter/i.test(termName);
+  const isSpring = /spring/i.test(termName);
+  const allowedSemesters = isWinter
+    ? [1, 3, 5, 7, 9]
+    : isSpring
+      ? [2, 4, 6, 8, 10]
+      : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  const [selectedSemester, setSelectedSemester] = useState(null);
+
   const [formData, setFormData] = useState({
     course: '',
     courseId: '',
@@ -298,7 +342,7 @@ export default function OfferingFormModal({
     termId: '',
     instructors: [],
     publicationStatus: 'draft',
-    eligibleGroups: [{ major: 'CS', semester: 1 }]
+    eligibleGroups: []
   });
   const [formError, setFormError] = useState('');
 
@@ -308,12 +352,22 @@ export default function OfferingFormModal({
     if (isOpen) {
       setFormError('');
       if (initialData && (initialData._id || initialData.id)) {
-        const rawGroups = initialData.eligibleGroups || [];
         const courseId = initialData.course?._id || initialData.course || initialData.courseId || '';
-        const termId = initialData.term?._id || initialData.term || initialData.termId || '';
+        const termId = initialData.term?._id || initialData.term || initialData.termId || currentTermId;
+        const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(courseId))
+          || (typeof initialData.course === 'object' ? initialData.course : null);
+        const rawGroups = (initialData.eligibleGroups && initialData.eligibleGroups.length > 0)
+          ? initialData.eligibleGroups
+          : deriveEligibleGroupsFromCourse(foundCourse);
         const instructors = Array.isArray(initialData.instructors)
           ? initialData.instructors
           : (initialData.instructors ? [initialData.instructors] : []);
+
+        if (rawGroups.length > 0 && rawGroups[0].semester) {
+          setSelectedSemester(rawGroups[0].semester);
+        } else {
+          setSelectedSemester(null);
+        }
 
         setFormData({
           ...initialData,
@@ -323,30 +377,45 @@ export default function OfferingFormModal({
           termId: termId,
           instructors: instructors,
           publicationStatus: initialData.publicationStatus || 'draft',
-          eligibleGroups: rawGroups.length > 0 ? rawGroups : [{ major: 'CS', semester: 1 }]
+          eligibleGroups: rawGroups.length > 0 ? rawGroups : deriveEligibleGroupsFromCourse(foundCourse)
         });
       } else {
+        const presetCourseId = initialData?.course?._id || initialData?.course || initialData?.courseId || '';
+        const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(presetCourseId));
+        const autoGroups = foundCourse ? deriveEligibleGroupsFromCourse(foundCourse) : [];
+        setSelectedSemester(null);
+
         setFormData({
-          course: '',
-          courseId: '',
-          term: '',
-          termId: '',
+          course: presetCourseId,
+          courseId: presetCourseId,
+          term: currentTermId,
+          termId: currentTermId,
           instructors: [],
           publicationStatus: 'draft',
-          eligibleGroups: [{ major: 'CS', semester: 1 }]
+          eligibleGroups: autoGroups
         });
       }
     }
-  }, [isOpen, initialData?._id, initialData?.id]);
+  }, [isOpen, initialData?._id, initialData?.id, currentTermId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormError('');
+    if (name === 'course' || name === 'courseId') {
+      const selectedId = value;
+      const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedId));
+      const autoGroups = deriveEligibleGroupsFromCourse(foundCourse);
+      setFormData(prev => ({
+        ...prev,
+        course: selectedId,
+        courseId: selectedId,
+        eligibleGroups: autoGroups
+      }));
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       [name]: value,
-      ...(name === 'course' ? { courseId: value } : {}),
-      ...(name === 'courseId' ? { course: value } : {}),
       ...(name === 'term' ? { termId: value } : {}),
       ...(name === 'termId' ? { term: value } : {}),
     }));
@@ -378,9 +447,21 @@ export default function OfferingFormModal({
       const filtered = (prev.eligibleGroups || []).filter((_, i) => i !== index);
       return {
         ...prev,
-        eligibleGroups: filtered.length > 0 ? filtered : [{ major: 'CS', semester: 1 }]
+        eligibleGroups: filtered
       };
     });
+  };
+
+  const resetToCourseDefaults = () => {
+    const selectedId = formData.courseId || formData.course;
+    const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedId))
+      || (typeof initialData?.course === 'object' ? initialData.course : null);
+    if (foundCourse) {
+      setFormData(prev => ({
+        ...prev,
+        eligibleGroups: deriveEligibleGroupsFromCourse(foundCourse)
+      }));
+    }
   };
 
   const handleSubmit = (e) => {
@@ -389,8 +470,9 @@ export default function OfferingFormModal({
       setFormError('Select a course before saving this offering.');
       return;
     }
-    if (!formData.term && !formData.termId) {
-      setFormError('Select an academic term before saving this offering.');
+    const termId = formData.termId || formData.term || currentTermId;
+    if (!termId) {
+      setFormError('No active academic term found.');
       return;
     }
     if (!formData.instructors || formData.instructors.length === 0) {
@@ -398,15 +480,26 @@ export default function OfferingFormModal({
       return;
     }
     const courseId = formData.courseId || formData.course;
-    const termId = formData.termId || formData.term;
+    const selectedCourse = (courses || []).find(c => String(c._id || c.id) === String(courseId))
+      || (typeof initialData?.course === 'object' ? initialData.course : null);
+
+    const groupsToSend = (formData.eligibleGroups && formData.eligibleGroups.length > 0)
+      ? formData.eligibleGroups
+      : deriveEligibleGroupsFromCourse(selectedCourse);
+
+    if (!groupsToSend || groupsToSend.length === 0) {
+      setFormError('At least one eligible major/semester group is required.');
+      return;
+    }
+
     const payload = {
       ...formData,
       courseId,
       course: courseId,
       termId,
       term: termId,
-      eligibleGroups: (formData.eligibleGroups || []).map(g => ({
-        major: g.major || 'CS',
+      eligibleGroups: groupsToSend.map(g => ({
+        major: String(g.major || 'CS').toUpperCase(),
         semester: Number(g.semester) || 1
       }))
     };
@@ -418,29 +511,85 @@ export default function OfferingFormModal({
   if (!isOpen) return null;
 
   const selectedCourseId = formData.courseId || formData.course || '';
-  const selectedTermId = formData.termId || formData.term || '';
 
   const isEditing = Boolean(initialData._id || initialData.id);
+  const selectedCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedCourseId))
+    || (typeof initialData?.course === 'object' ? initialData.course : null);
+
+  const applicableCourses = (courses || []).filter((c) => {
+    const recSems = Array.isArray(c.recommendedSemester) ? c.recommendedSemester : [];
+    if (selectedSemester) {
+      return recSems.includes(Number(selectedSemester));
+    }
+    // If no specific semester is clicked, show courses matching any allowed semester for this term
+    return recSems.some(s => allowedSemesters.includes(s));
+  });
 
   const content = (
     <>
       <div className="admin-offerings__form-intro">
-        Set the academic term, instructor assignments, publication status, and eligible student groups.
+        Assign instructors, publication status, and eligible student groups for {resolvedCurrentTerm?.name || 'the current academic term'}.
       </div>
       <form className="admin-offerings__form" onSubmit={handleSubmit} noValidate>
 
-          {/* Course + Academic Term — two-column grid, both contained */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '1rem',
-            width: '100%',
-            boxSizing: 'border-box',
-          }}>
+          {/* Semester Selector and Course Selector */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
+            {/* Semester number selector */}
+            <div className="admin-offerings__semester-filter">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>
+                  Select Semester Number:
+                  <span style={{ fontSize: '0.8rem', fontWeight: 400, color: '#64748b', marginLeft: '6px' }}>
+                    ({isWinter ? 'Winter: odd semesters' : isSpring ? 'Spring: even semesters' : 'All semesters'})
+                  </span>
+                </label>
+                {selectedSemester && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSemester(null)}
+                    className="admin-offerings__sem-clear-btn"
+                  >
+                    Show all semesters
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {allowedSemesters.map((sem) => {
+                  const isSelected = selectedSemester === sem;
+                  return (
+                    <button
+                      key={sem}
+                      type="button"
+                      onClick={() => {
+                        const newSem = isSelected ? null : sem;
+                        setSelectedSemester(newSem);
+                        if (newSem && selectedCourseId) {
+                          const currCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedCourseId));
+                          if (currCourse && !(currCourse.recommendedSemester || []).includes(newSem)) {
+                            setFormData(prev => ({ ...prev, course: '', courseId: '', eligibleGroups: [] }));
+                          }
+                        }
+                      }}
+                      className={`admin-offerings__sem-btn ${isSelected ? 'is-active' : ''}`}
+                      aria-pressed={isSelected}
+                    >
+                      Semester {sem}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Course select with selection feedback */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
               <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
                 Course <span style={{ color: '#ef4444' }}>*</span>
+                {selectedSemester && (
+                  <span style={{ fontSize: '0.78rem', fontWeight: 500, color: '#0369a1', marginLeft: '6px' }}>
+                    (Filtered for Semester {selectedSemester})
+                  </span>
+                )}
               </label>
               <select
                 name="course"
@@ -449,58 +598,30 @@ export default function OfferingFormModal({
                 required
                 style={selectedCourseId ? selectedSelectStyle : baseSelectStyle}
               >
-                <option value="">Select Course</option>
-                {courses && courses.length > 0 ? (
-                  courses.map(c => {
+                <option value="">
+                  {selectedSemester
+                    ? `-- Select Course for Semester ${selectedSemester} (${applicableCourses.length} available) --`
+                    : `-- Select Course (${applicableCourses.length} available) --`}
+                </option>
+                {applicableCourses && applicableCourses.length > 0 ? (
+                  applicableCourses.map(c => {
                     const id = c._id || c.id;
                     const code = c.courseCode || c.code;
                     const name = c.courseName || c.name;
+                    const sems = (c.recommendedSemester || []).join(', ');
                     return (
                       <option key={id} value={id}>
-                        {code ? `${code} - ${name}` : name}
+                        {code ? `${code} - ${name} (Sem ${sems})` : name}
                       </option>
                     );
                   })
                 ) : (
-                  <option disabled value="">No courses available</option>
+                  <option disabled value="">No courses available for selected semester</option>
                 )}
               </select>
               {selectedCourseId && (
                 <span className="admin-offerings__selection-note">
-                  ✓ Course selected
-                </span>
-              )}
-            </div>
-
-            {/* Academic Term select — contained inside the panel, with selection feedback */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
-                Academic Term <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <select
-                name="term"
-                value={selectedTermId}
-                onChange={handleChange}
-                required
-                style={selectedTermId ? selectedSelectStyle : baseSelectStyle}
-              >
-                <option value="">Select Term</option>
-                {terms && terms.length > 0 ? (
-                  terms.map(t => {
-                    const id = t._id || t.id;
-                    return (
-                      <option key={id} value={id}>
-                        {t.name || t.code || id}
-                      </option>
-                    );
-                  })
-                ) : (
-                  <option disabled value="">No terms available</option>
-                )}
-              </select>
-              {selectedTermId && (
-                <span className="admin-offerings__selection-note">
-                  ✓ Term selected
+                  ✓ Course selected: {selectedCourse?.courseCode} - {selectedCourse?.courseName}
                 </span>
               )}
             </div>
@@ -540,73 +661,101 @@ export default function OfferingFormModal({
             </select>
           </div>
 
-          {/* Eligible Groups (Major & Semester) Dropdowns */}
+          {/* Eligible Groups (Auto-detected from Course Info) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
               Eligible Groups (Major &amp; Semester) <span style={{ color: '#ef4444' }}>*</span>
             </label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {(formData.eligibleGroups || []).map((group, idx) => (
-                <div key={idx} className="admin-offerings__eligible-row">
-                  {/* Major Dropdown */}
-                  <select
-                    value={group.major || 'CS'}
-                    onChange={(e) => handleGroupChange(idx, 'major', e.target.value)}
-                    required
-                    className="admin-offerings__eligible-major"
-                    style={{ ...baseSelectStyle }}
-                  >
-                    <option value="CS">CS (Computer Science)</option>
-                    <option value="DMET">DMET (Digital Media Engineering)</option>
-                    <option value="BOTH">BOTH (CS &amp; DMET)</option>
-                  </select>
 
-                  {/* Semester Dropdown */}
-                  <select
-                    value={group.semester || 1}
-                    onChange={(e) => handleGroupChange(idx, 'semester', e.target.value)}
-                    required
-                    className="admin-offerings__eligible-semester"
-                    style={{ ...baseSelectStyle }}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(s => (
-                      <option key={s} value={s}>Semester {s}</option>
-                    ))}
-                  </select>
-
-                  {idx > 0 && (
-                    <button
-                      className="admin-offerings__group-remove"
-                      type="button"
-                      onClick={() => removeGroup(idx)}
-                      aria-label={`Remove eligible group ${idx + 1}`}
-                      title="Remove group"
-                    >
-                      ×
-                    </button>
-                  )}
-                  {idx === 0 && <span className="admin-offerings__group-remove-placeholder" aria-hidden="true" />}
+            {selectedCourse ? (
+              <div className="admin-offerings__auto-groups-container">
+                <div className="admin-offerings__auto-groups-banner">
+                  <span className="admin-offerings__auto-groups-icon" aria-hidden="true">✓</span>
+                  <div className="admin-offerings__auto-groups-info">
+                    <strong className="admin-offerings__auto-groups-title">
+                      Auto-detected from course information
+                    </strong>
+                    <div className="admin-offerings__auto-groups-details">
+                      <strong>{selectedCourse.courseCode}</strong> &bull; Major: <strong>{selectedCourse.major || 'BOTH'}</strong> &bull; Recommended Semester(s): <strong>{(selectedCourse.recommendedSemester || []).join(', ') || '1'}</strong>
+                    </div>
+                  </div>
                 </div>
-              ))}
-              <div>
-                <button
-                  type="button"
-                  onClick={addGroup}
-                  style={{
-                    padding: '0.35rem 0.75rem',
-                    borderRadius: '6px',
-                    border: '1px solid #F59E0B',
-                    background: '#FFFBEB',
-                    color: '#92400E',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  + Add Group
-                </button>
+
+                {formData.eligibleGroups && formData.eligibleGroups.length > 0 ? (
+                  <div className="admin-offerings__auto-groups-list">
+                    {formData.eligibleGroups.map((group, idx) => (
+                      <div key={idx} className="admin-offerings__eligible-row">
+                        {/* Major Dropdown */}
+                        <select
+                          value={group.major || 'CS'}
+                          onChange={(e) => handleGroupChange(idx, 'major', e.target.value)}
+                          required
+                          className="admin-offerings__eligible-major"
+                          style={{ ...baseSelectStyle }}
+                        >
+                          <option value="CS">CS (Computer Science)</option>
+                          <option value="DMET">DMET (Digital Media Engineering)</option>
+                          <option value="BOTH">BOTH (CS &amp; DMET)</option>
+                        </select>
+
+                        {/* Semester Dropdown */}
+                        <select
+                          value={group.semester || 1}
+                          onChange={(e) => handleGroupChange(idx, 'semester', e.target.value)}
+                          required
+                          className="admin-offerings__eligible-semester"
+                          style={{ ...baseSelectStyle }}
+                        >
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(s => (
+                            <option key={s} value={s}>Semester {s}</option>
+                          ))}
+                        </select>
+
+                        {formData.eligibleGroups.length > 1 ? (
+                          <button
+                            className="admin-offerings__group-remove"
+                            type="button"
+                            onClick={() => removeGroup(idx)}
+                            aria-label={`Remove eligible group ${idx + 1}`}
+                            title="Remove group"
+                          >
+                            ×
+                          </button>
+                        ) : (
+                          <span className="admin-offerings__group-remove-placeholder" aria-hidden="true" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="admin-offerings__auto-groups-empty">
+                    No eligible groups currently assigned. Click &ldquo;Reset to Course Defaults&rdquo; or &ldquo;+ Add Group&rdquo;.
+                  </div>
+                )}
+
+                <div className="admin-offerings__auto-groups-actions">
+                  <button
+                    type="button"
+                    onClick={resetToCourseDefaults}
+                    className="admin-offerings__auto-groups-reset-btn"
+                  >
+                    ↺ Reset to Course Defaults
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addGroup}
+                    className="admin-offerings__auto-groups-add-btn"
+                  >
+                    + Add Group
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="admin-offerings__auto-groups-hint">
+                <span className="admin-offerings__auto-groups-hint-icon">ℹ</span>
+                <span>Select a course above to automatically determine eligible student groups based on the course&rsquo;s major and recommended semesters.</span>
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}

@@ -34,6 +34,34 @@ const summarize = (slots) =>
     { slotCounts: { lecture: 0, tutorial: 0, lab: 0 }, totalCapacity: 0, totalAssigned: 0, totalRemaining: 0 }
   );
 
+/**
+ * Derives eligible major/semester groups from Course details (major and recommendedSemester).
+ * Major 'BOTH' expands to both CS and DMET groups.
+ */
+function deriveEligibleGroupsFromCourse(course) {
+  if (!course) return [{ major: 'CS', semester: 1 }];
+  const rawMajor = String(course.major || 'BOTH').toUpperCase();
+  const majors = rawMajor === 'CS' ? ['CS']
+               : rawMajor === 'DMET' ? ['DMET']
+               : ['CS', 'DMET']; // 'BOTH' or unspecified
+
+  const semesters = (Array.isArray(course.recommendedSemester) && course.recommendedSemester.length > 0)
+    ? course.recommendedSemester
+    : [1];
+
+  const groups = [];
+  semesters.forEach((sem) => {
+    const s = Number(sem);
+    if (Number.isInteger(s) && s >= 1 && s <= 10) {
+      majors.forEach((m) => {
+        groups.push({ major: m, semester: s });
+      });
+    }
+  });
+
+  return groups.length > 0 ? groups : [{ major: 'CS', semester: 1 }];
+}
+
 /** Validates and normalizes the request body. Throws 400 with every problem found. */
 function normalizePayload(body = {}) {
   const errors = [];
@@ -55,20 +83,21 @@ function normalizePayload(body = {}) {
 
   const seenGroups = new Set();
   const eligibleGroups = [];
-  (Array.isArray(body.eligibleGroups) ? body.eligibleGroups : []).forEach((g, i) => {
-    const major = String(g?.major ?? '').trim().toUpperCase();
-    const semester = Number(g?.semester);
-    if (!major || !Number.isInteger(semester) || semester < 1 || semester > 10) {
-      errors.push(`Eligible group #${i + 1}: a major and a semester between 1 and 10 are required.`);
-      return;
-    }
-    const key = `${major}-${semester}`;
-    if (!seenGroups.has(key)) {
-      seenGroups.add(key);
-      eligibleGroups.push({ major, semester });
-    }
-  });
-  if (!eligibleGroups.length) errors.push('At least one eligible major/semester group is required.');
+  if (Array.isArray(body.eligibleGroups) && body.eligibleGroups.length > 0) {
+    body.eligibleGroups.forEach((g, i) => {
+      const major = String(g?.major ?? '').trim().toUpperCase();
+      const semester = Number(g?.semester);
+      if (!major || !Number.isInteger(semester) || semester < 1 || semester > 10) {
+        errors.push(`Eligible group #${i + 1}: a major and a semester between 1 and 10 are required.`);
+        return;
+      }
+      const key = `${major}-${semester}`;
+      if (!seenGroups.has(key)) {
+        seenGroups.add(key);
+        eligibleGroups.push({ major, semester });
+      }
+    });
+  }
 
   const rawSlots = Array.isArray(body.slots) ? body.slots : [];
   const slots = rawSlots.map((s) => ({
@@ -112,9 +141,11 @@ async function getOfferingDetails(id) {
   const offering = await CourseOffering.findById(id).populate('course').populate('term');
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
-  const slots = (await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1 })).map((s) =>
-    s.toJSON()
-  );
+  const slots = (await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1 })).map((s) => {
+    const slotJson = s.toJSON();
+    slotJson.componentType = slotJson.type;
+    return slotJson;
+  });
 
   return { ...offering.toJSON(), slots, summary: summarize(slots) };
 }
@@ -125,6 +156,14 @@ async function createOffering(body, userId) {
   const [course, term] = await Promise.all([Course.findById(data.courseId), AcademicTerm.findById(data.termId)]);
   if (!course) throw new ServiceError(404, 'Course not found in the catalogue.');
   if (!term) throw new ServiceError(404, 'Academic term not found.');
+
+  // Auto-derive eligible groups from course info if not explicitly provided
+  if (!data.eligibleGroups || data.eligibleGroups.length === 0) {
+    data.eligibleGroups = deriveEligibleGroupsFromCourse(course);
+  }
+  if (!data.eligibleGroups.length) {
+    throw new ServiceError(400, 'At least one eligible major/semester group is required.');
+  }
 
   if (await CourseOffering.exists({ course: course._id, term: term._id })) {
     throw new ServiceError(409, 'This course already has an offering in the selected term.');
@@ -187,24 +226,52 @@ async function createOffering(body, userId) {
   return getOfferingDetails(offering._id);
 }
 
-/** Offerings of one academic term, each with a capacity summary. Optional publication-status filter. */
-async function listOfferings({ termId, status } = {}) {
-  if (termId && !isId(termId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
+/** Offerings of one academic term, each with a capacity summary and slots. Optional publication-status filter. */
+async function listOfferings({ termId, termName, major, semester, status } = {}) {
+  let resolvedTermId = termId;
+
+  if (termName && !resolvedTermId) {
+    if (termName.toLowerCase() === 'current') {
+      const activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' });
+      if (activeTerm) resolvedTermId = activeTerm._id;
+    } else {
+      const termDoc = await AcademicTerm.findOne({ name: new RegExp(`^${termName.trim()}$`, 'i') });
+      if (termDoc) {
+        resolvedTermId = termDoc._id;
+      }
+    }
+  }
+
+  if (resolvedTermId && !isId(resolvedTermId)) throw new ServiceError(400, 'A valid termId query parameter is required.');
   if (status && !CourseOffering.PUBLICATION_STATUSES.includes(status)) {
     throw new ServiceError(400, `status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
   }
-  if (termId && !(await AcademicTerm.exists({ _id: termId }))) {
+  if (resolvedTermId && !(await AcademicTerm.exists({ _id: resolvedTermId }))) {
     throw new ServiceError(404, 'Academic term not found.');
   }
 
   const activeCourses = await Course.find({ status: 'ACTIVE' }).select('_id').lean();
   const filter = {
-    ...(termId && { term: termId }),
+    ...(resolvedTermId && { term: resolvedTermId }),
     course: { $in: activeCourses.map((course) => course._id) },
     ...(status && { publicationStatus: status }),
   };
+
+  if (major || semester !== undefined) {
+    const groupMatch = {};
+    if (major) {
+      groupMatch.major = { $in: [String(major).trim().toUpperCase(), 'BOTH'] };
+    }
+    if (semester !== undefined && semester !== null && semester !== '') {
+      const parsedSem = Number(semester);
+      if (!Number.isNaN(parsedSem)) {
+        groupMatch.semester = parsedSem;
+      }
+    }
+    filter.eligibleGroups = { $elemMatch: groupMatch };
+  }
   const offerings = await CourseOffering.find(filter)
-    .populate('course', 'courseCode courseName creditHours courseType')
+    .populate('course', 'courseCode courseName creditHours courseType major recommendedSemester')
     .populate('term', 'name');
 
   const slots = await CourseSlot.find({ offering: { $in: offerings.map((o) => o._id) } });
@@ -212,11 +279,20 @@ async function listOfferings({ termId, status } = {}) {
   slots.forEach((s) => {
     const key = String(s.offering);
     if (!slotsByOffering.has(key)) slotsByOffering.set(key, []);
-    slotsByOffering.get(key).push(s.toJSON());
+    const slotJson = s.toJSON();
+    slotJson.componentType = slotJson.type;
+    slotsByOffering.get(key).push(slotJson);
   });
 
   return offerings
-    .map((o) => ({ ...o.toJSON(), summary: summarize(slotsByOffering.get(String(o._id)) ?? []) }))
+    .map((o) => {
+      const offeringSlots = slotsByOffering.get(String(o._id)) ?? [];
+      return {
+        ...o.toJSON(),
+        slots: offeringSlots,
+        summary: summarize(offeringSlots),
+      };
+    })
     .sort((a, b) => (a.course?.courseCode ?? '').localeCompare(b.course?.courseCode ?? ''));
 }
 

@@ -16,8 +16,8 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
     type: 'lecture',
     groupNumber: 1,
     day: 'Sunday',
-    startTime: '08:00',
-    endTime: '10:00',
+    startTime: '08:15',
+    endTime: '09:45',
     room: '',
     maxCapacity: 30
   });
@@ -30,24 +30,24 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
           type: initialData.type || 'lecture',
           groupNumber: initialData.groupNumber !== undefined ? initialData.groupNumber : (initialData.group || 1),
           day: initialData.day || 'Sunday',
-          startTime: initialData.startTime || '08:00',
-          endTime: initialData.endTime || '10:00',
+          startTime: initialData.startTime || '08:15',
+          endTime: initialData.endTime || '09:45',
           room: initialData.room || '',
           maxCapacity: initialData.maxCapacity !== undefined ? initialData.maxCapacity : (initialData.capacity || 30)
         });
       } else {
         setFormData({
-          type: 'lecture',
-          groupNumber: 1,
-          day: 'Sunday',
-          startTime: '08:00',
-          endTime: '10:00',
-          room: '',
-          maxCapacity: 30
+          type: initialData?.type || 'lecture',
+          groupNumber: initialData?.groupNumber !== undefined ? initialData.groupNumber : (initialData?.group || 1),
+          day: initialData?.day || 'Sunday',
+          startTime: initialData?.startTime || '08:15',
+          endTime: initialData?.endTime || '09:45',
+          room: initialData?.room || '',
+          maxCapacity: initialData?.maxCapacity !== undefined ? initialData.maxCapacity : (initialData?.capacity || 30)
         });
       }
     }
-  }, [isOpen, initialData?._id, initialData?.id]);
+  }, [isOpen, initialData?._id, initialData?.id, initialData?.day, initialData?.startTime, initialData?.endTime]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -125,45 +125,6 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
           />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Day</label>
-          <select
-            name="day"
-            value={formData.day}
-            onChange={handleChange}
-            required
-            style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-          >
-            {DAYS.map(day => (
-              <option key={day} value={day}>{day}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="admin-offerings__slot-time-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Start Time (HH:mm)</label>
-            <input
-              type="time"
-              name="startTime"
-              value={formData.startTime}
-              onChange={handleChange}
-              required
-              style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-            />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>End Time (HH:mm)</label>
-            <input
-              type="time"
-              name="endTime"
-              value={formData.endTime}
-              onChange={handleChange}
-              required
-              style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-            />
-          </div>
-        </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Room</label>
