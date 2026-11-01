@@ -379,6 +379,7 @@ export default function WeeklySchedule({ adminView = false }) {
               {slot && (
                 <>
                   <div style={{ fontWeight: 700, fontSize: 11 }}>{slot.courseCode}</div>
+                   <div style={{ textTransform: 'capitalize', color: '#6B7280', fontSize: 10 }}>{slot.componentType}</div>
                   <div style={{ color: '#6B7280', fontSize: 10 }}>{slot.room}</div>
                 </>
               )}
