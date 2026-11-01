@@ -483,4 +483,110 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
   return { id: slot._id, ...slot.toJSON() };
 }
 
-module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus, updateOffering, createSlot, updateSlot };
+async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, userId) {
+  if (!isId(targetTermId)) throw new ServiceError(400, 'A valid targetTermId is required.');
+
+  const normalizedSeason = sourceSeason.charAt(0).toUpperCase() + sourceSeason.slice(1).toLowerCase();
+  const sourceTermName = `${normalizedSeason} ${sourceYear}`;
+  const sourceTerm = await AcademicTerm.findOne({ name: new RegExp(`^${sourceTermName}$`, 'i') });
+  if (!sourceTerm) throw new ServiceError(404, `Source academic term '${sourceTermName}' not found.`);
+
+  const targetTerm = await AcademicTerm.findById(targetTermId);
+  if (!targetTerm) throw new ServiceError(404, 'Target academic term not found.');
+
+  const sourceOfferings = await CourseOffering.find({ term: sourceTerm._id }).populate('course');
+  if (!sourceOfferings.length) {
+    return { created: [], skipped: [], conflicts: [], message: 'No offerings found in the source term.' };
+  }
+
+  const created = [];
+  const skipped = [];
+  const conflicts = [];
+
+  for (const srcOff of sourceOfferings) {
+    const courseId = srcOff.course._id;
+
+    if (await CourseOffering.exists({ course: courseId, term: targetTerm._id })) {
+      skipped.push(srcOff.course.courseCode);
+      continue;
+    }
+
+    let newOff;
+    try {
+      newOff = await CourseOffering.create({
+        course: courseId,
+        term: targetTerm._id,
+        instructors: srcOff.instructors,
+        eligibleGroups: srcOff.eligibleGroups,
+        publicationStatus: 'draft',
+        createdBy: userId,
+      });
+
+      const srcSlots = await CourseSlot.find({ offering: srcOff._id });
+      const newSlotsData = srcSlots.map((s) => ({
+        offering: newOff._id,
+        term: targetTerm._id,
+        type: s.type,
+        groupNumber: s.groupNumber,
+        day: s.day,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        room: s.room,
+        maxCapacity: s.maxCapacity,
+        assignedCount: 0,  //need to check what it is exactly
+      }));
+
+      await CourseSlot.insertMany(newSlotsData);
+
+      const targetSlots = await CourseSlot.find({
+        term: targetTerm._id,
+        day: { $in: newSlotsData.map((s) => s.day) },
+        room: { $in: newSlotsData.map((s) => s.room) },
+      }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode' } });
+
+      newSlotsData.forEach((ns) => {
+        targetSlots.forEach((ts) => {
+          const tsOfferingId = ts.offering?._id?.toString() || ts.offering?.toString();
+          if (tsOfferingId && tsOfferingId !== newOff._id.toString() && ts.day === ns.day && ts.room === ns.room && overlaps(ns, ts)) {
+            conflicts.push(`Room ${ns.room} on ${ns.day} ${ns.startTime}-${ns.endTime} overlaps with ${ts.offering?.course?.courseCode || 'another course'} (${ts.type} group ${ts.groupNumber}).`);
+          }
+        });
+      });
+
+      const instructors = srcOff.instructors;
+      const instructorOfferings = await CourseOffering.find({
+        term: targetTerm._id,
+        instructors: { $in: instructors },
+        _id: { $ne: newOff._id },
+      }).populate('course');
+
+      const instructorSlots = await CourseSlot.find({
+        offering: { $in: instructorOfferings.map((o) => o._id) },
+      }).populate('offering');
+
+      newSlotsData.forEach((ns) => {
+        instructorSlots.forEach((is) => {
+          if (is.day === ns.day && overlaps(ns, is)) {
+            const off = instructorOfferings.find(o => o._id.toString() === is.offering.toString());
+            const doubleBooked = instructors.filter(ins => off?.instructors.includes(ins));
+            doubleBooked.forEach(ins => {
+              conflicts.push(`Instructor ${ins} is double-booked on ${ns.day} ${ns.startTime}-${ns.endTime} between ${srcOff.course.courseCode} and ${off?.course?.courseCode || 'another course'}.`);
+            });
+          }
+        });
+      });
+
+      created.push(srcOff.course.courseCode);
+    } catch (err) {
+      if (newOff) {
+        await CourseSlot.deleteMany({ offering: newOff._id });
+        await CourseOffering.deleteOne({ _id: newOff._id });
+      }
+      throw err;
+    }
+  }
+
+  return { created, skipped, conflicts };
+}
+
+module.exports = { ServiceError, createOffering, getOfferingDetails, listOfferings, deleteOffering, deleteSlot, updatePublicationStatus, updateOffering, createSlot, updateSlot, duplicateOfferings };

@@ -57,3 +57,12 @@ exports.getOfferingSlots = handle(async (req) => {
   const details = await offeringService.getOfferingDetails(req.params.id);
   return { data: details.slots || [] };
 });
+
+exports.duplicateOfferings = handle(async (req) => {
+  const { sourceYear, sourceSeason, targetTermId } = req.body;
+  if (!sourceYear || !sourceSeason || !targetTermId) {
+    throw new (require('../services/offeringService').ServiceError)(400, 'sourceYear, sourceSeason, and targetTermId are required.');
+  }
+  const data = await offeringService.duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, req.user._id);
+  return { status: 200, data };
+});
