@@ -38,23 +38,26 @@ export default function ScheduleTemplate() {
     }
   };
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  useEffect(() => {
+    useEffect(() => {
     if (form.term) {
-      offeringService.getAll().then(offerings => {
+      const params = {};
+      if (form.major) params.major = form.major;
+      if (form.semester) params.semester = form.semester;
+
+      offeringService.getAll(params).then(offerings => {
         const allSlots = offerings.flatMap(o => (o.slots || []).map(s => ({
           ...s,
           courseCode: o.course?.courseCode || o.courseCode,
           courseName: o.course?.courseName
         })));
+        
+        // 👇 THIS IS THE ONLY THING ADDED YOU ARE SIMPLY PANICKING FOR NO READSON 
+        console.log("CHECK DMET 502 LAB:", allSlots.find(s => s.courseCode === 'DMET 502' && s.componentType === 'lab'));
+        
         setAvailableSlots(allSlots);
       }).catch(console.error);
     }
-  }, [form.term]);
-
+  }, [form.term, form.major, form.semester]);
   const submit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess(''); setLoading(true);
@@ -88,9 +91,16 @@ export default function ScheduleTemplate() {
     e.dataTransfer.setData("slot", JSON.stringify(slot));
   };
 
-  const handleDrop = (e, day, timeStart, timeEnd) => {
-    e.preventDefault();
-    const slotData = JSON.parse(e.dataTransfer.getData("slot"));
+   const handleDrop = (e, day, timeStart, timeEnd, directSlot = null) => {
+    if (e) e.preventDefault();
+    
+    let slotData;
+    if (directSlot) {
+      slotData = directSlot;
+    } else {
+      slotData = JSON.parse(e.dataTransfer.getData("slot"));
+    }
+
     const newSlot = {
       ...slotData,
       day,
@@ -100,7 +110,6 @@ export default function ScheduleTemplate() {
     };
     setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
   };
-
   const removeSlot = (day, startTime) => {
     setForm(prev => ({
       ...prev,
@@ -131,30 +140,73 @@ export default function ScheduleTemplate() {
           <input placeholder="Term (e.g. Winter 2027)" value={form.term} onChange={e => setForm({ ...form, term: e.target.value })} style={inputStyle} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 20, marginBottom: 20 }}>
+               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
           
-          <div style={{ background: '#fafafa', padding: 16, borderRadius: 12, border: `1px solid ${BORDER}` }}>
+                   <div style={{ background: '#fafafa', padding: 16, borderRadius: 12, border: `1px solid ${BORDER}`, overflowX: 'auto' }}>
             <h4 style={{ margin: '0 0 12px 0' }}>Available Slots</h4>
-            <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>Drag a slot into the grid →</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 400, overflowY: 'auto' }}>
-              {availableSlots.length === 0 && (
-                <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic' }}>
-                  No slots available for {form.term}.
-                </div>
-              )}
-              {availableSlots.map((slot, i) => (
-                <div
-                  key={i}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, slot)}
-                  style={{ padding: '8px 12px', background: YELLOW_LIGHT, border: `1px solid ${BORDER}`, borderRadius: 8, cursor: 'grab', fontSize: 13, fontWeight: 600 }}
-                >
-                  {slot.courseCode} ({slot.type})
-                </div>
-              ))}
-            </div>
+            <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>Drag or Click a slot to add it to the right →</p>
+            
+            {availableSlots.length === 0 ? (
+              <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic' }}>No slots available for {form.term}.</div>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
+                <thead>
+                  <tr>
+                    <th style={{ padding: 4, background: YELLOW_LIGHT, border: `1px solid ${BORDER}` }}>Day</th>
+                    {SLOTS.map((s, i) => (
+                      <th key={i} style={{ padding: 4, background: YELLOW_LIGHT, border: `1px solid ${BORDER}` }}>{s.start}</th>
+                    ))}
+                  </tr>
+                </thead>
+                                                             <tbody>
+                  {DAYS.map(d => (
+                    <tr key={d}>
+                      <td style={{ padding: 4, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fff' }}>{d.slice(0,3)}</td>
+                      {SLOTS.map((row, idx) => {
+                        
+                        // Find slots that match the day, and snap the time to the closest grid column
+                        const matchingSlots = availableSlots.filter(s => {
+                          if (s.day !== d || !s.startTime) return false;
+                          
+                          const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+                          const diff = Math.abs(toMin(s.startTime.slice(0, 5)) - toMin(row.start));
+                          
+                          return diff <= 45; 
+                        });
+                        
+                        return (
+                          <td key={idx} style={{ padding: 2, border: `1px solid ${BORDER}`, background: matchingSlots.length > 0 ? YELLOW_LIGHT : '#fff', verticalAlign: 'top', minWidth: 60 }}>
+                            {matchingSlots.map((slot, i) => (
+                              <div
+                                key={i}
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, slot)}
+                                onClick={() => {
+                                  // Create a new slot object with the snapped day/time from the grid
+                                  const newSlot = {
+                                    ...slot,
+                                    day: d,
+                                    startTime: row.start,
+                                    endTime: row.end,
+                                    groupNumber: form.studyGroup
+                                  };
+                                  setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
+                                }}
+                                style={{ cursor: 'pointer', fontWeight: 700, marginBottom: 4, padding: 2, borderRadius: 4, background: '#fff', border: `1px solid ${BORDER}`, fontSize: 10 }}
+                                title={`${slot.courseCode} (${slot.componentType})`}
+                              >
+                                {slot.courseCode} ({slot.componentType})
+                              </div>
+                            ))}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
@@ -185,7 +237,7 @@ export default function ScheduleTemplate() {
                               <div style={{ fontSize: 11, fontWeight: 700 }}>
                                 {placedSlot.courseCode}
                                 <br/>
-                                <span style={{ fontWeight: 'normal', color: '#666', textTransform: 'capitalize' }}>{placedSlot.type}</span>
+                                <span style={{ fontWeight: 'normal', color: '#666', textTransform: 'capitalize' }}>{placedSlot.componentType}</span>
                               </div>
                               <button 
                                 type="button" 
