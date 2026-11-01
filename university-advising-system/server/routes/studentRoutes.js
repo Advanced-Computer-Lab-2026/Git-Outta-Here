@@ -25,6 +25,7 @@ router.get('/', auth, controller.getAll);
 router.get('/filter', auth,controller.filter);
 router.get('/search', auth, controller.search);
 router.get('/:id', auth, controller.getById);
+router.get('/advising-details/:id', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAdvisingDetails);
 router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);
 router.delete('/:id', auth, controller.remove);
