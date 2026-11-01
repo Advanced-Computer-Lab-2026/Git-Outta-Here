@@ -12,14 +12,15 @@ export default function OfferingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const isCreatePage = location.pathname === '/admin/offerings/new';
+
   const [offerings, setOfferings] = useState([]);
+  const [currentTerm, setCurrentTerm] = useState(null);
   const [terms, setTerms] = useState([]);
-  const [selectedTerm, setSelectedTerm] = useState('');
+  const [courses, setCourses] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [publicationFilter, setPublicationFilter] = useState('all'); // 'all' | 'published' | 'draft'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const [courses, setCourses] = useState([]);
 
   useEffect(() => {
     loadInitialData();
@@ -28,14 +29,28 @@ export default function OfferingsPage() {
   const loadInitialData = async () => {
     try {
       setLoading(true);
-      const [termsData, coursesData] = await Promise.all([
+      setError(null);
+      const [termsData, coursesData, activeTerm] = await Promise.all([
         adminService.getTerms(),
         adminService.getCourses(),
+        adminService.getCurrentTerm(),
       ]);
-      setTerms(termsData);
-      setCourses(coursesData);
-      setSelectedTerm('');
-      await fetchOfferings('');
+
+      setTerms(termsData || []);
+      setCourses(coursesData || []);
+
+      // Determine current term (active term or first active term in list)
+      const resolvedTerm =
+        activeTerm ||
+        (Array.isArray(termsData) ? termsData.find((t) => t.status === 'ACTIVE') || termsData[0] : null);
+
+      setCurrentTerm(resolvedTerm);
+
+      if (resolvedTerm?._id) {
+        await fetchOfferings(resolvedTerm._id);
+      } else {
+        await fetchOfferings('');
+      }
     } catch (err) {
       setError(err.message || 'Failed to load initial data.');
     } finally {
@@ -62,8 +77,10 @@ export default function OfferingsPage() {
 
   const clearFilters = () => {
     setSearchTerm('');
-    setSelectedTerm('');
-    fetchOfferings('');
+    setPublicationFilter('all');
+    if (currentTerm?._id) {
+      fetchOfferings(currentTerm._id);
+    }
   };
 
   const availableInstructors = Array.from(new Set([
@@ -76,7 +93,7 @@ export default function OfferingsPage() {
     'Prof. Albus Dumbledore',
     'Prof. Minerva McGonagall',
     'Prof. Severus Snape',
-    ...offerings.flatMap(o => Array.isArray(o.instructors) ? o.instructors : [])
+    ...offerings.flatMap((o) => (Array.isArray(o.instructors) ? o.instructors : []))
   ])).filter(Boolean);
 
   const handleCreateOffering = async (formData) => {
@@ -84,11 +101,11 @@ export default function OfferingsPage() {
       setError(null);
       const payload = {
         courseId: formData.courseId || formData.course,
-        termId: formData.termId || formData.term,
+        termId: formData.termId || formData.term || currentTerm?._id,
         instructors: Array.isArray(formData.instructors)
-          ? formData.instructors.map(s => String(s).trim()).filter(Boolean)
+          ? formData.instructors.map((s) => String(s).trim()).filter(Boolean)
           : [],
-        eligibleGroups: (formData.eligibleGroups || []).map(g => ({
+        eligibleGroups: (formData.eligibleGroups || []).map((g) => ({
           major: String(g.major || 'CS').trim().toUpperCase(),
           semester: Number(g.semester) || 1
         })),
@@ -96,15 +113,14 @@ export default function OfferingsPage() {
         slots: Array.isArray(formData.slots) ? formData.slots : []
       };
 
-      console.log('Submitting offering payload to POST /api/offerings:', payload);
       const response = await offeringService.create(payload);
       const created = response?.data || response;
       const createdId = created?._id || created?.id;
 
       if (createdId) {
         navigate(`/admin/offerings/${createdId}`);
-      } else {
-        fetchOfferings(selectedTerm);
+      } else if (currentTerm?._id) {
+        fetchOfferings(currentTerm._id);
       }
     } catch (err) {
       console.error('Save offering HTTP error:', err);
@@ -114,19 +130,30 @@ export default function OfferingsPage() {
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
 
-      console.error('Backend validation error details:', details || message);
       setError(fullError);
       throw new Error(fullError);
     }
   };
 
-  const filteredOfferings = (Array.isArray(offerings) ? offerings : []).filter(off => {
+  // Filter offerings by publicationStatus button filter and search input
+  const filteredOfferings = (Array.isArray(offerings) ? offerings : []).filter((off) => {
+    // 1. Publication status filter
+    const status = (off.publicationStatus || 'draft').toLowerCase();
+    if (publicationFilter === 'published' && status !== 'published') {
+      return false;
+    }
+    if (publicationFilter === 'draft' && status === 'published') {
+      return false;
+    }
+
+    // 2. Search query filter (only course code, name, instructors, status)
     const search = searchTerm.toLowerCase().trim();
     if (!search) return true;
+
     const courseCode = (off.course?.courseCode || off.course?.code || '').toLowerCase();
     const courseName = (off.course?.courseName || off.course?.name || '').toLowerCase();
     const instructors = Array.isArray(off.instructors) ? off.instructors.join(' ').toLowerCase() : '';
-    const status = (off.publicationStatus || '').toLowerCase();
+
     return (
       courseCode.includes(search) ||
       courseName.includes(search) ||
@@ -135,6 +162,7 @@ export default function OfferingsPage() {
     );
   });
 
+  // Table columns (Academic Term removed!)
   const columns = [
     {
       title: 'Course Code',
@@ -146,37 +174,51 @@ export default function OfferingsPage() {
       key: 'course',
       render: (val) => val?.courseName || val?.name || 'N/A'
     },
-    { title: 'Instructors', key: 'instructors', render: (val) => val?.join(', ') },
-    { title: 'Academic Term', key: 'term', render: (val) => val?.name || 'N/A' },
-    { title: 'Status', key: 'publicationStatus', render: (val) => <StatusBadge status={val} /> },
+    {
+      title: 'Instructors',
+      key: 'instructors',
+      render: (val) => (Array.isArray(val) && val.length > 0 ? val.join(', ') : 'None assigned')
+    },
+    {
+      title: 'Status',
+      key: 'publicationStatus',
+      render: (val) => <StatusBadge status={val} />
+    },
   ];
 
   return (
     <div className="admin-offerings">
-        <header className="admin-offerings__heading">
-          <div>
-            <p className="admin-offerings__eyebrow">Scheduling</p>
-            <h2>{isCreatePage ? 'Create Course Offering' : 'Course Offerings'}</h2>
-            <span>
-              {isCreatePage
-                ? 'Create a course offering and define its term, instructors, and eligible student groups.'
-                : 'Manage courses, instructors, and available slots for each academic term.'}
-            </span>
-          </div>
-            {!isCreatePage && (
-              <button type="button" className="admin-offerings__create" onClick={() => navigate('/admin/offerings/new')}>
-                Create Course Offering
-              </button>
-            )}
-          </header>
-
-          {error && (
-          <div className="admin-offerings__error" role="alert">
-            {error}
-          </div>
+      <header className="admin-offerings__heading">
+        <div>
+          <p className="admin-offerings__eyebrow">
+            Scheduling {currentTerm ? `• ${currentTerm.name} (Current Term)` : ''}
+          </p>
+          <h2>{isCreatePage ? 'Create Course Offering' : 'Course Offerings'}</h2>
+          <span>
+            {isCreatePage
+              ? 'Create a course offering and define its instructors and eligible student groups.'
+              : `Manage courses, instructors, and available slots for ${currentTerm?.name || 'the current academic term'}.`}
+          </span>
+        </div>
+        {!isCreatePage && (
+          <button
+            type="button"
+            className="admin-offerings__create"
+            onClick={() => navigate('/admin/offerings/new')}
+          >
+            Create Course Offering
+          </button>
         )}
+      </header>
 
-        {!isCreatePage && <section className="admin-offerings__filters" aria-label="Course offering filters">
+      {error && (
+        <div className="admin-offerings__error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {!isCreatePage && (
+        <section className="admin-offerings__filters" aria-label="Course offering filters">
           <div className="admin-offerings__filter-field admin-offerings__filter-field--search">
             <label htmlFor="offering-search">Search Offerings</label>
             <input
@@ -187,40 +229,60 @@ export default function OfferingsPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+
           <div className="admin-offerings__filter-field">
-            <label htmlFor="offering-term-filter">Academic Term:</label>
-            <select
-              id="offering-term-filter"
-              value={selectedTerm}
-              onChange={(e) => {
-                setSelectedTerm(e.target.value);
-                fetchOfferings(e.target.value);
-              }}
-            >
-              <option value="">Select Term</option>
-              {terms.map(t => <option key={t._id} value={t._id}>{t.name}</option>)}
-            </select>
+            <label>Publication Status</label>
+            <div className="admin-offerings__status-btn-group" role="group" aria-label="Filter by publication status">
+              <button
+                type="button"
+                className={`admin-offerings__status-btn ${publicationFilter === 'all' ? 'is-active' : ''}`}
+                onClick={() => setPublicationFilter('all')}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className={`admin-offerings__status-btn ${publicationFilter === 'published' ? 'is-active' : ''}`}
+                onClick={() => setPublicationFilter('published')}
+              >
+                Published
+              </button>
+              <button
+                type="button"
+                className={`admin-offerings__status-btn ${publicationFilter === 'draft' ? 'is-active' : ''}`}
+                onClick={() => setPublicationFilter('draft')}
+              >
+                Not Published
+              </button>
+            </div>
           </div>
+
           <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
             Clear Filters
           </button>
-        </section>}
+        </section>
+      )}
 
-        {isCreatePage && (
-          <OfferingFormModal
-            isOpen
-            presentation="page"
-            onClose={() => navigate('/admin/offerings')}
-            onSubmit={handleCreateOffering}
-            courses={courses}
-            terms={terms}
-            instructorsList={availableInstructors}
-          />
-        )}
+      {isCreatePage && (
+        <OfferingFormModal
+          isOpen
+          presentation="page"
+          onClose={() => navigate('/admin/offerings')}
+          onSubmit={handleCreateOffering}
+          courses={courses}
+          terms={terms}
+          currentTerm={currentTerm}
+          instructorsList={availableInstructors}
+          initialData={currentTerm ? { term: currentTerm._id, termId: currentTerm._id } : {}}
+        />
+      )}
 
-        {!isCreatePage && loading && offerings.length === 0 ? (
-          <div className="admin-offerings__state"><Loading /></div>
-        ) : !isCreatePage && (
+      {!isCreatePage && loading && offerings.length === 0 ? (
+        <div className="admin-offerings__state">
+          <Loading />
+        </div>
+      ) : (
+        !isCreatePage && (
           <Table
             columns={columns}
             data={filteredOfferings}
@@ -228,7 +290,8 @@ export default function OfferingsPage() {
             className="admin-offerings__table"
             onRowClick={(offering) => navigate(`/admin/offerings/${offering._id}`)}
           />
-        )}
+        )
+      )}
     </div>
   );
 }

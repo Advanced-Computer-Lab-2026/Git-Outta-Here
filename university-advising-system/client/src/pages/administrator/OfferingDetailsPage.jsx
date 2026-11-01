@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import adminService from '../../services/adminService';
-import Table from '../../components/common/Table/Table';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Loading from '../../components/common/Loading/Loading';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
+import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedule';
 import './adminOfferings.css';
 
 export default function OfferingDetailsPage() {
@@ -200,66 +200,15 @@ export default function OfferingDetailsPage() {
     }
   };
 
-  const slotColumns = [
-    {
-      title: 'Slot Type',
-      key: 'type',
-      render: (val) => {
-        const typeStr = String(val || '').toLowerCase();
-        return (
-          <span className={`admin-offerings__slot-type is-${typeStr}`}>
-            {typeStr}
-          </span>
-        );
-      }
-    },
-    {
-      title: 'Group',
-      key: 'groupNumber',
-      render: (val, row) => `Group ${val !== undefined ? val : (row.group || 'N/A')}`
-    },
-    { title: 'Day', key: 'day' },
-    {
-      title: 'Time',
-      key: 'startTime',
-      render: (val, row) => `${val} - ${row.endTime}`
-    },
-    { title: 'Room', key: 'room' },
-    {
-      title: 'Capacity',
-      key: 'maxCapacity',
-      render: (val, row) => {
-        const max = val !== undefined ? val : (row.capacity || 0);
-        return `${row.assignedCount || 0} / ${max}`;
-      }
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      render: (_, row) => (
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setActionError('');
-              setSlotEditingData(row);
-              setIsSlotModalOpen(true);
-            }}
-            className="admin-offerings__small-button"
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => requestConfirmation('delete-slot', row._id || row.id)}
-            className="admin-offerings__small-button is-danger"
-          >
-            Delete
-          </button>
-        </div>
-      )
-    }
-  ];
+  const handleOpenAddSlot = (day, slotInfo) => {
+    setActionError('');
+    setSlotEditingData({
+      day: day || 'Sunday',
+      startTime: slotInfo?.startTime || '08:15',
+      endTime: slotInfo?.endTime || '09:45'
+    });
+    setIsSlotModalOpen(true);
+  };
 
   // Explicit Loading State
   if (loading) {
@@ -352,7 +301,6 @@ export default function OfferingDetailsPage() {
 
         <section className="admin-offering-details__summary">
           <dl className="admin-offering-details__summary-grid">
-            <div><dt>Academic Term</dt><dd>{termName}</dd></div>
             <div><dt>Instructors</dt><dd>{offering.instructors?.join(', ') || 'None assigned'}</dd></div>
             <div>
               <dt>Eligible Groups</dt>
@@ -368,22 +316,20 @@ export default function OfferingDetailsPage() {
             <div>
               <p className="admin-offerings__eyebrow">Scheduling</p>
               <h2>Course Slots &amp; Timetable</h2>
-              <span>Manage lecture, tutorial, and lab groups, rooms, and student capacity.</span>
+              <span>Hover over any slot cell and click the + sign to add a slot, or click an existing slot to edit.</span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setActionError('');
-                setSlotEditingData({});
-                setIsSlotModalOpen(true);
-              }}
-              className="admin-offerings__primary"
-            >
-              Add Slot
-            </button>
           </div>
 
-          <Table columns={slotColumns} data={slots} keyField="_id" className="admin-offerings__slots-table" />
+          <CourseSlotSchedule
+            slots={slots}
+            onSlotClick={(slot) => {
+              setActionError('');
+              setSlotEditingData(slot);
+              setIsSlotModalOpen(true);
+            }}
+            onAddSlot={handleOpenAddSlot}
+            onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
+          />
         </section>
 
         {/* Edit Offering Form */}

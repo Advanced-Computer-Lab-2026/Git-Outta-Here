@@ -20,13 +20,28 @@ exports.createOffering = handle(async (req) => ({
   data: await offeringService.createOffering(req.body, req.user._id),
 }));
 
-exports.getOfferings = handle(async (req) => ({
-  data: await offeringService.listOfferings({ termId: req.query.termId, status: req.query.status }),
-}));
+exports.getOfferings = handle(async (req) => {
+  const isCoordinator = req.user && req.user.role === 'COORDINATOR';
+  const status = isCoordinator ? 'published' : req.query.status;
 
-exports.getOfferingById = handle(async (req) => ({
-  data: await offeringService.getOfferingDetails(req.params.id),
-}));
+  return {
+    data: await offeringService.listOfferings({
+      termId: req.query.termId,
+      termName: req.query.termName || req.query.term,
+      major: req.query.major,
+      semester: req.query.semester,
+      status,
+    }),
+  };
+});
+
+exports.getOfferingById = handle(async (req) => {
+  const details = await offeringService.getOfferingDetails(req.params.id);
+  if (req.user && req.user.role === 'COORDINATOR' && details.publicationStatus !== 'published') {
+    throw new (require('../services/offeringService').ServiceError)(404, 'Course offering not found.');
+  }
+  return { data: details };
+});
 
 exports.deleteOffering = handle(async (req) => ({
   data: await offeringService.deleteOffering(req.params.id),
@@ -55,6 +70,9 @@ exports.createSlot = handle(async (req) => ({
 
 exports.getOfferingSlots = handle(async (req) => {
   const details = await offeringService.getOfferingDetails(req.params.id);
+  if (req.user && req.user.role === 'COORDINATOR' && details.publicationStatus !== 'published') {
+    throw new (require('../services/offeringService').ServiceError)(404, 'Course offering not found.');
+  }
   return { data: details.slots || [] };
 });
 

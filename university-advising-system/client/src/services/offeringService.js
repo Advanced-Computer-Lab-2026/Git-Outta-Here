@@ -1,12 +1,12 @@
 import api from './api';
 
 export const offeringService = {
-  getAll: async () => {
-    const { data } = await api.get('/offerings');
+  getAll: async (params = {}) => {
+    const { data } = await api.get('/offerings', { params });
     return data?.data !== undefined ? data.data : data;
   },
-  getByTerm: async (termId) => {
-    const { data } = await api.get(`/offerings?termId=${termId}`);
+  getByTerm: async (termId, params = {}) => {
+    const { data } = await api.get(`/offerings?termId=${termId}`, { params });
     return data?.data !== undefined ? data.data : data;
   },
   getSlots: async (offeringId) => {

@@ -1102,3 +1102,608 @@
     width: 100%;
   }
 }
+
+
+/* --- Course Slot Schedule & Publication Filter Styles --- */
+.admin-offerings__status-btn-group {
+  display: inline-flex;
+  border: 1px solid #e1dfd8;
+  border-radius: 10px;
+  background: #f7f6f1;
+  padding: 3px;
+  gap: 2px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.admin-offerings__status-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  cursor: pointer;
+  transition: all 140ms ease;
+  white-space: nowrap;
+}
+
+.admin-offerings__status-btn:hover:not(.is-active) {
+  background: #ebe9e1;
+  color: #171717;
+}
+
+.admin-offerings__status-btn.is-active {
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.admin-offerings__view-toggle {
+  display: inline-flex;
+  border: 1px solid #e1dfd8;
+  border-radius: 10px;
+  background: #f7f6f1;
+  padding: 3px;
+  gap: 2px;
+}
+
+.admin-offerings__view-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  cursor: pointer;
+  transition: all 140ms ease;
+  white-space: nowrap;
+}
+
+.admin-offerings__view-btn:hover:not(.is-active) {
+  background: #ebe9e1;
+  color: #171717;
+}
+
+.admin-offerings__view-btn.is-active {
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.admin-slot-schedule {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid #e8e6e0;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(24, 24, 24, 0.035);
+}
+
+.admin-slot-schedule__scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.admin-slot-schedule__table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  font-family: inherit;
+}
+
+.admin-slot-schedule__corner-header {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  background: #f7f6f1;
+  padding: 14px 16px;
+  border-right: 1px solid #e8e6e0;
+  border-bottom: 2px solid #e8e6e0;
+  color: #62615c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.admin-slot-schedule__col-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f7f6f1;
+  padding: 12px 14px;
+  border-right: 1px solid #e8e6e0;
+  border-bottom: 2px solid #e8e6e0;
+  text-align: center;
+}
+
+.admin-slot-schedule__col-header:last-child {
+  border-right: none;
+}
+
+.admin-slot-schedule__slot-title {
+  color: #171717;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-slot-schedule__slot-timing {
+  color: #737373;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.admin-slot-schedule__row:last-child th,
+.admin-slot-schedule__row:last-child td {
+  border-bottom: none;
+}
+
+.admin-slot-schedule__row-header {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #f7f6f1;
+  padding: 14px 16px;
+  border-right: 1px solid #e8e6e0;
+  border-bottom: 1px solid #e8e6e0;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.admin-slot-schedule__cell {
+  vertical-align: top;
+  padding: 6px;
+  border-right: 1px solid #f0efeb;
+  border-bottom: 1px solid #f0efeb;
+  min-width: 155px;
+  background: #fff;
+}
+
+.admin-slot-schedule__cell:last-child {
+  border-right: none;
+}
+
+.admin-slot-schedule__cell.is-occupied {
+  background: #fafaf8;
+}
+
+.admin-slot-schedule__empty-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 160ms ease;
+  outline: none;
+}
+
+.admin-slot-schedule__empty-cell .admin-slot-schedule__dash {
+  color: #c4c3bb;
+  font-size: 18px;
+  font-weight: 300;
+  transition: opacity 160ms ease;
+}
+
+.admin-slot-schedule__empty-cell .admin-slot-schedule__add-btn--empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  width: calc(100% - 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.admin-slot-schedule__cell:hover .admin-slot-schedule__empty-cell,
+.admin-slot-schedule__cell:focus-within .admin-slot-schedule__empty-cell {
+  background: #fcf9ec;
+}
+
+.admin-slot-schedule__cell:hover .admin-slot-schedule__empty-cell .admin-slot-schedule__dash,
+.admin-slot-schedule__cell:focus-within .admin-slot-schedule__empty-cell .admin-slot-schedule__dash {
+  opacity: 0;
+}
+
+.admin-slot-schedule__cell:hover .admin-slot-schedule__empty-cell .admin-slot-schedule__add-btn--empty,
+.admin-slot-schedule__cell:focus-within .admin-slot-schedule__empty-cell .admin-slot-schedule__add-btn--empty {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.admin-slot-schedule__add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px dashed #d6bd4c;
+  border-radius: 8px;
+  background: #fffdf5;
+  color: #8b6914;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 160ms ease;
+  box-sizing: border-box;
+}
+
+.admin-slot-schedule__add-btn:hover,
+.admin-slot-schedule__add-btn:focus-visible {
+  background: #fef08a;
+  border-color: #ca8a04;
+  border-style: solid;
+  color: #713f12;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(245, 197, 24, 0.3);
+  outline: none;
+}
+
+.admin-slot-schedule__plus-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fef08a;
+  color: #713f12;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  transition: all 150ms ease;
+}
+
+.admin-slot-schedule__add-btn:hover .admin-slot-schedule__plus-icon {
+  background: #171717;
+  color: #fff;
+}
+
+.admin-slot-schedule__add-btn--occupied {
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+  margin-top: 2px;
+}
+
+.admin-slot-schedule__cell:hover .admin-slot-schedule__add-btn--occupied,
+.admin-slot-schedule__cell:focus-within .admin-slot-schedule__add-btn--occupied {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.admin-slot-schedule__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.admin-slot-schedule__card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  transition: all 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  position: relative;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.admin-slot-schedule__card:hover,
+.admin-slot-schedule__card:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(24, 24, 24, 0.12);
+  border-color: #d6bd4c;
+  background: #fffdf5;
+  outline: none;
+}
+
+.admin-slot-schedule__card.is-lecture {
+  border-left: 4px solid #2b6cb0;
+}
+
+.admin-slot-schedule__card.is-tutorial {
+  border-left: 4px solid #276749;
+}
+
+.admin-slot-schedule__card.is-lab {
+  border-left: 4px solid #c05621;
+}
+
+.admin-slot-schedule__card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 1px;
+}
+
+.admin-slot-schedule__type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.admin-slot-schedule__type-badge.is-lecture {
+  background: #ebf8ff;
+  color: #2b6cb0;
+}
+
+.admin-slot-schedule__type-badge.is-tutorial {
+  background: #f0fff4;
+  color: #276749;
+}
+
+.admin-slot-schedule__type-badge.is-lab {
+  background: #fffaf0;
+  color: #c05621;
+}
+
+.admin-slot-schedule__card-delete {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: #a0aec0;
+  cursor: pointer;
+  padding: 0 4px;
+  margin-left: auto;
+  border-radius: 4px;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.admin-slot-schedule__card-delete:hover {
+  color: #e53e3e;
+  background: #fed7d7;
+}
+
+.admin-slot-schedule__card-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.admin-slot-schedule__label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.admin-slot-schedule__value {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.admin-slot-schedule__group-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+/* Smart Eligible Groups styles */
+.admin-offerings__auto-groups-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.admin-offerings__auto-groups-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.admin-offerings__auto-groups-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-offerings__auto-groups-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-offerings__auto-groups-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.admin-offerings__auto-groups-details {
+  font-size: 12px;
+  color: #047857;
+  margin-top: 1px;
+}
+
+.admin-offerings__auto-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-offerings__auto-groups-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.admin-offerings__auto-groups-reset-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.admin-offerings__auto-groups-reset-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #94a3b8;
+}
+
+.admin-offerings__auto-groups-add-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.admin-offerings__auto-groups-add-btn:hover {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.admin-offerings__auto-groups-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px dashed #cbd5e1;
+  color: #475569;
+  font-size: 13px;
+}
+
+.admin-offerings__auto-groups-hint-icon {
+  font-weight: 700;
+  color: #0284c7;
+  font-size: 15px;
+}
+
+.admin-offerings__auto-groups-empty {
+  padding: 10px;
+  font-size: 12.5px;
+  color: #64748b;
+  font-style: italic;
+}
+
+/* Semester Number Selector for Offering Creation */
+.admin-offerings__semester-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.admin-offerings__sem-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.admin-offerings__sem-btn:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.admin-offerings__sem-btn.is-active {
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #78350f;
+  box-shadow: 0 1px 4px rgba(217, 119, 6, 0.25);
+  font-weight: 750;
+}
+
+.admin-offerings__sem-clear-btn {
+  background: none;
+  border: none;
+  color: #0284c7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.admin-offerings__sem-clear-btn:hover {
+  color: #0369a1;
+}
+
+
+
