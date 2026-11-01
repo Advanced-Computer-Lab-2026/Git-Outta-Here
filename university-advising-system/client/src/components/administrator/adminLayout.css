@@ -267,6 +267,108 @@
   background: #393939;
 }
 
+.admin-logout-confirm-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 23, 23, 0.48);
+}
+
+.admin-logout-confirm-card {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: var(--admin-paper);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+}
+
+.admin-logout-confirm-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #fbf5d9;
+  color: #7b6823;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.admin-logout-confirm-eyebrow {
+  margin: 0 0 8px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-logout-confirm-card h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-logout-confirm-card > p:not(.admin-logout-confirm-eyebrow) {
+  margin: 12px 0 24px;
+  color: #62615c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.admin-logout-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0efeb;
+}
+
+.admin-logout-confirm-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.admin-logout-confirm-cancel {
+  border: 1px solid #e1dfd8;
+  background: #fff;
+  color: #393939;
+}
+
+.admin-logout-confirm-cancel:hover {
+  background: #f7f6f1;
+}
+
+.admin-logout-confirm-submit {
+  border: 1px solid var(--admin-ink);
+  background: var(--admin-ink);
+  color: #fff;
+}
+
+.admin-logout-confirm-submit:hover {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.admin-logout-confirm-actions button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
 .admin-page-content {
   min-width: 0;
   flex: 1;
@@ -359,5 +461,20 @@
 
   .admin-page-content {
     padding: 8px 2px 16px;
+  }
+
+  .admin-logout-confirm-card {
+    padding: 22px;
+  }
+
+}
+
+@media (max-width: 520px) {
+  .admin-logout-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-logout-confirm-actions button {
+    width: 100%;
   }
 }

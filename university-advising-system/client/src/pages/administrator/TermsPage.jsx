@@ -92,9 +92,6 @@ export default function TermsPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [termToDelete, setTermToDelete] = useState(null);
-  const [deleteError, setDeleteError] = useState('');
-  const [deleting, setDeleting] = useState(false);
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
@@ -195,24 +192,6 @@ export default function TermsPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!termToDelete) return;
-    setDeleting(true);
-    setDeleteError('');
-    setNotice('');
-    try {
-      await termService.deleteTerm(termToDelete._id);
-      setTerms((currentTerms) => currentTerms.filter((term) => term._id !== termToDelete._id));
-      setNotice(`${termToDelete.name} deleted successfully.`);
-      setTermToDelete(null);
-    } catch (err) {
-      console.error('Delete error:', err);
-      setDeleteError(err.response?.data?.message || 'Could not delete the academic term. Please try again.');
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   const columns = [
     {
       key: 'name',
@@ -240,18 +219,6 @@ export default function TermsPage() {
           <button type="button" className="admin-terms__small-button is-primary" onClick={() => openEditModal(term)}>
             Edit
           </button>
-          {user?.role === 'administrator' && (
-            <button
-              type="button"
-              className="admin-terms__small-button is-danger"
-              onClick={() => {
-                setDeleteError('');
-                setTermToDelete(term);
-              }}
-            >
-              Delete
-            </button>
-          )}
         </div>
       ),
     },
@@ -371,50 +338,6 @@ export default function TermsPage() {
               </button>
             </div>
           </form>
-        )}
-      </Modal>
-      <Modal
-        isOpen={Boolean(termToDelete)}
-        onClose={() => {
-          if (!deleting) setTermToDelete(null);
-        }}
-        title="Delete Academic Term?"
-        className="admin-terms__modal admin-terms__confirm-modal"
-      >
-        {termToDelete && (
-          <section
-            className="admin-terms__confirmation"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-term-title"
-            aria-describedby="delete-term-description"
-          >
-            <div className="admin-terms__confirmation-icon" aria-hidden="true">!</div>
-            <p className="admin-terms__confirmation-eyebrow">Academic Terms</p>
-            <h3 id="delete-term-title">Delete {termToDelete.name}?</h3>
-            <p id="delete-term-description">
-              This action will permanently delete this academic term. This cannot be undone.
-            </p>
-            {deleteError && <div className="admin-terms__form-error" role="alert">{deleteError}</div>}
-            <div className="admin-terms__modal-actions">
-              <button
-                type="button"
-                className="admin-terms__secondary"
-                onClick={() => setTermToDelete(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-terms__delete-confirm"
-                onClick={handleDelete}
-                disabled={deleting}
-              >
-                {deleting ? 'Deleting…' : 'Delete Term'}
-              </button>
-            </div>
-          </section>
         )}
       </Modal>
     </div>
