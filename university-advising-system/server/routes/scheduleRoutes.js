@@ -13,6 +13,9 @@ router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvail
 //reqs 38 and 39 
 router.get('/swaps/my', auth, role(['STUDENT']), swapController.getMySwapRequests);
 router.patch('/swaps/:id/withdraw', auth, role(['STUDENT']), swapController.withdrawSwapRequest);   
+router.get('/slots/my', auth, role(['STUDENT']), swapController.getMySlotRequests); 
+router.post('/slots/request', auth, role(['STUDENT']), swapController.submitSlotChange);
+router.patch('/slots/:id/withdraw', auth, role(['STUDENT']), swapController.withdrawSlotRequest);
 // Req. 31 — weekly schedule
 router.get('/:studentId/weekly', auth, controller.getWeeklySchedule);
 

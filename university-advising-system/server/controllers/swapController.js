@@ -2,6 +2,8 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 const Student = require('../models/Student');
 const SwapRequest = require('../models/SwapRequest');
 const AcademicTerm = require('../models/AcademicTerm');
+const SlotChangeRequest = require('../models/SlotChangeRequest');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
@@ -77,5 +79,65 @@ exports.withdrawSwapRequest = async (req, res, next) => {
     await request.save();
     
     return successResponse(res, {}, 'Swap request withdrawn');
+  } catch (e) { next(e); }
+};
+// Req. 40 — Submit a slot change request
+exports.submitSlotChange = async (req, res, next) => {
+  try {
+    const { courseCode, componentType, currentGroup, preferenceNote } = req.body;
+    
+    // 1. Find the student
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    // 2. Check their schedule status
+    const sched = await ProcessedSchedule.findOne({ student: student._id });
+    if (!sched || sched.scheduleStatus !== 'Ready for Student Review') {
+      return errorResponse(res, 'Can only request changes during Review phase', 400);
+    }
+
+    // 👇 NEW: Check the advising deadline (Req. 40 Note)
+    const term = await AcademicTerm.findOne({ name: sched.term });
+    if (term && new Date() > new Date(term.advisingDeadline)) {
+      return errorResponse(res, 'The advising deadline has passed. You cannot request changes.', 400);
+    }
+
+    // 3. Save the request
+    const request = await SlotChangeRequest.create({
+      student: student._id,
+      courseCode,
+      componentType,
+      currentGroup,
+      preferenceNote,
+      status: 'Pending' // Default
+    });
+
+    return successResponse(res, request, 'Slot change requested', 201);
+  } catch (e) { next(e); }
+};
+// Req. 41 — View my slot-change requests
+exports.getMySlotRequests = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    const requests = await SlotChangeRequest.find({ student: student._id }).sort({ createdAt: -1 });
+    return successResponse(res, requests, 'My slot requests fetched');
+  } catch (e) { next(e); }
+};
+// Req. 42 — Withdraw a pending slot-change request
+exports.withdrawSlotRequest = async (req, res, next) => {
+  try {
+    const request = await SlotChangeRequest.findById(req.params.id);
+    
+    // Requirement: Only a Pending request may be withdrawn.
+    if (!request || request.status !== 'Pending') {
+      return errorResponse(res, 'Only pending requests can be withdrawn', 400);
+    }
+
+    request.status = 'Withdrawn';
+    await request.save();
+    
+    return successResponse(res, {}, 'Slot request withdrawn');
   } catch (e) { next(e); }
 };

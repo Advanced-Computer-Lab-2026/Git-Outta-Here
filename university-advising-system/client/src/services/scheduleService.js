@@ -18,7 +18,10 @@ export const scheduleService = {
 // Req. 38 & 39 — Swaps
   getMySwapRequests: async () => (await api.get('/schedules/swaps/my')).data,
   withdrawSwapRequest: async (id) => (await api.patch(`/schedules/swaps/${id}/withdraw`)).data,
+
+
     getMySlotRequests: async () => (await api.get('/schedules/slots/my')).data,
+     withdrawSlotRequest: async (id) => (await api.patch(`/schedules/slots/${id}/withdraw`)).data, // 👈 ADD THIS
 
   // Req. 32 — registered courses + credit hours
   getRegisteredCourses: async (studentId) =>
@@ -33,5 +36,6 @@ export const scheduleService = {
     (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
 
   getAvailableGroups: async (term) => (await api.get(`/schedules/available-groups?term=${term}`)).data,
+  submitSlotChange: async (data) => (await api.post('/schedules/slots/request', data)).data,
 }; //natalie
 
