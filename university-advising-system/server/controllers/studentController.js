@@ -7,6 +7,7 @@ const { successResponse, errorResponse } = require("../utils/responseUtils");
 const AcademicRecord = require('../models/AcademicRecord');
 const { createTranscriptPDF } = require('../utils/transcriptPDF');
 const { buildTranscriptData } = require('../utils/transcriptHelper');
+const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
 
 // Controller: Student academic profiles and records
@@ -691,3 +692,35 @@ exports.downloadStudentTranscriptPDF = async (req, res, next) => {
     next(error);
   }
 };
+
+
+exports.getAdvisingDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    // 1. Fetch student profile
+    const student = await Student.findById(id);
+    if (!student) {
+      return errorResponse(res, 'Student not found', 'Not Found', 404);
+    }
+
+    // 2. Use the advising service to calculate derived values
+    const creditHourAllowance = advisingService.calculateCreditHourAllowance(student);
+    const isEligibleForBachelorProject = await advisingService.checkBachelorProjectEligibility(student);
+    const scheduleStatus = await advisingService.calculateScheduleStatus(student);
+
+    // 3. Consolidate data
+    const advisingDetails = {
+      studentId: student.studentId,
+      advisingReason: student.advisingReason || 'No reason specified',
+      creditHourAllowance,
+      scheduleStatus,
+      bachelorProjectEligibility: isEligibleForBachelorProject,
+    };
+
+    return successResponse(res, advisingDetails, 'Advising details fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
