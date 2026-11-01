@@ -35,8 +35,11 @@ export default function WeeklySchedule({ adminView = false }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-    const [mySwaps, setMySwaps] = useState([]); //sprint 2 req 38
+       const [mySwaps, setMySwaps] = useState([]); //sprint 2 req 38
   const [mySlots, setMySlots] = useState([]);//sprint 2 req 38
+    const [slotToChange, setSlotToChange] = useState(null);
+  const [preferenceNote, setPreferenceNote] = useState('');
+  const [slotToWithdraw, setSlotToWithdraw] = useState(null);
 
    //fix starts here — only students fetch CH data + swap eligibility.
   //         Staff (advisor/coordinator/administrator) get a 403 on those endpoints,
@@ -251,11 +254,25 @@ export default function WeeklySchedule({ adminView = false }) {
                   fontSize: isGap ? 12 : 'inherit',
                 }}
               >
-                {slot && (
+                               {slot && (
                   <>
                     <div style={{ fontWeight: 700, fontSize: 12 }}>{slot.courseCode}</div>
                     <div style={{ textTransform: 'capitalize', color: '#6B7280', fontSize: 11 }}>{slot.componentType}</div>
                     <div style={{ color: '#6B7280', fontSize: 11 }}>{slot.room}</div>
+                    
+                                       {/* Req. 40: Request Slot Change Button */}
+                    {isStudent && user?.studentType === 'ADVISING' && schedule?.scheduleStatus === 'Ready for Student Review' && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSlotToChange(slot);
+                          setPreferenceNote('');
+                        }}
+                        style={{ marginTop: 4, background: '#FEE2E2', color: '#991B1B', border: 'none', padding: '2px 6px', borderRadius: 4, fontSize: 10, cursor: 'pointer', fontWeight: 'bold' }}
+                      >
+                        Request Change
+                      </button>
+                    )}
                   </>
                 )}
                 {isGap && <div>Free</div>}
@@ -443,24 +460,152 @@ export default function WeeklySchedule({ adminView = false }) {
         </div>
       )}
 
-      {/* ===== Req. 41: My Slot Change Requests ===== */}
+         
+            {/* ===== Req. 41 & 42: My Slot Change Requests ===== */}
       {isStudent && mySlots.length > 0 && (
         <div style={cardStyle}>
           <h3 style={{ margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>My Slot Change Requests</h3>
-          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {mySlots.map(req => (
-              <li key={req._id} style={{ marginBottom: 8 }}>
-                <strong>{req.courseCode} ({req.componentType})</strong> — Status: {req.status}
-                {req.advisorResponse && (
-                  <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
-                    Advisor note: {req.advisorResponse}
+              <div key={req._id} style={{ 
+                display: 'flex', 
+                justifyContent: 'space-between', 
+                alignItems: 'center', 
+                padding: '16px', 
+                background: '#F9FAFB', 
+                border: `1px solid ${BORDER}`, 
+                borderRadius: 12 
+              }}>
+                
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15 }}>
+                    {req.courseCode} <span style={{ fontWeight: 'normal', color: '#6B7280', textTransform: 'capitalize' }}>({req.componentType})</span>
                   </div>
-                )}
-              </li>
+                  {req.advisorResponse && (
+                    <div style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>
+                      <strong>Advisor:</strong> {req.advisorResponse}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <span style={{ 
+                    padding: '6px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700,
+                    background: req.status === 'Pending' ? '#FEF3C7' : req.status === 'Withdrawn' ? '#F3F4F6' : '#DCFCE7',
+                    color: req.status === 'Pending' ? '#92400E' : req.status === 'Withdrawn' ? '#4B5563' : '#166534'
+                  }}>
+                    {req.status}
+                  </span>
+
+                  {req.status === 'Pending' && (
+                    <button 
+                      onClick={() => setSlotToWithdraw(req)} 
+                      style={{ 
+                        background: '#FEE2E2', color: '#991B1B', border: 'none', 
+                        padding: '6px 16px', borderRadius: 999, cursor: 'pointer', 
+                        fontWeight: 700, fontSize: 13 
+                      }}
+                    >
+                      Withdraw
+                    </button>
+                  )}
+                </div>
+
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
+               {/* ===== Req. 40: Slot Change Modal ===== */}
+      {slotToChange && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 450, boxShadow: CARD_SHADOW }}>
+            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 700 }}>Request a Slot Change</h3>
+            
+            <div style={{ background: '#F9FAFB', padding: 12, borderRadius: 8, marginBottom: 16, border: `1px solid ${BORDER}` }}>
+              <p style={{ margin: 0, fontWeight: 700 }}>{slotToChange.courseCode}</p>
+              <p style={{ margin: '4px 0 0', color: '#6B7280', fontSize: 14, textTransform: 'capitalize' }}>
+                {slotToChange.componentType} — Group {slotToChange.groupNumber}
+              </p>
+            </div>
+
+            <label style={{ fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+              Preference Note <span style={{ color: '#6B7280', fontWeight: 'normal' }}>(Optional)</span>
+            </label>
+            <textarea
+              value={preferenceNote}
+              onChange={(e) => setPreferenceNote(e.target.value)}
+              placeholder="e.g., Prefer a morning slot or different day..."
+              style={{ width: '100%', height: 80, padding: 12, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 14, fontFamily: 'inherit', resize: 'none' }}
+            />
+
+            <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
+              <button 
+                onClick={() => setSlotToChange(null)} 
+                style={{ flex: 1, padding: 12, background: '#F3F4F6', border: 'none', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={async () => {
+                  try {
+                    await scheduleService.submitSlotChange({
+                      courseCode: slotToChange.courseCode,
+                      componentType: slotToChange.componentType,
+                      currentGroup: slotToChange.groupNumber,
+                      preferenceNote: preferenceNote
+                    });
+                    setSlotToChange(null);
+                    window.location.reload();
+                  } catch (err) {
+                    alert(err.response?.data?.message || 'Error submitting request');
+                  }
+                }} 
+                style={{ flex: 1, padding: 12, background: YELLOW, border: 'none', borderRadius: 99, fontWeight: 700, cursor: 'pointer' }}
+              >
+                Submit Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+           {/* ===== Req. 42: Withdraw Confirmation Modal ===== */}
+      {slotToWithdraw && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 400, boxShadow: CARD_SHADOW }}>
+            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 700 }}>Withdraw Request</h3>
+            
+            <p style={{ color: '#4B5563', fontSize: 14, marginBottom: 24 }}>
+              Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
+            </p>
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button 
+                onClick={() => setSlotToWithdraw(null)} 
+                style={{ flex: 1, padding: 12, background: '#F3F4F6', border: 'none', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={async () => {
+                  try {
+                    await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
+                    setSlotToWithdraw(null);
+                    window.location.reload();
+                  } catch (err) {
+                    alert(err.response?.data?.message || 'Error withdrawing request');
+                  }
+                }} 
+                style={{ flex: 1, padding: 12, background: '#991B1B', color: '#fff', border: 'none', borderRadius: 99, fontWeight: 700, cursor: 'pointer' }}
+              >
+                Confirm Withdraw
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Print CSS (Req. 49) */}
       <style>{`
         @media print {
