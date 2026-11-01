@@ -89,6 +89,7 @@ export default function Sidebar() {
       { to: '/student/notifications', label: 'Notifications' },
       { to: '/student/courses', label: 'Course Catalog' },
       { to: '/student/schedule', label: 'My Schedule' },
+      { to: '/student/calendar', label: 'Calendar Sync' },
       { to: '/student/transcript', label: 'Transcript' },
       { to: '/student/graduation', label: 'Graduation Plan' },
       { to: '/student/requests', label: 'Requests' },

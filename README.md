@@ -11,6 +11,7 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - Slot swap requests and change petitions.
     - Real-time graduation progress auditing and transcript generation (JSON/PDF).
     - Digital wallet for managing extra-hours payments and fee history.
+    - Google Calendar synchronization over OAuth (recurring weekly class events) plus `.ics` export.
 - **Advisor Workspace**: 
     - Comprehensive advisee roster with workflow status tracking.
     - Interactive schedule builder with real-time conflict detection.
@@ -62,6 +63,13 @@ Managing academic schedules and degree audits manually is error-prone and time-c
    PORT=5000
    MONGO_URI=your_mongodb_connection_string
    JWT_SECRET=your_secure_random_secret
+   ```
+   Optional third-party calendar sync: add a Google OAuth 2.0 Web client and the matching redirect URI.
+   ```env
+   GOOGLE_CLIENT_ID=your_google_oauth_client_id
+   GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+   GOOGLE_REDIRECT_URI=http://localhost:5173/student/calendar/callback
+   UNIVERSITY_TIMEZONE=Africa/Cairo
    ```
 4. **Run the application**:
    ```bash

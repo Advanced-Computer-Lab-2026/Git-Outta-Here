@@ -136,6 +136,8 @@ university-advising-system/client/
 │   │       ├── NotificationsPage.jsx       # Personal notification center
 │   │       ├── PreferencesPage.jsx         # Scheduling preferences settings
 │   │       ├── PreferencesPage.module.css  # Page styling
+│   │       ├── CalendarSyncPage.jsx        # Google Calendar connection and schedule sync (Req. 116)
+│   │       ├── CalendarSyncPage.module.css # Page styling
 │   │       ├── ProfilePage.jsx            # Personal profile settings
 │   │       ├── RequestsPage.jsx           # Student's personal request history
 │   │       ├── SchedulePage.jsx           # Personal weekly schedule view
