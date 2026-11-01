@@ -8,6 +8,8 @@ const router = express.Router();
 // Every offering endpoint is Administrator-only.
 router.use('/', protect, authorizeRoles(['ADMINISTRATOR']));
 
+router.post('/duplicate', offeringController.duplicateOfferings);
+
 router.post('/', offeringController.createOffering);
 
 router.get('/', offeringController.getOfferings);
