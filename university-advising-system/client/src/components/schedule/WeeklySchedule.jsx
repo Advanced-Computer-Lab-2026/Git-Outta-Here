@@ -402,7 +402,8 @@ export default function WeeklySchedule({ adminView = false }) {
               <tr style={{ background: YELLOW_LIGHT, color: YELLOW_DARK, textAlign: 'left' }}>
                 <th style={{ padding: 12 }}>Desired Groups</th>
                 <th style={{ padding: 12 }}>Date</th>
-                <th style={{ padding: 12 }}>Status</th>
+               <th style={{ padding: 12 }}>Status</th>
+              <th style={{ padding: 12 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -418,6 +419,21 @@ export default function WeeklySchedule({ adminView = false }) {
                     }}>
                       {req.status}
                     </span>
+                  </td>
+                  <td style={{ padding: 12 }}>
+                    {req.status === 'Open' && (
+                      <button 
+                        onClick={async () => {
+                          if (window.confirm('Withdraw this request?')) {
+                            await scheduleService.withdrawSwapRequest(req._id);
+                            window.location.reload();
+                          }
+                        }} 
+                        style={{ color: '#991B1B', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 600 }}
+                      >
+                        Withdraw
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

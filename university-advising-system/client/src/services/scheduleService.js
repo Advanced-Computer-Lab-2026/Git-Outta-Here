@@ -14,6 +14,11 @@ export const scheduleService = {
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>
     (await api.get(`/schedules/${studentId}/weekly`)).data,
+  
+// Req. 38 & 39 — Swaps
+  getMySwapRequests: async () => (await api.get('/schedules/swaps/my')).data,
+  withdrawSwapRequest: async (id) => (await api.patch(`/schedules/swaps/${id}/withdraw`)).data,
+    getMySlotRequests: async () => (await api.get('/schedules/slots/my')).data,
 
   // Req. 32 — registered courses + credit hours
   getRegisteredCourses: async (studentId) =>
