@@ -1,6 +1,7 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const Student = require('../models/Student');
 const SwapRequest = require('../models/SwapRequest');
+const AcademicTerm = require('../models/AcademicTerm');
 
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
@@ -56,3 +57,25 @@ exports.getMySwapRequests = async (req, res, next) => {
     return successResponse(res, requests, 'My swap requests fetched');
   } catch (e) { next(e); }
 };//natalie
+
+
+// Req. 39 — Withdraw my open swap request
+exports.withdrawSwapRequest = async (req, res, next) => {
+  try {
+    const request = await SwapRequest.findById(req.params.id);
+    
+    if (!request || request.status !== 'Open') {
+      return errorResponse(res, 'Only open requests can be withdrawn', 400);
+    }
+
+    const term = await AcademicTerm.findOne({ name: request.term });
+    if (term && new Date() > new Date(term.scheduleSwapDeadline)) {
+      return errorResponse(res, 'The schedule swap deadline has passed. You cannot withdraw.', 400);
+    }
+
+    request.status = 'Withdrawn';
+    await request.save();
+    
+    return successResponse(res, {}, 'Swap request withdrawn');
+  } catch (e) { next(e); }
+};

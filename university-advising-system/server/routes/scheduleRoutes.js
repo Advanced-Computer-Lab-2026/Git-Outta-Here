@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
+const swapController = require('../controllers/swapController'); 
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
 
@@ -8,6 +9,10 @@ const role = require('../middleware/roleMiddleware');
 router.post('/assign-group', auth, role(['COORDINATOR']), controller.assignGroup);
 router.get('/normal-students', auth, role(['COORDINATOR']), controller.getNormalStudentsForAssign);
 router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvailableGroups);
+
+//reqs 38 and 39 
+router.get('/swaps/my', auth, role(['STUDENT']), swapController.getMySwapRequests);
+router.patch('/swaps/:id/withdraw', auth, role(['STUDENT']), swapController.withdrawSwapRequest);   
 // Req. 31 — weekly schedule
 router.get('/:studentId/weekly', auth, controller.getWeeklySchedule);
 
