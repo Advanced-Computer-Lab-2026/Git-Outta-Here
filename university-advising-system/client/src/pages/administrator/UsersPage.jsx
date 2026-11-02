@@ -144,7 +144,6 @@ export default function UsersPage() {
       <header className="admin-users__heading">
         <p>People</p>
         <h2>User Accounts</h2>
-        <span>Review account access and manage active user accounts.</span>
       </header>
 
       {actionError && !userToDeactivate && (
@@ -182,16 +181,24 @@ export default function UsersPage() {
           </select>
         </div>
         <div className="admin-users__filter-field">
-          <label htmlFor="user-status-filter">Status:</label>
-          <select
-            id="user-status-filter"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+          <span className="admin-users__filter-label">Status:</span>
+          <div className="admin-users__status-filter" role="group" aria-label="Filter users by status">
+            {[
+              { label: 'All', value: '' },
+              { label: 'Active', value: 'ACTIVE' },
+              { label: 'Inactive', value: 'INACTIVE' },
+            ].map(({ label, value }) => (
+              <button
+                key={label}
+                type="button"
+                className={statusFilter === value ? 'is-selected' : ''}
+                aria-pressed={statusFilter === value}
+                onClick={() => setStatusFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <button type="button" className="admin-users__clear" onClick={clearFilters}>
           Clear Filters

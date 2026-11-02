@@ -7,7 +7,7 @@ import './adminTerms.css';
 
 const emptyForm = {
   name: '',
-  status: 'ACTIVE',
+  status: 'INACTIVE',
   termStart: '',
   termEnd: '',
   teachingStart: '',
@@ -110,6 +110,12 @@ export default function TermsPage() {
   useEffect(() => {
     loadTerms();
   }, [loadTerms]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timeoutId = window.setTimeout(() => setNotice(''), 10000);
+    return () => window.clearTimeout(timeoutId);
+  }, [notice]);
 
   const openCreateModal = () => {
     setSelectedTerm(null);
@@ -228,7 +234,7 @@ export default function TermsPage() {
     ? 'Create Academic Term'
     : modalType === 'edit'
       ? `Edit ${selectedTerm?.name || 'Academic Term'}`
-      : `${selectedTerm?.name || 'Academic Term'} Details`;
+      : 'Academic Term Details';
 
   return (
     <div className="admin-terms">
@@ -236,7 +242,6 @@ export default function TermsPage() {
         <div>
           <p>Academic</p>
           <h2>Academic Terms</h2>
-          <span>Manage term dates and important scheduling deadlines.</span>
         </div>
         {user?.role === 'administrator' && (
           <button type="button" className="admin-terms__create" onClick={openCreateModal}>
@@ -273,8 +278,8 @@ export default function TermsPage() {
       >
         {modalType === 'view' && selectedTerm ? (
           <div className="admin-terms__view">
-            <p className="admin-terms__modal-intro">Term schedule and registration timeline</p>
             <dl className="admin-terms__details-grid">
+              <TermField label="Term Name" value={selectedTerm.name} />
               <TermField label="Status" value={selectedTerm.status === 'ACTIVE' ? 'Active' : 'Inactive'} />
               <TermField label="Term Start Date" value={formatDate(selectedTerm.termStart)} />
               <TermField label="Term End Date" value={formatDate(selectedTerm.termEnd)} />
@@ -283,17 +288,11 @@ export default function TermsPage() {
               <TermField label="Advising Deadline" value={formatDate(selectedTerm.advisingDeadline)} />
               <TermField label="Schedule Swap Deadline" value={formatDate(selectedTerm.scheduleSwapDeadline)} />
             </dl>
-            <div className="admin-terms__modal-actions">
-              <button type="button" className="admin-terms__secondary" onClick={closeModal}>Close</button>
-            </div>
           </div>
         ) : (
           <form className="admin-terms__form" onSubmit={handleSubmit} noValidate>
-            <p className="admin-terms__modal-intro">
-              Set the academic period and the related scheduling deadlines.
-            </p>
             <div className="admin-terms__form-grid">
-              <label className="admin-terms__field admin-terms__field--wide" htmlFor="term-name">
+              <label className="admin-terms__field" htmlFor="term-name">
                 <span>Term Name</span>
                 <input
                   id="term-name"
@@ -303,17 +302,29 @@ export default function TermsPage() {
                   placeholder="e.g. Winter 2027"
                   required
                 />
-                <small className="admin-terms__field-hint">
-                  Use Winter, Spring, or Summer followed by 2026 or a later year.
-                </small>
               </label>
-              <label className="admin-terms__field" htmlFor="term-status">
+              <div className="admin-terms__field admin-terms__status-field">
                 <span>Status</span>
-                <select id="term-status" name="status" value={formData.status} onChange={handleInputChange}>
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                </select>
-              </label>
+                <div className="admin-terms__status-toggle" role="group" aria-label="Academic term status">
+                  {[
+                    { label: 'Inactive', value: 'INACTIVE' },
+                    { label: 'Active', value: 'ACTIVE' },
+                  ].map(({ label, value }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={formData.status === value ? 'is-active' : ''}
+                      aria-pressed={formData.status === value}
+                      onClick={() => {
+                        setFormData((current) => ({ ...current, status: value }));
+                        setFormError('');
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {dateFields.map(([field, label]) => (
                 <label className="admin-terms__field" htmlFor={`term-${field}`} key={field}>
                   <span>{label}</span>
@@ -327,8 +338,8 @@ export default function TermsPage() {
                   />
                 </label>
               ))}
+              {formError && <div className="admin-terms__form-error" role="alert">{formError}</div>}
             </div>
-            {formError && <div className="admin-terms__form-error" role="alert">{formError}</div>}
             <div className="admin-terms__modal-actions">
               <button type="button" className="admin-terms__secondary" onClick={closeModal} disabled={saving}>
                 Cancel

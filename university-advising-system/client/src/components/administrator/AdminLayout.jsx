@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
@@ -14,6 +14,7 @@ const pageTitles = [
   ['/admin/terms', 'Academic Terms'],
   ['/admin/academic-terms', 'Academic Terms'],
   ['/admin/courses/new', 'Add Course'],
+  ['/admin/courses/', 'Course Catalog'],
   ['/admin/courses', 'Course Catalog'],
   ['/admin/offerings/new', 'Create Course Offering'],
   ['/admin/offerings/', 'Offering Details'],
@@ -27,6 +28,7 @@ const pageTitles = [
 
 const parentRoutes = [
   ['/admin/courses/new', '/admin/courses'],
+  ['/admin/courses/', '/admin/courses'],
   ['/admin/offerings/new', '/admin/offerings'],
   ['/admin/students/', '/admin/students'],
   ['/admin/offerings/', '/admin/offerings'],
@@ -35,19 +37,26 @@ const parentRoutes = [
 ];
 
 function getPageTitle(pathname) {
+  if (/\/admin\/courses\/[^/]+\/edit$/.test(pathname)) return 'Edit Course';
+  if (/\/admin\/offerings\/[^/]+\/edit$/.test(pathname)) return 'Edit Course Offering';
   return pageTitles.find(([prefix]) => pathname.startsWith(prefix))?.[1] || 'Administrator';
 }
 
 function getBackRoute(pathname) {
+  const offeringEditMatch = pathname.match(/^\/admin\/offerings\/([^/]+)\/edit$/);
+  if (offeringEditMatch) return `/admin/offerings/${offeringEditMatch[1]}`;
   return parentRoutes.find(([prefix]) => pathname.startsWith(prefix))?.[1] || '/admin/dashboard';
 }
 
 export default function AdminLayout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const isDashboard = pathname === '/admin/dashboard';
+  const displayName = user?.name || user?.fullName || user?.email || 'Administrator';
 
   const handleLogout = () => {
     logout();
@@ -62,6 +71,24 @@ export default function AdminLayout({ children }) {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [showLogoutConfirmation]);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return undefined;
+    const handleClickOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
 
   return (
     <div className="admin-app">
@@ -87,9 +114,43 @@ export default function AdminLayout({ children }) {
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />
-            <button type="button" className="admin-logout-button" onClick={() => setShowLogoutConfirmation(true)}>
-              Log out
-            </button>
+            <div className="admin-profile-menu" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="admin-profile-menu__trigger"
+                aria-label={`Open account menu for ${displayName}`}
+                aria-expanded={isProfileMenuOpen}
+                onClick={() => setIsProfileMenuOpen((open) => !open)}
+              >
+                {displayName.trim().charAt(0).toUpperCase()}
+              </button>
+              {isProfileMenuOpen && (
+                <div className="admin-profile-menu__card">
+                  <div className="admin-profile-menu__identity">
+                    <strong>{displayName}</strong>
+                    <span>Administrator</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      navigate('/admin/profile');
+                    }}
+                  >
+                    Account Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      setShowLogoutConfirmation(true);
+                    }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         <main className="admin-page-content">{children}</main>

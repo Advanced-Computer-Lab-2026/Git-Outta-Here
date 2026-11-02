@@ -160,8 +160,10 @@ export default function AppRoutes() {
           <Route path="/admin/terms" element={<AdminLayout><TermsPage /></AdminLayout>} />
           <Route path="/admin/academic-terms" element={<Navigate to="/admin/terms" replace />} />
           <Route path="/admin/courses/new" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
+          <Route path="/admin/courses/:id/edit" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
           <Route path="/admin/courses" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
           <Route path="/admin/offerings/new" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
+          <Route path="/admin/offerings/:id/edit" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
           <Route path="/admin/offerings" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
           <Route path="/admin/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />
           <Route path="/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />

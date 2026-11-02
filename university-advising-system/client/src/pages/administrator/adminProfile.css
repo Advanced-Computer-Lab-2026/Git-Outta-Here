@@ -16,14 +16,22 @@
 
 .admin-profile__hero {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   padding: 24px;
+}
+
+.admin-profile__identity {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
 }
 
 .admin-profile__avatar {
   width: 64px;
-  height: 64px;
+  min-height: 64px;
+  height: auto;
   flex: 0 0 64px;
   display: grid;
   place-items: center;
@@ -37,6 +45,10 @@
 .admin-profile__hero-copy {
   min-width: 0;
   flex: 1;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .admin-profile__eyebrow {
@@ -56,7 +68,7 @@
 }
 
 .admin-profile__email {
-  margin: 6px 0 0;
+  margin: 0;
   color: #737373;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -66,7 +78,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-left: 84px;
 }
 
 .admin-profile__badge {
@@ -146,6 +158,14 @@
   .admin-profile__hero {
     align-items: flex-start;
     padding: 20px;
+  }
+
+  .admin-profile__identity {
+    gap: 16px;
+  }
+
+  .admin-profile__badges {
+    margin-left: 80px;
   }
 
   .admin-profile__grid {
