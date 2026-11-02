@@ -3,6 +3,7 @@ const ScheduleTemplate  = require('../models/ScheduleTemplate');
 const Course            = require('../models/Course');
 const Student           = require('../models/Student');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const CourseOffering = require('../models/CourseOffering'); 
 
 // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
@@ -31,6 +32,7 @@ exports.assignGroup = async (req, res, next) => {
     if (!tpl) return errorResponse(res, 'No template for that major/semester/group/term', 404);
 
     student.workflowStatus = 'Schedule Assigned';
+    student.blockingStep = 'None';
     student.studyGroup = studyGroup;
     await student.save();
 
@@ -44,8 +46,19 @@ exports.assignGroup = async (req, res, next) => {
         },
       },
       { upsert: true, new: true }
+      
     );
-
+for (const slot of tpl.slots) {
+      await CourseOffering.updateOne(
+        { 
+          courseCode: slot.courseCode, 
+          componentType: slot.componentType, 
+          groupNumber: slot.groupNumber,
+          term: term
+        },
+        { $inc: { assignedCount: 1 } }
+      );
+    }
     return successResponse(
       res,
       { student: { id: student._id, studyGroup }, schedule },
@@ -278,6 +291,7 @@ exports.bulkAssignGroup = async (req, res, next) => {
     for (const student of students) {
       student.studyGroup = studyGroup;
       student.workflowStatus = 'Schedule Assigned';
+       student.blockingStep = 'None'; 
       await student.save();
 
       await ProcessedSchedule.findOneAndUpdate(
@@ -291,6 +305,17 @@ exports.bulkAssignGroup = async (req, res, next) => {
         },
         { upsert: true, new: true }
       );
+      for (const slot of tpl.slots) {
+        await CourseOffering.updateOne(
+          { 
+            courseCode: slot.courseCode, 
+            componentType: slot.componentType, 
+            groupNumber: slot.groupNumber,
+            term: term
+          },
+          { $inc: { assignedCount: 1 } }
+        );
+      }
     }
 
     return successResponse(
