@@ -9,6 +9,7 @@ const { createTranscriptPDF } = require('../utils/transcriptPDF');
 const { buildTranscriptData } = require('../utils/transcriptHelper');
 const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
@@ -76,15 +77,32 @@ exports.getAll = async (req, res, next) => {
               if: { $eq: ['$studentType', 'NORMAL'] },
               then: {
                 $cond: {
-                  if: { $eq: ['$scheduleData.scheduleStatus', 'Processed'] },
+                  if: {
+                    $and: [
+                      { $ne: ['$scheduleData', null] },
+                      { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
+                    ]
+                  },
                   then: 'Schedule Assigned',
-                  else: { $ifNull: ['$scheduleData.scheduleStatus', 'Not Assigned'] }
+                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
                 }
               },
-              else: { $ifNull: ['$scheduleStatus', 'Not Assigned'] }
+              else: { $ifNull: ['$workflowStatus', 'Not Started'] }
             }
           },
-          blockingStep: { $literal: 'None' },
+          blockingStep: {
+            $ifNull: [
+              '$blockingStep',
+              {
+                $cond: {
+                  if: { $eq: ['$studentType', 'NORMAL'] },
+                  then: 'None',
+                  else: 'Draft not created by advisor'
+                }
+              }
+            ]
+          },
+          statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
           updatedAt: 1
         }
       }
@@ -162,8 +180,37 @@ exports.search = async (req, res, next) => {
           advisorId: '$advisorData._id',
           advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
           studyGroup: 1,
-         advisor:  { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
-          workflowStatus:  { $ifNull: ['$scheduleStatus', 'Not Assigned'] },
+          workflowStatus: {
+            $cond: {
+              if: { $eq: ['$studentType', 'NORMAL'] },
+              then: {
+                $cond: {
+                  if: {
+                    $and: [
+                      { $ne: ['$scheduleData', null] },
+                      { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
+                    ]
+                  },
+                  then: 'Schedule Assigned',
+                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                }
+              },
+              else: { $ifNull: ['$workflowStatus', 'Not Started'] }
+            }
+          },
+          blockingStep: {
+            $ifNull: [
+              '$blockingStep',
+              {
+                $cond: {
+                  if: { $eq: ['$studentType', 'NORMAL'] },
+                  then: 'None',
+                  else: 'Draft not created by advisor'
+                }
+              }
+            ]
+          },
+          statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
           updatedAt: 1
         }
       }
@@ -208,6 +255,22 @@ exports.getById = async (req, res, next) => {
         }
       : 'No advisor assigned';
 
+    const processedSchedule = await ProcessedSchedule.findOne({ student: student._id });
+    let resolvedWorkflowStatus = student.workflowStatus;
+    if (student.studentType === 'NORMAL') {
+      if (processedSchedule && processedSchedule.scheduleStatus === 'Processed') {
+        resolvedWorkflowStatus = 'Schedule Assigned';
+      } else {
+        resolvedWorkflowStatus = (resolvedWorkflowStatus && resolvedWorkflowStatus !== 'Schedule Assigned')
+          ? resolvedWorkflowStatus
+          : 'Not Assigned';
+      }
+    } else {
+      if (!resolvedWorkflowStatus) {
+        resolvedWorkflowStatus = 'Not Started';
+      }
+    }
+
     return successResponse(res, {
       _id: student._id,
       fullName: student.user?.fullName,
@@ -223,6 +286,9 @@ exports.getById = async (req, res, next) => {
       major: student.major,
       currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
+      workflowStatus: resolvedWorkflowStatus,
+      blockingStep: student.blockingStep || (student.studentType === 'NORMAL' ? 'None' : 'Draft not created by advisor'),
+      statusUpdatedAt: student.statusUpdatedAt || student.updatedAt,
       advisor: advisorDetails,
       advisorHistory: student.advisorHistory
         .filter((assignment) => assignment.removedAt)
@@ -273,7 +339,7 @@ exports.filter = async (req, res, next) => {
     }
 
     if (query.workflowStatus) {
-      filters.scheduleStatus = query.workflowStatus;
+      filters.workflowStatus = query.workflowStatus;
     }
 
     if (query.blockingStep) {
@@ -318,6 +384,15 @@ exports.filter = async (req, res, next) => {
         $unwind:{path: "$advisorUserData", preserveNullAndEmptyArrays: true}, // Unwind the advisorUserData array to get a single object
       },
       {
+        $lookup: {
+          from: 'processedschedules',
+          localField: '_id',
+          foreignField: 'student',
+          as: 'scheduleData'
+        }
+      },
+      { $unwind: { path: '$scheduleData', preserveNullAndEmptyArrays: true } },
+      {
         $match: filters,
       },
       {
@@ -338,15 +413,32 @@ exports.filter = async (req, res, next) => {
               if: { $eq: ['$studentType', 'NORMAL'] },
               then: {
                 $cond: {
-                  if: { $eq: ['$scheduleData.scheduleStatus', 'Processed'] },
+                  if: {
+                    $and: [
+                      { $ne: ['$scheduleData', null] },
+                      { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
+                    ]
+                  },
                   then: 'Schedule Assigned',
-                  else: { $ifNull: ['$scheduleData.scheduleStatus', 'Not Assigned'] }
+                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
                 }
               },
-              else: { $ifNull: ['$scheduleStatus', 'Not Assigned'] }
+              else: { $ifNull: ['$workflowStatus', 'Not Started'] }
             }
           },
-          blockingStep: { $literal: 'None' },
+          blockingStep: {
+            $ifNull: [
+              '$blockingStep',
+              {
+                $cond: {
+                  if: { $eq: ['$studentType', 'NORMAL'] },
+                  then: 'None',
+                  else: 'Draft not created by advisor'
+                }
+              }
+            ]
+          },
+          statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
           updatedAt: 1
         },
       },

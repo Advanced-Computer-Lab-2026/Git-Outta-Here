@@ -30,6 +30,7 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
+const extraHoursData2 = require('./data/extraHours2.json');
 const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
@@ -162,8 +163,9 @@ async function seedAdvisingStudents(advisorMap) {
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
       currentAdvisorAssignedAt: assignedAt,
-      workflowStatus: s.workflowStatus,
-      blockingStep: s.blockingStep,
+      workflowStatus: s.workflowStatus || 'Not Started',
+      blockingStep: s.blockingStep || 'Draft not created by advisor',
+      statusUpdatedAt: assignedAt || new Date(),
       advisingReason: s.advisingReason,
       updatedAt: assignedAt || new Date(),
     };
@@ -203,6 +205,9 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
+      workflowStatus: s.workflowStatus || 'Not Assigned',
+      blockingStep: s.blockingStep || 'None',
+      statusUpdatedAt: new Date(),
       updatedAt: new Date(),
     };
   });
@@ -549,8 +554,25 @@ async function seed() {
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
 
-    await ExtraHoursRequest.insertMany(extraHoursData);
-    await SwapRequest.insertMany(swapData);
+    // await ExtraHoursRequest.insertMany(extraHoursData);
+    // for (const swap of swapData) {
+    //   const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
+    //   const u = await User.findOne({ email });
+    //   if (u) {
+    //     const student = await Student.findOne({ user: u._id });
+    //     if (student) {
+    //       await SwapRequest.create({
+    //         requester: student._id,
+    //         requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
+    //         desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
+    //         term: swap.term || 'Winter 2027',
+    //         status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
+    //         createdAt: swap.createdAt || new Date()
+    //       });
+    //     }
+    //   }
+    // }
+    // console.log('Inserted swap requests');
 
     // 9. Extra CSV Courses
     const csvCourses = [
@@ -591,15 +613,30 @@ async function seed() {
 
     // 11. Fake Student Schedules
     for (const s of studentSchedulesData) {
-      const u = await User.findOne({ email: s.studentEmail });
+      const u = await User.findOne({ email: s.studentEmail.toLowerCase() });
       if (u) {
         const student = await Student.findOne({ user: u._id });
         if (student) {
           await ProcessedSchedule.findOneAndUpdate(
             { student: student._id },
-            { student: student._id, term: 'Winter 2027', slots: s.slots, scheduleStatus: s.scheduleStatus },
-            { upsert: true }
+            {
+              $set: {
+                student: student._id,
+                term: s.term || 'Winter 2027',
+                studyGroup: String(student.studyGroup || '1'),
+                slots: s.slots,
+                scheduleStatus: s.scheduleStatus || 'Processed',
+                status: 'ACTIVE'
+              }
+            },
+            { upsert: true, new: true }
           );
+          if (student.studentType === 'NORMAL' && s.scheduleStatus === 'Processed') {
+            student.workflowStatus = 'Schedule Assigned';
+            student.blockingStep = 'None';
+            student.statusUpdatedAt = new Date();
+            await student.save();
+          }
         }
       }
     }
@@ -630,6 +667,56 @@ async function seed() {
       }
     }
     console.log('Inserted test wallet for Ahmed Ali');
+
+    // 13. Extra Hours Requests
+    const extraHoursPayloads = [];
+    for (const reqItem of extraHoursData2) {
+      const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
+      const termDoc = await AcademicTerm.findOne({ name: reqItem.termName });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+
+        if (studentDoc && advisorDoc) {
+          const resolvedCourses = [];
+          for (const c of reqItem.courses) {
+            const courseDoc = await Course.findOne({ courseCode: c.courseCode });
+            if (courseDoc) {
+              resolvedCourses.push({
+                course: courseDoc._id,
+                courseCode: courseDoc.courseCode,
+                courseName: courseDoc.courseName,
+                creditHours: c.creditHours,
+                isRepeated: c.isRepeated
+              });
+            }
+          }
+
+          extraHoursPayloads.push({
+            _id: reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : undefined,
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
+            courses: resolvedCourses,
+            requestedCreditHours: reqItem.requestedCreditHours,
+            itemizedCost: reqItem.itemizedCost,
+            status: reqItem.status || 'PENDING',
+            coordinatorResponse: reqItem.coordinatorResponse || '',
+            settlementOption: reqItem.settlementOption || 'PENDING',
+            settlementStatus: reqItem.settlementStatus || 'UNSETTLED'
+          });
+        }
+      }
+    }
+
+    if (extraHoursPayloads.length > 0) {
+      await ExtraHoursRequest.insertMany(extraHoursPayloads);
+      console.log(`Inserted ${extraHoursPayloads.length} extra-hours requests`);
+    } else {
+      console.warn('No extra-hours requests inserted (check student/advisor emails and terms)');
+    }
 
     console.log('Seeding complete');
     process.exit(0);

@@ -113,6 +113,7 @@ export default function Sidebar() {
       { to: '/coordinator/requests', label: 'Escalated Requests' },
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/activity', label: 'Activity Logs' },
+      { to: '/coordinator/pending-work', label: 'Pending Work' },
     ],
     administrator: [
       { to: '/admin/dashboard', label: 'Dashboard' },

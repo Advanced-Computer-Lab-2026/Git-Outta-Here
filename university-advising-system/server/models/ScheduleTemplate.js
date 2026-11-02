@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 //Req. 28, 29 — Standard Schedule Template schema
  // Stores the major, semester, study group, term, and list of course slots.
 const SlotSchema = new mongoose.Schema({
+  slotId:        String, // 👈 ADD THIS LINE
   courseCode:    String,
   componentType: { type: String, enum: ['lecture','tutorial','lab'] },
   groupNumber:   String,

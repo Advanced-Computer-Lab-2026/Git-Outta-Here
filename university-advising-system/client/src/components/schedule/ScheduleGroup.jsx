@@ -10,9 +10,30 @@ export default function ScheduleGroup() {
   const [loading, setLoading] = useState(true);
   
   const [selectedStudent, setSelectedStudent] = useState(null);
-  const [assignForm, setAssignForm] = useState({ studyGroup: '', term: 'Winter 2027' });
+  const [assignForm, setAssignForm] = useState({ studyGroup: '', term: 'Winter 2026' });
   const [availableGroups, setAvailableGroups] = useState([]);
   const [msg, setMsg] = useState({ type: '', text: '' });
+
+    // State for the bulk assign feature
+  const [bulkForm, setBulkForm] = useState({ 
+    studyGroup: '', 
+    term: 'Winter 2026', 
+    limit: 30,
+    major: '',     //  ADD THIS
+    semester: ''   //  ADD THIS
+  });
+
+  const handleBulkAssign = async () => {
+    if (!bulkForm.studyGroup) return alert("Please enter a group name");
+    setMsg({ type: '', text: '' });
+    try {
+      const res = await scheduleService.bulkAssignGroup(bulkForm);
+      setMsg({ type: 'success', text: res.message || `Assigned ${bulkForm.limit} students to Group ${bulkForm.studyGroup}` });
+      loadStudents(); // Refresh the table
+    } catch (err) {
+      setMsg({ type: 'error', text: err.response?.data?.message || 'Error bulk assigning' });
+    }
+  };
 
   const loadStudents = () => {
     setLoading(true);
@@ -24,14 +45,12 @@ export default function ScheduleGroup() {
 
   useEffect(() => { loadStudents(); }, []);
 
-  // This fetches the groups when you click "Assign"
-  useEffect(() => {
-    if (selectedStudent) {
-      scheduleService.getAvailableGroups(assignForm.term)
-        .then(r => setAvailableGroups(r.data || r))
-        .catch(err => console.error(err));
-    }
-  }, [selectedStudent, assignForm.term]);
+    useEffect(() => {
+    // Load groups immediately on page load instead of waiting for a click
+    scheduleService.getAvailableGroups(assignForm.term)
+      .then(r => setAvailableGroups(r.data || r))
+      .catch(err => console.error(err));
+  }, [assignForm.term]);
 
   const handleAssign = async (e) => {
     e.preventDefault();
@@ -56,6 +75,61 @@ export default function ScheduleGroup() {
     <div style={{ padding: '2rem', maxWidth: 1200, margin: '0 auto' }}>
       <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: '1.5rem' }}>Assign Students to Groups</h1>
 
+
+           {/* BULK ASSIGN BOX */}
+      <div style={{ marginBottom: 20, padding: 16, background: YELLOW_LIGHT, borderRadius: 12, border: `1px solid ${YELLOW}` }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: 16, color: '#8B6914' }}>Auto-Assign First N Students</h3>
+        
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* Major Filter */}
+          <input 
+            placeholder="Major (e.g. CS)" 
+            value={bulkForm.major} 
+            onChange={e => setBulkForm({...bulkForm, major: e.target.value})}
+            style={{ padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, width: 120 }} 
+          />
+          
+          {/* Semester Filter */}
+          <input 
+            type="number" 
+            placeholder="Semester(eg 1)" 
+            value={bulkForm.semester} 
+            onChange={e => setBulkForm({...bulkForm, semester: e.target.value})}
+            style={{ padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, width: 120 }} 
+          />
+
+          {/* Limit */}
+          <input 
+            type="number" 
+            placeholder="Limit (30)" 
+            value={bulkForm.limit} 
+            onChange={e => setBulkForm({...bulkForm, limit: e.target.value})}
+            style={{ padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, width: 100 }} 
+          />
+
+          {/* Group Dropdown (instead of text input so she can see the templates) */}
+          <select 
+            value={bulkForm.studyGroup} 
+            onChange={e => setBulkForm({...bulkForm, studyGroup: e.target.value})}
+            style={{ padding: 8, borderRadius: 6, border: `1px solid ${BORDER}`, width: 250 }} 
+          >
+            <option value="">-- Select Group Template --</option>
+            {availableGroups.map(g => (
+              <option key={g._id} value={g.studyGroup}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+
+          <button 
+            onClick={handleBulkAssign}
+            style={{ background: YELLOW, border: 'none', padding: '10px 20px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}
+          >
+            Auto-Assign
+          </button>
+        </div>
+      </div>
+      {/* END BULK ASSIGN BOX  */}
       {msg.text && (
         <div style={{ padding: 12, marginBottom: 16, borderRadius: 8, background: msg.type === 'success' ? '#DCFCE7' : '#FEE2E2', color: msg.type === 'success' ? '#166534' : '#991B1B' }}>
           {msg.text}
@@ -77,9 +151,17 @@ export default function ScheduleGroup() {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+                                  {loading ? (
               <tr><td colSpan="8" style={{ padding: 32, textAlign: 'center' }}>Loading...</td></tr>
-            ) : students.map(s => (
+            ) : students
+                .filter(s => {
+                  // If major is typed, check if student major matches (case insensitive)
+                  const matchesMajor = bulkForm.major ? s.major.toLowerCase().includes(bulkForm.major.toLowerCase()) : true;
+                  // If semester is typed, check if student semester matches
+                  const matchesSem = bulkForm.semester ? String(s.semester) === String(bulkForm.semester) : true;
+                  return matchesMajor && matchesSem;
+                })
+                .map(s => (
               <tr key={s.studentId} style={{ borderTop: `1px solid ${BORDER}` }}>
                 <td style={{ padding: 16, fontWeight: 600 }}>{s.studentId}</td>
                 <td style={{ padding: 16 }}>{s.fullName}</td>
@@ -106,7 +188,7 @@ export default function ScheduleGroup() {
                   <button 
                     onClick={() => {
                         setSelectedStudent(s);
-                        setAssignForm({ studyGroup: '', term: 'Winter 2027' });
+                        setAssignForm({ studyGroup: '', term: 'Winter 2026' });
                     }}
                     style={{ background: YELLOW, border: 'none', padding: '8px 16px', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}
                   >

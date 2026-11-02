@@ -15,7 +15,9 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
     "currentSemester": 1,
-    "advisingReason": "Overload"
+    "advisingReason": "Overload",
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Sara Hassan Ibrahim",
@@ -32,7 +34,9 @@
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
-    "currentSemester": 3
+    "currentSemester": 3,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Omar Khaled Mahmoud",
@@ -49,7 +53,9 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "currentSemester": 5
+    "currentSemester": 5,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Nour Adel Farouk",
@@ -66,7 +72,9 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "kirollos.emad@guc.edu.eg",
-    "currentSemester": 7
+    "currentSemester": 7,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Youssef Tarek Samir",
@@ -83,7 +91,9 @@
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
-    "currentSemester": 9
+    "currentSemester": 9,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Mariam Hany Rashad",
@@ -100,7 +110,9 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
-    "currentSemester": 1
+    "currentSemester": 1,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Karim Mostafa Nabil",
@@ -117,7 +129,9 @@
     "academicStanding": "PROBATION",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "nourhan.ahmed@guc.edu.eg",
-    "currentSemester": 3
+    "currentSemester": 3,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Layla Sherif Amin",
@@ -134,7 +148,9 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "kirollos.emad@guc.edu.eg",
-    "currentSemester": 5
+    "currentSemester": 5,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Hassan Mahmoud Fathy",
@@ -151,7 +167,9 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
-    "currentSemester": 7
+    "currentSemester": 7,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   },
   {
     "fullName": "Dina Wael Kamal",
@@ -168,6 +186,8 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "nourhan.ahmed@guc.edu.eg",
-    "currentSemester": 9
+    "currentSemester": 9,
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   }
 ]

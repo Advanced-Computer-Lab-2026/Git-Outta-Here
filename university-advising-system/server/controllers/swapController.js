@@ -56,6 +56,15 @@ exports.getMySwapRequests = async (req, res, next) => {
     }
 
     const requests = await SwapRequest.find({ requester: student._id }).sort({ createdAt: -1 });
+    for (let reqObj of requests) {
+      if (reqObj.status === 'Open') {
+        const term = await AcademicTerm.findOne({ name: reqObj.term });
+        if (term && new Date() > new Date(term.scheduleSwapDeadline)) {
+          reqObj.status = 'Expired';
+          await reqObj.save();
+        }
+      }
+    } //for the expire 
     return successResponse(res, requests, 'My swap requests fetched');
   } catch (e) { next(e); }
 };//natalie
@@ -77,6 +86,12 @@ exports.withdrawSwapRequest = async (req, res, next) => {
 
     request.status = 'Withdrawn';
     await request.save();
+    const student = await Student.findById(request.requester);
+    if (student) {
+      student.workflowStatus = 'Schedule Assigned';
+      student.blockingStep = 'None';
+      await student.save();
+    }
     
     return successResponse(res, {}, 'Swap request withdrawn');
   } catch (e) { next(e); }
@@ -111,6 +126,9 @@ exports.submitSlotChange = async (req, res, next) => {
       preferenceNote,
       status: 'Pending' // Default
     });
+     student.workflowStatus = 'Change Request Pending';
+    student.blockingStep = 'Slot-change request awaiting advisor or coordinator decision';
+    await student.save();
 
     return successResponse(res, request, 'Slot change requested', 201);
   } catch (e) { next(e); }
@@ -137,6 +155,12 @@ exports.withdrawSlotRequest = async (req, res, next) => {
 
     request.status = 'Withdrawn';
     await request.save();
+     const student = await Student.findById(request.student);
+    if (student) {
+      student.workflowStatus = 'Ready for Student Review';
+      student.blockingStep = 'Waiting on student review';
+      await student.save();
+    }
     
     return successResponse(res, {}, 'Slot request withdrawn');
   } catch (e) { next(e); }
