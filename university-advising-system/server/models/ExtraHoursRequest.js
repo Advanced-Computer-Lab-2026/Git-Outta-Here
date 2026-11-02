@@ -1,10 +1,81 @@
+// const mongoose = require('mongoose');
+
+// // Overload credit hour petition with coordinator approval status
+// const ExtraHoursRequestSchema = new mongoose.Schema({
+//   name: { type: String, trim: true },
+//   status: { type: String, default: 'ACTIVE' },
+//   metadata: { type: mongoose.Schema.Types.Mixed },
+// }, { timestamps: true });
+
+// module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);
 const mongoose = require('mongoose');
 
-// Overload credit hour petition with coordinator approval status
+const RequestedCourseSchema = new mongoose.Schema({
+  course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
+  courseCode: { type: String, required: true },
+  courseName: { type: String, required: true },
+  creditHours: { type: Number, required: true, min: 1 },
+  isRepeated: { type: Boolean, required: true, default: false } // Determines EGP 1000 vs EGP 800 price per hour
+}, { _id: false });
+
 const ExtraHoursRequestSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  student: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Student',
+    required: true,
+    index: true
+  },
+  advisor: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Advisor',
+    required: true,
+    index: true
+  },
+  term: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'AcademicTerm',
+    required: true
+  },
+  courses: {
+    type: [RequestedCourseSchema],
+    required: true,
+    validate: [(v) => v.length > 0, 'At least one course must be requested.']
+  },
+  requestedCreditHours: {
+    type: Number,
+    required: true,
+    min: 1
+  },
+  itemizedCost: {
+    totalHours: { type: Number, required: true },
+    subtotals: [{
+      courseCode: String,
+      creditHours: Number,
+      pricePerHour: Number,
+      subtotal: Number
+    }],
+    totalCost: { type: Number, required: true }
+  },
+  status: {
+    type: String,
+    enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'],
+    default: 'PENDING',
+    index: true
+  },
+  coordinatorResponse: {
+    type: String,
+    trim: true
+  },
+  settlementOption: {
+    type: String,
+    enum: ['WALLET', 'INSTALLMENT', 'PENDING'],
+    default: 'PENDING'
+  },
+  settlementStatus: {
+    type: String,
+    enum: ['UNSETTLED', 'PAID', 'DEFERRED'],
+    default: 'UNSETTLED'
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);
