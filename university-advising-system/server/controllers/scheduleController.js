@@ -54,7 +54,6 @@ for (const slot of tpl.slots) {
           courseCode: slot.courseCode, 
           componentType: slot.componentType, 
           groupNumber: slot.groupNumber,
-          term: term
         },
         { $inc: { assignedCount: 1 } }
       );
@@ -311,7 +310,7 @@ exports.bulkAssignGroup = async (req, res, next) => {
             courseCode: slot.courseCode, 
             componentType: slot.componentType, 
             groupNumber: slot.groupNumber,
-            term: term
+          
           },
           { $inc: { assignedCount: 1 } }
         );
