@@ -17,5 +17,9 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 module.exports = router;
 
+// Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
+// Accessible by the owning Advising Student, Advisors, or Coordinators
+router.get('/:id', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getById);
+
 // Req. 87: Approve or reject an extra-hours request (Coordinator only)
 router.put('/:id', auth, role(['COORDINATOR']), controller.update);

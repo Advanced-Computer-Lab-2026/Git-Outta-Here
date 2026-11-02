@@ -172,6 +172,40 @@ exports.getAll = async (req, res, next) => {
     next(err);
   }
 };
+
+// ==========================================
+// Req. 84 (Single view) & Req. 88 — View specific request details / itemized cost (Student / Coordinator)
+// ==========================================
+exports.getById = async (req, res, next) => {
+  try {
+    const request = await ExtraHoursRequest.findById(req.params.id)
+      .populate({
+        path: 'student',
+        select: 'studentId major',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate({
+        path: 'advisor',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate('term', 'name');
+
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    // If user is a student, ensure they own the request
+    if (req.user.role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student || request.student._id.toString() !== student._id.toString()) {
+        return errorResponse(res, 'Forbidden', 403);
+      }
+    }
+
+    return successResponse(res, request, 'Extra-hours request details fetched');
+  } catch (err) {
+    next(err);
+  }
+};
+
 // ==========================================
 // Req. 87 — Approve or reject an extra-hours request (Coordinator)
 // ==========================================
