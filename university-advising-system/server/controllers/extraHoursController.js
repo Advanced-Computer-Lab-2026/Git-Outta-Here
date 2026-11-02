@@ -130,6 +130,48 @@ exports.create = async (req, res, next) => {
   }
 };
 
+// ==========================================
+// Req. 84, 85, 86 — View, search, and filter extra-hours requests (Coordinator)
+// ==========================================
+exports.getAll = async (req, res, next) => {
+  try {
+    const { studentId, advisorId, decision, settlementOption, settlementStatus } = req.query;
+    let query = {};
+
+    // Req. 85: Search by student ID
+    if (studentId) {
+      const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
+      if (student) {
+        query.student = student._id;
+      } else {
+        return successResponse(res, [], 'No requests found for student ID');
+      }
+    }
+
+    // Req. 86: Filter by requesting Advisor, Coordinator decision, settlement option, settlement status
+    if (advisorId) query.advisor = advisorId;
+    if (decision) query.status = decision.toUpperCase(); // PENDING, APPROVED, REJECTED
+    if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
+    if (settlementStatus) query.settlementStatus = settlementStatus.toUpperCase();
+
+    const requests = await ExtraHoursRequest.find(query)
+      .populate({
+        path: 'student',
+        select: 'studentId major currentSemester',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate({
+        path: 'advisor',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate('term', 'name')
+      .sort({ createdAt: -1 });
+
+    return successResponse(res, requests, 'Extra-hours requests fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
 
 
 // ==========================================
