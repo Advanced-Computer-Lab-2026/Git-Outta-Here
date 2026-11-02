@@ -30,6 +30,7 @@ exports.assignGroup = async (req, res, next) => {
     });
     if (!tpl) return errorResponse(res, 'No template for that major/semester/group/term', 404);
 
+    student.workflowStatus = 'Schedule Assigned';
     student.studyGroup = studyGroup;
     await student.save();
 
@@ -240,5 +241,62 @@ exports.getAvailableGroups = async (req, res, next) => {
       label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${t.slots.map(s => s.courseCode).join(', ')}`
     }));
     return successResponse(res, groups, 'Fetched groups');
+  } catch (e) { next(e); }
+};
+
+//bulking the thing 
+exports.bulkAssignGroup = async (req, res, next) => {
+  try {
+    const { studyGroup, term, limit = 30, major, semester } = req.body;
+    
+    // 1. Find the template using ONLY the group and term (safest way)
+    // Using $or to match whether the DB stores it as a String "1" or Number 1
+    const tpl = await ScheduleTemplate.findOne({ 
+      term,
+      $or: [
+        { studyGroup: studyGroup },
+        { studyGroup: Number(studyGroup) }
+      ]
+    });
+
+    if (!tpl) return errorResponse(res, 'No template found for that group/term', 404);
+
+    // 2. Find the students
+    const query = { studentType: 'NORMAL' };
+    // Case-insensitive match for major (so 'cs' matches 'CS')
+    if (major) query.major = { $regex: new RegExp(`^${major}$`, 'i') }; 
+    // Ensure semester is a number
+    if (semester) query.currentSemester = Number(semester);
+
+    const students = await Student.find(query).limit(Number(limit));
+
+    if (students.length === 0) {
+      return errorResponse(res, 'No students found matching criteria', 404);
+    }
+
+    // 3. Loop and assign
+    for (const student of students) {
+      student.studyGroup = studyGroup;
+      student.workflowStatus = 'Schedule Assigned';
+      await student.save();
+
+      await ProcessedSchedule.findOneAndUpdate(
+        { student: student._id, term },
+        {
+          $set: {
+            studyGroup,
+            slots: tpl.slots, // Includes Lecture, Tutorial, and Lab
+            scheduleStatus: 'Processed',
+          },
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    return successResponse(
+      res,
+      { assignedCount: students.length, group: studyGroup },
+      `Successfully assigned ${students.length} students to Group ${studyGroup}`
+    );
   } catch (e) { next(e); }
 };
