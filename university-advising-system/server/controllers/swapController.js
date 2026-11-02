@@ -56,6 +56,15 @@ exports.getMySwapRequests = async (req, res, next) => {
     }
 
     const requests = await SwapRequest.find({ requester: student._id }).sort({ createdAt: -1 });
+    for (let reqObj of requests) {
+      if (reqObj.status === 'Open') {
+        const term = await AcademicTerm.findOne({ name: reqObj.term });
+        if (term && new Date() > new Date(term.scheduleSwapDeadline)) {
+          reqObj.status = 'Expired';
+          await reqObj.save();
+        }
+      }
+    } //for the expire 
     return successResponse(res, requests, 'My swap requests fetched');
   } catch (e) { next(e); }
 };//natalie

@@ -10,6 +10,7 @@ export const scheduleService = {
   assignGroup: async ({ studentId, studyGroup, term }) =>
     (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
   getNormalStudentsForAssign: async () => (await api.get('/schedules/normal-students')).data,
+  bulkAssignGroup: async (data) => (await api.post('/schedules/bulk-assign', data)).data,
 
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>
