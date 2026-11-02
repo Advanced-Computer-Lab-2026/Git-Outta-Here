@@ -1,41 +1,61 @@
+const ActivityLog = require('../models/ActivityLog');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
-// Controller: Advising activity audit logs
+// GET ALL LOGS (Global Activity Page)
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const logs = await ActivityLog.find()
+      .populate('userId', 'fullName email role')
+      .populate({
+        path: 'studentId',
+        select: 'studentId user',
+        populate: { path: 'user', select: 'fullName' }
+      })
+      .sort({ actionDate: -1 }); // Newest first
+
+    return successResponse(res, logs, 'Fetched activity logs successfully');
   } catch (err) {
     next(err);
   }
 };
 
-exports.getById = async (req, res, next) => {
+// GET LOGS BY STUDENT (Student Details Page)
+exports.getByStudentId = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    const logs = await ActivityLog.find({ studentId: req.params.studentId })
+      .populate('userId', 'fullName email role')
+      .sort({ actionDate: -1 });
+
+    return successResponse(res, logs, 'Fetched student activity logs successfully');
   } catch (err) {
     next(err);
   }
 };
+
 
 exports.create = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
+    const { studentId, action, scheduleVersion, reopeningReason } = req.body;
+    
+    // The staff member is taken from the authenticated user session (req.user)
+    // NEVER trust the frontend to send the userId for an audit log.
+    const userId = req.user.id; 
 
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+    // Validation (Safety check)
+    if (!studentId || !action || !scheduleVersion) {
+      return errorResponse(res, 'Missing required fields', 400);
+    }
 
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
+    const newLog = await ActivityLog.create({
+      studentId,
+      action,
+      scheduleVersion,
+      userId,
+      reopeningReason: reopeningReason || null,
+       actionDate: Date.now()
+    });
+
+    return successResponse(res, newLog, 'Activity log recorded successfully', 201);
   } catch (err) {
     next(err);
   }
