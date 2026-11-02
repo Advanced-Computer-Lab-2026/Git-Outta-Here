@@ -162,8 +162,9 @@ async function seedAdvisingStudents(advisorMap) {
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
       currentAdvisorAssignedAt: assignedAt,
-      workflowStatus: s.workflowStatus,
-      blockingStep: s.blockingStep,
+      workflowStatus: s.workflowStatus || 'Not Started',
+      blockingStep: s.blockingStep || 'Draft not created by advisor',
+      statusUpdatedAt: assignedAt || new Date(),
       advisingReason: s.advisingReason,
       updatedAt: assignedAt || new Date(),
     };
@@ -203,6 +204,9 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
+      workflowStatus: s.workflowStatus || 'Not Assigned',
+      blockingStep: s.blockingStep || 'None',
+      statusUpdatedAt: new Date(),
       updatedAt: new Date(),
     };
   });
@@ -550,7 +554,24 @@ async function seed() {
     await seedCourseSlots(termMap, offeringMap);
 
     await ExtraHoursRequest.insertMany(extraHoursData);
-    await SwapRequest.insertMany(swapData);
+    for (const swap of swapData) {
+      const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
+      const u = await User.findOne({ email });
+      if (u) {
+        const student = await Student.findOne({ user: u._id });
+        if (student) {
+          await SwapRequest.create({
+            requester: student._id,
+            requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
+            desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
+            term: swap.term || 'Winter 2027',
+            status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
+            createdAt: swap.createdAt || new Date()
+          });
+        }
+      }
+    }
+    console.log('Inserted swap requests');
 
     // 9. Extra CSV Courses
     const csvCourses = [
@@ -591,15 +612,30 @@ async function seed() {
 
     // 11. Fake Student Schedules
     for (const s of studentSchedulesData) {
-      const u = await User.findOne({ email: s.studentEmail });
+      const u = await User.findOne({ email: s.studentEmail.toLowerCase() });
       if (u) {
         const student = await Student.findOne({ user: u._id });
         if (student) {
           await ProcessedSchedule.findOneAndUpdate(
             { student: student._id },
-            { student: student._id, term: 'Winter 2027', slots: s.slots, scheduleStatus: s.scheduleStatus },
-            { upsert: true }
+            {
+              $set: {
+                student: student._id,
+                term: s.term || 'Winter 2027',
+                studyGroup: String(student.studyGroup || '1'),
+                slots: s.slots,
+                scheduleStatus: s.scheduleStatus || 'Processed',
+                status: 'ACTIVE'
+              }
+            },
+            { upsert: true, new: true }
           );
+          if (student.studentType === 'NORMAL' && s.scheduleStatus === 'Processed') {
+            student.workflowStatus = 'Schedule Assigned';
+            student.blockingStep = 'None';
+            student.statusUpdatedAt = new Date();
+            await student.save();
+          }
         }
       }
     }

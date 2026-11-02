@@ -1,3 +1,4 @@
+import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom'; //natalie
@@ -69,8 +70,18 @@ const goToSchedule = () => {
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
 
-           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Last Updated At</label>
-          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.updatedAt && new Date(student.updatedAt).toLocaleDateString()}</div>
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Workflow Status</label>
+          <div style={{ marginBottom: '1rem' }}>
+            <StatusBadge status={student.workflowStatus || (student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started')} />
+          </div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Blocking Step</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.blockingStep || 'None'}</div>
+
+          <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Last Updated</label>
+          <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>
+            {(student.statusUpdatedAt || student.updatedAt) && new Date(student.statusUpdatedAt || student.updatedAt).toLocaleString()}
+          </div>
 
           
         </div>

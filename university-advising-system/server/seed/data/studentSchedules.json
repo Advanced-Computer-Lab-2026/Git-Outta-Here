@@ -4,138 +4,140 @@
     "term": "Winter 2027",
     "scheduleStatus": "Processed",
     "slots": [
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture", "componentType": "lecture", "groupNumber": "5", "day": "Sunday", "startTime": "08:15", "endTime": "09:45", "room": "H16" },
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture", "componentType": "tutorial", "groupNumber": "5", "day": "Monday", "startTime": "08:15", "endTime": "09:45", "room": "C5.203" },
-      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "lecture", "groupNumber": "5", "day": "Tuesday", "startTime": "10:00", "endTime": "11:30", "room": "C4.103" },
-      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "tutorial", "groupNumber": "5", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C5.204" },
-      { "courseCode": "CSEN 704", "courseName": "Advanced Computer Lab", "componentType": "lab", "groupNumber": "5", "day": "Thursday", "startTime": "13:45", "endTime": "15:15", "room": "C7.104" }
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "5",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H16"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "tutorial",
+        "groupNumber": "5",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.203"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "lecture",
+        "groupNumber": "5",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C4.103"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "tutorial",
+        "groupNumber": "5",
+        "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.204"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "5",
+        "day": "Thursday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.104"
+      }
     ]
   },
   {
-    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "studentEmail": "nadia.hassan@student.guc.edu.eg",
     "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
+    "scheduleStatus": "Processed",
     "slots": [
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h13" },
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.201" },
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "15:45", "endTime": "17:15", "room": "C7.101" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "lecture",  "groupNumber": "1", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C4.101" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "tutorial", "groupNumber": "1", "day": "Tuesday",   "startTime": "08:15", "endTime": "09:45", "room": "C5.202" },
-      { "courseCode": "MATH 501", "courseName": "Mathematics V (Discrete Math)",  "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "15:45", "endTime": "17:15", "room": "H16" }
+      {
+        "courseCode": "CSEN 101",
+        "courseName": "Introduction to Computer Science",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1"
+      },
+      {
+        "courseCode": "CSEN 101",
+        "courseName": "Introduction to Computer Science",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.101"
+      },
+      {
+        "courseCode": "MATH 101",
+        "courseName": "Calculus I",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics I",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H3"
+      }
     ]
   },
   {
-    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "studentEmail": "ali.youssef@student.guc.edu.eg",
     "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
+    "scheduleStatus": "Processed",
     "slots": [
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h14" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.202" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "13:45", "endTime": "15:15", "room": "C7.102" },
-      { "courseCode": "DMET 501", "courseName": "Introduction to Media Engineering", "componentType": "lecture", "groupNumber": "1", "day": "Tuesday",  "startTime": "10:00", "endTime": "11:30", "room": "C4.102" },
-      { "courseCode": "DMET 501", "courseName": "Introduction to Media Engineering", "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "15:45", "endTime": "17:15", "room": "C5.203" },
-      { "courseCode": "CSEN 503", "courseName": "Introduction to Communication Networks", "componentType": "lecture", "groupNumber": "1", "day": "Monday", "startTime": "10:00", "endTime": "11:30", "room": "H15" }
-    ]
-  },
-  {
-    "studentEmail": "omar.khaled@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",   "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h16" },
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",   "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.203" },
-      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "10:00", "endTime": "11:30", "room": "C4.103" },
-      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C5.204" },
-      { "courseCode": "CSEN 704", "courseName": "Advanced Computer Lab",          "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "13:45", "endTime": "15:15", "room": "C7.104" }
-    ]
-  },
-  {
-    "studentEmail": "nour.adel@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h11" },
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.205" },
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "lab",      "groupNumber": "1", "day": "Tuesday",   "startTime": "13:45", "endTime": "15:15", "room": "C7.105" },
-      { "courseCode": "MATH 301", "courseName": "Mathematics III",                "componentType": "lecture",  "groupNumber": "1", "day": "Monday",    "startTime": "10:00", "endTime": "11:30", "room": "h12" },
-      { "courseCode": "MATH 301", "courseName": "Mathematics III",                "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "08:15", "endTime": "09:45", "room": "C4.104" },
-      { "courseCode": "ELCT 301", "courseName": "Electric Circuits I",            "componentType": "lecture",  "groupNumber": "1", "day": "Thursday",  "startTime": "10:00", "endTime": "11:30", "room": "h13" },
-      { "courseCode": "PHYSt 301", "courseName": "Physics III (t)",               "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "15:45", "endTime": "17:15", "room": "h14" }
-    ]
-  },
-  {
-    "studentEmail": "youssef.tarek@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",   "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "10:00", "endTime": "11:30", "room": "h17" },
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",   "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "13:45", "endTime": "15:15", "room": "C5.206" },
-      { "courseCode": "CSEN 702", "courseName": "Microprocessors",                "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "08:15", "endTime": "09:45", "room": "h18" },
-      { "courseCode": "CSEN 702", "courseName": "Microprocessors",                "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "13:45", "endTime": "15:15", "room": "C4.105" },
-      { "courseCode": "CSEN 703", "courseName": "Analysis and Design of Algorithms", "componentType": "lecture", "groupNumber": "1", "day": "Thursday", "startTime": "10:00", "endTime": "11:30", "room": "h19" }
-    ]
-  },
-  {
-    "studentEmail": "mariam.hany@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "DMET 901", "courseName": "Computer Vision",                 "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h21" },
-      { "courseCode": "DMET 901", "courseName": "Computer Vision",                 "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.207" },
-      { "courseCode": "DMET 902", "courseName": "Advanced Video Processing",       "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "10:00", "endTime": "11:30", "room": "h22" },
-      { "courseCode": "DMET 902", "courseName": "Advanced Video Processing",       "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C4.106" },
-      { "courseCode": "DMET 904", "courseName": "Advanced Media Lab",              "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "13:45", "endTime": "15:15", "room": "C7.107" }
-    ]
-  },
-  {
-    "studentEmail": "karim.mostafa@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 901", "courseName": "Artificial Intelligence",       "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h23" },
-      { "courseCode": "CSEN 901", "courseName": "Artificial Intelligence",       "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.208" },
-      { "courseCode": "CSEN 903", "courseName": "Advanced Computer Lab",         "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "15:45", "endTime": "17:15", "room": "C7.108" },
-      { "courseCode": "DMET 901", "courseName": "Computer Vision",               "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "10:00", "endTime": "11:30", "room": "h24" },
-      { "courseCode": "CSEN 907", "courseName": "Knowledge Representation and Reasoning", "componentType": "lecture", "groupNumber": "1", "day": "Monday", "startTime": "10:00", "endTime": "11:30", "room": "H25" }
-    ]
-  },
-  {
-    "studentEmail": "layla.sherif@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "MATH 301", "courseName": "Mathematics III",                "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h26" },
-      { "courseCode": "MATH 301", "courseName": "Mathematics III",                "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "10:00", "endTime": "11:30", "room": "C5.209" },
-      { "courseCode": "PHYSt 301", "courseName": "Physics III (t)",               "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "08:15", "endTime": "09:45", "room": "h27" },
-      { "courseCode": "PHYSt 301", "courseName": "Physics III (t)",               "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "10:00", "endTime": "11:30", "room": "C4.108" },
-      { "courseCode": "ELCT 301", "courseName": "Electric Circuits I",            "componentType": "lecture",  "groupNumber": "1", "day": "Thursday",  "startTime": "10:00", "endTime": "11:30", "room": "h28" },
-      { "courseCode": "CSEN 301", "courseName": "Data Structures and Algorithms", "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "15:45", "endTime": "17:15", "room": "h29" }
-    ]
-  },
-  {
-    "studentEmail": "hassan.mahmoud@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "10:00", "endTime": "11:30", "room": "h31" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "08:15", "endTime": "09:45", "room": "C5.210" },
-      { "courseCode": "CSEN 501", "courseName": "Data Base I",                    "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "13:45", "endTime": "15:15", "room": "C7.109" },
-      { "courseCode": "CSEN 503", "courseName": "Introduction to Communication Networks", "componentType": "lecture", "groupNumber": "1", "day": "Tuesday", "startTime": "10:00", "endTime": "11:30", "room": "h32" },
-      { "courseCode": "CSEN 503", "courseName": "Introduction to Communication Networks", "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "08:15", "endTime": "09:45", "room": "C4.109" },
-      { "courseCode": "CSEN 605", "courseName": "Digital System Design",          "componentType": "lecture",  "groupNumber": "1", "day": "Monday",    "startTime": "10:00", "endTime": "11:30", "room": "H33" }
-    ]
-  },
-  {
-    "studentEmail": "dina.wael@student.guc.edu.eg",
-    "term": "Winter 2027",
-    "scheduleStatus": "Ready for Student Review",
-    "slots": [
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",  "componentType": "lecture",  "groupNumber": "1", "day": "Sunday",    "startTime": "08:15", "endTime": "09:45", "room": "h34" },
-      { "courseCode": "CSEN 701", "courseName": "Embedded System Architecture",  "componentType": "tutorial", "groupNumber": "1", "day": "Monday",    "startTime": "13:45", "endTime": "15:15", "room": "C5.211" },
-      { "courseCode": "DMET 702", "courseName": "Visualization and Animation",   "componentType": "lecture",  "groupNumber": "1", "day": "Tuesday",   "startTime": "10:00", "endTime": "11:30", "room": "h35" },
-      { "courseCode": "DMET 702", "courseName": "Visualization and Animation",   "componentType": "tutorial", "groupNumber": "1", "day": "Wednesday", "startTime": "13:45", "endTime": "15:15", "room": "C4.110" },
-      { "courseCode": "DMET 702", "courseName": "Visualization and Animation",   "componentType": "lab",      "groupNumber": "1", "day": "Thursday",  "startTime": "10:00", "endTime": "11:30", "room": "C7.110" },
-      { "courseCode": "DMET 706", "courseName": "Advanced Media Lab",            "componentType": "lab",      "groupNumber": "1", "day": "Monday",    "startTime": "15:45", "endTime": "17:15", "room": "C7.111" }
+      {
+        "courseCode": "DMET 301",
+        "courseName": "Digital Media Foundations",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H4"
+      },
+      {
+        "courseCode": "DMET 301",
+        "courseName": "Digital Media Foundations",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.102"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Linear Algebra",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H5"
+      }
     ]
   }
 ]

@@ -20,6 +20,7 @@ export default function StatusBadge({ status = 'PENDING' }) {
 
     // Neutral / Inactive / Draft States (Gray)
     'NOT STARTED': { bg: '#f1f5f9', text: '#475569' },
+    'NOT OPENED': { bg: '#f1f5f9', text: '#475569' },
     'DRAFT': { bg: '#f1f5f9', text: '#475569' },
     'SWAP WITHDRAWN': { bg: '#f1f5f9', text: '#475569' },
     'SWAP EXPIRED': { bg: '#f1f5f9', text: '#475569' },

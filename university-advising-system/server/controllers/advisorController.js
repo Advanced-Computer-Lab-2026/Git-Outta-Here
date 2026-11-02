@@ -942,7 +942,7 @@ exports.createDraftSchedule = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Advising student not found' });
     }
 
-    student.workflowStatus = 'DRAFT';
+    student.workflowStatus = 'Draft';
     await student.save();
 
     const preferenceRecord = await SchedulingPreference.findOne({
