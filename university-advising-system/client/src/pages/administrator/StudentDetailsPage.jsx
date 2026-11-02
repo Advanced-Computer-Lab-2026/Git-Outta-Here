@@ -76,11 +76,7 @@ export default function StudentDetailsPage() {
       <section className="admin-student-details__card">
         <div className="admin-student-details__left">
           <div className="admin-student-details__hero">
-            <div className="admin-student-details__avatar" aria-hidden="true">
-              {(student.fullName || 'S').trim().charAt(0).toUpperCase()}
-            </div>
             <div className="admin-student-details__hero-copy">
-              <p className="admin-student-details__eyebrow">Student Profile</p>
               <h2>{displayValue(student.fullName)}</h2>
               <p className="admin-student-details__email">{displayValue(student.gucEmail)}</p>
               <div className="admin-student-details__badges">
@@ -95,7 +91,6 @@ export default function StudentDetailsPage() {
           </div>
 
           <section className="admin-student-details__section">
-            <h3>Student Information</h3>
             <dl className="admin-student-details__grid">
               <DetailField label="Student ID" value={student.studentId} />
               <DetailField label="Faculty" value={student.faculty} />
@@ -104,7 +99,6 @@ export default function StudentDetailsPage() {
               <DetailField label="Study Group" value={student.studyGroup} />
               <DetailField label="Academic Standing" value={student.academicStanding} />
               <DetailField label="GPA" value={student.gpa} />
-              <DetailField label="Enrollment Status" value={student.enrollmentStatus} />
               <DetailField label="Last Updated" value={displayDate(student.updatedAt)} />
             </dl>
           </section>

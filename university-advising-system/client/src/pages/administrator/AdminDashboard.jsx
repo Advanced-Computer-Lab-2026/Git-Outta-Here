@@ -19,14 +19,10 @@ const formatDate = (value) => {
 function OverviewCard({ title, total, action, onClick }) {
   return (
     <div className="admin-dashboard-overview-card">
-      <div className="admin-dashboard-overview-card__top">
-        <h2>{title}</h2>
-        <span aria-hidden="true" className="admin-dashboard-overview-card__marker" />
-      </div>
+      <h2>{title}</h2>
       <p className="admin-dashboard-overview-card__total">{formatCount(total)}</p>
-      <button type="button" className="admin-dashboard-overview-card__action" onClick={onClick}>
+      <button type="button" className="admin-dashboard-column__action" onClick={onClick}>
         {action}
-        <span aria-hidden="true">→</span>
       </button>
     </div>
   );
@@ -36,40 +32,37 @@ function CurrentTermCard({ term, onManage, students, courses, offerings, navigat
   return (
     <AdminCard className="admin-dashboard-term">
       <div className="admin-dashboard-term__main">
-        <div className="admin-dashboard-term__eyebrow">
-          <span aria-hidden="true" />
-          Current academic term
-        </div>
+        <h2>Current academic term</h2>
         {term ? (
           <>
-            <h2>{term.name}</h2>
-            <p>{formatDate(term.termStart)} – {formatDate(term.termEnd)}</p>
+            <p className="admin-dashboard-term__value">{term.name}</p>
           </>
         ) : (
           <>
-            <h2>No active term</h2>
-            <p>Set an academic term to begin scheduling.</p>
+            <p className="admin-dashboard-term__value">No active term</p>
           </>
         )}
-        <PillButton variant="neutral" onClick={onManage}>Manage terms</PillButton>
+        <button type="button" className="admin-dashboard-column__action" onClick={onManage}>
+          Manage Term
+        </button>
       </div>
       <div className="admin-dashboard-term__overview">
         <OverviewCard
           title="Students"
           total={students.length}
-          action="View students"
+          action="View Students"
           onClick={() => navigate('/admin/students')}
         />
         <OverviewCard
           title="Courses"
           total={courses.length}
-          action="Open catalog"
+          action="View Courses"
           onClick={() => navigate('/admin/courses')}
         />
         <OverviewCard
           title="Course offerings"
           total={offerings.length}
-          action="View offerings"
+          action="View Offerings"
           onClick={() => navigate('/admin/offerings')}
         />
       </div>
@@ -133,7 +126,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
-      <PageHeading eyebrow="Administrator overview" title={`Welcome back, ${firstName}`} />
+      <PageHeading eyebrow="Overview" title={`Welcome back, ${firstName}`} />
 
       {error && <Notice variant="warning">{error}</Notice>}
 
