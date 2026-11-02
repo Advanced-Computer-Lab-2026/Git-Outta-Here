@@ -38,24 +38,58 @@ export default function ScheduleTemplate() {
     }
   };
 
-    useEffect(() => {
+           useEffect(() => {
     if (form.term) {
-      const params = {};
-      if (form.major) params.major = form.major;
-      if (form.semester) params.semester = form.semester;
+      import('../../services/api').then(({ default: api }) => {
+        // Fetch both offerings and courses
+        Promise.all([api.get('/offerings'), api.get('/courses')]).then(([offeringsRes, coursesRes]) => {
+          const offerings = offeringsRes.data.data || offeringsRes.data;
+          const courses = coursesRes.data.data || coursesRes.data;
+          const allSlots = [];
 
-      offeringService.getAll(params).then(offerings => {
-        const allSlots = offerings.flatMap(o => (o.slots || []).map(s => ({
-          ...s,
-          courseCode: o.course?.courseCode || o.courseCode,
-          courseName: o.course?.courseName
-        })));
-        
-        // 👇 THIS IS THE ONLY THING ADDED YOU ARE SIMPLY PANICKING FOR NO READSON 
-        console.log("CHECK DMET 502 LAB:", allSlots.find(s => s.courseCode === 'DMET 502' && s.componentType === 'lab'));
-        
-        setAvailableSlots(allSlots);
-      }).catch(console.error);
+          offerings.forEach(o => {
+            // Filter by major and semester
+            const isMatchingMajor = o.eligibleGroups?.some(eg => eg.major === form.major);
+            const isMatchingSemester = o.eligibleGroups?.some(eg => eg.semester === Number(form.semester));
+
+            if (form.semester && (!isMatchingMajor || !isMatchingSemester)) {
+              return; 
+            }
+
+            if (o.slots && o.slots.length > 0) {
+              // Check if backend populated the course object, otherwise fallback
+              let finalCode = "Unknown";
+              let finalName = "";
+
+              if (o.course && o.course.courseCode) {
+                // Backend populated it
+                finalCode = o.course.courseCode;
+                finalName = o.course.courseName;
+              } else if (o.courseCode) {
+                // It's directly on the offering
+                finalCode = o.courseCode;
+              } else if (o.course) {
+                // It's just an ID, find it in the courses array
+                const matchedCourse = courses.find(c => c._id === o.course);
+                if (matchedCourse) {
+                  finalCode = matchedCourse.courseCode;
+                  finalName = matchedCourse.courseName;
+                }
+              }
+              
+              o.slots.forEach(s => {
+                allSlots.push({
+                  ...s,
+                  courseCode: finalCode,
+                  courseName: finalName
+                });
+              });
+            }
+          });
+
+          setAvailableSlots(allSlots);
+        }).catch(console.error);
+      });
     }
   }, [form.term, form.major, form.semester]);
   const submit = async (e) => {
@@ -91,7 +125,7 @@ export default function ScheduleTemplate() {
     e.dataTransfer.setData("slot", JSON.stringify(slot));
   };
 
-   const handleDrop = (e, day, timeStart, timeEnd, directSlot = null) => {
+     const handleDrop = (e, day, timeStart, timeEnd, directSlot = null) => {
     if (e) e.preventDefault();
     
     let slotData;
@@ -101,24 +135,24 @@ export default function ScheduleTemplate() {
       slotData = JSON.parse(e.dataTransfer.getData("slot"));
     }
 
-    const newSlot = {
+      const newSlot = {
       ...slotData,
-      day,
-      startTime: timeStart,
-      endTime: timeEnd,
+      slotId: slotData._id, // 👈 Save the database ID
       groupNumber: form.studyGroup
     };
+    
+    // Close handleDrop properly here
     setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
   };
-  const removeSlot = (day, startTime) => {
+
+  // Start removeSlot separately
+  const removeSlot = (slotId) => {
     setForm(prev => ({
       ...prev,
-      slots: prev.slots.filter(s => !(s.day === day && s.startTime === startTime))
+      slots: prev.slots.filter(s => s.slotId !== slotId) // 👈 Filter by slotId
     }));
   };
-
   const inputStyle = { padding: '10px 12px', border: `1px solid ${BORDER}`, borderRadius: 10, fontSize: 14, background: '#fff' };
-
   return (
     <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
       <h1 style={{ margin: '0 0 1.5rem', fontSize: 28, fontWeight: 700 }}>
@@ -164,16 +198,21 @@ export default function ScheduleTemplate() {
                       <td style={{ padding: 4, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fff' }}>{d.slice(0,3)}</td>
                       {SLOTS.map((row, idx) => {
                         
-                        // Find slots that match the day, and snap the time to the closest grid column
+                        // Find slots that match the day, and pad time just in case
                         const matchingSlots = availableSlots.filter(s => {
                           if (s.day !== d || !s.startTime) return false;
                           
-                          const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-                          const diff = Math.abs(toMin(s.startTime.slice(0, 5)) - toMin(row.start));
+                          const padTime = (t) => {
+                            let time = String(t).trim().slice(0, 5);
+                            if (time.length === 4) return '0' + time;
+                            return time;
+                          };
+
+                          const sTime = padTime(s.startTime);
+                          const rTime = padTime(row.start);
                           
-                          return diff <= 45; 
+                          return sTime === rTime; 
                         });
-                        
                         return (
                           <td key={idx} style={{ padding: 2, border: `1px solid ${BORDER}`, background: matchingSlots.length > 0 ? YELLOW_LIGHT : '#fff', verticalAlign: 'top', minWidth: 60 }}>
                             {matchingSlots.map((slot, i) => (
@@ -181,13 +220,11 @@ export default function ScheduleTemplate() {
                                 key={i}
                                 draggable
                                 onDragStart={(e) => handleDragStart(e, slot)}
-                                onClick={() => {
-                                  // Create a new slot object with the snapped day/time from the grid
+                                                     
+                                                                onClick={() => {
                                   const newSlot = {
                                     ...slot,
-                                    day: d,
-                                    startTime: row.start,
-                                    endTime: row.end,
+                                    slotId: slot._id, // 👈 ADD THIS LINE
                                     groupNumber: form.studyGroup
                                   };
                                   setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
@@ -239,9 +276,9 @@ export default function ScheduleTemplate() {
                                 <br/>
                                 <span style={{ fontWeight: 'normal', color: '#666', textTransform: 'capitalize' }}>{placedSlot.componentType}</span>
                               </div>
-                              <button 
+                                                                                    <button 
                                 type="button" 
-                                onClick={() => removeSlot(day, s.start)}
+                                onClick={() => removeSlot(placedSlot.slotId)}
                                 style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: 14, padding: 0 }}
                               >×</button>
                             </div>
