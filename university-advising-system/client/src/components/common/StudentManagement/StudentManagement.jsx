@@ -366,9 +366,9 @@ export default function StudentManagement({ role }) {
     { key: 'currentSemester', title: 'Current Semester' },
     { key: 'advisor', title: 'Assigned Advisor', render: (val) => val || 'Not Assigned' },
     { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val} /> },
-    { key: 'blockingStep', title: 'Blocking Step' },
+    { key: 'blockingStep', title: 'Blocking Step', render: (val) => val || 'None' },
     { key: 'academicStanding', title: 'Academic Standing' },
-    { key: 'updatedAt', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },
+    { key: 'updatedAt', title: 'Last Update', render: (_, row) => (row.statusUpdatedAt || row.updatedAt ? new Date(row.statusUpdatedAt || row.updatedAt).toLocaleDateString() : 'N/A') },
     {
       key: 'actions',
       title: 'Actions',
@@ -573,10 +573,22 @@ export default function StudentManagement({ role }) {
           label="Status"
           options={[
             { label: 'All', value: '' },
-            {label: 'Not Assigned', value: 'Not Assigned'},
+            { label: 'Not Assigned', value: 'Not Assigned' },
             { label: 'Schedule Assigned', value: 'Schedule Assigned' },
-            { label: 'Pending Approval', value: 'Pending Approval' },
+            { label: 'Swap Request Open', value: 'Swap Request Open' },
             { label: 'Swap Completed', value: 'Swap Completed' },
+            { label: 'Swap Withdrawn', value: 'Swap Withdrawn' },
+            { label: 'Swap Expired', value: 'Swap Expired' },
+            { label: 'Not Started', value: 'Not Started' },
+            { label: 'Draft', value: 'Draft' },
+            { label: 'Ready for Student Review', value: 'Ready for Student Review' },
+            { label: 'Change Request Pending', value: 'Change Request Pending' },
+            { label: 'Pending Approval', value: 'Pending Approval' },
+            { label: 'Awaiting Payment Choice', value: 'Awaiting Payment Choice' },
+            { label: 'Deferred to Next Installment', value: 'Deferred to Next Installment' },
+            { label: 'Ready to Process', value: 'Ready to Process' },
+            { label: 'Processed', value: 'Processed' },
+            { label: 'Reopened', value: 'Reopened' },
           ]}
           selected={filters.workflowStatus}
           onChange={(val) => handleFilterChange('workflowStatus', val)}
@@ -596,9 +608,18 @@ export default function StudentManagement({ role }) {
           label="Blocking Step"
           options={[
             { label: 'All', value: '' },
-            { label: 'None', value: 'NONE' },
-            { label: 'Advisor Approval', value: 'ADVISOR_APPROVAL' },
-            { label: 'Payment', value: 'PAYMENT' },
+            { label: 'None', value: 'None' },
+            { label: 'Awaiting swap partner or approval', value: 'Awaiting swap partner or approval' },
+            { label: 'Draft not created by advisor', value: 'Draft not created by advisor' },
+            { label: 'Missing mandatory courses', value: 'Missing mandatory courses' },
+            { label: 'Required slots unassigned', value: 'Required slots unassigned' },
+            { label: 'Validation issues', value: 'Validation issues' },
+            { label: 'Waiting on student review', value: 'Waiting on student review' },
+            { label: 'Slot-change request awaiting advisor or coordinator decision', value: 'Slot-change request awaiting advisor or coordinator decision' },
+            { label: 'Extra-hours request awaiting coordinator decision', value: 'Extra-hours request awaiting coordinator decision' },
+            { label: 'Mandatory-course removal awaiting coordinator decision', value: 'Mandatory-course removal awaiting coordinator decision' },
+            { label: 'Student hasn’t chosen to pay now or defer', value: 'Student hasn’t chosen to pay now or defer' },
+            { label: 'Schedule reopened for advisor revision', value: 'Schedule reopened for advisor revision' },
           ]}
           selected={filters.blockingStep}
           onChange={(val) => handleFilterChange('blockingStep', val)}

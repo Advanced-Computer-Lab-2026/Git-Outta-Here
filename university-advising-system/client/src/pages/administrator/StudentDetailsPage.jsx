@@ -1,3 +1,4 @@
+import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
@@ -88,6 +89,9 @@ export default function StudentDetailsPage() {
             <span className="admin-student-details__badge">
               {displayValue(student.enrollmentStatus)}
             </span>
+            {student.workflowStatus && (
+              <StatusBadge status={student.workflowStatus} />
+            )}
           </div>
         </div>
         <button
@@ -111,7 +115,9 @@ export default function StudentDetailsPage() {
           <DetailField label="Academic Standing" value={student.academicStanding} />
           <DetailField label="GPA" value={student.gpa} />
           <DetailField label="Enrollment Status" value={student.enrollmentStatus} />
-          <DetailField label="Last Updated" value={displayDate(student.updatedAt)} />
+          <DetailField label="Workflow Status" value={student.workflowStatus || (student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started')} />
+          <DetailField label="Blocking Step" value={student.blockingStep || 'None'} />
+          <DetailField label="Last Updated" value={displayDate(student.statusUpdatedAt || student.updatedAt)} />
         </dl>
       </section>
 
