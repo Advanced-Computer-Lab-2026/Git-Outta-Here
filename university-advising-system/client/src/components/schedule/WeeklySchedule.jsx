@@ -22,10 +22,10 @@ const YELLOW_GAP = '#F2D46B';   // ⚠️ darker yellow for "Free" gap cells
 const BORDER = '#E7E5DC';
 const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
 
-export default function WeeklySchedule({ adminView = false }) {
+export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false }) {
   const { user } = useAuth();
   const params = useParams();
-  const studentId = params.studentId || user?.studentId;
+  const studentId = studentIdOverride || params.studentId || user?.studentId;
 
   const [schedule, setSchedule] = useState(null);
   const [courses, setCourses] = useState([]);
@@ -141,7 +141,7 @@ export default function WeeklySchedule({ adminView = false }) {
   return (
     <div className={adminView ? 'admin-schedule' : undefined} style={adminView ? undefined : { padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
      {/* Header + Print button (Req. 49) */}
-<div className={adminView ? 'admin-schedule__heading no-print' : 'no-print'} style={adminView ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+{!embedded && <div className={adminView ? 'admin-schedule__heading no-print' : 'no-print'} style={adminView ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
   <div>
     {adminView && <p className="admin-schedule__eyebrow">Student Schedule</p>}
     <h1 className={adminView ? 'admin-schedule__title' : undefined} style={adminView ? undefined : { margin: 0, fontSize: 28, fontWeight: 700 }}>Weekly Schedule</h1>
@@ -165,11 +165,11 @@ export default function WeeklySchedule({ adminView = false }) {
     </button>
   )}
   {/* //fix ends here */}
-</div>
+</div>}
 
       {/* ===== Req. 31 — Weekly calendar ===== */}
       <div className={adminView ? 'admin-schedule__calendar-card' : undefined} style={adminView ? undefined : cardStyle}>
-        <h3 className={adminView ? 'admin-schedule__calendar-title' : undefined} style={adminView ? undefined : { margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Weekly Calendar</h3>
+        {!embedded && <h3 className={adminView ? 'admin-schedule__calendar-title' : undefined} style={adminView ? undefined : { margin: '0 0 1rem', fontSize: 18, fontWeight: 700 }}>Weekly Calendar</h3>}
         <div className={adminView ? 'admin-schedule__table-scroll' : undefined} style={adminView ? undefined : { overflowX: 'auto' }}>
           {adminView ? (
             <table className="admin-schedule__table">

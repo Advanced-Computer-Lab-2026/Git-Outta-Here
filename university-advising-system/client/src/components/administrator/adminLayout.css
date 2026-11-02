@@ -20,8 +20,13 @@
 
 .admin-sidebar {
   width: 248px;
-  min-height: calc(100vh - 48px);
   flex: 0 0 248px;
+  position: fixed;
+  z-index: 10;
+  left: 24px;
+  top: 24px;
+  min-height: calc(100vh - 48px);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: 24px 16px 16px;
@@ -51,6 +56,7 @@
 }
 
 .admin-sidebar__navigation {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -132,6 +138,7 @@
 
 .admin-sidebar__identity {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 12px;
   margin-top: auto;
@@ -183,6 +190,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  margin-left: 272px;
 }
 
 .admin-topbar {
@@ -250,21 +258,88 @@
   flex: 0 0 auto;
 }
 
-.admin-logout-button {
-  min-height: 40px;
-  padding: 0 16px;
+.admin-profile-menu {
+  position: relative;
+}
+
+.admin-profile-menu__trigger {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
   border: 1px solid var(--admin-ink);
-  border-radius: 11px;
-  background: var(--admin-ink);
-  color: #fff;
+  border-radius: 50%;
+  background: #f3f0e2;
+  color: var(--admin-ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.admin-logout-button:hover {
-  background: #393939;
+.admin-profile-menu__trigger:hover,
+.admin-profile-menu__trigger[aria-expanded="true"] {
+  background: var(--admin-yellow);
+}
+
+.admin-profile-menu__card {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: var(--admin-paper);
+  box-shadow: 0 12px 32px rgba(24, 24, 24, 0.12);
+}
+
+.admin-profile-menu__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-bottom: 1px solid #f0efeb;
+}
+
+.admin-profile-menu__identity strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-profile-menu__identity span {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.admin-profile-menu__card > button {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-profile-menu__card > button:hover {
+  background: #f7f6f1;
+}
+
+.admin-profile-menu__trigger:focus-visible,
+.admin-profile-menu__card > button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
 }
 
 .admin-logout-confirm-backdrop {
@@ -388,6 +463,11 @@
   .admin-sidebar {
     width: 216px;
     flex-basis: 216px;
+    left: 16px;
+  }
+
+  .admin-app__workspace {
+    margin-left: 232px;
   }
 
 }
@@ -400,9 +480,17 @@
 
   .admin-sidebar {
     width: 100%;
-    min-height: auto;
     flex: 0 0 auto;
+    align-self: stretch;
+    position: static;
+    left: auto;
+    height: auto;
+    min-height: 0;
     padding: 12px;
+  }
+
+  .admin-app__workspace {
+    margin-left: 0;
   }
 
   .admin-sidebar__brand {

@@ -1,0 +1,192 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Admin design tokens + shared primitives.
+   Imported once by ui/index.jsx; every admin page consumes these variables
+   and classes instead of redefining its own palette / shadows / headings.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Tokens — defined on .admin-app (owned by adminLayout.css root). */
+.admin-app {
+  --admin-ink: #171717;
+  --admin-body: #393939;
+  --admin-muted: #737373;
+  --admin-faint: #62615c;
+  --admin-label: #64748b;
+  --admin-border: #e8e6e0;
+  --admin-border-input: #e1dfd8;
+  --admin-surface: #ffffff;
+  --admin-surface-tint: #f7f6f1;
+  --admin-canvas: #f7f7f4;
+  --admin-yellow: #f4e7a1;
+  --admin-yellow-strong: #c5ad43;
+
+  --admin-danger: #a12c2c;
+  --admin-danger-border: #f1caca;
+  --admin-danger-bg: #fff8f8;
+  --admin-success: #326343;
+  --admin-success-border: #cce3d2;
+  --admin-success-bg: #f4fbf5;
+  --admin-warning: #92400e;
+  --admin-warning-border: #f1d895;
+  --admin-warning-bg: #fef3c7;
+
+  --admin-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --admin-radius: 16px;
+  --admin-radius-sm: 10px;
+  --admin-radius-pill: 12px;
+  --admin-shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
+  --admin-shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
+  --admin-gap: 20px;
+  --admin-gap-sm: 16px;
+  --admin-gap-xs: 8px;
+}
+
+/* 2. Card — the single white surface used everywhere. */
+.admin-ui-card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-shadow-card);
+  box-sizing: border-box;
+  font-family: var(--admin-font);
+}
+
+.admin-ui-card--hover {
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-ui-card--hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--admin-shadow-hover);
+}
+
+/* 3. Pill button — primary (yellow), neutral, danger variants. */
+.admin-ui-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-pill);
+  font-family: var(--admin-font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.admin-ui-pill--primary {
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
+}
+
+.admin-ui-pill--primary:hover {
+  background: #f0df8b;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(24, 24, 24, 0.1);
+}
+
+.admin-ui-pill--neutral {
+  background: var(--admin-surface);
+  color: var(--admin-body);
+}
+
+.admin-ui-pill--neutral:hover {
+  background: var(--admin-surface-tint);
+  transform: translateY(-1px);
+}
+
+.admin-ui-pill--danger {
+  border-color: var(--admin-danger-border);
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
+}
+
+.admin-ui-pill--danger:hover {
+  border-color: #d98f8f;
+  background: #fff0f0;
+  transform: translateY(-1px);
+}
+
+.admin-ui-pill:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+/* 4. Page heading — eyebrow + big title, used on dashboard and list pages. */
+.admin-ui-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--admin-gap-xs);
+  padding: 8px 4px 0;
+}
+
+.admin-ui-heading__eyebrow {
+  margin: 0;
+  color: var(--admin-muted);
+  font-family: var(--admin-font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-ui-heading__title {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.admin-ui-heading__subtitle {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 5. Notice — unified alert. */
+.admin-ui-notice {
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: var(--admin-radius-pill);
+  font-family: var(--admin-font);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-ui-notice--error {
+  border-color: var(--admin-danger-border);
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
+}
+
+.admin-ui-notice--success {
+  border-color: var(--admin-success-border);
+  background: var(--admin-success-bg);
+  color: var(--admin-success);
+}
+
+.admin-ui-notice--warning {
+  border-color: var(--admin-warning-border);
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning);
+}
+
+/* 6. Empty / loading state block. */
+.admin-ui-state {
+  padding: 24px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font-family: var(--admin-font);
+  text-align: center;
+  box-shadow: var(--admin-shadow-card);
+}

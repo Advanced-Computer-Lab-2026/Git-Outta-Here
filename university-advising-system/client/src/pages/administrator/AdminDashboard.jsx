@@ -1,182 +1,85 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
+import { AdminCard, PillButton, PageHeading, Notice, StateBlock } from '../../components/administrator/ui';
 import './adminDashboard.css';
 
-const YELLOW = '#F4E7A1';
-const GREY_70 = '#737373';
-const FONT = 'Inter, system-ui, sans-serif';
-const cardStyle = {
-  background: '#fff',
-  border: '1px solid #e8e6e0',
-  borderRadius: 16,
-  boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
-};
+const formatCount = (value) => (
+  typeof value === 'number' ? value.toLocaleString('en-US') : '—'
+);
 
-/** Compact call-to-action used on dashboard summary cards. */
-function PillButton({ color, children, width = 100, ...rest }) {
-  return (
-    <button
-      {...rest}
-      style={{
-        width,
-        minHeight: 40,
-        borderRadius: 12,
-        border: '1px solid #e8e6e0',
-        cursor: 'pointer',
-        background: color,
-        color: '#171717',
-        fontFamily: FONT,
-        fontWeight: 600,
-        fontSize: 13,
-        boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
-
-const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
-
-/** "2026-09-01" -> "Sep 1". Returns "—" for missing or invalid dates. */
-const fmtDate = (value) => {
+const formatDate = (value) => {
   if (!value) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('en-US', { month: 'short', day: 'numeric' });
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
-const countBy = (list, predicate) => list.filter(predicate).length;
-
-/* ── Cards ───────────────────────────────────────────────────────────────── */
-
-/**
- * One summary card: title, big total, breakdown lines and a call-to-action.
- * `lines` is [{ label, value }]; each renders as "<value> <label>".
- */
-function StatCard({ title, total, lines, buttonLabel, onClick }) {
+function OverviewCard({ title, total, action, onClick }) {
   return (
-    <section
-      className="admin-dashboard-card"
-      style={{
-        ...cardStyle,
-        boxSizing: 'border-box',
-        padding: '20px 16px 16px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        fontFamily: FONT,
-        minWidth: 0,
-      }}
-    >
-      <h2
-        style={{
-          margin: 0,
-          fontSize: 15,
-          fontWeight: 600,
-          color: '#000000',
-        }}
-      >
-        {title}
-      </h2>
-
-      <div style={{ fontSize: 40, fontWeight: 650, lineHeight: 1.1, margin: '16px 0 12px', color: '#171717' }}>
-        {fmt(total)}
+    <div className="admin-dashboard-overview-card">
+      <div className="admin-dashboard-overview-card__top">
+        <h2>{title}</h2>
+        <span aria-hidden="true" className="admin-dashboard-overview-card__marker" />
       </div>
-
-      {/* flex:1 pushes the button to the bottom so all three cards line up. */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, fontSize: 14, color: '#555' }}>
-        {lines.map((line) => (
-          <div key={line.label}>
-            <span style={{ fontWeight: 500 }}>{fmt(line.value)}</span>{' '}
-            <span style={{ fontWeight: 300 }}>{line.label}</span>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 20 }}>
-        <PillButton color={YELLOW} width={150} onClick={onClick}>{buttonLabel}</PillButton>
-      </div>
-    </section>
-  );
-}
-
-function TermRow({ label, value }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', gap: 12, fontSize: 14 }}>
-      <span style={{ fontWeight: 300, width: 150, textAlign: 'right' }}>{label}:</span>
-      <span style={{ fontWeight: 500, width: 150, textAlign: 'left' }}>{value}</span>
+      <p className="admin-dashboard-overview-card__total">{formatCount(total)}</p>
+      <button type="button" className="admin-dashboard-overview-card__action" onClick={onClick}>
+        {action}
+        <span aria-hidden="true">→</span>
+      </button>
     </div>
   );
 }
 
-function CurrentTermCard({ term, onManage }) {
-  const registration = term
-    ? `${fmtDate(term.termStart)} – ${fmtDate(term.termEnd)}`
-    : '—';
-
+function CurrentTermCard({ term, onManage, students, courses, offerings, navigate }) {
   return (
-    <section
-      className="admin-dashboard-card admin-dashboard-current-term"
-      style={{
-        ...cardStyle,
-        boxSizing: 'border-box',
-        padding: '20px 24px 16px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        fontFamily: FONT,
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      <h2
-        style={{
-          margin: 0,
-          fontSize: 15,
-          fontWeight: 600,
-          color: '#000000',
-        }}
-      >
-        Current Academic Term
-      </h2>
-
-      {term ? (
-        <>
-          <div style={{ fontSize: 32, fontWeight: 600, margin: '16px 0', color: '#171717' }}>
-            {term.name}
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, flex: 1 }}>
-            <TermRow label="Registration" value={registration} />
-            <TermRow label="Advising Deadline" value={fmtDate(term.advisingDeadline)} />
-            <TermRow label="Swap Deadline" value={fmtDate(term.scheduleSwapDeadline)} />
-          </div>
-        </>
-      ) : (
-        <p style={{ flex: 1, display: 'flex', alignItems: 'center', margin: 0, fontSize: 14, color: GREY_70 }}>
-          No active academic term.
-        </p>
-      )}
-
-      <div style={{ marginTop: 20 }}>
-        <PillButton color={YELLOW} width={150} onClick={onManage}>Manage Term</PillButton>
+    <AdminCard className="admin-dashboard-term">
+      <div className="admin-dashboard-term__main">
+        <div className="admin-dashboard-term__eyebrow">
+          <span aria-hidden="true" />
+          Current academic term
+        </div>
+        {term ? (
+          <>
+            <h2>{term.name}</h2>
+            <p>{formatDate(term.termStart)} – {formatDate(term.termEnd)}</p>
+          </>
+        ) : (
+          <>
+            <h2>No active term</h2>
+            <p>Set an academic term to begin scheduling.</p>
+          </>
+        )}
+        <PillButton variant="neutral" onClick={onManage}>Manage terms</PillButton>
       </div>
-    </section>
+      <div className="admin-dashboard-term__overview">
+        <OverviewCard
+          title="Students"
+          total={students.length}
+          action="View students"
+          onClick={() => navigate('/admin/students')}
+        />
+        <OverviewCard
+          title="Courses"
+          total={courses.length}
+          action="Open catalog"
+          onClick={() => navigate('/admin/courses')}
+        />
+        <OverviewCard
+          title="Course offerings"
+          total={offerings.length}
+          action="View offerings"
+          onClick={() => navigate('/admin/offerings')}
+        />
+      </div>
+    </AdminCard>
   );
 }
-
-/* ── Page ────────────────────────────────────────────────────────────────── */
 
 export default function AdminDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-
   const [students, setStudents] = useState([]);
   const [courses, setCourses] = useState([]);
   const [offerings, setOfferings] = useState([]);
@@ -184,14 +87,12 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Each request settles independently so one failing endpoint only blanks its own card.
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
       setLoading(true);
       setError(null);
-
       const results = await Promise.allSettled([
         adminService.getStudents(),
         adminService.getCourses({ includeInactive: true }),
@@ -200,26 +101,26 @@ export default function AdminDashboard() {
 
       if (cancelled) return;
 
-      const [studentRes, courseRes, termRes] = results;
+      const [studentResult, courseResult, termResult] = results;
       const failures = [];
 
-      if (studentRes.status === 'fulfilled') setStudents(studentRes.value);
+      if (studentResult.status === 'fulfilled') setStudents(studentResult.value);
       else failures.push('students');
-      if (courseRes.status === 'fulfilled') setCourses(courseRes.value);
+      if (courseResult.status === 'fulfilled') setCourses(courseResult.value);
       else failures.push('courses');
-      if (termRes.status === 'fulfilled') setTerm(termRes.value);
+      if (termResult.status === 'fulfilled') setTerm(termResult.value);
       else failures.push('current term');
 
-      // Fetch offerings using the termId if we successfully got the current term
-      if (termRes.status === 'fulfilled' && termRes.value?._id) {
+      if (termResult.status === 'fulfilled' && termResult.value?._id) {
         try {
-          const offerings = await adminService.getCourseOfferings(termRes.value._id);
-          setOfferings(offerings);
-        } catch (e) {
+          const termOfferings = await adminService.getCourseOfferings(termResult.value._id);
+          if (!cancelled) setOfferings(termOfferings);
+        } catch {
           failures.push('course offerings');
         }
       }
 
+      if (cancelled) return;
       if (failures.length) setError(`Could not load ${failures.join(', ')}.`);
       setLoading(false);
     };
@@ -228,82 +129,28 @@ export default function AdminDashboard() {
     return () => { cancelled = true; };
   }, []);
 
-  /** studentType is 'NORMAL' | 'ADVISING'. */
-  const studentStats = useMemo(() => ({
-    total: students.length,
-    lines: [
-      { label: 'Normal', value: countBy(students, (s) => s.studentType?.toUpperCase() === 'NORMAL') },
-      { label: 'Advising', value: countBy(students, (s) => s.studentType?.toUpperCase() === 'ADVISING') },
-    ],
-  }), [students]);
-
-  /** course.courseType is 'core' | 'elective' | 'huma'. */
-  const courseStats = useMemo(() => ({
-    total: courses.length,
-    lines: [
-      { label: 'Core', value: countBy(courses, (c) => c.courseType === 'core') },
-      { label: 'Elective', value: countBy(courses, (c) => c.courseType === 'elective') },
-      { label: 'Humanities', value: countBy(courses, (c) => c.courseType === 'huma') },
-    ],
-  }), [courses]);
-
-  /** offering.publicationStatus is 'published' | 'draft'. */
-  const offeringStats = useMemo(() => ({
-    total: offerings.length,
-    lines: [
-      { label: 'Published', value: countBy(offerings, (o) => o.publicationStatus === 'published') },
-      { label: 'Draft', value: countBy(offerings, (o) => o.publicationStatus === 'draft') },
-    ],
-  }), [offerings]);
-
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Admin';
 
   return (
     <div className="admin-dashboard">
-        <header className="admin-dashboard__welcome">
-          <p>Administrator overview</p>
-          <h2>Welcome back, {firstName}</h2>
-          <span>Here’s what’s happening across your scheduling system.</span>
-        </header>
+      <PageHeading eyebrow="Administrator overview" title={`Welcome back, ${firstName}`} />
 
-        {error && (
-          <div role="alert" style={{ padding: 12, borderRadius: 8, background: '#FEF3C7', color: '#92400E' }}>
-            {error}
-          </div>
-        )}
+      {error && <Notice variant="warning">{error}</Notice>}
 
-        {loading ? (
-          <p style={{ fontFamily: FONT }}>Loading...</p>
-        ) : (
-          // Summary cards share a row, with current term details below.
-          <div className="admin-dashboard__content">
-            <div className="admin-dashboard__stats">
-              <StatCard
-                title="Students"
-                total={studentStats.total}
-                lines={studentStats.lines}
-                buttonLabel="View Students"
-                onClick={() => navigate('/admin/students')}
-              />
-              <StatCard
-                title="Courses"
-                total={courseStats.total}
-                lines={courseStats.lines}
-                buttonLabel="View Courses"
-                onClick={() => navigate('/admin/courses')}
-              />
-              <StatCard
-                title="Course Offerings"
-                total={offeringStats.total}
-                lines={offeringStats.lines}
-                buttonLabel="View Offerings"
-                onClick={() => navigate('/admin/offerings')}
-              />
-            </div>
-
-            <CurrentTermCard term={term} onManage={() => navigate('/admin/academic-terms')} />
-          </div>
-        )}
+      {loading ? (
+        <StateBlock>Loading dashboard…</StateBlock>
+      ) : (
+        <div className="admin-dashboard__content">
+          <CurrentTermCard
+            term={term}
+            onManage={() => navigate('/admin/academic-terms')}
+            students={students}
+            courses={courses}
+            offerings={offerings}
+            navigate={navigate}
+          />
+        </div>
+      )}
     </div>
   );
 }

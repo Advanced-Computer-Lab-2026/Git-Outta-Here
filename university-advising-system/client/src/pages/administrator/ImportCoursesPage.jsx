@@ -59,34 +59,22 @@ export default function ImportCoursesPage() {
         <div className={styles.headingCopy}>
           <p className={styles.eyebrow}>Course Management</p>
           <h2 className={styles.title}>Bulk Course Import</h2>
-          <p className={styles.subtitle}>
-            Add courses and schedules to the catalog by uploading a CSV file.
-          </p>
         </div>
       </header>
 
       <section className={styles.card} aria-labelledby="import-card-title">
         <div className={styles.cardHeading}>
           <div>
-            <p className={styles.cardEyebrow}>CSV Upload</p>
             <h3 id="import-card-title">Import courses and schedules</h3>
           </div>
-          <span className={styles.fileBadge}>.CSV</span>
+          <span className={styles.fileBadge}>.csv</span>
         </div>
 
         <p className={styles.description}>
-          Select a CSV file containing course data. The file is validated against GUC academic rules.
-          If any row contains an error, the entire file is rejected so incomplete data is not added to
-          the catalog.
+          Upload a course data file - it is validated against GUC academic rules before import.
         </p>
 
-        <div className={styles.validationNote}>
-          <span className={styles.noteMark} aria-hidden="true">i</span>
-          <p>Review your CSV before uploading. Validation errors will identify the rows that need attention.</p>
-        </div>
-
         <form onSubmit={handleSubmit} className={styles.form}>
-          <label className={styles.fileLabel} htmlFor="csvFileInput">CSV file</label>
           <input
             ref={fileInputRef}
             id="csvFileInput"
@@ -97,7 +85,7 @@ export default function ImportCoursesPage() {
             aria-describedby="csv-file-help"
           />
           <p id="csv-file-help" className={styles.fileHelp}>
-            {file ? `Selected: ${file.name}` : 'Choose a .csv file from your device.'}
+            {file ? `Selected: ${file.name}` : 'Choose a file from your device.'}
           </p>
 
           <div className={styles.formActions}>
