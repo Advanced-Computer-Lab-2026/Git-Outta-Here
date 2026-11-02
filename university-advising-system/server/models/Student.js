@@ -20,7 +20,8 @@ const StudentSchema = new mongoose.Schema({
       removedAt: { type: Date }
     }],
     blockingStep: { type: String, default: 'None' },
-    advisingReason:   { type: String }
+    advisingReason:   { type: String },
+    workflowStatus: { type: String, enum: ['SCHEDULE ASSIGNED', 'SWAP REQUEST OPEN', 'SWAP COMPLETED', 'SWAP WITHDRAWN', 'SWAP EXPIRED', 'NOT STARTED', 'DRAFT', 'READY FOR STUDENT REVIEW', 'CHANGE REQUEST PENDING', 'PENDING APPROVAL', 'AWAITING PAYMENT CHOICE', 'DEFERRED TO NEXT INSTALLMENT', 'READY TO PROCESS FINALIZED', 'PROCESSED', 'REOPENED'], default: 'NOT STARTED' }
   },
 
   { timestamps: true }

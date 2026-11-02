@@ -17,6 +17,7 @@ const SchedulingPreference = require('../models/SchedulingPreference');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const crypto = require('crypto');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const DraftSchedule = require('../models/DraftSchedule');
 
 // Controller: Advisor profile and advisee roster
 
@@ -915,3 +916,73 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
     next(error);
   }
 };
+
+exports.createDraftSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { term } = req.body;
+
+    if (!studentIdentifier) {
+      return res.status(400).json({ success: false, message: 'Student identifier is required' });
+    }
+    if (!term) {
+      return res.status(400).json({ success: false, message: 'Term is required in the request body' });
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Advising student not found' });
+    }
+
+    student.workflowStatus = 'DRAFT';
+    await student.save();
+
+    const preferenceRecord = await SchedulingPreference.findOne({
+      student: student._id,
+      status: { $in: ['ACTIVE', 'SUBMITTED'] },
+    })
+    .sort({ updatedAt: -1 })
+    .lean();
+
+    const draft = await DraftSchedule.findOneAndUpdate(
+      { student: student._id, term: term },
+      {
+        $setOnInsert: {
+          slots: [],
+          status: 'ACTIVE'
+        }
+      },
+      { upsert: true, new: true }
+    );
+
+    const responseData = {
+      draft: draft,
+      studentDetails: {
+        studentId: student.studentId,
+        fullName: student.user ? student.user.fullName : 'N/A',
+      },
+      preferences: preferenceRecord ? {
+        hasSubmittedPreferences: true,
+        lastUpdated: preferenceRecord.updatedAt,
+        preferredDaysOff: preferenceRecord.preferredDaysOff || [],
+        preferredTimeSlots: preferenceRecord.preferredTimeSlots || [],
+        priorityOrder: preferenceRecord.metadata?.priorityOrder || ['Preferred Days Off', 'Preferred Time Slots'],
+        notes: preferenceRecord.metadata?.notes || 'None',
+      } : {
+        hasSubmittedPreferences: false,
+        message: 'No scheduling preferences submitted by this student.',
+        preferences: null,
+      }
+    };
+
+    return successResponse(res, responseData, 'Draft schedule initialized successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
