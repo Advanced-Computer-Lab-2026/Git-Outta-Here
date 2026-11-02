@@ -814,7 +814,11 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2. Query Approved Course Removal Requests to determine excluded courses
+    // 2. Fetch Current Draft to identify already added courses
+    const draft = await DraftSchedule.findOne({ student: student._id });
+    const coursesInDraft = draft ? new Set(draft.slots.map(s => s.courseCode)) : new Set();
+
+    // 3. Query Approved Course Removal Requests to determine excluded courses
     const approvedRemovals = await MandatoryCourseRemovalRequest.find({
       student: student._id,
       status: 'APPROVED',
@@ -829,7 +833,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
-    // 3. Query All Academic Records for this student
+    // 4. Query All Academic Records for this student
     const academicRecords = await AcademicRecord.find({ student: student._id })
       .populate('course')
       .lean();
@@ -846,8 +850,8 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       const isFailed =
         record.status === 'FAILED' || record.grade === 'F' || record.grade === 'FF';
 
-      // If failed and NOT excluded by an approved removal
-      if (isFailed && !excludedCourseIds.has(courseIdStr)) {
+      // If failed and NOT excluded by an approved removal AND not already in draft
+      if (isFailed && !excludedCourseIds.has(courseIdStr) && !coursesInDraft.has(record.course.courseCode)) {
         failedCourses.push({
           courseId: record.course._id,
           courseCode: record.course.courseCode,
@@ -860,7 +864,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
-    // 4. Query All Active Mandatory/Required Courses for Student's Major & Faculty
+    // 5. Query All Active Mandatory/Required Courses for Student's Major & Faculty
     const curriculumCourses = await Course.find({
       status: 'ACTIVE',
       faculty: student.faculty,
@@ -872,10 +876,11 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
     curriculumCourses.forEach((course) => {
       const courseIdStr = course._id.toString();
 
-      // Unattended = course never attempted/registered AND not excluded by an approved removal
+      // Unattended = course never attempted/registered AND not excluded by an approved removal AND not already in draft
       if (
         !attemptedOrCurrentCourseIds.has(courseIdStr) &&
-        !excludedCourseIds.has(courseIdStr)
+        !excludedCourseIds.has(courseIdStr) &&
+        !coursesInDraft.has(course.courseCode)
       ) {
         unattendedCourses.push({
           courseId: course._id,
@@ -890,7 +895,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
-    // 5. Build Response Payload
+    // 6. Build Response Payload
     const advisorName = student.advisor?.user?.fullName || 'Unassigned';
 
     return res.status(200).json({
@@ -1070,11 +1075,7 @@ exports.addMandatoryCourses = async (req, res, next) => {
       return errorResponse(res, `Credit hour allowance exceeded. Allowed: ${allowance}, Requested: ${currentHours + additionalHours}`, 400);
     }
 
-    // 7. Commit Changes (Update assignedCount and DraftSchedule)
-    for (const slotId of slotIds) {
-      await CourseSlot.findByIdAndUpdate(slotId, { $inc: { assignedCount: 1 } });
-    }
-
+    // 7. Commit Changes (Update DraftSchedule)
     const updatedDraft = await DraftSchedule.findByIdAndUpdate(
       draft._id,
       { $push: { slots: { $each: slotsToAdd } } },
