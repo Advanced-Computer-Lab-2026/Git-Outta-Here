@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { templateService } from '../../services/templateService';
 import { offeringService } from '../../services/offeringService';
 
-const EMPTY = { major: 'CS', semester: '', studyGroup: '', term: 'Winter 2027', slots: [] };
+const EMPTY = { major: 'CS', semester: '', studyGroup: '', term: 'Winter 2026', slots: [] };
 
 const YELLOW = '#F5C518';
 const YELLOW_LIGHT = '#FFF7DB';
@@ -137,7 +137,7 @@ export default function ScheduleTemplate() {
           </select>
        <input type="number" min="1" max="10" placeholder="Type semester number: " value={form.semester} onChange={e => setForm({ ...form, semester: +e.target.value })} style={inputStyle} />
         <input placeholder="Study Group Number: " value={form.studyGroup} onChange={e => setForm({ ...form, studyGroup: e.target.value })} style={inputStyle} />
-          <input placeholder="Term (e.g. Winter 2027)" value={form.term} onChange={e => setForm({ ...form, term: e.target.value })} style={inputStyle} />
+         <input placeholder="Term (e.g. Winter 2026)" value={form.term} onChange={e => setForm({ ...form, term: e.target.value })} style={inputStyle} />
         </div>
 
                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
