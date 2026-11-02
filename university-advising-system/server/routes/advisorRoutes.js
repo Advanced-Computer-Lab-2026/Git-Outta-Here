@@ -24,6 +24,9 @@ router.get('/transcript/:studentIdentifier/:academicYear/pdf', auth, role(['ADVI
 router.get('/scheduling-preferences/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getStudentSchedulingPreferences);
 router.get('/mandatory-candidates/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getMandatoryCourseCandidates);
 
+router.post('/students/:studentIdentifier/create-draft-schedule', auth, role(['ADVISOR', 'COORDINATOR']), controller.createDraftSchedule);
+router.post('/students/:studentIdentifier/add-mandatory-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addMandatoryCourses);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);

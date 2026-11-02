@@ -18,6 +18,9 @@ const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalR
 const crypto = require('crypto');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const DraftSchedule = require('../models/DraftSchedule');
+const CourseSlot = require('../models/CourseSlot');
+const CourseOffering = require('../models/CourseOffering');
+const advisingService = require('../services/advisingService');
 
 // Controller: Advisor profile and advisee roster
 
@@ -986,3 +989,103 @@ exports.createDraftSchedule = async (req, res, next) => {
   }
 };
 
+
+exports.addMandatoryCourses = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { term, slotIds } = req.body;
+
+    if (!studentIdentifier) return errorResponse(res, 'Student identifier is required', 400);
+    if (!term) return errorResponse(res, 'Term is required', 400);
+    if (!slotIds || !Array.isArray(slotIds) || slotIds.length === 0) {
+      return errorResponse(res, 'At least one slot ID must be provided', 400);
+    }
+
+    // 1. Locate Student
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery);
+    if (!student) return errorResponse(res, 'Advising student not found', 404);
+
+    // 2. Retrieve/Create Draft Schedule
+    const draft = await DraftSchedule.findOneAndUpdate(
+      { student: student._id, term: term },
+      { $setOnInsert: { slots: [], status: 'ACTIVE' } },
+      { upsert: true, new: true }
+    );
+
+    // 3. Calculate Credit Hour Allowance
+    const allowance = advisingService.calculateCreditHourAllowance(student);
+
+    // 4. Calculate Current Credit Hours in Draft
+    let currentHours = 0;
+    if (draft.slots && draft.slots.length > 0) {
+      const uniqueCoursesInDraft = [...new Set(draft.slots.map(s => s.courseCode))];
+      const courses = await Course.find({ courseCode: { $in: uniqueCoursesInDraft } });
+      const courseMap = Object.fromEntries(courses.map(c => [c.courseCode, c.creditHours]));
+      
+      currentHours = Object.values(courseMap).reduce((sum, hrs) => sum + hrs, 0);
+    }
+
+    // 5. Validate New Slots and Calculate Additional Hours
+    const slotsToAdd = [];
+    let additionalHours = 0;
+    const coursesToAdd = new Set();
+
+    for (const slotId of slotIds) {
+      const slot = await CourseSlot.findById(slotId).populate({
+        path: 'offering',
+        populate: { path: 'course' }
+      });
+
+      if (!slot) return errorResponse(res, `Course slot ${slotId} not found`, 404);
+      if (slot.assignedCount >= slot.maxCapacity) {
+        return errorResponse(res, `Slot ${slot.groupNumber} for ${slot.offering.course.courseCode} is full`, 400);
+      }
+
+      const course = slot.offering.course;
+      if (!coursesToAdd.has(course._id.toString())) {
+        coursesToAdd.add(course._id.toString());
+        additionalHours += course.creditHours || 0;
+      }
+
+      slotsToAdd.push({
+        courseCode: course.courseCode,
+        courseName: course.courseName,
+        componentType: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        room: slot.room,
+        instructor: slot.offering.instructors?.[0] || 'TBA'
+      });
+    }
+
+    // 6. Final Allowance Check
+    if (currentHours + additionalHours > allowance) {
+      return errorResponse(res, `Credit hour allowance exceeded. Allowed: ${allowance}, Requested: ${currentHours + additionalHours}`, 400);
+    }
+
+    // 7. Commit Changes (Update assignedCount and DraftSchedule)
+    for (const slotId of slotIds) {
+      await CourseSlot.findByIdAndUpdate(slotId, { $inc: { assignedCount: 1 } });
+    }
+
+    const updatedDraft = await DraftSchedule.findByIdAndUpdate(
+      draft._id,
+      { $push: { slots: { $each: slotsToAdd } } },
+      { new: true }
+    );
+
+    return successResponse(res, {
+      draft: updatedDraft,
+      remainingAllowance: allowance - (currentHours + additionalHours)
+    }, 'Mandatory courses added successfully');
+  } catch (error) {
+    next(error);
+  }
+};
