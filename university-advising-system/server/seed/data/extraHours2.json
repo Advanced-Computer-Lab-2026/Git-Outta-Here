@@ -1,0 +1,64 @@
+[
+  {
+    "_id": "673c00000000000000000301",
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 102",
+        "courseName": "Introduction to Computer Science",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 102",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "PENDING",
+    "coordinatorResponse": "",
+    "settlementOption": "PENDING",
+    "settlementStatus": "UNSETTLED"
+  },
+  {
+    "_id": "673c00000000000000000302",
+    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 3,
+    "courses": [
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "creditHours": 3,
+        "isRepeated": true
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 3,
+      "subtotals": [
+        {
+          "courseCode": "MATH 301",
+          "creditHours": 3,
+          "pricePerHour": 1000,
+          "subtotal": 3000
+        }
+      ],
+      "totalCost": 3000
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved based on graduation timeline rules.",
+    "settlementOption": "WALLET",
+    "settlementStatus": "PAID"
+  }
+]
