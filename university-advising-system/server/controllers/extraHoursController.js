@@ -172,6 +172,31 @@ exports.getAll = async (req, res, next) => {
     next(err);
   }
 };
+// ==========================================
+// Req. 87 — Approve or reject an extra-hours request (Coordinator)
+// ==========================================
+exports.update = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, coordinatorResponse } = req.body; // status: 'APPROVED' or 'REJECTED'
+
+    if (!status || !['APPROVED', 'REJECTED'].includes(status.toUpperCase())) {
+      return errorResponse(res, 'Valid status (APPROVED or REJECTED) is required', 400);
+    }
+
+    const request = await ExtraHoursRequest.findById(id);
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    request.status = status.toUpperCase();
+    if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
+
+    await request.save();
+
+    return successResponse(res, request, `Extra-hours request ${status.toLowerCase()} successfully`);
+  } catch (err) {
+    next(err);
+  }
+};
 
 
 // ==========================================

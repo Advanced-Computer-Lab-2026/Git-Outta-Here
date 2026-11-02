@@ -16,3 +16,6 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 // Req. 84, 85, 86: View, search, and filter extra-hours requests (Coordinator only)
 router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 module.exports = router;
+
+// Req. 87: Approve or reject an extra-hours request (Coordinator only)
+router.put('/:id', auth, role(['COORDINATOR']), controller.update);
