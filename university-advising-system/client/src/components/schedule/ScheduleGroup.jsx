@@ -10,14 +10,14 @@ export default function ScheduleGroup() {
   const [loading, setLoading] = useState(true);
   
   const [selectedStudent, setSelectedStudent] = useState(null);
-  const [assignForm, setAssignForm] = useState({ studyGroup: '', term: 'Winter 2027' });
+  const [assignForm, setAssignForm] = useState({ studyGroup: '', term: 'Winter 2026' });
   const [availableGroups, setAvailableGroups] = useState([]);
   const [msg, setMsg] = useState({ type: '', text: '' });
 
     // State for the bulk assign feature
   const [bulkForm, setBulkForm] = useState({ 
     studyGroup: '', 
-    term: 'Winter 2027', 
+    term: 'Winter 2026', 
     limit: 30,
     major: '',     //  ADD THIS
     semester: ''   //  ADD THIS
@@ -188,7 +188,7 @@ export default function ScheduleGroup() {
                   <button 
                     onClick={() => {
                         setSelectedStudent(s);
-                        setAssignForm({ studyGroup: '', term: 'Winter 2027' });
+                        setAssignForm({ studyGroup: '', term: 'Winter 2026' });
                     }}
                     style={{ background: YELLOW, border: 'none', padding: '8px 16px', borderRadius: 99, fontWeight: 600, cursor: 'pointer' }}
                   >
