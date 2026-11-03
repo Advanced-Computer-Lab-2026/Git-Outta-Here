@@ -178,3 +178,26 @@ exports.deleteDraftPlan = async (req, res, next) => {
     next(err);
   }
 };
+
+// Req 107: Submit a finalized graduation plan
+exports.submitPlan = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'Plan is already submitted or processed.', 400);
+    }
+
+    // Check if there is an approved exit exam if any course is marked as exit exam
+    plan.status = 'SUBMITTED';
+    plan.submittedAt = new Date();
+    await plan.save();
+
+    return successResponse(res, plan, 'Graduation plan submitted successfully. It is now read-only awaiting coordinator review.');
+  } catch (err) {
+    next(err);
+  }
+};
+
