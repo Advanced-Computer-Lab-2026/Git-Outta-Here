@@ -1,0 +1,17 @@
+[
+  {
+    "studentEmail": "youssef.tarek@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "courseCode": "CSEN 901",
+    "reason": "Course is not offered in the current term and student is in final graduation semester.",
+    "status": "PENDING"
+  },
+  {
+    "studentEmail": "dina.wael@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "courseCode": "DMET 501",
+    "reason": "Timetable clash preventing normal registration before graduation.",
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved for graduation exit exam replacement."
+  }
+]
