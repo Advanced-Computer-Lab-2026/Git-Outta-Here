@@ -14,5 +14,6 @@ router.delete('/:id', auth, controller.remove);
 router.post('/', auth, requireRole(['ADVISOR']), controller.createDraftPlan);
 router.put('/:id', auth, requireRole(['ADVISOR']), controller.updateDraftPlan);
 router.delete('/:id', auth, requireRole(['ADVISOR']), controller.deleteDraftPlan);
+router.post('/:id/submit', auth, requireRole(['ADVISOR']), controller.submitPlan);
 
 module.exports = router;
