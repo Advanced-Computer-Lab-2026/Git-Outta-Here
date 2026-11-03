@@ -161,3 +161,20 @@ exports.updateDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req 105: Delete a graduation plan while it is still a draft
+exports.deleteDraftPlan = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'A submitted or finalized plan cannot be deleted.', 400);
+    }
+
+    await plan.deleteOne();
+    return successResponse(res, { id }, 'Graduation plan deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
