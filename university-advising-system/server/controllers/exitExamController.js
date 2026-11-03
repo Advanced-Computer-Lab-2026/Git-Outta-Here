@@ -45,6 +45,7 @@ exports.remove = async (req, res, next) => {
   }
 };
 
+
 // Req 108: Request an exit exam for an advising student
 exports.createExitExamRequest = async (req, res, next) => {
   try {
@@ -72,6 +73,43 @@ exports.createExitExamRequest = async (req, res, next) => {
     });
 
     return successResponse(res, request, 'Exit exam request submitted successfully', 201);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req 109: Approve or reject an exit-exam request (Coordinator)
+exports.updateExitExamDecision = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, coordinatorResponse } = req.body; // status: 'APPROVED' or 'REJECTED'
+
+    if (!status || !['APPROVED', 'REJECTED'].includes(status.toUpperCase())) {
+      return errorResponse(res, 'Valid status (APPROVED or REJECTED) is required', 400);
+    }
+
+    const request = await ExitExamRequest.findById(id);
+    if (!request) return errorResponse(res, 'Exit exam request not found', 404);
+
+    request.status = status.toUpperCase();
+    if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
+
+    await request.save();
+
+    return successResponse(res, request, `Exit exam request ${status.toLowerCase()} successfully`);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// List requests for coordinator review
+exports.getAllExitExamRequests = async (req, res, next) => {
+  try {
+    const requests = await ExitExamRequest.find()
+      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
+      .sort({ createdAt: -1 });
+    return successResponse(res, requests, 'Exit exam requests fetched successfully');
   } catch (err) {
     next(err);
   }
