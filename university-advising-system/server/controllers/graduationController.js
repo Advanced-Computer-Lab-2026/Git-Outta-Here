@@ -109,3 +109,55 @@ exports.createDraftPlan = async (req, res, next) => {
     next(err);
   }
 };
+
+// Req 104: Update a graduation plan while it is still a draft
+exports.updateDraftPlan = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { plannedTerms } = req.body;
+
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'A submitted or finalized plan cannot be updated.', 400);
+    }
+
+    let totalCredits = 0;
+    const formattedTerms = [];
+
+    if (plannedTerms && Array.isArray(plannedTerms)) {
+      for (const term of plannedTerms) {
+        let termCredits = 0;
+        const formattedCourses = [];
+        for (const item of term.courses) {
+          const course = await Course.findById(item.courseId);
+          if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
+          termCredits += course.creditHours;
+          formattedCourses.push({
+            course: course._id,
+            courseCode: course.courseCode,
+            creditHours: course.creditHours,
+            isExitExam: item.isExitExam || false
+          });
+        }
+        totalCredits += termCredits;
+        formattedTerms.push({
+          termName: term.termName,
+          termSeason: term.termSeason,
+          academicYear: term.academicYear,
+          courses: formattedCourses,
+          totalCredits: termCredits
+        });
+      }
+      plan.plannedTerms = formattedTerms;
+      plan.totalRemainingCredits = totalCredits;
+    }
+
+    await plan.save();
+    return successResponse(res, plan, 'Graduation plan updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
