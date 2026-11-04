@@ -10,7 +10,13 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const requests = await SwapRequest.find({ status: 'Open' })
+      .populate({
+        path: 'requester', // <--- This is what the SwapRequest model uses
+        select: 'studentId user',
+        populate: { path: 'user', select: 'fullName email' }
+      });
+    return successResponse(res, requests, 'Fetched successfully');
   } catch (err) {
     next(err);
   }

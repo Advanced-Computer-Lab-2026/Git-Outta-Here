@@ -1,65 +1,93 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';  // <-- Changed from Link to useNavigate
+import { useNavigate } from 'react-router-dom';
 import Filter from '../../components/common/Filter/Filter';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge'; 
 import { studentService } from '../../services/studentService';
 
 export default function CoordinatorDashboard() {
-  const [students, setStudents] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
-  const [groupBy, setGroupBy] = useState('studentType');
-  const navigate = useNavigate(); // <-- Added for row click navigation
+  const [groupBy, setGroupBy] = useState('requestType');
+  const navigate = useNavigate();
   
   useEffect(() => {
-    const fetchStudents = async () => {
+    const fetchPendingRequests = async () => {
       setLoading(true);
       setListError('');
       try {
-        const data = await studentService.getAll();
-        const studentsArray = Array.isArray(data) ? data : (data?.data || []);
-        setStudents(studentsArray);
+        const [
+          swapRes, exitExamRes, extraHoursRes, mandatoryRes, slotChangeRes
+        ] = await Promise.all([
+          studentService.getPendingSwapRequests(),
+          studentService.getPendingExitExamRequests(),
+          studentService.getPendingExtraHoursRequests(),
+          studentService.getPendingMandatoryRemovals(),
+          studentService.getPendingSlotChanges()
+        ]);
+
+        // FIXED: Safely extract the array from the Axios response
+        const getArray = (res) => {
+          if (Array.isArray(res?.data?.data)) return res.data.data;
+          if (Array.isArray(res?.data)) return res.data;
+          return [];
+        };
+
+        const combined = [
+          ...getArray(swapRes).map(r => ({ ...r, _requestType: 'Group Swap' })),
+          ...getArray(exitExamRes).map(r => ({ ...r, _requestType: 'Exit Exam' })),
+          ...getArray(extraHoursRes).map(r => ({ ...r, _requestType: 'Extra Hours' })),
+          ...getArray(mandatoryRes).map(r => ({ ...r, _requestType: 'Mandatory Removal' })),
+          ...getArray(slotChangeRes).map(r => ({ ...r, _requestType: 'Slot Change' }))
+        ];
+
+        setRequests(combined);
       } catch (err) {
-        console.error('Error fetching students for dashboard:', err);
-        setListError(err.response?.data?.message || 'Failed to load dashboard data.');
+        console.error('Error fetching pending requests:', err);
+        setListError(err.response?.data?.message || 'Failed to load pending requests.');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchStudents();
+    fetchPendingRequests();
   }, []);
 
   const groups = useMemo(() => {
-    if (!students.length) return {};
+    if (!requests.length) return {};
 
-    return students.reduce((acc, student) => {
+    return requests.reduce((acc, req) => {
       let key = 'Unknown';
-      if (groupBy === 'studentType') key = student.studentType || 'Unknown';
-      if (groupBy === 'requestType') key = student.workflowStatus || 'Unknown';
-      if (groupBy === 'advisor') key = student.advisor || 'Unassigned';
+      
+      if (groupBy === 'requestType') key = req._requestType;
+      if (groupBy === 'advisor') key = req.advisor?.user?.fullName || 'Unassigned';
 
       if (!acc[key]) acc[key] = [];
-      acc[key].push(student);
+      acc[key].push(req);
       return acc;
     }, {});
-  }, [students, groupBy]);
+  }, [requests, groupBy]);
 
-  const handleRowClick = (studentId) => {
-    navigate(`/coordinator/students/${studentId}`);
+  const handleRowClick = (req) => {
+    // FIXED: Check both 'student' and 'requester' fields
+    const studentObj = req.student || req.requester;
+    const studentId = studentObj?._id || studentObj;
+    
+    if (studentId) {
+      navigate(`/coordinator/students/${studentId}`);
+    }
   };
 
   return (
     <div style={{ padding: '2rem', background: '#FFFFFF' }}>
-      <h2 style={{ color: '#1e3a8a' }}>Pending-Work Dashboard</h2>
+      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Pending-Work Dashboard</h2>
 
       {/* Filter Bar */}
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
         <Filter 
           label="Group By" 
           options={[
-            { label: 'Student Type', value: 'studentType' },
-            { label: 'Workflow Status', value: 'requestType' },
+            { label: 'Request Type', value: 'requestType' },
             { label: 'Advisor', value: 'advisor' },
           ]}
           selected={groupBy}
@@ -73,11 +101,11 @@ export default function CoordinatorDashboard() {
           {listError}
         </div>
       ) : loading ? (
-        <p>Loading dashboard...</p>
+        <p>Loading pending requests...</p>
       ) : Object.keys(groups).length === 0 ? (
-        <p style={{ color: '#64748b' }}>No students found in the system.</p>
+        <p style={{ color: '#64748b' }}>No pending requests at the moment. Great job!</p>
       ) : (
-        Object.entries(groups).map(([groupName, groupStudents]) => (
+        Object.entries(groups).map(([groupName, groupRequests]) => (
           <div key={groupName} style={{ marginBottom: '2.5rem' }}>
             
             {/* The Group Header */}
@@ -88,7 +116,7 @@ export default function CoordinatorDashboard() {
               borderBottom: '2px solid #cbd5e1'
             }}>
               <h3 style={{ margin: 0, color: '#1e3a8a' }}>
-                {groupName} <span style={{ fontSize: '0.9rem', color: '#64748b' }}>({groupStudents.length} Students)</span>
+                {groupName} <span style={{ fontSize: '0.9rem', color: '#64748b' }}>({groupRequests.length} Requests)</span>
               </h3>
             </div>
 
@@ -98,35 +126,59 @@ export default function CoordinatorDashboard() {
                 <tr style={{ backgroundColor: '#f8fafc', textAlign: 'left' }}>
                   <th style={{ padding: '12px' }}>Student Name</th>
                   <th style={{ padding: '12px' }}>Student ID</th>
-                  <th style={{ padding: '12px' }}>Workflow Status</th>
-                  <th style={{ padding: '12px' }}>Blocking Step</th>
-                  <th style={{ padding: '12px' }}>requests</th>
+                  <th style={{ padding: '12px' }}>Request Details</th>
+                  <th style={{ padding: '12px' }}>Status</th>
+                  <th style={{ padding: '12px' }}>Submitted</th>
                 </tr>
               </thead>
               <tbody>
-                {groupStudents.map((student) => (
-                  <tr 
-                    key={student._id || student.studentId} 
-                    onClick={() => handleRowClick(student._id || student.studentId)}
-                    style={{ 
-                      borderTop: '1px solid #e2e8f0',
-                      cursor: 'pointer',
-                      transition: 'background-color 0.15s ease',
-                    }}
-                    // Inline hover effect using React state is tricky in a plain table, 
-                    // so we use standard CSS via onMouseEnter/Leave for robustness here:
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                  >
-                    <td style={{ padding: '12px', fontWeight: '500' }}>{student.fullName}</td>
-                    <td style={{ padding: '12px' }}>{student.studentId}</td>
-                    <td style={{ padding: '12px' }}><StatusBadge status={student.workflowStatus} /></td>
-                    <td style={{ padding: '12px', color: student.blockingStep ? '#b91c1c' : '#64748b' }}>
-                      {student.blockingStep || 'None'}
-                    </td>
-                     <td style={{ padding: '12px' }}>dummy</td>
-                  </tr>
-                ))}
+                {groupRequests.map((req) => {
+                  // FIXED: Safely find the student object (Swap uses 'requester', others use 'student')
+                  const studentObj = req.student || req.requester;
+                  
+                  const studentName = studentObj?.user?.fullName || 'Unknown Student';
+                  const studentId = studentObj?.studentId || '—';
+                  
+                  // FIXED: Extract specific details with correct property names
+                  let details = 'Pending action';
+                  if (req._requestType === 'Group Swap') {
+                    details = `Desired Groups: ${req.desiredGroups?.join(', ') || 'None'}`;
+                  }
+                  if (req._requestType === 'Extra Hours') {
+                    details = `${req.requestedCreditHours || 0} Extra Hours`;
+                  }
+                  if (req._requestType === 'Slot Change') {
+                    details = `${req.courseCode || 'Course'} - ${req.componentType || 'Component'}`;
+                  }
+                  if (req._requestType === 'Mandatory Removal') {
+                    details = `Remove: ${req.course?.courseCode || 'Course'}`;
+                  }
+                  if (req._requestType === 'Exit Exam') {
+                    details = `Exam for: ${req.courseCode || 'Course'}`;
+                  }
+
+                  return (
+                    <tr 
+                      key={req._id} 
+                      onClick={() => handleRowClick(req)}
+                      style={{ 
+                        borderTop: '1px solid #e2e8f0',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                    >
+                      <td style={{ padding: '12px', fontWeight: '500' }}>{studentName}</td>
+                      <td style={{ padding: '12px' }}>{studentId}</td>
+                      <td style={{ padding: '12px', color: '#475569' }}>{details}</td>
+                      <td style={{ padding: '12px' }}><StatusBadge status={req.status || 'PENDING'} /></td>
+                      <td style={{ padding: '12px', color: '#64748b' }}>
+                        {new Date(req.createdAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
