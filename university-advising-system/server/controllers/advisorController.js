@@ -944,7 +944,7 @@ exports.createDraftSchedule = async (req, res, next) => {
 
     const student = await Student.findOne(lookupQuery);
     if (!student) {
-      return res.status(404).json({ success: false, message: 'Advising student not found' });
+      return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
     student.workflowStatus = 'Draft';
@@ -1086,6 +1086,90 @@ exports.addMandatoryCourses = async (req, res, next) => {
       draft: updatedDraft,
       remainingAllowance: allowance - (currentHours + additionalHours)
     }, 'Mandatory courses added successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.addBachelorProject = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { term } = req.body;
+
+    if (!term) return errorResponse(res, 'Term is required', 400);
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    const isEligible = await advisingService.checkBachelorProjectEligibility(student);
+    if (!isEligible) return errorResponse(res, 'Student is not eligible for the bachelor project', 403);
+
+    const draft = await DraftSchedule.findOne({ student: student._id, term: term });
+    if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+
+    const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
+    if (!validation.valid) return errorResponse(res, validation.message, 400);
+
+    //Might change it later - Carol
+
+
+    const projectEntry = {
+      courseCode: 'BACH801',
+      courseName: 'Bachelor Project',
+      componentType: 'bachelor project',
+      groupNumber: 'N/A',
+      day: 'N/A',
+      startTime: 'N/A',
+      endTime: 'N/A',
+      room: 'N/A',
+      instructor: 'TBA',
+    };
+
+    if (draft.slots.some(s => s.componentType === 'bachelor project')) {
+      return errorResponse(res, 'Bachelor project is already added to this schedule', 400);
+    }
+
+    draft.slots.push(projectEntry);
+    await draft.save();
+
+    return successResponse(res, draft, 'Bachelor project added successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+//Might change it later once the ta answers my email - Carol
+exports.requestMandatoryCourseRemoval = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { courseId, reason } = req.body;
+
+    if (!courseId || !reason) return errorResponse(res, 'Course ID and reason are required', 400);
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    // const validation = await advisingService.validateRemovalRequest(student, reasonKey);
+    // if (!validation.valid) return errorResponse(res, validation.message, 400);
+
+    const removalRequest = await MandatoryCourseRemovalRequest.create({
+      student: student._id,
+      course: courseId,
+      reason: reason,
+      status: 'PENDING',
+    });
+
+    return successResponse(res, removalRequest, 'Removal request submitted successfully');
   } catch (error) {
     next(error);
   }
