@@ -3,7 +3,13 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 // Controller: Course slot change requests
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const requests = await SlotChangeRequest.find({ status: 'Pending' })
+      .populate({
+        path: 'student',
+        select: 'studentId user',
+        populate: { path: 'user', select: 'fullName email' }
+      });
+    return successResponse(res, requests, 'Fetched successfully');
   } catch (err) {
     next(err);
   }

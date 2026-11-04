@@ -1,45 +1,3 @@
-// const { successResponse, errorResponse } = require('../utils/responseUtils');
-
-// // Controller: Credit overload requests
-// exports.getAll = async (req, res, next) => {
-//   try {
-//     return successResponse(res, [], 'Fetched successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.getById = async (req, res, next) => {
-//   try {
-//     return successResponse(res, { id: req.params.id }, 'Fetched record');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.create = async (req, res, next) => {
-//   try {
-//     return successResponse(res, req.body, 'Created successfully', 201);
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.update = async (req, res, next) => {
-//   try {
-//     return successResponse(res, req.body, 'Updated successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.remove = async (req, res, next) => {
-//   try {
-//     return successResponse(res, { id: req.params.id }, 'Removed successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
@@ -158,8 +116,10 @@ exports.getAll = async (req, res, next) => {
       .populate({
         path: 'student',
         select: 'studentId major currentSemester',
+        
         populate: { path: 'user', select: 'fullName email' }
       })
+      
       .populate({
         path: 'advisor',
         populate: { path: 'user', select: 'fullName email' }
