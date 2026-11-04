@@ -25,6 +25,10 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
     enum: ['PENDING', 'APPROVED', 'REJECTED'],
     default: 'PENDING',
   },
+  responseNote: {
+    type: String,
+    trim: true,
+  },
   metadata: {
     type: mongoose.Schema.Types.Mixed,
   },

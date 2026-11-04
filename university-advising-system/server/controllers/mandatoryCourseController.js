@@ -1,4 +1,5 @@
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const advisingService = require('../services/advisingService');
 
 // Controller: Mandatory course drop/replacement petitions
 exports.getAll = async (req, res, next) => {
@@ -40,3 +41,24 @@ exports.remove = async (req, res, next) => {
     next(err);
   }
 };
+
+exports.respondToRequest = async (req, res, next) => {
+  try {
+    const { status, note } = req.body;
+    if (!['APPROVED', 'REJECTED'].includes(status)) {
+      return errorResponse(res, 'Invalid status. Must be APPROVED or REJECTED', 400);
+    }
+
+    const updatedRequest = await advisingService.processRemovalRequest(
+      req.params.id,
+      status,
+      note
+    );
+
+    return successResponse(res, updatedRequest, `Request ${status.toLowerCase()} successfully`);
+  } catch (err) {
+    next(err);
+  }
+};
+
+
