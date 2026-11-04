@@ -74,6 +74,13 @@ export default function ScheduleTemplate() {
   const [success, setSuccess] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
+    const [toast, setToast] = useState(null);
+  const [confirmModal, setConfirmModal] = useState(null);
+
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const load = async () => {
     try {
@@ -130,14 +137,20 @@ export default function ScheduleTemplate() {
     } finally { setLoading(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this template?')) return;
-    try {
-      await templateService.delete(id);
-      load(); setSuccess('Template deleted');
-    } catch (e) {
-      setError(e.response?.data?.message || e.message);
-    }
+     const handleDelete = (id) => {
+    setConfirmModal({
+      title: 'Delete Template',
+      message: 'Are you sure you want to delete this template? This action cannot be undone.',
+      onConfirm: async () => {
+        try {
+          await templateService.delete(id);
+          load(); 
+          setSuccess('Template deleted');
+        } catch (e) {
+          setError(e.response?.data?.message || e.message);
+        }
+      }
+    });
   };
 
   const handleDragStart = (e, slot) => e.dataTransfer.setData("slot", JSON.stringify(slot));
@@ -293,6 +306,43 @@ export default function ScheduleTemplate() {
           </tbody>
         </table>
       </div>
+
+      {/* ===== CUSTOM TOAST NOTIFICATION ===== */}
+      {toast && (
+        <div style={{
+          position: 'fixed', bottom: 24, right: 24, zIndex: 2000,
+          background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
+          color: toast.type === 'error' ? '#991B1B' : '#166534',
+          padding: '16px 24px', borderRadius: 12, boxShadow: UI.modalShadow,
+          border: `1px solid ${toast.type === 'error' ? '#FECACA' : '#BBF7D0'}`,
+          fontWeight: 600, fontFamily: UI.font, display: 'flex', alignItems: 'center', gap: 12
+        }}>
+          {toast.type === 'error' ? '⚠️' : '✅'} {toast.message}
+          <button onClick={() => setToast(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', marginLeft: 8, fontSize: 16 }}>×</button>
+        </div>
+      )}
+
+      {/* ===== CUSTOM CONFIRM MODAL ===== */}
+      {confirmModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: 20 }}>
+          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${BORDER}`, fontFamily: UI.font }}>
+            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 650 }}>{confirmModal.title}</h3>
+            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>{confirmModal.message}</p>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button onClick={() => setConfirmModal(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
+              <button 
+                onClick={() => {
+                  confirmModal.onConfirm();
+                  setConfirmModal(null);
+                }} 
+                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

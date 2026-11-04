@@ -72,9 +72,10 @@ const buttonDangerPill = {
 };
 
 export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false }) {
-  const { user } = useAuth();
+  const auth = useAuth() || {}; // Safe guard
+  const user = auth.user || {};
   const params = useParams();
-  const studentId = studentIdOverride || params.studentId || user?.studentId;
+  const studentId = studentIdOverride || params?.studentId || user?.studentId;
 
   const [schedule, setSchedule] = useState(null);
   const [courses, setCourses] = useState([]);
@@ -84,16 +85,39 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  // Req 38-42 State
   const [mySwaps, setMySwaps] = useState([]);
   const [mySlots, setMySlots] = useState([]);
   const [slotToChange, setSlotToChange] = useState(null);
   const [preferenceNote, setPreferenceNote] = useState('');
   const [slotToWithdraw, setSlotToWithdraw] = useState(null);
 
+  // Req 35-37 State
+  const [eligibleSwaps, setEligibleSwaps] = useState([]);
+    const [toast, setToast] = useState(null);
+  const [confirmModal, setConfirmModal] = useState(null);
+
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  };
+  const [swapModalOpen, setSwapModalOpen] = useState(false);
+  const [selectedDesiredGroup, setSelectedDesiredGroup] = useState('');
+
   const isStudent = user?.role === 'student';
 
   useEffect(() => {
-    if (!studentId) { setLoading(false); return; }
+    if (!studentId) { 
+      setLoading(false); 
+      return; 
+    }
+
+    // Safety check for scheduleService
+    if (!scheduleService || typeof scheduleService.getWeeklySchedule !== 'function') {
+      setError('ScheduleService is missing or invalid.');
+      setLoading(false);
+      return;
+    }
 
     scheduleService.getWeeklySchedule(studentId)
       .then(r => setSchedule(r.data || r))
@@ -110,14 +134,26 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         .catch(e => console.error(e));
 
       if (user?.studentType === 'NORMAL') {
-        scheduleService.getSwapEligibleGroups(studentId)
-          .then(r => setEligibleGroups(r.data || r || []))
-          .catch(() => setEligibleGroups([]));
+        if (scheduleService.getSwapEligibleGroups) {
+          scheduleService.getSwapEligibleGroups(studentId)
+            .then(r => setEligibleGroups(r.data || r || []))
+            .catch(() => setEligibleGroups([]));
+        }
+        if (scheduleService.getEligibleOpenSwaps) {
+          scheduleService.getEligibleOpenSwaps()
+            .then(r => setEligibleSwaps(r.data || r))
+            .catch(console.error);
+        }
       }
 
-      scheduleService.getMySwapRequests().then(r => setMySwaps(r.data || r)).catch(console.error);
-      scheduleService.getMySlotRequests().then(r => setMySlots(r.data || r)).catch(console.error);
+      if (scheduleService.getMySwapRequests) {
+        scheduleService.getMySwapRequests().then(r => setMySwaps(r.data || r)).catch(console.error);
+      }
+      if (scheduleService.getMySlotRequests) {
+        scheduleService.getMySlotRequests().then(r => setMySlots(r.data || r)).catch(console.error);
+      }
     }
+
   }, [studentId, isStudent, user?.studentType]);
 
   const loadCourseDetail = async (code) => {
@@ -328,6 +364,139 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         </div>
       )}
 
+      {/* ===== Req. 35: Create Swap Request Action ===== */}
+      {isStudent && user?.studentType === 'NORMAL' && (
+        <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'flex-end' }}>
+          <button 
+onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }}
+            style={buttonPrimary}
+          >
+            + Request Whole-Schedule Swap
+          </button>
+        </div>
+      )}
+
+      {/* ===== Req. 36: View Eligible Open Swaps ===== */}
+      {isStudent && user?.studentType === 'NORMAL' && eligibleSwaps.length > 0 && (
+        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
+          <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Eligible Swaps for You</h3>
+          <p style={{ margin: '0 0 16px', color: UI.muted, fontSize: 14 }}>These students want to swap into your group. Identities are hidden for privacy.</p>
+          
+          <div style={{ display: 'grid', gap: 16 }}>
+            {eligibleSwaps.map(req => (
+                         <div key={req._id} style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px', border: `1px solid ${BORDER}`, borderRadius: 16, background: UI.canvas }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <div style={{ fontWeight: 650, fontSize: 16 }}>Requester's Group: {req.requesterGroup}</div>
+                    <div style={{ fontSize: 14, color: UI.muted, marginTop: 4 }}>
+                      Wants to move to: <strong>{req.desiredGroups.join(', ')}</strong>
+                    </div>
+                  </div>
+                                          <button 
+                  onClick={() => {
+                    setConfirmModal({
+                      title: 'Complete Swap',
+                      message: 'Are you sure you want to complete this swap? This will instantly move you to their group.',
+                      onConfirm: async () => {
+                        try {
+                          await scheduleService.completeSwapRequest(req._id);
+                          window.location.reload();
+                        } catch (err) {
+                          showToast('error', err.response?.data?.message || 'Error completing swap');
+                        }
+                      }
+                    });
+                  }} 
+                  style={{ ...buttonPrimary, background: '#171717', color: '#fff' }}
+                >
+                  Complete Swap
+                </button>
+                </div>
+
+                {/* Visual display of the requester's schedule */}
+                <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${BORDER}`, padding: 12, overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                    <thead>
+                      <tr>
+                        <th style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 10 }}>Day</th>
+                        {SLOTS.map((row, idx) => (
+                          <th key={idx} style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 10 }}>{row.start} – {row.end}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {DAYS.map(d => (
+                        <tr key={d}>
+                          <td style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, fontWeight: 650, whiteSpace: 'nowrap' }}>{d}</td>
+                          {SLOTS.map((row, idx) => {
+                            const slot = (req.requesterSchedule || []).find(s => s.day === d && s.startTime === row.start && s.endTime === row.end);
+                            return (
+                              <td key={idx} style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, borderLeft: `1px solid ${BORDER}`, background: slot ? YELLOW_LIGHT : '#fff' }}>
+                                {slot && (
+                                  <>
+                                    <div style={{ fontWeight: 650 }}>{slot.courseCode}</div>
+                                    <div style={{ textTransform: 'capitalize', color: UI.muted, fontSize: 10 }}>{slot.componentType}</div>
+                                    <div style={{ color: UI.muted, fontSize: 10 }}>{slot.room}</div>
+                                  </>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ===== Req. 35: Create Swap Modal ===== */}
+      {swapModalOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }}>
+          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 450, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${BORDER}`, fontFamily: UI.font }}>
+            <h3 style={{ marginTop: 0, fontSize: 22, fontWeight: 650 }}>Request a Swap</h3>
+            <p style={{ fontSize: 14, color: UI.muted, marginBottom: 20 }}>Select the group(s) you want to swap into. You can only have one active request at a time.</p>
+            
+                    <label style={{ fontSize: 14, fontWeight: 650, display: 'block', marginBottom: 8 }}>Select Desired Group</label>
+            <select
+              value={selectedDesiredGroup}
+              onChange={(e) => setSelectedDesiredGroup(e.target.value)}
+              style={{ width: '100%', padding: 12, border: `1px solid ${BORDER}`, borderRadius: 12, fontSize: 14, marginBottom: 24, background: '#fff' }}
+            >
+              <option value="">-- Choose an eligible group --</option>
+              {eligibleGroups.map(g => (
+                <option key={g.groupNumber} value={g.groupNumber}>
+                  Group {g.groupNumber}
+                </option>
+              ))}
+            </select>
+
+                      <div style={{ display: 'flex', gap: 12 }}>
+              <button onClick={() => setSwapModalOpen(false)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
+              <button 
+                onClick={async () => {
+                  try {
+                    if (!selectedDesiredGroup) return showToast('error', 'Please select a group');
+                    await scheduleService.createSwapRequest({ desiredGroups: [selectedDesiredGroup] });
+                    setSwapModalOpen(false);
+                    window.location.reload();
+                  } catch (err) {
+                    showToast('error', err.response?.data?.message || 'Error creating swap request');
+                  }
+                }} 
+                style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}
+              >
+                Submit Request
+              </button>
+            </div>
+                        
+          </div>
+        </div>
+      )}
+
       {/* ===== Req. 38: My Swap Requests ===== */}
       {isStudent && user?.studentType === 'NORMAL' && mySwaps.length > 0 && (
         <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
@@ -353,7 +522,20 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                   </td>
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
                     {req.status === 'Open' && (
-                      <button onClick={async () => { if (window.confirm('Withdraw this request?')) { await scheduleService.withdrawSwapRequest(req._id); window.location.reload(); } }} style={{ color: '#991B1B', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 600, fontFamily: UI.font, fontSize: 13 }}>
+                      <button onClick={() => {
+                        setConfirmModal({
+                          title: 'Withdraw Request',
+                          message: 'Are you sure you want to withdraw this swap request?',
+                          onConfirm: async () => {
+                            try {
+                              await scheduleService.withdrawSwapRequest(req._id);
+                              window.location.reload();
+                            } catch (err) {
+                              showToast('error', err.response?.data?.message || 'Error withdrawing request');
+                            }
+                          }
+                        });
+                      }} style={{ color: '#991B1B', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 600, fontFamily: UI.font, fontSize: 13 }}>
                         Withdraw
                       </button>
                     )}
@@ -403,7 +585,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             <textarea value={preferenceNote} onChange={(e) => setPreferenceNote(e.target.value)} placeholder="e.g., Prefer a morning slot or different day..." style={{ width: '100%', height: 80, padding: 12, border: `1px solid ${BORDER}`, borderRadius: 12, fontSize: 14, fontFamily: UI.font, resize: 'none', background: '#fff' }} />
             <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
               <button onClick={() => setSlotToChange(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
-              <button onClick={async () => { try { await scheduleService.submitSlotChange({ courseCode: slotToChange.courseCode, componentType: slotToChange.componentType, currentGroup: slotToChange.groupNumber, preferenceNote }); setSlotToChange(null); window.location.reload(); } catch (err) { alert(err.response?.data?.message || 'Error'); } }} style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}>Submit Request</button>
+                          <button onClick={async () => { try { await scheduleService.submitSlotChange({ courseCode: slotToChange.courseCode, componentType: slotToChange.componentType, currentGroup: slotToChange.groupNumber, preferenceNote }); setSlotToChange(null); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error submitting request'); } }} style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}>Submit Request</button>
             </div>
           </div>
         </div>
@@ -417,13 +599,50 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.</p>
             <div style={{ display: 'flex', gap: 12 }}>
               <button onClick={() => setSlotToWithdraw(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
-              <button onClick={async () => { try { await scheduleService.withdrawSlotRequest(slotToWithdraw._id); setSlotToWithdraw(null); window.location.reload(); } catch (err) { alert(err.response?.data?.message || 'Error'); } }} style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}>Confirm Withdraw</button>
+                          <button onClick={async () => { try { await scheduleService.withdrawSlotRequest(slotToWithdraw._id); setSlotToWithdraw(null); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error withdrawing request'); } }} style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}>Confirm Withdraw</button>
             </div>
           </div>
         </div>
       )}
 
-      <style>{`
+          {/* ===== CUSTOM TOAST NOTIFICATION ===== */}
+      {toast && (
+        <div style={{
+          position: 'fixed', bottom: 24, right: 24, zIndex: 2000,
+          background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
+          color: toast.type === 'error' ? '#991B1B' : '#166534',
+          padding: '16px 24px', borderRadius: 12, boxShadow: UI.modalShadow,
+          border: `1px solid ${toast.type === 'error' ? '#FECACA' : '#BBF7D0'}`,
+          fontWeight: 600, fontFamily: UI.font, display: 'flex', alignItems: 'center', gap: 12
+        }}>
+          {toast.type === 'error' ? '⚠️' : '✅'} {toast.message}
+          <button onClick={() => setToast(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', marginLeft: 8, fontSize: 16 }}>×</button>
+        </div>
+      )}
+
+      {/* ===== CUSTOM CONFIRM MODAL ===== */}
+      {confirmModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: 20 }}>
+          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${BORDER}`, fontFamily: UI.font }}>
+            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 650 }}>{confirmModal.title}</h3>
+            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>{confirmModal.message}</p>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button onClick={() => setConfirmModal(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
+              <button 
+                onClick={() => {
+                  confirmModal.onConfirm();
+                  setConfirmModal(null);
+                }} 
+                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+         <style>{`
         @media print {
           .no-print { display: none !important; }
           body { background: white; }
