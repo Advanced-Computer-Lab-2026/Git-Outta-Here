@@ -1,0 +1,470 @@
+/* Coordinator shell — mirrors the administrator layout (adminLayout.css) and
+   reuses the shared token layer + primitives from
+   components/administrator/ui/adminUI.css, which this file imports. */
+
+.coordinator-app {
+  /* Same token set as .admin-app — adminUI.css scopes tokens to .admin-app,
+     so coordinator pages need their own copy on this root. */
+  --admin-ink: #171717;
+  --admin-body: #393939;
+  --admin-muted: #737373;
+  --admin-faint: #62615c;
+  --admin-label: #64748b;
+  --admin-border: #e8e6e0;
+  --admin-border-input: #e1dfd8;
+  --admin-surface: #ffffff;
+  --admin-surface-tint: #f7f6f1;
+  --admin-canvas: #f7f7f4;
+  --admin-yellow: #f4e7a1;
+  --admin-yellow-strong: #c5ad43;
+  --admin-danger: #a12c2c;
+  --admin-danger-border: #f1caca;
+  --admin-danger-bg: #fff8f8;
+  --admin-success: #326343;
+  --admin-success-border: #cce3d2;
+  --admin-success-bg: #f4fbf5;
+  --admin-warning: #92400e;
+  --admin-warning-border: #f1d895;
+  --admin-warning-bg: #fef3c7;
+  --admin-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --admin-radius: 16px;
+  --admin-radius-sm: 10px;
+  --admin-radius-pill: 12px;
+  --admin-shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
+  --admin-shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
+  --admin-gap: 20px;
+  --admin-gap-sm: 16px;
+  --admin-gap-xs: 8px;
+
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 10% 100%, rgba(244, 231, 161, 0.34), transparent 42%),
+    var(--admin-canvas);
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+
+.coordinator-sidebar {
+  width: 248px;
+  flex: 0 0 248px;
+  position: fixed;
+  z-index: 10;
+  left: 24px;
+  top: 24px;
+  min-height: calc(100vh - 48px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-card);
+}
+
+.coordinator-sidebar__brand {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 20px;
+  border-bottom: 1px solid #f0efeb;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.coordinator-sidebar__brand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.coordinator-sidebar__navigation {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 24px;
+}
+
+.coordinator-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coordinator-nav-group__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.coordinator-nav-group__chevron {
+  font-size: 19px;
+  line-height: 12px;
+  transform: rotate(90deg);
+  transition: transform 160ms ease;
+}
+
+.coordinator-nav-group__chevron.is-open {
+  transform: rotate(-90deg);
+}
+
+.coordinator-nav-group__items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coordinator-nav-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #4d4d4d;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.coordinator-nav-link:hover {
+  background: #f7f6f1;
+  color: var(--admin-ink);
+}
+
+.coordinator-nav-link.is-active {
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  font-weight: 650;
+}
+
+.coordinator-nav-link__marker {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.coordinator-nav-link.is-active .coordinator-nav-link__marker {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+}
+
+.coordinator-sidebar__identity {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 4px 0;
+  border-top: 1px solid #f0efeb;
+  color: inherit;
+  text-decoration: none;
+}
+
+.coordinator-sidebar__identity:hover .coordinator-sidebar__identity-copy strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.coordinator-sidebar__avatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.coordinator-sidebar__identity-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.coordinator-sidebar__identity-copy strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coordinator-sidebar__identity-copy span {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+/* ── Workspace + topbar ──────────────────────────────────────────────────── */
+
+.coordinator-app__workspace {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 272px;
+}
+
+.coordinator-topbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 8px 18px;
+}
+
+.coordinator-topbar__page {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.coordinator-topbar__page.is-dashboard {
+  gap: 0;
+}
+
+.coordinator-topbar__page h1 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coordinator-topbar__divider {
+  width: 1px;
+  height: 24px;
+  background: var(--admin-border);
+}
+
+.coordinator-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.coordinator-back-button span:first-child {
+  font-size: 17px;
+  line-height: 12px;
+}
+
+.coordinator-topbar__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.coordinator-profile-menu {
+  position: relative;
+}
+
+.coordinator-profile-menu__trigger {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--admin-border);
+  border-radius: 50%;
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.coordinator-profile-menu__card {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.14);
+}
+
+.coordinator-profile-menu__identity {
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid #f0efeb;
+}
+
+.coordinator-profile-menu__identity strong {
+  font-size: 14px;
+}
+
+.coordinator-profile-menu__identity span {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.coordinator-profile-menu__card button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--admin-radius-sm);
+  background: transparent;
+  color: var(--admin-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.coordinator-profile-menu__card button:hover {
+  background: var(--admin-surface-tint);
+}
+
+.coordinator-page-content {
+  min-width: 0;
+  padding: 12px 8px 24px;
+}
+
+.coordinator-page-content > * {
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .coordinator-app {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .coordinator-sidebar {
+    width: 216px;
+    flex-basis: 216px;
+    left: 16px;
+  }
+
+  .coordinator-app__workspace {
+    margin-left: 232px;
+  }
+}
+
+@media (max-width: 680px) {
+  .coordinator-app {
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .coordinator-sidebar {
+    width: 100%;
+    flex: 0 0 auto;
+    align-self: stretch;
+    position: static;
+    left: auto;
+    height: auto;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .coordinator-app__workspace {
+    margin-left: 0;
+  }
+
+  .coordinator-sidebar__brand {
+    min-height: 44px;
+    padding: 0 4px 10px;
+  }
+
+  .coordinator-sidebar__brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .coordinator-sidebar__navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  .coordinator-nav-group__toggle {
+    padding: 4px 6px 8px;
+    font-size: 10px;
+  }
+
+  .coordinator-nav-link {
+    min-height: 36px;
+    gap: 7px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .coordinator-sidebar__identity {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .coordinator-topbar {
+    min-height: 56px;
+    padding: 0 4px 12px;
+  }
+
+  .coordinator-topbar__page,
+  .coordinator-topbar__actions {
+    gap: 9px;
+  }
+
+  .coordinator-topbar h1 {
+    font-size: 14px;
+  }
+
+  .coordinator-back-button {
+    gap: 5px;
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .coordinator-page-content {
+    padding: 8px 2px 16px;
+  }
+}

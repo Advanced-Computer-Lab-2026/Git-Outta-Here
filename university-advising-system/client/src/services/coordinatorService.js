@@ -11,6 +11,12 @@ export const coordinatorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  /** Slot-change requests from ALL advising students (coordinator scope). */
+  getSlotChangeRequests: async (params = {}) => {
+    const { data } = await api.get('/slot-changes/advising-requests', { params });
+    return Array.isArray(data?.data) ? data.data : [];
+  },
+
   /** Registered staff who do not yet have a User account. */
   getUnlinkedRegisteredStaff: async () => {
     const { data } = await api.get('/advisors/registered-staff');
