@@ -1,0 +1,246 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import NotificationBell from '../common/NotificationBell/NotificationBell';
+import gucLogo from '../../assets/images/guc.png';
+import '../administrator/ui/adminUI.css';
+import './coordinatorLayout.css';
+
+const navigationGroups = [
+  {
+    label: 'Overview',
+    items: [
+      { to: '/coordinator/dashboard', label: 'Dashboard' },
+      { to: '/coordinator/activity', label: 'Activity History' },
+    ],
+  },
+  {
+    label: 'People',
+    items: [
+      { to: '/coordinator/students', label: 'Students' },
+      { to: '/coordinator/advisors', label: 'Manage Advisors' },
+    ],
+  },
+  {
+    label: 'Academic',
+    items: [
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
+      { to: '/coordinator/financials', label: 'Financial Records' },
+      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
+      { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
+    ],
+  },
+];
+
+function isItemActive(pathname, item) {
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
+function NavigationGroup({ group, pathname }) {
+  const hasActiveItem = group.items.some((item) => isItemActive(pathname, item));
+  const [isOpen, setIsOpen] = useState(hasActiveItem || group.label === 'Overview');
+
+  return (
+    <section className="coordinator-nav-group">
+      <button
+        type="button"
+        className="coordinator-nav-group__toggle"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <span>{group.label}</span>
+        {group.items.length > 1 && (
+          <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+            ›
+          </span>
+        )}
+      </button>
+      {isOpen && (
+        <div className="coordinator-nav-group__items">
+          {group.items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/coordinator/dashboard'}
+              className={() => `coordinator-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
+            >
+              <span className="coordinator-nav-link__marker" aria-hidden="true" />
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function CoordinatorLayout({ children }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { logout, user } = useAuth();
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+  const isDashboard = pathname === '/coordinator/dashboard';
+  const displayName = user?.name || user?.fullName || user?.email || 'Coordinator';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  useEffect(() => {
+    if (!showLogoutConfirmation) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowLogoutConfirmation(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showLogoutConfirmation]);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return undefined;
+    const handleClickOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
+
+  return (
+    <div className="coordinator-app">
+      <aside className="coordinator-sidebar">
+        <NavLink to="/coordinator/dashboard" className="coordinator-sidebar__brand" aria-label="GUC scheduling portal dashboard">
+          <img src={gucLogo} alt="GUC" />
+          <span>Scheduling Portal</span>
+        </NavLink>
+
+        <nav className="coordinator-sidebar__navigation" aria-label="Coordinator navigation">
+          {navigationGroups.map((group) => (
+            <NavigationGroup key={group.label} group={group} pathname={pathname} />
+          ))}
+        </nav>
+
+        <NavLink
+          to="/coordinator/profile"
+          className="coordinator-sidebar__identity"
+          aria-label={`Coordinator details for ${displayName}`}
+        >
+          <div className="coordinator-sidebar__avatar" aria-hidden="true">
+            {displayName.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="coordinator-sidebar__identity-copy">
+            <strong title={displayName}>{displayName}</strong>
+            <span>Coordinator</span>
+          </div>
+        </NavLink>
+      </aside>
+
+      <div className="coordinator-app__workspace">
+        <header className="coordinator-topbar">
+          <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
+            {!isDashboard && (
+              <>
+                <button
+                  type="button"
+                  className="coordinator-back-button"
+                  onClick={() => navigate('/coordinator/dashboard')}
+                  aria-label="Back to coordinator dashboard"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>Back</span>
+                </button>
+                <span className="coordinator-topbar__divider" aria-hidden="true" />
+              </>
+            )}
+            <h1>{isDashboard ? 'Dashboard' : 'Coordinator'}</h1>
+          </div>
+          <div className="coordinator-topbar__actions">
+            <NotificationBell />
+            <div className="coordinator-profile-menu" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="coordinator-profile-menu__trigger"
+                aria-label={`Open account menu for ${displayName}`}
+                aria-expanded={isProfileMenuOpen}
+                onClick={() => setIsProfileMenuOpen((open) => !open)}
+              >
+                {displayName.trim().charAt(0).toUpperCase()}
+              </button>
+              {isProfileMenuOpen && (
+                <div className="coordinator-profile-menu__card">
+                  <div className="coordinator-profile-menu__identity">
+                    <strong>{displayName}</strong>
+                    <span>Coordinator</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      navigate('/coordinator/profile');
+                    }}
+                  >
+                    Account Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      setShowLogoutConfirmation(true);
+                    }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+        <main className="coordinator-page-content">{children}</main>
+      </div>
+      {showLogoutConfirmation && (
+        <div
+          className="admin-logout-confirm-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowLogoutConfirmation(false);
+          }}
+        >
+          <section
+            className="admin-logout-confirm-card"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="coordinator-logout-title"
+            aria-describedby="coordinator-logout-description"
+          >
+            <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+            <p className="admin-logout-confirm-eyebrow">Coordinator Account</p>
+            <h2 id="coordinator-logout-title">Log out?</h2>
+            <p id="coordinator-logout-description">Are you sure you want to log out of your account?</p>
+            <div className="admin-logout-confirm-actions">
+              <button
+                type="button"
+                className="admin-logout-confirm-cancel"
+                onClick={() => setShowLogoutConfirmation(false)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="admin-logout-confirm-submit" onClick={handleLogout}>
+                Log out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

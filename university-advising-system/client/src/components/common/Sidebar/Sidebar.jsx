@@ -102,6 +102,7 @@ export default function Sidebar() {
       { to: '/advisor/students', label: 'Advisees' },
       { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
       { to: '/advisor/requests', label: 'Requests Queue' },
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
     ],
     coordinator: [

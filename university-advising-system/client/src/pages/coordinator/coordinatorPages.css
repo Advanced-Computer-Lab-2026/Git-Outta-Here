@@ -1,0 +1,317 @@
+/* Shared styling for coordinator list pages (Manage Advisors etc.), using the
+   token layer + primitives from adminUI.css (loaded by coordinatorLayout.css). */
+
+.coordinator-list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-gap-sm);
+  padding: 24px;
+}
+
+/* ── Filter / search row ─────────────────────────────────────────────────── */
+
+.coordinator-filter-row {
+  display: flex;
+  align-items: end;
+  gap: var(--admin-gap-sm);
+}
+
+.coordinator-filter-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-gap-xs);
+}
+
+.coordinator-filter-field--search {
+  flex: 1;
+}
+
+.coordinator-filter-field label {
+  color: var(--admin-label);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.coordinator-filter-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-border-input);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.coordinator-filter-field input::placeholder {
+  color: #99978f;
+}
+
+.coordinator-filter-field input:focus-visible {
+  border-color: var(--admin-yellow-strong);
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+.coordinator-check-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface);
+  color: var(--admin-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.coordinator-check-button:hover:not(:disabled) {
+  background: var(--admin-surface-tint);
+  transform: translateY(-1px);
+}
+
+.coordinator-check-button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+/* ── Advisor rows ────────────────────────────────────────────────────────── */
+
+.coordinator-advisor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coordinator-list-subtitle {
+  margin: 8px 0 0;
+  color: var(--admin-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.coordinator-advisor-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 76px;
+  padding: 14px 20px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-card);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.coordinator-advisor-row:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--admin-shadow-hover);
+}
+
+.coordinator-advisor-row__identity {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.coordinator-advisor-row__name {
+  display: block;
+  color: var(--admin-ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coordinator-advisor-row__email {
+  display: block;
+  margin-top: 2px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-advisor-row__status {
+  min-width: 80px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface-tint);
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.coordinator-advisor-row__status.is-active {
+  color: #39724b;
+}
+
+.coordinator-advisor-row .coordinator-advisor__action {
+  min-width: 100px;
+}
+
+.coordinator-advisor-row .admin-ui-pill--danger {
+  color: #fff;
+  background: #d9534f;
+  border-color: #c94844;
+}
+
+.coordinator-advisor-row .admin-ui-pill--danger:hover {
+  background: #c94844;
+  border-color: #b53e3a;
+}
+
+/* ── Advisor details dialog ──────────────────────────────────────────────── */
+
+.coordinator-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 23, 23, 0.45);
+}
+
+.coordinator-dialog {
+  width: min(100%, 560px);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: var(--admin-surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  font-family: var(--admin-font);
+}
+
+.coordinator-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.coordinator-dialog__header h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.coordinator-dialog__close {
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--admin-muted);
+}
+
+.coordinator-dialog__details {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px 16px;
+  margin: 24px 0;
+}
+
+.coordinator-dialog__details dt {
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coordinator-dialog__details dd {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-dialog__subtitle {
+  margin: 0 0 12px;
+  color: var(--admin-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.coordinator-dialog__empty {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+
+.coordinator-dialog__students {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coordinator-dialog__students li {
+  padding: 12px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-tint);
+}
+
+.coordinator-dialog__students strong {
+  display: block;
+  color: var(--admin-ink);
+  font-size: 14px;
+}
+
+.coordinator-dialog__students span {
+  color: var(--admin-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .coordinator-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .coordinator-advisor-row {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .coordinator-advisor-row .coordinator-advisor__action {
+    width: 100%;
+  }
+
+  .coordinator-dialog {
+    padding: 20px;
+  }
+
+  .coordinator-dialog__details {
+    grid-template-columns: 1fr;
+    gap: 4px 0;
+  }
+
+  .coordinator-dialog__details dt {
+    margin-top: 8px;
+  }
+}

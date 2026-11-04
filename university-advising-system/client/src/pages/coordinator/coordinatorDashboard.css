@@ -1,0 +1,242 @@
+/* The coordinator dashboard reuses the admin dashboard classes directly
+   (.admin-dashboard* from pages/administrator/adminDashboard.css), keeping the
+   two dashboards pixel-identical. This import loads those shared classes. */
+
+@import '../administrator/adminDashboard.css';
+
+.coordinator-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-gap);
+}
+
+.coordinator-page__panel {
+  padding: 24px;
+}
+
+.coordinator-page__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-gap);
+}
+
+.coordinator-page__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--admin-gap-sm);
+}
+
+/* ── Stat card: number-first layout, full-width action ──────────────────── */
+
+.coordinator-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.coordinator-stat-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.coordinator-stat-card__body h2 {
+  margin: 0;
+  color: var(--admin-muted);
+  font-family: var(--admin-font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.coordinator-stat-card__total {
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: 36px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.coordinator-stat-card__body p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+
+.coordinator-stat-card .admin-ui-pill {
+  width: 100%;
+}
+
+/* ── Current term card: header row + fact grid + centered action ────────── */
+
+.coordinator-term {
+  padding: 24px;
+}
+
+.coordinator-term__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.coordinator-term__header h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.coordinator-term__content {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-top: 20px;
+}
+
+.coordinator-term__name {
+  margin: 0;
+  min-width: 220px;
+  color: var(--admin-ink);
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.coordinator-term__facts {
+  margin: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--admin-gap-xs) 24px;
+}
+
+.coordinator-term__facts>div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-tint);
+}
+
+.coordinator-term__facts dt {
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.coordinator-term__facts dd {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coordinator-term__empty {
+  margin: 0;
+  padding-top: 20px;
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+
+/* Manage Term — styled like "Create New Term" on the Academic Terms page. */
+.coordinator-term__manage {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid #e5ce63;
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.coordinator-term__manage:hover {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
+.coordinator-term__manage:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.coordinator-term__actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.coordinator-term__actions .coordinator-term__manage {
+  margin-top: 0;
+}
+
+/* ── Mini calendar (kept as a small feature) ───────────────────────────── */
+
+.coordinator-calendar {
+  display: none;
+}
+
+@media (max-width: 1050px) {
+  .coordinator-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .coordinator-term__content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .coordinator-term__name {
+    min-width: 0;
+  }
+
+  .coordinator-term__facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .coordinator-page__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coordinator-stat-card__total {
+    font-size: 30px;
+  }
+
+  .coordinator-term {
+    padding: 20px;
+  }
+
+  .coordinator-term__header {
+    flex-wrap: wrap;
+  }
+}

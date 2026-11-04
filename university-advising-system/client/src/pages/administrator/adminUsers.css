@@ -251,6 +251,7 @@
 .admin-users__action,
 .admin-users__cancel,
 .admin-users__confirm {
+  min-width: 120px;
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid #e1dfd8;

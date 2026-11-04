@@ -33,6 +33,7 @@ import AdvisorStudentsPage from '../pages/advisor/StudentsPage';
 import AdvisorStudentDetailsPage from '../pages/advisor/StudentDetailsPage';
 import ScheduleBuilderPage from '../pages/advisor/ScheduleBuilderPage';
 import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
+import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPage';
 import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 
@@ -41,6 +42,7 @@ import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
 import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
@@ -125,6 +127,7 @@ export default function AppRoutes() {
           <Route path="/advisor/schedule-builder" element={<DashboardLayout><ScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/advisor/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/advisor/requests" element={<DashboardLayout><AdvisorRequestsPage /></DashboardLayout>} />
+          <Route path="/advisor/requests/slot-changes" element={<DashboardLayout><AdvisorSlotChangeRequestsPage /></DashboardLayout>} />
           <Route path="/advisor/graduation-plans" element={<DashboardLayout><AdvisorGraduationPlansPage /></DashboardLayout>} />
           <Route path="/advisor/profile" element={<DashboardLayout><AdvisorProfilePage /></DashboardLayout>} />
           <Route path="/advisor/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
@@ -132,12 +135,13 @@ export default function AppRoutes() {
 
         {/* Coordinator Routes */}
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
-          <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
+          <Route path="/coordinator/dashboard" element={<CoordinatorDashboard />} />
           <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
           <Route path="/coordinator/students/:id" element={<DashboardLayout><CoordinatorStudentDetailsPage /></DashboardLayout>} />
 
-          <Route path="/coordinator/advisors" element={<FullBleedLayout><CoordinatorAdvisorsPage /></FullBleedLayout>} />
+          <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
           <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
+          <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
           <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
           <Route path="/coordinator/financials" element={<DashboardLayout><FinancialRecordsPage /></DashboardLayout>} />
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
