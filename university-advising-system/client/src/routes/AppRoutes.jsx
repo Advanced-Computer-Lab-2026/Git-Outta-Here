@@ -61,6 +61,7 @@ import OfferingsPage from '../pages/administrator/OfferingsPage';
 import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
+import ActivityLog from '../pages/administrator/activityLog';
 
 const YELLOW = '#FFCB05';
 const pageBackground = {
@@ -147,7 +148,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
           <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
-
+      
         </Route>
 
         {/* Administrator Routes */}
@@ -171,6 +172,7 @@ export default function AppRoutes() {
           <Route path="/admin/profile" element={<AdminLayout><AdminProfilePage /></AdminLayout>} />
           <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
           <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
+          <Route path="/admin/activity" element={<AdminLayout><ActivityLog /></AdminLayout>} />
         </Route>
       </Route>
 

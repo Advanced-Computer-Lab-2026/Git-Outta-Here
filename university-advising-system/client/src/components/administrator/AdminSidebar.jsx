@@ -6,7 +6,11 @@ import gucLogo from '../../assets/images/guc.png';
 const navigationGroups = [
   {
     label: 'Overview',
-    items: [{ to: '/admin/dashboard', label: 'Dashboard' }],
+    items: [
+      { to: '/admin/dashboard', label: 'Dashboard' },
+      {to: '/admin/activity', label: 'Activity History'}
+    ],
+     
   },
   {
     label: 'People',
