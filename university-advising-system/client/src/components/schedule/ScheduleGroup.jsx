@@ -59,7 +59,10 @@ export default function ScheduleGroup() {
   });
 
   const handleBulkAssign = async () => {
-    if (!bulkForm.studyGroup) return alert("Please enter a group name");
+       if (!bulkForm.studyGroup) {
+      setMsg({ type: 'error', text: 'Please select a group template first.' });
+      return;
+    }
     setMsg({ type: '', text: '' });
     try {
       const res = await scheduleService.bulkAssignGroup(bulkForm);
