@@ -114,6 +114,7 @@ export default function Sidebar() {
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/activity', label: 'Activity Logs' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/activity', label: 'Activity History' },
     ],
     administrator: [
       { to: '/admin/dashboard', label: 'Dashboard' },
@@ -125,6 +126,7 @@ export default function Sidebar() {
       { to: '/admin/courses', label: 'Course Master' },
       { to: '/admin/offerings', label: 'Offerings' },
       { to: '/admin/import', label: 'Import Courses' },
+      { to: '/admin/activity', label: 'Activity History'}
     ]
   };
 
