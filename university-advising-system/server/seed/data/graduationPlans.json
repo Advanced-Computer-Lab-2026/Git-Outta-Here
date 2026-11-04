@@ -1,0 +1,38 @@
+[
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "status": "DRAFT",
+    "totalRemainingCredits": 10,
+    "plannedTerms": [
+      {
+        "termName": "Winter 2026",
+        "termSeason": "WINTER",
+        "academicYear": "2025-2026",
+        "courses": [
+          { "courseCode": "MATH 301", "creditHours": 8, "isExitExam": false },
+          { "courseCode": "PHYSp 301", "creditHours": 2, "isExitExam": false }
+        ],
+        "totalCredits": 10
+      }
+    ]
+  },
+  {
+    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "status": "SUBMITTED",
+    "totalRemainingCredits": 6,
+    "submittedAt": "2026-09-10T10:00:00.000Z",
+    "plannedTerms": [
+      {
+        "termName": "Winter 2026",
+        "termSeason": "WINTER",
+        "academicYear": "2025-2026",
+        "courses": [
+          { "courseCode": "CSEN 301", "creditHours": 6, "isExitExam": true }
+        ],
+        "totalCredits": 6
+      }
+    ]
+  }
+]

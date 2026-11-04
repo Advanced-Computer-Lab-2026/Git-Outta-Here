@@ -1,24 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useContext } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import adminService from '../../services/adminService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
+import { AuthContext } from '../../context/AuthContext';
 import './adminOfferings.css';
 
 export default function OfferingsPage() {
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const { id: offeringId } = useParams();
   const isCreatePage = location.pathname === '/admin/offerings/new';
+  const isEditPage = location.pathname.endsWith('/edit');
+  const isFormPage = isCreatePage || isEditPage;
 
   const [offerings, setOfferings] = useState([]);
   const [currentTerm, setCurrentTerm] = useState(null);
   const [terms, setTerms] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [editingOffering, setEditingOffering] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [publicationFilter, setPublicationFilter] = useState('all'); // 'all' | 'published' | 'draft'
+  const [offeringToDelete, setOfferingToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -30,10 +40,11 @@ export default function OfferingsPage() {
     try {
       setLoading(true);
       setError(null);
-      const [termsData, coursesData, activeTerm] = await Promise.all([
+      const [termsData, coursesData, activeTerm, offeringData] = await Promise.all([
         adminService.getTerms(),
         adminService.getCourses(),
         adminService.getCurrentTerm(),
+        isEditPage ? offeringService.getById(offeringId) : Promise.resolve(null),
       ]);
 
       setTerms(termsData || []);
@@ -45,6 +56,7 @@ export default function OfferingsPage() {
         (Array.isArray(termsData) ? termsData.find((t) => t.status === 'ACTIVE') || termsData[0] : null);
 
       setCurrentTerm(resolvedTerm);
+      setEditingOffering(offeringData?.data || offeringData);
 
       if (resolvedTerm?._id) {
         await fetchOfferings(resolvedTerm._id);
@@ -135,6 +147,50 @@ export default function OfferingsPage() {
     }
   };
 
+  const handleUpdateOffering = async (formData) => {
+    try {
+      const payload = {
+        instructors: (formData.instructors || []).map((name) => String(name).trim()).filter(Boolean),
+        eligibleGroups: (formData.eligibleGroups || []).map((group) => ({
+          major: String(group.major || 'CS').trim().toUpperCase(),
+          semester: Number(group.semester) || 1,
+        })),
+        publicationStatus: formData.publicationStatus || 'draft',
+      };
+
+      await offeringService.update(offeringId, payload);
+      navigate(`/admin/offerings/${offeringId}`, { replace: true });
+    } catch (err) {
+      const details = err.response?.data?.details;
+      const message = err.response?.data?.message || err.message || 'Failed to update offering.';
+      const fullError = Array.isArray(details) && details.length > 0
+        ? `${message}\n• ${details.join('\n• ')}`
+        : message;
+      setError(fullError);
+      throw new Error(fullError);
+    }
+  };
+
+  const handleDeleteOffering = async () => {
+    if (!offeringToDelete) return;
+    try {
+      setDeleting(true);
+      setDeleteError('');
+      await offeringService.delete(offeringToDelete._id);
+      setOfferings((previous) => previous.filter((offering) => offering._id !== offeringToDelete._id));
+      setNotice('Course offering deleted.');
+      setOfferingToDelete(null);
+    } catch (err) {
+      const details = err.response?.data?.details;
+      const message = err.response?.data?.message || err.message || 'Could not delete this course offering.';
+      setDeleteError(Array.isArray(details) && details.length > 0
+        ? `${message}\n• ${details.join('\n• ')}`
+        : message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   // Filter offerings by publicationStatus button filter and search input
   const filteredOfferings = (Array.isArray(offerings) ? offerings : []).filter((off) => {
     // 1. Publication status filter
@@ -184,23 +240,42 @@ export default function OfferingsPage() {
       key: 'publicationStatus',
       render: (val) => <StatusBadge status={val} />
     },
+    {
+      title: 'Actions',
+      key: 'actions',
+      nowrap: true,
+      render: (_, offering) => user?.role === 'administrator' ? (
+        <div className="admin-offerings__row-actions">
+          <button
+            type="button"
+            className="admin-offerings__small-button"
+            onClick={() => navigate(`/admin/offerings/${offering._id}/edit`)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="admin-offerings__small-button is-danger"
+            onClick={() => {
+              setDeleteError('');
+              setNotice('');
+              setOfferingToDelete(offering);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      ) : null
+    },
   ];
 
   return (
     <div className="admin-offerings">
       <header className="admin-offerings__heading">
         <div>
-          <p className="admin-offerings__eyebrow">
-            Scheduling {currentTerm ? `• ${currentTerm.name} (Current Term)` : ''}
-          </p>
-          <h2>{isCreatePage ? 'Create Course Offering' : 'Course Offerings'}</h2>
-          <span>
-            {isCreatePage
-              ? 'Create a course offering and define its instructors and eligible student groups.'
-              : `Manage courses, instructors, and available slots for ${currentTerm?.name || 'the current academic term'}.`}
-          </span>
+          <h2>{isCreatePage ? 'Create Course Offering' : isEditPage ? 'Edit Course Offering' : 'Course Offerings'}</h2>
         </div>
-        {!isCreatePage && (
+        {!isFormPage && (
           <button
             type="button"
             className="admin-offerings__create"
@@ -216,26 +291,28 @@ export default function OfferingsPage() {
           {error}
         </div>
       )}
+      {notice && <div className="admin-offerings__notice" role="status">{notice}</div>}
 
-      {!isCreatePage && (
+      {!isFormPage && (
         <section className="admin-offerings__filters" aria-label="Course offering filters">
           <div className="admin-offerings__filter-field admin-offerings__filter-field--search">
             <label htmlFor="offering-search">Search Offerings</label>
             <input
               id="offering-search"
-              type="text"
-              placeholder="Search by course code, name, instructor, or status"
+              type="search"
+              placeholder="Search by course code, name, or instructor"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
           <div className="admin-offerings__filter-field">
-            <label>Publication Status</label>
+            <span className="admin-offerings__filter-label">Publication Status:</span>
             <div className="admin-offerings__status-btn-group" role="group" aria-label="Filter by publication status">
               <button
                 type="button"
                 className={`admin-offerings__status-btn ${publicationFilter === 'all' ? 'is-active' : ''}`}
+                aria-pressed={publicationFilter === 'all'}
                 onClick={() => setPublicationFilter('all')}
               >
                 All
@@ -243,6 +320,7 @@ export default function OfferingsPage() {
               <button
                 type="button"
                 className={`admin-offerings__status-btn ${publicationFilter === 'published' ? 'is-active' : ''}`}
+                aria-pressed={publicationFilter === 'published'}
                 onClick={() => setPublicationFilter('published')}
               >
                 Published
@@ -250,9 +328,10 @@ export default function OfferingsPage() {
               <button
                 type="button"
                 className={`admin-offerings__status-btn ${publicationFilter === 'draft' ? 'is-active' : ''}`}
+                aria-pressed={publicationFilter === 'draft'}
                 onClick={() => setPublicationFilter('draft')}
               >
-                Not Published
+                Draft
               </button>
             </div>
           </div>
@@ -263,26 +342,28 @@ export default function OfferingsPage() {
         </section>
       )}
 
-      {isCreatePage && (
+      {isFormPage && (
         <OfferingFormModal
           isOpen
           presentation="page"
-          onClose={() => navigate('/admin/offerings')}
-          onSubmit={handleCreateOffering}
+          onClose={() => navigate(isEditPage ? `/admin/offerings/${offeringId}` : '/admin/offerings')}
+          onSubmit={isEditPage ? handleUpdateOffering : handleCreateOffering}
           courses={courses}
           terms={terms}
           currentTerm={currentTerm}
           instructorsList={availableInstructors}
-          initialData={currentTerm ? { term: currentTerm._id, termId: currentTerm._id } : {}}
+          initialData={isEditPage
+            ? editingOffering || {}
+            : currentTerm ? { term: currentTerm._id, termId: currentTerm._id } : {}}
         />
       )}
 
-      {!isCreatePage && loading && offerings.length === 0 ? (
+      {!isFormPage && loading && offerings.length === 0 ? (
         <div className="admin-offerings__state">
           <Loading />
         </div>
       ) : (
-        !isCreatePage && (
+        !isFormPage && (
           <Table
             columns={columns}
             data={filteredOfferings}
@@ -291,6 +372,48 @@ export default function OfferingsPage() {
             onRowClick={(offering) => navigate(`/admin/offerings/${offering._id}`)}
           />
         )
+      )}
+      {offeringToDelete && (
+        <div
+          className="admin-offering-confirm__backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleting) setOfferingToDelete(null);
+          }}
+        >
+          <section
+            className="admin-offering-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="offering-delete-title"
+            aria-describedby="offering-delete-description"
+          >
+            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
+            <p className="admin-offering-confirm__eyebrow">Course Offering</p>
+            <h2 id="offering-delete-title">Delete this course offering?</h2>
+            <p id="offering-delete-description">
+              {offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} will be permanently removed. This action cannot be undone.
+            </p>
+            {deleteError && <p className="admin-offering-confirm__error" role="alert">{deleteError}</p>}
+            <div className="admin-offering-confirm__actions">
+              <button
+                type="button"
+                className="admin-offerings__secondary"
+                onClick={() => setOfferingToDelete(null)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-offerings__danger"
+                onClick={handleDeleteOffering}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

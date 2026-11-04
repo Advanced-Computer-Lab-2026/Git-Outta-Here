@@ -68,6 +68,46 @@
   font-weight: 600;
 }
 
+.admin-users__filter-label {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-users__status-filter {
+  min-height: 44px;
+  display: flex;
+  align-items: stretch;
+  padding: 3px;
+  border: 1px solid #e1dfd8;
+  border-radius: 10px;
+  background: #f7f6f1;
+}
+
+.admin-users__status-filter button {
+  flex: 1;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #62615c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-users__status-filter button.is-selected {
+  background: #171717;
+  color: #fff;
+}
+
+.admin-users__status-filter button:focus-visible {
+  outline: 2px solid #c5ad43;
+  outline-offset: 1px;
+}
+
 .admin-users__filter-field input,
 .admin-users__filter-field select {
   width: 100%;

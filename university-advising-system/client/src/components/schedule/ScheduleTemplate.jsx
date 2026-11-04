@@ -1,14 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { templateService } from '../../services/templateService';
-import { offeringService } from '../../services/offeringService';
 
 const EMPTY = { major: 'CS', semester: '', studyGroup: '', term: 'Winter 2026', slots: [] };
 
-const YELLOW = '#F5C518';
-const YELLOW_LIGHT = '#FFF7DB';
-const YELLOW_DARK = '#8B6914';
-const CARD_SHADOW = '0 4px 20px rgba(0,0,0,0.06)';
-const BORDER = '#E7E5DC';
+const UI = {
+  ink: '#171717',
+  muted: '#737373',
+  border: '#e8e6e0',
+  paper: '#ffffff',
+  canvas: '#f7f7f4',
+  yellow: '#f4e7a1',
+  yellowStrong: '#e5ce63',
+  yellowDark: '#7b6823',
+  cardShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+  modalShadow: '0 24px 70px rgba(0, 0, 0, 0.2)',
+  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+};
+
+const YELLOW = UI.yellowStrong;
+const YELLOW_LIGHT = '#fbf5d9';
+const YELLOW_DARK = UI.yellowDark;
+const BORDER = UI.border;
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
 const SLOTS = [
@@ -19,10 +31,45 @@ const SLOTS = [
   { start: '15:45', end: '17:15' },
 ];
 
+const inputStyle = {
+  padding: '10px 12px',
+  border: `1px solid ${BORDER}`,
+  borderRadius: 10,
+  fontSize: 14,
+  background: '#fff',
+  fontFamily: UI.font,
+  color: UI.ink,
+  outline: 'none',
+};
+
+const buttonPrimary = {
+  background: UI.yellow,
+  color: UI.ink,
+  border: 'none',
+  padding: '10px 24px',
+  borderRadius: 10,
+  fontWeight: 650,
+  cursor: 'pointer',
+  fontSize: 14,
+  fontFamily: UI.font,
+};
+
+const buttonGhost = {
+  background: 'transparent',
+  color: UI.muted,
+  border: `1px solid ${BORDER}`,
+  padding: '10px 24px',
+  borderRadius: 10,
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontSize: 14,
+  fontFamily: UI.font,
+};
+
 export default function ScheduleTemplate() {
   const [form, setForm] = useState(EMPTY);
   const [templates, setTemplates] = useState([]);
-  const [availableSlots, setAvailableSlots] = useState([]); 
+  const [availableSlots, setAvailableSlots] = useState([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -38,26 +85,34 @@ export default function ScheduleTemplate() {
     }
   };
 
-    useEffect(() => {
+  useEffect(() => {
     if (form.term) {
-      const params = {};
-      if (form.major) params.major = form.major;
-      if (form.semester) params.semester = form.semester;
-
-      offeringService.getAll(params).then(offerings => {
-        const allSlots = offerings.flatMap(o => (o.slots || []).map(s => ({
-          ...s,
-          courseCode: o.course?.courseCode || o.courseCode,
-          courseName: o.course?.courseName
-        })));
-        
-        // 👇 THIS IS THE ONLY THING ADDED YOU ARE SIMPLY PANICKING FOR NO READSON 
-        console.log("CHECK DMET 502 LAB:", allSlots.find(s => s.courseCode === 'DMET 502' && s.componentType === 'lab'));
-        
-        setAvailableSlots(allSlots);
-      }).catch(console.error);
+      import('../../services/api').then(({ default: api }) => {
+        Promise.all([api.get('/offerings'), api.get('/courses')]).then(([offeringsRes, coursesRes]) => {
+          const offerings = offeringsRes.data.data || offeringsRes.data;
+          const courses = coursesRes.data.data || coursesRes.data;
+          const allSlots = [];
+          offerings.forEach(o => {
+            const isMatchingMajor = o.eligibleGroups?.some(eg => eg.major === form.major);
+            const isMatchingSemester = o.eligibleGroups?.some(eg => eg.semester === Number(form.semester));
+            if (form.semester && (!isMatchingMajor || !isMatchingSemester)) return;
+            if (o.slots && o.slots.length > 0) {
+              let finalCode = "Unknown";
+              if (o.course && o.course.courseCode) finalCode = o.course.courseCode;
+              else if (o.courseCode) finalCode = o.courseCode;
+              else if (o.course) {
+                const matchedCourse = courses.find(c => c._id === o.course);
+                if (matchedCourse) finalCode = matchedCourse.courseCode;
+              }
+              o.slots.forEach(s => allSlots.push({ ...s, courseCode: finalCode }));
+            }
+          });
+          setAvailableSlots(allSlots);
+        }).catch(console.error);
+      });
     }
   }, [form.term, form.major, form.semester]);
+
   const submit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess(''); setLoading(true);
@@ -78,123 +133,74 @@ export default function ScheduleTemplate() {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this template?')) return;
     try {
-      if (templateService.delete) await templateService.delete(id);
-      else await templateService.remove(id); // Fallback if the service uses `remove`
-      load();
-      setSuccess('Template deleted');
+      await templateService.delete(id);
+      load(); setSuccess('Template deleted');
     } catch (e) {
       setError(e.response?.data?.message || e.message);
     }
   };
 
-  const handleDragStart = (e, slot) => {
-    e.dataTransfer.setData("slot", JSON.stringify(slot));
-  };
-
-   const handleDrop = (e, day, timeStart, timeEnd, directSlot = null) => {
+  const handleDragStart = (e, slot) => e.dataTransfer.setData("slot", JSON.stringify(slot));
+  const handleDrop = (e, day, timeStart, timeEnd, directSlot = null) => {
     if (e) e.preventDefault();
-    
-    let slotData;
-    if (directSlot) {
-      slotData = directSlot;
-    } else {
-      slotData = JSON.parse(e.dataTransfer.getData("slot"));
-    }
-
-    const newSlot = {
-      ...slotData,
-      day,
-      startTime: timeStart,
-      endTime: timeEnd,
-      groupNumber: form.studyGroup
-    };
-    setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
+    let slotData = directSlot ? directSlot : JSON.parse(e.dataTransfer.getData("slot"));
+    setForm(prev => ({ ...prev, slots: [...prev.slots, { ...slotData, slotId: slotData._id, groupNumber: form.studyGroup }] }));
   };
-  const removeSlot = (day, startTime) => {
-    setForm(prev => ({
-      ...prev,
-      slots: prev.slots.filter(s => !(s.day === day && s.startTime === startTime))
-    }));
-  };
-
-  const inputStyle = { padding: '10px 12px', border: `1px solid ${BORDER}`, borderRadius: 10, fontSize: 14, background: '#fff' };
+  const removeSlot = (slotId) => setForm(prev => ({ ...prev, slots: prev.slots.filter(s => s.slotId !== slotId) }));
 
   return (
-    <div style={{ padding: '2rem', maxWidth: 1400, margin: '0 auto' }}>
-      <h1 style={{ margin: '0 0 1.5rem', fontSize: 28, fontWeight: 700 }}>
-        {editingId ? 'Edit' : 'Create'} Standard Schedule Template
-      </h1>
+    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
+      
+      <div style={{ marginBottom: 24 }}>
+        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Academic
+        </p>
+        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em' }}>
+          {editingId ? 'Edit' : 'Create'} Standard Schedule Template
+        </h1>
+      </div>
 
-      {error && <div style={{ padding: '12px 16px', background: '#FEE2E2', color: '#991B1B', borderRadius: 12, marginBottom: 16 }}>{error}</div>}
-      {success && <div style={{ padding: '12px 16px', background: '#DCFCE7', color: '#166534', borderRadius: 12, marginBottom: 16 }}>{success}</div>}
+      {error && <div style={{ padding: '16px', background: '#FEE2E2', color: '#991B1B', borderRadius: 12, marginBottom: 24, fontSize: 14, border: '1px solid #FECACA' }}>{error}</div>}
+      {success && <div style={{ padding: '16px', background: '#DCFCE7', color: '#166534', borderRadius: 12, marginBottom: 24, fontSize: 14, border: '1px solid #BBF7D0' }}>{success}</div>}
 
-      <form onSubmit={submit} style={{ background: '#fff', padding: '1.5rem', borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, marginBottom: 24 }}>
-        
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+      {/* Form Card */}
+      <form onSubmit={submit} style={{ background: UI.paper, padding: '24px', borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
           <select value={form.major} onChange={e => setForm({ ...form, major: e.target.value })} style={inputStyle}>
             <option value="CS">CS</option>
             <option value="DMET">DMET</option>
           </select>
-       <input type="number" min="1" max="10" placeholder="Type semester number: " value={form.semester} onChange={e => setForm({ ...form, semester: +e.target.value })} style={inputStyle} />
-        <input placeholder="Study Group Number: " value={form.studyGroup} onChange={e => setForm({ ...form, studyGroup: e.target.value })} style={inputStyle} />
-         <input placeholder="Term (e.g. Winter 2026)" value={form.term} onChange={e => setForm({ ...form, term: e.target.value })} style={inputStyle} />
+          <input type="number" min="1" max="10" placeholder="Semester number" value={form.semester} onChange={e => setForm({ ...form, semester: +e.target.value })} style={inputStyle} />
+          <input placeholder="Study Group Number" value={form.studyGroup} onChange={e => setForm({ ...form, studyGroup: e.target.value })} style={inputStyle} />
+          <input placeholder="Term (e.g. Winter 2026)" value={form.term} onChange={e => setForm({ ...form, term: e.target.value })} style={inputStyle} />
         </div>
 
-               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
-          
-                   <div style={{ background: '#fafafa', padding: 16, borderRadius: 12, border: `1px solid ${BORDER}`, overflowX: 'auto' }}>
-            <h4 style={{ margin: '0 0 12px 0' }}>Available Slots</h4>
-            <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>Drag or Click a slot to add it to the right →</p>
-            
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
+          {/* Available Slots Pane */}
+          <div style={{ background: UI.canvas, padding: 20, borderRadius: 16, border: `1px solid ${BORDER}`, overflowX: 'auto' }}>
+            <h4 style={{ margin: '0 0 8px 0', fontSize: 16, fontWeight: 650 }}>Available Slots</h4>
+            <p style={{ fontSize: 13, color: UI.muted, marginBottom: 16 }}>Drag or Click a slot to add it to the right →</p>
+
             {availableSlots.length === 0 ? (
-              <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic' }}>No slots available for {form.term}.</div>
+              <div style={{ color: UI.muted, fontSize: 14, fontStyle: 'italic' }}>No slots available for {form.term}.</div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
                 <thead>
                   <tr>
-                    <th style={{ padding: 4, background: YELLOW_LIGHT, border: `1px solid ${BORDER}` }}>Day</th>
-                    {SLOTS.map((s, i) => (
-                      <th key={i} style={{ padding: 4, background: YELLOW_LIGHT, border: `1px solid ${BORDER}` }}>{s.start}</th>
-                    ))}
+                    <th style={{ padding: 6, background: UI.yellow, color: YELLOW_DARK, border: `1px solid ${BORDER}`, fontWeight: 650, fontSize: 12 }}>Day</th>
+                    {SLOTS.map((s, i) => <th key={i} style={{ padding: 6, background: UI.yellow, color: YELLOW_DARK, border: `1px solid ${BORDER}`, fontWeight: 650, fontSize: 11 }}>{s.start}</th>)}
                   </tr>
                 </thead>
-                                                             <tbody>
+                <tbody>
                   {DAYS.map(d => (
                     <tr key={d}>
-                      <td style={{ padding: 4, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fff' }}>{d.slice(0,3)}</td>
+                      <td style={{ padding: 6, border: `1px solid ${BORDER}`, fontWeight: 650, background: '#fff', fontSize: 11 }}>{d.slice(0, 3)}</td>
                       {SLOTS.map((row, idx) => {
-                        
-                        // Find slots that match the day, and snap the time to the closest grid column
-                        const matchingSlots = availableSlots.filter(s => {
-                          if (s.day !== d || !s.startTime) return false;
-                          
-                          const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-                          const diff = Math.abs(toMin(s.startTime.slice(0, 5)) - toMin(row.start));
-                          
-                          return diff <= 45; 
-                        });
-                        
+                        const matchingSlots = availableSlots.filter(s => s.day === d && s.startTime && String(s.startTime).trim().slice(0,5).padStart(5, '0') === row.start);
                         return (
-                          <td key={idx} style={{ padding: 2, border: `1px solid ${BORDER}`, background: matchingSlots.length > 0 ? YELLOW_LIGHT : '#fff', verticalAlign: 'top', minWidth: 60 }}>
+                          <td key={idx} style={{ padding: 4, border: `1px solid ${BORDER}`, background: matchingSlots.length > 0 ? YELLOW_LIGHT : '#fff', verticalAlign: 'top', minWidth: 70 }}>
                             {matchingSlots.map((slot, i) => (
-                              <div
-                                key={i}
-                                draggable
-                                onDragStart={(e) => handleDragStart(e, slot)}
-                                onClick={() => {
-                                  // Create a new slot object with the snapped day/time from the grid
-                                  const newSlot = {
-                                    ...slot,
-                                    day: d,
-                                    startTime: row.start,
-                                    endTime: row.end,
-                                    groupNumber: form.studyGroup
-                                  };
-                                  setForm(prev => ({ ...prev, slots: [...prev.slots, newSlot] }));
-                                }}
-                                style={{ cursor: 'pointer', fontWeight: 700, marginBottom: 4, padding: 2, borderRadius: 4, background: '#fff', border: `1px solid ${BORDER}`, fontSize: 10 }}
-                                title={`${slot.courseCode} (${slot.componentType})`}
-                              >
+                              <div key={i} draggable onDragStart={(e) => handleDragStart(e, slot)} onClick={() => setForm(prev => ({ ...prev, slots: [...prev.slots, { ...slot, slotId: slot._id, groupNumber: form.studyGroup }] }))} style={{ cursor: 'pointer', fontWeight: 650, marginBottom: 4, padding: 4, borderRadius: 6, background: '#fff', border: `1px solid ${BORDER}`, fontSize: 11, fontFamily: UI.font }} title={`${slot.courseCode} (${slot.componentType})`}>
                                 {slot.courseCode} ({slot.componentType})
                               </div>
                             ))}
@@ -207,43 +213,32 @@ export default function ScheduleTemplate() {
               </table>
             )}
           </div>
+
+          {/* Selected Template Pane */}
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
                 <tr>
-                  <th style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}` }}>Day</th>
-                  {SLOTS.map((s, i) => (
-                    <th key={i} style={{ padding: 10, background: YELLOW_LIGHT, color: YELLOW_DARK, border: `1px solid ${BORDER}` }}>
-                      {s.start} - {s.end}
-                    </th>
-                  ))}
+                  <th style={{ padding: 12, background: UI.yellow, color: YELLOW_DARK, border: `1px solid ${BORDER}`, fontWeight: 650, fontSize: 12 }}>Day</th>
+                  {SLOTS.map((s, i) => <th key={i} style={{ padding: 12, background: UI.yellow, color: YELLOW_DARK, border: `1px solid ${BORDER}`, fontWeight: 650, fontSize: 12 }}>{s.start} - {s.end}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {DAYS.map(day => (
                   <tr key={day}>
-                    <td style={{ padding: 10, border: `1px solid ${BORDER}`, fontWeight: 700, background: '#fafafa' }}>{day}</td>
+                    <td style={{ padding: 12, border: `1px solid ${BORDER}`, fontWeight: 650, background: UI.canvas, fontSize: 13 }}>{day}</td>
                     {SLOTS.map((s, i) => {
                       const placedSlot = form.slots.find(sl => sl.day === day && sl.startTime === s.start);
                       return (
-                        <td 
-                          key={i} 
-                          onDragOver={(e) => e.preventDefault()} 
-                          onDrop={(e) => handleDrop(e, day, s.start, s.end)}
-                          style={{ padding: 4, border: `1px solid ${BORDER}`, minWidth: 100, height: 60, background: placedSlot ? YELLOW_LIGHT : '#fff', verticalAlign: 'top' }}
-                        >
+                        <td key={i} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDrop(e, day, s.start, s.end)} style={{ padding: 8, border: `1px solid ${BORDER}`, minWidth: 110, height: 70, background: placedSlot ? YELLOW_LIGHT : '#fff', verticalAlign: 'top' }}>
                           {placedSlot && (
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                              <div style={{ fontSize: 11, fontWeight: 700 }}>
+                              <div style={{ fontSize: 12, fontWeight: 650 }}>
                                 {placedSlot.courseCode}
-                                <br/>
-                                <span style={{ fontWeight: 'normal', color: '#666', textTransform: 'capitalize' }}>{placedSlot.componentType}</span>
+                                <br />
+                                <span style={{ fontWeight: 'normal', color: UI.muted, textTransform: 'capitalize' }}>{placedSlot.componentType}</span>
                               </div>
-                              <button 
-                                type="button" 
-                                onClick={() => removeSlot(day, s.start)}
-                                style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: 14, padding: 0 }}
-                              >×</button>
+                              <button type="button" onClick={() => removeSlot(placedSlot.slotId)} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: 16, padding: 0 }}>×</button>
                             </div>
                           )}
                         </td>
@@ -256,42 +251,42 @@ export default function ScheduleTemplate() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" disabled={loading} style={{ background: YELLOW, color: '#1A1A1A', border: 'none', padding: '12px 28px', borderRadius: 999, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', fontSize: 15 }}>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button type="submit" disabled={loading} style={{ ...buttonPrimary, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
             {loading ? 'Saving...' : (editingId ? 'Update Template' : 'Save Template')}
           </button>
-          {editingId && (
-            <button type="button" onClick={() => { setForm(EMPTY); setEditingId(null); }} style={{ background: 'transparent', color: '#6B7280', border: `1px solid ${BORDER}`, padding: '12px 28px', borderRadius: 999, fontWeight: 600, cursor: 'pointer', fontSize: 15 }}>
-              Cancel
-            </button>
-          )}
+          {editingId && <button type="button" onClick={() => { setForm(EMPTY); setEditingId(null); }} style={buttonGhost}>Cancel</button>}
         </div>
       </form>
 
-      <h3 style={{ margin: '0 0 1rem', fontSize: 20, fontWeight: 700 }}>Existing Templates</h3>
-      <div style={{ background: '#fff', borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
+      {/* Existing Templates Table Card */}
+      <div style={{ background: UI.paper, borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead style={{ background: YELLOW_LIGHT }}>
+          <thead>
             <tr>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Major</th>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Semester</th>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Group</th>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Term</th>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Slots</th>
-              <th style={{ padding: '14px 16px', textAlign: 'left', fontWeight: 700, color: YELLOW_DARK }}>Actions</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Major</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Semester</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Group</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Term</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Slots</th>
+              <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'right', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {templates.map(t => (
-              <tr key={t._id} style={{ borderTop: `1px solid ${BORDER}` }}>
-                <td style={{ padding: '14px 16px' }}>{t.major}</td>
-                <td style={{ padding: '14px 16px' }}>{t.semester}</td>
-                <td style={{ padding: '14px 16px' }}>{t.studyGroup}</td>
-                <td style={{ padding: '14px 16px' }}>{t.term}</td>
-                <td style={{ padding: '14px 16px' }}>{(t.slots || []).length}</td>
-                <td style={{ padding: '14px 16px', display: 'flex', gap: 8 }}>
-                  <button onClick={() => { setEditingId(t._id); setForm({ major: t.major, semester: t.semester, studyGroup: t.studyGroup, term: t.term, slots: t.slots || [] }); }} style={{ background: YELLOW, color: '#1A1A1A', border: 'none', padding: '6px 14px', borderRadius: 999, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>Edit</button>
-                  <button onClick={() => handleDelete(t._id)} style={{ background: '#FEE2E2', color: '#991B1B', border: 'none', padding: '6px 14px', borderRadius: 999, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>Delete</button>
+              <tr key={t._id}>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{t.major}</td>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{t.semester}</td>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{t.studyGroup}</td>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{t.term}</td>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{(t.slots || []).length}</td>
+                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}`, display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                  <button onClick={() => { setEditingId(t._id); setForm({ major: t.major, semester: t.semester, studyGroup: t.studyGroup, term: t.term, slots: t.slots || [] }); }} style={{ background: '#fff', border: `1px solid ${BORDER}`, color: UI.ink, padding: '6px 14px', borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: UI.font }}>
+                    Edit
+                  </button>
+                  <button onClick={() => handleDelete(t._id)} style={{ background: '#FEE2E2', color: '#991B1B', border: 'none', padding: '6px 14px', borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: UI.font }}>
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}

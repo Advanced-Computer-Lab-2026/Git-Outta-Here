@@ -18,6 +18,8 @@ const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
+const GraduationPlan = require('../models/GraduationPlan');
+const ExitExamRequest = require('../models/ExitExamRequest');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -30,10 +32,13 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
+const extraHoursData2 = require('./data/extraHours2.json');
 const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
+const graduationPlansData = require('./data/graduationPlans.json');
+const exitExamRequestsData = require('./data/exitExamRequests.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -553,25 +558,25 @@ async function seed() {
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
 
-    await ExtraHoursRequest.insertMany(extraHoursData);
-    for (const swap of swapData) {
-      const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
-      const u = await User.findOne({ email });
-      if (u) {
-        const student = await Student.findOne({ user: u._id });
-        if (student) {
-          await SwapRequest.create({
-            requester: student._id,
-            requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
-            desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
-            term: swap.term || 'Winter 2027',
-            status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
-            createdAt: swap.createdAt || new Date()
-          });
-        }
-      }
-    }
-    console.log('Inserted swap requests');
+    // await ExtraHoursRequest.insertMany(extraHoursData);
+    // for (const swap of swapData) {
+    //   const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
+    //   const u = await User.findOne({ email });
+    //   if (u) {
+    //     const student = await Student.findOne({ user: u._id });
+    //     if (student) {
+    //       await SwapRequest.create({
+    //         requester: student._id,
+    //         requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
+    //         desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
+    //         term: swap.term || 'Winter 2027',
+    //         status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
+    //         createdAt: swap.createdAt || new Date()
+    //       });
+    //     }
+    //   }
+    // }
+    // console.log('Inserted swap requests');
 
     // 9. Extra CSV Courses
     const csvCourses = [
@@ -666,6 +671,137 @@ async function seed() {
       }
     }
     console.log('Inserted test wallet for Ahmed Ali');
+
+    // 13. Extra Hours Requests
+    const extraHoursPayloads = [];
+    for (const reqItem of extraHoursData2) {
+      const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
+      const termDoc = await AcademicTerm.findOne({ name: reqItem.termName });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+
+        if (studentDoc && advisorDoc) {
+          const resolvedCourses = [];
+          for (const c of reqItem.courses) {
+            const courseDoc = await Course.findOne({ courseCode: c.courseCode });
+            if (courseDoc) {
+              resolvedCourses.push({
+                course: courseDoc._id,
+                courseCode: courseDoc.courseCode,
+                courseName: courseDoc.courseName,
+                creditHours: c.creditHours,
+                isRepeated: c.isRepeated
+              });
+            }
+          }
+
+          extraHoursPayloads.push({
+            _id: reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : undefined,
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
+            courses: resolvedCourses,
+            requestedCreditHours: reqItem.requestedCreditHours,
+            itemizedCost: reqItem.itemizedCost,
+            status: reqItem.status || 'PENDING',
+            coordinatorResponse: reqItem.coordinatorResponse || '',
+            settlementOption: reqItem.settlementOption || 'PENDING',
+            settlementStatus: reqItem.settlementStatus || 'UNSETTLED'
+          });
+        }
+      }
+    }
+
+    if (extraHoursPayloads.length > 0) {
+      await ExtraHoursRequest.insertMany(extraHoursPayloads);
+      console.log(`Inserted ${extraHoursPayloads.length} extra-hours requests`);
+    } else {
+      console.warn('No extra-hours requests inserted (check student/advisor emails and terms)');
+    }
+
+    // 14. Graduation Plans (Req 103-107)
+    const graduationPlanPayloads = [];
+    for (const planItem of graduationPlansData) {
+      const studentUser = await User.findOne({ email: planItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: planItem.advisorEmail.toLowerCase() });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+
+        if (studentDoc && advisorDoc) {
+          const resolvedTerms = [];
+          for (const term of planItem.plannedTerms) {
+            const resolvedCourses = [];
+            for (const courseItem of term.courses) {
+              const courseDoc = await Course.findOne({ courseCode: courseItem.courseCode });
+              if (courseDoc) {
+                resolvedCourses.push({
+                  course: courseDoc._id,
+                  courseCode: courseDoc.courseCode,
+                  creditHours: courseItem.creditHours,
+                  isExitExam: courseItem.isExitExam || false
+                });
+              }
+            }
+            resolvedTerms.push({
+              termName: term.termName,
+              termSeason: term.termSeason,
+              academicYear: term.academicYear,
+              courses: resolvedCourses,
+              totalCredits: term.totalCredits
+            });
+          }
+
+          graduationPlanPayloads.push({
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            status: planItem.status || 'DRAFT',
+            totalRemainingCredits: planItem.totalRemainingCredits,
+            plannedTerms: resolvedTerms,
+            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined
+          });
+        }
+      }
+    }
+
+    if (graduationPlanPayloads.length > 0) {
+      await GraduationPlan.insertMany(graduationPlanPayloads);
+      console.log(`Inserted ${graduationPlanPayloads.length} graduation plans`);
+    }
+
+    // 15. Exit Exam Requests (Req 108-109)
+    const exitExamPayloads = [];
+    for (const exitItem of exitExamRequestsData) {
+      const studentUser = await User.findOne({ email: exitItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: exitItem.advisorEmail.toLowerCase() });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+        const courseDoc = await Course.findOne({ courseCode: exitItem.courseCode });
+
+        if (studentDoc && advisorDoc && courseDoc) {
+          exitExamPayloads.push({
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            course: courseDoc._id,
+            courseCode: courseDoc.courseCode,
+            reason: exitItem.reason,
+            status: exitItem.status || 'PENDING',
+            coordinatorResponse: exitItem.coordinatorResponse || ''
+          });
+        }
+      }
+    }
+
+    if (exitExamPayloads.length > 0) {
+      await ExitExamRequest.insertMany(exitExamPayloads);
+      console.log(`Inserted ${exitExamPayloads.length} exit exam requests`);
+    }
 
     console.log('Seeding complete');
     process.exit(0);

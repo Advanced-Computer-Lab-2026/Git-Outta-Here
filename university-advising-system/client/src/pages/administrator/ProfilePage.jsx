@@ -2,15 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { profileService } from '../../services/profileService';
 import './adminProfile.css';
 
-function AccountField({ label, value }) {
-  return (
-    <div className="admin-profile__field">
-      <dt>{label}</dt>
-      <dd>{value || '—'}</dd>
-    </div>
-  );
-}
-
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
@@ -50,28 +41,20 @@ export default function ProfilePage() {
   return (
     <div className="admin-profile">
       <section className="admin-profile__hero">
-        <div className="admin-profile__avatar" aria-hidden="true">
-          {name.trim().charAt(0).toUpperCase()}
-        </div>
-        <div className="admin-profile__hero-copy">
-          <p className="admin-profile__eyebrow">Account Profile</p>
-          <h2>{name}</h2>
-          <p className="admin-profile__email">{profile.email || '—'}</p>
-          <div className="admin-profile__badges">
-            <span className="admin-profile__badge admin-profile__badge--yellow">
-              {role}
-            </span>
+        <div className="admin-profile__identity">
+          <div className="admin-profile__avatar" aria-hidden="true">
+            {name.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="admin-profile__hero-copy">
+            <h2>{name}</h2>
+            <p className="admin-profile__email">{profile.email || '—'}</p>
           </div>
         </div>
-      </section>
-
-      <section className="admin-profile__section">
-        <h3>Account Information</h3>
-        <dl className="admin-profile__grid">
-          <AccountField label="Full Name" value={profile.name} />
-          <AccountField label="GUC Email" value={profile.email} />
-          <AccountField label="Role" value={role} />
-        </dl>
+        <div className="admin-profile__badges">
+          <span className="admin-profile__badge admin-profile__badge--yellow">
+            {role}
+          </span>
+        </div>
       </section>
     </div>
   );

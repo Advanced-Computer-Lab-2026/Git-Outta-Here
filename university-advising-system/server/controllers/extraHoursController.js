@@ -1,42 +1,247 @@
+// const { successResponse, errorResponse } = require('../utils/responseUtils');
+
+// // Controller: Credit overload requests
+// exports.getAll = async (req, res, next) => {
+//   try {
+//     return successResponse(res, [], 'Fetched successfully');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+
+// exports.getById = async (req, res, next) => {
+//   try {
+//     return successResponse(res, { id: req.params.id }, 'Fetched record');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+
+// exports.create = async (req, res, next) => {
+//   try {
+//     return successResponse(res, req.body, 'Created successfully', 201);
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+
+// exports.update = async (req, res, next) => {
+//   try {
+//     return successResponse(res, req.body, 'Updated successfully');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+
+// exports.remove = async (req, res, next) => {
+//   try {
+//     return successResponse(res, { id: req.params.id }, 'Removed successfully');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
+const Course = require('../models/Course');
+const AcademicTerm = require('../models/AcademicTerm');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+const mongoose = require('mongoose');
 
-// Controller: Credit overload requests
-exports.getAll = async (req, res, next) => {
-  try {
-    return successResponse(res, [], 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
+// ==========================================
+// Req. 83 — Request extra credit hours (Advisor)
+// ==========================================
 exports.create = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
+    const { studentId, termId, requestedCourses } = req.body; 
+    // requestedCourses: [{ courseId: '...', isRepeated: true/false }]
+
+    if (!studentId || !termId || !requestedCourses || !Array.isArray(requestedCourses) || requestedCourses.length === 0) {
+      return errorResponse(res, 'Missing required fields: studentId, termId, and requestedCourses', 400);
+    }
+
+    // 1. Identify Advisor from logged in user
+    const advisor = await Advisor.findOne({ user: req.user.id });
+    if (!advisor) return errorResponse(res, 'Advisor profile not found for authenticated user', 403);
+
+    // 2. Identify Student
+    const student = await Student.findById(studentId);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    // Rule Check: Probation students cannot receive extra hours
+    if (student.academicStanding === 'PROBATION') {
+      return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
+    }
+
+    // 3. Calculate requested credit hours and itemized costs
+    let totalRequestedHours = 0;
+    const itemizedSubtotals = [];
+
+    for (const item of requestedCourses) {
+      const course = await Course.findById(item.courseId);
+      if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
+
+      const ch = course.creditHours;
+      totalRequestedHours += ch;
+
+      // Pricing Rule: Repeated courses cost EGP 1,000 each; new courses cost EGP 800 each per credit hour
+      const pricePerHour = item.isRepeated ? 1000 : 800;
+      const subtotal = ch * pricePerHour;
+
+      itemizedSubtotals.push({
+        courseCode: course.courseCode,
+        creditHours: ch,
+        pricePerHour,
+        subtotal
+      });
+    }
+
+    // Rule Check: Total hours may not exceed 34 total hours
+    // (Standard allowance is ~18-21; absolute ceiling is 34)
+    if (totalRequestedHours > 34) {
+      return errorResponse(res, 'Requested extra hours exceed the absolute 34-hour ceiling.', 400);
+    }
+
+    const totalCost = itemizedSubtotals.reduce((sum, item) => sum + item.subtotal, 0);
+
+    const extraRequest = await ExtraHoursRequest.create({
+      student: student._id,
+      advisor: advisor._id,
+      term: termId,
+      courses: itemizedSubtotals.map((sub, idx) => ({
+        course: requestedCourses[idx].courseId,
+        courseCode: sub.courseCode,
+        courseName: sub.courseCode, // fallback or populate
+        creditHours: sub.creditHours,
+        isRepeated: requestedCourses[idx].isRepeated
+      })),
+      requestedCreditHours: totalRequestedHours,
+      itemizedCost: {
+        totalHours: totalRequestedHours,
+        subtotals: itemizedSubtotals,
+        totalCost
+      },
+      status: 'PENDING'
+    });
+
+    return successResponse(res, extraRequest, 'Extra credit hours request submitted successfully', 201);
   } catch (err) {
     next(err);
   }
 };
 
+// ==========================================
+// Req. 84, 85, 86 — View, search, and filter extra-hours requests (Coordinator)
+// ==========================================
+exports.getAll = async (req, res, next) => {
+  try {
+    const { studentId, advisorId, decision, settlementOption, settlementStatus } = req.query;
+    let query = {};
+
+    // Req. 85: Search by student ID
+    if (studentId) {
+      const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
+      if (student) {
+        query.student = student._id;
+      } else {
+        return successResponse(res, [], 'No requests found for student ID');
+      }
+    }
+
+    // Req. 86: Filter by requesting Advisor, Coordinator decision, settlement option, settlement status
+    if (advisorId) query.advisor = advisorId;
+    if (decision) query.status = decision.toUpperCase(); // PENDING, APPROVED, REJECTED
+    if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
+    if (settlementStatus) query.settlementStatus = settlementStatus.toUpperCase();
+
+    const requests = await ExtraHoursRequest.find(query)
+      .populate({
+        path: 'student',
+        select: 'studentId major currentSemester',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate({
+        path: 'advisor',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate('term', 'name')
+      .sort({ createdAt: -1 });
+
+    return successResponse(res, requests, 'Extra-hours requests fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 84 (Single view) & Req. 88 — View specific request details / itemized cost (Student / Coordinator)
+// ==========================================
+exports.getById = async (req, res, next) => {
+  try {
+    const request = await ExtraHoursRequest.findById(req.params.id)
+      .populate({
+        path: 'student',
+        select: 'studentId major',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate({
+        path: 'advisor',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate('term', 'name');
+
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    // If user is a student, ensure they own the request
+    if (req.user.role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student || request.student._id.toString() !== student._id.toString()) {
+        return errorResponse(res, 'Forbidden', 403);
+      }
+    }
+
+    return successResponse(res, request, 'Extra-hours request details fetched');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 87 — Approve or reject an extra-hours request (Coordinator)
+// ==========================================
 exports.update = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Updated successfully');
+    const { id } = req.params;
+    const { status, coordinatorResponse } = req.body; // status: 'APPROVED' or 'REJECTED'
+
+    if (!status || !['APPROVED', 'REJECTED'].includes(status.toUpperCase())) {
+      return errorResponse(res, 'Valid status (APPROVED or REJECTED) is required', 400);
+    }
+
+    const request = await ExtraHoursRequest.findById(id);
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    request.status = status.toUpperCase();
+    if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
+
+    await request.save();
+
+    return successResponse(res, request, `Extra-hours request ${status.toLowerCase()} successfully`);
   } catch (err) {
     next(err);
   }
 };
 
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};
+
+// ==========================================
+// Delete / Remove stub (if needed)
+// ==========================================
+// exports.remove = async (req, res, next) => {
+//   try {
+//     const request = await ExtraHoursRequest.findByIdAndDelete(req.params.id);
+//     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+//     return successResponse(res, { id: req.params.id }, 'Extra-hours request deleted successfully');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
