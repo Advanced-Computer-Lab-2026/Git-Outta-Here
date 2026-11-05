@@ -11,8 +11,10 @@ const AcademicRecord = require('../models/AcademicRecord');
 const CourseOffering = require('../models/CourseOffering');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const DraftSchedule = require('../models/DraftSchedule');
+const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config/env');
+const advisingService = require('../services/advisingService');
 
 jest.setTimeout(30000);
 
@@ -212,11 +214,54 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
       expect(res.body.success).toBe(false);
     });
 
-    test('Should add eligible non-mandatory course to draft schedule', async () => {
+    test('Should reject adding non-mandatory course if mandatory courses are unresolved', async () => {
+      if (!preseededStudent || !eligibleCourse) return;
+
+      // Ensure student draft has no mandatory courses added yet
+      await DraftSchedule.findOneAndUpdate(
+        { student: preseededStudent._id, term: 'Winter 2026' },
+        { $set: { courses: [], slots: [] } },
+        { upsert: true }
+      );
+
+      const unresolved = await advisingService.getUnresolvedMandatoryCourses(preseededStudent, 'Winter 2026');
+      if (unresolved.length > 0) {
+        const res = await request(app)
+          .post(`/api/advisors/students/${preseededStudent.studentId}/draft/courses`)
+          .set('Authorization', `Bearer ${advisorToken}`)
+          .send({
+            courseCode: eligibleCourse.courseCode,
+            term: 'Winter 2026',
+          });
+
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.message).toMatch(/mandatory courses must be added to the draft schedule/i);
+      }
+    });
+
+    test('Should add eligible non-mandatory course to draft schedule after mandatory courses are scheduled', async () => {
       if (!preseededStudent || !eligibleCourse) {
         console.warn('Skipping test: No eligible course found');
         return;
       }
+
+      // Resolve mandatory courses by creating approved removal requests (per Req 71 rule: mandatory removal request accepted)
+      const unresolved = await advisingService.getUnresolvedMandatoryCourses(preseededStudent, 'Winter 2026');
+      for (const m of unresolved) {
+        await MandatoryCourseRemovalRequest.findOneAndUpdate(
+          { student: preseededStudent._id, course: m.courseId },
+          { $set: { status: 'APPROVED', reason: 'Waived for elective testing' } },
+          { upsert: true }
+        );
+      }
+
+      // Reset draft schedule so credit hours start clean
+      await DraftSchedule.findOneAndUpdate(
+        { student: preseededStudent._id, term: 'Winter 2026' },
+        { $set: { courses: [], slots: [] } },
+        { upsert: true }
+      );
 
       const res = await request(app)
         .post(`/api/advisors/students/${preseededStudent.studentId}/draft/courses`)
