@@ -11,7 +11,7 @@
 
 .slot-requests__filters {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+  grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(140px, 1fr)) auto;
   align-items: end;
   gap: var(--admin-gap-sm);
   padding: 24px;

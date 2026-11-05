@@ -34,12 +34,11 @@ export default function SlotChangeRequestsPage({ service, advisors = [], showAdv
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filters — the three requirements compose: search + status + advisor +
-  // course + submission date all narrow the same request list together.
+  // Filters — search + status + advisor + submission date all narrow the
+  // same request list together.
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [advisor, setAdvisor] = useState('');
-  const [course, setCourse] = useState('');
   const [date, setDate] = useState('');
 
   useEffect(() => {
@@ -53,7 +52,6 @@ export default function SlotChangeRequestsPage({ service, advisors = [], showAdv
         if (search.trim()) params.query = search.trim();
         if (status) params.status = status;
         if (advisor) params.advisor = advisor;
-        if (course.trim()) params.course = course.trim();
         if (date) params.date = date;
 
         const data = await service.getSlotChangeRequests(params);
@@ -69,9 +67,9 @@ export default function SlotChangeRequestsPage({ service, advisors = [], showAdv
 
     load();
     return () => { cancelled = true; };
-  }, [service, search, status, advisor, course, date]);
+  }, [service, search, status, advisor, date]);
 
-  const hasFilters = search || status || advisor || course || date;
+  const hasFilters = search || status || advisor || date;
 
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({ value: a._id, label: a.name })),
@@ -82,7 +80,6 @@ export default function SlotChangeRequestsPage({ service, advisors = [], showAdv
     setSearch('');
     setStatus('');
     setAdvisor('');
-    setCourse('');
     setDate('');
   };
 
@@ -121,17 +118,6 @@ export default function SlotChangeRequestsPage({ service, advisors = [], showAdv
             </select>
           </div>
         )}
-
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-course">Course</label>
-          <input
-            id="slot-course"
-            type="text"
-            value={course}
-            onChange={(event) => setCourse(event.target.value)}
-            placeholder="e.g. CSEN202"
-          />
-        </div>
 
         <div className="slot-requests__filter-field">
           <label htmlFor="slot-date">Submission Date</label>
