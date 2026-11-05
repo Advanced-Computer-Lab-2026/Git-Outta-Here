@@ -1,10 +1,55 @@
 const mongoose = require('mongoose');
 
-// Payment records with payment gateway transaction IDs and receipt metadata
+// Payment records for extra credit hours (Req. 91)
+// Note: Per Req. 91 specifications, card numbers, CVVs, and gateway passwords are NEVER stored.
 const PaymentSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  status: { type: String, default: 'ACTIVE' },
-  metadata: { type: mongoose.Schema.Types.Mixed },
+  student: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Student',
+    required: true,
+    index: true
+  },
+  extraHoursRequest: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ExtraHoursRequest',
+    required: true,
+    index: true
+  },
+  amount: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  currency: {
+    type: String,
+    default: 'EGP'
+  },
+  paymentMethod: {
+    type: String,
+    enum: ['WALLET', 'GATEWAY'],
+    required: true
+  },
+  transactionReference: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  status: {
+    type: String,
+    enum: ['PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'],
+    default: 'COMPLETED',
+    index: true
+  },
+  gatewayMetadata: {
+    sandbox: { type: Boolean, default: true },
+    cardLast4: { type: String }, // Optional last 4 digits only for display, never full PAN or CVV
+    cardBrand: { type: String },
+    authorizedAt: { type: Date, default: Date.now }
+  },
+  paidAt: {
+    type: Date,
+    default: Date.now
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Payment', PaymentSchema);

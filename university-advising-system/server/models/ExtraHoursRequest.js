@@ -68,13 +68,20 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   settlementOption: {
     type: String,
-    enum: ['WALLET', 'INSTALLMENT', 'PENDING'],
+    enum: ['WALLET', 'GATEWAY', 'INSTALLMENT', 'PENDING'],
     default: 'PENDING'
   },
   settlementStatus: {
     type: String,
-    enum: ['UNSETTLED', 'PAID', 'DEFERRED'],
+    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED'],
     default: 'UNSETTLED'
+  },
+  isApplied: {
+    type: Boolean,
+    default: false
+  },
+  appliedAt: {
+    type: Date
   }
 }, { timestamps: true });
 
