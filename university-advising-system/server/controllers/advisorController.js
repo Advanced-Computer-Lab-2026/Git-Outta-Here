@@ -1427,3 +1427,178 @@ exports.saveDraftSchedule = async (req, res, next) => {
   }
 };
 
+// ====================================================================================
+// Requirement 75:
+// "select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities"
+//
+// Why this is needed:
+// Allows Advisors and Coordinators to view all published class slots (lectures, tutorials, labs)
+// for a selected course in a given term, along with live remaining seating capacities, room assignments,
+// and schedules to make informed timetable selections.
+// ====================================================================================
+exports.getCourseSlotsWithCapacity = async (req, res, next) => {
+  try {
+    const { courseIdentifier, studentIdentifier } = req.params;
+    const term = req.query.term || req.query.termId;
+    const courseId = courseIdentifier || req.query.courseId || req.query.courseCode;
+    const studentLookup = studentIdentifier || req.query.studentIdentifier || req.query.studentId;
+
+    if (!courseId) {
+      return errorResponse(res, 'courseIdentifier is required', 400);
+    }
+
+    let student = null;
+    if (studentLookup) {
+      const isObjectId = mongoose.Types.ObjectId.isValid(studentLookup);
+      const query = isObjectId
+        ? { $or: [{ _id: studentLookup }, { studentId: studentLookup }] }
+        : { studentId: studentLookup };
+      student = await Student.findOne(query);
+    }
+
+    const result = await advisingService.getCourseSlotsWithCapacity(courseId, term, student);
+
+    return successResponse(res, result, 'Course slots with capacity fetched successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 76:
+// "assign a student's lecture, tutorial and lab slots for a selected course.
+//  The action must prevent overlapping slots and must update remaining capacity atomically
+//  so two users cannot take the same final seat."
+//
+// Why this is needed:
+// Allows Advisors and Coordinators to allocate specific lecture, tutorial, and lab slots to a student's
+// draft schedule while preventing timetable overlaps and atomically locking seats in MongoDB
+// to prevent overselling the final seat to multiple users under high concurrency.
+// Enforces that the course must be selected and added to the draft schedule first.
+// ====================================================================================
+exports.assignCourseSlots = async (req, res, next) => {
+  try {
+    const { studentIdentifier, courseIdentifier } = req.params;
+    const { term, slotIds } = req.body;
+    const targetCourse = courseIdentifier || req.body?.courseIdentifier || req.body?.courseId || req.body?.courseCode;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!slotIds || !Array.isArray(slotIds) || slotIds.length === 0) {
+      return errorResponse(res, 'slotIds array is required and must not be empty', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.assignCourseSlots(student, term, slotIds, targetCourse);
+
+    return successResponse(res, result, 'Course slots assigned successfully', 201);
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 77:
+// "change a student's assigned lecture, tutorial or lab slot.
+//  The action must prevent overlapping slots and must update remaining capacity atomically
+//  so two users cannot take the same final seat."
+//
+// Why this is needed:
+// Allows Advisors and Coordinators to change an existing assigned slot (e.g. switching tutorial groups)
+// ensuring matching component types, validating non-overlapping schedules with other assigned courses,
+// atomically reserving the new slot, and safely returning capacity for the old slot.
+// ====================================================================================
+exports.changeAssignedSlot = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { term, oldSlotId, newSlotId } = req.body;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!oldSlotId || !newSlotId) {
+      return errorResponse(res, 'Both oldSlotId and newSlotId are required in the request body', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.changeAssignedSlot(student, term, oldSlotId, newSlotId);
+
+    return successResponse(res, result, 'Assigned slot changed successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 78:
+// "remove a student's assigned lecture, tutorial or lab slot.
+//  The action must prevent overlapping slots and must update remaining capacity atomically
+//  so two users cannot take the same final seat."
+//
+// Why this is needed:
+// Allows Advisors and Coordinators to de-assign a slot from an advising student's draft schedule,
+// automatically and atomically decrementing the assigned seat count so that capacity is instantly
+// freed up for other students in the system.
+// ====================================================================================
+exports.removeAssignedSlot = async (req, res, next) => {
+  try {
+    const { studentIdentifier, slotId } = req.params;
+    const targetSlotId = slotId || req.body?.slotId || req.query?.slotId;
+    const term = req.query?.term || req.body?.term;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!targetSlotId) {
+      return errorResponse(res, 'slotId is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.removeAssignedSlot(student, term, targetSlotId);
+
+    return successResponse(res, result, 'Assigned slot removed and capacity released successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+

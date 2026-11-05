@@ -20,9 +20,11 @@ exports.createOffering = handle(async (req) => ({
   data: await offeringService.createOffering(req.body, req.user._id),
 }));
 
+// Requirement 75: View course offerings with published status
+// Needed so Advisors (like Coordinators) only see finalized/published offerings when building schedules
 exports.getOfferings = handle(async (req) => {
-  const isCoordinator = req.user && req.user.role === 'COORDINATOR';
-  const status = isCoordinator ? 'published' : req.query.status;
+  const isRestrictedRole = req.user && ['COORDINATOR', 'ADVISOR'].includes(req.user.role);
+  const status = isRestrictedRole ? 'published' : req.query.status;
 
   return {
     data: await offeringService.listOfferings({
@@ -37,7 +39,8 @@ exports.getOfferings = handle(async (req) => {
 
 exports.getOfferingById = handle(async (req) => {
   const details = await offeringService.getOfferingDetails(req.params.id);
-  if (req.user && req.user.role === 'COORDINATOR' && details.publicationStatus !== 'published') {
+  const isRestrictedRole = req.user && ['COORDINATOR', 'ADVISOR'].includes(req.user.role);
+  if (isRestrictedRole && details.publicationStatus !== 'published') {
     throw new (require('../services/offeringService').ServiceError)(404, 'Course offering not found.');
   }
   return { data: details };

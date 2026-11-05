@@ -898,6 +898,503 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
   };
 };
 
+/**
+ * Helper: Detect whether two timetable slots overlap in day and time range.
+ * Two slots on the same day clash if slotA.startTime < slotB.endTime AND slotB.startTime < slotA.endTime.
+ */
+const doSlotsOverlap = (slotA, slotB) => {
+  if (!slotA.day || !slotB.day || slotA.day !== slotB.day) return false;
+  if (!slotA.startTime || !slotA.endTime || !slotB.startTime || !slotB.endTime) return false;
+  return slotA.startTime < slotB.endTime && slotB.startTime < slotA.endTime;
+};
+
+/**
+ * Requirement 75:
+ * "select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities"
+ *
+ * Why this is needed:
+ * Allows Advisors and Coordinators to view all scheduled slots for a chosen course in the active term,
+ * categorized into lecture, tutorial, and lab groups, with live remaining seat counts and availability flags
+ * so they can select feasible, non-full slots for an advising student.
+ */
+const getCourseSlotsWithCapacity = async (courseIdentifier, termIdentifier, student = null) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Locate Course
+  const isObjectId = mongoose.Types.ObjectId.isValid(courseIdentifier);
+  const courseQuery = isObjectId
+    ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
+    : { courseCode: courseIdentifier };
+  const course = await Course.findOne(courseQuery).lean();
+  if (!course) {
+    const error = new Error('Course not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Requirement 75: "select a chosen course and view its available lecture, tutorial and lab slots"
+  // If an advising student context is provided, ensure this course is selected in the student's draft schedule first
+  if (student) {
+    const draft = await DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    });
+    const isCourseSelected = (draft?.courses || []).some(
+      (c) =>
+        (c.course && c.course.toString() === course._id.toString()) ||
+        c.courseCode === course.courseCode
+    );
+    if (!isCourseSelected) {
+      const error = new Error(
+        `Course ${course.courseCode} must be selected in the advising student's draft schedule first before viewing its slots.`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  // 2. Locate Offering for this course and term
+  const offeringQuery = { course: course._id };
+  if (termDoc) {
+    offeringQuery.term = termDoc._id;
+  }
+  let offering = await CourseOffering.findOne({ ...offeringQuery, publicationStatus: 'published' }).lean();
+  if (!offering) {
+    offering = await CourseOffering.findOne(offeringQuery).lean();
+  }
+  if (!offering) {
+    const error = new Error(`No course offering found for ${course.courseCode} in term ${termName}`);
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 3. Fetch all slots for this offering
+  const slots = await CourseSlot.find({ offering: offering._id })
+    .sort({ type: 1, groupNumber: 1 })
+    .lean();
+
+  const formattedSlots = slots.map((s) => {
+    const remaining = Math.max(0, s.maxCapacity - (s.assignedCount || 0));
+    return {
+      slotId: s._id,
+      offeringId: s.offering,
+      termId: s.term,
+      type: s.type,
+      groupNumber: s.groupNumber,
+      day: s.day,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      room: s.room,
+      maxCapacity: s.maxCapacity,
+      assignedCount: s.assignedCount || 0,
+      remainingCapacity: remaining,
+      isAvailable: remaining > 0,
+      instructor: offering.instructors?.[0] || 'TBA',
+    };
+  });
+
+  const categorized = {
+    lectures: formattedSlots.filter((s) => s.type === 'lecture'),
+    tutorials: formattedSlots.filter((s) => s.type === 'tutorial'),
+    labs: formattedSlots.filter((s) => s.type === 'lab'),
+  };
+
+  return {
+    course: {
+      courseId: course._id,
+      courseCode: course.courseCode,
+      courseName: course.courseName,
+      creditHours: course.creditHours,
+      lectureHours: course.lectureHours || 0,
+      tutorialHours: course.tutorialHours || 0,
+      labHours: course.labHours || 0,
+    },
+    term: termName,
+    offeringId: offering._id,
+    slots: categorized,
+    allSlots: formattedSlots,
+    totalSlotsCount: formattedSlots.length,
+  };
+};
+
+/**
+ * Requirement 76:
+ * "assign a student's lecture, tutorial and lab slots for a selected course.
+ *  The action must prevent overlapping slots and must update remaining capacity atomically
+ *  so two users cannot take the same final seat."
+ *
+ * Why this is needed:
+ * Allows Advisors/Coordinators to assign the student to specific lecture, tutorial, and lab groups.
+ * Enforces two critical constraints:
+ * 1. Timetable collision prevention: No two assigned slots on the student's timetable may overlap in day and time.
+ * 2. Atomic concurrency control: Uses conditional updates ($expr: { $lt: ['$assignedCount', '$maxCapacity'] })
+ *    to prevent overbooking the last seat when concurrent users attempt to register simultaneously.
+ *    If any slot fails, a rollback mechanism reverses previous increments.
+ */
+const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseIdentifier = null) => {
+  if (!Array.isArray(slotIds) || slotIds.length === 0) {
+    const error = new Error('At least one slotId must be provided');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Fetch student's DraftSchedule
+  let draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    draft = await DraftSchedule.create({
+      student: student._id,
+      term: termName,
+      courses: [],
+      slots: [],
+      status: 'ACTIVE',
+    });
+  }
+
+  // 2. Fetch all requested CourseSlots with offering & course
+  const incomingSlots = await CourseSlot.find({ _id: { $in: slotIds } })
+    .populate({ path: 'offering', populate: { path: 'course' } });
+
+  if (incomingSlots.length !== slotIds.length) {
+    const error = new Error('One or more requested course slots could not be found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Requirement 76: "assign a student's lecture, tutorial and lab slots for a selected course"
+  // (a) Verify all requested slots belong to the same course
+  const firstCourse = incomingSlots[0].offering?.course;
+  if (!firstCourse) {
+    const error = new Error('Course associated with the requested slots could not be found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  for (const s of incomingSlots) {
+    const sCourse = s.offering?.course;
+    if (!sCourse || sCourse._id.toString() !== firstCourse._id.toString()) {
+      const error = new Error('All assigned slots in a batch must belong to the same selected course');
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  // (b) If courseIdentifier was explicitly provided, verify it matches the slots' course
+  if (courseIdentifier) {
+    const matchesExplicit =
+      firstCourse.courseCode === courseIdentifier ||
+      firstCourse._id.toString() === courseIdentifier.toString();
+    if (!matchesExplicit) {
+      const error = new Error(
+        `Requested slots belong to course ${firstCourse.courseCode}, but courseIdentifier was specified as ${courseIdentifier}`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  // (c) Crucial check: Ensure that the course is selected and added to the student's draft schedule first
+  const isCourseSelected = (draft.courses || []).some(
+    (c) =>
+      (c.course && c.course.toString() === firstCourse._id.toString()) ||
+      c.courseCode === firstCourse.courseCode
+  );
+
+  if (!isCourseSelected) {
+    const error = new Error(
+      `Course ${firstCourse.courseCode} must be selected and added to the draft schedule first before assigning its slots.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 3. Collision check among incoming slots themselves
+  for (let i = 0; i < incomingSlots.length; i++) {
+    for (let j = i + 1; j < incomingSlots.length; j++) {
+      if (doSlotsOverlap(incomingSlots[i], incomingSlots[j])) {
+        const error = new Error(
+          `Timetable clash between requested slots: ${incomingSlots[i].offering?.course?.courseCode} (${incomingSlots[i].type} on ${incomingSlots[i].day} ${incomingSlots[i].startTime}-${incomingSlots[i].endTime}) overlaps with ${incomingSlots[j].offering?.course?.courseCode} (${incomingSlots[j].type} on ${incomingSlots[j].day} ${incomingSlots[j].startTime}-${incomingSlots[j].endTime})`
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+  }
+
+  // 4. Collision check against already assigned slots in draft
+  for (const newSlot of incomingSlots) {
+    for (const existingSlot of draft.slots || []) {
+      if (existingSlot.slotId && existingSlot.slotId.toString() === newSlot._id.toString()) {
+        const error = new Error(`Slot ${newSlot.groupNumber} for ${newSlot.type} is already assigned to this draft schedule`);
+        error.statusCode = 400;
+        throw error;
+      }
+      if (doSlotsOverlap(newSlot, existingSlot)) {
+        const error = new Error(
+          `Timetable clash: Slot for ${newSlot.offering?.course?.courseCode} (${newSlot.type} on ${newSlot.day} ${newSlot.startTime}-${newSlot.endTime}) overlaps with already assigned slot ${existingSlot.courseCode} (${existingSlot.componentType} on ${existingSlot.day} ${existingSlot.startTime}-${existingSlot.endTime})`
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+    }
+  }
+
+  // 5. Atomic Capacity Reservation with Rollback on Contention
+  const reservedSlots = [];
+  try {
+    for (const slotDoc of incomingSlots) {
+      const atomicUpdate = await CourseSlot.findOneAndUpdate(
+        {
+          _id: slotDoc._id,
+          $expr: { $lt: ['$assignedCount', '$maxCapacity'] },
+        },
+        { $inc: { assignedCount: 1 } },
+        { new: true }
+      );
+
+      if (!atomicUpdate) {
+        const error = new Error(
+          `Slot ${slotDoc.groupNumber} for ${slotDoc.type} of ${slotDoc.offering?.course?.courseCode || 'course'} is full. Capacity reached.`
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+      reservedSlots.push(slotDoc._id);
+    }
+  } catch (err) {
+    for (const reservedId of reservedSlots) {
+      await CourseSlot.findByIdAndUpdate(reservedId, { $inc: { assignedCount: -1 } });
+    }
+    throw err;
+  }
+
+  // 6. Append reserved slots to draft.slots and ensure course is tracked in draft.courses
+  for (const slotDoc of incomingSlots) {
+    const course = slotDoc.offering?.course;
+    draft.slots.push({
+      slotId: slotDoc._id,
+      courseCode: course?.courseCode || 'UNKNOWN',
+      courseName: course?.courseName || '',
+      componentType: slotDoc.type,
+      groupNumber: slotDoc.groupNumber,
+      day: slotDoc.day,
+      startTime: slotDoc.startTime,
+      endTime: slotDoc.endTime,
+      room: slotDoc.room,
+      instructor: slotDoc.offering?.instructors?.[0] || 'TBA',
+    });
+  }
+
+  await draft.save();
+
+  if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
+    student.workflowStatus = 'Draft';
+    await student.save();
+  }
+
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    assignedSlotsCount: incomingSlots.length,
+    creditHoursSummary,
+  };
+};
+
+/**
+ * Requirement 77:
+ * "change a student's assigned lecture, tutorial or lab slot.
+ *  The action must prevent overlapping slots and must update remaining capacity atomically
+ *  so two users cannot take the same final seat."
+ *
+ * Why this is needed:
+ * Allows Advisors/Coordinators to move a student from one group slot to another (e.g. changing
+ * tutorial group 1 to tutorial group 2). Must verify no collision with other slots on the timetable,
+ * atomically reserve the new seat, release the old seat, and update the draft schedule.
+ */
+const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId) => {
+  if (!oldSlotId || !newSlotId) {
+    const error = new Error('Both oldSlotId and newSlotId are required');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (oldSlotId.toString() === newSlotId.toString()) {
+    const error = new Error('New slot must be different from the currently assigned slot');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Locate DraftSchedule
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Locate Old Slot in Draft
+  const oldSlotIndex = (draft.slots || []).findIndex(
+    (s) => s.slotId && s.slotId.toString() === oldSlotId.toString()
+  );
+  if (oldSlotIndex === -1) {
+    const error = new Error('Current slot is not assigned in the student draft schedule');
+    error.statusCode = 404;
+    throw error;
+  }
+  const oldSlotEntry = draft.slots[oldSlotIndex];
+
+  // 3. Locate Target New Slot
+  const newSlot = await CourseSlot.findById(newSlotId).populate({
+    path: 'offering',
+    populate: { path: 'course' },
+  });
+  if (!newSlot) {
+    const error = new Error('Target new slot not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 4. Ensure same component type
+  if (newSlot.type !== oldSlotEntry.componentType) {
+    const error = new Error(
+      `Cannot change slot of component type '${oldSlotEntry.componentType}' to '${newSlot.type}'. Types must match.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 5. Timetable collision check against all draft slots EXCLUDING oldSlot
+  const otherDraftSlots = draft.slots.filter(
+    (s) => !s.slotId || s.slotId.toString() !== oldSlotId.toString()
+  );
+  for (const existingSlot of otherDraftSlots) {
+    if (doSlotsOverlap(newSlot, existingSlot)) {
+      const error = new Error(
+        `Timetable clash: New slot on ${newSlot.day} ${newSlot.startTime}-${newSlot.endTime} overlaps with already assigned slot ${existingSlot.courseCode} (${existingSlot.componentType} on ${existingSlot.day} ${existingSlot.startTime}-${existingSlot.endTime})`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  // 6. Atomic Reservation on New Slot
+  const reservedNew = await CourseSlot.findOneAndUpdate(
+    {
+      _id: newSlotId,
+      $expr: { $lt: ['$assignedCount', '$maxCapacity'] },
+    },
+    { $inc: { assignedCount: 1 } },
+    { new: true }
+  );
+
+  if (!reservedNew) {
+    const error = new Error(
+      `Target slot ${newSlot.groupNumber} (${newSlot.type}) is full. Capacity reached.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 7. Atomic Release on Old Slot
+  await CourseSlot.findByIdAndUpdate(oldSlotId, { $inc: { assignedCount: -1 } });
+
+  // 8. Update DraftSchedule
+  const course = newSlot.offering?.course;
+  draft.slots[oldSlotIndex] = {
+    slotId: newSlot._id,
+    courseCode: course?.courseCode || oldSlotEntry.courseCode,
+    courseName: course?.courseName || oldSlotEntry.courseName,
+    componentType: newSlot.type,
+    groupNumber: newSlot.groupNumber,
+    day: newSlot.day,
+    startTime: newSlot.startTime,
+    endTime: newSlot.endTime,
+    room: newSlot.room,
+    instructor: newSlot.offering?.instructors?.[0] || 'TBA',
+  };
+
+  await draft.save();
+
+  return {
+    draft,
+    message: 'Slot changed successfully',
+    updatedSlot: draft.slots[oldSlotIndex],
+  };
+};
+
+/**
+ * Requirement 78:
+ * "remove a student's assigned lecture, tutorial or lab slot.
+ *  The action must prevent overlapping slots and must update remaining capacity atomically
+ *  so two users cannot take the same final seat."
+ *
+ * Why this is needed:
+ * Allows Advisors/Coordinators to de-assign a specific time slot from a student's draft schedule.
+ * Automatically releases the occupied seat atomically ($inc: { assignedCount: -1 }) on the CourseSlot,
+ * immediately freeing it up for other students in the registration system.
+ */
+const removeAssignedSlot = async (student, termIdentifier, slotId) => {
+  if (!slotId) {
+    const error = new Error('slotId is required');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Locate DraftSchedule
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Check if slot exists in draft
+  const slotIndex = (draft.slots || []).findIndex(
+    (s) => s.slotId && s.slotId.toString() === slotId.toString()
+  );
+  if (slotIndex === -1) {
+    const error = new Error('Slot is not assigned in the student draft schedule');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const removedSlot = draft.slots[slotIndex];
+
+  // 3. Atomically release the seat on CourseSlot
+  await CourseSlot.findByIdAndUpdate(slotId, { $inc: { assignedCount: -1 } });
+
+  // 4. Remove from draft.slots
+  draft.slots.splice(slotIndex, 1);
+  await draft.save();
+
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    removedSlot,
+    message: 'Slot removed and seat capacity released successfully',
+    creditHoursSummary,
+  };
+};
+
 module.exports = {
   calculateCreditHourAllowance,
   checkBachelorProjectEligibility,
@@ -912,4 +1409,9 @@ module.exports = {
   removeNonMandatoryCourse,
   getDraftSchedule,
   saveDraftSchedule,
+  doSlotsOverlap,
+  getCourseSlotsWithCapacity,
+  assignCourseSlots,
+  changeAssignedSlot,
+  removeAssignedSlot,
 };
