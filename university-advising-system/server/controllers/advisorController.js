@@ -1174,3 +1174,256 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
     next(error);
   }
 };
+
+// ====================================================================================
+// Requirement 70:
+// "view the other courses an advising student is eligible to take in the selected term"
+//
+// Why this is needed:
+// Allows Advisors and Coordinators to retrieve all catalog courses an advising student
+// can legally register for in the specified term. Enforces exclusions for completed courses,
+// unmet prerequisites, courses not offered in the active season, and mandatory candidates.
+// ====================================================================================
+exports.getEligibleOtherCourses = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.query.term || req.query.termId || req.body?.term;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery)
+      .populate('user', 'fullName email')
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.getEligibleOtherCourses(student, term);
+
+    return successResponse(
+      res,
+      {
+        studentDetails: {
+          studentId: student.studentId,
+          studentName: student.user ? student.user.fullName : 'N/A',
+          major: student.major,
+          faculty: student.faculty,
+          currentSemester: student.currentSemester,
+        },
+        ...result,
+      },
+      'Eligible courses fetched successfully'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 73:
+// "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule"
+//
+// Why this is needed:
+// Provides Advisors and Coordinators with live calculations of credit hours while constructing
+// or modifying a student's draft schedule. Reflects base allowance, probation reduction (25%),
+// approved extra hours, current draft consumption, and remaining capacity.
+// ====================================================================================
+exports.getCreditHoursSummary = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.query.term || req.query.termId || req.body?.term;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const summary = await advisingService.getCreditHoursSummary(student, term);
+
+    return successResponse(res, summary, 'Credit hour summary fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 71:
+// "add an eligible non-mandatory course to an advising student's draft schedule"
+//
+// Why this is needed:
+// Enables Advisors/Coordinators to add elective or eligible non-mandatory courses to an
+// advising student's draft schedule while enforcing prerequisites, term season, offerings,
+// and credit-hour ceilings.
+// ====================================================================================
+exports.addNonMandatoryCourse = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { courseId, courseCode, term } = req.body;
+    const courseIdentifier = courseId || courseCode;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!courseIdentifier) {
+      return errorResponse(res, 'courseId or courseCode is required in the request body', 400);
+    }
+    if (!term) {
+      return errorResponse(res, 'term is required in the request body', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.addNonMandatoryCourse(student, term, courseIdentifier);
+
+    return successResponse(res, result, 'Non-mandatory course added to draft schedule successfully', 201);
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 72:
+// "remove a non-mandatory course from an advising student's draft schedule"
+//
+// Why this is needed:
+// Enables Advisors/Coordinators to remove non-mandatory courses from an advising student's
+// draft schedule, automatically cleaning up assigned slots and releasing seats atomically.
+// Prevents direct removal of mandatory courses.
+// ====================================================================================
+exports.removeNonMandatoryCourse = async (req, res, next) => {
+  try {
+    const { studentIdentifier, courseIdentifier } = req.params;
+    const term = req.query.term || req.query.termId || req.body?.term;
+    const targetCourse = courseIdentifier || req.body?.courseId || req.body?.courseCode;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!targetCourse) {
+      return errorResponse(res, 'courseIdentifier is required', 400);
+    }
+    if (!term) {
+      return errorResponse(res, 'term is required (query parameter or body)', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.removeNonMandatoryCourse(student, term, targetCourse);
+
+    return successResponse(res, result, 'Non-mandatory course removed from draft schedule successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 74:
+// "save an advising student's incomplete schedule as a draft and continue editing it later"
+//
+// Why this is needed:
+// Allows Advisors/Coordinators to fetch or save a draft schedule at any incomplete state so
+// advising progress is preserved across sessions without blocking validations.
+// ====================================================================================
+exports.getDraftSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.query.term || req.query.termId;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.getDraftSchedule(student, term);
+
+    return successResponse(res, result, 'Draft schedule fetched successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+exports.saveDraftSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { term, draftData } = req.body;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!term) {
+      return errorResponse(res, 'term is required in the request body', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.saveDraftSchedule(student, term, draftData || req.body);
+
+    return successResponse(res, result, 'Draft schedule saved successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
