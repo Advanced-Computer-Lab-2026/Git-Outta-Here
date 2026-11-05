@@ -39,6 +39,7 @@ import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
+import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
@@ -147,9 +148,9 @@ export default function AppRoutes() {
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
           <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
           <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
-          <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
-          <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout><ScheduleTemplate /></CoordinatorLayout>} /> 
+          <Route path="/coordinator/schedule/:studentId" element={<CoordinatorLayout><WeeklySchedule /></CoordinatorLayout>} />
+          <Route path="/coordinator/assign-groups" element={<CoordinatorLayout><ScheduleGroup /></CoordinatorLayout>} />
           <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
       
