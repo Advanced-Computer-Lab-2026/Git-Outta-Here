@@ -38,6 +38,22 @@ router.post('/students/:studentIdentifier/add-mandatory-courses', auth, role(['A
 router.post('/students/:studentIdentifier/add-bachelor-project', auth, role(['ADVISOR', 'COORDINATOR']), controller.addBachelorProject);
 router.post('/students/:studentIdentifier/request-mandatory-course-removal', auth, role(['ADVISOR']), controller.requestMandatoryCourseRemoval);
 
+// Requirement 71 — Add an eligible non-mandatory course to an advising student's draft schedule
+// Needed to attach elective or non-mandatory courses to a draft schedule with prerequisite and credit ceiling validation
+router.post('/students/:studentIdentifier/draft/courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addNonMandatoryCourse);
+router.post('/students/:studentIdentifier/draft-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addNonMandatoryCourse);
+
+// Requirement 72 — Remove a non-mandatory course from an advising student's draft schedule
+// Needed to remove elective courses and automatically release any associated slot capacities
+router.delete('/students/:studentIdentifier/draft/courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeNonMandatoryCourse);
+router.delete('/students/:studentIdentifier/draft-courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeNonMandatoryCourse);
+
+// Requirement 74 — Save an advising student's incomplete schedule as a draft and continue editing it later
+// Needed to inspect current partial draft state and persist work without forcing full schedule validation
+router.get('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), controller.getDraftSchedule);
+router.post('/students/:studentIdentifier/draft/save', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
+router.put('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);

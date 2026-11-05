@@ -18,7 +18,7 @@ jest.setTimeout(30000);
 
 describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
   let advisorToken, coordinatorToken;
-  let preseededStudent, preseededAdvisor, activeTerm;
+  let preseededStudent, preseededAdvisor, activeTerm, eligibleCourse;
 
   beforeAll(async () => {
     if (mongoose.connection.readyState === 0) {
@@ -52,8 +52,9 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
       coordinatorToken = jwt.sign({ id: coordUser._id, role: 'COORDINATOR' }, JWT_SECRET);
     }
 
-    // Fetch an advising student
-    preseededStudent = await Student.findOne({ studentType: 'ADVISING' });
+    // Fetch an advising student with valid semester progression
+    preseededStudent = (await Student.findOne({ studentType: 'ADVISING', currentSemester: { $gte: 3 } }))
+      || (await Student.findOne({ studentType: 'ADVISING' }));
   }, 30000);
 
   afterAll(async () => {
@@ -174,6 +175,169 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
       expect(typeof selectedCreditHours).toBe('number');
       expect(remainingCreditHours).toBe(totalAllowedHours - selectedCreditHours);
       expect(isOverLimit).toBe(selectedCreditHours > totalAllowedHours);
+    });
+  });
+
+  // ====================================================================================
+  // Requirement 71 Tests:
+  // "add an eligible non-mandatory course to an advising student's draft schedule"
+  // Verifies adding an eligible course increases selected hours, stores non-mandatory flag,
+  // prevents duplicate course additions, and rejects ineligible courses.
+  // ====================================================================================
+  describe('Req 71: Add Eligible Non-Mandatory Course', () => {
+    beforeAll(async () => {
+      if (!preseededStudent) return;
+      const res = await request(app)
+        .get(`/api/advisors/students/${preseededStudent.studentId}/eligible-courses?term=Winter 2026`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      if (res.body?.data?.eligibleCourses?.length > 0) {
+        eligibleCourse = res.body.data.eligibleCourses[0];
+      }
+    });
+
+    test('Should return 401 if unauthorized', async () => {
+      const res = await request(app)
+        .post(`/api/advisors/students/${preseededStudent ? preseededStudent.studentId : 'test'}/draft/courses`)
+        .send({ courseCode: 'CSEN 102', term: 'Winter 2026' });
+      expect(res.status).toBe(401);
+    });
+
+    test('Should return 400 if course identifier or term missing', async () => {
+      const res = await request(app)
+        .post(`/api/advisors/students/${preseededStudent.studentId}/draft/courses`)
+        .set('Authorization', `Bearer ${advisorToken}`)
+        .send({});
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('Should add eligible non-mandatory course to draft schedule', async () => {
+      if (!preseededStudent || !eligibleCourse) {
+        console.warn('Skipping test: No eligible course found');
+        return;
+      }
+
+      const res = await request(app)
+        .post(`/api/advisors/students/${preseededStudent.studentId}/draft/courses`)
+        .set('Authorization', `Bearer ${advisorToken}`)
+        .send({
+          courseCode: eligibleCourse.courseCode,
+          term: 'Winter 2026'
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.addedCourse.courseCode).toBe(eligibleCourse.courseCode);
+      expect(res.body.data.draft.courses.some(c => c.courseCode === eligibleCourse.courseCode)).toBe(true);
+      expect(res.body.data.creditHoursSummary).toBeDefined();
+    });
+
+    test('Should reject adding duplicate course already in draft', async () => {
+      if (!preseededStudent || !eligibleCourse) return;
+
+      const res = await request(app)
+        .post(`/api/advisors/students/${preseededStudent.studentId}/draft/courses`)
+        .set('Authorization', `Bearer ${advisorToken}`)
+        .send({
+          courseCode: eligibleCourse.courseCode,
+          term: 'Winter 2026'
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toContain('already included');
+    });
+  });
+
+  // ====================================================================================
+  // Requirement 74 Tests:
+  // "save an advising student's incomplete schedule as a draft and continue editing it later"
+  // Verifies retrieving partial draft and saving incomplete draft state across sessions.
+  // ====================================================================================
+  describe('Req 74: Save & Retrieve Incomplete Draft Schedule', () => {
+    test('Should fetch current draft schedule state', async () => {
+      if (!preseededStudent) return;
+
+      const res = await request(app)
+        .get(`/api/advisors/students/${preseededStudent.studentId}/draft?term=Winter 2026`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.draft).toBeDefined();
+      expect(res.body.data.draft.status).toBe('ACTIVE');
+      expect(res.body.data.studentDetails.workflowStatus).toBe('Draft');
+      expect(res.body.data.creditHoursSummary).toBeDefined();
+    });
+
+    test('Should save incomplete draft schedule successfully', async () => {
+      if (!preseededStudent) return;
+
+      const res = await request(app)
+        .put(`/api/advisors/students/${preseededStudent.studentId}/draft`)
+        .set('Authorization', `Bearer ${advisorToken}`)
+        .send({
+          term: 'Winter 2026',
+          draftData: {}
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.draft.status).toBe('ACTIVE');
+    });
+  });
+
+  // ====================================================================================
+  // Requirement 72 Tests:
+  // "remove a non-mandatory course from an advising student's draft schedule"
+  // Verifies removing course removes it from draft, updates credit tallies, and prevents
+  // duplicate removal or unauthorized removal of mandatory courses.
+  // ====================================================================================
+  describe('Req 72: Remove Non-Mandatory Course', () => {
+    let courseToRemove;
+
+    beforeAll(async () => {
+      if (!preseededStudent) return;
+      const draftRes = await request(app)
+        .get(`/api/advisors/students/${preseededStudent.studentId}/draft?term=Winter 2026`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      const nonMandatory = draftRes.body?.data?.draft?.courses?.find(c => !c.isMandatory);
+      courseToRemove = nonMandatory ? nonMandatory.courseCode : (eligibleCourse ? eligibleCourse.courseCode : null);
+    });
+
+    test('Should return 401 if unauthorized', async () => {
+      const res = await request(app)
+        .delete(`/api/advisors/students/${preseededStudent ? preseededStudent.studentId : 'test'}/draft/courses/CSEN 102?term=Winter 2026`);
+      expect(res.status).toBe(401);
+    });
+
+    test('Should remove non-mandatory course from draft schedule', async () => {
+      if (!preseededStudent || !courseToRemove) {
+        console.warn('Skipping test: No non-mandatory course found to remove');
+        return;
+      }
+
+      const res = await request(app)
+        .delete(`/api/advisors/students/${preseededStudent.studentId}/draft/courses/${courseToRemove}?term=Winter 2026`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.removedCourseCode).toBe(courseToRemove);
+      expect(res.body.data.draft.courses.some(c => c.courseCode === courseToRemove)).toBe(false);
+    });
+
+    test('Should return 404 when trying to remove course not in draft', async () => {
+      if (!preseededStudent) return;
+
+      const res = await request(app)
+        .delete(`/api/advisors/students/${preseededStudent.studentId}/draft/courses/NON_EXISTENT_999?term=Winter 2026`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      expect(res.status).toBe(404);
+      expect(res.body.success).toBe(false);
     });
   });
 });

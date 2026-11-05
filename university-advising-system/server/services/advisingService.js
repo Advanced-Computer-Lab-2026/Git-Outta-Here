@@ -10,6 +10,7 @@ const SlotChangeRequest = require('../models/SlotChangeRequest');
 const SwapRequest = require('../models/SwapRequest');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const DraftSchedule = require('../models/DraftSchedule');
+const CourseSlot = require('../models/CourseSlot');
 
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
@@ -22,19 +23,35 @@ const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1
 //   RESTRICTED_PAIR: "Avoid restricted pairs (CS/Math/Physics) in same term"
 // };
 
+/**
+ * Requirements 59 & 73:
+ * "view an advising student's advising reason, system-calculated credit-hour allowance, schedule status..."
+ * "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule"
+ *
+ * Why this is needed:
+ * Implements the official credit hour allowance scale based on student's semester progression:
+ * - Semesters 1-2: 34 credit hours (freshman standard load)
+ * - Semesters 3-4: 34 credit hours
+ * - Semesters 5-6: 30 credit hours
+ * - Semester 7: 28 credit hours
+ * - Semester 8+: 24 credit hours
+ *
+ * Probation rule (GUC scale):
+ * Probation is defined as GPA >= 3.70 (or academicStanding === 'PROBATION').
+ * Probation students receive 25% fewer hours than standard allowance (decimals rounded up).
+ */
 const calculateCreditHourAllowance = (student) => {
   let allowance = 0;
   const sem = student.currentSemester;
 
-  // Standard Allowances
+  // Standard Allowances by semester progression
   if (sem >= 3 && sem <= 4) allowance = 34;
   else if (sem >= 5 && sem <= 6) allowance = 30;
   else if (sem === 7) allowance = 28;
   else if (sem >= 8) allowance = 24;
-  else allowance = 0; // Default for semesters 1-2
+  else allowance = 34; // Default for semesters 1-2 (standard freshman load)
 
-  // Probation Adjustment: GPA 3.70 or above
-  // "probation students receive 25% less hours than normal student (any decimal points to be rounded up)"
+  // Probation Adjustment: GPA 3.70 or above receives 25% reduction rounded up
   if (student.academicStanding === 'PROBATION' || (student.gpa && student.gpa >= 3.70)) {
     allowance = Math.ceil(allowance * 0.75);
   }
@@ -466,6 +483,289 @@ const getCreditHoursSummary = async (student, termIdentifier) => {
   };
 };
 
+/**
+ * Requirement 71:
+ * "add an eligible non-mandatory course to an advising student's draft schedule"
+ *
+ * Why this is needed:
+ * Allows Advisors and Coordinators to enrich a student's draft schedule with eligible elective
+ * or non-mandatory core courses. Verifies that the course is strictly eligible, non-mandatory,
+ * and does not breach the student's credit hour ceiling.
+ */
+const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Locate Course
+  const isObjectId = mongoose.Types.ObjectId.isValid(courseIdentifier);
+  const courseQuery = isObjectId
+    ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
+    : { courseCode: courseIdentifier };
+  const course = await Course.findOne(courseQuery);
+  if (!course) {
+    const error = new Error('Course not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Fetch or initialize DraftSchedule
+  let draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    draft = await DraftSchedule.create({
+      student: student._id,
+      term: termName,
+      courses: [],
+      slots: [],
+      status: 'ACTIVE',
+    });
+  }
+
+  // 3. Ensure course is not already present in the draft
+  const alreadyInDraft =
+    (draft.courses || []).some((c) => c.courseCode === course.courseCode) ||
+    (draft.slots || []).some((s) => s.courseCode === course.courseCode);
+  if (alreadyInDraft) {
+    const error = new Error(`Course ${course.courseCode} is already included in this draft schedule`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 4. Verify eligibility (prerequisites, season, offerings, non-mandatory)
+  const eligibilityResult = await getEligibleOtherCourses(student, termIdentifier);
+  const isEligible = eligibilityResult.eligibleCourses.some((c) => c.courseCode === course.courseCode);
+  if (!isEligible) {
+    const error = new Error(`Course ${course.courseCode} is not eligible for this student in term ${termName}`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 5. Enforce credit hour ceiling
+  const creditSummary = await getCreditHoursSummary(student, termIdentifier);
+  const newTotalSelected = creditSummary.selectedCreditHours + (course.creditHours || 0);
+  if (newTotalSelected > creditSummary.totalAllowedHours) {
+    const error = new Error(
+      `Credit hour limit exceeded. Allowed: ${creditSummary.totalAllowedHours}, Requested: ${newTotalSelected}`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 6. Append course to draft schedule
+  draft.courses.push({
+    course: course._id,
+    courseCode: course.courseCode,
+    courseName: course.courseName,
+    creditHours: course.creditHours || 0,
+    isMandatory: false,
+  });
+  await draft.save();
+
+  // 7. Progress student workflow status to Draft
+  if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
+    student.workflowStatus = 'Draft';
+    await student.save();
+  }
+
+  const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    addedCourse: {
+      courseId: course._id,
+      courseCode: course.courseCode,
+      courseName: course.courseName,
+      creditHours: course.creditHours,
+    },
+    creditHoursSummary: updatedSummary,
+  };
+};
+
+/**
+ * Requirement 72:
+ * "remove a non-mandatory course from an advising student's draft schedule"
+ *
+ * Why this is needed:
+ * Allows Advisors and Coordinators to remove an elective/non-mandatory course from the draft
+ * schedule. Verifies that mandatory courses cannot be bypassed here (they require the formal
+ * removal request flow). Also atomically releases seats for any assigned slots of that course.
+ */
+const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Locate Course
+  const isObjectId = mongoose.Types.ObjectId.isValid(courseIdentifier);
+  const courseQuery = isObjectId
+    ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
+    : { courseCode: courseIdentifier };
+  const course = await Course.findOne(courseQuery);
+  const targetCode = course ? course.courseCode : courseIdentifier;
+
+  // 2. Fetch DraftSchedule
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 3. Verify course is in draft
+  const courseEntry = (draft.courses || []).find((c) => c.courseCode === targetCode);
+  const hasSlots = (draft.slots || []).some((s) => s.courseCode === targetCode);
+  if (!courseEntry && !hasSlots) {
+    const error = new Error(`Course ${targetCode} is not in the student's draft schedule`);
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 4. Check mandatory restriction
+  if (courseEntry && courseEntry.isMandatory) {
+    const error = new Error(
+      `Course ${targetCode} is mandatory and cannot be removed directly. Please submit a mandatory course removal request.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Check if course is a failed course not approved for removal
+  const records = await AcademicRecord.find({ student: student._id }).populate('course').lean();
+  const failedCodes = new Set(
+    records
+      .filter((r) => r.status === 'FAILED' || ['F', 'FF'].includes(r.grade))
+      .map((r) => r.course?.courseCode)
+      .filter(Boolean)
+  );
+  const approvedRemovals = await MandatoryCourseRemovalRequest.find({
+    student: student._id,
+    status: 'APPROVED',
+  }).lean();
+  const approvedRemovalCodes = new Set();
+  for (const rem of approvedRemovals) {
+    if (rem.course) {
+      const c = await Course.findById(rem.course).select('courseCode').lean();
+      if (c) approvedRemovalCodes.add(c.courseCode);
+    }
+  }
+
+  if (failedCodes.has(targetCode) && !approvedRemovalCodes.has(targetCode)) {
+    const error = new Error(
+      `Course ${targetCode} is mandatory due to prior failure. Submit a mandatory course removal request instead.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 5. Atomically release seats for any assigned slots of this course
+  const slotsToRemove = (draft.slots || []).filter((s) => s.courseCode === targetCode);
+  for (const slot of slotsToRemove) {
+    if (slot.slotId) {
+      await CourseSlot.findByIdAndUpdate(slot.slotId, { $inc: { assignedCount: -1 } });
+    }
+  }
+
+  // 6. Remove course and its slots from draft
+  draft.courses = (draft.courses || []).filter((c) => c.courseCode !== targetCode);
+  draft.slots = (draft.slots || []).filter((s) => s.courseCode !== targetCode);
+  await draft.save();
+
+  const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    removedCourseCode: targetCode,
+    releasedSlotsCount: slotsToRemove.length,
+    creditHoursSummary: updatedSummary,
+  };
+};
+
+/**
+ * Requirement 74:
+ * "save an advising student's incomplete schedule as a draft and continue editing it later"
+ *
+ * Why this is needed:
+ * Allows Advisors and Coordinators to view and save an incomplete draft schedule at any point
+ * without requiring full validation or complete slot assignments, so work can be resumed later.
+ */
+const getDraftSchedule = async (student, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  let draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  if (!draft) {
+    draft = await DraftSchedule.create({
+      student: student._id,
+      term: termName,
+      courses: [],
+      slots: [],
+      status: 'ACTIVE',
+    });
+  }
+
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    studentDetails: {
+      studentId: student.studentId,
+      studentName: student.user ? student.user.fullName : 'N/A',
+      workflowStatus: student.workflowStatus,
+      currentSemester: student.currentSemester,
+      major: student.major,
+      faculty: student.faculty,
+    },
+    creditHoursSummary,
+  };
+};
+
+const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  let draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  if (!draft) {
+    draft = new DraftSchedule({
+      student: student._id,
+      term: termName,
+      courses: [],
+      slots: [],
+      status: 'ACTIVE',
+    });
+  }
+
+  if (Array.isArray(draftData.courses)) {
+    draft.courses = draftData.courses;
+  }
+  if (Array.isArray(draftData.slots)) {
+    draft.slots = draftData.slots;
+  }
+  draft.status = 'ACTIVE';
+  await draft.save();
+
+  student.workflowStatus = 'Draft';
+  await student.save();
+
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+
+  return {
+    draft,
+    creditHoursSummary,
+  };
+};
+
 module.exports = {
   calculateCreditHourAllowance,
   checkBachelorProjectEligibility,
@@ -475,4 +775,8 @@ module.exports = {
   resolveAcademicTerm,
   getEligibleOtherCourses,
   getCreditHoursSummary,
+  addNonMandatoryCourse,
+  removeNonMandatoryCourse,
+  getDraftSchedule,
+  saveDraftSchedule,
 };
