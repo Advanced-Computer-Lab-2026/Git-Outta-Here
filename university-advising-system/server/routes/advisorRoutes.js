@@ -23,6 +23,15 @@ router.get('/transcript/:studentIdentifier/:academicYear', auth, role(['ADVISOR'
 router.get('/transcript/:studentIdentifier/:academicYear/pdf', auth, role(['ADVISOR', 'COORDINATOR', 'STUDENT']), controller.downloadStudentTranscriptPDF);
 router.get('/scheduling-preferences/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getStudentSchedulingPreferences);
 router.get('/mandatory-candidates/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getMandatoryCourseCandidates);
+// Requirement 70 — View other courses an advising student is eligible to take in the selected term
+// Needed for advisors and coordinators to browse and pick non-mandatory courses during draft schedule creation
+router.get('/eligible-courses/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getEligibleOtherCourses);
+router.get('/students/:studentIdentifier/eligible-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.getEligibleOtherCourses);
+
+// Requirement 73 — View selected, allowed, extra and remaining credit hours while building an advising student's schedule
+// Needed to provide live validation of credit-hour ceilings (base allowance + approved extra hours - draft selected hours)
+router.get('/credit-hours/:studentIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.getCreditHoursSummary);
+router.get('/students/:studentIdentifier/credit-hours', auth, role(['ADVISOR', 'COORDINATOR']), controller.getCreditHoursSummary);
 
 router.post('/students/:studentIdentifier/create-draft-schedule', auth, role(['ADVISOR', 'COORDINATOR']), controller.createDraftSchedule);
 router.post('/students/:studentIdentifier/add-mandatory-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addMandatoryCourses);
