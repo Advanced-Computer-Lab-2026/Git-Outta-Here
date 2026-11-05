@@ -11,6 +11,9 @@ const SwapRequest = require('../models/SwapRequest');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
+// Reqs 80, 81, 82 — ProcessedSchedule and ScheduleActivityLog are required to synchronize student schedules and record audit logs
+const ProcessedSchedule = require('../models/ProcessedSchedule');
+const ScheduleActivityLog = require('../models/ActivityLog');
 
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
@@ -695,9 +698,11 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
   });
   await draft.save();
 
-  // 7. Progress student workflow status to Draft
+  // 7. Progress student workflow status and blockingStep to Draft
   if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
     student.workflowStatus = 'Draft';
+    // Reqs 71, 80 — Maintain accurate blockingStep so advisors and coordinators see schedule is under revision
+    student.blockingStep = 'Draft under revision by advisor';
     await student.save();
   }
 
@@ -1195,6 +1200,8 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
 
   if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
     student.workflowStatus = 'Draft';
+    // Reqs 76, 80 — Maintain accurate blockingStep so advisors and coordinators see schedule is under revision
+    student.blockingStep = 'Draft under revision by advisor';
     await student.save();
   }
 
@@ -1395,6 +1402,544 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
   };
 };
 
+/**
+ * Requirement 79:
+ * "view all validation issues in a draft schedule before processing it so that all conflicts,
+ *  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,
+ *  and credit-hour overages are identified."
+ *
+ * Why this is needed:
+ * Implements the pre-processing validation engine that aggregates all schedule blockers:
+ * 1. Missing mandatory courses: unresolved core courses that must be included or waived.
+ * 2. Missing required slots: courses in draft missing lecture, tutorial, or lab slots.
+ * 3. Prerequisite violations: courses in draft where prerequisites are not COMPLETED in AcademicRecord.
+ * 4. Unpublished offerings: courses in draft without a published offering in the term.
+ * 5. Timetable clashes: overlapping assigned slots on the same day.
+ * 6. Capacity issues: assigned slot exceeds maximum capacity (assignedCount > maxCapacity).
+ * 7. Allowed or approved credit hours: draft credit hours exceed allowed + approved extra hours.
+ */
+const validateDraftSchedule = async (student, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  const blockingIssues = [];
+  const warnings = [];
+
+  if (!draft) {
+    return {
+      isValid: false,
+      blockingIssues: [{
+        type: 'NO_DRAFT',
+        message: 'No draft schedule found for this student.',
+      }],
+      warnings: [],
+      summary: null,
+    };
+  }
+
+  // Check 0: Schedule cannot be empty
+  if (!draft.courses || draft.courses.length === 0) {
+    blockingIssues.push({
+      type: 'EMPTY_SCHEDULE',
+      message: 'Draft schedule must contain at least one course before it can be validated or processed.',
+    });
+  }
+
+  // Check 1: Missing Mandatory Courses (Reqs 70, 79)
+  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier);
+  if (unresolvedMandatory.length > 0) {
+    unresolvedMandatory.forEach((m) => {
+      blockingIssues.push({
+        type: 'MISSING_MANDATORY_COURSE',
+        courseCode: m.courseCode,
+        courseName: m.courseName,
+        message: `Missing mandatory course: ${m.courseCode} (${m.courseName}) must be included in the schedule or have an approved removal request.`,
+      });
+    });
+  }
+
+  // Fetch all Course records for courses in the draft
+  const courseIds = (draft.courses || []).map((c) => c.course);
+  const courseDocs = await Course.find({ _id: { $in: courseIds } });
+  const courseDocMap = new Map();
+  courseDocs.forEach((doc) => courseDocMap.set(doc._id.toString(), doc));
+
+  // Fetch student's completed academic records for prerequisite verification
+  const completedRecords = await AcademicRecord.find({
+    student: student._id,
+    status: 'COMPLETED',
+  }).populate('course');
+
+  const completedCodes = new Set();
+  completedRecords.forEach((r) => {
+    if (r.course && r.course.courseCode) {
+      completedCodes.add(r.course.courseCode.trim().toUpperCase());
+    }
+  });
+
+  // Check 2: Missing Required Slots & Check 3: Prerequisites & Check 4: Unpublished Offerings
+  for (const draftCourse of draft.courses || []) {
+    const courseDoc = courseDocMap.get(draftCourse.course.toString());
+    const code = draftCourse.courseCode || (courseDoc ? courseDoc.courseCode : '');
+
+    // Check 2: Missing required slots
+    if (courseDoc) {
+      // Lecture slot check (required if lectureHours > 0 or standard course where contact hours are not broken down)
+      const needsLecture = courseDoc.lectureHours > 0 || (courseDoc.lectureHours === 0 && courseDoc.tutorialHours === 0 && courseDoc.labHours === 0);
+      const hasLectureSlot = (draft.slots || []).some(
+        (s) => s.courseCode === code && s.componentType === 'lecture'
+      );
+      if (needsLecture && !hasLectureSlot) {
+        blockingIssues.push({
+          type: 'MISSING_REQUIRED_SLOT',
+          courseCode: code,
+          componentType: 'lecture',
+          message: `Missing required lecture slot for ${code}.`,
+        });
+      }
+
+      // Tutorial slot check
+      if (courseDoc.tutorialHours > 0) {
+        const hasTutorialSlot = (draft.slots || []).some(
+          (s) => s.courseCode === code && s.componentType === 'tutorial'
+        );
+        if (!hasTutorialSlot) {
+          blockingIssues.push({
+            type: 'MISSING_REQUIRED_SLOT',
+            courseCode: code,
+            componentType: 'tutorial',
+            message: `Missing required tutorial slot for ${code}.`,
+          });
+        }
+      }
+
+      // Lab slot check
+      if (courseDoc.labHours > 0) {
+        const hasLabSlot = (draft.slots || []).some(
+          (s) => s.courseCode === code && s.componentType === 'lab'
+        );
+        if (!hasLabSlot) {
+          blockingIssues.push({
+            type: 'MISSING_REQUIRED_SLOT',
+            courseCode: code,
+            componentType: 'lab',
+            message: `Missing required lab slot for ${code}.`,
+          });
+        }
+      }
+
+      // Check 3: Prerequisites
+      if (courseDoc.prerequisites && courseDoc.prerequisites.length > 0) {
+        for (const prereq of courseDoc.prerequisites) {
+          const cleanPrereq = (prereq || '').trim().toUpperCase();
+          if (cleanPrereq && !completedCodes.has(cleanPrereq)) {
+            blockingIssues.push({
+              type: 'UNMET_PREREQUISITE',
+              courseCode: code,
+              prerequisite: cleanPrereq,
+              message: `Prerequisite unmet for ${code}: ${cleanPrereq} has not been completed.`,
+            });
+          }
+        }
+      }
+    }
+
+    // Check 4: Unpublished Offering
+    const offeringQuery = { course: draftCourse.course };
+    if (termDoc) offeringQuery.term = termDoc._id;
+    const offering = await CourseOffering.findOne(offeringQuery);
+    if (!offering || offering.publicationStatus !== 'published') {
+      blockingIssues.push({
+        type: 'UNPUBLISHED_OFFERING',
+        courseCode: code,
+        message: `Course offering for ${code} is not published for this academic term.`,
+      });
+    }
+  }
+
+  // Check 5: Timetable Clashes
+  const assignedSlots = draft.slots || [];
+  for (let i = 0; i < assignedSlots.length; i++) {
+    for (let j = i + 1; j < assignedSlots.length; j++) {
+      const slotA = assignedSlots[i];
+      const slotB = assignedSlots[j];
+      if (doSlotsOverlap(slotA, slotB)) {
+        blockingIssues.push({
+          type: 'TIMETABLE_CLASH',
+          day: slotA.day,
+          courseCodeA: slotA.courseCode,
+          courseCodeB: slotB.courseCode,
+          message: `Timetable clash on ${slotA.day}: ${slotA.courseCode} (${slotA.componentType}, ${slotA.startTime}-${slotA.endTime}) overlaps with ${slotB.courseCode} (${slotB.componentType}, ${slotB.startTime}-${slotB.endTime}).`,
+        });
+      }
+    }
+  }
+
+  // Check 6: Slot Capacity Overages
+  for (const slot of assignedSlots) {
+    if (slot.slotId) {
+      const slotDoc = await CourseSlot.findById(slot.slotId);
+      if (slotDoc && slotDoc.assignedCount > slotDoc.maxCapacity) {
+        blockingIssues.push({
+          type: 'CAPACITY_EXCEEDED',
+          courseCode: slot.courseCode,
+          componentType: slot.componentType,
+          slotId: slot.slotId,
+          assignedCount: slotDoc.assignedCount,
+          maxCapacity: slotDoc.maxCapacity,
+          message: `Assigned slot for ${slot.courseCode} (${slot.componentType}) exceeds maximum capacity (${slotDoc.assignedCount}/${slotDoc.maxCapacity}).`,
+        });
+      }
+    }
+  }
+
+  // Check 7: Credit Hour Ceilings (Reqs 73, 79)
+  const creditSummary = await getCreditHoursSummary(student, termIdentifier);
+  if (creditSummary.selectedCreditHours > creditSummary.totalAllowedHours) {
+    blockingIssues.push({
+      type: 'CREDIT_HOURS_EXCEEDED',
+      selectedCreditHours: creditSummary.selectedCreditHours,
+      allowedCreditHours: creditSummary.totalAllowedHours,
+      message: `Selected credit hours (${creditSummary.selectedCreditHours}) exceed total allowed credit hours (${creditSummary.totalAllowedHours}).`,
+    });
+  }
+
+  if (creditSummary.pendingExtraHours > 0) {
+    warnings.push({
+      type: 'PENDING_EXTRA_HOURS',
+      message: `Student has an extra credit hours request (${creditSummary.pendingExtraHours} hrs) pending coordinator decision.`,
+    });
+  }
+
+  return {
+    isValid: blockingIssues.length === 0,
+    blockingIssues,
+    warnings,
+    summary: {
+      totalCourses: (draft.courses || []).length,
+      totalSlots: assignedSlots.length,
+      selectedCreditHours: creditSummary.selectedCreditHours,
+      totalAllowedHours: creditSummary.totalAllowedHours,
+      remainingCreditHours: creditSummary.remainingCreditHours,
+      draftStatus: draft.status,
+      workflowStatus: student.workflowStatus,
+    },
+  };
+};
+
+/**
+ * Requirement 80:
+ * "mark a completed and valid advising schedule as Ready for Student Review so that
+ *  the advising student can view their full schedule and submit any slot-change requests before processing.
+ *  Marking as Ready for Student Review is only permitted when every required course and lecture, tutorial,
+ *  and lab slot is assigned, and no blocking validation issue remains."
+ *
+ * Why this is needed:
+ * Moves an advising schedule from draft mode to student review mode, guaranteeing zero blocking issues.
+ * Synchronizes ProcessedSchedule so the student has read-only visibility into their weekly timetable
+ * and unlocks pre-processing slot-change requests.
+ */
+const markScheduleReadyForReview = async (student, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 1. Authoritative validation check
+  const validation = await validateDraftSchedule(student, termIdentifier);
+  if (!validation.isValid) {
+    const error = new Error('Schedule cannot be marked Ready for Student Review due to blocking validation issues');
+    error.statusCode = 400;
+    error.validationIssues = validation.blockingIssues;
+    throw error;
+  }
+
+  // 2. Transition draft status
+  draft.status = 'READY_FOR_REVIEW';
+  await draft.save();
+
+  // 3. Update student workflow status and blockingStep
+  student.workflowStatus = 'Ready for Student Review';
+  student.blockingStep = 'Waiting on student review';
+  await student.save();
+
+  // 4. Synchronize ProcessedSchedule with scheduleStatus = 'Ready for Student Review'
+  const processed = await ProcessedSchedule.findOneAndUpdate(
+    { student: student._id, term: draft.term },
+    {
+      $set: {
+        student: student._id,
+        term: draft.term,
+        studyGroup: String(student.studyGroup || '1'),
+        slots: (draft.slots || []).map((s) => ({
+          courseCode: s.courseCode,
+          courseName: s.courseName,
+          componentType: s.componentType,
+          groupNumber: s.groupNumber != null ? String(s.groupNumber) : undefined,
+          day: s.day,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          room: s.room,
+          instructor: s.instructor,
+        })),
+        scheduleStatus: 'Ready for Student Review',
+        status: 'ACTIVE',
+        version: draft.version || 1,
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  return {
+    draft,
+    processedSchedule: processed,
+    studentDetails: {
+      studentId: student.studentId,
+      workflowStatus: student.workflowStatus,
+      blockingStep: student.blockingStep,
+    },
+    message: 'Advising schedule marked Ready for Student Review successfully.',
+  };
+};
+
+/**
+ * Requirement 81:
+ * "process a valid advising schedule so that the schedule is finalized, seat counts are confirmed,
+ *  and the student's registration is completed. Blocked while any slot-change request is Pending or
+ *  while a required approval or payment choice remains unresolved."
+ *
+ * Why this is needed:
+ * Authoritatively locks and finalizes the student's advising schedule. Prevents premature finalization
+ * if student has open slot changes or unsettled extra-hour payments, updates the status to Processed,
+ * and records an immutable entry in the ScheduleActivityLog audit trail.
+ */
+const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) => {
+  // Requirements 81 & 123 — Staff user identity is mandatory to record audit trail in ScheduleActivityLog
+  if (!advisorUserId) {
+    const error = new Error('Advisor or coordinator user identity is required to process schedule.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 1. Guard: Check for pending slot-change requests
+  const pendingSlotChanges = await SlotChangeRequest.find({
+    student: student._id,
+    status: 'Pending',
+  });
+  if (pendingSlotChanges.length > 0) {
+    const error = new Error('Cannot process schedule while student has pending slot-change requests.');
+    error.statusCode = 400;
+    error.pendingSlotChanges = pendingSlotChanges;
+    throw error;
+  }
+
+  // 2. Guard: Check for unresolved extra-hours approval or payment choice
+  const pendingExtraHoursQuery = {
+    student: student._id,
+    $or: [
+      { status: 'PENDING' },
+      { status: 'APPROVED', settlementOption: 'PENDING' },
+    ],
+  };
+  if (termDoc) pendingExtraHoursQuery.term = termDoc._id;
+  const unresolvedExtraHours = await ExtraHoursRequest.find(pendingExtraHoursQuery);
+  if (unresolvedExtraHours.length > 0) {
+    const error = new Error('Cannot process schedule while a required extra-hours approval or payment choice remains unresolved.');
+    error.statusCode = 400;
+    error.unresolvedExtraHours = unresolvedExtraHours;
+    throw error;
+  }
+
+  // 3. Guard: Schedule must be valid and free of blocking issues
+  const validation = await validateDraftSchedule(student, termIdentifier);
+  if (!validation.isValid) {
+    const error = new Error('Schedule cannot be processed due to blocking validation issues');
+    error.statusCode = 400;
+    error.validationIssues = validation.blockingIssues;
+    throw error;
+  }
+
+  // 4. Update draft status
+  draft.status = 'FINALIZED';
+  await draft.save();
+
+  // 5. Update student workflowStatus and clear blockingStep
+  student.workflowStatus = 'Processed';
+  student.blockingStep = 'None';
+  await student.save();
+
+  // 6. Synchronize ProcessedSchedule with scheduleStatus = 'Processed'
+  const processed = await ProcessedSchedule.findOneAndUpdate(
+    { student: student._id, term: draft.term },
+    {
+      $set: {
+        student: student._id,
+        term: draft.term,
+        studyGroup: String(student.studyGroup || '1'),
+        slots: (draft.slots || []).map((s) => ({
+          courseCode: s.courseCode,
+          courseName: s.courseName,
+          componentType: s.componentType,
+          groupNumber: s.groupNumber != null ? String(s.groupNumber) : undefined,
+          day: s.day,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          room: s.room,
+          instructor: s.instructor,
+        })),
+        scheduleStatus: 'Processed',
+        status: 'ACTIVE',
+        version: draft.version || 1,
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  // 7. Record PROCESSED audit entry in ScheduleActivityLog (Reqs 81 & 123)
+  const activityLog = await ScheduleActivityLog.create({
+    studentId: student._id,
+    action: 'PROCESSED',
+    scheduleVersion: draft.version || 1,
+    userId: advisorUserId,
+    actionDate: new Date(),
+  });
+
+  return {
+    draft,
+    processedSchedule: processed,
+    activityLog,
+    studentDetails: {
+      studentId: student.studentId,
+      workflowStatus: student.workflowStatus,
+      blockingStep: student.blockingStep,
+    },
+    message: 'Advising schedule processed and finalized successfully.',
+  };
+};
+
+/**
+ * Requirement 82:
+ * "reopen a processed advising schedule and provide a reason so that needed adjustments can be made.
+ *  Returns schedule to Draft status, hides it from student until completed, validated, and marked
+ *  Ready for Student Review again. Reason is strictly required."
+ *
+ * Why this is needed:
+ * Allows an Advisor or Coordinator to unlock a finalized or reviewed schedule for modifications.
+ * Enforces mandatory written justification, bumps schedule version, resets workflow status to Draft,
+ * hides the timetable from the student (scheduleStatus = 'Draft'), and writes an immutable audit record.
+ */
+const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUserId) => {
+  if (!reason || typeof reason !== 'string' || !reason.trim()) {
+    const error = new Error('A valid reason is strictly required to reopen a schedule.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!advisorUserId) {
+    const error = new Error('Advisor or coordinator user identity is required to reopen schedule.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Reopen is valid if student is Processed, Ready for Student Review, or draft is FINALIZED/READY_FOR_REVIEW
+  const canReopen =
+    ['Processed', 'Ready for Student Review'].includes(student.workflowStatus) ||
+    ['FINALIZED', 'READY_FOR_REVIEW'].includes(draft.status);
+
+  if (!canReopen) {
+    const error = new Error('Only processed or ready for review schedules can be reopened.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 1. Increment version & revert status to ACTIVE
+  draft.version = (draft.version || 1) + 1;
+  draft.status = 'ACTIVE';
+  await draft.save();
+
+  // 2. Revert student workflowStatus to Draft and update blockingStep
+  student.workflowStatus = 'Draft';
+  student.blockingStep = 'Draft under revision by advisor';
+  await student.save();
+
+  // 3. Hide schedule from student by updating ProcessedSchedule.scheduleStatus to 'Draft'
+  const processed = await ProcessedSchedule.findOneAndUpdate(
+    { student: student._id, term: draft.term },
+    {
+      $set: {
+        scheduleStatus: 'Draft',
+        version: draft.version,
+      },
+    },
+    { new: true }
+  );
+
+  // 4. Record REOPENED audit entry in ScheduleActivityLog
+  const activityLog = await ScheduleActivityLog.create({
+    studentId: student._id,
+    action: 'REOPENED',
+    scheduleVersion: draft.version,
+    userId: advisorUserId,
+    reopeningReason: reason.trim(),
+    actionDate: new Date(),
+  });
+
+  return {
+    draft,
+    processedSchedule: processed,
+    activityLog,
+    studentDetails: {
+      studentId: student.studentId,
+      workflowStatus: student.workflowStatus,
+      blockingStep: student.blockingStep,
+    },
+    reopeningReason: reason.trim(),
+    message: 'Advising schedule reopened successfully and returned to draft.',
+  };
+};
+
 module.exports = {
   calculateCreditHourAllowance,
   checkBachelorProjectEligibility,
@@ -1414,4 +1959,8 @@ module.exports = {
   assignCourseSlots,
   changeAssignedSlot,
   removeAssignedSlot,
+  validateDraftSchedule,
+  markScheduleReadyForReview,
+  processAdvisingSchedule,
+  reopenAdvisingSchedule,
 };
