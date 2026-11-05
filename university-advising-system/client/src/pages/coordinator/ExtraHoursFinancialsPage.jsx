@@ -4,6 +4,7 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Table from '../../components/common/Table/Table';
+import Modal from '../../components/common/Modal/Modal';
 import { extraHoursService } from '../../services/extraHoursService'; 
 import '../administrator/adminStudents.css'; 
 import './ExtraHoursFinancialsPage.css'; 
@@ -20,6 +21,9 @@ export default function ExtraHoursFinancialsPage() {
     status: '',
     dateRange: 'all',
   });
+
+  // NEW: State for the selected record to show in the modal
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
   useEffect(() => {
     const fetchRecords = async () => {
@@ -110,10 +114,7 @@ export default function ExtraHoursFinancialsPage() {
         <h2>Extra-Hours Financial Records</h2>
       </header>
 
-      {/* Notice we use the exact admin class + our compact modifier */}
       <div className="admin-students__filters financials-compact">
-        
-        {/* The label is back! */}
         <div className="admin-students__search">
           <label htmlFor="financial-search">Search:</label>
           <SearchBar 
@@ -180,9 +181,105 @@ export default function ExtraHoursFinancialsPage() {
           data={filteredRecords} 
           keyField="_id" 
           className="admin-students__table"
-          onRowClick={(row) => navigate(`/admin/students/${row.student?._id}`)} 
+          // NEW: Open the modal instead of navigating
+          onRowClick={(row) => setSelectedRecord(row)} 
         />
       )}
+
+      {/* NEW: DETAILS MODAL (Req 101) */}
+      <Modal 
+        isOpen={!!selectedRecord} 
+        onClose={() => setSelectedRecord(null)} 
+        title="Financial Record Details"
+      >
+        {selectedRecord && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Student</div>
+                <div style={{ fontWeight: 600 }}>{selectedRecord.student?.user?.fullName}</div>
+                <div style={{ fontSize: '14px', color: '#475569' }}>{selectedRecord.student?.studentId}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Reference ID</div>
+                <div style={{ fontWeight: 600, color: '#1e3a8a' }}>
+                  REF-{selectedRecord._id.slice(-6).toUpperCase()}
+                </div>
+              </div>
+            </div>
+
+            <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: 0 }} />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Total Amount</div>
+                <div style={{ fontWeight: 600, fontSize: '18px' }}>
+                  EGP {selectedRecord.itemizedCost?.totalCost?.toLocaleString() || 0}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Requested Hours</div>
+                <div style={{ fontWeight: 600 }}>{selectedRecord.requestedCreditHours || 0} Hours</div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Settlement Option</div>
+                <div style={{ fontWeight: 600 }}>{selectedRecord.settlementOption}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Status</div>
+                <StatusBadge status={selectedRecord.settlementStatus} />
+              </div>
+            </div>
+
+            <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: 0 }} />
+
+            <div>
+              <div style={{ fontSize: '12px', color: '#737373', marginBottom: '4px' }}>Relevant Date</div>
+              <div style={{ fontWeight: 500 }}>
+                {new Date(selectedRecord.updatedAt || selectedRecord.createdAt).toLocaleString()}
+              </div>
+            </div>
+
+            {/* Optional: If you have itemized subtotals, you can map them here */}
+            {selectedRecord.itemizedCost?.subtotals?.length > 0 && (
+              <div style={{ marginTop: '8px' }}>
+                <div style={{ fontSize: '12px', color: '#737373', marginBottom: '8px' }}>Itemized Breakdown</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {selectedRecord.itemizedCost.subtotals.map((sub, idx) => (
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#f8fafc', borderRadius: '6px' }}>
+                      <span>{sub.courseCode} ({sub.creditHours} hrs)</span>
+                      <span style={{ fontWeight: 600 }}>EGP {sub.subtotal?.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <button 
+                type="button" 
+                onClick={() => setSelectedRecord(null)}
+                style={{
+                  padding: '10px 20px',
+                  background: '#171717',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
