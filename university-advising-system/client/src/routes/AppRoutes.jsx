@@ -50,6 +50,8 @@ import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
+import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
+
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -65,6 +67,7 @@ import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
 import ActivityLog from '../pages/administrator/activityLog';
+import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
 
 const YELLOW = '#FFCB05';
 const pageBackground = {
@@ -153,6 +156,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/assign-groups" element={<CoordinatorLayout><ScheduleGroup /></CoordinatorLayout>} />
           <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
+          <Route path="/coordinator/extra-hours-financials" element={<DashboardLayout><CoordinatorExtraHoursFinancial /></DashboardLayout>} />
       
         </Route>
 
@@ -178,6 +182,8 @@ export default function AppRoutes() {
           <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
           <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
           <Route path="/admin/activity" element={<AdminLayout><ActivityLog /></AdminLayout>} />
+          <Route path="/admin/extra-hours-financials" element={<AdminLayout><AdminExtraHoursFinancial/></AdminLayout>} />
+       
         </Route>
       </Route>
 
