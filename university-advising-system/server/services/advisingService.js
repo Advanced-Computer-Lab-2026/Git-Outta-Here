@@ -226,6 +226,120 @@ const resolveAcademicTerm = async (termIdentifier) => {
 };
 
 /**
+ * Requirements 69 & 71:
+ * "getUnresolvedMandatoryCourses(student, termIdentifier)"
+ *
+ * Why this is needed:
+ * Determines which mandatory courses for the student (failed core courses or unattended core
+ * curriculum courses up to the student's current semester that are offered in the active term)
+ * have NOT yet been scheduled into the student's draft schedule and do NOT have an approved
+ * MandatoryCourseRemovalRequest.
+ * Enforces that an advisor cannot add non-mandatory courses until mandatory requirements are satisfied.
+ */
+const getUnresolvedMandatoryCourses = async (student, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+
+  // 1. Student Academic Records
+  const records = await AcademicRecord.find({ student: student._id }).populate('course').lean();
+  const attemptedCourseIds = new Set();
+  const failedCourses = [];
+
+  records.forEach((r) => {
+    if (!r.course) return;
+    const idStr = r.course._id.toString();
+    attemptedCourseIds.add(idStr);
+
+    const isFailed = r.status === 'FAILED' || ['F', 'FF', 'FAIL'].includes(r.grade);
+    if (isFailed) {
+      failedCourses.push({
+        courseId: r.course._id,
+        courseCode: r.course.courseCode,
+        courseName: r.course.courseName,
+        creditHours: r.course.creditHours || 0,
+        reason: 'Failed in previous semester',
+      });
+    }
+  });
+
+  // 2. Approved Course Removal Requests
+  const approvedRemovals = await MandatoryCourseRemovalRequest.find({
+    student: student._id,
+    status: 'APPROVED',
+  }).lean();
+  const approvedRemovalCourseCodes = new Set();
+  for (const rem of approvedRemovals) {
+    if (rem.course) {
+      const c = await Course.findById(rem.course).select('courseCode').lean();
+      if (c) approvedRemovalCourseCodes.add(c.courseCode);
+    }
+  }
+
+  // 3. Courses already in Draft Schedule
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  }).lean();
+
+  const coursesInDraft = new Set();
+  if (draft) {
+    (draft.courses || []).forEach((c) => coursesInDraft.add(c.courseCode));
+    (draft.slots || []).forEach((s) => coursesInDraft.add(s.courseCode));
+  }
+
+  // 4. Published Offerings in current term (mandatory courses must be offered in this term)
+  const offeringQuery = { publicationStatus: 'published' };
+  if (termDoc) {
+    offeringQuery.term = termDoc._id;
+  }
+  const publishedOfferings = await CourseOffering.find(offeringQuery).populate('course').lean();
+  const offeredCourseMap = new Map();
+  for (const off of publishedOfferings) {
+    if (off.course && off.course.status !== 'INACTIVE') {
+      offeredCourseMap.set(off.course.courseCode, off.course);
+    }
+  }
+
+  // 5. Unresolved failed courses (must be offered, not waived, and not in draft)
+  const unresolvedFailed = failedCourses.filter(
+    (c) =>
+      offeredCourseMap.has(c.courseCode) &&
+      !approvedRemovalCourseCodes.has(c.courseCode) &&
+      !coursesInDraft.has(c.courseCode)
+  );
+
+  // 6. Unattended core courses (recommendedSemester <= currentSemester, offered, not attempted, not waived, not in draft)
+  const curriculumCoreCourses = await Course.find({
+    status: 'ACTIVE',
+    faculty: student.faculty,
+    major: { $in: [student.major, 'BOTH'] },
+    courseType: 'core',
+  }).lean();
+
+  const unattendedCourses = [];
+  curriculumCoreCourses.forEach((c) => {
+    const idStr = c._id.toString();
+    const notAttempted = !attemptedCourseIds.has(idStr);
+    const notRemoved = !approvedRemovalCourseCodes.has(c.courseCode);
+    const notInDraft = !coursesInDraft.has(c.courseCode);
+    const isOffered = offeredCourseMap.has(c.courseCode);
+    const semMatch = (c.recommendedSemester || []).some((sem) => sem <= student.currentSemester);
+
+    if (notAttempted && notRemoved && notInDraft && isOffered && semMatch) {
+      unattendedCourses.push({
+        courseId: c._id,
+        courseCode: c.courseCode,
+        courseName: c.courseName,
+        creditHours: c.creditHours || 0,
+        reason: 'Required core course not yet attended',
+      });
+    }
+  });
+
+  return [...unresolvedFailed, ...unattendedCourses];
+};
+
+/**
  * Requirement 70:
  * "view the other courses an advising student is eligible to take in the selected term"
  *
@@ -385,11 +499,16 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     });
   }
 
+  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier);
+
   return {
     term: termName,
     season,
     totalEligibleCourses: eligibleCourses.length,
     eligibleCourses,
+    unresolvedMandatoryCourses: unresolvedMandatory,
+    hasUnresolvedMandatory: unresolvedMandatory.length > 0,
+    canAddNonMandatory: unresolvedMandatory.length === 0,
   };
 };
 
@@ -542,7 +661,20 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     throw error;
   }
 
-  // 5. Enforce credit hour ceiling
+  // 5. Enforce mandatory courses completion first (Requirements 69 & 71)
+  // Non-mandatory courses cannot be added until all mandatory courses for the term are finished
+  // (added to draft schedule) or have an approved removal request.
+  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier);
+  if (unresolvedMandatory.length > 0) {
+    const codes = [...new Set(unresolvedMandatory.map((c) => c.courseCode))].join(', ');
+    const error = new Error(
+      `Cannot add non-mandatory course '${course.courseCode}'. All mandatory courses must be added to the draft schedule or have an approved removal request first. Unresolved mandatory courses: ${codes}`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 6. Enforce credit hour ceiling
   const creditSummary = await getCreditHoursSummary(student, termIdentifier);
   const newTotalSelected = creditSummary.selectedCreditHours + (course.creditHours || 0);
   if (newTotalSelected > creditSummary.totalAllowedHours) {
@@ -774,6 +906,7 @@ module.exports = {
   processRemovalRequest,
   resolveAcademicTerm,
   getEligibleOtherCourses,
+  getUnresolvedMandatoryCourses,
   getCreditHoursSummary,
   addNonMandatoryCourse,
   removeNonMandatoryCourse,
