@@ -19,6 +19,8 @@ const navigationGroups = [
     items: [
       { to: '/coordinator/students', label: 'Students' },
       { to: '/coordinator/advisors', label: 'Manage Advisors' },
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
+    
     ],
   },
   {
