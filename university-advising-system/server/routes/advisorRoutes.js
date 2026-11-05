@@ -74,6 +74,34 @@ router.put('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'C
 router.delete('/students/:studentIdentifier/draft/slots/:slotId', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
 router.delete('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
 
+// Requirement 79 — View all validation issues in a draft schedule before processing
+// Needed to run comprehensive integrity audit (prerequisites, missing mandatory, missing slots, capacity, clashes, hours)
+router.get('/students/:studentIdentifier/draft/validate', auth, role(['ADVISOR', 'COORDINATOR']), controller.validateDraftSchedule);
+
+// Requirement 80 — Mark a completed and valid advising schedule as Ready for Student Review
+// Needed to validate schedule completeness and unlock student review and pre-processing slot-change requests
+router.post('/students/:studentIdentifier/draft/ready-for-review', auth, role(['ADVISOR', 'COORDINATOR']), controller.markScheduleReadyForReview);
+router.post('/students/:studentIdentifier/draft/mark-ready', auth, role(['ADVISOR', 'COORDINATOR']), controller.markScheduleReadyForReview);
+
+// Requirement 81 — Process a valid advising schedule
+// Needed to authoritatively finalize schedule, lock registration, clear blocking steps, and log audit activity
+router.post('/students/:studentIdentifier/draft/process', auth, role(['ADVISOR', 'COORDINATOR']), controller.processAdvisingSchedule);
+
+// Requirement 82 — Reopen a processed advising schedule and provide a reason
+// Needed to reopen finalized or reviewed schedule with mandatory justification, bumping version and hiding from student
+router.post('/students/:studentIdentifier/draft/reopen', auth, role(['ADVISOR', 'COORDINATOR']), controller.reopenAdvisingSchedule);
+
+// Requirement 123 — View schedule processing and reopening history for a selected student
+// Enables Advisors and Coordinators to view that student's schedule audit history directly from student advising details
+router.get('/students/:studentIdentifier/activity', auth, role(['ADVISOR', 'COORDINATOR']), (req, res, next) => {
+  req.params.studentId = req.params.studentIdentifier;
+  return require('../controllers/activityController').getByStudentId(req, res, next);
+});
+router.get('/students/:studentIdentifier/history', auth, role(['ADVISOR', 'COORDINATOR']), (req, res, next) => {
+  req.params.studentId = req.params.studentIdentifier;
+  return require('../controllers/activityController').getByStudentId(req, res, next);
+});
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);

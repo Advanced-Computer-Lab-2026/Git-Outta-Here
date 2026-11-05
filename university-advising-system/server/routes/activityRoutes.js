@@ -2,9 +2,15 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/activityController');
 const auth = require('../middleware/authMiddleware');
+const role = require('../middleware/roleMiddleware');
 
-router.get('/', auth, controller.getAll);
-router.get('/student/:studentId', auth, controller.getByStudentId);
-router.post('/', auth, controller.create);
+// Requirement 123 — View automatically recorded history of schedule processing and reopening actions
+// From the global history page: show all advising students (COORDINATOR, ADMINISTRATOR)
+router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
+
+// From a selected student's advising details: show that student's history (COORDINATOR, ADMINISTRATOR, ADVISOR)
+router.get('/student/:studentId', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.getByStudentId);
+
+router.post('/', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.create);
 
 module.exports = router;

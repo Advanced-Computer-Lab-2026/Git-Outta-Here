@@ -1602,3 +1602,173 @@ exports.removeAssignedSlot = async (req, res, next) => {
   }
 };
 
+// ====================================================================================
+// Requirement 79:
+// "view all validation issues in a draft schedule before processing it so that all conflicts,
+//  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,
+//  and credit-hour overages are identified."
+//
+// Why this is needed:
+// Provides Advisors and Coordinators with a comprehensive, unified validation audit of an advising
+// student's draft schedule before moving forward in the workflow.
+// ====================================================================================
+exports.validateDraftSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.query.term || req.query.termId || req.body?.term;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.validateDraftSchedule(student, term);
+
+    return successResponse(res, result, 'Draft schedule validation completed');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 80:
+// "mark a completed and valid advising schedule as Ready for Student Review so that
+//  the advising student can view their full schedule and submit any slot-change requests before processing.
+//  Marking as Ready for Student Review is only permitted when every required course and lecture, tutorial,
+//  and lab slot is assigned, and no blocking validation issue remains."
+//
+// Why this is needed:
+// Advances the advising schedule workflow to 'Ready for Student Review', grants read-only visibility
+// to the student, and unlocks the student's ability to request slot modifications before finalizing.
+// ====================================================================================
+exports.markScheduleReadyForReview = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.body?.term || req.query?.term;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.markScheduleReadyForReview(student, term);
+
+    return successResponse(res, result, 'Advising schedule marked Ready for Student Review successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode, { validationIssues: error.validationIssues });
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 81:
+// "process a valid advising schedule so that the schedule is finalized, seat counts are confirmed,
+//  and the student's registration is completed. Blocked while any slot-change request is Pending or
+//  while a required approval or payment choice remains unresolved."
+//
+// Why this is needed:
+// Authoritatively finalizes an advising schedule, locks seat counts, updates workflow status to Processed,
+// clears the blockingStep, prevents new pre-processing change requests, and writes an immutable audit record.
+// ====================================================================================
+exports.processAdvisingSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.body?.term || req.query?.term;
+    const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.processAdvisingSchedule(student, term, advisorUserId);
+
+    return successResponse(res, result, 'Advising schedule processed and finalized successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode, {
+        validationIssues: error.validationIssues,
+        pendingSlotChanges: error.pendingSlotChanges,
+        unresolvedExtraHours: error.unresolvedExtraHours,
+      });
+    }
+    next(error);
+  }
+};
+
+// ====================================================================================
+// Requirement 82:
+// "reopen a processed advising schedule and provide a reason so that needed adjustments can be made.
+//  Returns schedule to Draft status, hides it from student until completed, validated, and marked
+//  Ready for Student Review again. Reason is strictly required."
+//
+// Why this is needed:
+// Enables Advisors and Coordinators to reopen a finalized schedule for adjustments while enforcing
+// a mandatory written justification, bumping version, returning status to Draft, and creating an audit trail.
+// ====================================================================================
+exports.reopenAdvisingSchedule = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const { reason, term } = req.body || {};
+    const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
+
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+    if (!reason || typeof reason !== 'string' || !reason.trim()) {
+      return errorResponse(res, 'A valid reason is strictly required to reopen a schedule.', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.reopenAdvisingSchedule(student, term, reason, advisorUserId);
+
+    return successResponse(res, result, 'Advising schedule reopened successfully and returned to draft');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+

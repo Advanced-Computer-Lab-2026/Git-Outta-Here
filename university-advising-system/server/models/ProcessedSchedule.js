@@ -22,6 +22,8 @@ const ProcessedScheduleSchema = new mongoose.Schema({
   slots:          [SlotSchema],
   scheduleStatus: { type: String, default: 'Processed' },
   status:         { type: String, default: 'ACTIVE' },
+  // Reqs 80, 81, 82 — Track version of processed schedule matching audit activity log
+  version:        { type: Number, default: 1 },
 }, { timestamps: true });
 
 ProcessedScheduleSchema.index({ student: 1, term: 1 }, { unique: true });

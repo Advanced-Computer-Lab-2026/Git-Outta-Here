@@ -33,7 +33,9 @@ const DraftScheduleSchema = new mongoose.Schema({
   // Reqs 71, 73, 74 — Holds courses chosen for this term's draft schedule
   courses:        { type: [DraftCourseSchema], default: [] },
   slots:          [SlotSchema],
-  status:         { type: String, default: 'ACTIVE' }, // e.g., ACTIVE, FINALIZED
+  // Reqs 80, 81, 82 — Track schedule version for processing and reopening audit history
+  version:        { type: Number, default: 1 },
+  status:         { type: String, default: 'ACTIVE' }, // e.g., ACTIVE, READY_FOR_REVIEW, FINALIZED
 }, { timestamps: true });
 
 // Ensure a student has only one active draft per term
