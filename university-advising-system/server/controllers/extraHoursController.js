@@ -192,6 +192,21 @@ exports.update = async (req, res, next) => {
   }
 };
 
+exports.getFinancialRecords = async (req, res, next) => {
+  try {
+    const records = await ExtraHoursRequest.find()
+      .populate({
+        path: 'student',
+        select: 'studentId user',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .sort({ createdAt: -1 });
+
+    return successResponse(res, records, 'Financial records fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
 
 // ==========================================
 // Delete / Remove stub (if needed)

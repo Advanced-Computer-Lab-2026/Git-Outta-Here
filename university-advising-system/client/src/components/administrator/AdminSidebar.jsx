@@ -17,6 +17,7 @@ const navigationGroups = [
     items: [
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
       { to: '/admin/users', label: 'User Accounts', match: ['/admin/users', '/admin/user-accounts'] },
+      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
     ],
   },
   {
