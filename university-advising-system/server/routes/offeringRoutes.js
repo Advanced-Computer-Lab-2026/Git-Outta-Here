@@ -8,10 +8,11 @@ const router = express.Router();
 // All offering routes require authentication
 router.use(protect);
 
-// Read endpoints: accessible by Administrator and Coordinator
-router.get('/', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferings);
-router.get('/:id', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferingById);
-router.get('/:id/slots', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), offeringController.getOfferingSlots);
+// Requirement 75: Read endpoints accessible by Administrator, Coordinator, and Advisor
+// Needed so Advisors can browse published course offerings and inspect offering slots when building schedules
+router.get('/', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR', 'ADVISOR']), offeringController.getOfferings);
+router.get('/:id', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR', 'ADVISOR']), offeringController.getOfferingById);
+router.get('/:id/slots', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR', 'ADVISOR']), offeringController.getOfferingSlots);
 
 // Modification endpoints: Administrator only
 router.post('/duplicate', authorizeRoles(['ADMINISTRATOR']), offeringController.duplicateOfferings);

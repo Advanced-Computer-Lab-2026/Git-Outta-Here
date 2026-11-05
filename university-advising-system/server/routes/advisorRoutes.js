@@ -54,6 +54,26 @@ router.get('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDIN
 router.post('/students/:studentIdentifier/draft/save', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
 router.put('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
 
+// Requirement 75 — Select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities
+// Needed for advisors and coordinators to view categorized available slots (lecture/tutorial/lab) with real-time seat capacities
+router.get('/students/:studentIdentifier/draft/courses/:courseIdentifier/available-slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.getCourseSlotsWithCapacity);
+router.get('/courses/:courseIdentifier/available-slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.getCourseSlotsWithCapacity);
+router.get('/courses/:courseIdentifier/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.getCourseSlotsWithCapacity);
+
+// Requirement 76 — Assign a student's lecture, tutorial and lab slots for a selected course
+// Needed to assign slots to a student's draft schedule while atomically locking capacity and preventing timetable collisions
+router.post('/students/:studentIdentifier/draft/courses/:courseIdentifier/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.assignCourseSlots);
+router.post('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.assignCourseSlots);
+
+// Requirement 77 — Change a student's assigned lecture, tutorial or lab slot
+// Needed to change an assigned slot to another group of matching component type, atomically transferring capacity and checking overlaps
+router.put('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.changeAssignedSlot);
+
+// Requirement 78 — Remove a student's assigned lecture, tutorial or lab slot
+// Needed to remove an assigned slot from a draft schedule and atomically release its seat capacity back to the offering
+router.delete('/students/:studentIdentifier/draft/slots/:slotId', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
+router.delete('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
+
 router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);
