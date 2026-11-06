@@ -7,19 +7,40 @@ export default function StudentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [student, setStudent] = useState(null);
+  const [advisingStatus, setAdvisingStatus] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   useEffect(() => {
     const fetchDetails = async () => {
       try {
         const data = await studentService.getStudentDetails(id);
         setStudent(data);
+        if (data.studentType === 'ADVISING') {
+          fetchAdvisingStatus(id);
+        }
       } catch (err) {
         console.error('Error loading details:', err);
       } finally {
         setLoading(false);
       }
     };
+
+    const fetchAdvisingStatus = async (studentId) => {
+      setStatusLoading(true);
+      setStatusError('');
+      try {
+        const statusData = await studentService.getAdvisingStatus(studentId);
+        setAdvisingStatus(statusData);
+      } catch (err) {
+        console.error('Error loading advising status:', err);
+        setStatusError(err.response?.data?.message || 'Could not load advising status.');
+      } finally {
+        setStatusLoading(false);
+      }
+    };
+
     fetchDetails();
   }, [id]);
 
@@ -50,13 +71,13 @@ export default function StudentDetailsPage() {
 
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Academic Standing</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.academicStanding}</div>
-        
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>GPA</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.gpa}</div>
-          
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Student Type</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.studentType}</div>
-          
+
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Enrollment Status</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.enrollmentStatus}</div>
         </div>
@@ -87,6 +108,43 @@ export default function StudentDetailsPage() {
           </div>
         </div>
       </div>
+      {student.studentType === 'ADVISING' && (
+        <div style={{
+          marginTop: '1.5rem',
+          background: '#fff',
+          padding: '2rem',
+          borderRadius: '8px',
+          border: '1px solid #e2e8f0'
+        }}>
+          <h3 style={{ color: '#1e3a8a', marginBottom: '1rem' }}>Advising Status</h3>
+          {statusLoading ? (
+            <div style={{ color: '#64748b' }}>Loading advising status...</div>
+          ) : statusError ? (
+            <div style={{ color: '#ef4444' }}>{statusError}</div>
+          ) : advisingStatus ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+              <div>
+                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advising Reason</label>
+                <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{advisingStatus.advisingReason || '—'}</div>
+              </div>
+              <div>
+                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Credit-Hour Allowance</label>
+                <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{advisingStatus.creditHourAllowance ? `${advisingStatus.creditHourAllowance} hours` : '—'}</div>
+              </div>
+              <div>
+                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Schedule Status</label>
+                <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{advisingStatus.scheduleStatus || '—'}</div>
+              </div>
+              <div>
+                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Bachelor Project Eligibility</label>
+                <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'}</div>
+              </div>
+            </div>
+          ) : (
+            <p style={{ color: '#64748b' }}>No advising status available.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

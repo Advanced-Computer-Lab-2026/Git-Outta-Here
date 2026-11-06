@@ -12,6 +12,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getAuthToken } from '../../services/authStorage';
 import { useNavigate } from 'react-router-dom';
+import { studentService } from '../../services/studentService';
 import './AdvisingStudentsList.css';
 
 const AdvisingStudentsList = () => {
@@ -39,8 +40,11 @@ const AdvisingStudentsList = () => {
 
   // Student Details Modal State (Req 53)
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [advisingStatus, setAdvisingStatus] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
   const [detailError, setDetailError] = useState(null);
+  const [statusError, setStatusError] = useState(null);
 
   // Academic History Modal State (Req 54 / Req 5)
   const [academicHistory, setAcademicHistory] = useState(null);
@@ -93,6 +97,9 @@ const AdvisingStudentsList = () => {
       if (!response.ok) {
         throw new Error(result.message || 'Failed to fetch advising students');
       }
+      console.log('advisor list item keys:', result.data?.[0] ? Object.keys(result.data[0]) : 'EMPTY');
+      console.log('advisor list item:', result.data?.[0]);
+      console.log('students',result.data);
 
       setStudents(result.data || []);
     } catch (err) {
@@ -183,6 +190,7 @@ const AdvisingStudentsList = () => {
     setDetailLoading(true);
     setDetailError(null);
     setSelectedStudent(null);
+    setAdvisingStatus(null);
 
     try {
       const token = getAuthToken();
@@ -200,10 +208,27 @@ const AdvisingStudentsList = () => {
       }
 
       setSelectedStudent(result.data);
+
+      if (result.data) {
+        fetchAdvisingStatus(result.data.studentId);
+      }
     } catch (err) {
       setDetailError(err.message);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const fetchAdvisingStatus = async (studentId) => {
+    setStatusLoading(true);
+    setStatusError(null);
+    try {
+      const statusData = await studentService.getAdvisingStatus(studentId);
+      setAdvisingStatus(statusData);
+    } catch (err) {
+      setStatusError(err.message || 'Could not load advising status.');
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -666,6 +691,7 @@ const handleViewSchedule = (studentId) => {
               </button>
             </div>
 
+
             {detailLoading && <div className="state-message">Loading details...</div>}
             {detailError && <div className="state-message error-message">{detailError}</div>}
 
@@ -709,6 +735,35 @@ const handleViewSchedule = (studentId) => {
                     {selectedStudent.assignedAdvisor ? selectedStudent.assignedAdvisor.name : 'Unassigned'}
                   </span>
                 </div>
+                  <div style={{ marginTop: '1rem', padding: '1rem', background: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                    <h4 style={{ margin: '0 0 0.75rem', color: '#1e3a8a', fontSize: '1rem' }}>Advising Status</h4>
+                    {statusLoading ? (
+                      <div style={{ fontSize: '0.9rem', color: '#64748b' }}>Loading advising status...</div>
+                    ) : statusError ? (
+                      <div style={{ fontSize: '0.9rem', color: '#ef4444' }}>{statusError}</div>
+                    ) : advisingStatus ? (
+                      <div style={{ display: 'grid', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
+                          <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Advising Reason</span>
+                          <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{advisingStatus.advisingReason || '—'}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
+                          <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Credit-Hour Allowance</span>
+                          <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{advisingStatus.creditHourAllowance ? `${advisingStatus.creditHourAllowance} hours` : '—'}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
+                          <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Schedule Status</span>
+                          <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{advisingStatus.scheduleStatus || '—'}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Bachelor Project Eligibility</span>
+                          <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.9rem', color: '#64748b' }}>No advising status available.</div>
+                    )}
+                  </div>
               </div>
             )}
             
