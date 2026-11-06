@@ -25,6 +25,7 @@ const navigationGroups = [
     label: 'Academic',
     items: [
       { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },

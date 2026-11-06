@@ -49,6 +49,7 @@ import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
+import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -152,7 +153,8 @@ export default function AppRoutes() {
           <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
           <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
-      
+          <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
+
         </Route>
 
         {/* Administrator Routes */}

@@ -17,6 +17,15 @@ export const coordinatorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  async getExtraHoursRequests(params = {}) {
+    const { data } = await api.get('/extra-hours', { params });
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+  },
+  async updateExtraHoursRequest(id, payload) {
+    const { data } = await api.put(`/extra-hours/${id}`, payload);
+    return data;
+  },
+
   /** Registered staff who do not yet have a User account. */
   getUnlinkedRegisteredStaff: async () => {
     const { data } = await api.get('/advisors/registered-staff');
