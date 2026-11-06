@@ -30,4 +30,5 @@ export const offeringService = {
   createSlot: async (offeringId, slotData) => (await api.post(`/offerings/${offeringId}/slots`, slotData)).data,
   updateSlot: async (offeringId, slotId, slotData) => (await api.put(`/offerings/${offeringId}/slots/${slotId}`, slotData)).data,
   deleteSlot: async (offeringId, slotId) => (await api.delete(`/offerings/${offeringId}/slots/${slotId}`)).data,
+  duplicate: async (data) => (await api.post('/offerings/duplicate', data)).data,
 };
