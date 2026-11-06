@@ -34,7 +34,8 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
 
-router.get('/', auth, controller.getAll);
+//router.get('/', auth, controller.getAll);
+router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);

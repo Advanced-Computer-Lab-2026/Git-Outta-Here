@@ -39,6 +39,7 @@ import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
+import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
@@ -49,6 +50,8 @@ import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
+import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
+
 import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
 // Administrator Pages
@@ -65,6 +68,7 @@ import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
 import ActivityLog from '../pages/administrator/activityLog';
+import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
 
 const YELLOW = '#FFCB05';
 const pageBackground = {
@@ -148,11 +152,12 @@ export default function AppRoutes() {
           <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
           <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
           <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
-          <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
-          <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
+          <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout><ScheduleTemplate /></CoordinatorLayout>} /> 
+          <Route path="/coordinator/schedule/:studentId" element={<CoordinatorLayout><WeeklySchedule /></CoordinatorLayout>} />
+          <Route path="/coordinator/assign-groups" element={<CoordinatorLayout><ScheduleGroup /></CoordinatorLayout>} />
           <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
           <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
+          <Route path="/coordinator/extra-hours-financials" element={<DashboardLayout><CoordinatorExtraHoursFinancial /></DashboardLayout>} />
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
 
         </Route>
@@ -179,6 +184,8 @@ export default function AppRoutes() {
           <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
           <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
           <Route path="/admin/activity" element={<AdminLayout><ActivityLog /></AdminLayout>} />
+          <Route path="/admin/extra-hours-financials" element={<AdminLayout><AdminExtraHoursFinancial/></AdminLayout>} />
+       
         </Route>
       </Route>
 

@@ -226,7 +226,7 @@ exports.createSwapRequest = async (req, res, next) => {
 };
 
 // ==========================================
-// REQ. 36 — View open requests eligible to complete
+// REQ. 36 — View open requests eligible to complete (MUTUAL MATCH ONLY)
 // ==========================================
 exports.getEligibleOpenSwaps = async (req, res, next) => {
   try {
@@ -243,11 +243,26 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
       return errorResponse(res, 'You do not have an assigned group or processed schedule', 400);
     }
 
+    // 1. Find MY active request (if I even have one)
+    const myActiveRequest = await SwapRequest.findOne({ 
+      requester: student._id, 
+      status: 'Open' 
+    });
+
+    // If I haven't requested a swap myself, I shouldn't see anyone else's requests.
+    if (!myActiveRequest) {
+      return successResponse(res, [], 'Eligible swap requests fetched');
+    }
+
+    // 2. Find requests from other students where:
+    // - They want to move to MY group
+    // - I want to move to THEIR group (mutual match)
     const requests = await SwapRequest.find({
       status: 'Open',
       term: mySched.term,
-      desiredGroups: mySched.studyGroup,
-      requester: { $ne: student._id }
+      requester: { $ne: student._id },
+      desiredGroups: mySched.studyGroup,                     // They want my group
+      requesterGroup: { $in: myActiveRequest.desiredGroups } // They are in a group I want
     }).populate('requester', 'user');
 
     const mySet = [...new Set(mySched.slots.map(s => s.courseCode))].sort().join('|');
@@ -261,6 +276,8 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
 
       if (theirSched) {
         const theirSet = [...new Set(theirSched.slots.map(s => s.courseCode))].sort().join('|');
+        
+        // Exact course match check
         if (mySet === theirSet) {
           eligibleRequests.push({
             _id: reqObj._id,
@@ -274,10 +291,9 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
       }
     }
 
-    return successResponse(res, eligibleRequests, 'Eligible swap requests fetched');
+    return successResponse(res, eligibleRequests, 'Eligible mutual swap requests fetched');
   } catch (e) { next(e); }
 };
-
 // ==========================================
 // REQ. 37 — Complete an eligible open swap
 // ==========================================

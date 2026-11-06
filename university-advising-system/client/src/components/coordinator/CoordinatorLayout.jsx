@@ -19,6 +19,8 @@ const navigationGroups = [
     items: [
       { to: '/coordinator/students', label: 'Students' },
       { to: '/coordinator/advisors', label: 'Manage Advisors' },
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
+    
     ],
   },
   {
@@ -29,6 +31,7 @@ const navigationGroups = [
       { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
+{ to: '/coordinator/assign-groups', label: 'Assign Groups' },
       { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
     ],
   },
