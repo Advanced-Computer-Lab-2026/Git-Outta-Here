@@ -1772,3 +1772,17 @@ exports.reopenAdvisingSchedule = async (req, res, next) => {
   }
 };
 
+// In your advisorController.js or studentController.js
+exports.getAdvisorStudents = async (req, res, next) => {
+  try {
+    const advisor = await Advisor.findOne({ user: req.user.id });
+    if (!advisor) return errorResponse(res, 'Advisor profile not found', 403);
+
+    const students = await Student.find({ advisor: advisor._id })
+      .populate({ path: 'user', select: 'fullName email' });
+
+    return successResponse(res, students, 'Advisor students fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};

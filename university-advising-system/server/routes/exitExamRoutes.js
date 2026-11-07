@@ -14,13 +14,13 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/exitExamController');
 const auth = require('../middleware/authMiddleware');
-const requireRole = require('../middleware/roleMiddleware');
+const role = require('../middleware/roleMiddleware');
 
 // Advisor request endpoint (Req 108)
-router.post('/', auth, requireRole(['ADVISOR']), controller.createExitExamRequest);
+router.post('/', auth, role(['ADVISOR']), controller.createExitExamRequest);
 
 // Coordinator review & decision endpoint (Req 109)
-router.get('/', auth, requireRole(['ADVISOR', 'COORDINATOR']), controller.getAllExitExamRequests);
-router.put('/:id/decision', auth, requireRole(['COORDINATOR']), controller.updateExitExamDecision);
+router.get('/', auth, role(['ADVISOR', 'COORDINATOR']), controller.getAllExitExamRequests);
+router.put('/:id/decision', auth, role(['COORDINATOR']), controller.updateExitExamDecision);
 
 module.exports = router;
