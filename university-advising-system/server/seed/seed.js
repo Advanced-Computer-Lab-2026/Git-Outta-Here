@@ -259,7 +259,8 @@ async function seedNormalStudents() {
  */
 async function seedTranscripts() {
   const allStudents = await Student.find({});
-  const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  // const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  const allCourses = await Course.find({}).lean();
   const transcriptStudentEmails = new Set(transcriptData.map((transcript) => transcript.studentEmail));
   const studentsByEmail = new Map(
     (await User.find({ email: { $in: [...transcriptStudentEmails] } }).select('_id email'))

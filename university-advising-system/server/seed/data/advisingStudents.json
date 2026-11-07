@@ -189,5 +189,25 @@
     "currentSemester": 9,
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
+  },
+  {
+    "fullName": "Ziad Maged",
+    "email": "ziad.maged@student.guc.edu.eg",
+    "password": "Password123!",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "studentId": "64-10011",
+    "studentType": "ADVISING",
+    "faculty": "MET",
+    "major": "CS",
+    "studyGroup": 2,
+    "gpa": 3.70,
+    "academicStanding": "GOOD_ACADEMIC_STANDING",
+    "enrollmentStatus": "ACTIVE",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 9,
+    "advisingReason": "Graduation",
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   }
 ]
