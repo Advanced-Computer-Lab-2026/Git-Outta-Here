@@ -48,4 +48,6 @@ export const advisorService = {
     return Array.isArray(data?.data) ? data.data : (data || []);
   },
   createExitExamRequest: async (payload) => (await api.post('/exit-exams', payload)).data,
+  requestMandatoryCourseRemoval: async (studentId, payload) =>
+  (await api.post(`/advisors/students/${studentId}/request-mandatory-course-removal`, payload)).data,
 };

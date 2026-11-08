@@ -46,6 +46,7 @@ import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
 import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
@@ -156,6 +157,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
           <Route path="/coordinator/requests" element={<CoordinatorLayout><CoordinatorRequestsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
+          <Route path="/coordinator/requests/mandatory-removals" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
           <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />
           <Route path="/coordinator/financials" element={<CoordinatorLayout><FinancialRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
