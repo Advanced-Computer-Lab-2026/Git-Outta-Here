@@ -18,6 +18,8 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 router.get('/', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getAll);
 
 // Financial records (Coordinator / Administrator only)
+router.post('/:id/refund', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.refundOrCancel);
+
 router.get('/financials', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getFinancialRecords);
 
 // Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
