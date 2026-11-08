@@ -32,6 +32,16 @@ export const coordinatorService = {
     return data;
   },
 
+  // Exit Exam Requests (Req. 109)
+  async getExitExamRequests(params = {}) {
+    const { data } = await api.get('/exit-exams', { params });
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+  },
+  async updateExitExamDecision(id, payload) {
+    const { data } = await api.put(`/exit-exams/${id}/decision`, payload);
+    return data;
+  },
+
   /** Registered staff who do not yet have a User account. */
   getUnlinkedRegisteredStaff: async () => {
     const { data } = await api.get('/advisors/registered-staff');

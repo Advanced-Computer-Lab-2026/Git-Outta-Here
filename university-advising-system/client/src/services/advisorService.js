@@ -42,6 +42,14 @@ export const advisorService = {
     return Array.isArray(data?.data?.completedCourses) ? data.data.completedCourses : (data?.data || data || []);
   },
 
+  getExtraHoursRequests: async (params = {}) => {
+    const { data } = await api.get('/extra-hours', { params });
+    return Array.isArray(data?.data) ? data.data : (data || []);
+  },
+  createExtraHoursRequest: async (payload) => {
+    return (await api.post('/extra-hours', payload)).data;
+  },
+
   // Exit Exam Requests (Req 108-109)
   getExitExamRequests: async () => {
     const { data } = await api.get('/exit-exams');
