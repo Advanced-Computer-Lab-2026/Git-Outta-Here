@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getAuthToken } from '../../services/authStorage';
 import { useNavigate } from 'react-router-dom';
-import { studentService } from '../../services/studentService';
 import '../../components/common/ExtraHours/extraHours.css';
 
 const AdvisingStudentsList = () => {
@@ -45,13 +44,7 @@ const AdvisingStudentsList = () => {
         }
       });
       const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'Failed to fetch advising students');
-      }
-      console.log('advisor list item keys:', result.data?.[0] ? Object.keys(result.data[0]) : 'EMPTY');
-      console.log('advisor list item:', result.data?.[0]);
-      console.log('students',result.data);
-
+      if (!response.ok) throw new Error(result.message || 'Failed to fetch advising students');
       setStudents(result.data || []);
     } catch (err) {
       setError(err.message);
@@ -210,7 +203,6 @@ const AdvisingStudentsList = () => {
         </div>
 
         <div className="filter-group" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          {/* Advisor Assignment Option placed beside the All Filters button */}
           <select
             className="filter-select"
             value={filterParams.advisor}
@@ -404,7 +396,7 @@ const AdvisingStudentsList = () => {
         </table>
       </div>
 
-      {/* All Filters Modal - Adjusted layout with grid columns to fit everything without vertical scrolling */}
+      {/* All Filters Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" style={{ width: '680px', maxWidth: '95vw', padding: '16px 20px' }} onClick={(e) => e.stopPropagation()}>
@@ -414,7 +406,6 @@ const AdvisingStudentsList = () => {
             </div>
 
             <div className="filter-checklist-container" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px', maxHeight: 'none', overflowY: 'visible', padding: 0 }}>
-              {/* Major Section */}
               <div className="filter-section-block" style={{ margin: 0 }}>
                 <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Major (Select any)</span>
                 <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -431,7 +422,6 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              {/* Advising Reason Section */}
               <div className="filter-section-block" style={{ margin: 0 }}>
                 <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Advising Reason (Select any)</span>
                 <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -448,7 +438,6 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              {/* Schedule Workflow Status Section */}
               <div className="filter-section-block" style={{ margin: 0 }}>
                 <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Schedule Workflow Status (Select any)</span>
                 <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -465,7 +454,6 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              {/* Pending Request Type Section */}
               <div className="filter-section-block" style={{ margin: 0 }}>
                 <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Pending Request Type (Select any)</span>
                 <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

@@ -331,7 +331,7 @@ export default function StudentDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // New state from StudentDetailsPage2 for advising status
+  // Advising Status states
   const [advisingStatus, setAdvisingStatus] = useState(null);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState('');
@@ -370,11 +370,7 @@ export default function StudentDetailsPage() {
         }
         const studentData = result.data;
         setStudent(studentData);
-
-        // Fetch additional advising status if studentType is ADVISING
-        if (studentData.studentType === 'ADVISING') {
-          fetchAdvisingStatus(id);
-        }
+        loadAdvisingStatusData();
       } catch (err) {
         setError(err.message);
       } finally {
@@ -382,24 +378,25 @@ export default function StudentDetailsPage() {
       }
     };
 
-    const fetchAdvisingStatus = async (studentId) => {
-      setStatusLoading(true);
-      setStatusError('');
-      try {
-        const statusData = await studentService.getAdvisingStatus(studentId);
-        setAdvisingStatus(statusData);
-      } catch (err) {
-        console.error('Error loading advising status:', err);
-        setStatusError(err.response?.data?.message || 'Could not load advising status.');
-      } finally {
-        setStatusLoading(false);
-      }
-    };
-
     if (id) {
       fetchDetails();
     }
   }, [id]);
+
+  const loadAdvisingStatusData = async () => {
+    if (advisingStatus) return;
+    setStatusLoading(true);
+    setStatusError('');
+    try {
+      const statusData = await studentService.getAdvisingStatus(id);
+      setAdvisingStatus(statusData);
+    } catch (err) {
+      console.error('Error loading advising status:', err);
+      setStatusError(err.response?.data?.message || err.message || 'Could not load advising status.');
+    } finally {
+      setStatusLoading(false);
+    }
+  };
 
   const loadTabData = useCallback(async (tabName, year = selectedYear) => {
     setSubLoading(true);
@@ -416,7 +413,7 @@ export default function StudentDetailsPage() {
         const transJson = await transRes.json();
         if (histRes.ok) setAcademicData(histJson.data);
         if (transRes.ok) setTranscriptData(transJson.data);
-      } else if (tabName === 'advising' && !prefData) {
+      } else if (tabName === 'advising' && (!prefData || !mandData)) {
         const [pRes, mRes] = await Promise.all([
           fetch(`/api/advisors/scheduling-preferences/${id}`, { headers }),
           fetch(`/api/advisors/mandatory-candidates/${id}`, { headers })
@@ -431,12 +428,14 @@ export default function StudentDetailsPage() {
     } finally {
       setSubLoading(false);
     }
-  }, [id, selectedYear, academicData, prefData]);
+  }, [id, selectedYear, academicData, prefData, mandData]);
 
   const handleTabSwitch = (tab) => {
     setActiveTab(tab);
     setSearchParams({ tab });
-    loadTabData(tab);
+    if (tab !== 'overview') {
+      loadTabData(tab);
+    }
   };
 
   const handleDownloadPDF = async () => {
@@ -466,7 +465,7 @@ export default function StudentDetailsPage() {
       <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2>Student Advising Hub: {student.fullName}</h2>
-          <p>ID: {student.studentId} | {student.faculty} - {student.major}</p>
+          <p>ID: {student.studentId || student.studentID} | {student.faculty} - {student.major}</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="button" className="btn-secondary" onClick={() => navigate('/advisor/students')}>
@@ -478,7 +477,7 @@ export default function StudentDetailsPage() {
         </div>
       </div>
 
-      {/* Professional Section Tabs Navigation with Gold Underline Active State */}
+      {/* Professional Section Tabs Navigation */}
       <div className="advisor-tabs-container">
         <button
           type="button"
@@ -505,81 +504,111 @@ export default function StudentDetailsPage() {
 
       {/* TAB 1: PROFILE OVERVIEW */}
       {activeTab === 'overview' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="content-section-box" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-            <div>
-              <label className="review-meta-label">Full Name</label>
-              <div style={{ fontSize: '1.05rem', fontWeight: '500', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.fullName}</div>
-
-              <label className="review-meta-label">GUC Email</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.gucEmail}</div>
-
-              <label className="review-meta-label">Academic Standing</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.academicStanding}</div>
+        <div className="content-section-box">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '2rem' }}>
             
-              <label className="review-meta-label">GPA</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.gpa}</div>
-
-              <label className="review-meta-label">Student Type</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.studentType || 'N/A'}</div>
-
-              <label className="review-meta-label">Enrollment Status</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.enrollmentStatus || 'N/A'}</div>
-            </div>
-            <div>
-              <label className="review-meta-label">Current Semester & Group</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>Semester {student.currentSemester} (Group {student.studyGroup || 'N/A'})</div>
-
-              <label className="review-meta-label">Advisor</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.assignedAdvisor?.name || student.advisor?.name || student.advisor || 'Unassigned'}</div>
-
-              <label className="review-meta-label">Workflow Status</label>
-              <div style={{ marginBottom: '1rem' }}>
-                <StatusBadge status={student.workflowStatus || student.workflow || (student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started')} />
+            {/* Column 1: Core Bio & Identification */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <h4 style={{ color: 'var(--admin-ink)', fontSize: '0.95rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '2px solid var(--admin-border)', paddingBottom: '0.35rem', margin: 0 }}>
+                Personal Info
+              </h4>
+              <div>
+                <label className="review-meta-label">Full Name</label>
+                <div style={{ fontSize: '0.95rem', fontWeight: '500', color: 'var(--admin-ink)' }}>{student.fullName}</div>
               </div>
-
-              <label className="review-meta-label">Blocking Step</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{student.blockingStep || student.blocking || 'None'}</div>
-
-              <label className="review-meta-label">Last Updated</label>
-              <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>
-                {(student.statusUpdatedAt || student.updatedAt) ? new Date(student.statusUpdatedAt || student.updatedAt).toLocaleString() : 'N/A'}
+              <div>
+                <label className="review-meta-label">Student ID</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontFamily: 'monospace', fontWeight: '600' }}>
+                  {student.studentId || student.studentID || 'N/A'}
+                </div>
+              </div>
+              <div>
+                <label className="review-meta-label">GUC Email</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', wordBreak: 'break-all' }}>{student.gucEmail}</div>
+              </div>
+              <div>
+                <label className="review-meta-label">Academic Standing</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>{student.academicStanding}</div>
+              </div>
+              <div>
+                <label className="review-meta-label">GPA</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>{student.gpa}</div>
               </div>
             </div>
-          </div>
 
-          {/* Advising Status Sub-Section Integration */}
-          {student.studentType === 'ADVISING' && (
-            <div className="content-section-box">
-              <h3 style={{ color: 'var(--admin-primary, #1e3a8a)', marginBottom: '1rem', fontSize: '1.1rem' }}>Advising Status</h3>
+            {/* Column 2: Academic Setup & Workflow State */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <h4 style={{ color: 'var(--admin-ink)', fontSize: '0.95rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '2px solid var(--admin-border)', paddingBottom: '0.35rem', margin: 0 }}>
+                Academic Setup
+              </h4>
+              <div>
+                <label className="review-meta-label">Current Semester & Group</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>Semester {student.currentSemester} (Group {student.studyGroup})</div>
+              </div>
+              <div>
+                <label className="review-meta-label">Assigned Advisor</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '600' }}>
+                  {student.assignedAdvisor?.name || student.advisor?.name || student.advisor || 'Unassigned'}
+                </div>
+              </div>
+              <div>
+                <label className="review-meta-label">Workflow Status</label>
+                <div style={{ marginTop: '2px' }}>
+                  <StatusBadge status={student.workflowStatus || student.workflow || student.scheduleStatus || 'Not Started'} />
+                </div>
+              </div>
+              <div>
+                <label className="review-meta-label">Blocking Step</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>{student.blockingStep || student.blocking || 'None'}</div>
+              </div>
+              <div>
+                <label className="review-meta-label">Last Update Time</label>
+                <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                  {(student.lastUpdate || student.statusUpdatedAt || student.updatedAt) 
+                    ? new Date(student.lastUpdate || student.statusUpdatedAt || student.updatedAt).toLocaleString() 
+                    : 'N/A'}
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: Advising Status Details */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <h4 style={{ color: 'var(--admin-ink)', fontSize: '0.95rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '2px solid var(--admin-border)', paddingBottom: '0.35rem', margin: 0 }}>
+                Advising Status
+              </h4>
               {statusLoading ? (
-                <div className="state-message">Loading advising status...</div>
+                <div className="state-message" style={{ fontSize: '0.9rem', padding: '0.5rem 0' }}>Loading advising status...</div>
               ) : statusError ? (
-                <div className="admin-alert-error">{statusError}</div>
+                <div className="admin-alert-error" style={{ fontSize: '0.85rem', padding: '0.5rem' }}>{statusError}</div>
               ) : advisingStatus ? (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div>
                     <label className="review-meta-label">Advising Reason</label>
-                    <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{advisingStatus.advisingReason || '—'}</div>
+                    <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>{advisingStatus.advisingReason || '—'}</div>
                   </div>
                   <div>
                     <label className="review-meta-label">Credit-Hour Allowance</label>
-                    <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{advisingStatus.creditHourAllowance ? `${advisingStatus.creditHourAllowance} hours` : '—'}</div>
+                    <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>{advisingStatus.creditHourAllowance ? `${advisingStatus.creditHourAllowance} hours` : '—'}</div>
                   </div>
                   <div>
                     <label className="review-meta-label">Schedule Status</label>
-                    <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{advisingStatus.scheduleStatus || '—'}</div>
+                    <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>{advisingStatus.scheduleStatus || '—'}</div>
                   </div>
                   <div>
                     <label className="review-meta-label">Bachelor Project Eligibility</label>
-                    <div style={{ fontSize: '0.95rem', marginBottom: '1rem', color: 'var(--admin-ink)' }}>{advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'}</div>
+                    <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500', marginTop: '2px' }}>
+                      <span className={`status-badge ${advisingStatus.isEligibleForBachelorProject ? 'status-submitted' : 'status-pending'}`}>
+                        {advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ) : (
                 <p style={{ color: 'var(--admin-muted)', fontSize: '0.95rem' }}>No advising status available.</p>
               )}
             </div>
-          )}
+
+          </div>
         </div>
       )}
 
@@ -660,28 +689,52 @@ export default function StudentDetailsPage() {
       {activeTab === 'advising' && (
         <div className="content-section-box">
           {subLoading && <div className="state-message">Loading advising data...</div>}
-          {!subLoading && prefData && mandData && (
-            <div className="equal-cards-grid">
-              <div className="equal-height-card">
+          {!subLoading && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '2rem' }}>
+              
+              {/* Column 1: Scheduling Preferences */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <h4 style={{ color: 'var(--admin-ink)', fontSize: '0.95rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '2px solid var(--admin-border)', paddingBottom: '0.35rem', margin: 0 }}>
+                  Scheduling Preferences
+                </h4>
                 <div>
-                  <h4>Scheduling Preferences</h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: 'var(--admin-ink)' }}>
-                    <div><strong>Status:</strong> {prefData.hasSubmittedPreferences ? 'SUBMITTED' : 'NOT SUBMITTED'}</div>
-                    <div><strong>Preferred Days Off:</strong> {prefData.preferences?.preferredDaysOff?.join(', ') || 'None'}</div>
-                    <div><strong>Preferred Time Slots:</strong> {prefData.preferences?.preferredTimeSlots?.join(', ') || 'None'}</div>
+                  <label className="review-meta-label">Submission Status</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '600' }}>
+                    {prefData?.hasSubmittedPreferences ? 'SUBMITTED' : 'NOT SUBMITTED'}
+                  </div>
+                </div>
+                <div>
+                  <label className="review-meta-label">Preferred Days Off</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.preferredDaysOff?.join(', ') || 'None specified'}
+                  </div>
+                </div>
+                <div>
+                  <label className="review-meta-label">Preferred Time Slots</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.preferredTimeSlots?.join(', ') || 'None specified'}
                   </div>
                 </div>
               </div>
 
-              <div className="equal-height-card">
+              {/* Column 2: Mandatory Candidates */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <h4 style={{ color: 'var(--admin-ink)', fontSize: '0.95rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '2px solid var(--admin-border)', paddingBottom: '0.35rem', margin: 0 }}>
+                  Mandatory Candidates
+                </h4>
                 <div>
-                  <h4>Mandatory Candidates</h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: 'var(--admin-ink)' }}>
-                    <div><strong>Failed Course Candidates:</strong> {mandData.summary.totalFailedCandidates}</div>
-                    <div><strong>Unattended Core Candidates:</strong> {mandData.summary.totalUnattendedCandidates}</div>
+                  <label className="review-meta-label">Failed Course Candidates</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>
+                    {mandData?.summary?.totalFailedCandidates ?? 0}
                   </div>
                 </div>
-                <div style={{ marginTop: '16px' }}>
+                <div>
+                  <label className="review-meta-label">Unattended Core Candidates</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500' }}>
+                    {mandData?.summary?.totalUnattendedCandidates ?? 0}
+                  </div>
+                </div>
+                <div style={{ marginTop: '0.5rem' }}>
                   <button
                     type="button"
                     className="btn-primary-sm"
@@ -691,6 +744,7 @@ export default function StudentDetailsPage() {
                   </button>
                 </div>
               </div>
+
             </div>
           )}
         </div>

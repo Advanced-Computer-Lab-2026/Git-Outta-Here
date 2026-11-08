@@ -5,6 +5,8 @@ import '../../components/common/ExtraHours/extraHours.css';
 export default function AdvisorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [students, setStudents] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [studentRecords, setStudentRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -19,7 +21,8 @@ export default function AdvisorExitExamRequestsPage() {
   // Modal State for New Exit Exam Request
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [studentId, setStudentId] = useState('');
-  const [courseId, setCourseId] = useState('');
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [courseSearch, setCourseSearch] = useState('');
   const [reason, setReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -30,7 +33,6 @@ export default function AdvisorExitExamRequestsPage() {
       const res = await advisorService.getExitExamRequests();
       let dataList = Array.isArray(res) ? res : (res?.data || []);
 
-      // Filter by student ID search if present
       if (searchStudentId.trim()) {
         dataList = dataList.filter(req => 
           req.student?.studentId?.toLowerCase().includes(searchStudentId.trim().toLowerCase()) ||
@@ -38,12 +40,10 @@ export default function AdvisorExitExamRequestsPage() {
         );
       }
 
-      // OR-filtering for selected status decisions
       if (selectedDecisions.length > 0) {
         dataList = dataList.filter(req => selectedDecisions.includes(req.status));
       }
 
-      // Sort: PENDING requests at the top, processed ones sent to the bottom
       dataList.sort((a, b) => {
         if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
         if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
@@ -59,12 +59,16 @@ export default function AdvisorExitExamRequestsPage() {
     }
   };
 
-  const fetchStudents = async () => {
+  const fetchModalDropdownData = async () => {
     try {
-      const stds = await advisorService.getAdvisees();
-      setStudents(Array.isArray(stds) ? stds : (stds?.data || []));
+      const [studentsRes, coursesRes] = await Promise.all([
+        advisorService.getAdvisorStudents ? advisorService.getAdvisorStudents() : advisorService.getAdvisees(),
+        advisorService.getCourses ? advisorService.getCourses() : Promise.resolve([])
+      ]);
+      setStudents(Array.isArray(studentsRes) ? studentsRes : (studentsRes?.data || []));
+      setCourses(Array.isArray(coursesRes) ? coursesRes : (coursesRes?.data || []));
     } catch (err) {
-      console.error('Failed to load advisor students', err);
+      console.error('Failed to load modal dropdown options', err);
     }
   };
 
@@ -73,8 +77,27 @@ export default function AdvisorExitExamRequestsPage() {
   }, [selectedDecisions]);
 
   useEffect(() => {
-    fetchStudents();
+    fetchModalDropdownData();
   }, []);
+
+  useEffect(() => {
+    if (!studentId) {
+      setStudentRecords([]);
+      setSelectedCourse(null);
+      return;
+    }
+    const fetchStudentTranscript = async () => {
+      try {
+        const res = advisorService.getStudentTranscript ? await advisorService.getStudentTranscript(studentId) : { data: [] };
+        setStudentRecords(Array.isArray(res) ? res : (res?.data || []));
+      } catch (err) {
+        console.error('Failed to load student transcript', err);
+        setStudentRecords([]);
+      }
+    };
+    fetchStudentTranscript();
+    setSelectedCourse(null);
+  }, [studentId]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -101,16 +124,20 @@ export default function AdvisorExitExamRequestsPage() {
 
   const handleCreateRequest = async (e) => {
     e.preventDefault();
-    if (!studentId || !courseId || !reason.trim()) {
-      alert('Please fill in all required fields.');
+    if (!studentId || !selectedCourse || !reason.trim()) {
+      alert('Please select an advising student, pick the failed course, and provide justification.');
       return;
     }
     try {
       setActionLoading(true);
-      await advisorService.createExitExamRequest({ studentId, courseId, reason });
+      await advisorService.createExitExamRequest({ 
+        studentId, 
+        courseId: selectedCourse._id || selectedCourse.courseId, 
+        reason 
+      });
       setIsModalOpen(false);
       setStudentId('');
-      setCourseId('');
+      setSelectedCourse(null);
       setReason('');
       fetchRequests();
     } catch (err) {
@@ -120,14 +147,33 @@ export default function AdvisorExitExamRequestsPage() {
     }
   };
 
+  const failedCoursesList = studentRecords
+    .filter(r => r.grade === 'F' || r.grade === 'FF' || r.status === 'FAILED')
+    .map(r => {
+      const cCode = r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null);
+      const matchedCatalogCourse = courses.find(c => c.courseCode === cCode) || (typeof r.course === 'object' ? r.course : null);
+      return {
+        _id: matchedCatalogCourse?._id || r.courseId || r._id,
+        courseCode: cCode || 'UNKNOWN',
+        courseName: matchedCatalogCourse?.courseName || r.courseName || 'Failed Course',
+        creditHours: matchedCatalogCourse?.creditHours || r.creditHours || 4
+      };
+    })
+    .filter(c => c.courseCode !== 'UNKNOWN');
+
+  const filteredFailedCourses = failedCoursesList.filter(c =>
+    c.courseCode.toLowerCase().includes(courseSearch.toLowerCase()) ||
+    c.courseName.toLowerCase().includes(courseSearch.toLowerCase())
+  );
+
   const activeFiltersCount = selectedDecisions.length;
 
   return (
     <div className="extra-hours-container">
       <div className="extra-hours-header">
         <div>
-          <h2>Senior Exit Exam Requests (Req 108)</h2>
-          <p>Submit and track exit exam registration petitions for your advising students.</p>
+          <h2>Senior Exit Exam Requests</h2>
+          <p>Submit and track exit exam registration petitions for advising students with exactly one remaining failed course that cannot be repeated before graduation.</p>
         </div>
         <button
           type="button"
@@ -138,7 +184,6 @@ export default function AdvisorExitExamRequestsPage() {
         </button>
       </div>
 
-      {/* Search & Main Filter Toolbar */}
       <form onSubmit={handleSearchSubmit} className="extra-hours-toolbar">
         <div className="search-input-group">
           <input
@@ -157,7 +202,6 @@ export default function AdvisorExitExamRequestsPage() {
         </div>
       </form>
 
-      {/* Active Filter Chips Bar */}
       {(searchStudentId || selectedDecisions.length > 0) && (
         <div className="active-filters-bar">
           <span className="active-filters-label">Active Filters:</span>
@@ -210,11 +254,11 @@ export default function AdvisorExitExamRequestsPage() {
                 return (
                   <tr key={req._id} className={!isPending ? 'disabled-row' : ''} title={!isPending ? "Request already processed" : ""}>
                     <td>
-                      <strong>{req.student?.user?.fullName || 'N/A'}</strong>
+                      <strong>{req.student?.user?.fullName || req.student?.fullName || 'N/A'}</strong>
                       <span className="sub-text">{req.student?.studentId}</span>
                       {!isPending && <span className="processed-hint">Processed ({req.status})</span>}
                     </td>
-                    <td><strong>{req.courseCode}</strong></td>
+                    <td><strong>{req.courseCode || req.course?.courseCode}</strong></td>
                     <td>{req.reason}</td>
                     <td>
                       <span className={`status-badge status-${req.status?.toLowerCase()}`}>
@@ -230,7 +274,6 @@ export default function AdvisorExitExamRequestsPage() {
         </table>
       </div>
 
-      {/* All Filters Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
@@ -277,59 +320,125 @@ export default function AdvisorExitExamRequestsPage() {
         </div>
       )}
 
+      {/* Compact Non-Scrolling Create Interactive Modal */}
       {isModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-modal-card review-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>New Senior Exit Exam Request</h3>
+          <div className="admin-modal-card" style={{ width: '740px', maxWidth: '95vw', padding: '16px 20px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="filter-modal-header" style={{ marginBottom: '10px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px' }}>New Senior Exit Exam Request</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsModalOpen(false)}>×</button>
             </div>
 
-            <form onSubmit={handleCreateRequest} className="review-modal-body">
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label className="review-meta-label">Student</label>
+            <form onSubmit={handleCreateRequest} className="review-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              
+              {/* Student Dropdown */}
+              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <label className="review-meta-label" style={{ fontSize: '11px', margin: 0 }}>Advising Student</label>
                 <select
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
-                  style={{ padding: '8px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}
+                  style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px' }}
                   required
                 >
-                  <option value="">-- Select Advising Student --</option>
-                  {students.map((st) => (
-                    <option key={st._id} value={st._id}>
-                      {st.user?.fullName} ({st.studentId})
-                    </option>
-                  ))}
+                  <option value="">-- Choose Advising Student --</option>
+                  {students.map((st) => {
+                    const fullName = st.user?.fullName || st.fullName || 'Unknown Student';
+                    const sId = st.studentId || '';
+                    return (
+                      <option key={st._id} value={st._id}>
+                        {fullName} (ID: {sId}) {st.major ? `- ${st.major}` : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
-                <label className="review-meta-label">Course MongoDB ID</label>
-                <input
-                  type="text"
-                  placeholder="Enter Course ID (e.g., MongoDB ObjectId)"
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  style={{ padding: '8px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}
-                  required
-                />
+              {/* Course Bank Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                
+                {/* Left Bank */}
+                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '8px 10px', background: '#fafaf8', display: 'flex', flexDirection: 'column', height: '145px' }}>
+                  <h4 style={{ margin: '0 0 4px 0', fontSize: '12px', fontWeight: '650' }}>Failed Courses Bank</h4>
+                  <input
+                    type="text"
+                    placeholder="Search failed courses..."
+                    value={courseSearch}
+                    onChange={(e) => setCourseSearch(e.target.value)}
+                    style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--admin-border)', marginBottom: '6px', fontSize: '11px', background: '#fff' }}
+                  />
+                  <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {!studentId ? (
+                      <p style={{ fontSize: '10px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>Select an advising student above.</p>
+                    ) : filteredFailedCourses.length === 0 ? (
+                      <p style={{ fontSize: '10px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>No failed courses found.</p>
+                    ) : (
+                      filteredFailedCourses.map((c) => (
+                        <div key={c._id} style={{ padding: '4px 8px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <strong style={{ fontSize: '11px', display: 'block' }}>{c.courseCode}</strong>
+                            <span style={{ fontSize: '9px', color: 'var(--admin-muted)' }}>{c.courseName}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ padding: '2px 6px', fontSize: '10px', height: '22px' }}
+                            onClick={() => setSelectedCourse(c)}
+                          >
+                            Select
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Selection Box */}
+                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '8px 10px', background: '#fff', display: 'flex', flexDirection: 'column', height: '145px' }}>
+                  <h4 style={{ margin: '0 0 4px 0', fontSize: '12px', fontWeight: '650' }}>Selected Course</h4>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    {!selectedCourse ? (
+                      <div style={{ border: '2px dashed var(--admin-border)', borderRadius: '6px', padding: '10px', textAlign: 'center', color: 'var(--admin-muted)', fontSize: '10px' }}>
+                        Click <strong>Select</strong> from the left bank.
+                      </div>
+                    ) : (
+                      <div style={{ padding: '8px 10px', background: 'var(--admin-surface-tint)', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong style={{ fontSize: '11px', color: 'var(--admin-ink)' }}>{selectedCourse.courseCode}</strong>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCourse(null)}
+                            style={{ background: 'transparent', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: '10px', fontWeight: '650' }}
+                          >
+                            Change
+                          </button>
+                        </div>
+                        <span style={{ fontSize: '10px', color: 'var(--admin-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{selectedCourse.courseName}</span>
+                        <span className="badge-hours" style={{ width: 'fit-content', fontSize: '9px', padding: '1px 6px' }}>{selectedCourse.creditHours} Credits</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
               </div>
 
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
-                <label className="review-meta-label">Reason for Exit Exam</label>
+              {/* Justification Textarea */}
+              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <label className="review-meta-label" style={{ fontSize: '11px', margin: 0 }}>Justification (Why it cannot be placed in next Winter, Spring or Summer terms)</label>
                 <textarea
-                  rows="3"
-                  placeholder="Provide justification..."
+                  rows="2"
+                  placeholder="Explain why placement is impossible before graduation..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  style={{ padding: '8px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}
+                  style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px', resize: 'none' }}
                   required
                 />
               </div>
 
-              <div className="admin-modal-actions" style={{ marginTop: '16px' }}>
-                <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn-primary" disabled={actionLoading}>Submit Request</button>
+              <div className="admin-modal-actions" style={{ marginTop: '4px', paddingTop: '8px', borderTop: '1px solid var(--admin-border)' }}>
+                <button type="button" className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => setIsModalOpen(false)}>Cancel</button>
+                <button type="submit" className="btn-primary" style={{ padding: '6px 14px', fontSize: '12px' }} disabled={actionLoading}>
+                  {actionLoading ? 'Submitting...' : 'Submit Request'}
+                </button>
               </div>
             </form>
           </div>
