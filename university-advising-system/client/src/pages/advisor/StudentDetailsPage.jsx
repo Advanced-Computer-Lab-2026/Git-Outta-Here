@@ -1,4 +1,4 @@
-// Requirements 70-82, 123: Advisor Student Details Page with Schedule Audit History
+// Requirements 70-82: Advisor Student Details Page
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuthToken } from '../../services/authStorage';
@@ -59,8 +59,8 @@ export default function StudentDetailsPage() {
   const [mandData, setMandData] = useState(null);
   const [historyTab, setHistoryTab] = useState('completed');
   const [subLoading, setSubLoading] = useState(false);
-  // Requirement 123: View automatically recorded history of schedule processing and reopening actions
-  const [scheduleHistoryData, setScheduleHistoryData] = useState([]);
+
+
 
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [removalReason, setRemovalReason] = useState('');       // single-select key
@@ -147,10 +147,6 @@ export default function StudentDetailsPage() {
         const mJson = await mRes.json();
         if (pRes.ok) setPrefData(pJson.data);
         if (mRes.ok) setMandData(mJson.data);
-      } else if (tabName === 'history') {
-        const hRes = await fetch(`/api/activity/student/${id}`, { headers });
-        const hJson = await hRes.json();
-        if (hRes.ok) setScheduleHistoryData(hJson.data || []);
       }
     } catch (err) {
       console.error('Error loading tab sub-data:', err);
@@ -283,13 +279,6 @@ onClick={() => {
           onClick={() => handleTabSwitch('advising')}
         >
           Preferences & Mandatory Candidates
-        </button>
-        <button
-          type="button"
-          className={`advisor-tab-item ${activeTab === 'history' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('history')}
-        >
-          Schedule History
         </button>
       </div>
 
@@ -541,58 +530,6 @@ onClick={() => {
         </div>
       )}
 
-
-      {/* TAB 4: SCHEDULE AUDIT HISTORY */}
-      {activeTab === 'history' && (
-        <div className="content-section-box">
-          <h3 style={{ margin: '0 0 1rem 0', color: 'var(--admin-ink)', fontSize: '1.1rem' }}>
-            Schedule Processing & Reopening History
-          </h3>
-          {subLoading ? (
-            <div className="state-message">Loading schedule history...</div>
-          ) : scheduleHistoryData.length === 0 ? (
-            <p style={{ color: 'var(--text-subtle)', padding: '1rem 0' }}>No schedule processing or reopening actions recorded for this student.</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid var(--admin-border)', color: 'var(--text-main)' }}>
-                    <th style={{ padding: '8px 10px' }}>Action</th>
-                    <th style={{ padding: '8px 10px' }}>Version</th>
-                    <th style={{ padding: '8px 10px' }}>Staff Member</th>
-                    <th style={{ padding: '8px 10px' }}>Role</th>
-                    <th style={{ padding: '8px 10px' }}>Date & Time</th>
-                    <th style={{ padding: '8px 10px' }}>Reopening Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scheduleHistoryData.map((log, index) => (
-                    <tr key={log._id || index} style={{ borderBottom: '1px solid var(--admin-border)' }}>
-                      <td style={{ padding: '8px 10px' }}>
-                        <span className={`status-badge ${log.action?.includes('REOPEN') ? 'status-rejected' : 'status-approved'}`}>
-                          {log.action}
-                        </span>
-                      </td>
-                      <td style={{ padding: '8px 10px', fontWeight: 600 }}>v{log.scheduleVersion || 1}</td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <div>{log.userId?.fullName || 'System Staff'}</div>
-                        <div style={{ color: 'var(--text-subtle)', fontSize: '0.75rem' }}>{log.userId?.email || '—'}</div>
-                      </td>
-                      <td style={{ padding: '8px 10px' }}>{log.userId?.role || '—'}</td>
-                      <td style={{ padding: '8px 10px', color: '#475569' }}>
-                        {log.actionDate ? new Date(log.actionDate).toLocaleString() : '—'}
-                      </td>
-                      <td style={{ padding: '8px 10px', color: log.reopeningReason ? '#b91c1c' : 'var(--text-subtle)', fontStyle: log.reopeningReason ? 'italic' : 'normal' }}>
-                        {log.reopeningReason ? `"${log.reopeningReason}"` : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
 
       {removalModalOpen && (
         <div
