@@ -26,7 +26,7 @@ exports.getAll = async (req, res, next) => {
 // Needed to resolve student identifier whether passed as MongoDB _id or string studentId (e.g., "99-1234")
 exports.getByStudentId = async (req, res, next) => {
   try {
-    const { studentId } = req.params;
+    const studentId = req.params.studentId || req.params.studentIdentifier;
     let targetStudentId = studentId;
 
     if (mongoose.Types.ObjectId.isValid(studentId)) {

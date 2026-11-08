@@ -14,6 +14,9 @@ export default function StudentDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState('');
+  // Requirement 123: Schedule Processing & Reopening History
+  const [scheduleHistoryLogs, setScheduleHistoryLogs] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [draftPreferences, setDraftPreferences] = useState(null);
   const [creatingDraft, setCreatingDraft] = useState(false);
   const [draftError, setDraftError] = useState('');
@@ -50,6 +53,23 @@ export default function StudentDetailsPage() {
     };
 
     fetchDetails();
+    const fetchHistory = async (studentId) => {
+      setHistoryLoading(true);
+      try {
+        const token = localStorage.getItem('token') || '';
+        const res = await fetch(`/api/activity/student/${studentId}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const resJson = await res.json();
+        if (res.ok) setScheduleHistoryLogs(resJson.data || []);
+      } catch (err) {
+        console.error('Error fetching schedule history:', err);
+      } finally {
+        setHistoryLoading(false);
+      }
+    };
+    fetchHistory(id);
+
 
   }, [id]);
 
@@ -248,7 +268,23 @@ const handleCreateDraft = async () => {
       </section>
        {/* //schedule button starts here */}
 {/* Action buttons */}
-<div style={{ textAlign: 'right', marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center' }}>
+<div style={{ textAlign: 'right', marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+  <button
+    onClick={() => navigate(`/coordinator/schedule-builder?studentId=${encodeURIComponent(student?.studentId || id)}`)}
+    style={{
+      background: '#1e3a8a',
+      color: '#ffffff',
+      border: 'none',
+      padding: '10px 22px',
+      borderRadius: 999,
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontSize: 14,
+      boxShadow: '0 2px 6px rgba(30,58,138,0.3)',
+    }}
+  >
+    Open Schedule Builder
+  </button>
   {student.studentType === 'ADVISING' && student.workflowStatus !== 'Draft' && (
     <button
       onClick={handleCreateDraft}
@@ -268,7 +304,6 @@ const handleCreateDraft = async () => {
       {creatingDraft ? 'Creating draft...' : 'Create Draft Schedule'}
     </button>
   )}
-
   <button
     onClick={goToSchedule}
     style={{
