@@ -328,7 +328,6 @@ export default function StudentDetailsPage() {
   const [activeTab, setActiveTab] = useState(currentTab);
 
   const [student, setStudent] = useState(null);
-  const [advisingStatus, setAdvisingStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
