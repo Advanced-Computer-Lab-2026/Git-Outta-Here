@@ -26,6 +26,7 @@ import PreferencesPage from '../pages/student/PreferencesPage';
 import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
 import NotificationsPage from '../pages/student/NotificationsPage';
+import StudentLayout from '../components/student/StudentLayout';
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
@@ -111,19 +112,20 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         {/* Student Routes */}
         <Route element={<RoleRoute allowedRoles={['student']} />}>
-          <Route path="/student/dashboard" element={<DashboardLayout><StudentDashboard /></DashboardLayout>} />
-          <Route path="/student/profile" element={<DashboardLayout><ProfilePage /></DashboardLayout>} />
-          <Route path="/student/courses" element={<DashboardLayout><CoursesPage /></DashboardLayout>} />
-        { /* <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />*/}
-        <Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
-          <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
-          <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
-          <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
-          <Route path="/student/calendar" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
+          { /* <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />*/}
+          <Route path="/student/dashboard" element={<StudentLayout><StudentDashboard /></StudentLayout>} />
+          <Route path="/student/profile" element={<StudentLayout><ProfilePage /></StudentLayout>} />
+          <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
+          <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
+          <Route path="/student/transcript" element={<StudentLayout><TranscriptPage /></StudentLayout>} />
+          <Route path="/student/graduation" element={<StudentLayout><GraduationPage /></StudentLayout>} />
+          <Route path="/student/requests" element={<StudentLayout><StudentRequestsPage /></StudentLayout>} />
+          <Route path="/student/preferences" element={<StudentLayout><PreferencesPage /></StudentLayout>} />
+          <Route path="/student/calendar" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
           {/* Req. 116 - Google redirects here with ?code= & ?state= */}
-          <Route path="/student/calendar/callback" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
-          <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/student/calendar/callback" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
+          <Route path="/student/notifications" element={<StudentLayout><NotificationsView /></StudentLayout>} />
+          <Route path="/student/wallet" element={<StudentLayout><WalletPage /></StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
