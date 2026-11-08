@@ -5,6 +5,12 @@ import api from './api';
 // the array directly and don't have to remember the envelope shape.
 
 export const coordinatorService = {
+  /** Create a draft schedule for an advising student. */
+  createDraftSchedule: async (studentId, term) => {
+    const { data } = await api.post(`/advisors/students/${studentId}/create-draft-schedule`, { term });
+    return data.data;
+  },
+
   /** All advisor profiles, each with its `user` populated (name + email). */
   getAdvisors: async () => {
     const { data } = await api.get('/advisors');
