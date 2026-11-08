@@ -101,6 +101,8 @@ router.get('/students/:studentIdentifier/history', auth, role(['ADVISOR', 'COORD
   req.params.studentId = req.params.studentIdentifier;
   return require('../controllers/activityController').getByStudentId(req, res, next);
 });
+// Requirement: Get students assigned specifically to the logged-in advisor user
+router.get('/advisor-students', auth, role(['ADVISOR']), controller.getAdvisorStudents);
 
 router.get('/lookup', auth, controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);

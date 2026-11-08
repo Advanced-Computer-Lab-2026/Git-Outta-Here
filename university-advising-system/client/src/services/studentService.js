@@ -25,7 +25,7 @@ export const studentService = {
     const response = await api.get(`/students/${id}`);
     return response.data.data;
   },
-  getAdvisingStatus: async (id) => {
+   getAdvisingStatus: async (id) => {
     const response = await api.get(`/students/advising-details/${id}`);
     return response.data.data;
   },

@@ -791,7 +791,7 @@ exports.getAdvisingDetails = async (req, res, next) => {
     const { id } = req.params;
 
     // 1. Fetch student profile
-     const student = mongoose.Types.ObjectId.isValid(id)
+    const student = mongoose.Types.ObjectId.isValid(id)
       ? await Student.findById(id)
       : await Student.findOne({ studentId: id });
     if (!student) {

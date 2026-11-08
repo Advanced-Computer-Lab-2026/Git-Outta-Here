@@ -5,9 +5,19 @@ const Course = require('../models/Course');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
 // Controller: Senior exit exam registrations
-exports.getAll = async (req, res, next) => {
+exports.getAllExitExamRequests = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const filter = {};
+    if (req.user.role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: req.user.id });
+      if (advisor) filter.advisor = advisor._id;
+    }
+
+    const requests = await ExitExamRequest.find(filter)
+      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
+      .sort({ createdAt: -1 });
+    return successResponse(res, requests, 'Exit exam requests fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -15,7 +25,11 @@ exports.getAll = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    const request = await ExitExamRequest.findById(req.params.id)
+      .populate({ path: 'student', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+    if (!request) return errorResponse(res, 'Exit exam request not found', 404);
+    return successResponse(res, request, 'Exit exam request fetched successfully');
   } catch (err) {
     next(err);
   }
