@@ -27,6 +27,7 @@ import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
 import NotificationsPage from '../pages/student/NotificationsPage';
 import StudentLayout from '../components/student/StudentLayout';
+import StudentExtraHoursRequestsPage from '../pages/student/StudentExtraHoursPage';
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
@@ -40,6 +41,7 @@ import AdvisorSlotChangeRequestDetailsPage from '../pages/advisor/SlotChangeRequ
 import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
+import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -47,6 +49,7 @@ import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
 import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
 import CoordinatorSlotChangeRequestDetailsPage from '../pages/coordinator/SlotChangeRequestDetailsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
@@ -56,6 +59,7 @@ import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
 import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
+import CoordinatorExitExamRequestsPage from '../pages/coordinator/ExitExamRequestsPage';
 
 import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
@@ -128,6 +132,7 @@ export default function AppRoutes() {
           <Route path="/student/calendar/callback" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
           <Route path="/student/notifications" element={<StudentLayout><NotificationsView /></StudentLayout>} />
           <Route path="/student/wallet" element={<StudentLayout><WalletPage /></StudentLayout>} />
+          <Route path="/student/extra-hours" element={<StudentLayout><StudentExtraHoursRequestsPage /></StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
@@ -145,7 +150,8 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/slot-changes/:requestId" element={<AdvisorLayout><AdvisorSlotChangeRequestDetailsPage /></AdvisorLayout>} />
           {/* <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} /> */}
           <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} />
-<Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout><AdvisorExtraHoursRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout><AdvisorProfilePage /></AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout><NotificationsView /></AdvisorLayout>} />
         </Route>
@@ -171,6 +177,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/schedule-builder" element={<CoordinatorLayout><CoordinatorScheduleBuilderPage /></CoordinatorLayout>} />
 <Route path="/coordinator/pending-work" element={<CoordinatorLayout><CoordinatorPendingWorkDashboard /></CoordinatorLayout>} />          <Route path="/coordinator/extra-hours-financials" element={<CoordinatorLayout><CoordinatorExtraHoursFinancial /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
+          <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout><CoordinatorExitExamRequestsPage /></CoordinatorLayout>} />
 
         </Route>
 

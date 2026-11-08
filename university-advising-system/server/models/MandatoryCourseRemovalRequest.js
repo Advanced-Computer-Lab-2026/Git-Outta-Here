@@ -25,10 +25,22 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
     enum: ['PENDING', 'APPROVED', 'REJECTED'],
     default: 'PENDING',
   },
+  advisor:  { 
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Advisor',  
+    index: true 
+  },
   responseNote: {
     type: String,
     trim: true,
   },
+  submittedAt: { 
+    type: Date, 
+    default: Date.now, 
+    index: true 
+  },
+  respondedAt: { type: Date },
+  respondedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   metadata: {
     type: mongoose.Schema.Types.Mixed,
   },

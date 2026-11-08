@@ -13,13 +13,22 @@ const role = require('../middleware/roleMiddleware');
 // Req. 83: Request extra credit hours (Advisor only)
 router.post('/', auth, role(['ADVISOR']), controller.create);
 
-// Req. 84, 85, 86: View, search, and filter extra-hours requests (Coordinator only)
-router.get('/', auth, role(['COORDINATOR']), controller.getAll);
-module.exports = router;
+// Req. 84, 85, 86: View, search, and filter extra-hours requests 
+// Students can view their own requests; Coordinators can view all requests
+router.get('/', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getAll);
+
+// Financial records (Coordinator / Administrator only)
+router.post('/:id/refund', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.refundOrCancel);
+
 router.get('/financials', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getFinancialRecords);
+
 // Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
-// Accessible by the owning Advising Student, Advisors, or Coordinators
 router.get('/:id', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getById);
 
 // Req. 87: Approve or reject an extra-hours request (Coordinator only)
 router.put('/:id', auth, role(['COORDINATOR']), controller.update);
+
+// // Settle payment option for student (Req. 90, 91, 92)
+// router.post('/:id/settle', auth, role(['STUDENT']), controller.settlePayment);
+
+module.exports = router;

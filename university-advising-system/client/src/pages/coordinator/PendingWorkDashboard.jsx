@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Filter from '../../components/common/Filter/Filter';
-import StatusBadge from '../../components/common/StatusBadge/StatusBadge'; 
+import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
+import Table from '../../components/common/Table/Table';
 import { studentService } from '../../services/studentService';
+import '../administrator/adminStudents.css'; 
+import './ExtraHoursFinancialsPage.css'; 
 
-export default function CoordinatorDashboard() {
+export default function PendingWorkDashboard() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
-  const [groupBy, setGroupBy] = useState('requestType');
+  const [groupBy, setGroupBy] = useState('studentType');
   const navigate = useNavigate();
   
   useEffect(() => {
@@ -16,9 +19,7 @@ export default function CoordinatorDashboard() {
       setLoading(true);
       setListError('');
       try {
-        const [
-          swapRes, exitExamRes, extraHoursRes, mandatoryRes, slotChangeRes
-        ] = await Promise.all([
+        const [swapRes, exitExamRes, extraHoursRes, mandatoryRes, slotChangeRes] = await Promise.all([
           studentService.getPendingSwapRequests(),
           studentService.getPendingExitExamRequests(),
           studentService.getPendingExtraHoursRequests(),
@@ -26,7 +27,6 @@ export default function CoordinatorDashboard() {
           studentService.getPendingSlotChanges()
         ]);
 
-        // FIXED: Safely extract the array from the Axios response
         const getArray = (res) => {
           if (Array.isArray(res?.data?.data)) return res.data.data;
           if (Array.isArray(res?.data)) return res.data;
@@ -57,10 +57,18 @@ export default function CoordinatorDashboard() {
     if (!requests.length) return {};
 
     return requests.reduce((acc, req) => {
+      const studentObj = req.student || req.requester;
       let key = 'Unknown';
       
-      if (groupBy === 'requestType') key = req._requestType;
-      if (groupBy === 'advisor') key = req.advisor?.user?.fullName || 'Unassigned';
+      if (groupBy === 'studentType') {
+        key = studentObj?.studentType || 'ADVISING'; 
+      }
+      if (groupBy === 'requestType') {
+        key = req._requestType;
+      }
+      if (groupBy === 'advisor') {
+        key = req.advisor?.user?.fullName || studentObj?.advisor?.user?.fullName || 'Unassigned';
+      }
 
       if (!acc[key]) acc[key] = [];
       acc[key].push(req);
@@ -69,7 +77,6 @@ export default function CoordinatorDashboard() {
   }, [requests, groupBy]);
 
   const handleRowClick = (req) => {
-    // FIXED: Check both 'student' and 'requester' fields
     const studentObj = req.student || req.requester;
     const studentId = studentObj?._id || studentObj;
     
@@ -78,109 +85,132 @@ export default function CoordinatorDashboard() {
     }
   };
 
+  const columns = [
+    { 
+      key: 'studentName', 
+      title: 'Student Name', 
+      render: (_, row) => {
+        const studentObj = row.student || row.requester;
+        return <span style={{ fontWeight: 500, color: '#171717' }}>{studentObj?.user?.fullName || 'Unknown Student'}</span>;
+      }
+    },
+    { 
+      key: 'studentId', 
+      title: 'Student ID', 
+      render: (_, row) => {
+        const studentObj = row.student || row.requester;
+        return <span style={{ color: '#475569' }}>{studentObj?.studentId || '—'}</span>;
+      }
+    },
+    { 
+      key: 'details', 
+      title: 'Request Details', 
+      render: (_, row) => {
+        let details = 'Pending action';
+        if (row._requestType === 'Group Swap') details = `Desired Groups: ${row.desiredGroups?.join(', ') || 'None'}`;
+        if (row._requestType === 'Extra Hours') details = `${row.requestedCreditHours || 0} Extra Hours`;
+        if (row._requestType === 'Slot Change') details = `${row.courseCode || 'Course'} - ${row.componentType || 'Component'}`;
+        if (row._requestType === 'Mandatory Removal') details = `Remove: ${row.course?.courseCode || 'Course'}`;
+        if (row._requestType === 'Exit Exam') details = `Exam for: ${row.courseCode || 'Course'}`;
+        return <span style={{ color: '#475569' }}>{details}</span>;
+      }
+    },
+    { 
+      key: 'status', 
+      title: 'Status', 
+      render: (val) => <StatusBadge status={val || 'PENDING'} /> 
+    },
+    { 
+      key: 'createdAt', 
+      title: 'Submitted', 
+      render: (val) => <span style={{ color: '#64748b' }}>{new Date(val).toLocaleDateString()}</span> 
+    },
+  ];
+
   return (
-    <div style={{ padding: '2rem', background: '#FFFFFF' }}>
-      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Pending-Work Dashboard</h2>
+    <div className="admin-students">
+      <header className="admin-students__heading">
+        <p>Coordinator</p>
+        <h2>Pending-Work Dashboard</h2>
+      </header>
 
       {/* Filter Bar */}
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
-        <Filter 
-          label="Group By" 
-          options={[
-            { label: 'Request Type', value: 'requestType' },
-            { label: 'Advisor', value: 'advisor' },
-          ]}
-          selected={groupBy}
-          onChange={(val) => setGroupBy(val)}
-        />
+      <div 
+        className="admin-students__filters" 
+        style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          padding: '16px',
+          marginBottom: '2rem',
+          height: '4.5rem',
+          width: 'fit-content' 
+        }}
+      >
+        {/* Force the label to not wrap and take up natural space */}
+        <div style={{ whiteSpace: 'nowrap' }}>
+          <Filter 
+            label="Group By" 
+            options={[
+              { label: 'Student Type', value: 'studentType' },
+              { label: 'Request Type', value: 'requestType' },
+              { label: 'Advisor', value: 'advisor' },
+            ]}
+            selected={groupBy}
+            onChange={(val) => setGroupBy(val)}
+          />
+        </div>
       </div>
 
       {/* --- THE RENDER LOGIC --- */}
       {listError ? (
-        <div style={{ color: '#ef4444', padding: '1rem', background: '#fee2e2', borderRadius: '8px' }}>
+        <div className="admin-students__error" role="alert">
           {listError}
         </div>
       ) : loading ? (
-        <p>Loading pending requests...</p>
+        <div className="admin-students__loading">
+          Loading pending requests...
+        </div>
       ) : Object.keys(groups).length === 0 ? (
-        <p style={{ color: '#64748b' }}>No pending requests at the moment. Great job!</p>
+        <div className="admin-students__loading">
+          No pending requests at the moment. Great job!
+        </div>
       ) : (
         Object.entries(groups).map(([groupName, groupRequests]) => (
           <div key={groupName} style={{ marginBottom: '2.5rem' }}>
             
-            {/* The Group Header */}
+            {/* The Group Header (No Blue) */}
             <div style={{ 
               backgroundColor: '#f1f5f9', 
-              padding: '1rem', 
+              padding: '1rem 1.5rem', 
               borderRadius: '8px 8px 0 0',
-              borderBottom: '2px solid #cbd5e1'
+              borderBottom: '2px solid #cbd5e1',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px'
             }}>
-              <h3 style={{ margin: 0, color: '#1e3a8a' }}>
-                {groupName} <span style={{ fontSize: '0.9rem', color: '#64748b' }}>({groupRequests.length} Requests)</span>
+              <h3 style={{ margin: 0, color: '#171717', fontSize: '1.1rem', fontWeight: 600 }}>
+                {groupName}
               </h3>
+              <span style={{ 
+                background: '#e2e8f0', 
+                color: '#475569', 
+                padding: '2px 10px', 
+                borderRadius: '12px', 
+                fontSize: '0.85rem', 
+                fontWeight: 600 
+              }}>
+                {groupRequests.length} {groupRequests.length === 1 ? 'Request' : 'Requests'}
+              </span>
             </div>
 
-            {/* The Table for this specific group */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #e2e8f0' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc', textAlign: 'left' }}>
-                  <th style={{ padding: '12px' }}>Student Name</th>
-                  <th style={{ padding: '12px' }}>Student ID</th>
-                  <th style={{ padding: '12px' }}>Request Details</th>
-                  <th style={{ padding: '12px' }}>Status</th>
-                  <th style={{ padding: '12px' }}>Submitted</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groupRequests.map((req) => {
-                  // FIXED: Safely find the student object (Swap uses 'requester', others use 'student')
-                  const studentObj = req.student || req.requester;
-                  
-                  const studentName = studentObj?.user?.fullName || 'Unknown Student';
-                  const studentId = studentObj?.studentId || '—';
-                  
-                  // FIXED: Extract specific details with correct property names
-                  let details = 'Pending action';
-                  if (req._requestType === 'Group Swap') {
-                    details = `Desired Groups: ${req.desiredGroups?.join(', ') || 'None'}`;
-                  }
-                  if (req._requestType === 'Extra Hours') {
-                    details = `${req.requestedCreditHours || 0} Extra Hours`;
-                  }
-                  if (req._requestType === 'Slot Change') {
-                    details = `${req.courseCode || 'Course'} - ${req.componentType || 'Component'}`;
-                  }
-                  if (req._requestType === 'Mandatory Removal') {
-                    details = `Remove: ${req.course?.courseCode || 'Course'}`;
-                  }
-                  if (req._requestType === 'Exit Exam') {
-                    details = `Exam for: ${req.courseCode || 'Course'}`;
-                  }
-
-                  return (
-                    <tr 
-                      key={req._id} 
-                      onClick={() => handleRowClick(req)}
-                      style={{ 
-                        borderTop: '1px solid #e2e8f0',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                    >
-                      <td style={{ padding: '12px', fontWeight: '500' }}>{studentName}</td>
-                      <td style={{ padding: '12px' }}>{studentId}</td>
-                      <td style={{ padding: '12px', color: '#475569' }}>{details}</td>
-                      <td style={{ padding: '12px' }}><StatusBadge status={req.status || 'PENDING'} /></td>
-                      <td style={{ padding: '12px', color: '#64748b' }}>
-                        {new Date(req.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {/* The Table */}
+            <Table
+              columns={columns}
+              data={groupRequests}
+              keyField="_id"
+              className="admin-students__table"
+              onRowClick={handleRowClick}
+            />
           </div>
         ))
       )}
