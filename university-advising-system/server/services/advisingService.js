@@ -368,8 +368,32 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     ? `${seasonMatch[1][0].toUpperCase()}${seasonMatch[1].slice(1).toLowerCase()}`
     : 'Winter';
 
-  // 1. Student Academic Records
-  const records = await AcademicRecord.find({ student: student._id }).populate('course').lean();
+  // 5. Query Published Offerings for the selected term
+  const offeringQuery = { publicationStatus: 'published' };
+  if (termDoc) {
+    offeringQuery.term = termDoc._id;
+  }
+
+  // Run all primary queries in parallel for high throughput
+  const [records, approvedRemovals, draft, curriculumCoreCourses, publishedOfferings] = await Promise.all([
+    AcademicRecord.find({ student: student._id }).populate('course').lean(),
+    MandatoryCourseRemovalRequest.find({
+      student: student._id,
+      status: 'APPROVED',
+    }).lean(),
+    DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    }).lean(),
+    Course.find({
+      status: 'ACTIVE',
+      faculty: student.faculty,
+      major: { $in: [student.major, 'BOTH'] },
+      courseType: 'core',
+    }).lean(),
+    CourseOffering.find(offeringQuery).populate('course').lean(),
+  ]);
+
   const completedCourseCodes = new Set();
   const attemptedCourseIds = new Set();
   const failedCourseCodes = new Set();
@@ -389,38 +413,21 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     if (isFailed) failedCourseCodes.add(code);
   });
 
-  // 2. Approved Course Removal Requests
-  const approvedRemovals = await MandatoryCourseRemovalRequest.find({
-    student: student._id,
-    status: 'APPROVED',
-  }).lean();
+  // Batch query for removal courses (eliminates N+1 query loop)
   const approvedRemovalCourseCodes = new Set();
-  for (const rem of approvedRemovals) {
-    if (rem.course) {
-      const c = await Course.findById(rem.course).select('courseCode').lean();
-      if (c) approvedRemovalCourseCodes.add(c.courseCode);
-    }
+  const removalCourseIds = approvedRemovals
+    .map((rem) => rem.course || rem.metadata?.courseId)
+    .filter(Boolean);
+  if (removalCourseIds.length > 0) {
+    const remCourses = await Course.find({ _id: { $in: removalCourseIds } }).select('courseCode').lean();
+    remCourses.forEach((c) => approvedRemovalCourseCodes.add(c.courseCode));
   }
-
-  // 3. Courses already in Draft Schedule
-  const draft = await DraftSchedule.findOne({
-    student: student._id,
-    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
-  }).lean();
 
   const coursesInDraft = new Set();
   if (draft) {
     (draft.courses || []).forEach((c) => coursesInDraft.add(c.courseCode));
     (draft.slots || []).forEach((s) => coursesInDraft.add(s.courseCode));
   }
-
-  // 4. Identify Unattended Mandatory Core Courses (Semesters <= student.currentSemester)
-  const curriculumCoreCourses = await Course.find({
-    status: 'ACTIVE',
-    faculty: student.faculty,
-    major: { $in: [student.major, 'BOTH'] },
-    courseType: 'core',
-  }).lean();
 
   const unattendedMandatoryCodes = new Set();
   curriculumCoreCourses.forEach((c) => {
@@ -432,13 +439,6 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
       unattendedMandatoryCodes.add(c.courseCode);
     }
   });
-
-  // 5. Query Published Offerings for the selected term
-  const offeringQuery = { publicationStatus: 'published' };
-  if (termDoc) {
-    offeringQuery.term = termDoc._id;
-  }
-  const publishedOfferings = await CourseOffering.find(offeringQuery).populate('course').lean();
 
   const eligibleCourses = [];
   const seenCourseCodes = new Set();
@@ -452,7 +452,8 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     if (completedCourseCodes.has(course.courseCode)) continue;
 
     // Exclude courses already added to current draft
-    if (coursesInDraft.has(course.courseCode)) continue;
+    // Retain courses in list with In Draft indicator instead of vanishing
+    // if (coursesInDraft.has(course.courseCode)) continue;
 
     // Exclude mandatory course candidates (failed or unattended core, unless removal approved)
     const isFailedMandatory =
@@ -544,16 +545,18 @@ const getCreditHoursSummary = async (student, termIdentifier) => {
   if (termDoc) {
     extraQuery.term = termDoc._id;
   }
-  const approvedExtra = await ExtraHoursRequest.find(extraQuery).lean();
+  const [approvedExtra, draft] = await Promise.all([
+    ExtraHoursRequest.find(extraQuery).lean(),
+    DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    }).lean(),
+  ]);
   extraCreditHours = approvedExtra.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0);
 
   const totalAllowedHours = allowedCreditHours + extraCreditHours;
 
   // 3. Current selected hours in draft schedule
-  const draft = await DraftSchedule.findOne({
-    student: student._id,
-    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
-  }).lean();
 
   let selectedCreditHours = 0;
   const selectedCourses = [];
@@ -893,12 +896,15 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
   await draft.save();
 
   student.workflowStatus = 'Draft';
+  student.blockingStep = 'Draft under revision by advisor';
   await student.save();
 
   const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
   return {
     draft,
+    workflowStatus: student.workflowStatus,
+    blockingStep: student.blockingStep,
     creditHoursSummary,
   };
 };
@@ -1334,8 +1340,15 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId)
 
   await draft.save();
 
+  if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
+    student.workflowStatus = 'Draft';
+    student.blockingStep = 'Draft under revision by advisor';
+    await student.save();
+  }
+
   return {
     draft,
+    workflowStatus: student.workflowStatus,
     message: 'Slot changed successfully',
     updatedSlot: draft.slots[oldSlotIndex],
   };
