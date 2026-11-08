@@ -13,6 +13,9 @@ export default function StudentDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState('');
+  // Requirement 123: Schedule Processing & Reopening History
+  const [scheduleHistoryLogs, setScheduleHistoryLogs] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
 
   useEffect(() => {
@@ -46,6 +49,23 @@ export default function StudentDetailsPage() {
     };
 
     fetchDetails();
+    const fetchHistory = async (studentId) => {
+      setHistoryLoading(true);
+      try {
+        const token = localStorage.getItem('token') || '';
+        const res = await fetch(`/api/activity/student/${studentId}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const resJson = await res.json();
+        if (res.ok) setScheduleHistoryLogs(resJson.data || []);
+      } catch (err) {
+        console.error('Error fetching schedule history:', err);
+      } finally {
+        setHistoryLoading(false);
+      }
+    };
+    fetchHistory(id);
+
 
   }, [id]);
 
@@ -201,6 +221,24 @@ const goToSchedule = () => {
       </section>
        {/* //schedule button starts here */}
 <div style={{ gridColumn: '1 / -1', textAlign: 'right', marginTop: '0.5rem' }}>
+  
+  <button
+    onClick={() => navigate(`/coordinator/schedule-builder?studentId=${encodeURIComponent(student?.studentId || id)}`)}
+    style={{
+      background: '#1e3a8a',
+      color: '#ffffff',
+      border: 'none',
+      padding: '10px 22px',
+      borderRadius: 999,
+      fontWeight: 700,
+      cursor: 'pointer',
+      fontSize: 14,
+      boxShadow: '0 2px 6px rgba(30,58,138,0.3)',
+      marginRight: '10px',
+    }}
+  >
+    Open Schedule Builder
+  </button>
   <button
     onClick={goToSchedule}
     style={{
