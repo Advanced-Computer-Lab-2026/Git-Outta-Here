@@ -14,16 +14,17 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/graduationController');
 const auth = require('../middleware/authMiddleware');
-const requireRole = require('../middleware/roleMiddleware');
+const role = require('../middleware/roleMiddleware');
+// const requireRole = require('../middleware/roleMiddleware');
 
 // Advisor endpoints for Graduation Plans (Req 103 - 107)
-router.post('/', auth, requireRole(['ADVISOR']), controller.createDraftPlan);
-router.put('/:id', auth, requireRole(['ADVISOR']), controller.updateDraftPlan);
-router.delete('/:id', auth, requireRole(['ADVISOR']), controller.deleteDraftPlan);
-router.post('/:id/submit', auth, requireRole(['ADVISOR']), controller.submitPlan);
+router.post('/', auth, role(['ADVISOR']), controller.createDraftPlan);
+router.put('/:id', auth, role(['ADVISOR']), controller.updateDraftPlan);
+router.delete('/:id', auth, role(['ADVISOR']), controller.deleteDraftPlan);
+router.post('/:id/submit', auth, role(['ADVISOR']), controller.submitPlan);
 
 // General / Read endpoints (Advisor, Coordinator, Student as applicable)
-router.get('/', auth, requireRole(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
+router.get('/', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, controller.getById);
 
 module.exports = router;

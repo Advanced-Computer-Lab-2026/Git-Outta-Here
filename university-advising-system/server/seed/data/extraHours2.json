@@ -60,5 +60,191 @@
     "coordinatorResponse": "Approved based on graduation timeline rules.",
     "settlementOption": "WALLET",
     "settlementStatus": "PAID"
+  },
+  {
+    "_id": "673c00000000000000000303",
+    "studentEmail": "omar.khaled@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 6,
+    "courses": [
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "creditHours": 6,
+        "isRepeated": true
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 6,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 301",
+          "creditHours": 6,
+          "pricePerHour": 1000,
+          "subtotal": 6000
+        }
+      ],
+      "totalCost": 6000
+    },
+    "status": "PENDING",
+    "coordinatorResponse": "",
+    "settlementOption": "PENDING",
+    "settlementStatus": "UNSETTLED"
+  },
+  {
+    "_id": "673c00000000000000000304",
+    "studentEmail": "nour.adel@student.guc.edu.eg",
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "MATH 501",
+        "courseName": "Mathematics V (Discrete Math)",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "MATH 501",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved under regular course load exception.",
+    "settlementOption": "INSTALLMENT",
+    "settlementStatus": "DEFERRED"
+  },
+  {
+    "_id": "673c00000000000000000305",
+    "studentEmail": "youssef.tarek@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 6,
+    "courses": [
+      {
+        "courseCode": "CSEN 501",
+        "courseName": "Data Base I",
+        "creditHours": 6,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 6,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 501",
+          "creditHours": 6,
+          "pricePerHour": 800,
+          "subtotal": 4800
+        }
+      ],
+      "totalCost": 4800
+    },
+    "status": "REJECTED",
+    "coordinatorResponse": "Rejected due to scheduling conflicts with core mandatory lectures.",
+    "settlementOption": "WALLET",
+    "settlementStatus": "UNSETTLED"
+  },
+  {
+    "_id": "673c00000000000000000306",
+    "studentEmail": "mariam.hany@student.guc.edu.eg",
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "DMET 501",
+        "courseName": "Introduction to Media Engineering",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "DMET 501",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "PENDING",
+    "coordinatorResponse": "",
+    "settlementOption": "PENDING",
+    "settlementStatus": "UNSETTLED"
+  },
+  {
+    "_id": "673c00000000000000000307",
+    "studentEmail": "karim.mostafa@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 5,
+    "courses": [
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "creditHours": 5,
+        "isRepeated": true
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 5,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 701",
+          "creditHours": 5,
+          "pricePerHour": 1000,
+          "subtotal": 5000
+        }
+      ],
+      "totalCost": 5000
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved for final year standing requirement.",
+    "settlementOption": "INSTALLMENT",
+    "settlementStatus": "PAID"
+  },
+  {
+    "_id": "673c00000000000000000308",
+    "studentEmail": "layla.sherif@student.guc.edu.eg",
+    "advisorEmail": "kirollos.emad@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 503",
+        "courseName": "Introduction to Communication Networks",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 503",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "WITHDRAWN",
+    "coordinatorResponse": "Withdrawn by student request.",
+    "settlementOption": "PENDING",
+    "settlementStatus": "UNSETTLED"
   }
 ]

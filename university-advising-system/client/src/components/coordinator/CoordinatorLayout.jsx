@@ -8,41 +8,56 @@ import './coordinatorLayout.css';
 
 const navigationGroups = [
   {
+    key: 'overview',
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
       { to: '/coordinator/activity', label: 'Activity History' },
+      { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/notifications', label: 'Notifications' },
     ],
   },
   {
+    key: 'people',
     label: 'People',
     items: [
       { to: '/coordinator/students', label: 'Students' },
       { to: '/coordinator/advisors', label: 'Manage Advisors' },
       { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
-    
     ],
   },
   {
+    key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-{ to: '/coordinator/assign-groups', label: 'Assign Groups' },
+      { to: '/coordinator/assign-groups', label: 'Assign Groups' },
       { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/coordinator/requests', label: 'All Requests' },
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
     ],
   },
 ];
 
 function isItemActive(pathname, item) {
+  if (item.to === '/coordinator/requests') {
+    return pathname === '/coordinator/requests';
+  }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
-function NavigationGroup({ group, pathname }) {
+function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
   const hasActiveItem = group.items.some((item) => isItemActive(pathname, item));
-  const [isOpen, setIsOpen] = useState(hasActiveItem || group.label === 'Overview');
+  const isOpen = openGroupKey === group.key;
 
   return (
     <section className="coordinator-nav-group">
@@ -50,7 +65,7 @@ function NavigationGroup({ group, pathname }) {
         type="button"
         className="coordinator-nav-group__toggle"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
         {group.items.length > 1 && (
@@ -65,7 +80,7 @@ function NavigationGroup({ group, pathname }) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/coordinator/dashboard'}
+              end={item.to === '/coordinator/dashboard' || item.to === '/coordinator/requests'}
               className={() => `coordinator-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
             >
               <span className="coordinator-nav-link__marker" aria-hidden="true" />
@@ -87,6 +102,13 @@ export default function CoordinatorLayout({ children }) {
   const profileMenuRef = useRef(null);
   const isDashboard = pathname === '/coordinator/dashboard';
   const displayName = user?.name || user?.fullName || user?.email || 'Coordinator';
+
+  // Find initial open group based on current pathname
+  const initialActiveGroup = navigationGroups.find((group) =>
+    group.items.some((item) => isItemActive(pathname, item))
+  )?.key || 'overview';
+
+  const [openGroupKey, setOpenGroupKey] = useState(initialActiveGroup);
 
   const handleLogout = () => {
     logout();
@@ -130,7 +152,13 @@ export default function CoordinatorLayout({ children }) {
 
         <nav className="coordinator-sidebar__navigation" aria-label="Coordinator navigation">
           {navigationGroups.map((group) => (
-            <NavigationGroup key={group.label} group={group} pathname={pathname} />
+            <NavigationGroup
+              key={group.key}
+              group={group}
+              pathname={pathname}
+              openGroupKey={openGroupKey}
+              setOpenGroupKey={setOpenGroupKey}
+            />
           ))}
         </nav>
 
