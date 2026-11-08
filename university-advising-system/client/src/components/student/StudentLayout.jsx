@@ -64,13 +64,14 @@ const advisingNavigationGroups = [
     label: 'Requests & Petitions',
     items: [
       { to: '/student/requests', label: 'Slot Changes & Requests' },
+      { to: '/student/extra-hours', label: 'Extra Hours & Fees' }, // Added here
     ],
   },
   {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
-      { to: '/student/wallet', label: 'Wallet & Extra-Hours' },
+      { to: '/student/wallet', label: 'Wallet & Transactions' },
     ],
   },
   {

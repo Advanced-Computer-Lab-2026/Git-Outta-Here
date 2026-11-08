@@ -5,6 +5,12 @@ import api from './api';
 // the array directly and don't have to remember the envelope shape.
 
 export const coordinatorService = {
+  /** Create a draft schedule for an advising student. */
+  createDraftSchedule: async (studentId, term) => {
+    const { data } = await api.post(`/advisors/students/${studentId}/create-draft-schedule`, { term });
+    return data.data;
+  },
+
   /** All advisor profiles, each with its `user` populated (name + email). */
   getAdvisors: async () => {
     const { data } = await api.get('/advisors');
@@ -23,6 +29,16 @@ export const coordinatorService = {
   },
   async updateExtraHoursRequest(id, payload) {
     const { data } = await api.put(`/extra-hours/${id}`, payload);
+    return data;
+  },
+
+  // Exit Exam Requests (Req. 109)
+  async getExitExamRequests(params = {}) {
+    const { data } = await api.get('/exit-exams', { params });
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+  },
+  async updateExitExamDecision(id, payload) {
+    const { data } = await api.put(`/exit-exams/${id}/decision`, payload);
     return data;
   },
 

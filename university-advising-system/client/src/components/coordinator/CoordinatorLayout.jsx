@@ -44,6 +44,8 @@ const navigationGroups = [
       { to: '/coordinator/requests', label: 'All Requests' },
       { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
       { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
+      { to: '/coordinator/requests/mandatory-removals', label: 'Mandatory Course Removals' },
+      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
     ],
   },
 ];

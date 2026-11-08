@@ -101,19 +101,32 @@ exports.getAll = async (req, res, next) => {
     const { studentId, advisorId, decision, settlementOption, settlementStatus } = req.query;
     let query = {};
 
-    // Req. 85: Search by student ID
-    if (studentId) {
-      const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
-      if (student) {
-        query.student = student._id;
-      } else {
-        return successResponse(res, [], 'No requests found for student ID');
+    // If logged in as a STUDENT, restrict query to their own student record
+    if (req.user.role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student) return successResponse(res, [], 'Student profile not found');
+      query.student = student._id;
+    } 
+    // If logged in as an ADVISOR, automatically restrict query to requests submitted by this advisor
+    else if (req.user.role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: req.user.id });
+      if (!advisor) return successResponse(res, [], 'Advisor profile not found');
+      query.advisor = advisor._id;
+    } 
+    else {
+      // Coordinator / Administrator search & filters
+      if (studentId) {
+        const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
+        if (student) {
+          query.student = student._id;
+        } else {
+          return successResponse(res, [], 'No requests found for student ID');
+        }
       }
+      if (advisorId) query.advisor = advisorId;
     }
 
-    // Req. 86: Filter by requesting Advisor, Coordinator decision, settlement option, settlement status
-    if (advisorId) query.advisor = advisorId;
-    if (decision) query.status = decision.toUpperCase(); // PENDING, APPROVED, REJECTED
+    if (decision) query.status = decision.toUpperCase();
     if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
     if (settlementStatus) query.settlementStatus = settlementStatus.toUpperCase();
 
@@ -121,10 +134,8 @@ exports.getAll = async (req, res, next) => {
       .populate({
         path: 'student',
         select: 'studentId major currentSemester',
-        
         populate: { path: 'user', select: 'fullName email' }
       })
-      
       .populate({
         path: 'advisor',
         populate: { path: 'user', select: 'fullName email' }
