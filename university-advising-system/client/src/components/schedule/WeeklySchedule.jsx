@@ -205,7 +205,40 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
           )}
         </div>
       )}
-
+      {/* ===== Draft Status Banner (Matching UI Style) ===== */}
+      {schedule.scheduleStatus === 'Draft' && (
+        <div style={{ 
+          padding: '16px 20px', 
+          background: UI.canvas, 
+          color: UI.ink, 
+          borderRadius: 16, 
+          marginBottom: 24, 
+          border: `1px solid ${BORDER}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ 
+              background: YELLOW_LIGHT, 
+              color: YELLOW_DARK, 
+              padding: '4px 12px', 
+              borderRadius: 99, 
+              fontSize: 12, 
+              fontWeight: 700, 
+              border: `1px solid ${UI.yellowStrong}`,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase'
+            }}>
+              Draft Mode
+            </div>
+            <div style={{ fontSize: 14, color: UI.muted, fontWeight: 500 }}>
+              This schedule is not visible to the student yet.
+            </div>
+          </div>
+        </div>
+      )}
       {/* Main Calendar Card */}
       <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
         {!embedded && <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Weekly Calendar</h3>}
