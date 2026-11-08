@@ -1,0 +1,1332 @@
+/* ==========================================================================
+   Requirements 70-82, 123: Advising Schedule Builder
+   Design System: Strictly adhering to Coordinator & Administrator design tokens
+   (Inter typography, transparent page-level headings matching Notifications,
+   clean #ffffff surface cards, #e8e6e0 borders, #f4e7a1 / #171717 pills,
+   calm understated credit-hours metric strip, and vertical advisees list).
+   ========================================================================== */
+
+:root {
+  --asb-ink: #171717;
+  --asb-body: #393939;
+  --asb-muted: #737373;
+  --asb-faint: #62615c;
+  --asb-border: #e8e6e0;
+  --asb-border-input: #e1dfd8;
+  --asb-surface: #ffffff;
+  --asb-surface-tint: #f7f6f1;
+  --asb-canvas: #f7f7f4;
+  --asb-yellow: #f4e7a1;
+  --asb-yellow-hover: #f0df8b;
+  --asb-yellow-strong: #c5ad43;
+
+  --asb-danger: #a12c2c;
+  --asb-danger-border: #f1caca;
+  --asb-danger-bg: #fff8f8;
+  --asb-success: #326343;
+  --asb-success-border: #cce3d2;
+  --asb-success-bg: #f4fbf5;
+  --asb-warning: #92400e;
+  --asb-warning-border: #f1d895;
+  --asb-warning-bg: #fef3c7;
+
+  --asb-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --asb-radius: 16px;
+  --asb-radius-sm: 10px;
+  --asb-radius-pill: 12px;
+  --asb-shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
+  --asb-shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
+}
+
+.asb-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--asb-ink);
+  font-family: var(--asb-font);
+}
+
+/* ==========================================================================
+   1. PAGE HEADING (Identical to Notifications Page — No card, no back button)
+   ========================================================================== */
+.asb-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 4px 0;
+  width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+
+.asb-page-heading > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.asb-page-eyebrow {
+  margin: 0;
+  color: var(--asb-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.asb-page-title {
+  margin: 0;
+  color: var(--asb-ink);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.asb-page-description {
+  margin: 0;
+  color: var(--asb-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.asb-meta-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.asb-meta-id {
+  background: var(--asb-surface-tint);
+  border: 1px solid var(--asb-border);
+  color: var(--asb-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+
+.asb-term-badge {
+  background: var(--asb-ink);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.asb-status-pill {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.asb-status-pill.not-started,
+.asb-status-pill.not-opened {
+  background: var(--asb-surface-tint);
+  color: var(--asb-muted);
+  border: 1px solid var(--asb-border);
+}
+
+.asb-status-pill.draft {
+  background: var(--asb-warning-bg);
+  color: var(--asb-warning);
+  border: 1px solid var(--asb-warning-border);
+}
+
+.asb-status-pill.ready {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.asb-status-pill.processed {
+  background: var(--asb-success-bg);
+  color: var(--asb-success);
+  border: 1px solid var(--asb-success-border);
+}
+
+.asb-meta-chip {
+  background: var(--asb-surface-tint);
+  border: 1px solid var(--asb-border);
+  color: var(--asb-faint);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.asb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  margin-bottom: 2px;
+}
+
+/* ==========================================================================
+   2. BUTTONS (Matching .admin-ui-pill Primitives)
+   ========================================================================== */
+.asb-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--asb-yellow-strong);
+  border-radius: var(--asb-radius-pill);
+  background: var(--asb-yellow);
+  color: var(--asb-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.asb-btn-primary:hover:not(:disabled) {
+  background: var(--asb-yellow-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(24, 24, 24, 0.1);
+}
+
+.asb-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.asb-btn-neutral,
+.asb-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--asb-border-input);
+  border-radius: var(--asb-radius-pill);
+  background: var(--asb-surface);
+  color: var(--asb-body);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.asb-btn-neutral:hover:not(:disabled),
+.asb-btn-outline:hover:not(:disabled) {
+  background: var(--asb-surface-tint);
+  transform: translateY(-1px);
+}
+
+.asb-btn-neutral:disabled,
+.asb-btn-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.asb-btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--asb-ink);
+  border-radius: var(--asb-radius-pill);
+  background: var(--asb-ink);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.asb-btn-dark:hover:not(:disabled) {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.asb-btn-dark:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.asb-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--asb-danger-border);
+  border-radius: var(--asb-radius-pill);
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.asb-btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+  transform: translateY(-1px);
+}
+
+.asb-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Save Button - Matches Signature Academic Print & Download Buttons across the Website */
+.asb-btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--asb-yellow-strong);
+  border-radius: var(--asb-radius-sm);
+  background: var(--asb-yellow);
+  color: var(--asb-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 150ms ease;
+}
+
+.asb-btn-save:hover:not(:disabled) {
+  background: var(--asb-yellow-hover);
+  border-color: #b59b32;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.asb-btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.asb-unsaved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #dc2626;
+  display: inline-block;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+}
+
+/* Inline Table Action Buttons */
+.asb-btn-yellow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--asb-yellow-strong);
+  border-radius: var(--asb-radius-sm);
+  background: var(--asb-yellow);
+  color: var(--asb-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.asb-btn-yellow:hover:not(:disabled) {
+  background: var(--asb-yellow-hover);
+  transform: translateY(-1px);
+}
+
+.asb-btn-yellow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.asb-pill-in-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--asb-success-border);
+  border-radius: 8px;
+  background: var(--asb-success-bg);
+  color: var(--asb-success);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.asb-btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--asb-danger-border);
+  border-radius: 8px;
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.asb-btn-danger-outline:hover {
+  background: #fee2e2;
+  border-color: #d98f8f;
+}
+
+/* ==========================================================================
+   3. REQUIREMENT 73: CALM & PROPORTIONAL CREDIT-HOURS CARDS
+   Clean cards — proportional, simple, nice, not screaming
+   ========================================================================== */
+.asb-hud-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .asb-hud-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.asb-hud-card {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius-sm);
+  padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(24, 24, 24, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+}
+
+.asb-hud-card-label {
+  color: var(--asb-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.asb-hud-card-val {
+  color: var(--asb-ink);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.asb-hud-card.healthy .asb-hud-card-val {
+  color: var(--asb-success);
+}
+
+.asb-hud-card.warning {
+  background: var(--asb-warning-bg);
+  border-color: var(--asb-warning-border);
+}
+.asb-hud-card.warning .asb-hud-card-val {
+  color: var(--asb-warning);
+}
+
+.asb-hud-card.danger {
+  background: var(--asb-danger-bg);
+  border-color: var(--asb-danger-border);
+}
+.asb-hud-card.danger .asb-hud-card-val {
+  color: var(--asb-danger);
+}
+
+/* Bottom Actions Bar */
+.asb-bottom-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 8px 0 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   4. ASSIGNED ADVISEES LIST (Vertical, prominent names, bold major)
+   ========================================================================== */
+.asb-advisees-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.asb-advisee-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius-sm);
+  background: var(--asb-surface);
+  transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.asb-advisee-row:hover {
+  background: var(--asb-surface-tint);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(24, 24, 24, 0.04);
+}
+
+.asb-advisee-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.asb-advisee-name {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--asb-ink);
+}
+
+.asb-advisee-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--asb-muted);
+}
+
+.asb-advisee-id {
+  color: var(--asb-body);
+}
+
+.asb-meta-dot {
+  color: #c5c3bc;
+}
+
+.asb-advisee-major {
+  color: var(--asb-body);
+}
+
+.asb-major-bold {
+  font-weight: 750;
+  color: var(--asb-ink);
+}
+
+/* ==========================================================================
+   5. VIEW 1: FULL-WIDTH COURSE PLANNING LAYOUT
+   ========================================================================== */
+.asb-planning-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.asb-card-section {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 16px 20px;
+  box-shadow: var(--asb-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.asb-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f0efeb;
+  padding-bottom: 10px;
+}
+
+.asb-section-title {
+  color: var(--asb-ink);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.asb-section-subtitle {
+  color: var(--asb-muted);
+  font-size: 13px;
+  margin-top: 4px;
+  display: block;
+}
+
+/* Compact Gate Pill (Beside Section Title) */
+.asb-gate-pill {
+  font-size: 12px;
+  font-weight: 650;
+  padding: 3px 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.asb-gate-pill.unlocked {
+  background: var(--asb-success-bg);
+  color: var(--asb-success);
+  border: 1px solid var(--asb-success-border);
+}
+
+.asb-gate-pill.locked {
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  border: 1px solid var(--asb-danger-border);
+}
+
+/* Compact Inline Gating Notice */
+.asb-gate-inline-notice {
+  padding: 10px 14px;
+  border-radius: var(--asb-radius-sm);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.asb-gate-inline-notice.locked {
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  border: 1px solid var(--asb-danger-border);
+}
+
+/* Clean Admin Table */
+.asb-clean-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+  color: var(--asb-body);
+}
+
+.asb-clean-table th {
+  padding: 10px 16px;
+  background: var(--asb-surface-tint);
+  color: var(--asb-faint);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--asb-border);
+  white-space: nowrap;
+}
+
+.asb-clean-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #f0efeb;
+  font-size: 13px;
+  color: var(--asb-body);
+  vertical-align: middle;
+}
+
+.asb-clean-table tr:hover td {
+  background: #faf9f5;
+}
+
+.asb-clean-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Horizontal Course Cell Layout (Eliminates gaping column whitespaces) */
+.asb-course-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.asb-course-code {
+  font-weight: 700;
+  color: var(--asb-ink);
+  font-size: 14px;
+  min-width: 90px;
+}
+
+.asb-course-name {
+  font-size: 13px;
+  color: var(--asb-muted);
+}
+
+/* Badges */
+.asb-badge-core,
+.asb-course-badge-core {
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.asb-badge-failed {
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  border: 1px solid var(--asb-danger-border);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.asb-badge-elective,
+.asb-course-badge-elective {
+  background: var(--asb-warning-bg);
+  color: var(--asb-warning);
+  border: 1px solid var(--asb-warning-border);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Smart Gating Banners */
+.asb-gate-banner {
+  border-radius: var(--asb-radius-sm);
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.asb-gate-banner.locked {
+  background: var(--asb-danger-bg);
+  border: 1px solid var(--asb-danger-border);
+  color: var(--asb-danger);
+}
+
+.asb-gate-banner.unlocked {
+  background: var(--asb-success-bg);
+  border: 1px solid var(--asb-success-border);
+  color: var(--asb-success);
+}
+
+/* Search input matching coordinator filter fields */
+.asb-search-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--asb-border-input);
+  border-radius: var(--asb-radius-sm);
+  background: var(--asb-surface);
+  color: var(--asb-ink);
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.asb-search-input:focus {
+  border-color: var(--asb-yellow-strong);
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   6. VIEW 2: WEEKLY SCHEDULE BUILDER (Offerings Beside Timetable)
+   ========================================================================== */
+.asb-builder-split-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+  .asb-builder-split-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.asb-offerings-column {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 22px;
+  box-shadow: var(--asb-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.asb-course-offering-box {
+  background: #faf9f5;
+  border: 1px solid var(--asb-border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.asb-slot-option-row {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  transition: border-color 150ms ease;
+}
+
+.asb-slot-option-row.assigned {
+  background: var(--asb-success-bg);
+  border-color: var(--asb-success-border);
+}
+
+.asb-slot-cap-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.asb-slot-cap-pill.green {
+  background: var(--asb-success-bg);
+  color: var(--asb-success);
+  border: 1px solid var(--asb-success-border);
+}
+
+.asb-slot-cap-pill.yellow {
+  background: var(--asb-warning-bg);
+  color: var(--asb-warning);
+  border: 1px solid var(--asb-warning-border);
+}
+
+.asb-slot-cap-pill.red {
+  background: var(--asb-danger-bg);
+  color: var(--asb-danger);
+  border: 1px solid var(--asb-danger-border);
+}
+
+.asb-calendar-column {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 22px;
+  box-shadow: var(--asb-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.asb-grid-table {
+  display: grid;
+  grid-template-columns: 120px repeat(6, 1fr);
+  border: 1px solid var(--asb-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--asb-surface);
+}
+
+.asb-grid-day-head {
+  padding: 14px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--asb-surface-tint);
+  color: var(--asb-faint);
+  border-bottom: 1px solid var(--asb-border);
+  border-right: 1px solid var(--asb-border);
+  text-align: center;
+}
+
+.asb-grid-day-head:last-child {
+  border-right: none;
+}
+
+.asb-grid-time-cell {
+  padding: 12px 10px;
+  background: var(--asb-surface-tint);
+  border-bottom: 1px solid var(--asb-border);
+  border-right: 1px solid var(--asb-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  color: var(--asb-faint);
+}
+
+.asb-grid-slot-cell {
+  min-height: 90px;
+  padding: 6px;
+  border-bottom: 1px solid #f0efeb;
+  border-right: 1px solid #f0efeb;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--asb-surface);
+}
+
+.asb-grid-slot-cell:last-child {
+  border-right: none;
+}
+
+.asb-grid-slot-cell.occupied {
+  background: #fafaf7;
+}
+
+.asb-grid-placed-card {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 2px 6px rgba(24, 24, 24, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.asb-grid-placed-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.asb-placed-code {
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--asb-ink);
+}
+
+.asb-placed-type {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.asb-placed-type.lec {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.asb-placed-type.tut {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.asb-placed-type.lab {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.asb-placed-meta {
+  font-size: 11px;
+  color: var(--asb-muted);
+}
+
+.asb-placed-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.asb-placed-btn {
+  background: transparent;
+  border: 1px solid var(--asb-border-input);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  cursor: pointer;
+  color: var(--asb-body);
+}
+
+.asb-placed-btn:hover {
+  background: var(--asb-surface-tint);
+}
+
+/* ==========================================================================
+   7. MODALS & POPUPS
+   ========================================================================== */
+.asb-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 24, 24, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.asb-modal-box {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.asb-modal-head {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--asb-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.asb-modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--asb-ink);
+}
+
+.asb-modal-close {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: var(--asb-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.asb-modal-close:hover {
+  color: var(--asb-ink);
+}
+
+.asb-modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.asb-modal-foot {
+  padding: 16px 24px;
+  border-top: 1px solid var(--asb-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Standard PillButton Row Tuning */
+.asb-clean-table .admin-ui-pill {
+  min-height: 34px;
+  padding: 0 16px;
+  min-width: 84px;
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Pattern 1: Modern Design System Alert & Confirmation Dialog (role="alertdialog")
+   ========================================================================== */
+.asb-confirm-backdrop {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 23, 23, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.asb-confirm-card {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid var(--asb-border);
+  border-radius: 20px;
+  background: var(--asb-surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  animation: asbConfirmFadeIn 150ms ease-out;
+}
+
+@keyframes asbConfirmFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.asb-confirm-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.asb-confirm-icon.warning {
+  background: #fbf5d9;
+  color: #7b6823;
+}
+
+.asb-confirm-icon.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.asb-confirm-eyebrow {
+  margin: 0 0 8px;
+  color: var(--asb-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.asb-confirm-card h2 {
+  margin: 0;
+  color: var(--asb-ink);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.asb-confirm-card > p:not(.asb-confirm-eyebrow) {
+  margin: 12px 0 24px;
+  color: #62615c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.asb-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0efeb;
+}
+
+.asb-confirm-actions button {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.asb-confirm-cancel {
+  border: 1px solid var(--asb-border-input);
+  background: #ffffff;
+  color: var(--asb-body);
+}
+
+.asb-confirm-cancel:hover {
+  background: var(--asb-surface-tint);
+}
+
+.asb-confirm-submit.dark {
+  border: 1px solid var(--asb-ink);
+  background: var(--asb-ink);
+  color: #ffffff;
+}
+
+.asb-confirm-submit.dark:hover {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.asb-confirm-submit.primary {
+  border: 1px solid var(--asb-yellow-strong);
+  background: var(--asb-yellow);
+  color: var(--asb-ink);
+}
+
+.asb-confirm-submit.primary:hover {
+  background: var(--asb-yellow-hover);
+  transform: translateY(-1px);
+}
+
+.asb-confirm-submit.danger {
+  border: 1px solid #991b1b;
+  background: #991b1b;
+  color: #ffffff;
+}
+
+.asb-confirm-submit.danger:hover {
+  background: #7f1d1d;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 520px) {
+  .asb-confirm-actions {
+    flex-direction: column-reverse;
+  }
+  .asb-confirm-actions button {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Design System Top-Right Soft Card Toast Notification
+   ========================================================================== */
+.asb-toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 10001;
+  pointer-events: none;
+}
+
+.asb-toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-family: var(--asb-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  animation: asbToastSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 440px;
+  border: 1px solid transparent;
+}
+
+@keyframes asbToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.asb-toast.success {
+  background: #ecfdf5;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.asb-toast.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.asb-toast.info {
+  background: #f8fafc;
+  color: #1e293b;
+  border-color: #e2e8f0;
+}
+
+.asb-toast-icon {
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.asb-toast-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.asb-toast-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+  opacity: 0.6;
+  margin-left: 4px;
+  transition: opacity 150ms ease, background 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asb-toast-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.05);
+}

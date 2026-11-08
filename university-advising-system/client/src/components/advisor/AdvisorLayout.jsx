@@ -89,7 +89,23 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 
 export default function AdvisorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+
+  const handleBack = () => {
+    if (pathname.includes('/schedule-builder')) {
+      if (search && search.includes('studentId')) {
+        navigate('/advisor/schedule-builder');
+        return;
+      }
+      navigate('/advisor/dashboard');
+      return;
+    }
+    if (pathname.includes('/students/')) {
+      navigate('/advisor/students');
+      return;
+    }
+    navigate('/advisor/dashboard');
+  };
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -182,7 +198,7 @@ export default function AdvisorLayout({ children }) {
                 <button
                   type="button"
                   className="advisor-back-button"
-                  onClick={() => navigate('/advisor/dashboard')}
+                  onClick={handleBack}
                   aria-label="Back to advisor dashboard"
                 >
                   <span aria-hidden="true">←</span>

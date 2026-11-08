@@ -224,7 +224,9 @@ exports.search = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    const student = await Student.findById(req.params.id)
+    const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
+    const query = isObjectId ? { _id: req.params.id } : { studentId: req.params.id };
+    const student = await Student.findOne(query)
       .populate({
         path: 'user',
         select: 'fullName email'

@@ -106,7 +106,23 @@ function isDashboardValue(pathname) {
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+
+  const handleBack = () => {
+    if (pathname.includes('/schedule-builder')) {
+      if (search && search.includes('studentId')) {
+        navigate('/coordinator/schedule-builder');
+        return;
+      }
+      navigate('/coordinator/dashboard');
+      return;
+    }
+    if (pathname.includes('/students/')) {
+      navigate('/coordinator/students');
+      return;
+    }
+    navigate('/coordinator/dashboard');
+  };
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);

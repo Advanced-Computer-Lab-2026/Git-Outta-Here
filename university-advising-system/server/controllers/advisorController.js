@@ -45,6 +45,9 @@ exports.getUnlinkedRegisteredStaff = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return errorResponse(res, 'Advisor not found', 404);
+    }
     const advisor = await Advisor.findById(req.params.id).populate('user');
     if (!advisor) return errorResponse(res, 'Advisor not found', 404);
     return successResponse(res, advisor, 'Fetched record');
@@ -395,7 +398,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
         advisorName = student.advisor.user.fullName;
       }
-      const workflowStatus = scheduleMap.get(student._id.toString()) || 'N/A';
+      const workflowStatus = scheduleMap.get(student._id.toString()) || student.workflowStatus || 'Not Started';
 
       return {
         studentID: student.studentId,
@@ -804,8 +807,8 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       : { studentId: studentIdentifier };
 
     const student = await Student.findOne(lookupQuery)
-      .populate({ path: 'user', select: 'fullName email' })
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+      .populate('user', 'fullName email')
+      .lean();
 
     if (!student) {
       return res.status(404).json({
@@ -814,15 +817,25 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2. Fetch Current Draft to identify already added courses
-    const draft = await DraftSchedule.findOne({ student: student._id });
-    const coursesInDraft = draft ? new Set(draft.slots.map(s => s.courseCode)) : new Set();
+    // 2-5. Fetch Draft, Removals, Records, and Curriculum in parallel for high performance
+    const [draft, approvedRemovals, academicRecords, curriculumCourses] = await Promise.all([
+      DraftSchedule.findOne({ student: student._id }).lean(),
+      MandatoryCourseRemovalRequest.find({
+        student: student._id,
+        status: 'APPROVED',
+      }).lean(),
+      AcademicRecord.find({ student: student._id })
+        .populate('course')
+        .lean(),
+      Course.find({
+        status: 'ACTIVE',
+        faculty: student.faculty,
+        major: { $in: [student.major, 'BOTH'] },
+        courseType: 'core',
+      }).lean(),
+    ]);
 
-    // 3. Query Approved Course Removal Requests to determine excluded courses
-    const approvedRemovals = await MandatoryCourseRemovalRequest.find({
-      student: student._id,
-      status: 'APPROVED',
-    }).lean();
+    const coursesInDraft = draft ? new Set((draft.slots || []).map(s => s.courseCode)) : new Set();
 
     const excludedCourseIds = new Set();
     approvedRemovals.forEach((removal) => {
@@ -832,11 +845,6 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
         excludedCourseIds.add(removal.metadata.courseId.toString());
       }
     });
-
-    // 4. Query All Academic Records for this student
-    const academicRecords = await AcademicRecord.find({ student: student._id })
-      .populate('course')
-      .lean();
 
     const failedCourses = [];
     const attemptedOrCurrentCourseIds = new Set();
@@ -864,20 +872,16 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
-    // 5. Query All Active Mandatory/Required Courses for Student's Major & Faculty
-    const curriculumCourses = await Course.find({
-      status: 'ACTIVE',
-      faculty: student.faculty,
-      major: { $in: [student.major, 'BOTH'] },
-    }).lean();
-
     const unattendedCourses = [];
 
     curriculumCourses.forEach((course) => {
       const courseIdStr = course._id.toString();
+      const semList = course.recommendedSemester || course.recommendedSemesters || [];
+      const isForStudentSemester = semList.length === 0 || semList.some((sem) => sem <= (student.currentSemester || 1));
 
-      // Unattended = course never attempted/registered AND not excluded by an approved removal AND not already in draft
+      // Unattended = core curriculum course up to current semester, not attempted, not removed, not already in draft
       if (
+        isForStudentSemester &&
         !attemptedOrCurrentCourseIds.has(courseIdStr) &&
         !excludedCourseIds.has(courseIdStr) &&
         !coursesInDraft.has(course.courseCode)
@@ -887,7 +891,8 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
           courseCode: course.courseCode,
           courseName: course.courseName,
           creditHours: course.creditHours,
-          recommendedSemesters: course.recommendedSemesters || [],
+          recommendedSemesters: semList,
+          semester: semList[0] || student.currentSemester || 1,
           prerequisites: course.prerequisites || [],
           offeringSeason: course.offeringSeason || [],
           reason: 'Required core course not yet attended',
@@ -1082,8 +1087,16 @@ exports.addMandatoryCourses = async (req, res, next) => {
       { new: true }
     );
 
+    // Update student workflow status to Draft if not yet started
+    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
+      student.workflowStatus = 'Draft';
+      student.blockingStep = 'Draft under revision by advisor';
+      await student.save();
+    }
+
     return successResponse(res, {
       draft: updatedDraft,
+      workflowStatus: student.workflowStatus,
       remainingAllowance: allowance - (currentHours + additionalHours)
     }, 'Mandatory courses added successfully');
   } catch (error) {
@@ -1137,7 +1150,13 @@ exports.addBachelorProject = async (req, res, next) => {
     draft.slots.push(projectEntry);
     await draft.save();
 
-    return successResponse(res, draft, 'Bachelor project added successfully');
+    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
+      student.workflowStatus = 'Draft';
+      student.blockingStep = 'Draft under revision by advisor';
+      await student.save();
+    }
+
+    return successResponse(res, { draft, workflowStatus: student.workflowStatus }, 'Bachelor project added successfully');
   } catch (error) {
     next(error);
   }
@@ -1204,7 +1223,7 @@ exports.getEligibleOtherCourses = async (req, res, next) => {
 
     const student = await Student.findOne(lookupQuery)
       .populate('user', 'fullName email')
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+      .lean();
 
     if (!student) {
       return errorResponse(res, 'Student not found', 404);
@@ -1779,11 +1798,39 @@ exports.reopenAdvisingSchedule = async (req, res, next) => {
 // In your advisorController.js or studentController.js
 exports.getAdvisorStudents = async (req, res, next) => {
   try {
-    const advisor = await Advisor.findOne({ user: req.user.id });
-    if (!advisor) return errorResponse(res, 'Advisor profile not found', 403);
+    const userId = req.user?.id || req.user?._id || req.user?.userId;
+    const isCoordinator = req.user && req.user.role === 'COORDINATOR';
+
+    if (isCoordinator) {
+      // Coordinators have visibility over all advising students across the department
+      const students = await Student.find({ studentType: 'ADVISING' })
+        .populate({ path: 'user', select: 'fullName email' })
+        .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
+        .lean();
+      return successResponse(res, students, 'All advising students fetched successfully');
+    }
+
+    // For Advisors (e.g. Mina): MUST strictly return only students assigned to this specific advisor
+    let advisor = null;
+    if (userId) {
+      advisor = await Advisor.findOne({ user: userId });
+    }
+    if (!advisor && req.user?.email) {
+      const userDoc = await User.findOne({ email: req.user.email });
+      if (userDoc) {
+        advisor = await Advisor.findOne({ user: userDoc._id });
+      }
+    }
+
+    if (!advisor) {
+      // If advisor profile is not linked, return empty array — NEVER expose other advisors' advisees
+      return successResponse(res, [], 'No advisees found for this advisor');
+    }
 
     const students = await Student.find({ advisor: advisor._id })
-      .populate({ path: 'user', select: 'fullName email' });
+      .populate({ path: 'user', select: 'fullName email' })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
+      .lean();
 
     return successResponse(res, students, 'Advisor students fetched successfully');
   } catch (err) {
