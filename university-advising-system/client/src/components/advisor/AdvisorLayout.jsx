@@ -187,6 +187,10 @@ export default function AdvisorLayout({ children }) {
       </aside>
 
       <div className="advisor-app__workspace">
+        {/* Only the slot-changes DETAILS route renders its own topbar (back to
+            the list + "Slot Change Request Details"); the list page keeps the
+            shell topbar like every other advisor page. */}
+        {!/^\/advisor\/requests\/slot-changes\/[^/]+$/.test(pathname) && (
         <header className="advisor-topbar">
           <div className={`advisor-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
             {!isDashboard && (
@@ -203,7 +207,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : 'Advisor'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname.startsWith('/advisor/requests/slot-changes') ? 'Slot Change Requests' : 'Advisor'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />
@@ -244,8 +248,9 @@ export default function AdvisorLayout({ children }) {
                 </div>
               )}
             </div>
-          </div>
-        </header>
+            </div>
+          </header>
+        )}
         <main className="advisor-page-content">{children}</main>
       </div>
       {showLogoutConfirmation && (

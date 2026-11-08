@@ -24,6 +24,22 @@ export const advisorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  // Full details of one request: current slot vs alternatives (capacity/clash).
+  getSlotChangeRequestDetails: async (requestId) => {
+    const { data } = await api.get(`/slot-changes/advising-requests/${requestId}`);
+    return data?.data || null;
+  },
+
+  // Approve (with replacementSlotId) or reject, with an optional response note.
+  decideSlotChangeRequest: async (requestId, { decision, responseNote, replacementSlotId }) => {
+    const { data } = await api.post(`/slot-changes/advising-requests/${requestId}/decision`, {
+      decision,
+      responseNote,
+      replacementSlotId,
+    });
+    return data?.data || null;
+  },
+
   getAcademicTerms: async () => {
     const { data } = await api.get('/terms');
     return Array.isArray(data?.data) ? data.data : (data || []);
