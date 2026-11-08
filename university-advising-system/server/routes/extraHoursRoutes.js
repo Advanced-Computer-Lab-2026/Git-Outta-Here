@@ -16,6 +16,8 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 // Req. 84, 85, 86: View, search, and filter extra-hours requests (Coordinator only)
 router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 module.exports = router;
+router.post('/:id/refund', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.refundOrCancel);
+
 router.get('/financials', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getFinancialRecords);
 // Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
 // Accessible by the owning Advising Student, Advisors, or Coordinators
