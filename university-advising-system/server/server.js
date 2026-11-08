@@ -27,6 +27,7 @@ const activityRoutes = require('./routes/activityRoutes');
 const templateRoutes = require('./routes/templateRoutes'); // added by ai
 const profileRoutes = require('./routes/profileRoutes');
 const preferenceRoutes = require('./routes/preferenceRoutes');
+const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const app = express();
 
 // Database Connection
@@ -72,7 +73,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/preferences', preferenceRoutes); // Req 57
-
+app.use('/api/deferred-charges', deferredChargeRoutes);
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes); //natalie
 

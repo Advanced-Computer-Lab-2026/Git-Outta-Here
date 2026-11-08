@@ -1170,6 +1170,9 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
 
     if (!courseId || !reason) return errorResponse(res, 'Course ID and reason are required', 400);
 
+    const advisor = await Advisor.findOne({ user: req.user._id || req.user.id });
+    if (!advisor) return errorResponse(res, 'Advisor profile not found for the current user', 403);
+
     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
     const lookupQuery = isObjectId
       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
@@ -1184,6 +1187,7 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
     const removalRequest = await MandatoryCourseRemovalRequest.create({
       student: student._id,
       course: courseId,
+      advisor: advisor._id,
       reason: reason,
       status: 'PENDING',
     });

@@ -37,6 +37,7 @@ const navigationGroups = [
     { to: '/advisor/requests', label: 'All Requests' },
     { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
     { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
+    { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
   ],
 },
 ];

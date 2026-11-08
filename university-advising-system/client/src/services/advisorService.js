@@ -55,12 +55,23 @@ export const advisorService = {
     return Array.isArray(data?.data?.completedCourses) ? data.data.completedCourses : (data?.data || data || []);
   },
 
+  getExtraHoursRequests: async (params = {}) => {
+    const { data } = await api.get('/extra-hours', { params });
+    return Array.isArray(data?.data) ? data.data : (data || []);
+  },
+  createExtraHoursRequest: async (payload) => {
+    return (await api.post('/extra-hours', payload)).data;
+  },
+
   // Exit Exam Requests (Req 108-109)
   getExitExamRequests: async () => {
     const { data } = await api.get('/exit-exams');
     return Array.isArray(data?.data) ? data.data : (data || []);
   },
   createExitExamRequest: async (payload) => (await api.post('/exit-exams', payload)).data,
+  // Requirement 64: Request mandatory course removal
+  requestMandatoryCourseRemoval: async (studentId, payload) =>
+    (await api.post(`/advisors/students/${studentId}/request-mandatory-course-removal`, payload)).data,
 
   // ====================================================================================
   // Requirements 70-82, 123: Advising Schedule Services

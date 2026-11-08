@@ -1,0 +1,317 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import NotificationBell from '../common/NotificationBell/NotificationBell';
+import gucLogo from '../../assets/images/guc.png';
+import '../administrator/ui/adminUI.css';
+import './studentLayout.css';
+
+const normalNavigationGroups = [
+  {
+    key: 'overview',
+    label: 'Overview',
+    items: [
+      { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/notifications', label: 'Notifications' },
+    ],
+  },
+  {
+    key: 'academics',
+    label: 'Academics & Schedule',
+    items: [
+      { to: '/student/courses', label: 'Courses & History' },
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/transcript', label: 'Transcript' },
+    ],
+  },
+  {
+    key: 'swaps',
+    label: 'Schedule Swaps',
+    items: [
+      { to: '/student/requests', label: 'Whole-Schedule Swaps' },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    items: [
+      { to: '/student/calendar', label: 'Calendar Sync' },
+    ],
+  },
+];
+
+const advisingNavigationGroups = [
+  {
+    key: 'overview',
+    label: 'Overview',
+    items: [
+      { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/notifications', label: 'Notifications' },
+    ],
+  },
+  {
+    key: 'advising',
+    label: 'Academic Advising',
+    items: [
+      { to: '/student/courses', label: 'Courses & History' },
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/graduation', label: 'Graduation Plan' },
+      { to: '/student/preferences', label: 'Preferences' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Requests & Petitions',
+    items: [
+      { to: '/student/requests', label: 'Slot Changes & Requests' },
+      { to: '/student/extra-hours', label: 'Extra Hours & Fees' }, // Added here
+    ],
+  },
+  {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/student/wallet', label: 'Wallet & Transactions' },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    items: [
+      { to: '/student/calendar', label: 'Calendar Sync' },
+    ],
+  },
+];
+
+function isItemActive(pathname, item) {
+  if (item.to === '/student/dashboard') {
+    return pathname === '/student/dashboard';
+  }
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
+function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
+  const isOpen = openGroupKey === group.key;
+
+  return (
+    <section className="student-nav-group">
+      <button
+        type="button"
+        className="student-nav-group__toggle"
+        aria-expanded={isOpen}
+        onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
+      >
+        <span>{group.label}</span>
+        {group.items.length > 1 && (
+          <span aria-hidden="true" className={`student-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+            ›
+          </span>
+        )}
+      </button>
+      {isOpen && (
+        <div className="student-nav-group__items">
+          {group.items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/student/dashboard'}
+              className={() => `student-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
+            >
+              <span className="student-nav-link__marker" aria-hidden="true" />
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function StudentLayout({ children }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { logout, user } = useAuth();
+  
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  const isDashboard = pathname === '/student/dashboard';
+  const displayName = user?.name || user?.fullName || user?.email || 'Student';
+
+  // Determine navigation sidebar based on advising status (Advising Student vs Normal Student)
+  const isAdvising = user?.studentType === 'ADVISING';
+  const navigationGroups = isAdvising ? advisingNavigationGroups : normalNavigationGroups;
+
+  const initialActiveGroup = navigationGroups.find((group) =>
+    group.items.some((item) => isItemActive(pathname, item))
+  )?.key || 'overview';
+
+  const [openGroupKey, setOpenGroupKey] = useState(initialActiveGroup);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  useEffect(() => {
+    if (!showLogoutConfirmation) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowLogoutConfirmation(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showLogoutConfirmation]);
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return undefined;
+    const handleClickOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
+
+  return (
+    <div className="student-app">
+      <aside className="student-sidebar">
+        <NavLink to="/student/dashboard" className="student-sidebar__brand" aria-label="GUC scheduling portal dashboard">
+          <img src={gucLogo} alt="GUC" />
+          <span>Scheduling Portal</span>
+        </NavLink>
+
+        <nav className="student-sidebar__navigation" aria-label="Student navigation">
+          {navigationGroups.map((group) => (
+            <NavigationGroup
+              key={group.key}
+              group={group}
+              pathname={pathname}
+              openGroupKey={openGroupKey}
+              setOpenGroupKey={setOpenGroupKey}
+            />
+          ))}
+        </nav>
+
+        <NavLink
+          to="/student/profile"
+          className="student-sidebar__identity"
+          aria-label={`Student details for ${displayName}`}
+        >
+          <div className="student-sidebar__avatar" aria-hidden="true">
+            {displayName.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="student-sidebar__identity-copy">
+            <strong title={displayName}>{displayName}</strong>
+            <span>{isAdvising ? 'Advising Student' : 'Normal Student'}</span>
+          </div>
+        </NavLink>
+      </aside>
+
+      <div className="student-app__workspace">
+        <header className="student-topbar">
+          <div className={`student-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
+            {!isDashboard && (
+              <>
+                <button
+                  type="button"
+                  className="student-back-button"
+                  onClick={() => navigate('/student/dashboard')}
+                  aria-label="Back to student dashboard"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>Back</span>
+                </button>
+                <span className="student-topbar__divider" aria-hidden="true" />
+              </>
+            )}
+            <h1>{isDashboard ? 'Dashboard' : 'Student Portal'}</h1>
+          </div>
+          <div className="student-topbar__actions">
+            <NotificationBell />
+            <div className="student-profile-menu" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="student-profile-menu__trigger"
+                aria-label={`Open account menu for ${displayName}`}
+                aria-expanded={isProfileMenuOpen}
+                onClick={() => setIsProfileMenuOpen((open) => !open)}
+              >
+                {displayName.trim().charAt(0).toUpperCase()}
+              </button>
+              {isProfileMenuOpen && (
+                <div className="student-profile-menu__card">
+                  <div className="student-profile-menu__identity">
+                    <strong>{displayName}</strong>
+                    <span>{isAdvising ? 'Advising Student' : 'Normal Student'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      navigate('/student/profile');
+                    }}
+                  >
+                    Account Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      setShowLogoutConfirmation(true);
+                    }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+        <main className="student-page-content">{children}</main>
+      </div>
+
+      {showLogoutConfirmation && (
+        <div
+          className="admin-logout-confirm-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowLogoutConfirmation(false);
+          }}
+        >
+          <section
+            className="admin-logout-confirm-card"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="student-logout-title"
+            aria-describedby="student-logout-description"
+          >
+            <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+            <p className="admin-logout-confirm-eyebrow">Student Account</p>
+            <h2 id="student-logout-title">Log out?</h2>
+            <p id="student-logout-description">Are you sure you want to log out of your account?</p>
+            <div className="admin-logout-confirm-actions">
+              <button
+                type="button"
+                className="admin-logout-confirm-cancel"
+                onClick={() => setShowLogoutConfirmation(false)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="admin-logout-confirm-submit" onClick={handleLogout}>
+                Log out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

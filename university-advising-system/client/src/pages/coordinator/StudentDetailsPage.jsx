@@ -1,8 +1,9 @@
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useNavigate } from 'react-router-dom'; //natalie
+import { useNavigate } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
+import { coordinatorService } from '../../services/coordinatorService';
 import { formatDateTime } from '../../utils/dateUtils';
 
 export default function StudentDetailsPage() {
@@ -16,6 +17,9 @@ export default function StudentDetailsPage() {
   // Requirement 123: Schedule Processing & Reopening History
   const [scheduleHistoryLogs, setScheduleHistoryLogs] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [draftPreferences, setDraftPreferences] = useState(null);
+  const [creatingDraft, setCreatingDraft] = useState(false);
+  const [draftError, setDraftError] = useState('');
 
 
   useEffect(() => {
@@ -78,7 +82,33 @@ const goToSchedule = () => {
   navigate(`/coordinator/schedule/${student.studentId}`);
 };
 //natalie
-
+const handleCreateDraft = async () => {
+  if (!student?.studentId) return;
+  setCreatingDraft(true);
+  setDraftError('');
+  try {
+    // Adjust the term value / method name to match your coordinatorService
+    const result = await coordinatorService.createDraftSchedule(student.studentId, 'Winter 2026');
+    // If the backend returns preferences with hasSubmittedPreferences === true, show them.
+    const prefs = result?.preferences;
+    if (prefs && prefs.hasSubmittedPreferences) {
+      setDraftPreferences({
+        preferredDaysOff: prefs.preferredDaysOff || [],
+        preferredTimeSlots: prefs.preferredTimeSlots || [],
+        notes: prefs.notes || 'None',
+      });
+    } else {
+      setDraftPreferences(null);
+    }
+    // Reflect the new workflow status locally so the button hides
+    setStudent((prev) => ({ ...prev, workflowStatus: 'Draft' }));
+  } catch (err) {
+    console.error('Error creating draft:', err);
+    setDraftError(err.response?.data?.message || 'Could not create draft schedule.');
+  } finally {
+    setCreatingDraft(false);
+  }
+};
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
       <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Student Details</h2>
@@ -173,6 +203,23 @@ const goToSchedule = () => {
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advisor</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisor?.name || student.advisor}</div>
         </div>
+        {draftPreferences && (
+          <div style={{
+            gridColumn: '1 / -1',
+            background: '#fffbeb',
+            padding: '1rem',
+            borderRadius: '8px',
+            border: '1px solid #fef3c7',
+            marginTop: '1rem'
+          }}>
+            <h4 style={{ margin: '0 0 0.5rem', color: '#92400e', fontSize: '0.9rem' }}>Student Scheduling Preferences</h4>
+            <div style={{ fontSize: '0.85rem', color: '#b45309', display: 'grid', gap: '0.5rem' }}>
+              <div><strong>Days Off:</strong> {draftPreferences.preferredDaysOff?.join(', ') || 'None'}</div>
+              <div><strong>Time Slots:</strong> {draftPreferences.preferredTimeSlots?.join(', ') || 'None'}</div>
+              <div><strong>Notes:</strong> {draftPreferences.notes || 'None'}</div>
+            </div>
+          </div>
+        )}
       </div>
       <section style={{
         marginTop: '1.5rem',
@@ -220,8 +267,8 @@ const goToSchedule = () => {
         )}
       </section>
        {/* //schedule button starts here */}
-<div style={{ gridColumn: '1 / -1', textAlign: 'right', marginTop: '0.5rem' }}>
-  
+{/* Action buttons */}
+<div style={{ textAlign: 'right', marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
   <button
     onClick={() => navigate(`/coordinator/schedule-builder?studentId=${encodeURIComponent(student?.studentId || id)}`)}
     style={{
@@ -234,11 +281,29 @@ const goToSchedule = () => {
       cursor: 'pointer',
       fontSize: 14,
       boxShadow: '0 2px 6px rgba(30,58,138,0.3)',
-      marginRight: '10px',
     }}
   >
     Open Schedule Builder
   </button>
+  {student.studentType === 'ADVISING' && student.workflowStatus !== 'Draft' && (
+    <button
+      onClick={handleCreateDraft}
+      disabled={creatingDraft}
+      style={{
+        background: creatingDraft ? '#94a3b8' : '#1e3a8a',
+        color: 'white',
+        border: 'none',
+        padding: '10px 22px',
+        borderRadius: 999,
+        fontWeight: 700,
+        cursor: creatingDraft ? 'not-allowed' : 'pointer',
+        fontSize: 14,
+        boxShadow: '0 2px 6px rgba(30,58,138,0.3)',
+      }}
+    >
+      {creatingDraft ? 'Creating draft...' : 'Create Draft Schedule'}
+    </button>
+  )}
   <button
     onClick={goToSchedule}
     style={{
@@ -256,7 +321,13 @@ const goToSchedule = () => {
     View Schedule
   </button>
 </div>
-{/* //ends here - natalie */}
-    </div>
+
+{draftError && (
+  <div style={{ marginTop: '0.5rem', textAlign: 'right', fontSize: '0.85rem', color: '#ef4444' }}>
+    {draftError}
+  </div>
+)};
+  </div>
   );
 }
+

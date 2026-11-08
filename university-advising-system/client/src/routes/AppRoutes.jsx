@@ -26,6 +26,8 @@ import PreferencesPage from '../pages/student/PreferencesPage';
 import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
 import NotificationsPage from '../pages/student/NotificationsPage';
+import StudentLayout from '../components/student/StudentLayout';
+import StudentExtraHoursRequestsPage from '../pages/student/StudentExtraHoursPage';
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
@@ -38,6 +40,7 @@ import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPa
 import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
+import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -45,6 +48,7 @@ import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
 import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
@@ -53,6 +57,7 @@ import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
 import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
+import CoordinatorExitExamRequestsPage from '../pages/coordinator/ExitExamRequestsPage';
 
 import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
@@ -111,19 +116,21 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         {/* Student Routes */}
         <Route element={<RoleRoute allowedRoles={['student']} />}>
-          <Route path="/student/dashboard" element={<DashboardLayout><StudentDashboard /></DashboardLayout>} />
-          <Route path="/student/profile" element={<DashboardLayout><ProfilePage /></DashboardLayout>} />
-          <Route path="/student/courses" element={<DashboardLayout><CoursesPage /></DashboardLayout>} />
-        { /* <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />*/}
-        <Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
-          <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
-          <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
-          <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
-          <Route path="/student/calendar" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
+          { /* <Route path="/student/schedule" element={<DashboardLayout><SchedulePage /></DashboardLayout>} />*/}
+          <Route path="/student/dashboard" element={<StudentLayout><StudentDashboard /></StudentLayout>} />
+          <Route path="/student/profile" element={<StudentLayout><ProfilePage /></StudentLayout>} />
+          <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
+          <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
+          <Route path="/student/transcript" element={<StudentLayout><TranscriptPage /></StudentLayout>} />
+          <Route path="/student/graduation" element={<StudentLayout><GraduationPage /></StudentLayout>} />
+          <Route path="/student/requests" element={<StudentLayout><StudentRequestsPage /></StudentLayout>} />
+          <Route path="/student/preferences" element={<StudentLayout><PreferencesPage /></StudentLayout>} />
+          <Route path="/student/calendar" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
           {/* Req. 116 - Google redirects here with ?code= & ?state= */}
-          <Route path="/student/calendar/callback" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
-          <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/student/calendar/callback" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
+          <Route path="/student/notifications" element={<StudentLayout><NotificationsView /></StudentLayout>} />
+          <Route path="/student/wallet" element={<StudentLayout><WalletPage /></StudentLayout>} />
+          <Route path="/student/extra-hours" element={<StudentLayout><StudentExtraHoursRequestsPage /></StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
@@ -140,7 +147,8 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/slot-changes" element={<AdvisorLayout><AdvisorSlotChangeRequestsPage /></AdvisorLayout>} />
           {/* <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} /> */}
           <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} />
-<Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout><AdvisorExtraHoursRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout><AdvisorProfilePage /></AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout><NotificationsView /></AdvisorLayout>} />
         </Route>
@@ -154,6 +162,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
           <Route path="/coordinator/requests" element={<CoordinatorLayout><CoordinatorRequestsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
+          <Route path="/coordinator/requests/mandatory-removals" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
           <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />
           <Route path="/coordinator/financials" element={<CoordinatorLayout><FinancialRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
@@ -165,6 +174,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/schedule-builder" element={<CoordinatorLayout><CoordinatorScheduleBuilderPage /></CoordinatorLayout>} />
 <Route path="/coordinator/pending-work" element={<CoordinatorLayout><CoordinatorPendingWorkDashboard /></CoordinatorLayout>} />          <Route path="/coordinator/extra-hours-financials" element={<CoordinatorLayout><CoordinatorExtraHoursFinancial /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
+          <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout><CoordinatorExitExamRequestsPage /></CoordinatorLayout>} />
 
         </Route>
 
