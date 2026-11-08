@@ -7,6 +7,8 @@
   const CourseSlot = require('../models/CourseSlot'); // 👈 ADD THIS AT THE VERY TOP
   // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
+  const DraftSchedule = require('../models/DraftSchedule');
+
   // Controller: Schedule retrieval, generation, and validation
   exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
   exports.getById = async (req, res) => successResponse(res, { id: req.params.id }, 'Fetched record');
@@ -77,12 +79,29 @@
       const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(me.role);
       if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
 
-      const schedule = await ProcessedSchedule
+            // 1. Try to find a Processed Schedule first
+      let schedule = await ProcessedSchedule
         .findOne({ student: student._id })
         .sort({ updatedAt: -1 });
+        
+      let isDraft = false;
+
+      // 2. If no processed schedule exists, check the Draft Schedule model
+      if (!schedule) {
+        schedule = await DraftSchedule
+          .findOne({ student: student._id })
+          .sort({ updatedAt: -1 });
+        
+        if (schedule) {
+          schedule = schedule.toObject(); // Convert to plain object so we can add the status
+          schedule.scheduleStatus = 'Draft'; 
+          isDraft = true;
+        }
+      }
+
       if (!schedule) return errorResponse(res, 'No schedule', 404);
 
-      //fix will add this to match the reqs strictly — status gating for owners
+           //fix will add this to match the reqs strictly — status gating for owners
       if (isOwner && !isStaff) {
         // Normal Student: only Processed
         if (student.studentType === 'NORMAL') {
@@ -92,13 +111,13 @@
         }
         // Advising Student: only Ready for Student Review or Processed
         if (student.studentType === 'ADVISING') {
-          if (!['Ready for Student Review','Processed'].includes(schedule.scheduleStatus)) {
+          // ADDED: If it's a draft, students cannot see it (Req 31)
+          if (isDraft || !['Ready for Student Review','Processed'].includes(schedule.scheduleStatus)) {
             return errorResponse(res, 'Schedule not yet available for review', 403);
           }
         }
       }
       //fix end
-
       return successResponse(res, schedule, 'Fetched weekly schedule');
     } catch (e) { next(e); }
   };
