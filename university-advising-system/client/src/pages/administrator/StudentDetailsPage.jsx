@@ -27,8 +27,11 @@ function DetailField({ label, value }) {
 export default function StudentDetailsPage() {
   const { id } = useParams();
   const [student, setStudent] = useState(null);
+  const [advisingStatus, setAdvisingStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
@@ -38,7 +41,13 @@ export default function StudentDetailsPage() {
       setError('');
       try {
         const data = await studentService.getStudentDetails(id);
-        if (isCurrent) setStudent(data);
+        if (isCurrent) {
+          setStudent(data);
+          // If the student is an advising student, fetch their specific status
+          if (data.studentType === 'ADVISING') {
+            fetchAdvisingStatus(id);
+          }
+        }
       } catch (err) {
         console.error('Error loading student details:', err);
         if (isCurrent) {
@@ -46,6 +55,22 @@ export default function StudentDetailsPage() {
         }
       } finally {
         if (isCurrent) setLoading(false);
+      }
+    };
+
+    const fetchAdvisingStatus = async (studentId) => {
+      setStatusLoading(true);
+      setStatusError('');
+      try {
+        const statusData = await studentService.getAdvisingStatus(studentId);
+        if (isCurrent) setAdvisingStatus(statusData);
+      } catch (err) {
+        console.error('Error loading advising status:', err);
+        if (isCurrent) {
+          setStatusError(err.response?.data?.message || 'Could not load advising status.');
+        }
+      } finally {
+        if (isCurrent) setStatusLoading(false);
       }
     };
 
@@ -102,6 +127,26 @@ export default function StudentDetailsPage() {
               <DetailField label="Last Updated" value={displayDate(student.updatedAt)} />
             </dl>
           </section>
+
+          {student.studentType === 'ADVISING' && (
+            <section className="admin-student-details__section advising-status-section">
+              <h3 className="admin-student-details__section-title">Advising Status</h3>
+              {statusLoading ? (
+                <div className="admin-student-details__loading">Loading advising status…</div>
+              ) : statusError ? (
+                <div className="admin-student-details__error">{statusError}</div>
+              ) : advisingStatus ? (
+                <dl className="admin-student-details__grid">
+                  <DetailField label="Advising Reason" value={advisingStatus.advisingReason} />
+                  <DetailField label="Credit-Hour Allowance" value={`${advisingStatus.creditHourAllowance} hours`} />
+                  <DetailField label="Schedule Status" value={advisingStatus.scheduleStatus} />
+                  <DetailField label="Bachelor Project Eligibility" value={advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'} />
+                </dl>
+              ) : (
+                <div className="admin-student-details__empty">No advising status available for this student.</div>
+              )}
+            </section>
+          )}
 
           {student.studentType === 'ADVISING' && (
             <section className="admin-student-details__advisor">

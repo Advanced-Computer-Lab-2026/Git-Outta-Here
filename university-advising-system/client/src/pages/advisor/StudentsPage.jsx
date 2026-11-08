@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getAuthToken } from '../../services/authStorage';
 import { useNavigate } from 'react-router-dom';
+import { studentService } from '../../services/studentService';
 import '../../components/common/ExtraHours/extraHours.css';
 
 const AdvisingStudentsList = () => {
@@ -44,7 +45,13 @@ const AdvisingStudentsList = () => {
         }
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Failed to fetch advising students');
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to fetch advising students');
+      }
+      console.log('advisor list item keys:', result.data?.[0] ? Object.keys(result.data[0]) : 'EMPTY');
+      console.log('advisor list item:', result.data?.[0]);
+      console.log('students',result.data);
+
       setStudents(result.data || []);
     } catch (err) {
       setError(err.message);
