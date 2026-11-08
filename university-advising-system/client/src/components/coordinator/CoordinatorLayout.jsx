@@ -93,6 +93,15 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
   );
 }
 
+function getPageTitle(pathname) {
+  if (pathname.startsWith('/coordinator/requests/slot-changes')) return 'Slot Change Requests';
+  return isDashboardValue(pathname) ? 'Dashboard' : 'Coordinator';
+}
+
+function isDashboardValue(pathname) {
+  return pathname === '/coordinator/dashboard';
+}
+
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -178,27 +187,31 @@ export default function CoordinatorLayout({ children }) {
       </aside>
 
       <div className="coordinator-app__workspace">
-        <header className="coordinator-topbar">
-          <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
-            {!isDashboard && (
-              <>
-                <button
-                  type="button"
-                  className="coordinator-back-button"
-                  onClick={() => navigate('/coordinator/dashboard')}
-                  aria-label="Back to coordinator dashboard"
-                >
-                  <span aria-hidden="true">←</span>
-                  <span>Back</span>
-                </button>
-                <span className="coordinator-topbar__divider" aria-hidden="true" />
-              </>
-            )}
-            <h1>{isDashboard ? 'Dashboard' : 'Coordinator'}</h1>
-          </div>
-          <div className="coordinator-topbar__actions">
-            <NotificationBell />
-            <div className="coordinator-profile-menu" ref={profileMenuRef}>
+        {/* Only the slot-changes DETAILS route renders its own topbar (back to
+            the list + "Slot Change Request Details"); the list page keeps the
+            shell topbar like every other coordinator page. */}
+        {!/^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname) && (
+          <header className="coordinator-topbar">
+            <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
+              {!isDashboard && (
+                <>
+                  <button
+                    type="button"
+                    className="coordinator-back-button"
+                    onClick={() => navigate('/coordinator/dashboard')}
+                    aria-label="Back to coordinator dashboard"
+                  >
+                    <span aria-hidden="true">←</span>
+                    <span>Back</span>
+                  </button>
+                  <span className="coordinator-topbar__divider" aria-hidden="true" />
+                </>
+              )}
+              <h1>{getPageTitle(pathname)}</h1>
+            </div>
+            <div className="coordinator-topbar__actions">
+              <NotificationBell />
+              <div className="coordinator-profile-menu" ref={profileMenuRef}>
               <button
                 type="button"
                 className="coordinator-profile-menu__trigger"
@@ -235,8 +248,9 @@ export default function CoordinatorLayout({ children }) {
                 </div>
               )}
             </div>
-          </div>
-        </header>
+            </div>
+          </header>
+        )}
         <main className="coordinator-page-content">{children}</main>
       </div>
       {showLogoutConfirmation && (

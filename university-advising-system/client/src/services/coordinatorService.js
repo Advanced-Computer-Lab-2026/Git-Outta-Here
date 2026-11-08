@@ -17,6 +17,28 @@ export const coordinatorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  /** Course catalog for the course filter dropdown. */
+  getCourses: async () => {
+    const { data } = await api.get('/courses');
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+  },
+
+  /** Full details of one slot-change request + slot alternatives. */
+  getSlotChangeRequestDetails: async (requestId) => {
+    const { data } = await api.get(`/slot-changes/advising-requests/${requestId}`);
+    return data?.data || null;
+  },
+
+  /** Approve (with replacementSlotId) or reject, with an optional response note. */
+  decideSlotChangeRequest: async (requestId, { decision, responseNote, replacementSlotId }) => {
+    const { data } = await api.post(`/slot-changes/advising-requests/${requestId}/decision`, {
+      decision,
+      responseNote,
+      replacementSlotId,
+    });
+    return data?.data || null;
+  },
+
   async getExtraHoursRequests(params = {}) {
     const { data } = await api.get('/extra-hours', { params });
     return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
