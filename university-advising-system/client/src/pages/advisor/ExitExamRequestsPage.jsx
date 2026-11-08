@@ -247,7 +247,16 @@ export default function AdvisorExitExamRequestsPage() {
             {loading ? (
               <tr><td colSpan="5" className="text-center">Loading requests...</td></tr>
             ) : requests.length === 0 ? (
-              <tr><td colSpan="5" className="text-center">No exit exam requests found.</td></tr>
+              <tr>
+                <td colSpan="5">
+                  <div className="empty-state-box">
+                    <p>No exit exam requests found matching your criteria.</p>
+                    <button type="button" className="btn-primary" onClick={() => setIsModalOpen(true)}>
+                      Request Exit Exam Now
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : (
               requests.map((req) => {
                 const isPending = req.status === 'PENDING';
@@ -274,6 +283,7 @@ export default function AdvisorExitExamRequestsPage() {
         </table>
       </div>
 
+      {/* Filter Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
@@ -320,24 +330,24 @@ export default function AdvisorExitExamRequestsPage() {
         </div>
       )}
 
-      {/* Compact Non-Scrolling Create Interactive Modal */}
+      {/* Spacious, Evenly-Spaced Interactive Modal */}
       {isModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-modal-card" style={{ width: '740px', maxWidth: '95vw', padding: '16px 20px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header" style={{ marginBottom: '10px' }}>
-              <h3 style={{ margin: 0, fontSize: '15px' }}>New Senior Exit Exam Request</h3>
+          <div className="admin-modal-card grad-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="filter-modal-header" style={{ marginBottom: '4px' }}>
+              <h3>New Senior Exit Exam Request</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsModalOpen(false)}>×</button>
             </div>
 
-            <form onSubmit={handleCreateRequest} className="review-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <form onSubmit={handleCreateRequest} className="grad-modal-form-content">
               
-              {/* Student Dropdown */}
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <label className="review-meta-label" style={{ fontSize: '11px', margin: 0 }}>Advising Student</label>
+              {/* Student Selection */}
+              <div className="form-group grad-field-group">
+                <label className="review-meta-label">Advising Student</label>
                 <select
+                  className="grad-select-control"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
-                  style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px' }}
                   required
                 >
                   <option value="">-- Choose Advising Student --</option>
@@ -353,35 +363,34 @@ export default function AdvisorExitExamRequestsPage() {
                 </select>
               </div>
 
-              {/* Course Bank Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              {/* Course Bank Split Grid (Spacious) */}
+              <div className="grad-modal-split-grid">
                 
-                {/* Left Bank */}
-                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '8px 10px', background: '#fafaf8', display: 'flex', flexDirection: 'column', height: '145px' }}>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '12px', fontWeight: '650' }}>Failed Courses Bank</h4>
+                {/* Left Failed Courses Bank */}
+                <div className="course-bank-panel">
+                  <h4>Failed Courses Bank</h4>
                   <input
                     type="text"
+                    className="grad-search-input"
                     placeholder="Search failed courses..."
                     value={courseSearch}
                     onChange={(e) => setCourseSearch(e.target.value)}
-                    style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--admin-border)', marginBottom: '6px', fontSize: '11px', background: '#fff' }}
                   />
-                  <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div className="course-list-scroll">
                     {!studentId ? (
-                      <p style={{ fontSize: '10px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>Select an advising student above.</p>
+                      <p className="bank-placeholder">Select an advising student above.</p>
                     ) : filteredFailedCourses.length === 0 ? (
-                      <p style={{ fontSize: '10px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>No failed courses found.</p>
+                      <p className="bank-placeholder">No failed courses found.</p>
                     ) : (
                       filteredFailedCourses.map((c) => (
-                        <div key={c._id} style={{ padding: '4px 8px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div key={c._id} className="catalog-course-card">
                           <div>
-                            <strong style={{ fontSize: '11px', display: 'block' }}>{c.courseCode}</strong>
-                            <span style={{ fontSize: '9px', color: 'var(--admin-muted)' }}>{c.courseName}</span>
+                            <strong>{c.courseCode}</strong>
+                            <span className="sub-text">{c.courseName}</span>
                           </div>
                           <button
                             type="button"
-                            className="btn-secondary"
-                            style={{ padding: '2px 6px', fontSize: '10px', height: '22px' }}
+                            className="btn-secondary btn-sm-action"
                             onClick={() => setSelectedCourse(c)}
                           >
                             Select
@@ -392,28 +401,28 @@ export default function AdvisorExitExamRequestsPage() {
                   </div>
                 </div>
 
-                {/* Right Selection Box */}
-                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '8px 10px', background: '#fff', display: 'flex', flexDirection: 'column', height: '145px' }}>
-                  <h4 style={{ margin: '0 0 4px 0', fontSize: '12px', fontWeight: '650' }}>Selected Course</h4>
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                {/* Right Selected Course Box */}
+                <div className="mapped-term-panel">
+                  <h4>Selected Course</h4>
+                  <div className="course-list-scroll flex-center-box">
                     {!selectedCourse ? (
-                      <div style={{ border: '2px dashed var(--admin-border)', borderRadius: '6px', padding: '10px', textAlign: 'center', color: 'var(--admin-muted)', fontSize: '10px' }}>
+                      <div className="mapped-empty-box">
                         Click <strong>Select</strong> from the left bank.
                       </div>
                     ) : (
-                      <div style={{ padding: '8px 10px', background: 'var(--admin-surface-tint)', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <strong style={{ fontSize: '11px', color: 'var(--admin-ink)' }}>{selectedCourse.courseCode}</strong>
+                      <div className="mapped-course-card selected-exit-card">
+                        <div className="mapped-course-header">
+                          <strong>{selectedCourse.courseCode}</strong>
                           <button
                             type="button"
+                            className="remove-course-btn"
                             onClick={() => setSelectedCourse(null)}
-                            style={{ background: 'transparent', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: '10px', fontWeight: '650' }}
                           >
                             Change
                           </button>
                         </div>
-                        <span style={{ fontSize: '10px', color: 'var(--admin-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{selectedCourse.courseName}</span>
-                        <span className="badge-hours" style={{ width: 'fit-content', fontSize: '9px', padding: '1px 6px' }}>{selectedCourse.creditHours} Credits</span>
+                        <span className="sub-text">{selectedCourse.courseName}</span>
+                        <span className="badge-hours" style={{ marginTop: '4px' }}>{selectedCourse.creditHours} Credits</span>
                       </div>
                     )}
                   </div>
@@ -422,21 +431,21 @@ export default function AdvisorExitExamRequestsPage() {
               </div>
 
               {/* Justification Textarea */}
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <label className="review-meta-label" style={{ fontSize: '11px', margin: 0 }}>Justification (Why it cannot be placed in next Winter, Spring or Summer terms)</label>
+              <div className="form-group grad-field-group">
+                <label className="review-meta-label">Justification (Why placement is impossible before graduation)</label>
                 <textarea
-                  rows="2"
-                  placeholder="Explain why placement is impossible before graduation..."
+                  className="grad-textarea-control"
+                  rows="3"
+                  placeholder="Explain why placement is impossible in next Winter, Spring or Summer terms..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px', resize: 'none' }}
                   required
                 />
               </div>
 
-              <div className="admin-modal-actions" style={{ marginTop: '4px', paddingTop: '8px', borderTop: '1px solid var(--admin-border)' }}>
-                <button type="button" className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => setIsModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn-primary" style={{ padding: '6px 14px', fontSize: '12px' }} disabled={actionLoading}>
+              <div className="admin-modal-actions" style={{ marginTop: '8px' }}>
+                <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={actionLoading}>
                   {actionLoading ? 'Submitting...' : 'Submit Request'}
                 </button>
               </div>
