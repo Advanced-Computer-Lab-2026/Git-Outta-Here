@@ -355,7 +355,6 @@ export default function AdvisorGraduationPlansPage() {
     );
   };
 
-  // Collect passed course codes from transcript records
   const passedCourseCodes = new Set(
     studentRecords
       .filter(r => (r.status === 'COMPLETED' || r.grade) && r.grade !== 'F' && r.grade !== 'FF')
@@ -363,7 +362,6 @@ export default function AdvisorGraduationPlansPage() {
       .filter(Boolean)
   );
 
-  // Collect course codes already assigned in the current plan
   const assignedCourseCodesInPlan = new Set();
   plannedTerms.forEach(t => {
     t.courses.forEach(c => {
@@ -371,7 +369,6 @@ export default function AdvisorGraduationPlansPage() {
     });
   });
 
-  // Inclusive catalog filter: matches student major/BOTH and strictly excludes passed or assigned courses
   const remainingCatalogCourses = courses.filter(c => {
     const code = c.courseCode;
     if (!code) return false;
@@ -469,7 +466,16 @@ export default function AdvisorGraduationPlansPage() {
             {loading ? (
               <tr><td colSpan="5" className="text-center">Loading graduation plans...</td></tr>
             ) : plans.length === 0 ? (
-              <tr><td colSpan="5" className="text-center">No graduation plans found.</td></tr>
+              <tr>
+                <td colSpan="5">
+                  <div className="empty-state-box">
+                    <p>No graduation plans found matching your criteria.</p>
+                    <button type="button" className="btn-primary" onClick={handleOpenCreateModal}>
+                      Create Plan Draft Now
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : (
               plans.map((plan) => {
                 const isDraft = plan.status === 'DRAFT';
@@ -617,21 +623,22 @@ export default function AdvisorGraduationPlansPage() {
         </div>
       )}
 
+      {/* Create / Edit Plan Modal */}
       {isModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-modal-card" style={{ width: '840px', maxWidth: '95vw', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header" style={{ marginBottom: '14px' }}>
+          <div className="admin-modal-card grad-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="filter-modal-header">
               <h3>{activePlan ? 'Edit Graduation Plan Draft' : 'Create Graduation Plan Draft'}</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsModalOpen(false)}>×</button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div className="grad-modal-top-grid">
+              <div className="form-group grad-field-group">
                 <label className="review-meta-label">Advising Student</label>
                 <select
+                  className="grad-select-control"
                   value={selectedStudentId}
                   onChange={(e) => setSelectedStudentId(e.target.value)}
-                  style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px' }}
                 >
                   <option value="">-- Choose Advising Student --</option>
                   {students.map((st) => {
@@ -646,23 +653,15 @@ export default function AdvisorGraduationPlansPage() {
                 </select>
               </div>
 
-              <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="form-group grad-field-group">
                 <label className="review-meta-label">Roadmap Term Tabs</label>
-                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div className="term-tabs-row">
                   {plannedTerms.map((term, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setActiveTermIndex(idx)}
-                      style={{
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        border: idx === activeTermIndex ? '2px solid var(--admin-ink)' : '1px solid var(--admin-border)',
-                        background: idx === activeTermIndex ? 'var(--admin-surface-tint)' : '#fff',
-                        cursor: 'pointer',
-                        fontSize: '11px',
-                        fontWeight: '600'
-                      }}
+                      className={`term-tab-btn ${idx === activeTermIndex ? 'active' : ''}`}
                     >
                       {term.termName} ({term.courses.length})
                     </button>
@@ -670,8 +669,7 @@ export default function AdvisorGraduationPlansPage() {
                   <button
                     type="button"
                     onClick={handleAddTermToRoadmap}
-                    className="btn-secondary"
-                    style={{ padding: '5px 8px', fontSize: '11px' }}
+                    className="btn-secondary term-add-btn"
                   >
                     + Term
                   </button>
@@ -679,11 +677,12 @@ export default function AdvisorGraduationPlansPage() {
               </div>
             </div>
 
-            {/* Active Term Configuration Header with Credit Limit Indicator */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f7f7f5', padding: '10px 14px', borderRadius: '6px', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '12px', fontWeight: '650' }}>Active Term:</span>
+            {/* Active Term Configuration Header */}
+            <div className="active-term-bar">
+              <div className="active-term-selector">
+                <span className="active-term-label">Active Term:</span>
                 <select
+                  className="grad-select-control"
                   value={activeTerm.termName}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -700,23 +699,21 @@ export default function AdvisorGraduationPlansPage() {
                     updated[activeTermIndex].termSeason = season;
                     setPlannedTerms(updated);
                   }}
-                  style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px', background: '#fff' }}
                 >
                   {allPossibleTermNames.map((tName) => (
                     <option key={tName} value={tName}>{tName}</option>
                   ))}
                 </select>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span className="badge-hours" style={{ fontSize: '11px' }}>
+              <div className="active-term-metrics">
+                <span className="badge-hours">
                   {activeTermTotalCredits} / {studentCreditLimit} Credits limit
                 </span>
                 {plannedTerms.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveTerm(activeTermIndex)}
-                    className="btn-danger"
-                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                    className="btn-danger term-remove-btn"
                   >
                     Remove Term
                   </button>
@@ -724,50 +721,51 @@ export default function AdvisorGraduationPlansPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', minHeight: '300px' }}>
-              <div style={{ border: '1px solid var(--admin-border)', borderRadius: '8px', padding: '12px', background: '#fafaf8', display: 'flex', flexDirection: 'column' }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '650' }}>Remaining Courses Bank</h4>
+            {/* Split Panel Course Bank & Mapped Courses */}
+            <div className="grad-modal-split-grid">
+              <div className="course-bank-panel">
+                <h4>Remaining Courses Bank</h4>
                 <input
                   type="text"
+                  className="grad-search-input"
                   placeholder="Search remaining courses..."
                   value={courseSearch}
                   onChange={(e) => setCourseSearch(e.target.value)}
-                  style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', marginBottom: '10px', fontSize: '12px', background: '#fff' }}
                 />
-                <div style={{ flex: 1, overflowY: 'auto', maxHeight: '210px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="course-list-scroll">
                   {!selectedStudentId ? (
-                    <p style={{ fontSize: '11px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>Select an advising student above.</p>
+                    <p className="bank-placeholder">Select an advising student above.</p>
                   ) : remainingCatalogCourses.length === 0 ? (
-                    <p style={{ fontSize: '11px', color: 'var(--admin-muted)', textAlign: 'center', marginTop: '30px' }}>No remaining courses available.</p>
+                    <p className="bank-placeholder">No remaining courses available.</p>
                   ) : (
                     remainingCatalogCourses.map((c) => (
-                      <div key={c._id} style={{ padding: '8px 10px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div key={c._id} className="catalog-course-card">
                         <div>
-                          <strong style={{ fontSize: '12px', display: 'block' }}>{c.courseCode}</strong>
-                          <span style={{ fontSize: '10px', color: 'var(--admin-muted)' }}>{c.courseName} • {c.creditHours || 4} cr</span>
+                          <strong>{c.courseCode}</strong>
+                          <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr</span>
                         </div>
-                        <button type="button" className="btn-secondary" style={{ padding: '3px 8px', fontSize: '10px' }} onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
+                        <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
                       </div>
                     ))
                   )}
                 </div>
               </div>
 
-              <div style={{ border: '1px solid var(--admin-border)', borderRadius: '8px', padding: '12px', background: '#fff', display: 'flex', flexDirection: 'column' }}>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '650' }}>Mapped in {activeTerm.termName}</h4>
-                <div style={{ flex: 1, overflowY: 'auto', maxHeight: '240px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div className="mapped-term-panel">
+                <h4>Mapped in {activeTerm.termName}</h4>
+                <div className="course-list-scroll">
                   {activeTerm.courses.length === 0 ? (
-                    <div style={{ border: '2px dashed var(--admin-border)', borderRadius: '6px', padding: '20px 10px', textAlign: 'center', color: 'var(--admin-muted)', fontSize: '11px', marginTop: '20px' }}>
-                      Click <strong>+ Add</strong> from the left bank.
+                    <div className="mapped-empty-box">
+                      Click <strong>+ Add</strong> from the left course bank.
                     </div>
                   ) : (
                     activeTerm.courses.map((tc) => (
-                      <div key={tc.courseId} style={{ padding: '8px 10px', background: 'var(--admin-surface-tint)', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <strong style={{ fontSize: '12px' }}>{tc.courseCode} ({tc.creditHours || 4} cr)</strong>
-                          <button type="button" onClick={() => handleRemoveCourseFromTerm(activeTermIndex, tc.courseId)} style={{ background: 'transparent', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: '12px', fontWeight: '650' }}>Remove</button>
+                      <div key={tc.courseId} className="mapped-course-card">
+                        <div className="mapped-course-header">
+                          <strong>{tc.courseCode} ({tc.creditHours || 4} cr)</strong>
+                          <button type="button" className="remove-course-btn" onClick={() => handleRemoveCourseFromTerm(activeTermIndex, tc.courseId)}>Remove</button>
                         </div>
-                        <label style={{ fontSize: '10px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                        <label className="exit-exam-checkbox">
                           <input type="checkbox" checked={tc.isExitExam} onChange={() => handleToggleExitExam(activeTermIndex, tc.courseId)} />
                           Mark as Exit Exam Course
                         </label>
@@ -778,7 +776,7 @@ export default function AdvisorGraduationPlansPage() {
               </div>
             </div>
 
-            <div className="admin-modal-actions" style={{ marginTop: '16px' }}>
+            <div className="admin-modal-actions">
               <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
               <button type="button" className="btn-primary" onClick={handleSaveDraft} disabled={actionLoading}>
                 {activePlan ? 'Update Draft' : 'Save Draft'}
@@ -790,9 +788,9 @@ export default function AdvisorGraduationPlansPage() {
 
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px' }}>{dialogState.title}</h3>
-            <p style={{ color: 'var(--admin-body)', fontSize: '13px', marginBottom: '16px' }}>{dialogState.message}</p>
+          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>{dialogState.title}</h3>
+            <p>{dialogState.message}</p>
             <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
               <button type="button" className="btn-primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
             </div>
