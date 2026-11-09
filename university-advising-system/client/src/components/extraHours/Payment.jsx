@@ -1,63 +1,60 @@
 import React, { useState } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 
-const YELLOW = '#FFCB05';
-const BORDER = '#111827';
-const FONT = "'Kantumruy Pro', system-ui, sans-serif";
+export default function Payment({
+  request,
+  walletBalance = 0,
+  onBack,
+  onSettlementComplete,
+  onViewDocument
+}) {
+  const totalCost = request?.itemizedCost?.totalCost || 0;
+  const isWalletSufficient = walletBalance >= totalCost;
+  const shortfall = totalCost - walletBalance;
 
-export default function Payment({ request, walletBalance = 0, onBack, onSettlementComplete }) {
-  const [selectedPath, setSelectedPath] = useState(null); // null | 'PAY_NOW' | 'INSTALLMENT'
-  const [payMethod, setPayMethod] = useState('WALLET'); // 'WALLET' | 'GATEWAY'
+  // Smart default: wallet if sufficient, otherwise card
+  const [selectedMethod, setSelectedMethod] = useState(isWalletSufficient ? 'WALLET' : 'GATEWAY');
   const [cardholderName, setCardholderName] = useState('Ahmed Mohamed Ali');
   const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
   const [expiry, setExpiry] = useState('12/28');
   const [cvv, setCvv] = useState('123');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [receipt, setReceipt] = useState(null);
+  const [successData, setSuccessData] = useState(null);
 
-  const totalCost = request?.itemizedCost?.totalCost || 0;
-  const hasSufficientWallet = walletBalance >= totalCost;
+  const termName = request?.term?.name || 'Winter 2026';
 
-  // Handle Option 1: Add to Next University Installment (Req. 90, 92)
-  const handleConfirmInstallment = async () => {
+  const handleConfirm = async () => {
     setLoading(true);
     setError(null);
-    try {
-      const res = await extraHoursService.chooseSettlement(request._id, 'INSTALLMENT');
-      setReceipt({
-        type: 'DEFERRED_CONFIRMATION',
-        data: res.data
-      });
-      if (onSettlementComplete) onSettlementComplete(res.data);
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to defer charge to installment');
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  // Handle Option 2: Pay Now via Wallet or Gateway Sandbox (Req. 91)
-  const handleProcessPayment = async () => {
-    setLoading(true);
-    setError(null);
     try {
-      const payload = {
-        paymentMethod: payMethod,
-      };
-
-      if (payMethod === 'GATEWAY') {
-        // STRICT COMPLIANCE: Do NOT send or store full PAN/CVV. Only send last 4 digits for receipt display.
-        payload.cardLast4 = cardNumber.replace(/\s+/g, '').slice(-4) || '4242';
-        payload.cardBrand = 'Visa (Sandbox)';
+      if (selectedMethod === 'INSTALLMENT') {
+        const res = await extraHoursService.chooseSettlement(request._id, 'INSTALLMENT');
+        setSuccessData({
+          type: 'DEFERRED',
+          reference: res.data?.deferredCharge?.installmentReference || 'DEF-INST-CONFIRMED',
+          data: res.data
+        });
+        if (onSettlementComplete) onSettlementComplete(res.data);
+      } else {
+        const payload = {
+          paymentMethod: selectedMethod,
+        };
+        if (selectedMethod === 'GATEWAY') {
+          const cleanCard = cardNumber.replace(/\s+/g, '');
+          payload.testCardNumber = cleanCard;
+          payload.cardLast4 = cleanCard.slice(-4) || '4242';
+          payload.cardBrand = cleanCard.startsWith('4') ? 'Visa (Stripe Test)' : 'Mastercard (Stripe Test)';
+        }
+        const res = await extraHoursService.payRequest(request._id, payload);
+        setSuccessData({
+          type: 'PAID',
+          reference: res.data?.payment?.transactionReference || 'PAY-CONFIRMED',
+          data: res.data
+        });
+        if (onSettlementComplete) onSettlementComplete(res.data);
       }
-
-      const res = await extraHoursService.payRequest(request._id, payload);
-      setReceipt({
-        type: 'PAID_RECEIPT',
-        data: res.data
-      });
-      if (onSettlementComplete) onSettlementComplete(res.data);
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Payment processing failed');
     } finally {
@@ -65,514 +62,524 @@ export default function Payment({ request, walletBalance = 0, onBack, onSettleme
     }
   };
 
-  // 1. Success Receipt / Confirmation View
-  if (receipt) {
-    const isDeferred = receipt.type === 'DEFERRED_CONFIRMATION';
+  // Success Confirmation Card (Full width to match all other cards, no shrinking)
+  if (successData) {
+    const isDeferred = successData.type === 'DEFERRED';
     return (
       <div style={{
         background: '#FFFFFF',
-        border: `2px solid ${BORDER}`,
-        boxShadow: '4px 4px 0px #000000',
+        border: '1px solid #e8e6e0',
         borderRadius: 16,
-        padding: '2rem',
-        maxWidth: 650,
-        margin: '0 auto',
-        fontFamily: FONT
+        padding: '24px 28px',
+        width: '100%',
+        boxSizing: 'border-box',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+        fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
       }}>
-        <div style={{
-          background: isDeferred ? '#EFF6FF' : '#DCFCE7',
-          color: isDeferred ? '#1E40AF' : '#166534',
-          padding: '12px 16px',
-          borderRadius: 8,
-          marginBottom: '1.5rem',
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8
-        }}>
-          <span>{isDeferred ? 'ℹ️ Installment Deferred' : '✅ Payment Successful'}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+          <span style={{
+            fontSize: '12px',
+            fontWeight: 650,
+            padding: '3px 10px',
+            borderRadius: 999,
+            background: isDeferred ? '#F1F5F9' : '#DCFCE7',
+            color: isDeferred ? '#334155' : '#166534',
+            border: `1px solid ${isDeferred ? '#E2E8F0' : '#BBF7D0'}`
+          }}>
+            {isDeferred ? 'Deferred to Installment' : 'Paid & Settled'}
+          </span>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>
+            ✓ Hours Activated
+          </span>
         </div>
 
-        <h3 style={{ margin: '0 0 0.5rem 0', color: '#111827' }}>
-          {isDeferred ? 'Deferred-Payment Confirmation' : 'Official Paid Receipt'}
+        <h3 style={{ fontSize: '1.35rem', fontWeight: 650, color: '#171717', margin: '0 0 6px 0', letterSpacing: '-0.03em' }}>
+          {isDeferred ? 'Installment Deferral Confirmed' : 'Payment Completed'}
         </h3>
-        <p style={{ color: '#4B5563', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-          {isDeferred 
-            ? 'Your extra credit hours fee has been added to your upcoming university installment. Your approved hours are now active.'
-            : 'Your payment was confirmed and your approved extra credit hours are now active in your academic schedule.'
-          }
+        <p style={{ color: '#737373', fontSize: '14px', margin: '0 0 18px 0', lineHeight: 1.5 }}>
+          {isDeferred
+            ? 'The extra credit hours fee has been added to your upcoming university installment. Your approved hours are now active.'
+            : 'Payment authorized. Your approved extra credit hours are now active on your academic schedule.'}
         </p>
 
         <div style={{
-          background: '#F9FAFB',
-          border: '1px solid #E5E7EB',
-          borderRadius: 8,
-          padding: '1rem',
-          marginBottom: '1.5rem',
-          fontSize: '0.95rem'
+          background: '#f7f7f4',
+          borderRadius: 12,
+          padding: '20px 24px',
+          marginBottom: 24,
+          border: isDeferred ? '1px dashed #e8e6e0' : '1px solid #e8e6e0'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ color: '#6B7280' }}>Reference Code:</span>
-            <span style={{ fontWeight: 600 }}>
-              {isDeferred 
-                ? receipt.data.deferredCharge?.installmentReference 
-                : receipt.data.payment?.transactionReference}
+          {/* Receipt header written on top of the box */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingBottom: 12,
+            marginBottom: 16,
+            borderBottom: '1px solid #e8e6e0'
+          }}>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#171717', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+              {isDeferred ? 'Official Deferral Voucher' : 'Official Payment Receipt'}
+            </span>
+            <span style={{ fontSize: '12px', color: '#737373' }}>
+              {new Date().toLocaleDateString()}
             </span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ color: '#6B7280' }}>Amount:</span>
-            <span style={{ fontWeight: 700, color: '#111827' }}>
-              EGP {totalCost.toLocaleString()}
-            </span>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+            gap: '16px 20px',
+            marginBottom: 16
+          }}>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 5 }}>
+                Transaction Reference
+              </div>
+              <div style={{ fontFamily: 'monospace', fontWeight: 650, color: '#171717', fontSize: '13px', wordBreak: 'break-all' }}>
+                {successData.reference}
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 5 }}>
+                Total Amount
+              </div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
+                EGP {totalCost.toLocaleString()}
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 5 }}>
+                Settlement Method
+              </div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>
+                {isDeferred ? 'Next University Installment' : selectedMethod === 'WALLET' ? 'Student Digital Wallet' : 'Card Gateway (Sandbox)'}
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 5 }}>
+                Term & Activated Hours
+              </div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#166534' }}>
+                {termName} • +{request.requestedCreditHours} hrs
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ color: '#6B7280' }}>Settlement Method:</span>
-            <span style={{ fontWeight: 600 }}>
-              {isDeferred ? 'Next University Installment' : (payMethod === 'WALLET' ? 'Student Digital Wallet' : 'Payment Gateway Sandbox')}
-            </span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#6B7280' }}>Approved Extra Hours:</span>
-            <span style={{ fontWeight: 700, color: '#059669' }}>
-              +{request.requestedCreditHours} Hours Activated
-            </span>
-          </div>
+
+          {request.courses?.length > 0 && (
+            <div style={{
+              paddingTop: 12,
+              borderTop: '1px solid #e8e6e0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10
+            }}>
+              <span style={{ fontSize: '12px', fontWeight: 500, color: '#737373' }}>
+                Activated Courses:
+              </span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {request.courses.map((c, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      background: '#FFFFFF',
+                      border: '1px solid #e8e6e0',
+                      borderRadius: 6,
+                      padding: '3px 8px',
+                      fontSize: '12px',
+                      fontFamily: 'monospace',
+                      fontWeight: 650,
+                      color: '#171717'
+                    }}
+                  >
+                    {c.courseCode} {c.courseName && `— ${c.courseName}`}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Reversible Navigation */}
-        <button
-          onClick={onBack}
-          style={{
-            background: YELLOW,
-            border: `2px solid ${BORDER}`,
-            boxShadow: '3px 3px 0px #000000',
-            borderRadius: 50,
-            padding: '10px 28px',
-            fontFamily: FONT,
-            fontWeight: 600,
-            cursor: 'pointer',
-            width: '100%'
-          }}
-        >
-          Return to My Requests
-        </button>
+        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            onClick={() => alert(`Official PDF document (${successData.reference}.pdf) download initiated.`)}
+            style={{
+              background: 'transparent',
+              border: '1px solid #e8e6e0',
+              borderRadius: 12,
+              padding: '10px 20px',
+              fontSize: '13px',
+              fontWeight: 600,
+              color: '#171717',
+              cursor: 'pointer'
+            }}
+          >
+            {isDeferred ? 'Download Voucher' : 'Download Receipt'}
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            style={{
+              background: '#f4e7a1',
+              border: '1px solid #e8e6e0',
+              borderRadius: 12,
+              padding: '10px 24px',
+              fontSize: '13px',
+              fontWeight: 650,
+              color: '#171717',
+              cursor: 'pointer',
+              boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)'
+            }}
+          >
+            Done
+          </button>
+        </div>
       </div>
     );
   }
 
+  // Payment Selection Form (Full width to match all other cards, no shrinking)
   return (
     <div style={{
       background: '#FFFFFF',
-      border: `2px solid ${BORDER}`,
-      boxShadow: '4px 4px 0px #000000',
+      border: '1px solid #e8e6e0',
       borderRadius: 16,
-      padding: '2rem',
-      maxWidth: 700,
-      margin: '0 auto',
-      fontFamily: FONT
+      padding: '24px 28px',
+      width: '100%',
+      boxSizing: 'border-box',
+      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+      fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     }}>
-      {/* Header & Reversible Back Button */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, borderBottom: '1px solid #e8e6e0', paddingBottom: 14 }}>
         <div>
-          <h2 style={{ margin: '0 0 4px 0', color: '#111827', fontSize: '1.35rem' }}>
-            Extra Credit Hours Settlement
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 650, color: '#171717', margin: '0 0 4px 0', letterSpacing: '-0.03em' }}>
+            Pay or Defer Overload Fee
           </h2>
-          <span style={{
-            background: '#FEF3C7',
-            color: '#92400E',
-            padding: '3px 10px',
-            borderRadius: 20,
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            border: '1px solid #F59E0B'
-          }}>
-            Status: Awaiting Payment Choice
-          </span>
+          <div style={{ fontSize: '13px', color: '#737373' }}>
+            {termName} • {request.requestedCreditHours} Credit Hours • <strong style={{ color: '#171717' }}>EGP {totalCost.toLocaleString()}</strong>
+          </div>
         </div>
         <button
           onClick={onBack}
           style={{
-            background: '#F3F4F6',
-            border: `1px solid ${BORDER}`,
-            borderRadius: 50,
-            padding: '6px 16px',
-            fontSize: '0.85rem',
+            background: 'transparent',
+            border: 'none',
+            color: '#737373',
+            fontSize: '14px',
             cursor: 'pointer',
-            fontFamily: FONT
+            padding: '6px 10px',
+            borderRadius: 6
           }}
+          title="Close"
         >
-          ← Back
+          ✕
         </button>
       </div>
 
+      <p style={{ color: '#737373', fontSize: '14px', margin: '0 0 16px 0' }}>
+        Pick one option to activate your extra hours immediately.
+      </p>
+
+      {/* Failure State Banner (Req 93) */}
       {error && (
         <div style={{
           background: '#FEE2E2',
-          border: '1px solid #EF4444',
-          color: '#991B1B',
-          padding: '10px 14px',
-          borderRadius: 8,
-          marginBottom: '1.25rem',
-          fontSize: '0.9rem'
+          border: '1px solid #FECACA',
+          borderRadius: 12,
+          padding: '12px 16px',
+          marginBottom: 16
         }}>
-          {error}
+          <div style={{ color: '#991B1B', fontWeight: 600, fontSize: '13px', marginBottom: 4 }}>
+            Payment didn't go through.
+          </div>
+          <div style={{ color: '#991B1B', fontSize: '12px', marginBottom: 10 }}>
+            {error || 'Your request is still waiting and nothing was charged.'}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={loading}
+              style={{
+                background: '#f4e7a1',
+                border: '1px solid #e8e6e0',
+                borderRadius: 8,
+                padding: '6px 14px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#171717',
+                cursor: 'pointer'
+              }}
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedMethod('INSTALLMENT')}
+              style={{
+                background: 'transparent',
+                border: '1px solid #e8e6e0',
+                borderRadius: 8,
+                padding: '6px 14px',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: '#171717',
+                cursor: 'pointer'
+              }}
+            >
+              Use installment instead
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Itemized Cost Breakdown (Req. 88) */}
-      <div style={{
-        background: '#F9FAFB',
-        border: '1px solid #E5E7EB',
-        borderRadius: 12,
-        padding: '1.25rem',
-        marginBottom: '1.75rem'
-      }}>
-        <h4 style={{ margin: '0 0 0.75rem 0', color: '#374151' }}>Itemized Cost Breakdown</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {request?.itemizedCost?.subtotals?.map((sub, idx) => (
-            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-              <span>
-                <strong>{sub.courseCode}</strong> ({sub.creditHours} hrs @ EGP {sub.pricePerHour.toLocaleString()}/hr)
-              </span>
-              <span style={{ fontWeight: 600 }}>EGP {sub.subtotal.toLocaleString()}</span>
-            </div>
-          ))}
-          <div style={{
-            borderTop: '2px solid #E5E7EB',
-            paddingTop: 8,
-            marginTop: 4,
+      {/* Option Rows */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
+        {/* Option 1: Wallet */}
+        <div
+          onClick={() => setSelectedMethod('WALLET')}
+          style={{
+            border: selectedMethod === 'WALLET' ? '2px solid #171717' : '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '14px 18px',
+            cursor: 'pointer',
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: '1.1rem',
-            fontWeight: 700,
-            color: '#111827'
+            alignItems: 'center',
+            background: selectedMethod === 'WALLET' ? '#faf9f5' : '#FFFFFF',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '14px', color: '#171717' }}>Pay from wallet</div>
+            <div style={{ fontSize: '12px', color: '#737373', marginTop: 2 }}>
+              Current wallet balance: EGP {walletBalance.toLocaleString()}
+            </div>
+          </div>
+          <div>
+            {isWalletSufficient ? (
+              <span style={{ fontSize: '11px', fontWeight: 650, padding: '3px 10px', borderRadius: 999, background: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0' }}>
+                Sufficient Balance
+              </span>
+            ) : (
+              <span style={{ fontSize: '11px', fontWeight: 650, padding: '3px 10px', borderRadius: 999, background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA' }}>
+                EGP {shortfall.toLocaleString()} short
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Option 2: Card */}
+        <div
+          onClick={() => setSelectedMethod('GATEWAY')}
+          style={{
+            border: selectedMethod === 'GATEWAY' ? '2px solid #171717' : '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '14px 18px',
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: selectedMethod === 'GATEWAY' ? '#faf9f5' : '#FFFFFF',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '14px', color: '#171717' }}>Pay by card</div>
+            <div style={{ fontSize: '12px', color: '#737373', marginTop: 2 }}>
+              Sandbox payment, card details not saved
+            </div>
+          </div>
+        </div>
+
+        {/* Option 2 Progressive Disclosure: Card fields */}
+        {selectedMethod === 'GATEWAY' && (
+          <div style={{
+            background: '#faf9f5',
+            border: '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '16px 18px',
+            display: 'grid',
+            gap: 12
           }}>
-            <span>Total Fee ({request.requestedCreditHours} hrs):</span>
-            <span style={{ color: '#1E40AF' }}>EGP {totalCost.toLocaleString()}</span>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>CARDHOLDER NAME</label>
+              <input
+                type="text"
+                value={cardholderName}
+                onChange={(e) => setCardholderName(e.target.value)}
+                style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>CARD NUMBER</label>
+              <input
+                type="text"
+                value={cardNumber}
+                onChange={(e) => { setCardNumber(e.target.value); setError(null); }}
+                placeholder="4242 4242 4242 4242"
+                style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>EXPIRY</label>
+                <input
+                  type="text"
+                  value={expiry}
+                  onChange={(e) => setExpiry(e.target.value)}
+                  placeholder="MM/YY"
+                  style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>CVV</label>
+                <input
+                  type="password"
+                  value={cvv}
+                  onChange={(e) => setCvv(e.target.value)}
+                  placeholder="123"
+                  maxLength={4}
+                  style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
+                />
+              </div>
+            </div>
+            <div style={{ fontSize: '11px', color: '#737373' }}>
+              Sandbox simulation only. We never store card numbers or CVV.
+            </div>
+          </div>
+        )}
+
+        {/* Option 3: Installment */}
+        <div
+          onClick={() => setSelectedMethod('INSTALLMENT')}
+          style={{
+            border: selectedMethod === 'INSTALLMENT' ? '2px solid #171717' : '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '14px 18px',
+            cursor: 'pointer',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: selectedMethod === 'INSTALLMENT' ? '#faf9f5' : '#FFFFFF',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '14px', color: '#171717' }}>Add to next installment</div>
+            <div style={{ fontSize: '12px', color: '#737373', marginTop: 2 }}>
+              Charged with your upcoming university installment bill
+            </div>
+          </div>
+          <div>
+            <span style={{ fontSize: '11px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F1F5F9', color: '#475569', border: '1px solid #E2E8F0' }}>
+              No payment now
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Requirement 90: Choose Settlement Path */}
-      {!selectedPath && (
-        <div>
-          <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.05rem', color: '#1F2937' }}>
-            Choose Your Settlement Option (Req. 90)
-          </h3>
-          <p style={{ color: '#6B7280', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-            The request remains in <em>Awaiting Payment Choice</em> until you confirm one of the options below:
-          </p>
+      {/* "What happens next" Box */}
+      <div style={{
+        background: '#f7f7f4',
+        borderRadius: 12,
+        padding: '12px 16px',
+        fontSize: '13px',
+        color: '#525252',
+        marginBottom: 18,
+        lineHeight: 1.5
+      }}>
+        {selectedMethod === 'WALLET' && (
+          <span>
+            <strong>Consequence: </strong>EGP {totalCost.toLocaleString()} leaves your wallet. Hours activate immediately. You receive an official payment receipt.
+          </span>
+        )}
+        {selectedMethod === 'GATEWAY' && (
+          <span>
+            <strong>Consequence: </strong>Card is simulated for EGP {totalCost.toLocaleString()}. Hours activate immediately. You receive an official payment receipt.
+          </span>
+        )}
+        {selectedMethod === 'INSTALLMENT' && (
+          <span>
+            <strong>Consequence: </strong>No payment today. EGP {totalCost.toLocaleString()} is deferred to your next tuition installment. Hours activate immediately.
+          </span>
+        )}
+      </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-            {/* Choice A: Pay Now */}
-            <div
-              onClick={() => setSelectedPath('PAY_NOW')}
-              style={{
-                border: `2px solid ${BORDER}`,
-                borderRadius: 12,
-                padding: '1.25rem',
-                cursor: 'pointer',
-                background: '#FFFFFF',
-                boxShadow: '3px 3px 0px #000000',
-                transition: 'transform 0.1s',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between'
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>💳</div>
-                <h4 style={{ margin: '0 0 0.25rem 0', color: '#111827' }}>Pay Now</h4>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: '#6B7280' }}>
-                  Pay immediately using your digital wallet balance or third-party payment gateway sandbox.
-                </p>
-              </div>
-              <div style={{ marginTop: '1rem', fontWeight: 600, color: '#1E40AF', fontSize: '0.9rem' }}>
-                Select Pay Now →
-              </div>
-            </div>
-
-            {/* Choice B: Add to Next Installment */}
-            <div
-              onClick={() => setSelectedPath('INSTALLMENT')}
-              style={{
-                border: `2px solid ${BORDER}`,
-                borderRadius: 12,
-                padding: '1.25rem',
-                cursor: 'pointer',
-                background: '#FFFFFF',
-                boxShadow: '3px 3px 0px #000000',
-                transition: 'transform 0.1s',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between'
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>🏛️</div>
-                <h4 style={{ margin: '0 0 0.25rem 0', color: '#111827' }}>Add to Next Installment</h4>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: '#6B7280' }}>
-                  Defer the fee to your upcoming university semester tuition bill. No immediate payment required.
-                </p>
-              </div>
-              <div style={{ marginTop: '1rem', fontWeight: 600, color: '#059669', fontSize: '0.9rem' }}>
-                Select Installment →
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Path A: Confirm Next Installment (Req. 90, 92) */}
-      {selectedPath === 'INSTALLMENT' && (
+      {/* Shortfall warning */}
+      {selectedMethod === 'WALLET' && !isWalletSufficient && (
         <div style={{
-          background: '#EFF6FF',
-          border: '1px solid #BFDBFE',
-          borderRadius: 12,
-          padding: '1.5rem',
-          marginBottom: '1.5rem'
+          fontSize: '12px',
+          color: '#991B1B',
+          background: '#FEF2F2',
+          border: '1px solid #FECACA',
+          borderRadius: 8,
+          padding: '10px 14px',
+          marginBottom: 18
         }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: '#1E3A8A' }}>Confirm Installment Deferral</h4>
-          <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#1E40AF' }}>
-            By confirming, EGP <strong>{totalCost.toLocaleString()}</strong> will be added as an outstanding deferred charge to your next semester tuition installment. Your approved extra hours will be activated immediately.
-          </p>
-
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button
-              onClick={() => setSelectedPath(null)}
-              style={{
-                background: '#FFFFFF',
-                border: `1px solid ${BORDER}`,
-                borderRadius: 50,
-                padding: '8px 20px',
-                fontFamily: FONT,
-                cursor: 'pointer'
-              }}
-            >
-              Back to Options
-            </button>
-            <button
-              onClick={handleConfirmInstallment}
-              disabled={loading}
-              style={{
-                background: '#059669',
-                color: '#FFFFFF',
-                border: `2px solid ${BORDER}`,
-                borderRadius: 50,
-                padding: '8px 24px',
-                fontFamily: FONT,
-                fontWeight: 600,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                boxShadow: '2px 2px 0px #000000'
-              }}
-            >
-              {loading ? 'Confirming...' : 'Confirm & Activate Hours'}
-            </button>
-          </div>
+          Short by EGP {shortfall.toLocaleString()}. Top up your wallet or choose card/installment. (Split payments are not supported).
         </div>
       )}
 
-      {/* Path B: Pay Now via Wallet or Gateway Sandbox (Req. 91) */}
-      {selectedPath === 'PAY_NOW' && (
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#1F2937' }}>
-              Select Payment Method (Req. 91)
-            </h3>
-            <button
-              onClick={() => setSelectedPath(null)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#1E40AF',
-                textDecoration: 'underline',
-                cursor: 'pointer',
-                fontSize: '0.85rem'
-              }}
-            >
-              Switch Option
-            </button>
-          </div>
-
-          {/* Payment Method Selector */}
-          <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-            {/* Wallet Method */}
-            <div
-              onClick={() => setPayMethod('WALLET')}
-              style={{
-                flex: 1,
-                border: `2px solid ${payMethod === 'WALLET' ? '#1E40AF' : '#E5E7EB'}`,
-                background: payMethod === 'WALLET' ? '#F0F9FF' : '#FFFFFF',
-                borderRadius: 10,
-                padding: '1rem',
-                cursor: 'pointer'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <strong style={{ fontSize: '0.95rem' }}>Student Wallet</strong>
-                <span style={{ fontSize: '1.2rem' }}>👛</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#4B5563' }}>
-                Balance: <strong>EGP {walletBalance.toLocaleString()}</strong>
-              </div>
-              {!hasSufficientWallet && (
-                <div style={{ color: '#DC2626', fontSize: '0.75rem', marginTop: 4, fontWeight: 600 }}>
-                  ⚠️ Insufficient balance
-                </div>
-              )}
-            </div>
-
-            {/* Gateway Sandbox Method */}
-            <div
-              onClick={() => setPayMethod('GATEWAY')}
-              style={{
-                flex: 1,
-                border: `2px solid ${payMethod === 'GATEWAY' ? '#1E40AF' : '#E5E7EB'}`,
-                background: payMethod === 'GATEWAY' ? '#F0F9FF' : '#FFFFFF',
-                borderRadius: 10,
-                padding: '1rem',
-                cursor: 'pointer'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <strong style={{ fontSize: '0.95rem' }}>Credit Card (Sandbox)</strong>
-                <span style={{ fontSize: '1.2rem' }}>💳</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#4B5563' }}>
-                Simulated Sandbox Gateway
-              </div>
-              <div style={{ color: '#059669', fontSize: '0.75rem', marginTop: 4 }}>
-                ✓ Instant Authorization
-              </div>
-            </div>
-          </div>
-
-          {/* Wallet Execution Details */}
-          {payMethod === 'WALLET' && (
-            <div style={{
-              background: '#F9FAFB',
-              border: '1px solid #E5E7EB',
-              borderRadius: 8,
-              padding: '1rem',
-              marginBottom: '1.5rem'
-            }}>
-              <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#374151' }}>
-                Total to deduct from wallet: <strong>EGP {totalCost.toLocaleString()}</strong>
-              </p>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: '#6B7280' }}>
-                Remaining wallet balance after payment: <strong>EGP {(walletBalance - totalCost).toLocaleString()}</strong>
-              </p>
-            </div>
-          )}
-
-          {/* Gateway Sandbox Form Details */}
-          {payMethod === 'GATEWAY' && (
-            <div style={{
-              background: '#F9FAFB',
-              border: '1px solid #E5E7EB',
-              borderRadius: 12,
-              padding: '1.25rem',
-              marginBottom: '1.5rem'
-            }}>
-              <div style={{
-                background: '#FEF3C7',
-                color: '#92400E',
-                padding: '8px 12px',
-                borderRadius: 6,
-                fontSize: '0.8rem',
-                marginBottom: '1rem',
-                border: '1px solid #FDE68A'
-              }}>
-                🔒 <strong>Sandbox Simulation Mode:</strong> Per system requirements, no actual bank cards are charged, and <strong>no card numbers or CVVs are stored on university servers</strong>.
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#4B5563', marginBottom: 2 }}>Cardholder Name</label>
-                  <input
-                    type="text"
-                    value={cardholderName}
-                    onChange={(e) => setCardholderName(e.target.value)}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D1D5DB' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#4B5563', marginBottom: 2 }}>Card Number (Simulated)</label>
-                  <input
-                    type="text"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    placeholder="4242 •••• •••• 4242"
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D1D5DB' }}
-                  />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', color: '#4B5563', marginBottom: 2 }}>Expiry</label>
-                    <input
-                      type="text"
-                      value={expiry}
-                      onChange={(e) => setExpiry(e.target.value)}
-                      placeholder="MM/YY"
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', color: '#4B5563', marginBottom: 2 }}>CVV</label>
-                    <input
-                      type="password"
-                      value={cvv}
-                      onChange={(e) => setCvv(e.target.value)}
-                      placeholder="•••"
-                      maxLength={4}
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid #D1D5DB' }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button
-              onClick={() => setSelectedPath(null)}
-              style={{
-                background: '#FFFFFF',
-                border: `1px solid ${BORDER}`,
-                borderRadius: 50,
-                padding: '10px 24px',
-                fontFamily: FONT,
-                cursor: 'pointer'
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleProcessPayment}
-              disabled={loading || (payMethod === 'WALLET' && !hasSufficientWallet)}
-              style={{
-                flex: 1,
-                background: (payMethod === 'WALLET' && !hasSufficientWallet) ? '#9CA3AF' : YELLOW,
-                border: `2px solid ${BORDER}`,
-                borderRadius: 50,
-                padding: '10px 24px',
-                fontFamily: FONT,
-                fontWeight: 600,
-                cursor: (loading || (payMethod === 'WALLET' && !hasSufficientWallet)) ? 'not-allowed' : 'pointer',
-                boxShadow: '3px 3px 0px #000000'
-              }}
-            >
-              {loading 
-                ? 'Processing Payment...' 
-                : (payMethod === 'WALLET' && !hasSufficientWallet 
-                    ? 'Insufficient Wallet Balance' 
-                    : `Confirm & Pay EGP ${totalCost.toLocaleString()}`)
-              }
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Footer Actions */}
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', borderTop: '1px solid #e8e6e0', paddingTop: 16 }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            background: 'transparent',
+            border: '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '10px 20px',
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#171717',
+            cursor: 'pointer'
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={loading || (selectedMethod === 'WALLET' && !isWalletSufficient)}
+          style={{
+            background: (selectedMethod === 'WALLET' && !isWalletSufficient) ? '#e5e7eb' : '#f4e7a1',
+            color: (selectedMethod === 'WALLET' && !isWalletSufficient) ? '#9ca3af' : '#171717',
+            border: '1px solid #e8e6e0',
+            borderRadius: 12,
+            padding: '10px 26px',
+            fontSize: '13px',
+            fontWeight: 650,
+            cursor: (loading || (selectedMethod === 'WALLET' && !isWalletSufficient)) ? 'not-allowed' : 'pointer',
+            boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
+            transition: 'background 0.15s ease'
+          }}
+          onMouseEnter={(e) => {
+            if (!(selectedMethod === 'WALLET' && !isWalletSufficient)) {
+              e.currentTarget.style.background = '#e5ce63';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!(selectedMethod === 'WALLET' && !isWalletSufficient)) {
+              e.currentTarget.style.background = '#f4e7a1';
+            }
+          }}
+        >
+          {loading
+            ? 'Processing...'
+            : selectedMethod === 'INSTALLMENT'
+            ? 'Confirm Deferral'
+            : `Pay EGP ${totalCost.toLocaleString()}`}
+        </button>
+      </div>
     </div>
   );
 }

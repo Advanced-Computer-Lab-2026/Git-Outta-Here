@@ -25,6 +25,7 @@ import StudentRequestsPage from '../pages/student/RequestsPage';
 import PreferencesPage from '../pages/student/PreferencesPage';
 import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
+import StudentFinancialHub from '../pages/student/StudentFinancialHub';
 import NotificationsPage from '../pages/student/NotificationsPage';
 
 // Advisor Pages
@@ -62,12 +63,13 @@ import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
 
-const YELLOW = '#FFCB05';
 const pageBackground = {
   background: `
-    radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
-    radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
+    radial-gradient(ellipse at 10% 100%, rgba(244, 231, 161, 0.34), transparent 42%),
+    #f7f7f4
   `,
+  fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  color: '#171717',
 };
 
 function DashboardLayout({ children }) {
@@ -108,7 +110,8 @@ export default function AppRoutes() {
         <Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
-          <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
+          <Route path="/student/finances" element={<DashboardLayout><StudentFinancialHub /></DashboardLayout>} />
+          <Route path="/student/requests" element={<DashboardLayout><StudentFinancialHub defaultTab="petitions" /></DashboardLayout>} />
           <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
           <Route path="/student/calendar" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
           {/* Req. 116 - Google redirects here with ?code= & ?state= */}
@@ -173,7 +176,7 @@ export default function AppRoutes() {
       </Route>
 
       {/* Temporary unprotected route for testing Requirement 89 */}
-      <Route path="/student/wallet" element={<DashboardLayout><WalletPage /></DashboardLayout>} />
+      <Route path="/student/wallet" element={<DashboardLayout><StudentFinancialHub defaultTab="wallet" /></DashboardLayout>} />
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>

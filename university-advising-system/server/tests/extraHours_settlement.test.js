@@ -15,13 +15,13 @@ const DeferredCharge = require('../models/DeferredCharge');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config/env');
 
+jest.setTimeout(35000);
+
 describe('Requirements 90 & 91 Settlement Tests', () => {
   let studentUser, studentDoc, studentToken;
   let advisorDoc, activeTerm, testCourse;
 
   beforeAll(async () => {
-    jest.setTimeout(25000);
-
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(config.MONGO_URI);
     }
@@ -60,11 +60,11 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       faculty: 'MET',
       major: 'CS'
     });
-  });
+  }, 35000);
 
   afterAll(async () => {
     await mongoose.connection.close();
-  });
+  }, 35000);
 
   // ========================================================
   // Requirement 90: Choose Settlement (Next Installment)

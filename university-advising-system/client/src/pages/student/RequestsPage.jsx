@@ -2,10 +2,6 @@ import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import Payment from '../../components/extraHours/Payment';
 
-const YELLOW = '#FFCB05';
-const BORDER = '#111827';
-const FONT = "'Kantumruy Pro', system-ui, sans-serif";
-
 export default function RequestsPage() {
   const [requests, setRequests] = useState([]);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -34,49 +30,47 @@ export default function RequestsPage() {
   const getStatusBadge = (req) => {
     if (req.settlementStatus === 'PAID') {
       return (
-        <span style={{ background: '#DCFCE7', color: '#166534', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>
-          ✓ Settled (Paid)
+        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F0FDF4', color: '#166534', border: '1px solid #DCFCE7' }}>
+          Paid
         </span>
       );
     }
     if (req.settlementStatus === 'DEFERRED') {
       return (
-        <span style={{ background: '#DBEAFE', color: '#1E40AF', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>
-          🏛️ Deferred to Installment
+        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F8FAFC', color: '#334155', border: '1px solid #E2E8F0' }}>
+          Deferred to Installment
         </span>
       );
     }
     if (req.status === 'APPROVED') {
       return (
-        <span style={{ background: '#FEF3C7', color: '#92400E', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>
-          ⏳ Awaiting Payment Choice
+        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>
+          Awaiting Payment
         </span>
       );
     }
     if (req.status === 'PENDING') {
       return (
-        <span style={{ background: '#F3F4F6', color: '#4B5563', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>
-          ⏳ Under Advisor/Coordinator Review
+        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F3F4F6', color: '#4B5563', border: '1px solid #E5E7EB' }}>
+          Under Review
         </span>
       );
     }
     if (req.status === 'REJECTED') {
       return (
-        <span style={{ background: '#FEE2E2', color: '#991B1B', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem', fontWeight: 600 }}>
-          ✕ Rejected
+        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA' }}>
+          Rejected
         </span>
       );
     }
     return (
-      <span style={{ background: '#F3F4F6', color: '#4B5563', padding: '4px 10px', borderRadius: 20, fontSize: '0.8rem' }}>
-        {req.status}
-      </span>
+      <span style={{ fontSize: '12px', color: '#737373' }}>{req.status}</span>
     );
   };
 
   if (activeRequestToSettle) {
     return (
-      <div style={{ padding: '1rem', fontFamily: FONT }}>
+      <div style={{ maxWidth: 760, margin: '2rem auto', padding: '0 1rem' }}>
         <Payment
           request={activeRequestToSettle}
           walletBalance={walletBalance}
@@ -93,60 +87,63 @@ export default function RequestsPage() {
   }
 
   return (
-    <div style={{ padding: '1.5rem', maxWidth: 1000, margin: '0 auto', fontFamily: FONT }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+    <div style={{ maxWidth: 840, margin: '2rem auto', padding: '0 1rem', fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+      {/* Minimal Header */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingBottom: '1.25rem',
+        marginBottom: '1.75rem',
+        borderBottom: '1px solid #e8e6e0'
+      }}>
         <div>
-          <h2 style={{ margin: '0 0 4px 0', color: '#111827', fontSize: '1.5rem' }}>
-            My Extra Credit Hours & Petitions
-          </h2>
-          <p style={{ margin: 0, color: '#6B7280', fontSize: '0.9rem' }}>
-            Track and settle advisor requests for overload and repeated credit hours (Req. 90 & 91).
-          </p>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.04em' }}>
+            Extra Hours Requests
+          </h1>
         </div>
         <div style={{
-          background: '#F9FAFB',
-          border: `1px solid #E5E7EB`,
+          fontSize: '13px',
+          color: '#737373',
+          background: '#ffffff',
+          border: '1px solid #e8e6e0',
           borderRadius: 12,
           padding: '8px 16px',
-          textAlign: 'right'
+          boxShadow: '0 3px 8px rgba(24, 24, 24, 0.045)'
         }}>
-          <span style={{ fontSize: '0.8rem', color: '#6B7280', display: 'block' }}>Wallet Balance</span>
-          <strong style={{ color: '#111827', fontSize: '1.1rem' }}>EGP {walletBalance.toLocaleString()}</strong>
+          Wallet Balance: <strong style={{ color: '#171717', fontWeight: 650 }}>EGP {walletBalance.toLocaleString()}</strong>
         </div>
       </div>
 
       {error && (
         <div style={{
-          background: '#FEE2E2',
-          border: '1px solid #EF4444',
+          background: '#FEF2F2',
+          border: '1px solid #FECACA',
           color: '#991B1B',
-          padding: '12px 16px',
-          borderRadius: 8,
-          marginBottom: '1.5rem'
+          padding: '0.75rem 1rem',
+          borderRadius: 10,
+          marginBottom: '1.5rem',
+          fontSize: '0.875rem'
         }}>
           {error}
         </div>
       )}
 
       {loading ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#6B7280' }}>
-          Loading your advising requests...
+        <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '0.9rem' }}>
+          Loading requests...
         </div>
       ) : requests.length === 0 ? (
         <div style={{
           background: '#FFFFFF',
-          border: `1px solid #E5E7EB`,
+          border: '1px solid #e8e6e0',
           borderRadius: 16,
-          padding: '3rem',
+          boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+          padding: '3rem 2rem',
           textAlign: 'center',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+          color: '#737373'
         }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📋</div>
-          <h3 style={{ margin: '0 0 0.5rem 0', color: '#374151' }}>No Extra Hours Requests Yet</h3>
-          <p style={{ margin: 0, color: '#6B7280', fontSize: '0.9rem' }}>
-            When your academic advisor requests extra credit hours for your schedule, they will appear here for review and settlement.
-          </p>
+          <p style={{ margin: 0, fontSize: '0.9rem' }}>No extra hours requests found.</p>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -158,56 +155,55 @@ export default function RequestsPage() {
                 key={req._id}
                 style={{
                   background: '#FFFFFF',
-                  border: `2px solid ${isApprovedAwaitingChoice ? '#F59E0B' : '#E5E7EB'}`,
-                  borderRadius: 14,
-                  padding: '1.5rem',
-                  boxShadow: isApprovedAwaitingChoice ? '3px 3px 0px #000000' : '0 1px 3px rgba(0,0,0,0.05)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1rem'
+                  border: '1px solid #e8e6e0',
+                  borderRadius: 16,
+                  boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+                  padding: '1.25rem 1.5rem',
+                  transition: 'transform 0.15s ease, box-shadow 0.15s ease'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <span style={{ fontSize: '0.85rem', color: '#6B7280', fontWeight: 500 }}>
-                      Term: {req.term?.name || 'Current Term'}
+                {/* Request Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: '1rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em' }}>
+                      +{req.requestedCreditHours} Credit Hours
                     </span>
-                    <h3 style={{ margin: '4px 0 0 0', color: '#111827', fontSize: '1.15rem' }}>
-                      Request for +{req.requestedCreditHours} Extra Credit Hours
-                    </h3>
+                    <span style={{ color: '#d1cfc7', fontSize: '0.85rem' }}>•</span>
+                    <span style={{ fontSize: '0.85rem', color: '#737373', fontWeight: 500 }}>
+                      {req.term?.name || 'Winter 2026'}
+                    </span>
                   </div>
                   <div>{getStatusBadge(req)}</div>
                 </div>
 
-                {/* Course List & Itemized Subtotals */}
-                <div style={{ background: '#F9FAFB', borderRadius: 8, padding: '0.75rem 1rem' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#6B7280', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Requested Courses
-                  </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: 4 }}>
-                    {req.courses?.map((c, i) => (
-                      <span
-                        key={i}
-                        style={{
-                          background: '#FFFFFF',
-                          border: '1px solid #D1D5DB',
-                          padding: '4px 10px',
-                          borderRadius: 6,
-                          fontSize: '0.85rem',
-                          color: '#374151'
-                        }}
-                      >
-                        <strong>{c.courseCode}</strong> ({c.creditHours} hrs) {c.isRepeated ? '• Repeated' : '• New'}
+                {/* Course List */}
+                <div style={{ borderTop: '1px solid #f0efeb', borderBottom: '1px solid #f0efeb', padding: '0.75rem 0', marginBottom: '1rem' }}>
+                  {req.courses?.map((c, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: '0.875rem',
+                        padding: '4px 0'
+                      }}
+                    >
+                      <span style={{ color: '#171717' }}>
+                        <strong style={{ fontWeight: 600 }}>{c.courseCode}</strong> {c.courseName && `— ${c.courseName}`}
                       </span>
-                    ))}
-                  </div>
+                      <span style={{ color: '#737373', fontSize: '0.8rem' }}>
+                        {c.creditHours} hrs · {c.isRepeated ? 'Repeated (EGP 1,000/hr)' : 'Standard (EGP 800/hr)'}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Footer with Cost and Action Button */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F3F4F6', paddingTop: '0.75rem' }}>
-                  <div>
-                    <span style={{ fontSize: '0.85rem', color: '#6B7280' }}>Total Cost: </span>
-                    <strong style={{ fontSize: '1.1rem', color: '#111827' }}>
+                {/* Footer with Total and Settle Action */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '0.9rem' }}>
+                    <span style={{ color: '#737373' }}>Total: </span>
+                    <strong style={{ color: '#171717', fontWeight: 650 }}>
                       EGP {req.itemizedCost?.totalCost?.toLocaleString() || 0}
                     </strong>
                   </div>
@@ -216,30 +212,33 @@ export default function RequestsPage() {
                     <button
                       onClick={() => setActiveRequestToSettle(req)}
                       style={{
-                        background: YELLOW,
-                        border: `2px solid ${BORDER}`,
-                        borderRadius: 50,
-                        padding: '8px 22px',
-                        fontFamily: FONT,
+                        background: '#f4e7a1',
+                        color: '#171717',
+                        border: '1px solid #e8e6e0',
+                        borderRadius: 12,
+                        padding: '8px 20px',
+                        fontSize: '13px',
                         fontWeight: 600,
-                        fontSize: '0.9rem',
                         cursor: 'pointer',
-                        boxShadow: '2px 2px 0px #000000'
+                        boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
+                        transition: 'background 0.15s ease'
                       }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
                     >
-                      Choose Settlement Option (Req. 90 & 91) →
+                      Settle Request
                     </button>
                   )}
 
                   {req.settlementStatus === 'PAID' && (
-                    <span style={{ color: '#059669', fontSize: '0.85rem', fontWeight: 600 }}>
-                      Paid via {req.settlementOption === 'WALLET' ? 'Wallet' : 'Payment Gateway'}
+                    <span style={{ fontSize: '0.85rem', color: '#166534', fontWeight: 500 }}>
+                      Paid via {req.settlementOption === 'WALLET' ? 'Wallet' : 'Card'}
                     </span>
                   )}
 
                   {req.settlementStatus === 'DEFERRED' && (
-                    <span style={{ color: '#1E40AF', fontSize: '0.85rem', fontWeight: 600 }}>
-                      Deferred to Next Tuition Installment
+                    <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>
+                      Added to next installment
                     </span>
                   )}
                 </div>

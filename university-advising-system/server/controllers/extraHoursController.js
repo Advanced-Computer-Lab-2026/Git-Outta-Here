@@ -414,7 +414,7 @@ exports.payRequest = async (req, res, next) => {
         wallet: wallet._id,
         amount: totalCost,
         type: 'debit',
-        relatedRequest: `Extra Hours Payment (Req 91): Request #${request._id}`,
+        relatedRequest: `Extra Hours Payment: Request #${request._id}`,
         resultingBalance: wallet.balance
       });
 
@@ -449,11 +449,27 @@ exports.payRequest = async (req, res, next) => {
     }
 
     if (paymentMethod.toUpperCase() === 'GATEWAY') {
-      // Sandbox Payment Gateway (Req. 91)
-      // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored
-      const safeLast4 = cardLast4 ? String(cardLast4).slice(-4) : '4242';
-      const safeBrand = cardBrand || 'Visa (Sandbox)';
+      // Sandbox Payment Gateway (Req. 91 - Stripe Test Mode simulation)
+      // Evaluates Stripe test card numbers without storing card details.
+      const rawCard = String(req.body.testCardNumber || req.body.cardNumber || '').replace(/\s+/g, '');
+      const safeLast4 = cardLast4 ? String(cardLast4).slice(-4) : (rawCard ? rawCard.slice(-4) : '4242');
+      const safeBrand = cardBrand || (rawCard.startsWith('4') ? 'Visa (Sandbox)' : 'Mastercard (Sandbox)');
 
+      // Stripe Test Mode card decline simulations (Req. 93)
+      if (rawCard === '4000000000000002' || safeLast4 === '0002') {
+        return errorResponse(res, 'Your card was declined by the payment gateway . Please try another card or choose installment deferral.', 402);
+      }
+      if (rawCard === '4000000000000115' || safeLast4 === '0115') {
+        return errorResponse(res, 'Your card has insufficient funds .', 402);
+      }
+      if (rawCard === '4000000000000069' || safeLast4 === '0069') {
+        return errorResponse(res, "Your card's security code (CVC) is incorrect .", 402);
+      }
+      if (rawCard === '4000000000000010' || safeLast4 === '0010') {
+        return errorResponse(res, 'Your card has expired .', 402);
+      }
+
+      // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored
       const payment = await Payment.create({
         student: student._id,
         extraHoursRequest: request._id,
@@ -464,6 +480,7 @@ exports.payRequest = async (req, res, next) => {
         status: 'COMPLETED',
         gatewayMetadata: {
           sandbox: true,
+          provider: 'Payment Gateway (Sandbox)',
           cardLast4: safeLast4,
           cardBrand: safeBrand,
           authorizedAt: new Date()
