@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const SlotSchema = new mongoose.Schema({
   courseCode:    String,
   courseName:    String,
-  componentType: { type: String, enum: ['lecture','tutorial','lab'] },
+  componentType: { type: String, enum: ['lecture','tutorial','lab','bachelor project'] },
   groupNumber:   String,
   day:           String,
   startTime:     String,

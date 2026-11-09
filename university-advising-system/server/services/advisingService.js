@@ -667,7 +667,39 @@ const getCreditHoursSummary = async (student, termIdentifier) => {
  * or non-mandatory core courses. Verifies that the course is strictly eligible, non-mandatory,
  * and does not breach the student's credit hour ceiling.
  */
+/**
+ * Helper: Enforce Processed lock and automatically revert Ready for Student Review / Ready to Process
+ * back to Draft (and hide ProcessedSchedule from student) whenever the schedule is re-edited.
+ */
+const ensureEditableAndRevertToDraft = async (student, draft) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (draft && draft.status !== 'ACTIVE') {
+    draft.status = 'ACTIVE';
+    await draft.save();
+  }
+  if (student && student.workflowStatus !== 'Draft') {
+    student.workflowStatus = 'Draft';
+    student.blockingStep = 'Draft under revision by advisor';
+    await student.save();
+  }
+  if (student && draft) {
+    await ProcessedSchedule.updateOne(
+      { student: student._id, term: draft.term },
+      { $set: { scheduleStatus: 'Draft' } }
+    );
+  }
+};
+
 const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
@@ -749,15 +781,11 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     creditHours: course.creditHours || 0,
     isMandatory: false,
   });
+  draft.status = 'ACTIVE';
   await draft.save();
 
-  // 7. Progress student workflow status and blockingStep to Draft
-  if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
-    student.workflowStatus = 'Draft';
-    // Reqs 71, 80 — Maintain accurate blockingStep so advisors and coordinators see schedule is under revision
-    student.blockingStep = 'Draft under revision by advisor';
-    await student.save();
-  }
+  // 7. Progress/revert student workflow status and blockingStep to Draft (and hide ProcessedSchedule if re-editing)
+  await ensureEditableAndRevertToDraft(student, draft);
 
   const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
 
@@ -783,6 +811,11 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
  * removal request flow). Also atomically releases seats for any assigned slots of that course.
  */
 const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
@@ -862,7 +895,10 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   // 6. Remove course and its slots from draft
   draft.courses = (draft.courses || []).filter((c) => c.courseCode !== targetCode);
   draft.slots = (draft.slots || []).filter((s) => s.courseCode !== targetCode);
+  draft.status = 'ACTIVE';
   await draft.save();
+
+  await ensureEditableAndRevertToDraft(student, draft);
 
   const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
 
@@ -992,6 +1028,11 @@ const getDraftSchedule = async (student, termIdentifier) => {
 };
 
 const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
@@ -1019,9 +1060,7 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
   draft.status = 'ACTIVE';
   await draft.save();
 
-  student.workflowStatus = 'Draft';
-  student.blockingStep = 'Draft under revision by advisor';
-  await student.save();
+  await ensureEditableAndRevertToDraft(student, draft);
 
   const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
@@ -1272,6 +1311,11 @@ const getCourseSlotsWithCapacity = async (courseIdentifier, termIdentifier, stud
  *    If any slot fails, a rollback mechanism reverses previous increments.
  */
 const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseIdentifier = null) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   if (!Array.isArray(slotIds) || slotIds.length === 0) {
     const error = new Error('At least one slotId must be provided');
     error.statusCode = 400;
@@ -1430,14 +1474,10 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     });
   }
 
+  draft.status = 'ACTIVE';
   await draft.save();
 
-  if (['Not Started', 'Not Opened'].includes(student.workflowStatus)) {
-    student.workflowStatus = 'Draft';
-    // Reqs 76, 80 — Maintain accurate blockingStep so advisors and coordinators see schedule is under revision
-    student.blockingStep = 'Draft under revision by advisor';
-    await student.save();
-  }
+  await ensureEditableAndRevertToDraft(student, draft);
 
   const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
@@ -1460,6 +1500,11 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
  * atomically reserve the new seat, release the old seat, and update the draft schedule.
  */
 const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId, allowCrossCourse = false) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   if (!oldSlotId || !newSlotId) {
     const error = new Error('Both oldSlotId and newSlotId are required');
     error.statusCode = 400;
@@ -1566,13 +1611,10 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
     instructor: newSlot.offering?.instructors?.[0] || 'TBA',
   };
 
+  draft.status = 'ACTIVE';
   await draft.save();
 
-  if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-    student.workflowStatus = 'Draft';
-    student.blockingStep = 'Draft under revision by advisor';
-    await student.save();
-  }
+  await ensureEditableAndRevertToDraft(student, draft);
 
   return {
     draft,
@@ -1594,6 +1636,11 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
  * immediately freeing it up for other students in the registration system.
  */
 const removeAssignedSlot = async (student, termIdentifier, slotId) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
   if (!slotId) {
     const error = new Error('slotId is required');
     error.statusCode = 400;
@@ -1631,7 +1678,10 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 
   // 4. Remove from draft.slots
   draft.slots.splice(slotIndex, 1);
+  draft.status = 'ACTIVE';
   await draft.save();
+
+  await ensureEditableAndRevertToDraft(student, draft);
 
   const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
@@ -1725,8 +1775,13 @@ const validateDraftSchedule = async (student, termIdentifier) => {
 
   // Check 2: Missing Required Slots & Check 3: Prerequisites & Check 4: Unpublished Offerings
   for (const draftCourse of draft.courses || []) {
-    const courseDoc = courseDocMap.get(draftCourse.course.toString());
+    const courseDoc = draftCourse.course ? courseDocMap.get(draftCourse.course.toString()) : null;
     const code = draftCourse.courseCode || (courseDoc ? courseDoc.courseCode : '');
+
+    // Exempt Bachelor Project (BACH801) from standard timetable slot and offering checks
+    if ((code || '').toUpperCase() === 'BACH801') {
+      continue;
+    }
 
     // Check 2: Missing required slots
     if (courseDoc) {
@@ -2124,9 +2179,9 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     throw error;
   }
 
-  // Reopen is valid if student is Processed, Ready for Student Review, or draft is FINALIZED/READY_FOR_REVIEW
+  // Reopen is valid if student is Processed, Ready for Student Review, Ready to Process, or draft is FINALIZED/READY_FOR_REVIEW
   const canReopen =
-    ['Processed', 'Ready for Student Review'].includes(student.workflowStatus) ||
+    ['Processed', 'Ready for Student Review', 'Ready to Process'].includes(student.workflowStatus) ||
     ['FINALIZED', 'READY_FOR_REVIEW'].includes(draft.status);
 
   if (!canReopen) {
