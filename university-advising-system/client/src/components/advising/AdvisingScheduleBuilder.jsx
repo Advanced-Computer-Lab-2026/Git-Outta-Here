@@ -23,6 +23,63 @@ const SLOTS = [
   { num: 5, label: '15:30 - 17:00' },
 ];
 
+// Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
+const HUMANITIES_COURSE_CODES = [
+  'DE 101', 'DE 202', 'DE 303', 'DE 404',
+  'HUMA 1001', 'MNGT 601',
+];
+
+const isHumanitiesCourse = (course) => {
+  const code = (course?.courseCode || '').toUpperCase();
+  const name = (course?.courseName || '').toLowerCase();
+  return (
+    HUMANITIES_COURSE_CODES.includes(code) ||
+    name.includes('seminar') ||
+    name.includes('introduction to management') ||
+    name.includes('project management') ||
+    name.includes('german')
+  );
+};
+
+// Given "Winter 2026" → [{value:'Winter 2026'}, {value:'Spring 2026'}]
+const buildBachelorTermOptions = (currentTermName) => {
+  const match = (currentTermName || '').match(/([A-Za-z]+)\s*(\d{4})/);
+  const year = match ? match[2] : String(new Date().getFullYear());
+  return [
+    { value: `Winter ${year}`, label: `Winter ${year}` },
+    { value: `Spring ${year}`, label: `Spring ${year}` },
+  ];
+};
+
+// Requirement 64: valid mandatory-course removal reasons
+const REMOVAL_REASONS = [
+  {
+    key: 'FIRST_MAKEUP',
+    label: 'First makeup eligibility',
+    description: 'Incorrect mandatory designation — student is eligible for a first makeup.',
+  },
+  {
+    key: 'SECOND_MAKEUP',
+    label: 'Second makeup eligibility',
+    description: 'Only available when the student has 1 or 2 failed courses in semesters 1–6.',
+  },
+  {
+    key: 'INCORRECT_DESIGNATION',
+    label: 'Incorrect mandatory designation',
+    description: 'Course was flagged as mandatory in error.',
+  },
+  {
+    key: 'HOURS_EXCEEDED',
+    label: 'Completed more than 157 hours',
+    description: 'Deferral because the student has already exceeded 157 completed credit hours.',
+  },
+  {
+    key: 'RESTRICTED_PAIR',
+    label: 'Restricted pair deferral',
+    description: 'Deferral to avoid taking restricted pairs of CS, Math, or Physics in the same term.',
+  },
+];
+
 export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -84,6 +141,57 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Unsaved Changes Safety Tracking
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Bachelor Project modal
+  const [bachelorModalOpen, setBachelorModalOpen] = useState(false);
+  const [bachelorTerm, setBachelorTerm] = useState('');
+  const [bachelorSubmitting, setBachelorSubmitting] = useState(false);
+  const [bachelorError, setBachelorError] = useState('');
+
+  // Request Mandatory Removal modal (Requirement 64)
+  const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  const [removalReason, setRemovalReason] = useState('');
+  const [removalCourseId, setRemovalCourseId] = useState('');
+  const [removalSubmitting, setRemovalSubmitting] = useState(false);
+  const [removalError, setRemovalError] = useState('');
+  const [removalSuccess, setRemovalSuccess] = useState('');
+
+  // const toggleRemovalReason = (key) => {
+  //   setRemovalReason((prev) => (prev === key ? '' : key));
+  // };
+
+  const handleSubmitRemovalRequest = async () => {
+    if (!removalCourseId) {
+      setRemovalError('Select a course.');
+      return;
+    }
+    if (!removalReason) {
+      setRemovalError('Select a valid reason.');
+      return;
+    }
+    setRemovalSubmitting(true);
+    setRemovalError('');
+    setRemovalSuccess('');
+    try {
+      await advisorService.requestMandatoryCourseRemoval(
+        student?.studentId || studentIdentifier,
+        { courseId: removalCourseId, reason: removalReason }
+      );
+      setRemovalSuccess('Removal request submitted successfully.');
+      setRemovalReason('');
+      setRemovalCourseId('');
+      setTimeout(() => {
+        setRemovalModalOpen(false);
+        setRemovalSuccess('');
+      }, 1200);
+    } catch (err) {
+      setRemovalError(
+        err.response?.data?.message || err.message || 'Could not submit removal request.'
+      );
+    } finally {
+      setRemovalSubmitting(false);
+    }
+  };
 
   // Refs for robust history popping & async actions without stale closures
   const hasUnsavedChangesRef = React.useRef(hasUnsavedChanges);
@@ -297,27 +405,47 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   }, [loadAdvisees]);
 
   // 3. Load Student Advising Data
-  const loadWorkspace = useCallback(async (studId, termName) => {
+   const loadWorkspace = useCallback(async (studId, termName) => {
     if (!studId) return;
     setLoading(true);
     try {
-      // 1. Fetch primary student details, draft, credit summary, and mandatory candidates together
-      const [sRes, dRes, chRes, mRes, pRes] = await Promise.allSettled([
+      // 1. Fetch primary student details, draft, credit summary, mandatory candidates,
+      //    preferences, AND the transcript so we can compute passedCreditHours locally.
+      //    NOTE: 6 promises → 6 destructured names (histRes is the transcript result).
+      const [sRes, dRes, chRes, mRes, pRes, histRes] = await Promise.allSettled([
         studentService.getStudentDetails(studId),
         advisorService.getDraftSchedule(studId, termName),
         advisorService.getCreditHoursSummary(studId, termName),
         advisorService.getMandatoryCandidates(studId),
         advisorService.getSchedulingPreferences(studId),
+        advisorService.getStudentTranscript(studId),   // returns array of completedCourses
       ]);
 
       const actualDraft = dRes.status === 'fulfilled' ? (dRes.value?.data?.draft || dRes.value?.data || null) : null;
+
+      // Compute passedCreditHours from the transcript.
+      // advisorService.getStudentTranscript resolves to:
+      //   [{ courseCode, courseName, creditHours, grade, semesterTaken }, ...]
+      // The backend already filters to COMPLETED records.
+      let passedHours = 0;
+      if (histRes.status === 'fulfilled' && Array.isArray(histRes.value)) {
+        passedHours = histRes.value.reduce(
+          (sum, c) => sum + (Number(c?.creditHours) || 0),
+          0
+        );
+      }
+
       if (sRes.status === 'fulfilled') {
         const studentData = sRes.value || {};
         const hasDraftContent = (actualDraft?.courses?.length > 0) || (actualDraft?.slots?.length > 0);
         const resolvedWorkflow = (studentData.workflowStatus === 'Not Started' && hasDraftContent)
           ? 'Draft'
           : (studentData.workflowStatus || 'Not Started');
-        setStudent({ ...studentData, workflowStatus: resolvedWorkflow });
+        setStudent({
+          ...studentData,
+          workflowStatus: resolvedWorkflow,
+          passedCreditHours: passedHours,
+        });
       }
       if (dRes.status === 'fulfilled') {
         setDraftSchedule(actualDraft);
@@ -560,20 +688,21 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
   };
 
-  // Add Bachelor Project
-  const handleAddBachelorProject = async () => {
+  const handleAddBachelorProject = async (termOverride) => {
+    const targetTerm = termOverride || currentTerm;
     try {
       setLoading(true);
       setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
       await advisorService.addBachelorProject(studentIdentifier, {
-        term: currentTerm,
-        academicTerm: currentTerm,
+        term: targetTerm,
+        academicTerm: targetTerm,
       });
-      showToast('success', 'Bachelor Project added to draft.');
+      showToast('success', `Bachelor Project added to draft for ${targetTerm}.`);
       await loadWorkspace(studentIdentifier, currentTerm);
       setHasUnsavedChanges(true);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to add Bachelor Project.');
+      throw err; // re-throw so the modal can show the error inline
     } finally {
       setLoading(false);
     }
@@ -784,7 +913,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 74: Save Incomplete Draft
   const handleSaveDraft = async (targetStudentId) => {
-    const studId = targetStudentId || studentIdentifierRef.current || studentIdentifier || studentRef.current?.studentId;
+    // Guard: reject anything that isn't a string (e.g. a React SyntheticEvent
+    // passed via `onClick={handleSaveDraft}`). Fall back to the current student identifier.
+    const explicitId = typeof targetStudentId === 'string' ? targetStudentId : undefined;
+    const studId = explicitId || studentIdentifierRef.current || studentIdentifier || studentRef.current?.studentId;
     if (!studId) return;
     try {
       setSavingDraft(true);
@@ -1053,7 +1185,53 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
   });
 
-  const draftedCoursesList = Object.values(draftedCoursesMap);
+  const draftedCoursesList = Object.values(draftedCoursesMap).filter(
+    (c) => (c.courseCode || '').toUpperCase() !== 'BACH801'
+  );
+  // ====================================================================================
+  // Bachelor Project four-course rule audit (front-end mirror of backend validator)
+  // ====================================================================================
+  const bachelorTermOptions = buildBachelorTermOptions(currentTerm);
+
+  const bachelorRuleAudit = draftedCoursesList.map((c) => ({
+    courseCode: c.courseCode,
+    isHumanities: isHumanitiesCourse(c),
+    isCore: !isHumanitiesCourse(c),
+  }));
+
+  const bachelorProjectAlreadyAdded =
+    (draftSchedule?.courses || []).some((c) => {
+      const code = (c.course?.courseCode || c.courseCode || '').toUpperCase();
+      return code === 'BACH801';
+    }) ||
+    (draftSchedule?.slots || []).some(
+      (s) => (s.courseCode || '').toUpperCase() === 'BACH801'
+    );
+  const totalCourseCount = draftedCoursesList.length;
+  const coreCount = bachelorRuleAudit.filter((c) => c.isCore).length;
+  const humanitiesCount = bachelorRuleAudit.filter((c) => c.isHumanities).length;
+
+  const bachelorRuleViolations = [];
+  if (totalCourseCount >= 4) {
+    bachelorRuleViolations.push(
+      `Maximum of four courses total with the project. Draft has ${totalCourseCount}.`
+    );
+  }
+  if (coreCount > 2) {
+    bachelorRuleViolations.push(
+      `Maximum of two core courses allowed. Draft has ${coreCount}.`
+    );
+  }
+  if (humanitiesCount > 2) {
+    bachelorRuleViolations.push(
+      `Maximum of two humanities courses allowed. Draft has ${humanitiesCount}.`
+    );
+  }
+
+  const canAddBachelorProject =
+    (student?.passedCreditHours >= 100) &&
+    !bachelorProjectAlreadyAdded &&
+    bachelorRuleViolations.length === 0;
 
   // Reusable Pattern 1 Alert Dialog Renderer (Guaranteed to mount in all views)
   const renderConfirmDialog = () => {
@@ -1418,7 +1596,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               <button
                 type="button"
                 className="asb-btn-save"
-                onClick={handleSaveDraft}
+                onClick={() => handleSaveDraft()}
                 disabled={savingDraft}
                 title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
               >
@@ -1501,30 +1679,93 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   Mandatory courses consume credit hours first and must be selected before other courses.
                 </span>
               </div>
+
+              {/* Requirement 64: Request Mandatory Course Removal — visible once a student is loaded,
+                  which is guaranteed here because the wizard short-circuits to the advisee picker when
+                  there is no studentIdentifier. Aligned to the far right of the section header. */}
+              {(userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && (
+                <button
+                  type="button"
+                  className="asb-btn-primary"
+                  onClick={() => {
+                    setRemovalError('');
+                    setRemovalSuccess('');
+                    setRemovalReason('');
+                    setRemovalCourseId('');
+                    setRemovalModalOpen(true);
+                  }}
+                >
+                  Request Mandatory Removal
+                </button>
+              )}
             </div>
 
               {/* Bachelor Project Eligibility */}
               {student?.passedCreditHours >= 100 && (
                 <div
                   style={{
-                    background: '#fefce8',
-                    border: '1px solid #fde047',
+                    background: bachelorRuleViolations.length > 0 ? '#fef2f2' : '#fefce8',
+                    border: `1px solid ${bachelorRuleViolations.length > 0 ? '#fca5a5' : '#fde047'}`,
                     borderRadius: 12,
                     padding: 14,
                     display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
+                    flexDirection: 'column',
+                    gap: 10,
                   }}
                 >
-                  <div>
-                    <span className="asb-course-badge-elective">Bachelor Project</span>
-                    <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>
-                      Eligible for Bachelor Project (Passed {student.passedCreditHours} Credit Hours)
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div>
+                      <span className="asb-course-badge-elective">Bachelor Project</span>
+                      <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>
+                        Eligible for Bachelor Project (Passed {student.passedCreditHours} Credit Hours)
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#737373', marginTop: 2 }}>
+                        Must be taken in Winter or Spring of {currentTerm.split(' ').slice(-1)[0]}.
+                      </div>
                     </div>
+
+                    <button
+                      type="button"
+                      className="asb-btn-yellow"
+                      onClick={() => {
+                        setBachelorTerm(bachelorTermOptions[0].value);
+                        setBachelorError('');
+                        setBachelorModalOpen(true);
+                      }}
+                      disabled={!canAddBachelorProject || loading}
+                      title={
+                        bachelorProjectAlreadyAdded
+                          ? 'Bachelor Project is already added to this draft.'
+                          : bachelorRuleViolations[0] ||
+                            `Add Bachelor Project (choose Winter or Spring ${currentTerm.split(' ').slice(-1)[0]})`
+                      }
+                    >
+                      + Add Bachelor Project
+                    </button>
                   </div>
-                  <button type="button" className="asb-btn-yellow" onClick={handleAddBachelorProject}>
-                    + Add Bachelor Project
-                  </button>
+
+                  {/* Rule meter */}
+                  <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#525252', flexWrap: 'wrap' }}>
+                    <span><strong>{totalCourseCount}/4</strong> courses in draft</span>
+                    <span><strong>{coreCount}/2</strong> core</span>
+                    <span><strong>{humanitiesCount}/2</strong> humanities</span>
+                    {bachelorProjectAlreadyAdded && (
+                      <span style={{ color: '#166534', fontWeight: 600 }}>✓ Project already added</span>
+                    )}
+                  </div>
+
+                  {bachelorRuleViolations.length > 0 && (
+                    <ul style={{ margin: 0, paddingLeft: 18, color: '#991b1b', fontSize: 12, lineHeight: 1.5 }}>
+                      {bachelorRuleViolations.map((v, i) => (
+                        <li key={i}>{v}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <p style={{ margin: 0, fontSize: 11.5, color: '#737373', fontStyle: 'italic' }}>
+                    Humanities (German courses, Seminar, Introduction to Management, Project Management) count
+                    as extra hours and follow the extra-hours approval and payment flow.
+                  </p>
                 </div>
               )}
 
@@ -1764,7 +2005,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               <button
                 type="button"
                 className="asb-btn-save"
-                onClick={handleSaveDraft}
+                onClick={() => handleSaveDraft()}
                 disabled={savingDraft}
                 title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
               >
@@ -1772,6 +2013,387 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
               </button>
             </div>
+        </div>
+      )}
+
+      {/* ==================================================================================== */}
+      {/* MODAL: REQUEST MANDATORY COURSE REMOVAL (Requirement 64) */}
+      {/* ==================================================================================== */}
+        {removalModalOpen && (userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && (() => {        const selectedCourse =
+          (mandatoryData?.mandatoryCandidates?.failedCourses || []).find(
+            (c) => c.courseId === removalCourseId
+          ) ||
+          (mandatoryData?.mandatoryCandidates?.unattendedCourses || []).find(
+            (c) => c.courseId === removalCourseId
+          ) ||
+          null;
+
+        const selectedReason = REMOVAL_REASONS.find((r) => r.key === removalReason) || null;
+        const canSubmit = !removalSubmitting && !!removalCourseId && !!removalReason;
+
+        return (
+          <div
+            className="asb-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !removalSubmitting) setRemovalModalOpen(false);
+            }}
+          >
+            <div className="asb-modal-box" style={{ width: 560 }}>
+              <div className="asb-modal-head">
+                <div>
+                  <h3>Request Mandatory Course Removal</h3>
+                  <p style={{ color: 'var(--asb-muted)', fontSize: '0.82rem', margin: '2px 0 0' }}>
+                    {student?.fullName || studentIdentifier} · {student?.studentId || studentIdentifier}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="asb-modal-close"
+                  onClick={() => setRemovalModalOpen(false)}
+                  disabled={removalSubmitting}
+                >
+                  &times;
+                </button>
+              </div>
+
+              <div className="asb-modal-body" style={{ padding: '18px 20px', gap: 16 }}>
+                {/* ── Step 1: Course ── */}
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      marginBottom: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase',
+                      color: 'var(--asb-muted)',
+                    }}
+                  >
+                    Course
+                  </label>
+                  <select
+                    value={removalCourseId}
+                    onChange={(e) => setRemovalCourseId(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--asb-border-input)',
+                      fontSize: '0.9rem',
+                      background: '#fff',
+                      color: 'var(--asb-ink)',
+                    }}
+                  >
+                    <option value="">— Select a mandatory course —</option>
+                    {(mandatoryData?.mandatoryCandidates?.failedCourses || []).length > 0 && (
+                      <optgroup label="Failed courses">
+                        {(mandatoryData?.mandatoryCandidates?.failedCourses || []).map((c) => (
+                          <option key={c.courseId} value={c.courseId}>
+                            {c.courseCode} — {c.courseName}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {(mandatoryData?.mandatoryCandidates?.unattendedCourses || []).length > 0 && (
+                      <optgroup label="Unattended core">
+                        {(mandatoryData?.mandatoryCandidates?.unattendedCourses || []).map((c) => (
+                          <option key={c.courseId} value={c.courseId}>
+                            {c.courseCode} — {c.courseName}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                </div>
+
+                {/* ── Step 2: Reason ── */}
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      marginBottom: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase',
+                      color: 'var(--asb-muted)',
+                    }}
+                  >
+                    Reason
+                  </label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {REMOVAL_REASONS.map((reason) => {
+                      const selected = removalReason === reason.key;
+                      return (
+                        <label
+                          key={reason.key}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 10,
+                            padding: '8px 10px',
+                            borderRadius: 8,
+                            border: selected ? '1px solid #c9a227' : '1px solid transparent',
+                            background: selected ? '#fdf3c4' : 'transparent',
+                            cursor: 'pointer',
+                            transition: 'background 120ms ease, border-color 120ms ease',
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="removal-reason"
+                            value={reason.key}
+                            checked={selected}
+                            onChange={() => setRemovalReason(reason.key)}
+                            style={{ marginTop: 3, accentColor: '#c9a227' }}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--asb-ink)' }}>
+                              {reason.label}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--asb-muted)', marginTop: 1 }}>
+                              {reason.description}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ── Live summary ── */}
+                {/* {selectedCourse && selectedReason && (
+                  <div
+                    style={{
+                      background: '#fefce8',
+                      border: '1px solid #fde047',
+                      borderRadius: 10,
+                      padding: '10px 12px',
+                      fontSize: '0.82rem',
+                      color: '#713f12',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong style={{ display: 'block', marginBottom: 2, color: '#78350f' }}>
+                      Request summary
+                    </strong>
+                    Remove <strong>{selectedCourse.courseCode}</strong> ({selectedCourse.courseName})
+                    for <strong>{student?.fullName || studentIdentifier}</strong> on the grounds of{' '}
+                    <strong>{selectedReason.label.toLowerCase()}</strong>.
+                  </div>
+                )} */}
+
+                {removalError && (
+                  <div
+                    role="alert"
+                    style={{
+                      background: '#fef2f2',
+                      border: '1px solid #fca5a5',
+                      color: '#991b1b',
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      fontSize: '0.82rem',
+                    }}
+                  >
+                    {removalError}
+                  </div>
+                )}
+                {removalSuccess && (
+                  <div
+                    role="status"
+                    style={{
+                      background: '#dcfce7',
+                      color: '#166534',
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      fontSize: '0.82rem',
+                    }}
+                  >
+                    {removalSuccess}
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="asb-modal-foot"
+                style={{ padding: '12px 20px', gap: 8, borderTop: '1px solid var(--asb-border)' }}
+              >
+                <button
+                  type="button"
+                  className="asb-btn-outline"
+                  onClick={() => setRemovalModalOpen(false)}
+                  disabled={removalSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="asb-btn-primary"
+                  onClick={handleSubmitRemovalRequest}
+                  disabled={!canSubmit}
+                  style={{ opacity: canSubmit ? 1 : 0.55, cursor: canSubmit ? 'pointer' : 'not-allowed' }}
+                >
+                  {removalSubmitting ? 'Submitting…' : 'Submit Request'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================================================================================== */}
+      {/* MODAL: ADD BACHELOR PROJECT (Winter / Spring of current term's year) */}
+      {/* ==================================================================================== */}
+      {bachelorModalOpen && (
+        <div
+          className="asb-modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !bachelorSubmitting) setBachelorModalOpen(false);
+          }}
+        >
+          <div className="asb-modal-box" style={{ width: 560 }}>
+            <div className="asb-modal-head">
+              <h3>Add Bachelor Project</h3>
+              <button
+                type="button"
+                className="asb-modal-close"
+                onClick={() => setBachelorModalOpen(false)}
+                disabled={bachelorSubmitting}
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="asb-modal-body">
+              {/* Student summary */}
+              <div
+                style={{
+                  background: '#faf9f5',
+                  border: '1px solid var(--asb-border)',
+                  borderRadius: 10,
+                  padding: 14,
+                  fontSize: 13,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <div><strong>Student:</strong> {student?.fullName || studentIdentifier}</div>
+                <div><strong>ID:</strong> {student?.studentId || studentIdentifier}</div>
+                <div><strong>Passed Credit Hours:</strong> {student?.passedCreditHours ?? 0}</div>
+              </div>
+
+              {/* Term selector */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--asb-ink)' }}>
+                  Select term for Bachelor Project
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {bachelorTermOptions.map((opt) => {
+                    const selected = bachelorTerm === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setBachelorTerm(opt.value)}
+                        style={{
+                          flex: 1,
+                          padding: '10px 14px',
+                          borderRadius: 10,
+                          border: selected
+                            ? '1.5px solid var(--asb-yellow-strong)'
+                            : '1px solid var(--asb-border-input)',
+                          background: selected ? 'var(--asb-yellow)' : '#ffffff',
+                          color: 'var(--asb-ink)',
+                          fontWeight: 600,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                        }}
+                        aria-pressed={selected}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span style={{ fontSize: 11, color: '#737373' }}>
+                  Only Winter or Spring of the current term's year ({currentTerm}) is allowed.
+                </span>
+              </div>
+
+              {/* Rules summary */}
+              <div
+                style={{
+                  background: '#fefce8',
+                  border: '1px solid #fde047',
+                  borderRadius: 10,
+                  padding: 12,
+                  fontSize: 12.5,
+                  color: '#713f12',
+                  lineHeight: 1.55,
+                }}
+              >
+                <strong style={{ display: 'block', marginBottom: 4 }}>Bachelor Project Rules</strong>
+                <ul style={{ margin: 0, paddingLeft: 16 }}>
+                  <li>Up to <strong>four courses total</strong> with the project (currently {totalCourseCount}).</li>
+                  <li>At most <strong>two core courses</strong> (currently {coreCount}).</li>
+                  <li>At most <strong>two humanities courses</strong> (currently {humanitiesCount}).</li>
+                  <li>Humanities = German courses, Seminar, Introduction to Management, Project Management.</li>
+                  <li>Humanities are treated as <strong>extra hours</strong> and follow the extra-hours approval &amp; payment flow.</li>
+                </ul>
+              </div>
+
+              {bachelorError && (
+                <div
+                  style={{
+                    background: '#fef2f2',
+                    border: '1px solid #fca5a5',
+                    color: '#991b1b',
+                    padding: 10,
+                    borderRadius: 8,
+                    fontSize: 12.5,
+                  }}
+                >
+                  {bachelorError}
+                </div>
+              )}
+            </div>
+
+            <div className="asb-modal-foot">
+              <button
+                type="button"
+                className="asb-btn-outline"
+                onClick={() => setBachelorModalOpen(false)}
+                disabled={bachelorSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="asb-btn-yellow"
+                disabled={bachelorSubmitting || !bachelorTerm || bachelorRuleViolations.length > 0}
+                onClick={async () => {
+                  setBachelorError('');
+                  setBachelorSubmitting(true);
+                  try {
+                    await handleAddBachelorProject(bachelorTerm);
+                    setBachelorModalOpen(false);
+                  } catch (err) {
+                    setBachelorError(
+                      err?.response?.data?.message || 'Failed to add Bachelor Project.'
+                    );
+                  } finally {
+                    setBachelorSubmitting(false);
+                  }
+                }}
+              >
+                {bachelorSubmitting ? 'Adding...' : 'Confirm & Add Project'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1958,7 +2580,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
             {/* RIGHT: DRAFT SCHEDULE (WEEKLY TIMETABLE GRID) */}
             <div className="asb-calendar-column">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <div>
                   <h3 style={{ margin: '0 0 2px 0', fontSize: 16, fontWeight: 700 }}>
                     Student Draft Weekly Schedule
@@ -1967,6 +2589,31 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     Assigned timetable for {student?.studentId || studentIdentifier} ({currentTerm})
                   </span>
                 </div>
+
+                {/* BACH801 indicator pill — shown only when the Bachelor Project is in the draft.
+                    It has no timetable slots, so it can't appear in the grid; the pill keeps it
+                    visible without cluttering the Course Offerings column. */}
+                {bachelorProjectAlreadyAdded && (
+                  <span
+                    title="Bachelor Project — has no fixed timetable slots"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 14px',
+                      borderRadius: 999,
+                      background: '#fefce8',
+                      border: '1px solid #fde047',
+                      color: '#713f12',
+                      fontSize: 12.5,
+                      fontWeight: 650,
+                      whiteSpace: 'nowrap',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                    }}
+                  >
+                    Bachelor Project · BACH801
+                  </span>
+                )}
               </div>
 
               <div className="asb-grid-table">
