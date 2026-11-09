@@ -801,3 +801,397 @@
   color: var(--admin-yellow-strong, #cca204);
   border-bottom-color: var(--admin-yellow);
 }
+
+/* ── Graduation Plans Dedicated UI/UX Enhancements ────────────────── */
+
+.grad-modal-card {
+  width: 860px !important;
+  max-width: 95vw !important;
+  padding: 24px !important;
+}
+
+.grad-modal-top-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.grad-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grad-select-control {
+  padding: 8px 12px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border-input);
+  font: inherit;
+  font-size: 13px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.grad-select-control:focus {
+  border-color: var(--admin-yellow-strong);
+}
+
+.term-tabs-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.term-tab-btn {
+  padding: 6px 12px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--admin-ink);
+  transition: all 150ms ease;
+}
+
+.term-tab-btn.active {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-surface-tint);
+}
+
+.term-add-btn {
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+}
+
+.active-term-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--admin-surface-tint);
+  padding: 12px 16px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border);
+  margin-bottom: 16px;
+}
+
+.active-term-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.active-term-label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--admin-ink);
+}
+
+.active-term-metrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.term-remove-btn {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+}
+
+.grad-modal-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  min-height: 300px;
+}
+
+.course-bank-panel,
+.mapped-term-panel {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  padding: 14px;
+  background: var(--admin-surface-tint);
+  display: flex;
+  flex-direction: column;
+}
+
+.mapped-term-panel {
+  background: var(--admin-surface);
+}
+
+.course-bank-panel h4,
+.mapped-term-panel h4 {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--admin-ink);
+}
+
+.grad-search-input {
+  padding: 8px 12px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border-input);
+  margin-bottom: 12px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  outline: none;
+}
+
+.grad-search-input:focus {
+  border-color: var(--admin-yellow-strong);
+}
+
+.course-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.bank-placeholder {
+  font-size: 11px;
+  color: var(--admin-muted);
+  text-align: center;
+  margin-top: 40px;
+}
+
+.catalog-course-card {
+  padding: 10px 12px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.catalog-course-card strong {
+  font-size: 12px;
+  display: block;
+  color: var(--admin-ink);
+}
+
+.btn-sm-action {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+}
+
+.mapped-empty-box {
+  border: 2px dashed var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--admin-muted);
+  font-size: 11px;
+  margin-top: 20px;
+}
+
+.mapped-course-card {
+  padding: 10px 12px;
+  background: var(--admin-surface-tint);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mapped-course-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mapped-course-header strong {
+  font-size: 12px;
+  color: var(--admin-ink);
+}
+
+.remove-course-btn {
+  background: transparent;
+  border: none;
+  color: var(--admin-danger);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 0;
+}
+
+.exit-exam-checkbox {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--admin-muted);
+  user-select: none;
+}
+
+.empty-state-box {
+  padding: 36px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+
+.alert-modal-card {
+  width: 380px !important;
+  padding: 24px !important;
+  text-align: center;
+}
+
+.alert-modal-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--admin-ink);
+}
+
+.alert-modal-card p {
+  color: var(--admin-body);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+/* ── Exit Exam Requests Dedicated Enhancements ────────────────────── */
+
+.exit-modal-compact {
+  width: 760px !important;
+  max-width: 95vw !important;
+  padding: 20px !important;
+}
+
+.exit-grid-compact {
+  min-height: 200px !important;
+}
+
+.exit-scroll-area {
+  max-height: 150px !important;
+}
+
+/* ── Spacious Exit Exam Modal Layout ──────────────────────────────── */
+
+.grad-textarea-control {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border-input);
+  font: inherit;
+  font-size: 13px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  outline: none;
+  resize: vertical;
+  transition: border-color 150ms ease;
+  box-sizing: border-box;
+}
+
+.grad-textarea-control:focus {
+  border-color: var(--admin-yellow-strong);
+}
+
+.selected-exit-card {
+  background: var(--admin-surface-tint) !important;
+  border: 1px solid var(--admin-border) !important;
+  width: 100%;
+  padding: 12px 14px !important;
+  box-sizing: border-box;
+}
+
+.flex-center-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+
+/* ── Student Details & Roster Enhancements ────────────────────────── */
+
+.student-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+.student-overview-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.student-column-heading {
+  color: var(--admin-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid var(--admin-border);
+  padding-bottom: 0.35rem;
+  margin: 0;
+}
+
+.student-info-value {
+  font-size: 0.95rem;
+  color: var(--admin-ink);
+}
+
+.removal-reason-btn {
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.removal-reason-btn.selected {
+  border: 1.5px solid var(--admin-yellow-strong);
+  background: var(--admin-surface-tint);
+}
+
+.roster-filter-card {
+  width: 700px !important;
+  max-width: 95vw !important;
+  padding: 24px !important;
+}
+
+.roster-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px 0;
+  border-top: 1px solid var(--admin-border);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.roster-checkbox-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-modal-actions {
+  margin-top: 0 !important;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border);
+}

@@ -192,7 +192,6 @@ export default function AdvisorExtraHoursRequestsPage() {
       return;
     }
 
-    // Trigger confirmation popup before submitting
     showConfirm(
       'Submit Extra Hours Petition',
       `Are you sure you want to submit this extra credit hours petition for ${totalHours} total credit hours?`,
@@ -286,7 +285,16 @@ export default function AdvisorExtraHoursRequestsPage() {
             {loading ? (
               <tr><td colSpan="6" className="text-center">Loading requests...</td></tr>
             ) : requests.length === 0 ? (
-              <tr><td colSpan="6" className="text-center">No extra-hours requests submitted.</td></tr>
+              <tr>
+                <td colSpan="6">
+                  <div className="empty-state-box">
+                    <p>No extra-hours requests submitted matching your criteria.</p>
+                    <button type="button" className="btn-primary" onClick={handleOpenCreateModal}>
+                      Request Extra Hours Now
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : (
               requests.map((req) => {
                 const isPending = req.status === 'PENDING';
@@ -360,20 +368,20 @@ export default function AdvisorExtraHoursRequestsPage() {
       {/* Create Request Modal */}
       {isModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-modal-card" style={{ width: '840px', maxWidth: '95vw', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header" style={{ marginBottom: '14px' }}>
+          <div className="admin-modal-card grad-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="filter-modal-header">
               <h3>Request Extra Credit Hours (Req. 83)</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsModalOpen(false)}>×</button>
             </div>
 
-            <form onSubmit={handleSubmitRequestClick} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <form onSubmit={handleSubmitRequestClick} className="grad-modal-form-content">
+              <div className="grad-modal-top-grid">
+                <div className="form-group grad-field-group">
                   <label className="review-meta-label">Advising Student</label>
                   <select
+                    className="grad-select-control"
                     value={selectedStudentId}
                     onChange={(e) => setSelectedStudentId(e.target.value)}
-                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px' }}
                     required
                   >
                     <option value="">-- Choose Advising Student --</option>
@@ -385,12 +393,12 @@ export default function AdvisorExtraHoursRequestsPage() {
                   </select>
                 </div>
 
-                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div className="form-group grad-field-group">
                   <label className="review-meta-label">Academic Term</label>
                   <select
+                    className="grad-select-control"
                     value={selectedTermId}
                     onChange={(e) => setSelectedTermId(e.target.value)}
-                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px' }}
                     required
                   >
                     <option value="">-- Choose Term --</option>
@@ -401,51 +409,51 @@ export default function AdvisorExtraHoursRequestsPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f7f7f5', padding: '10px 14px', borderRadius: '6px' }}>
-                <span style={{ fontSize: '12px', fontWeight: '650' }}>Pricing Rules: New courses = EGP 800/hr | Repeated courses = EGP 1,000/hr</span>
-                <span className="badge-hours" style={{ fontSize: '11px' }}>
+              <div className="active-term-bar">
+                <span className="active-term-label">Pricing Rules: New courses = EGP 800/hr | Repeated courses = EGP 1,000/hr</span>
+                <span className="badge-hours">
                   Total: {totalCalculatedHours} hrs | EGP {totalCalculatedCost}
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', minHeight: '260px' }}>
-                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '8px', padding: '12px', background: '#fafaf8', display: 'flex', flexDirection: 'column' }}>
-                  <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '650' }}>Course Catalog</h4>
+              <div className="grad-modal-split-grid">
+                <div className="course-bank-panel">
+                  <h4>Course Catalog</h4>
                   <input
                     type="text"
+                    className="grad-search-input"
                     placeholder="Search courses..."
                     value={courseSearch}
                     onChange={(e) => setCourseSearch(e.target.value)}
-                    style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', marginBottom: '10px', fontSize: '12px', background: '#fff' }}
                   />
-                  <div style={{ flex: 1, overflowY: 'auto', maxHeight: '190px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div className="course-list-scroll">
                     {filteredCatalogCourses.map((c) => (
-                      <div key={c._id} style={{ padding: '8px 10px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div key={c._id} className="catalog-course-card">
                         <div>
-                          <strong style={{ fontSize: '12px', display: 'block' }}>{c.courseCode}</strong>
-                          <span style={{ fontSize: '10px', color: 'var(--admin-muted)' }}>{c.courseName} • {c.creditHours || 4} cr</span>
+                          <strong>{c.courseCode}</strong>
+                          <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr</span>
                         </div>
-                        <button type="button" className="btn-secondary" style={{ padding: '3px 8px', fontSize: '10px' }} onClick={() => handleAddCourse(c)}>+ Add</button>
+                        <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourse(c)}>+ Add</button>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div style={{ border: '1px solid var(--admin-border)', borderRadius: '8px', padding: '12px', background: '#fff', display: 'flex', flexDirection: 'column' }}>
-                  <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '650' }}>Requested Courses ({requestedCourses.length})</h4>
-                  <div style={{ flex: 1, overflowY: 'auto', maxHeight: '220px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="mapped-term-panel">
+                  <h4>Requested Courses ({requestedCourses.length})</h4>
+                  <div className="course-list-scroll">
                     {requestedCourses.length === 0 ? (
-                      <div style={{ border: '2px dashed var(--admin-border)', borderRadius: '6px', padding: '20px 10px', textAlign: 'center', color: 'var(--admin-muted)', fontSize: '11px', marginTop: '20px' }}>
+                      <div className="mapped-empty-box">
                         Click <strong>+ Add</strong> from the catalog.
                       </div>
                     ) : (
                       requestedCourses.map((rc) => (
-                        <div key={rc.courseId} style={{ padding: '8px 10px', background: 'var(--admin-surface-tint)', border: '1px solid var(--admin-border)', borderRadius: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <strong style={{ fontSize: '12px' }}>{rc.courseCode} ({rc.creditHours} cr)</strong>
-                            <button type="button" onClick={() => handleRemoveCourse(rc.courseId)} style={{ background: 'transparent', border: 'none', color: '#e74c3c', cursor: 'pointer', fontSize: '12px', fontWeight: '650' }}>Remove</button>
+                        <div key={rc.courseId} className="mapped-course-card">
+                          <div className="mapped-course-header">
+                            <strong>{rc.courseCode} ({rc.creditHours} cr)</strong>
+                            <button type="button" className="remove-course-btn" onClick={() => handleRemoveCourse(rc.courseId)}>Remove</button>
                           </div>
-                          <label style={{ fontSize: '10px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                          <label className="exit-exam-checkbox">
                             <input type="checkbox" checked={rc.isRepeated} onChange={() => handleToggleRepeat(rc.courseId)} />
                             Is Repeated Course (EGP 1,000 / hr)
                           </label>
@@ -456,7 +464,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                 </div>
               </div>
 
-              <div className="admin-modal-actions" style={{ marginTop: '10px' }}>
+              <div className="admin-modal-actions" style={{ marginTop: '16px' }}>
                 <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
                 <button type="submit" className="btn-primary" disabled={actionLoading}>
                   {actionLoading ? 'Submitting...' : 'Submit Extra Hours Petition'}
@@ -470,9 +478,9 @@ export default function AdvisorExtraHoursRequestsPage() {
       {/* Confirmation & Alert Popup Dialog */}
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px' }}>{dialogState.title}</h3>
-            <p style={{ color: 'var(--admin-body)', fontSize: '13px', marginBottom: '16px' }}>{dialogState.message}</p>
+          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>{dialogState.title}</h3>
+            <p>{dialogState.message}</p>
             <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
               {dialogState.type === 'confirm' && (
                 <button

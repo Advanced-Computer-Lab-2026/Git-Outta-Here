@@ -1,4 +1,4 @@
-// Requirements 70-82, 123: Advisor Student Details Page with Schedule Audit History
+// Requirements 70-82: Advisor Student Details Page
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuthToken } from '../../services/authStorage';
@@ -59,8 +59,8 @@ export default function StudentDetailsPage() {
   const [mandData, setMandData] = useState(null);
   const [historyTab, setHistoryTab] = useState('completed');
   const [subLoading, setSubLoading] = useState(false);
-  // Requirement 123: View automatically recorded history of schedule processing and reopening actions
-  const [scheduleHistoryData, setScheduleHistoryData] = useState([]);
+
+
 
   // const [removalModalOpen, setRemovalModalOpen] = useState(false);
   // const [removalReason, setRemovalReason] = useState('');       // single-select key
@@ -147,10 +147,6 @@ export default function StudentDetailsPage() {
         const mJson = await mRes.json();
         if (pRes.ok) setPrefData(pJson.data);
         if (mRes.ok) setMandData(mJson.data);
-      } else if (tabName === 'history') {
-        const hRes = await fetch(`/api/activity/student/${id}`, { headers });
-        const hJson = await hRes.json();
-        if (hRes.ok) setScheduleHistoryData(hJson.data || []);
       }
     } catch (err) {
       console.error('Error loading tab sub-data:', err);
@@ -283,13 +279,6 @@ onClick={() => {
           onClick={() => handleTabSwitch('advising')}
         >
           Preferences & Mandatory Candidates
-        </button>
-        <button
-          type="button"
-          className={`advisor-tab-item ${activeTab === 'history' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('history')}
-        >
-          Schedule History
         </button>
       </div>
 
@@ -542,55 +531,146 @@ onClick={() => {
       )}
 
 
-      {/* TAB 4: SCHEDULE AUDIT HISTORY */}
-      {activeTab === 'history' && (
-        <div className="content-section-box">
-          <h3 style={{ margin: '0 0 1rem 0', color: 'var(--admin-ink)', fontSize: '1.1rem' }}>
-            Schedule Processing & Reopening History
-          </h3>
-          {subLoading ? (
-            <div className="state-message">Loading schedule history...</div>
-          ) : scheduleHistoryData.length === 0 ? (
-            <p style={{ color: 'var(--text-subtle)', padding: '1rem 0' }}>No schedule processing or reopening actions recorded for this student.</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid var(--admin-border)', color: 'var(--text-main)' }}>
-                    <th style={{ padding: '8px 10px' }}>Action</th>
-                    <th style={{ padding: '8px 10px' }}>Version</th>
-                    <th style={{ padding: '8px 10px' }}>Staff Member</th>
-                    <th style={{ padding: '8px 10px' }}>Role</th>
-                    <th style={{ padding: '8px 10px' }}>Date & Time</th>
-                    <th style={{ padding: '8px 10px' }}>Reopening Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scheduleHistoryData.map((log, index) => (
-                    <tr key={log._id || index} style={{ borderBottom: '1px solid var(--admin-border)' }}>
-                      <td style={{ padding: '8px 10px' }}>
-                        <span className={`status-badge ${log.action?.includes('REOPEN') ? 'status-rejected' : 'status-approved'}`}>
-                          {log.action}
-                        </span>
-                      </td>
-                      <td style={{ padding: '8px 10px', fontWeight: 600 }}>v{log.scheduleVersion || 1}</td>
-                      <td style={{ padding: '8px 10px' }}>
-                        <div>{log.userId?.fullName || 'System Staff'}</div>
-                        <div style={{ color: 'var(--text-subtle)', fontSize: '0.75rem' }}>{log.userId?.email || '—'}</div>
-                      </td>
-                      <td style={{ padding: '8px 10px' }}>{log.userId?.role || '—'}</td>
-                      <td style={{ padding: '8px 10px', color: '#475569' }}>
-                        {log.actionDate ? new Date(log.actionDate).toLocaleString() : '—'}
-                      </td>
-                      <td style={{ padding: '8px 10px', color: log.reopeningReason ? '#b91c1c' : 'var(--text-subtle)', fontStyle: log.reopeningReason ? 'italic' : 'normal' }}>
-                        {log.reopeningReason ? `"${log.reopeningReason}"` : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {removalModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem',
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !removalSubmitting) setRemovalModalOpen(false);
+          }}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: '1.5rem',
+              width: '100%',
+              maxWidth: 560,
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.25rem', color: 'var(--admin-ink)', fontSize: '1.1rem' }}>
+              Request Mandatory Course Removal
+            </h3>
+            <p style={{ margin: '0 0 1rem', color: 'var(--admin-muted)', fontSize: '0.85rem' }}>
+              {student.fullName} — {student.studentId || student.studentID}
+            </p>
+
+            {/* Course selector */}
+            <label className="review-meta-label" style={{ display: 'block', marginBottom: '0.35rem' }}>
+              Course
+            </label>
+            <select
+              value={removalCourseId}
+              onChange={(e) => setRemovalCourseId(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.5rem',
+                borderRadius: 6,
+                border: '1px solid var(--admin-border)',
+                marginBottom: '1rem',
+                fontSize: '0.9rem',
+              }}
+            >
+              <option value="">— Select a mandatory course —</option>
+              {(mandData?.mandatoryCandidates?.failedCourses || []).map((c) => (
+                <option key={c.courseId} value={c.courseId}>
+                  {c.courseCode} — {c.courseName} (Failed)
+                </option>
+              ))}
+              {(mandData?.mandatoryCandidates?.unattendedCourses || []).map((c) => (
+                <option key={c.courseId} value={c.courseId}>
+                  {c.courseCode} — {c.courseName} (Unattended core)
+                </option>
+              ))}
+            </select>
+
+            {/* Reason toggle buttons */}
+            <label className="review-meta-label" style={{ display: 'block', marginBottom: '0.5rem' }}>
+              Valid Reasons <span style={{ color: 'var(--admin-muted)', fontWeight: 400 }}>(select all that apply)</span>
+            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+              {REMOVAL_REASONS.map((reason) => {
+                const selected = removalReason === reason.key;
+                return (
+                  <button
+                    key={reason.key}
+                    type="button"
+                    onClick={() => toggleRemovalReason(reason.key)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: 8,
+                      border: selected ? '1.5px solid #c9a227' : '1px solid var(--admin-border)',
+                      background: selected ? '#fdf3c4' : '#fff', // muted yellow when selected
+                      color: 'var(--admin-ink)',
+                      cursor: 'pointer',
+                      fontSize: '0.88rem',
+                      transition: 'background 120ms ease, border-color 120ms ease',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600 }}>{reason.label}</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--admin-muted)', marginTop: 2 }}>
+                      {reason.description}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          )}
+
+            {removalError && (
+              <div className="admin-alert-error" style={{ marginBottom: '0.75rem', fontSize: '0.85rem' }}>
+                {removalError}
+              </div>
+            )}
+            {removalSuccess && (
+              <div
+                style={{
+                  marginBottom: '0.75rem',
+                  fontSize: '0.85rem',
+                  color: '#166534',
+                  background: '#dcfce7',
+                  padding: '0.5rem 0.75rem',
+                  borderRadius: 6,
+                }}
+              >
+                {removalSuccess}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setRemovalModalOpen(false)}
+                disabled={removalSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleSubmitRemovalRequest}
+                disabled={removalSubmitting || !removalReason || !removalCourseId}
+                style={{ opacity: removalSubmitting || !removalReason || !removalCourseId ? 0.6 : 1 }}
+              >
+                {removalSubmitting ? 'Submitting...' : 'Submit Request'}
+              </button>
+            </div>
+          </div>
+
         </div>
       )}
     </div>

@@ -76,7 +76,6 @@ const AdvisingStudentsList = () => {
       
       let dataList = result.data || [];
 
-      // Client-side Union (OR) Filter Fallback to ensure any/all selected filters show up
       const hasAnyMultiFilter = 
         currentFilters.major.length > 0 || 
         currentFilters.advisingReason.length > 0 || 
@@ -202,12 +201,12 @@ const AdvisingStudentsList = () => {
           <button type="submit" className="btn-secondary">Search</button>
         </div>
 
-        <div className="filter-group" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div className="filter-group">
           <select
-            className="filter-select"
+            className="filter-select grad-select-control"
             value={filterParams.advisor}
             onChange={handleToolbarAdvisorChange}
-            style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--admin-border)', background: 'var(--admin-surface)', fontSize: '13px' }}
+            style={{ width: '170px' }}
           >
             <option value="">All Advisors</option>
             <option value="me">Assigned to Me</option>
@@ -312,7 +311,16 @@ const AdvisingStudentsList = () => {
             {loading ? (
               <tr><td colSpan="6" className="text-center">Loading students...</td></tr>
             ) : students.length === 0 ? (
-              <tr><td colSpan="6" className="text-center">No advising students found.</td></tr>
+              <tr>
+                <td colSpan="6">
+                  <div className="empty-state-box">
+                    <p>No advising students found matching your criteria.</p>
+                    <button type="button" className="btn-secondary" onClick={handleResetAll}>
+                      Reset Filters
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : (
               students.map((student, index) => {
                 const sName = student.studentName || 'N/A';
@@ -399,18 +407,18 @@ const AdvisingStudentsList = () => {
       {/* All Filters Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" style={{ width: '680px', maxWidth: '95vw', padding: '16px 20px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header" style={{ marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px' }}>Filter Advisee Roster</h3>
+          <div className="admin-modal-card filter-popup-card roster-filter-card" onClick={(e) => e.stopPropagation()}>
+            <div className="filter-modal-header">
+              <h3>Filter Advisee Roster</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
             </div>
 
-            <div className="filter-checklist-container" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px', maxHeight: 'none', overflowY: 'visible', padding: 0 }}>
-              <div className="filter-section-block" style={{ margin: 0 }}>
-                <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Major (Select any)</span>
-                <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div className="roster-filter-grid">
+              <div className="filter-section-block">
+                <span className="filter-section-heading">Major (Select any)</span>
+                <div className="filter-checkbox-list roster-checkbox-col">
                   {['CS', 'DMET'].map((maj) => (
-                    <label key={maj} className="filter-checkbox-item" style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <label key={maj} className="filter-checkbox-item">
                       <input
                         type="checkbox"
                         checked={modalFilters.major.includes(maj)}
@@ -422,11 +430,11 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              <div className="filter-section-block" style={{ margin: 0 }}>
-                <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Advising Reason (Select any)</span>
-                <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="filter-section-block">
+                <span className="filter-section-heading">Advising Reason (Select any)</span>
+                <div className="filter-checkbox-list roster-checkbox-col">
                   {['PROBATION', 'LOW_GPA', 'FAILED_COURSES', 'REGULAR'].map((reason) => (
-                    <label key={reason} className="filter-checkbox-item" style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <label key={reason} className="filter-checkbox-item">
                       <input
                         type="checkbox"
                         checked={modalFilters.advisingReason.includes(reason)}
@@ -438,11 +446,11 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              <div className="filter-section-block" style={{ margin: 0 }}>
-                <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Schedule Workflow Status (Select any)</span>
-                <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="filter-section-block">
+                <span className="filter-section-heading">Schedule Workflow Status (Select any)</span>
+                <div className="filter-checkbox-list roster-checkbox-col">
                   {['Processed', 'Ready for Student Review', 'SCHEDULE ASSIGNED', 'COMPLETED', 'DRAFT'].map((stat) => (
-                    <label key={stat} className="filter-checkbox-item" style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <label key={stat} className="filter-checkbox-item">
                       <input
                         type="checkbox"
                         checked={modalFilters.scheduleStatus.includes(stat)}
@@ -454,11 +462,11 @@ const AdvisingStudentsList = () => {
                 </div>
               </div>
 
-              <div className="filter-section-block" style={{ margin: 0 }}>
-                <span className="filter-section-heading" style={{ fontSize: '12px', marginBottom: '6px', display: 'block' }}>Pending Request Type (Select any)</span>
-                <div className="filter-checkbox-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div className="filter-section-block">
+                <span className="filter-section-heading">Pending Request Type (Select any)</span>
+                <div className="filter-checkbox-list roster-checkbox-col">
                   {['SWAP', 'SLOT_CHANGE', 'EXTRA_HOURS'].map((reqType) => (
-                    <label key={reqType} className="filter-checkbox-item" style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <label key={reqType} className="filter-checkbox-item">
                       <input
                         type="checkbox"
                         checked={modalFilters.pendingRequestType.includes(reqType)}
@@ -471,7 +479,7 @@ const AdvisingStudentsList = () => {
               </div>
             </div>
 
-            <div className="admin-modal-actions" style={{ marginTop: '16px', paddingTop: '10px', borderTop: '1px solid var(--admin-border)' }}>
+            <div className="admin-modal-actions roster-modal-actions">
               <button
                 type="button"
                 className="btn-secondary"
