@@ -20,6 +20,7 @@ const ProcessedSchedule = require('../models/ProcessedSchedule');
 const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
+const AcademicTerm = require('../models/AcademicTerm');
 const advisingService = require('../services/advisingService');
 
 // Controller: Advisor profile and advisee roster
@@ -753,11 +754,37 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
       });
     }
 
-    // Extract priority order from metadata or default list
-    const priorityOrder =
-      preferenceRecord.metadata?.priorityOrder ||
-      preferenceRecord.metadata?.priorities ||
-      ['Preferred Days Off', 'Preferred Time Slots'];
+    // Also check seed fallback if the existing DB document was seeded before all fields were mapped
+    let seedFallback = null;
+    try {
+      const seedPrefs = require('../seed/data/schedulingPreferences.json');
+      const studentEmail = (student.user?.email || '').toLowerCase();
+      if (studentEmail) {
+        seedFallback = seedPrefs.find((sp) => (sp.studentEmail || '').toLowerCase() === studentEmail) || null;
+      }
+    } catch (_) {
+      seedFallback = null;
+    }
+
+    const pickArr = (primary, metaVal, fallbackVal) => {
+      if (Array.isArray(primary) && primary.length > 0) return primary;
+      if (Array.isArray(metaVal) && metaVal.length > 0) return metaVal;
+      if (Array.isArray(fallbackVal) && fallbackVal.length > 0) return fallbackVal;
+      return [];
+    };
+
+    const priorityOrder = pickArr(
+      preferenceRecord.priorityOrder,
+      preferenceRecord.metadata?.priorityOrder || preferenceRecord.metadata?.priorities,
+      seedFallback?.priorityOrder || seedFallback?.metadata?.priorityOrder
+    );
+
+    const resolvedNotes =
+      preferenceRecord.notes ||
+      preferenceRecord.metadata?.notes ||
+      seedFallback?.notes ||
+      seedFallback?.metadata?.notes ||
+      '';
 
     return res.status(200).json({
       success: true,
@@ -772,10 +799,38 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
         hasSubmittedPreferences: true,
         lastUpdated: preferenceRecord.updatedAt,
         preferences: {
-          preferredDaysOff: preferenceRecord.preferredDaysOff || [],
-          preferredTimeSlots: preferenceRecord.preferredTimeSlots || [],
-          priorityOrder: priorityOrder,
-          notes: preferenceRecord.metadata?.notes || 'None',
+          preferredDaysOff: pickArr(
+            preferenceRecord.preferredDaysOff,
+            preferenceRecord.metadata?.preferredDaysOff,
+            seedFallback?.preferredDaysOff
+          ),
+          preferredDaysToAttend: pickArr(
+            preferenceRecord.preferredDaysToAttend,
+            preferenceRecord.metadata?.preferredDaysToAttend,
+            seedFallback?.preferredDaysToAttend
+          ),
+          avoidedDays: pickArr(
+            preferenceRecord.avoidedDays,
+            preferenceRecord.metadata?.avoidedDays,
+            seedFallback?.avoidedDays
+          ),
+          preferredTimeSlots: pickArr(
+            preferenceRecord.preferredTimeSlots,
+            preferenceRecord.metadata?.preferredTimeSlots,
+            seedFallback?.preferredTimeSlots
+          ),
+          avoidedTimeRanges: pickArr(
+            preferenceRecord.avoidedTimeRanges,
+            preferenceRecord.metadata?.avoidedTimeRanges,
+            seedFallback?.avoidedTimeRanges
+          ),
+          preferredGroups: pickArr(
+            preferenceRecord.preferredGroups,
+            preferenceRecord.metadata?.preferredGroups,
+            seedFallback?.preferredGroups
+          ),
+          priorityOrder,
+          notes: resolvedNotes,
           status: preferenceRecord.status,
           rawMetadata: preferenceRecord.metadata || {},
         },
@@ -817,8 +872,14 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2-5. Fetch Draft, Removals, Records, and Curriculum in parallel for high performance
-    const [draft, approvedRemovals, academicRecords, curriculumCourses] = await Promise.all([
+    // 2-5. Fetch Draft, Removals, Records, Curriculum, and Published Offerings in parallel for high performance
+    const activeTermDoc = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
+    const offeringFilter = { publicationStatus: 'published' };
+    if (activeTermDoc) {
+      offeringFilter.term = activeTermDoc._id;
+    }
+
+    const [draft, approvedRemovals, academicRecords, curriculumCourses, publishedOfferings] = await Promise.all([
       DraftSchedule.findOne({ student: student._id }).lean(),
       MandatoryCourseRemovalRequest.find({
         student: student._id,
@@ -833,9 +894,16 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
         major: { $in: [student.major, 'BOTH'] },
         courseType: 'core',
       }).lean(),
+      CourseOffering.find(offeringFilter).populate('course', 'courseCode status').lean(),
     ]);
 
-    const coursesInDraft = draft ? new Set((draft.slots || []).map(s => s.courseCode)) : new Set();
+    const offeredCourseCodes = new Set(
+      (publishedOfferings || [])
+        .filter((off) => off.course && off.course.status !== 'INACTIVE')
+        .map((off) => off.course.courseCode)
+    );
+    const hasPublishedOfferings = offeredCourseCodes.size > 0;
+    const coursesInDraft = new Set();
 
     const excludedCourseIds = new Set();
     approvedRemovals.forEach((removal) => {
@@ -858,8 +926,9 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       const isFailed =
         record.status === 'FAILED' || record.grade === 'F' || record.grade === 'FF';
 
-      // If failed and NOT excluded by an approved removal AND not already in draft
-      if (isFailed && !excludedCourseIds.has(courseIdStr) && !coursesInDraft.has(record.course.courseCode)) {
+      // If failed, offered in current term, and NOT excluded by an approved removal
+      const isFailedOffered = !hasPublishedOfferings || offeredCourseCodes.has(record.course.courseCode);
+      if (isFailed && isFailedOffered && !excludedCourseIds.has(courseIdStr) && !coursesInDraft.has(record.course.courseCode)) {
         failedCourses.push({
           courseId: record.course._id,
           courseCode: record.course.courseCode,
@@ -879,9 +948,11 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       const semList = course.recommendedSemester || course.recommendedSemesters || [];
       const isForStudentSemester = semList.length === 0 || semList.some((sem) => sem <= (student.currentSemester || 1));
 
-      // Unattended = core curriculum course up to current semester, not attempted, not removed, not already in draft
+      // Unattended = core curriculum course up to current semester, offered in current term, not attempted, not removed
+      const isUnattendedOffered = !hasPublishedOfferings || offeredCourseCodes.has(course.courseCode);
       if (
         isForStudentSemester &&
+        isUnattendedOffered &&
         !attemptedOrCurrentCourseIds.has(courseIdStr) &&
         !excludedCourseIds.has(courseIdStr) &&
         !coursesInDraft.has(course.courseCode)
@@ -1003,7 +1074,12 @@ exports.createDraftSchedule = async (req, res, next) => {
 exports.addMandatoryCourses = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { term, slotIds } = req.body;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term || req.query?.academicTerm;
+    let slotIds = req.body?.slotIds;
+    if (!slotIds || !Array.isArray(slotIds) || slotIds.length === 0) {
+      const singleId = req.body?.slotId || req.body?.lectureSlotId || req.body?.tutorialSlotId || req.body?.labSlotId;
+      if (singleId) slotIds = [singleId];
+    }
 
     if (!studentIdentifier) return errorResponse(res, 'Student identifier is required', 400);
     if (!term) return errorResponse(res, 'Term is required', 400);
@@ -1655,7 +1731,9 @@ exports.assignCourseSlots = async (req, res, next) => {
 exports.changeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { term, oldSlotId, newSlotId } = req.body;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
+    const oldSlotId = req.body?.oldSlotId || req.body?.currentSlotId || req.body?.oldSlot;
+    const newSlotId = req.body?.newSlotId || req.body?.targetSlotId || req.body?.newSlot;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1674,7 +1752,8 @@ exports.changeAssignedSlot = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.changeAssignedSlot(student, term, oldSlotId, newSlotId);
+    const allowCrossCourse = Boolean(req.body?.allowCrossCourse);
+    const result = await advisingService.changeAssignedSlot(student, term, oldSlotId, newSlotId, allowCrossCourse);
 
     return successResponse(res, result, 'Assigned slot changed successfully');
   } catch (error) {
@@ -1700,7 +1779,7 @@ exports.removeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier, slotId } = req.params;
     const targetSlotId = slotId || req.body?.slotId || req.query?.slotId;
-    const term = req.query?.term || req.body?.term;
+    const term = req.query?.term || req.body?.term || req.body?.academicTerm;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);

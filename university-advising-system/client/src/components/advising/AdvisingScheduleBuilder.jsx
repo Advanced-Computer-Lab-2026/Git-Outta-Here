@@ -5,7 +5,7 @@
 // Auto-detects current active term, loads student from advisees/URL, live credit-hours HUD (Req 73),
 // slot capacities (Req 75), assign/change/remove slots (Req 76-78), validation (Req 79), review/process/reopen (Req 80-82), and history audit (Req 123).
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { advisorService } from '../../services/advisorService';
@@ -16,12 +16,115 @@ import './AdvisingScheduleBuilder.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
-  { num: 1, label: '08:30 - 10:00' },
-  { num: 2, label: '10:15 - 11:45' },
-  { num: 3, label: '12:00 - 13:30' },
-  { num: 4, label: '13:45 - 15:15' },
-  { num: 5, label: '15:30 - 17:00' },
+  { num: 1, start: '08:15', end: '09:45', label: '08:15 – 09:45' },
+  { num: 2, start: '10:00', end: '11:30', label: '10:00 – 11:30' },
+  { num: 3, start: '11:45', end: '13:15', label: '11:45 – 13:15' },
+  { num: 4, start: '13:45', end: '15:15', label: '13:45 – 15:15' },
+  { num: 5, start: '15:45', end: '17:15', label: '15:45 – 17:15' },
 ];
+
+function getSlotNumber(slot) {
+  if (slot?.slotNumber && Number(slot.slotNumber) >= 1 && Number(slot.slotNumber) <= 5) {
+    return Number(slot.slotNumber);
+  }
+  const startTime = slot?.startTime;
+  if (!startTime) return 1;
+
+  const [hours, mins] = String(startTime).split(':').map(Number);
+  if (Number.isNaN(hours)) return 1;
+  const minutes = hours * 60 + (Number.isNaN(mins) ? 0 : mins);
+
+  if (minutes < 10 * 60) return 1;
+  if (minutes < 11 * 60 + 40) return 2;
+  if (minutes < 13 * 60 + 30) return 3;
+  if (minutes < 15 * 60 + 30) return 4;
+  return 5;
+}
+
+function parseMinutes(timeStr) {
+  if (!timeStr) return 0;
+  const [h, m] = String(timeStr).split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function doSlotsOverlap(a, b) {
+  if (!a || !b) return false;
+  if (a.day !== b.day) return false;
+  if (a.startTime && a.endTime && b.startTime && b.endTime) {
+    const startA = parseMinutes(a.startTime);
+    const endA = parseMinutes(a.endTime);
+    const startB = parseMinutes(b.startTime);
+    const endB = parseMinutes(b.endTime);
+    return Math.max(startA, startB) < Math.min(endA, endB);
+  }
+  return getSlotNumber(a) === getSlotNumber(b);
+}
+
+function getShortComponentType(typeStr) {
+  const t = String(typeStr || 'LEC').toUpperCase();
+  if (t.includes('LEC')) return 'LEC';
+  if (t.includes('TUT')) return 'TUT';
+  if (t.includes('LAB')) return 'LAB';
+  return t.slice(0, 3);
+}
+
+function normalizeComponentType(typeStr) {
+  const t = String(typeStr || 'lecture').toLowerCase();
+  if (t.includes('lec')) return 'lecture';
+  if (t.includes('tut')) return 'tutorial';
+  if (t.includes('lab')) return 'lab';
+  return t;
+}
+
+function getFullComponentLabel(typeStr) {
+  const norm = normalizeComponentType(typeStr);
+  if (norm === 'lecture') return 'Lecture';
+  if (norm === 'tutorial') return 'Tutorial';
+  if (norm === 'lab') return 'Lab';
+  return 'Lecture';
+}
+
+function adjustOfferingSlotCapacity(prevOfferings, courseCode, slotId, delta) {
+  if (!courseCode || !slotId || !prevOfferings?.[courseCode]) return prevOfferings;
+  const targetId = String(slotId);
+  const courseData = prevOfferings[courseCode];
+  const updateList = (list = []) =>
+    list.map((s) => {
+      if (String(s.slotId || s._id) !== targetId) return s;
+      const nextRem = Math.max(0, (s.remainingCapacity ?? 0) + delta);
+      return {
+        ...s,
+        remainingCapacity: nextRem,
+        isAvailable: nextRem > 0,
+      };
+    });
+
+  const nextSlots = courseData.slots
+    ? {
+        lectures: updateList(courseData.slots.lectures),
+        tutorials: updateList(courseData.slots.tutorials),
+        labs: updateList(courseData.slots.labs),
+      }
+    : undefined;
+
+  const nextComponents = courseData.components
+    ? {
+        lectures: updateList(courseData.components.lectures),
+        tutorials: updateList(courseData.components.tutorials),
+        labs: updateList(courseData.components.labs),
+      }
+    : undefined;
+
+  return {
+    ...prevOfferings,
+    [courseCode]: {
+      ...courseData,
+      ...(nextSlots ? { slots: nextSlots } : {}),
+      ...(nextComponents ? { components: nextComponents } : {}),
+      ...(courseData.allSlots ? { allSlots: updateList(courseData.allSlots) } : {}),
+    },
+  };
+}
 
 // Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
 const HUMANITIES_COURSE_CODES = [
@@ -117,7 +220,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Course offerings for selected courses (View 2)
   const [selectedCoursesOfferings, setSelectedCoursesOfferings] = useState({});
+  const selectedCoursesOfferingsRef = useRef({});
+  useEffect(() => {
+    selectedCoursesOfferingsRef.current = selectedCoursesOfferings;
+  }, [selectedCoursesOfferings]);
   const [loadingOfferings, setLoadingOfferings] = useState(false);
+  const [selectedCourseCode, setSelectedCourseCode] = useState(null);
+  const [changingSlot, setChangingSlot] = useState(null);
 
   // Modals
   const [changeModalOpen, setChangeModalOpen] = useState(false);
@@ -215,6 +324,20 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   }, [currentView]);
 
   const handleSaveDraftRef = React.useRef(null);
+
+  // Live refs & serialized sync queue to prevent Add/Remove button glitches on rapid clicks
+  const draftScheduleRef = React.useRef(draftSchedule);
+  useEffect(() => {
+    draftScheduleRef.current = draftSchedule;
+  }, [draftSchedule]);
+
+  const creditHoursRef = React.useRef(creditHours);
+  useEffect(() => {
+    creditHoursRef.current = creditHours;
+  }, [creditHours]);
+
+  const courseMutationSeqRef = React.useRef(0);
+  const courseSyncChainRef = React.useRef(Promise.resolve());
 
   // Window-level safety: warn on tab close / reload / external exit if changes are unsaved
   useEffect(() => {
@@ -448,20 +571,32 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
         });
       }
       if (dRes.status === 'fulfilled') {
+        draftScheduleRef.current = actualDraft;
         setDraftSchedule(actualDraft);
+        const batchOfferings = dRes.value?.data?.offeringsByCourse;
+        if (batchOfferings && typeof batchOfferings === 'object') {
+          selectedCoursesOfferingsRef.current = {
+            ...selectedCoursesOfferingsRef.current,
+            ...batchOfferings,
+          };
+          setSelectedCoursesOfferings((prev) => ({ ...prev, ...batchOfferings }));
+        }
       } else {
+        draftScheduleRef.current = null;
         setDraftSchedule(null);
       }
       if (chRes.status === 'fulfilled') {
         const raw = chRes.value?.data || {};
-        setCreditHours({
+        const loadedCH = {
           selectedHours: raw.selectedCreditHours ?? raw.selectedHours ?? 0,
           allowedHours: raw.allowedCreditHours ?? raw.allowedHours ?? 18,
           extraHours: raw.extraCreditHours ?? raw.extraHours ?? 0,
           totalAllowedHours: raw.totalAllowedHours ?? ((raw.allowedCreditHours || 18) + (raw.extraCreditHours || 0)),
           remainingHours: raw.remainingCreditHours ?? raw.remainingHours ?? 18,
           isOverLimit: raw.isOverLimit ?? false,
-        });
+        };
+        creditHoursRef.current = loadedCH;
+        setCreditHours(loadedCH);
       }
       if (mRes.status === 'fulfilled') setMandatoryData(mRes.value?.data || null);
       if (pRes.status === 'fulfilled') setPreferences(pRes.value?.data || null);
@@ -548,40 +683,59 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
   }, [studentIdParam, currentTerm, loadWorkspace, setSearchParams]);
 
-  // Load course offering slots for the selected courses when switching to View 2
-  const loadOfferingsForSelectedCourses = useCallback(async () => {
-    if (!studentIdentifier || !draftSchedule) return;
-    setLoadingOfferings(true);
-    try {
-      const courseCodes = new Set([
-        ...(draftSchedule.slots?.map((s) => s.courseCode) || []),
-        ...(draftSchedule.courses?.map((c) => c.course?.courseCode || c.courseCode) || []),
-      ]);
+  // Stable key of selected course codes so slot mutations don't trigger full re-fetches
+  const draftedCourseCodesKey = [
+    ...new Set([
+      ...(draftSchedule?.slots?.map((s) => s.courseCode) || []),
+      ...(draftSchedule?.courses?.map((c) => c.course?.courseCode || c.courseCode) || []),
+    ]),
+  ]
+    .filter((code) => code && code.toUpperCase() !== 'BACH801')
+    .sort()
+    .join(',');
 
-      const offeringsMap = {};
+  // Preload & cache course offering slots immediately (only fetching courses not yet in cache)
+  const loadOfferingsForSelectedCourses = useCallback(async (silent = false) => {
+    if (!studentIdentifier || !draftedCourseCodesKey) return;
+    const codes = draftedCourseCodesKey.split(',').filter(Boolean);
+    const missingCodes = codes.filter((c) => !selectedCoursesOfferingsRef.current[c]);
+    if (missingCodes.length === 0) {
+      setLoadingOfferings(false);
+      return;
+    }
+
+    if (!silent && Object.keys(selectedCoursesOfferingsRef.current).length === 0) {
+      setLoadingOfferings(true);
+    }
+    try {
       await Promise.all(
-        Array.from(courseCodes).map(async (code) => {
+        missingCodes.map(async (code) => {
           try {
             const res = await advisorService.getCourseAvailableSlots(studentIdentifier, code, currentTerm);
-            offeringsMap[code] = res.data;
+            const payload = res?.data || res;
+            if (payload) {
+              selectedCoursesOfferingsRef.current = {
+                ...selectedCoursesOfferingsRef.current,
+                [code]: payload,
+              };
+              setSelectedCoursesOfferings((prev) => ({ ...prev, [code]: payload }));
+            }
           } catch (e) {
             console.warn(`Could not load offering slots for ${code}:`, e);
           }
         })
       );
-      setSelectedCoursesOfferings(offeringsMap);
-    } catch (err) {
-      console.error('Error loading selected course offerings:', err);
     } finally {
       setLoadingOfferings(false);
     }
-  }, [studentIdentifier, draftSchedule, currentTerm]);
+  }, [studentIdentifier, draftedCourseCodesKey, currentTerm]);
 
+  // Preload offerings immediately with zero artificial delay
   useEffect(() => {
-    if (currentView === 'SCHEDULE') {
-      loadOfferingsForSelectedCourses();
-    }
-  }, [currentView, loadOfferingsForSelectedCourses]);
+    if (!draftedCourseCodesKey) return;
+    loadOfferingsForSelectedCourses(true);
+  }, [draftedCourseCodesKey, loadOfferingsForSelectedCourses]);
+
 
   // ====================================================================================
   // Smart Gating: Mandatory First, then Eligible Electives
@@ -607,85 +761,106 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Actions: Course Selection & Draft (Reqs 63, 71, 72, 74)
   // ====================================================================================
 
-  // Add Mandatory Course (Req 63) - Stages course into draft.courses so slot capacities can be queried without error
-  const handleAddMandatoryCourse = async (course) => {
-    const code = course.courseCode;
+  // Add Mandatory Course (Req 63) - Stages course into draft.courses with serialized sync so rapid clicks never glitch
+  const handleAddMandatoryCourse = (course) => {
+    const code = course?.courseCode;
+    if (!code) return;
     const courseId = course.courseId || course._id;
     const courseName = course.courseName || code;
-    const creditHoursVal = course.creditHours || 4;
+    const creditHoursVal = Number(course.creditHours) || 4;
 
-    if (creditHours.remainingHours < creditHoursVal) {
-      showToast('error', `Cannot add ${code} (${creditHoursVal} CH). Insufficient remaining credit hours (${creditHours.remainingHours} Credit Hours).`);
+    const liveDraft = draftScheduleRef.current || draftSchedule || { courses: [], slots: [] };
+    const liveCH = creditHoursRef.current || creditHours;
+
+    // Prevent duplicate click if already added
+    const alreadyAdded =
+      (liveDraft.courses || []).some((item) => (item.courseCode || item.course?.courseCode) === code) ||
+      (liveDraft.slots || []).some((s) => s.courseCode === code);
+    if (alreadyAdded) return;
+
+    if (liveCH.remainingHours < creditHoursVal) {
+      showToast('error', `Cannot add ${code} (${creditHoursVal} CH). Insufficient remaining credit hours (${liveCH.remainingHours} Credit Hours).`);
       return;
     }
 
-    // 1. Instant Optimistic State Update (0ms UI latency)
-    const currentCourses = draftSchedule?.courses || [];
+    // 1. Synchronous Ref + State Update (0ms latency, immune to rapid-click closures)
     const updatedCourses = [
-      ...currentCourses.filter((item) => (item.courseCode || item.course?.courseCode) !== code),
+      ...(liveDraft.courses || []).filter((item) => (item.courseCode || item.course?.courseCode) !== code),
       {
         course: courseId,
         courseCode: code,
-        courseName: courseName,
+        courseName,
         creditHours: creditHoursVal,
         isMandatory: true,
       },
     ];
 
-    const prevDraft = draftSchedule;
-    const prevCH = creditHours;
-
-    const newSelected = prevCH.selectedHours + creditHoursVal;
-    const newRemaining = Math.max(0, prevCH.totalAllowedHours - newSelected);
-
-    setDraftSchedule((prev) => ({
-      ...(prev || {}),
+    const nextDraft = {
+      ...liveDraft,
       courses: updatedCourses,
-    }));
-
-    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
-
-    setCreditHours((prev) => ({
-      ...prev,
+      slots: liveDraft.slots || [],
+    };
+    const newSelected = (Number(liveCH.selectedHours) || 0) + creditHoursVal;
+    const totalAllowed = Number(liveCH.totalAllowedHours) || 18;
+    const newRemaining = Math.max(0, totalAllowed - newSelected);
+    const nextCH = {
+      ...liveCH,
       selectedHours: newSelected,
       remainingHours: newRemaining,
-      isOverLimit: newSelected > prev.totalAllowedHours,
-    }));
+      isOverLimit: newSelected > totalAllowed,
+    };
 
+    draftScheduleRef.current = nextDraft;
+    creditHoursRef.current = nextCH;
+    setDraftSchedule(nextDraft);
+    setCreditHours(nextCH);
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
     setHasUnsavedChanges(true);
     showToast('success', `Added mandatory course ${code} to draft.`);
 
-    // 2. Persist in background
-    try {
-      const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
-        term: currentTerm,
-        draftData: {
-          courses: updatedCourses,
-          slots: draftSchedule?.slots || [],
-        },
-      });
+    // 2. Serialized background persistence (never overwrites newer clicks)
+    const mySeq = ++courseMutationSeqRef.current;
+    courseSyncChainRef.current = courseSyncChainRef.current
+      .catch(() => {})
+      .then(async () => {
+        try {
+          const latestDraft = draftScheduleRef.current || nextDraft;
+          const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
+            term: currentTerm,
+            draftData: {
+              courses: latestDraft.courses || [],
+              slots: latestDraft.slots || [],
+            },
+          });
 
-      const actualSavedDraft = saveRes?.data?.draft || saveRes?.data || null;
-      if (actualSavedDraft) {
-        setDraftSchedule(actualSavedDraft);
-      }
-      const actualCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary;
-      if (actualCH) {
-        setCreditHours({
-          selectedHours: actualCH.selectedCreditHours ?? newSelected,
-          allowedHours: actualCH.allowedCreditHours ?? prevCH.allowedHours,
-          extraHours: actualCH.extraCreditHours ?? prevCH.extraHours,
-          totalAllowedHours: actualCH.totalAllowedHours ?? prevCH.totalAllowedHours,
-          remainingHours: actualCH.remainingCreditHours ?? newRemaining,
-          isOverLimit: actualCH.isOverLimit ?? (newSelected > prevCH.totalAllowedHours),
-        });
-      }
-    } catch (err) {
-      // Rollback on network failure
-      setDraftSchedule(prevDraft);
-      setCreditHours(prevCH);
-      showToast('error', err.response?.data?.message || err.message || `Failed to add ${course?.courseCode || 'course'}.`);
-    }
+          // Only apply server response if no newer user click happened while in flight
+          if (mySeq === courseMutationSeqRef.current) {
+            const actualSavedDraft = saveRes?.data?.draft || saveRes?.data || null;
+            if (actualSavedDraft) {
+              draftScheduleRef.current = actualSavedDraft;
+              setDraftSchedule(actualSavedDraft);
+            }
+            const actualCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary;
+            if (actualCH) {
+              const syncedCH = {
+                selectedHours: actualCH.selectedCreditHours ?? nextCH.selectedHours,
+                allowedHours: actualCH.allowedCreditHours ?? nextCH.allowedHours,
+                extraHours: actualCH.extraCreditHours ?? nextCH.extraHours,
+                totalAllowedHours: actualCH.totalAllowedHours ?? nextCH.totalAllowedHours,
+                remainingHours: actualCH.remainingCreditHours ?? nextCH.remainingHours,
+                isOverLimit: actualCH.isOverLimit ?? nextCH.isOverLimit,
+              };
+              creditHoursRef.current = syncedCH;
+              setCreditHours(syncedCH);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to persist mandatory course addition:', err);
+          if (mySeq === courseMutationSeqRef.current) {
+            showToast('error', err.response?.data?.message || err.message || `Failed to save ${code}.`);
+          }
+        }
+      });
   };
 
   const handleAddBachelorProject = async (termOverride) => {
@@ -702,209 +877,224 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       setHasUnsavedChanges(true);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to add Bachelor Project.');
-      throw err; // re-throw so the modal can show the error inline
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  // Requirement 71: Add Eligible Elective Course
-  const handleAddElectiveCourse = async (course) => {
+  // Requirement 71: Add Eligible Elective Course (serialized & glitch-free)
+  const handleAddElectiveCourse = (course) => {
     if (isElectivesLocked) {
       showToast('error', 'Resolve mandatory requirements before adding electives.');
       return;
     }
-    const code = course.courseCode;
+    const code = course?.courseCode;
+    if (!code) return;
     const courseId = course._id || course.courseId;
     const courseName = course.courseName || code;
-    const creditHoursVal = course.creditHours || 4;
+    const creditHoursVal = Number(course.creditHours) || 4;
 
-    if (creditHours.remainingHours < creditHoursVal) {
+    const liveDraft = draftScheduleRef.current || draftSchedule || { courses: [], slots: [] };
+    const liveCH = creditHoursRef.current || creditHours;
+
+    const alreadyAdded =
+      (liveDraft.courses || []).some((item) => (item.courseCode || item.course?.courseCode) === code) ||
+      (liveDraft.slots || []).some((s) => s.courseCode === code);
+    if (alreadyAdded) return;
+
+    if (liveCH.remainingHours < creditHoursVal) {
       showToast('error', `Cannot add ${code} (${creditHoursVal} CH). Insufficient remaining credit hours.`);
       return;
     }
 
-    // 1. Instant Optimistic State Update (0ms latency)
-    const currentCourses = draftSchedule?.courses || [];
+    // 1. Synchronous Ref + State Update (0ms latency)
     const updatedCourses = [
-      ...currentCourses.filter((item) => (item.courseCode || item.course?.courseCode) !== code),
+      ...(liveDraft.courses || []).filter((item) => (item.courseCode || item.course?.courseCode) !== code),
       { course: courseId, courseCode: code, courseName, creditHours: creditHoursVal, isMandatory: false },
     ];
 
-    const prevDraft = draftSchedule;
-    const prevCH = creditHours;
-
-    const newSelected = prevCH.selectedHours + creditHoursVal;
-    const newRemaining = Math.max(0, prevCH.totalAllowedHours - newSelected);
-
-    setDraftSchedule((prev) => ({
-      ...(prev || {}),
+    const nextDraft = {
+      ...liveDraft,
       courses: updatedCourses,
-    }));
-
-    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
-
-    setCreditHours((prev) => ({
-      ...prev,
+      slots: liveDraft.slots || [],
+    };
+    const newSelected = (Number(liveCH.selectedHours) || 0) + creditHoursVal;
+    const totalAllowed = Number(liveCH.totalAllowedHours) || 18;
+    const newRemaining = Math.max(0, totalAllowed - newSelected);
+    const nextCH = {
+      ...liveCH,
       selectedHours: newSelected,
       remainingHours: newRemaining,
-      isOverLimit: newSelected > prev.totalAllowedHours,
-    }));
+      isOverLimit: newSelected > totalAllowed,
+    };
 
+    draftScheduleRef.current = nextDraft;
+    creditHoursRef.current = nextCH;
+    setDraftSchedule(nextDraft);
+    setCreditHours(nextCH);
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
     setHasUnsavedChanges(true);
     showToast('success', `Added elective ${code} to draft.`);
 
-    // 2. Persist in background
-    try {
-      try {
-        const res = await advisorService.addEligibleCourse(studentIdentifier, {
-          term: currentTerm,
-          courseId,
-          courseCode: code,
-        });
+    // 2. Serialized background persistence (waits for any pending mandatory course save first!)
+    const mySeq = ++courseMutationSeqRef.current;
+    courseSyncChainRef.current = courseSyncChainRef.current
+      .catch(() => {})
+      .then(async () => {
+        try {
+          let savedDraft = null;
+          let savedCH = null;
+          try {
+            const res = await advisorService.addEligibleCourse(studentIdentifier, {
+              term: currentTerm,
+              courseId,
+              courseCode: code,
+            });
+            savedDraft = res?.data?.draft || res?.draft || null;
+            savedCH = res?.data?.creditHoursSummary || res?.creditHoursSummary || null;
+          } catch (apiErr) {
+            // Fallback to saveDraftSchedule with latest courses so UI never glitches or rolls back
+            const latestDraft = draftScheduleRef.current || nextDraft;
+            const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
+              term: currentTerm,
+              draftData: {
+                courses: latestDraft.courses || [],
+                slots: latestDraft.slots || [],
+              },
+            });
+            savedDraft = saveRes?.data?.draft || saveRes?.data || null;
+            savedCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary || null;
+          }
 
-        const actualDraft = res?.data?.draft || res?.draft;
-        const actualCH = res?.data?.creditHoursSummary || res?.creditHoursSummary;
-
-        if (actualDraft) setDraftSchedule(actualDraft);
-        if (actualCH) {
-          setCreditHours({
-            selectedHours: actualCH.selectedCreditHours ?? newSelected,
-            allowedHours: actualCH.allowedCreditHours ?? prevCH.allowedHours,
-            extraHours: actualCH.extraCreditHours ?? prevCH.extraHours,
-            totalAllowedHours: actualCH.totalAllowedHours ?? prevCH.totalAllowedHours,
-            remainingHours: actualCH.remainingCreditHours ?? newRemaining,
-            isOverLimit: actualCH.isOverLimit ?? (newSelected > prevCH.totalAllowedHours),
-          });
+          if (mySeq === courseMutationSeqRef.current) {
+            if (savedDraft) {
+              draftScheduleRef.current = savedDraft;
+              setDraftSchedule(savedDraft);
+            }
+            if (savedCH) {
+              const syncedCH = {
+                selectedHours: savedCH.selectedCreditHours ?? nextCH.selectedHours,
+                allowedHours: savedCH.allowedCreditHours ?? nextCH.allowedHours,
+                extraHours: savedCH.extraCreditHours ?? nextCH.extraHours,
+                totalAllowedHours: savedCH.totalAllowedHours ?? nextCH.totalAllowedHours,
+                remainingHours: savedCH.remainingCreditHours ?? nextCH.remainingHours,
+                isOverLimit: savedCH.isOverLimit ?? nextCH.isOverLimit,
+              };
+              creditHoursRef.current = syncedCH;
+              setCreditHours(syncedCH);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to persist elective course addition:', err);
+          if (mySeq === courseMutationSeqRef.current) {
+            showToast('error', err.response?.data?.message || err.message || `Failed to save ${code}.`);
+          }
         }
-        return;
-      } catch (apiErr) {
-        if (apiErr.response?.data?.message?.includes('mandatory') || apiErr.response?.data?.message?.includes('Credit hour limit')) {
-          setDraftSchedule(prevDraft);
-          setCreditHours(prevCH);
-          showToast('error', apiErr.response.data.message);
-          return;
-        }
-        // Fallback: save to draft courses directly
-        const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
-          term: currentTerm,
-          draftData: {
-            courses: updatedCourses,
-            slots: draftSchedule?.slots || [],
-          },
-        });
-        const actualSavedDraft = saveRes?.data?.draft || saveRes?.data || null;
-        if (actualSavedDraft) setDraftSchedule(actualSavedDraft);
-        const actualCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary;
-        if (actualCH) {
-          setCreditHours({
-            selectedHours: actualCH.selectedCreditHours ?? newSelected,
-            allowedHours: actualCH.allowedCreditHours ?? prevCH.allowedHours,
-            extraHours: actualCH.extraCreditHours ?? prevCH.extraHours,
-            totalAllowedHours: actualCH.totalAllowedHours ?? prevCH.totalAllowedHours,
-            remainingHours: actualCH.remainingCreditHours ?? newRemaining,
-            isOverLimit: actualCH.isOverLimit ?? (newSelected > prevCH.totalAllowedHours),
-          });
-        }
-      }
-    } catch (err) {
-      setDraftSchedule(prevDraft);
-      setCreditHours(prevCH);
-      showToast('error', err.response?.data?.message || err.message || `Failed to add ${course?.courseCode || 'course'}.`);
-    }
+      });
   };
 
-  // Requirement 72: Remove Course
-  const handleRemoveCourse = async (courseCode) => {
-    const currentCourses = draftSchedule?.courses || [];
-    const courseEntry = currentCourses.find((c) => (c.courseCode || c.course?.courseCode) === courseCode);
-    const creditHoursVal = courseEntry?.creditHours || 4;
+  // Requirement 72: Remove Non-Mandatory Course (serialized & glitch-free)
+  const handleRemoveCourse = (courseCode) => {
+    if (!courseCode) return;
+    const liveDraft = draftScheduleRef.current || draftSchedule || { courses: [], slots: [] };
+    const liveCH = creditHoursRef.current || creditHours;
 
-    // 1. Instant Optimistic State Update (0ms latency)
-    const prevDraft = draftSchedule;
-    const prevCH = creditHours;
+    const currentCourses = liveDraft.courses || [];
+    const courseEntry = currentCourses.find((c) => (c.courseCode || c.course?.courseCode) === courseCode);
+    const creditHoursVal = Number(courseEntry?.creditHours) || 4;
 
     const updatedCourses = currentCourses.filter((c) => (c.courseCode || c.course?.courseCode) !== courseCode);
-    const updatedSlots = (draftSchedule?.slots || []).filter((s) => s.courseCode !== courseCode);
+    const updatedSlots = (liveDraft.slots || []).filter((s) => s.courseCode !== courseCode);
 
-    const newSelected = Math.max(0, prevCH.selectedHours - creditHoursVal);
-    const newRemaining = prevCH.totalAllowedHours - newSelected;
-
-    setDraftSchedule((prev) => ({
-      ...(prev || {}),
+    const nextDraft = {
+      ...liveDraft,
       courses: updatedCourses,
       slots: updatedSlots,
-    }));
-
-    setCreditHours((prev) => ({
-      ...prev,
+    };
+    const totalAllowed = Number(liveCH.totalAllowedHours) || 18;
+    const newSelected = Math.max(0, (Number(liveCH.selectedHours) || 0) - creditHoursVal);
+    const newRemaining = Math.max(0, totalAllowed - newSelected);
+    const nextCH = {
+      ...liveCH,
       selectedHours: newSelected,
       remainingHours: newRemaining,
-      isOverLimit: newSelected > prev.totalAllowedHours,
-    }));
+      isOverLimit: newSelected > totalAllowed,
+    };
 
+    // 1. Synchronous Ref + State Update (0ms latency)
+    draftScheduleRef.current = nextDraft;
+    creditHoursRef.current = nextCH;
+    setDraftSchedule(nextDraft);
+    setCreditHours(nextCH);
     setHasUnsavedChanges(true);
     showToast('info', `Removed ${courseCode} from draft.`);
 
-    // 2. Persist in background
-    try {
-      if (courseEntry && !courseEntry.isMandatory) {
+    // 2. Serialized background persistence
+    const mySeq = ++courseMutationSeqRef.current;
+    courseSyncChainRef.current = courseSyncChainRef.current
+      .catch(() => {})
+      .then(async () => {
         try {
-          const res = await advisorService.removeEligibleCourse(studentIdentifier, courseCode, currentTerm);
-          const actualDraft = res?.data?.draft || res?.draft;
-          const actualCH = res?.data?.creditHoursSummary || res?.creditHoursSummary;
-          if (actualDraft) setDraftSchedule(actualDraft);
-          if (actualCH) {
-            setCreditHours({
-              selectedHours: actualCH.selectedCreditHours ?? newSelected,
-              allowedHours: actualCH.allowedCreditHours ?? prevCH.allowedHours,
-              extraHours: actualCH.extraCreditHours ?? prevCH.extraHours,
-              totalAllowedHours: actualCH.totalAllowedHours ?? prevCH.totalAllowedHours,
-              remainingHours: actualCH.remainingCreditHours ?? newRemaining,
-              isOverLimit: actualCH.isOverLimit ?? false,
+          let savedDraft = null;
+          let savedCH = null;
+          try {
+            const res = await advisorService.removeEligibleCourse(studentIdentifier, courseCode, currentTerm);
+            savedDraft = res?.data?.draft || res?.draft || null;
+            savedCH = res?.data?.creditHoursSummary || res?.creditHoursSummary || null;
+          } catch (e) {
+            const latestDraft = draftScheduleRef.current || nextDraft;
+            const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
+              term: currentTerm,
+              draftData: {
+                courses: latestDraft.courses || [],
+                slots: latestDraft.slots || [],
+              },
             });
+            savedDraft = saveRes?.data?.draft || saveRes?.data || null;
+            savedCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary || null;
           }
-          return;
-        } catch (e) {
-          // Fallback below
+
+          if (mySeq === courseMutationSeqRef.current) {
+            if (savedDraft) {
+              draftScheduleRef.current = savedDraft;
+              setDraftSchedule(savedDraft);
+            }
+            if (savedCH) {
+              const syncedCH = {
+                selectedHours: savedCH.selectedCreditHours ?? nextCH.selectedHours,
+                allowedHours: savedCH.allowedCreditHours ?? nextCH.allowedHours,
+                extraHours: savedCH.extraCreditHours ?? nextCH.extraHours,
+                totalAllowedHours: savedCH.totalAllowedHours ?? nextCH.totalAllowedHours,
+                remainingHours: savedCH.remainingCreditHours ?? nextCH.remainingHours,
+                isOverLimit: savedCH.isOverLimit ?? false,
+              };
+              creditHoursRef.current = syncedCH;
+              setCreditHours(syncedCH);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to persist course removal:', err);
+          if (mySeq === courseMutationSeqRef.current) {
+            showToast('error', err.response?.data?.message || err.message || `Failed to remove ${courseCode}.`);
+          }
         }
-      }
-
-      const saveRes = await advisorService.saveDraftSchedule(studentIdentifier, {
-        term: currentTerm,
-        draftData: {
-          courses: updatedCourses,
-          slots: updatedSlots,
-        },
       });
-
-      const actualSavedDraft = saveRes?.data?.draft || saveRes?.data || null;
-      if (actualSavedDraft) setDraftSchedule(actualSavedDraft);
-      const actualCH = saveRes?.data?.creditHoursSummary || saveRes?.creditHoursSummary;
-      if (actualCH) {
-        setCreditHours({
-          selectedHours: actualCH.selectedCreditHours ?? newSelected,
-          allowedHours: actualCH.allowedCreditHours ?? prevCH.allowedHours,
-          extraHours: actualCH.extraCreditHours ?? prevCH.extraHours,
-          totalAllowedHours: actualCH.totalAllowedHours ?? prevCH.totalAllowedHours,
-          remainingHours: actualCH.remainingCreditHours ?? newRemaining,
-          isOverLimit: actualCH.isOverLimit ?? false,
-        });
-      }
-    } catch (err) {
-      setDraftSchedule(prevDraft);
-      setCreditHours(prevCH);
-      showToast('error', err.response?.data?.message || err.message || `Failed to remove ${courseCode}.`);
-    }
   };
 
-  // Pattern 1: Confirmation before removing a course from draft
+  // Remove course directly in Course Planning if no slots are assigned yet; confirm only if timetable slots would be released
   const promptRemoveCourse = (courseCode, courseName) => {
+    const liveDraft = draftScheduleRef.current || draftSchedule;
+    const hasAssignedSlots = (liveDraft?.slots || []).some((s) => s.courseCode === courseCode);
+    if (!hasAssignedSlots) {
+      handleRemoveCourse(courseCode);
+      return;
+    }
     setConfirmDialog({
       type: 'danger',
       eyebrow: 'REMOVE COURSE',
       title: `Remove ${courseCode} from draft?`,
-      message: `Are you sure you want to remove ${courseCode}${courseName ? ` (${courseName})` : ''} from the draft schedule? Any timetable slots assigned to this course will also be removed.`,
+      message: `Are you sure you want to remove ${courseCode}${courseName ? ` (${courseName})` : ''} from the draft schedule? Its assigned timetable slots will also be released.`,
       confirmText: 'Remove Course',
       confirmVariant: 'danger',
       onConfirm: () => handleRemoveCourse(courseCode),
@@ -957,63 +1147,229 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // View 2 Actions: Slot Assignment, Changes, Removals (Reqs 75, 76, 77, 78)
   // ====================================================================================
 
-  // Requirement 76: Assign Slot directly from offerings list
-  const handleAssignSingleSlot = async (courseCode, slotId, type) => {
+  // Requirement 76: Assign Slot with 0ms Optimistic UI Update
+  const handleAssignSingleSlot = async (courseCode, slotObj) => {
+    const slotId = typeof slotObj === 'object' ? (slotObj.slotId || slotObj._id) : slotObj;
+    const type = typeof slotObj === 'object' ? slotObj.type : 'lecture';
+    if (!slotId || !courseCode) return;
+
+    const prevDraft = draftSchedule;
+    const prevOfferings = selectedCoursesOfferings;
+    const courseMeta = draftedCoursesList.find((c) => c.courseCode === courseCode);
+
+    const optimisticSlot = typeof slotObj === 'object'
+      ? {
+          slotId,
+          courseCode,
+          courseName: courseMeta?.courseName || courseCode,
+          componentType: slotObj.type || 'lecture',
+          groupNumber: slotObj.groupNumber,
+          day: slotObj.day,
+          startTime: slotObj.startTime,
+          endTime: slotObj.endTime,
+          room: slotObj.room,
+        }
+      : null;
+
+    if (optimisticSlot) {
+      setDraftSchedule((prev) => ({
+        ...(prev || {}),
+        slots: [...(prev?.slots || []), optimisticSlot],
+      }));
+      setSelectedCoursesOfferings((prev) =>
+        adjustOfferingSlotCapacity(prev, courseCode, slotId, -1)
+      );
+    }
+
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
+    setHasUnsavedChanges(true);
+    showToast('success', `Assigned ${getShortComponentType(type)} G${slotObj?.groupNumber || ''} for ${courseCode}!`);
+
     try {
-      setLoading(true);
-      setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
       const payload = {
+        term: currentTerm,
         academicTerm: currentTerm,
+        slotIds: [slotId],
       };
       if (type === 'lecture') payload.lectureSlotId = slotId;
       else if (type === 'tutorial') payload.tutorialSlotId = slotId;
       else if (type === 'lab') payload.labSlotId = slotId;
-      else payload.slotIds = [slotId];
 
-      await advisorService.assignCourseSlots(studentIdentifier, courseCode, payload);
-      showToast('success', `Assigned ${type} slot for ${courseCode}!`);
-      await loadWorkspace(studentIdentifier, currentTerm);
-      await loadOfferingsForSelectedCourses();
-      setHasUnsavedChanges(true);
+      const res = await advisorService.assignCourseSlots(studentIdentifier, courseCode, payload);
+      const savedDraft = res?.data?.draft || res?.draft;
+      if (savedDraft) setDraftSchedule(savedDraft);
     } catch (err) {
+      setDraftSchedule(prevDraft);
+      setSelectedCoursesOfferings(prevOfferings);
       showToast('error', err.response?.data?.message || 'Failed to assign slot.');
-    } finally {
-      setLoading(false);
     }
   };
 
-  // Requirement 77: Open Change Slot Modal
-  const handleOpenChangeSlot = async (slot) => {
-    setSlotToChange(slot);
-    setNewSlotPick('');
-    setChangeModalOpen(true);
+  // Requirement 77: Start Change Slot Mode (lifts clash detection for this slot across all courses)
+  const handleStartChangeSlot = (slot) => {
+    setChangingSlot(slot);
+    if (!selectedCourseCode && slot.courseCode) {
+      setSelectedCourseCode(slot.courseCode);
+    }
+  };
+
+  // Requirement 77: Execute Swap with target offering slot (supports cross-course overlap replacement & same-course change, 0ms optimistic)
+  const handleExecuteSwap = async (targetSlot, targetCourseCode, explicitOldSlot = null) => {
+    const slotBeingReplaced = explicitOldSlot || changingSlot;
+    if (!slotBeingReplaced || !targetSlot) return;
+    const oldSlotId = slotBeingReplaced.slotId || slotBeingReplaced._id;
+    const newSlotId = targetSlot.slotId || targetSlot._id;
+    const oldCourseCode = slotBeingReplaced.courseCode;
+    const newCourseCode = targetCourseCode || selectedCourseCode || slotBeingReplaced.courseCode;
+    if (!oldSlotId || !newSlotId) return;
+
+    const prevDraft = draftSchedule;
+    const prevOfferings = selectedCoursesOfferings;
+    const prevChanging = changingSlot;
+    const courseMeta = draftedCoursesList.find((c) => c.courseCode === newCourseCode);
+
+    const replacementEntry = {
+      slotId: newSlotId,
+      courseCode: newCourseCode,
+      courseName: courseMeta?.courseName || newCourseCode,
+      componentType: targetSlot.type || slotBeingReplaced.componentType || 'lecture',
+      groupNumber: targetSlot.groupNumber,
+      day: targetSlot.day,
+      startTime: targetSlot.startTime,
+      endTime: targetSlot.endTime,
+      room: targetSlot.room,
+    };
+
+    // 1. Instant 0ms Optimistic Update
+    setChangingSlot(null);
+    setDraftSchedule((prev) => ({
+      ...(prev || {}),
+      slots: (prev?.slots || []).map((s) =>
+        String(s.slotId || s._id) === String(oldSlotId) ? replacementEntry : s
+      ),
+    }));
+    setSelectedCoursesOfferings((prev) => {
+      const afterRelease = adjustOfferingSlotCapacity(prev, oldCourseCode, oldSlotId, +1);
+      return adjustOfferingSlotCapacity(afterRelease, newCourseCode, newSlotId, -1);
+    });
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
+    setHasUnsavedChanges(true);
+    showToast(
+      'success',
+      `Replaced ${oldCourseCode} ${getFullComponentLabel(slotBeingReplaced.componentType || slotBeingReplaced.type)} G${slotBeingReplaced.groupNumber} with ${newCourseCode} ${getFullComponentLabel(targetSlot.type)} G${targetSlot.groupNumber}.`
+    );
+
+    // 2. Persist atomically on server
     try {
-      const res = await advisorService.getCourseAvailableSlots(studentIdentifier, slot.courseCode, currentTerm);
-      const compType = slot.type || (slot.slotType ? slot.slotType.toLowerCase() : 'lecture');
-      const sameTypeSlots = (res.data?.components?.[compType + 's'] || []).filter(
-        (s) => s._id !== (slot.slotId || slot._id)
-      );
-      setSlotToChange((prev) => ({ ...prev, options: sameTypeSlots }));
+      const res = await advisorService.changeAssignedSlot(studentIdentifier, {
+        oldSlotId,
+        currentSlotId: oldSlotId,
+        newSlotId,
+        term: currentTerm,
+        academicTerm: currentTerm,
+        allowCrossCourse: true,
+      });
+      const savedDraft = res?.data?.draft || res?.draft;
+      if (savedDraft) setDraftSchedule(savedDraft);
     } catch (err) {
-      showToast('error', 'Failed to load alternative slots.');
+      setDraftSchedule(prevDraft);
+      setSelectedCoursesOfferings(prevOfferings);
+      setChangingSlot(prevChanging);
+      showToast('error', err.response?.data?.message || 'Failed to replace slot.');
     }
   };
 
-  // Requirement 77: Confirm Slot Change
+  // Interactive Click on an Offering Slot Card (Hover & Press to Assign, Replace Overlapping, or Remove)
+  const handleClickOfferingSlot = (slot, activeCourseCode, isAssigned, isFull, clashingDraftSlot) => {
+    if (!slot || !activeCourseCode) return;
+
+    // 1. If already assigned in draft, prompt to remove it
+    if (isAssigned) {
+      promptRemoveSlot(slot.slotId || slot._id, activeCourseCode, {
+        ...slot,
+        courseCode: activeCourseCode,
+        componentType: slot.type,
+      });
+      return;
+    }
+
+    // 2. If full, block assignment
+    if (isFull) {
+      showToast('error', `Slot G${slot.groupNumber} (${getFullComponentLabel(slot.type)}) for ${activeCourseCode} has no remaining seats.`);
+      return;
+    }
+
+    // 3. If overlapping with a slot already in the draft
+    if (clashingDraftSlot) {
+      const isSameCourse = clashingDraftSlot.courseCode === activeCourseCode;
+      const isSameComponent =
+        normalizeComponentType(clashingDraftSlot.componentType || clashingDraftSlot.type) ===
+        normalizeComponentType(slot.type);
+
+      if (isSameCourse && !isSameComponent) {
+        showToast(
+          'error',
+          `Cannot replace ${activeCourseCode} ${getFullComponentLabel(clashingDraftSlot.componentType || clashingDraftSlot.type)} with another component of the same course.`
+        );
+        return;
+      }
+
+      setConfirmDialog({
+        type: 'warning',
+        eyebrow: 'OVERLAPPING SLOT',
+        title: 'Replace slot already in draft?',
+        message: `This slot (${activeCourseCode} ${getFullComponentLabel(slot.type)} G${slot.groupNumber}) overlaps with ${clashingDraftSlot.courseCode} (${getFullComponentLabel(clashingDraftSlot.componentType || clashingDraftSlot.type)} G${clashingDraftSlot.groupNumber}) on ${slot.day}, Slot ${getSlotNumber(slot)}. Do you want to replace the slot already in the draft with this one?`,
+        confirmText: 'Replace Slot',
+        confirmVariant: 'dark',
+        onConfirm: () => handleExecuteSwap(slot, activeCourseCode, clashingDraftSlot),
+      });
+      return;
+    }
+
+    // 4. Check if the student already has another slot of the same course & same component type in the draft (Req 77 change slot)
+    const existingSameCompSlot = (draftSchedule?.slots || []).find(
+      (ds) =>
+        ds.courseCode === activeCourseCode &&
+        normalizeComponentType(ds.componentType || ds.type) === normalizeComponentType(slot.type)
+    );
+
+    if (existingSameCompSlot) {
+      setConfirmDialog({
+        type: 'warning',
+        eyebrow: 'CHANGE ASSIGNED SLOT',
+        title: `Change ${activeCourseCode} ${getFullComponentLabel(slot.type)} slot?`,
+        message: `You already have ${activeCourseCode} ${getFullComponentLabel(slot.type)} G${existingSameCompSlot.groupNumber} (${existingSameCompSlot.day}, Slot ${getSlotNumber(existingSameCompSlot)}) in the draft. Do you want to replace it with G${slot.groupNumber} (${slot.day}, Slot ${getSlotNumber(slot)})?`,
+        confirmText: 'Change Slot',
+        confirmVariant: 'dark',
+        onConfirm: () => handleExecuteSwap(slot, activeCourseCode, existingSameCompSlot),
+      });
+      return;
+    }
+
+    // 5. Otherwise, assign immediately
+    handleAssignSingleSlot(activeCourseCode, slot);
+  };
+
+  // Legacy Change Slot Modal Handlers (kept for compatibility)
+  const handleOpenChangeSlot = async (slot) => {
+    handleStartChangeSlot(slot);
+  };
+
   const handleConfirmChangeSlot = async () => {
     if (!slotToChange || !newSlotPick) return;
     try {
       setLoading(true);
-      setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
       await advisorService.changeAssignedSlot(studentIdentifier, {
+        oldSlotId: slotToChange.slotId || slotToChange._id,
         currentSlotId: slotToChange.slotId || slotToChange._id,
         newSlotId: newSlotPick,
+        term: currentTerm,
         academicTerm: currentTerm,
+        allowCrossCourse: true,
       });
       showToast('success', `Changed slot for ${slotToChange.courseCode} successfully.`);
       setChangeModalOpen(false);
-      await loadWorkspace(studentIdentifier, currentTerm);
-      await loadOfferingsForSelectedCourses();
+      await loadOfferingsForSelectedCourses(true);
       setHasUnsavedChanges(true);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to change slot.');
@@ -1022,27 +1378,43 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
   };
 
-  // Requirement 78: Remove Assigned Slot
-  const handleRemoveSlot = async (slotId, courseCode) => {
+  // Requirement 78: Remove Assigned Slot with 0ms Optimistic UI Update
+  const handleRemoveSlot = async (slotId, courseCode, compType) => {
+    if (!slotId) return;
+    const prevDraft = draftSchedule;
+    const prevOfferings = selectedCoursesOfferings;
+
+    // 1. Instant 0ms Optimistic Update
+    if (changingSlot && String(changingSlot.slotId || changingSlot._id) === String(slotId)) {
+      setChangingSlot(null);
+    }
+    setDraftSchedule((prev) => ({
+      ...(prev || {}),
+      slots: (prev?.slots || []).filter((s) => String(s.slotId || s._id) !== String(slotId)),
+    }));
+    setSelectedCoursesOfferings((prev) =>
+      adjustOfferingSlotCapacity(prev, courseCode, slotId, +1)
+    );
+    setHasUnsavedChanges(true);
+    showToast('info', `Removed ${compType ? getShortComponentType(compType) : ''} slot for ${courseCode}. Seat released.`);
+
+    // 2. Persist on server
     try {
-      setLoading(true);
-      await advisorService.removeAssignedSlot(studentIdentifier, slotId, currentTerm);
-      showToast('info', `Removed slot for ${courseCode}. Seat released.`);
-      await loadWorkspace(studentIdentifier, currentTerm);
-      await loadOfferingsForSelectedCourses();
-      setHasUnsavedChanges(true);
+      const res = await advisorService.removeAssignedSlot(studentIdentifier, slotId, currentTerm);
+      const savedDraft = res?.data?.draft || res?.draft;
+      if (savedDraft) setDraftSchedule(savedDraft);
     } catch (err) {
+      setDraftSchedule(prevDraft);
+      setSelectedCoursesOfferings(prevOfferings);
       showToast('error', err.response?.data?.message || 'Failed to remove slot.');
-    } finally {
-      setLoading(false);
     }
   };
 
   // Pattern 1: Confirmation before removing an assigned timetable slot
   const promptRemoveSlot = (slotId, courseCode, s) => {
-    const compType = (s?.type || s?.slotType || 'LEC').toUpperCase();
+    const compType = getShortComponentType(s?.componentType || s?.type || s?.slotType || 'LEC');
     const day = s?.day || 'selected day';
-    const slotNum = s?.slotNumber ? `Slot ${s.slotNumber}` : '';
+    const slotNum = `Slot ${getSlotNumber(s)}`;
     setConfirmDialog({
       type: 'danger',
       eyebrow: 'RELEASE SEAT',
@@ -1050,7 +1422,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       message: `Are you sure you want to remove this ${compType} slot for ${courseCode} on ${day} (${slotNum})? The reserved seat will be released immediately.`,
       confirmText: 'Remove Slot',
       confirmVariant: 'danger',
-      onConfirm: () => handleRemoveSlot(slotId, courseCode),
+      onConfirm: () => handleRemoveSlot(slotId, courseCode, compType),
     });
   };
 
@@ -1188,6 +1560,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const draftedCoursesList = Object.values(draftedCoursesMap).filter(
     (c) => (c.courseCode || '').toUpperCase() !== 'BACH801'
   );
+
+  // Auto-sync selectedCourseCode whenever drafted courses change or on initial load (Req 75)
+  useEffect(() => {
+    if (draftedCoursesList.length > 0) {
+      if (!selectedCourseCode || !draftedCoursesList.some((c) => c.courseCode === selectedCourseCode)) {
+        setSelectedCourseCode(draftedCoursesList[0].courseCode);
+      }
+    } else {
+      setSelectedCourseCode(null);
+    }
+  }, [draftedCoursesList, selectedCourseCode]);
   // ====================================================================================
   // Bachelor Project four-course rule audit (front-end mirror of backend validator)
   // ====================================================================================
@@ -1550,118 +1933,77 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               Proceed to Weekly Schedule ➔
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                className="asb-btn-neutral"
-                onClick={() => {
-                  setConfirmDialog({
-                    type: 'warning',
-                    eyebrow: 'UNSAVED CHANGES',
-                    title: 'Unsaved Draft Changes',
-                    message: 'You have unsaved changes in this schedule draft. Would you like to save before returning to course planning?',
-                    confirmText: 'Save & Return',
-                    secondaryText: 'Discard & Return',
-                    cancelText: 'Stay on Schedule',
-                    confirmVariant: 'dark',
-                    onConfirm: async () => {
-                      if (handleSaveDraftRef.current) {
-                        await handleSaveDraftRef.current();
-                      }
-                      setConfirmDialog(null);
-                      setCurrentView('PLANNING');
-                    },
-                    onSecondary: () => {
-                      setHasUnsavedChanges(false);
-                      setConfirmDialog(null);
-                      setCurrentView('PLANNING');
-                    },
-                    onCancel: () => {
-                      setConfirmDialog(null);
-                    },
-                  });
-                }}
-              >
-                ← Back to Course Planning
-              </button>
-              <button
-                type="button"
-                className="asb-btn-neutral"
-                onClick={handleRunValidation}
-                disabled={loading || validating}
-                title="Requirement 79: Check prerequisites, core courses, slot capacities"
-              >
-                Run Validation
-              </button>
-              <button
-                type="button"
-                className="asb-btn-save"
-                onClick={() => handleSaveDraft()}
-                disabled={savingDraft}
-                title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
-              >
-                💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
-                {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
-              </button>
-              <button
-                type="button"
-                className="asb-btn-primary"
-                onClick={handleMarkReadyForReview}
-                disabled={loading || processingAction}
-                title="Requirement 80: Mark ready for student review"
-              >
-                Mark Ready for Review
-              </button>
-              <button
-                type="button"
-                className="asb-btn-dark"
-                onClick={handleProcessSchedule}
-                disabled={loading || processingAction}
-                title="Requirement 81: Finalize & lock schedule"
-              >
-                Process Schedule
-              </button>
-              {(student?.workflowStatus === 'Processed' || student?.workflowStatus === 'Ready for Student Review') && (
-                <button
-                  type="button"
-                  className="asb-btn-danger"
-                  onClick={() => setReopenModalOpen(true)}
-                  disabled={loading || processingAction}
-                  title="Requirement 82: Reopen schedule with reason"
-                >
-                  Reopen Schedule
-                </button>
-              )}
-            </>
+            <button
+              type="button"
+              className="asb-btn-neutral"
+              onClick={() => {
+                if (!hasUnsavedChanges) {
+                  setChangingSlot(null);
+                  setCurrentView('PLANNING');
+                  return;
+                }
+                setConfirmDialog({
+                  type: 'warning',
+                  eyebrow: 'UNSAVED CHANGES',
+                  title: 'Unsaved Draft Changes',
+                  message: 'You have unsaved changes in this schedule draft. Would you like to save before returning to course planning?',
+                  confirmText: 'Save & Return',
+                  secondaryText: 'Discard & Return',
+                  cancelText: 'Stay on Schedule',
+                  confirmVariant: 'dark',
+                  onConfirm: async () => {
+                    if (handleSaveDraftRef.current) {
+                      await handleSaveDraftRef.current();
+                    }
+                    setConfirmDialog(null);
+                    setChangingSlot(null);
+                    setCurrentView('PLANNING');
+                  },
+                  onSecondary: () => {
+                    setHasUnsavedChanges(false);
+                    setConfirmDialog(null);
+                    setChangingSlot(null);
+                    setCurrentView('PLANNING');
+                  },
+                  onCancel: () => {
+                    setConfirmDialog(null);
+                  },
+                });
+              }}
+            >
+              ← Back to Course Planning
+            </button>
           )}
         </div>
       </header>
 
-      {/* REQUIREMENT 73: CALM & PROPORTIONAL CREDIT-HOURS CARDS */}
-      <section className="asb-hud-cards">
-        <div className="asb-hud-card">
-          <span className="asb-hud-card-label">Base Allowed</span>
-          <span className="asb-hud-card-val">{creditHours.allowedHours} Credit Hours</span>
-        </div>
+      {/* REQUIREMENT 73: CREDIT-HOURS CARDS (Shown only in Course Planning View 1) */}
+      {currentView === 'PLANNING' && (
+        <section className="asb-hud-cards">
+          <div className="asb-hud-card">
+            <span className="asb-hud-card-label">Base Allowed</span>
+            <span className="asb-hud-card-val">{creditHours.allowedHours} Credit Hours</span>
+          </div>
 
-        <div className="asb-hud-card">
-          <span className="asb-hud-card-label">Approved Extra</span>
-          <span className="asb-hud-card-val">{creditHours.extraHours} Credit Hours</span>
-        </div>
+          <div className="asb-hud-card">
+            <span className="asb-hud-card-label">Approved Extra</span>
+            <span className="asb-hud-card-val">{creditHours.extraHours} Credit Hours</span>
+          </div>
 
-        <div className="asb-hud-card">
-          <span className="asb-hud-card-label">Selected Hours</span>
-          <span className="asb-hud-card-val">{creditHours.selectedHours} Credit Hours</span>
-        </div>
+          <div className="asb-hud-card">
+            <span className="asb-hud-card-label">Selected Hours</span>
+            <span className="asb-hud-card-val">{creditHours.selectedHours} Credit Hours</span>
+          </div>
 
-        <div className="asb-hud-card">
-          <span className="asb-hud-card-label">Remaining Capacity</span>
-          <span className="asb-hud-card-val">
-            {creditHours.remainingHours} Credit Hours
-            {creditHours.isOverLimit && ' (Over)'}
-          </span>
-        </div>
-      </section>
+          <div className="asb-hud-card">
+            <span className="asb-hud-card-label">Remaining Capacity</span>
+            <span className="asb-hud-card-val">
+              {creditHours.remainingHours} Credit Hours
+              {creditHours.isOverLimit && ' (Over)'}
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* ==================================================================================== */}
       {/* VIEW 1: COURSE PLANNING (Mandatory + Gated Electives Full Width) */}
@@ -1802,27 +2144,32 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                 <strong>{c.creditHours || 4} Credit Hours</strong>
                               </td>
                               <td style={{ textAlign: 'right' }}>
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                                  {isAdded ? (
-                                    <PillButton
-                                      variant="danger"
-                                      onClick={() => promptRemoveCourse(c.courseCode, c.courseName)}
-                                      title="Remove from draft"
-                                    >
-                                      Remove
-                                    </PillButton>
-                                  ) : (
-                                    <PillButton
-                                      variant="primary"
-                                      onClick={() => handleAddMandatoryCourse(c)}
-                                    >
-                                      Add
-                                    </PillButton>
-                                  )}
-                                  <span style={{ fontSize: 11, color: '#a3a3a3' }} title="Req 64: Handled by Carol">
-                                    [Req 64 Petition]
+                                {isAdded ? (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      minHeight: 34,
+                                      padding: '0 16px',
+                                      borderRadius: 999,
+                                      background: '#dcfce7',
+                                      border: '1px solid #bbf7d0',
+                                      color: '#166534',
+                                      fontSize: 12.5,
+                                      fontWeight: 650,
+                                    }}
+                                  >
+                                    ✓ Added
                                   </span>
-                                </div>
+                                ) : (
+                                  <PillButton
+                                    variant="primary"
+                                    onClick={() => handleAddMandatoryCourse(c)}
+                                  >
+                                    Add
+                                  </PillButton>
+                                )}
                               </td>
                             </tr>
                           );
@@ -1872,13 +2219,23 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                               </td>
                               <td style={{ textAlign: 'right' }}>
                                 {isAdded ? (
-                                  <PillButton
-                                    variant="danger"
-                                    onClick={() => handleRemoveCourse(c.courseCode)}
-                                    title="Remove from draft"
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      minHeight: 34,
+                                      padding: '0 16px',
+                                      borderRadius: 999,
+                                      background: '#dcfce7',
+                                      border: '1px solid #bbf7d0',
+                                      color: '#166534',
+                                      fontSize: 12.5,
+                                      fontWeight: 650,
+                                    }}
                                   >
-                                    Remove
-                                  </PillButton>
+                                    ✓ Added
+                                  </span>
                                 ) : (
                                   <PillButton
                                     variant="primary"
@@ -2398,308 +2755,600 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       )}
 
       {/* ==================================================================================== */}
-      {/* VIEW 2: WEEKLY SCHEDULE BUILDER (Side-by-side: Offerings of Selected Courses & Grid) */}
+      {/* VIEW 2: WEEKLY SCHEDULE BUILDER (Stacked: Course Offerings on Top, Draft Below)      */}
       {/* ==================================================================================== */}
-      {currentView === 'SCHEDULE' && (
-        <div className="asb-builder-split-layout">
-            {/* LEFT 360px: COURSE OFFERINGS OF SELECTED COURSES */}
-            <div className="asb-offerings-column">
-              <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: 10 }}>
-                <h3 style={{ margin: '0 0 4px 0', fontSize: 15, fontWeight: 700 }}>
-                  Course Offerings ({draftedCoursesList.length} Courses)
-                </h3>
-                <span style={{ fontSize: 12, color: '#737373' }}>
-                  Available lecture, tutorial, and lab slots with live seat capacities for {currentTerm}.
+      {currentView === 'SCHEDULE' && (() => {
+        const selectedCourseObj = draftedCoursesList.find((c) => c.courseCode === selectedCourseCode) || draftedCoursesList[0];
+        const activeCourseCode = selectedCourseCode || selectedCourseObj?.courseCode;
+        const selectedCourseData = selectedCoursesOfferings[activeCourseCode];
+        const selectedCourseSlotsData = selectedCourseData?.slots || selectedCourseData?.components;
+        const selectedCourseAllSlots = selectedCourseData?.allSlots || [
+          ...(selectedCourseSlotsData?.lectures || []),
+          ...(selectedCourseSlotsData?.tutorials || []),
+          ...(selectedCourseSlotsData?.labs || []),
+        ];
+
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {/* Top Strip: Course Selection Pills (Req 75) */}
+            <div className="asb-course-selector-bar">
+              <div className="asb-selector-info">
+                <span className="asb-selector-eyebrow">CHOSEN COURSES ({draftedCoursesList.length})</span>
+                <span className="asb-selector-sub">
+                  Select a course to view its offerings below. Click any slot in the Offerings table to assign or replace it in the draft:
                 </span>
               </div>
-
-              {loadingOfferings ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#737373', fontSize: 13 }}>
-                  Loading available slots and capacities...
-                </div>
-              ) : (
-                draftedCoursesList.map((course) => {
-                  const offering = selectedCoursesOfferings[course.courseCode];
-                  const components = offering?.components;
-
+              <div className="asb-selector-pills-row">
+                {draftedCoursesList.map((course) => {
+                  const isSelected = activeCourseCode === course.courseCode;
+                  const assignedSlotsCount = (draftSchedule?.slots || []).filter(
+                    (s) => s.courseCode === course.courseCode
+                  ).length;
                   return (
-                    <div key={course.courseCode} className="asb-course-offering-box">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                          <strong style={{ fontSize: 14 }}>{course.courseCode}</strong>
-                          <div style={{ fontSize: 12, color: '#737373' }}>{course.courseName}</div>
-                        </div>
-                        <span className="asb-course-badge-core">{course.creditHours} Credit Hours</span>
-                      </div>
-
-                      {/* Lectures */}
-                      {(components?.lectures || []).length > 0 && (
-                        <div>
-                          <div style={{ fontSize: 11, fontWeight: 700, color: '#0369a1', textTransform: 'uppercase', marginBottom: 4 }}>
-                            Lectures
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            {components.lectures.map((slot) => {
-                              const isFull = slot.isFull || slot.remainingCapacity <= 0;
-                              const isAssigned = (draftSchedule?.slots || []).some(
-                                (s) => (s.slotId || s._id) === slot._id
-                              );
-
-                              return (
-                                <div key={slot._id} className={`asb-slot-option-row ${isAssigned ? 'assigned' : ''}`}>
-                                  <div>
-                                    <strong>G{slot.groupNumber}</strong> • {slot.day} S{slot.slotNumber} ({slot.location || 'TBA'})
-                                  </div>
-                                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                    <span
-                                      className={`asb-slot-cap-pill ${
-                                        isFull ? 'red' : slot.remainingCapacity <= 5 ? 'yellow' : 'green'
-                                      }`}
-                                    >
-                                      {isFull ? 'FULL' : `${slot.remainingCapacity} seats`}
-                                    </span>
-                                    {isAssigned ? (
-                                      <span style={{ fontSize: 11, fontWeight: 700, color: '#166534' }}>✓ Placed</span>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className="asb-btn-yellow"
-                                        style={{ padding: '3px 8px', fontSize: 11 }}
-                                        onClick={() => handleAssignSingleSlot(course.courseCode, slot._id, 'lecture')}
-                                        disabled={isFull || loading}
-                                      >
-                                        + Assign
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Tutorials */}
-                      {(components?.tutorials || []).length > 0 && (
-                        <div>
-                          <div style={{ fontSize: 11, fontWeight: 700, color: '#854d0e', textTransform: 'uppercase', marginBottom: 4 }}>
-                            Tutorials
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            {components.tutorials.map((slot) => {
-                              const isFull = slot.isFull || slot.remainingCapacity <= 0;
-                              const isAssigned = (draftSchedule?.slots || []).some(
-                                (s) => (s.slotId || s._id) === slot._id
-                              );
-
-                              return (
-                                <div key={slot._id} className={`asb-slot-option-row ${isAssigned ? 'assigned' : ''}`}>
-                                  <div>
-                                    <strong>G{slot.groupNumber}</strong> • {slot.day} S{slot.slotNumber} ({slot.location || 'TBA'})
-                                  </div>
-                                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                    <span
-                                      className={`asb-slot-cap-pill ${
-                                        isFull ? 'red' : slot.remainingCapacity <= 5 ? 'yellow' : 'green'
-                                      }`}
-                                    >
-                                      {isFull ? 'FULL' : `${slot.remainingCapacity} seats`}
-                                    </span>
-                                    {isAssigned ? (
-                                      <span style={{ fontSize: 11, fontWeight: 700, color: '#166534' }}>✓ Placed</span>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className="asb-btn-yellow"
-                                        style={{ padding: '3px 8px', fontSize: 11 }}
-                                        onClick={() => handleAssignSingleSlot(course.courseCode, slot._id, 'tutorial')}
-                                        disabled={isFull || loading}
-                                      >
-                                        + Assign
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Labs */}
-                      {(components?.labs || []).length > 0 && (
-                        <div>
-                          <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', textTransform: 'uppercase', marginBottom: 4 }}>
-                            Labs
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            {components.labs.map((slot) => {
-                              const isFull = slot.isFull || slot.remainingCapacity <= 0;
-                              const isAssigned = (draftSchedule?.slots || []).some(
-                                (s) => (s.slotId || s._id) === slot._id
-                              );
-
-                              return (
-                                <div key={slot._id} className={`asb-slot-option-row ${isAssigned ? 'assigned' : ''}`}>
-                                  <div>
-                                    <strong>G{slot.groupNumber}</strong> • {slot.day} S{slot.slotNumber} ({slot.location || 'TBA'})
-                                  </div>
-                                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                    <span
-                                      className={`asb-slot-cap-pill ${
-                                        isFull ? 'red' : slot.remainingCapacity <= 5 ? 'yellow' : 'green'
-                                      }`}
-                                    >
-                                      {isFull ? 'FULL' : `${slot.remainingCapacity} seats`}
-                                    </span>
-                                    {isAssigned ? (
-                                      <span style={{ fontSize: 11, fontWeight: 700, color: '#166534' }}>✓ Placed</span>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className="asb-btn-yellow"
-                                        style={{ padding: '3px 8px', fontSize: 11 }}
-                                        onClick={() => handleAssignSingleSlot(course.courseCode, slot._id, 'lab')}
-                                        disabled={isFull || loading}
-                                      >
-                                        + Assign
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* RIGHT: DRAFT SCHEDULE (WEEKLY TIMETABLE GRID) */}
-            <div className="asb-calendar-column">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <div>
-                  <h3 style={{ margin: '0 0 2px 0', fontSize: 16, fontWeight: 700 }}>
-                    Student Draft Weekly Schedule
-                  </h3>
-                  <span style={{ fontSize: 12, color: '#737373' }}>
-                    Assigned timetable for {student?.studentId || studentIdentifier} ({currentTerm})
-                  </span>
-                </div>
-
-                {/* BACH801 indicator pill — shown only when the Bachelor Project is in the draft.
-                    It has no timetable slots, so it can't appear in the grid; the pill keeps it
-                    visible without cluttering the Course Offerings column. */}
-                {bachelorProjectAlreadyAdded && (
-                  <span
-                    title="Bachelor Project — has no fixed timetable slots"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '6px 14px',
-                      borderRadius: 999,
-                      background: '#fefce8',
-                      border: '1px solid #fde047',
-                      color: '#713f12',
-                      fontSize: 12.5,
-                      fontWeight: 650,
-                      whiteSpace: 'nowrap',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                    }}
-                  >
-                    Bachelor Project · BACH801
-                  </span>
-                )}
-              </div>
-
-              <div className="asb-grid-table">
-                {/* Days Headers */}
-                <div className="asb-grid-day-head" style={{ background: '#e5e5e5' }}>Slot</div>
-                {DAYS.map((day) => {
-                  const isPrefOff = preferences?.preferences?.preferredDaysOff?.includes(day);
-                  return (
-                    <div
-                      key={day}
-                      className="asb-grid-day-head"
-                      style={isPrefOff ? { background: '#fef08a', color: '#854d0e' } : {}}
+                    <button
+                      key={course.courseCode}
+                      type="button"
+                      className={`asb-course-pill-btn ${isSelected ? 'selected' : ''}`}
+                      onClick={() => setSelectedCourseCode(course.courseCode)}
                     >
-                      {day} {isPrefOff && '🏖️'}
-                    </div>
+                      <div className="asb-pill-top">
+                        <strong className="asb-pill-code">{course.courseCode}</strong>
+                        <span className={`asb-pill-status ${assignedSlotsCount > 0 ? 'placed' : 'empty'}`}>
+                          {assignedSlotsCount > 0 ? `✓ ${assignedSlotsCount} placed` : '0 placed'}
+                        </span>
+                      </div>
+                      <div className="asb-pill-course-name" title={course.courseName}>
+                        {course.courseName}
+                      </div>
+                    </button>
                   );
                 })}
+              </div>
+            </div>
 
-                {/* Slots 1 to 5 */}
-                {SLOTS.map((slotObj) => (
-                  <React.Fragment key={slotObj.num}>
-                    <div className="asb-grid-time-cell">
-                      <strong>Slot {slotObj.num}</strong>
-                      <span style={{ fontSize: 10 }}>{slotObj.label}</span>
+            {/* Requirement 62: Smart Priority-Ranked Student Scheduling Preferences with Live Status & Grid Cues */}
+            {(() => {
+              const prefObj = preferences?.preferences || preferences || {};
+              const rawMeta = prefObj?.rawMetadata || prefObj?.metadata || {};
+              const formatSlotLabel = (val) => {
+                const s = String(val || '').trim().toLowerCase();
+                if (s === 'early morning' || s === 'first' || s === 'first slot' || s === 'slot 1' || s === '1') return 'Slot 1';
+                if (s === 'late morning' || s === 'second' || s === 'second slot' || s === 'slot 2' || s === '2') return 'Slot 2';
+                if (s === 'afternoon' || s === 'third' || s === 'third slot' || s === 'slot 3' || s === '3') return 'Slot 3';
+                if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot' || s === 'slot 4' || s === '4') return 'Slot 4';
+                if (s === 'evening' || s === 'fifth' || s === 'fifth slot' || s === 'slot 5' || s === '5') return 'Slot 5';
+                return val;
+              };
+              const parseGroupNum = (g) => {
+                const m = String(g || '').match(/\d+/);
+                return m ? Number(m[0]) : null;
+              };
+
+              const daysOff = prefObj?.preferredDaysOff || rawMeta?.preferredDaysOff || [];
+              const daysAttend = prefObj?.preferredDaysToAttend || rawMeta?.preferredDaysToAttend || [];
+              const avoidedDays = prefObj?.avoidedDays || rawMeta?.avoidedDays || [];
+              const timeSlots = [...new Set((prefObj?.preferredTimeSlots || rawMeta?.preferredTimeSlots || []).map(formatSlotLabel))];
+              const avoidedTimeSlots = [...new Set((prefObj?.avoidedTimeRanges || rawMeta?.avoidedTimeRanges || []).map(formatSlotLabel))];
+              const groups = prefObj?.preferredGroups || rawMeta?.preferredGroups || [];
+              const preferredGroupNums = new Set(groups.map(parseGroupNum).filter(Boolean));
+              const rawPriorities = prefObj?.priorityOrder || rawMeta?.priorityOrder || [];
+              const rawNotes = prefObj?.notes || rawMeta?.notes || '';
+              const notes = rawNotes && rawNotes !== 'None' ? rawNotes : '';
+
+              const draftSlots = draftSchedule?.slots || [];
+              const totalPlaced = draftSlots.length;
+
+              // Live evaluation helpers for each preference category against draftSchedule.slots
+              const evalDaysOff = () => {
+                const violating = draftSlots.filter((s) => daysOff.includes(s.day));
+                if (violating.length === 0) return { state: 'ok', text: '✓ Kept free' };
+                const badDays = [...new Set(violating.map((s) => s.day.slice(0, 3)))].join(', ');
+                return { state: 'warn', text: `⚠ ${violating.length} on ${badDays}` };
+              };
+
+              const evalDaysAttend = () => {
+                if (totalPlaced === 0) return { state: 'neutral', text: '0 assigned' };
+                const matching = draftSlots.filter((s) => daysAttend.includes(s.day)).length;
+                return {
+                  state: matching === totalPlaced ? 'ok' : 'warn',
+                  text: `${matching === totalPlaced ? '✓' : '•'} ${matching}/${totalPlaced} on pref days`,
+                };
+              };
+
+              const evalAvoidedDays = () => {
+                const violating = draftSlots.filter((s) => avoidedDays.includes(s.day));
+                if (violating.length === 0) return { state: 'ok', text: '✓ Avoided' };
+                const badDays = [...new Set(violating.map((s) => s.day.slice(0, 3)))].join(', ');
+                return { state: 'warn', text: `⚠ ${violating.length} on ${badDays}` };
+              };
+
+              const evalTimeSlots = () => {
+                if (totalPlaced === 0) return { state: 'neutral', text: '0 assigned' };
+                const matching = draftSlots.filter((s) => timeSlots.includes(`Slot ${getSlotNumber(s)}`)).length;
+                return {
+                  state: matching === totalPlaced ? 'ok' : 'warn',
+                  text: `${matching === totalPlaced ? '✓' : '•'} ${matching}/${totalPlaced} in pref slots`,
+                };
+              };
+
+              const evalAvoidedTimeSlots = () => {
+                const violating = draftSlots.filter((s) => avoidedTimeSlots.includes(`Slot ${getSlotNumber(s)}`));
+                if (violating.length === 0) return { state: 'ok', text: '✓ Avoided' };
+                const badSlots = [...new Set(violating.map((s) => `Slot ${getSlotNumber(s)}`))].join(', ');
+                return { state: 'warn', text: `⚠ ${violating.length} in ${badSlots}` };
+              };
+
+              const evalGroups = () => {
+                if (totalPlaced === 0) return { state: 'neutral', text: '0 assigned' };
+                const matching = draftSlots.filter((s) => preferredGroupNums.has(Number(s.groupNumber))).length;
+                return {
+                  state: matching === totalPlaced ? 'ok' : 'warn',
+                  text: `${matching === totalPlaced ? '✓' : '•'} ${matching}/${totalPlaced} in pref group`,
+                };
+              };
+
+              const categories = [
+                {
+                  key: 'daysOff',
+                  label: 'Ideal Days Off',
+                  values: daysOff,
+                  match: (p) => /day.*off/i.test(p),
+                  status: evalDaysOff(),
+                },
+                {
+                  key: 'daysAttend',
+                  label: 'Preferred Days',
+                  values: daysAttend,
+                  match: (p) => /attend|preferred day/i.test(p),
+                  status: evalDaysAttend(),
+                },
+                {
+                  key: 'avoidedDays',
+                  label: 'Avoided Days',
+                  values: avoidedDays,
+                  match: (p) => /avoid.*day/i.test(p),
+                  status: evalAvoidedDays(),
+                },
+                {
+                  key: 'timeSlots',
+                  label: 'Preferred Time Slots',
+                  values: timeSlots,
+                  match: (p) => /preferred.*(time|slot)|morning|afternoon/i.test(p) && !/avoid/i.test(p),
+                  status: evalTimeSlots(),
+                },
+                {
+                  key: 'avoidedTimeSlots',
+                  label: 'Avoided Time Slots',
+                  values: avoidedTimeSlots,
+                  match: (p) => /avoid.*(time|slot|range)/i.test(p),
+                  status: evalAvoidedTimeSlots(),
+                },
+                {
+                  key: 'groups',
+                  label: 'Preferred Groups',
+                  values: groups,
+                  match: (p) => /group/i.test(p),
+                  status: evalGroups(),
+                },
+              ].filter((cat) => Array.isArray(cat.values) && cat.values.length > 0);
+
+              const getPriorityRank = (cat) => {
+                const idx = rawPriorities.findIndex((p) => cat.match(String(p || '')));
+                return idx === -1 ? 999 : idx;
+              };
+
+              const rankedCategories = [...categories].sort((a, b) => getPriorityRank(a) - getPriorityRank(b));
+
+              // Helper to evaluate a single offering slot against student preferences (non-blocking)
+              const evaluateOfferingSlotPref = (slot, slotNum) => {
+                const slotLabel = `Slot ${slotNum}`;
+                const isDayOff = daysOff.includes(slot.day);
+                const isAvoidDay = avoidedDays.includes(slot.day);
+                const isAvoidTime = avoidedTimeSlots.includes(slotLabel);
+                const isPrefDay = daysAttend.includes(slot.day);
+                const isPrefTime = timeSlots.includes(slotLabel);
+                const isPrefGroup = preferredGroupNums.has(Number(slot.groupNumber));
+
+                const hasViolation = isDayOff || isAvoidDay || isAvoidTime;
+                const hasPositiveMatch = isPrefDay || isPrefTime || isPrefGroup;
+                const isRecommended = !hasViolation && hasPositiveMatch;
+
+                const reasons = [];
+                if (isPrefTime) reasons.push(`Matches ${slotLabel}`);
+                if (isPrefDay) reasons.push(`Matches ${slot.day.slice(0, 3)}`);
+                if (isPrefGroup) reasons.push(`Matches G${slot.groupNumber}`);
+                if (isDayOff) reasons.push(`On Ideal Day Off (${slot.day.slice(0, 3)})`);
+                if (isAvoidDay) reasons.push(`On Avoided Day (${slot.day.slice(0, 3)})`);
+                if (isAvoidTime) reasons.push(`In Avoided ${slotLabel}`);
+
+                return {
+                  isRecommended,
+                  hasViolation,
+                  summary: reasons.join(' · '),
+                };
+              };
+
+              return (
+                <>
+                  {(rankedCategories.length > 0 || notes) && (
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid var(--asb-border)',
+                        borderRadius: 'var(--asb-radius)',
+                        padding: '12px 18px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: '10px 20px',
+                        fontSize: 12.5,
+                        color: 'var(--asb-body)',
+                        boxShadow: 'var(--asb-shadow-card)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                          color: 'var(--asb-muted)',
+                        }}
+                      >
+                        Student Preferences (By Priority):
+                      </span>
+                      {rankedCategories.map((cat, index) => (
+                        <span key={cat.key}>
+                          <strong>{index + 1}) {cat.label}:</strong> {cat.values.join(', ')}
+                        </span>
+                      ))}
+                      {notes && (
+                        <span>
+                          <strong>Note:</strong> &ldquo;{notes}&rdquo;
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Stacked Schedules Layout: 1. Course Offerings Schedule, 2. Student Draft Schedule */}
+                  <div className="asb-builder-stacked-layout">
+                    {/* TOP SCHEDULE: OFFERINGS FOR CHOSEN COURSE (Req 75, 76, 77) */}
+                    <div className="asb-schedule-pane">
+                      <div className="asb-pane-head">
+                        <div>
+                          <h3 className="asb-pane-title">
+                            Course Offerings: {activeCourseCode || 'Select a Course'}
+                            {selectedCourseObj?.courseName ? ` — ${selectedCourseObj.courseName}` : ''}
+                          </h3>
+                          <span className="asb-pane-sub">
+                            Click a slot to add it to the draft schedule (or click an overlapping slot to replace the slot in draft). ★ marks slots matching student preferences.
+                          </span>
+                        </div>
+                      </div>
+
+                      {loadingOfferings && Object.keys(selectedCoursesOfferings).length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13 }}>
+                          Loading available slots and live seat capacities...
+                        </div>
+                      ) : !activeCourseCode ? (
+                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13 }}>
+                          Please select a course above to view its available offerings.
+                        </div>
+                      ) : selectedCourseAllSlots.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13, background: '#fafafa', borderRadius: 10 }}>
+                          No published offerings found for {activeCourseCode} in {currentTerm}.
+                        </div>
+                      ) : (
+                        <div className="asb-table-scroll">
+                          <div className="asb-grid-table">
+                            {/* X-Axis Header: Day corner + Slots 1 to 5 */}
+                            <div className="asb-grid-corner-head">Day</div>
+                            {SLOTS.map((slotObj) => {
+                              const slotLabel = `Slot ${slotObj.num}`;
+                              const isPrefSlot = timeSlots.includes(slotLabel);
+                              const isAvoidSlot = avoidedTimeSlots.includes(slotLabel);
+                              return (
+                                <div key={slotObj.num} className="asb-grid-slot-head">
+                                  <div className="asb-slot-head-top">
+                                    <span className="asb-slot-head-title">Slot {slotObj.num}</span>
+                                    {isPrefSlot && <span className="asb-grid-pref-tag is-pref">Pref</span>}
+                                    {!isPrefSlot && isAvoidSlot && <span className="asb-grid-pref-tag is-avoid">Avoid</span>}
+                                  </div>
+                                  <span className="asb-slot-head-time">{slotObj.label}</span>
+                                </div>
+                              );
+                            })}
+
+                            {/* Y-Axis Rows: Days (Saturday to Thursday) */}
+                            {DAYS.map((day) => {
+                              const isPrefOff = daysOff.includes(day);
+                              const isAvoidDay = avoidedDays.includes(day);
+                              const isPrefAttend = daysAttend.includes(day);
+                              return (
+                                <React.Fragment key={day}>
+                                  <div
+                                    className={`asb-grid-day-cell ${
+                                      isPrefOff || isAvoidDay ? 'is-day-warn' : isPrefAttend ? 'is-day-pref' : ''
+                                    }`}
+                                  >
+                                    <strong>{day.slice(0, 3)}</strong>
+                                    {isPrefOff ? (
+                                      <span className="asb-grid-pref-tag is-avoid" title="Student Ideal Day Off">Day Off</span>
+                                    ) : isAvoidDay ? (
+                                      <span className="asb-grid-pref-tag is-avoid" title="Student Avoided Day">Avoid</span>
+                                    ) : isPrefAttend ? (
+                                      <span className="asb-grid-pref-tag is-pref" title="Student Preferred Day">Pref</span>
+                                    ) : null}
+                                  </div>
+
+                                  {SLOTS.map((slotObj) => {
+                                    const cellSlots = selectedCourseAllSlots.filter(
+                                      (s) => s.day === day && getSlotNumber(s) === slotObj.num
+                                    );
+
+                                    return (
+                                      <div
+                                        key={`${day}-${slotObj.num}`}
+                                        className={`asb-grid-slot-cell ${cellSlots.length > 0 ? 'occupied' : ''}`}
+                                      >
+                                        {cellSlots.map((slot, idx) => {
+                                          const isAssigned = (draftSchedule?.slots || []).some(
+                                            (s) => String(s.slotId || s._id) === String(slot.slotId || slot._id)
+                                          );
+                                          const isFull = slot.remainingCapacity <= 0 || !slot.isAvailable;
+                                          const clashingDraftSlot = (draftSchedule?.slots || []).find(
+                                            (ds) =>
+                                              String(ds.slotId || ds._id) !== String(slot.slotId || slot._id) &&
+                                              doSlotsOverlap(slot, ds)
+                                          );
+                                          const isClashing = Boolean(clashingDraftSlot);
+                                          const fullTypeLabel = getFullComponentLabel(slot.type);
+                                          const prefEval = evaluateOfferingSlotPref(slot, slotObj.num);
+
+                                          return (
+                                            <button
+                                              key={slot.slotId || slot._id || idx}
+                                              type="button"
+                                              className={`asb-slot-strip-card ${
+                                                isAssigned
+                                                  ? 'is-assigned'
+                                                  : isFull
+                                                  ? 'is-full'
+                                                  : isClashing
+                                                  ? 'is-overlapping'
+                                                  : prefEval.isRecommended
+                                                  ? 'is-pref-match'
+                                                  : ''
+                                              }`}
+                                              onClick={() =>
+                                                handleClickOfferingSlot(
+                                                  slot,
+                                                  activeCourseCode,
+                                                  isAssigned,
+                                                  isFull,
+                                                  clashingDraftSlot
+                                                )
+                                              }
+                                              data-capacity={
+                                                isFull
+                                                  ? 'Full (0 seats remaining)'
+                                                  : `${slot.remainingCapacity} / ${slot.maxCapacity || slot.remainingCapacity} seats${prefEval.summary ? ` · ${prefEval.summary}` : ''}`
+                                              }
+                                              title={
+                                                isAssigned
+                                                  ? `Already in draft (${slot.remainingCapacity} seats remaining) — click to remove`
+                                                  : isFull
+                                                  ? 'Slot is full (0 seats remaining)'
+                                                  : isClashing
+                                                  ? `${slot.remainingCapacity} seats remaining • Overlaps with ${clashingDraftSlot.courseCode} — click to replace`
+                                                  : `${slot.remainingCapacity} seats remaining${prefEval.summary ? ` (${prefEval.summary})` : ''} • Click to assign ${activeCourseCode} ${fullTypeLabel} G${slot.groupNumber}`
+                                              }
+                                            >
+                                              <div className="asb-slot-col-left">
+                                                <span>{student?.studyGroup || student?.major || 'GRP'}</span>
+                                                <span>
+                                                  G{slot.groupNumber || '1'}
+                                                  {prefEval.isRecommended && !isAssigned && !isFull && !isClashing ? ' ★' : ''}
+                                                </span>
+                                              </div>
+                                              <div className="asb-slot-col-mid">
+                                                {slot.room || 'TBA'}
+                                              </div>
+                                              <div className="asb-slot-col-right">
+                                                <span>{activeCourseCode}</span>
+                                                <span>{fullTypeLabel}</span>
+                                              </div>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    );
+                                  })}
+                                </React.Fragment>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {DAYS.map((day) => {
-                      const placedSlots = (draftSchedule?.slots || []).filter(
-                        (s) => s.day === day && Number(s.slotNumber) === slotObj.num
-                      );
+                    {/* BOTTOM SCHEDULE: STUDENT DRAFT WEEKLY SCHEDULE (Req 78) */}
+                    <div className="asb-schedule-pane">
+                      <div className="asb-pane-head">
+                        <div>
+                          <h3 className="asb-pane-title">Student Draft Weekly Schedule</h3>
+                          <span className="asb-pane-sub">
+                            Assigned timetable for {student?.fullName || studentIdentifier} ({currentTerm}) — click any slot to remove it
+                          </span>
+                        </div>
+                        {bachelorProjectAlreadyAdded && (
+                          <span
+                            title="Bachelor Project — has no fixed timetable slots"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '5px 12px',
+                              borderRadius: 999,
+                              background: '#fefce8',
+                              border: '1px solid #fde047',
+                              color: '#713f12',
+                              fontSize: 12,
+                              fontWeight: 650,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Bachelor Project · BACH801
+                          </span>
+                        )}
+                      </div>
 
-                      return (
-                        <div
-                          key={`${day}-${slotObj.num}`}
-                          className={`asb-grid-slot-cell ${placedSlots.length > 0 ? 'occupied' : ''}`}
-                        >
-                          {placedSlots.map((s, idx) => {
-                            const compType = (s.type || s.slotType || 'LEC').toUpperCase();
-                            const typeClass = compType.includes('LEC')
-                              ? 'lec'
-                              : compType.includes('TUT')
-                              ? 'tut'
-                              : 'lab';
-
+                      <div className="asb-table-scroll">
+                        <div className="asb-grid-table">
+                          {/* X-Axis Header: Day corner + Slots 1 to 5 */}
+                          <div className="asb-grid-corner-head">Day</div>
+                          {SLOTS.map((slotObj) => {
+                            const slotLabel = `Slot ${slotObj.num}`;
+                            const isPrefSlot = timeSlots.includes(slotLabel);
+                            const isAvoidSlot = avoidedTimeSlots.includes(slotLabel);
                             return (
-                              <div key={s._id || s.slotId || idx} className="asb-grid-placed-card">
-                                <div className="asb-grid-placed-card-head">
-                                  <span className="asb-placed-code">{s.courseCode}</span>
-                                  <span className={`asb-placed-type ${typeClass}`}>{compType}</span>
+                              <div key={slotObj.num} className="asb-grid-slot-head">
+                                <div className="asb-slot-head-top">
+                                  <span className="asb-slot-head-title">Slot {slotObj.num}</span>
+                                  {isPrefSlot && <span className="asb-grid-pref-tag is-pref">Pref</span>}
+                                  {!isPrefSlot && isAvoidSlot && <span className="asb-grid-pref-tag is-avoid">Avoid</span>}
                                 </div>
-                                <div className="asb-placed-meta">
-                                  G{s.groupNumber || '1'} • {s.location || s.room || 'Room TBA'}
-                                </div>
-                                <div className="asb-placed-actions">
-                                  <button
-                                    type="button"
-                                    className="asb-placed-btn"
-                                    onClick={() => handleOpenChangeSlot(s)}
-                                    title="Requirement 77: Swap slot"
-                                  >
-                                    Swap
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="asb-placed-btn"
-                                    style={{ color: '#dc2626' }}
-                                    onClick={() => promptRemoveSlot(s.slotId || s._id, s.courseCode, s)}
-                                    title="Requirement 78: Remove slot"
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
+                                <span className="asb-slot-head-time">{slotObj.label}</span>
                               </div>
                             );
                           })}
-                        </div>
+
+                          {/* Y-Axis Rows: Days (Saturday to Thursday) */}
+                          {DAYS.map((day) => {
+                            const isPrefOff = daysOff.includes(day);
+                            const isAvoidDay = avoidedDays.includes(day);
+                            const isPrefAttend = daysAttend.includes(day);
+                            return (
+                              <React.Fragment key={day}>
+                                <div
+                                  className={`asb-grid-day-cell ${
+                                    isPrefOff || isAvoidDay ? 'is-day-warn' : isPrefAttend ? 'is-day-pref' : ''
+                                  }`}
+                                >
+                                  <strong>{day.slice(0, 3)}</strong>
+                                  {isPrefOff ? (
+                                    <span className="asb-grid-pref-tag is-avoid" title="Student Ideal Day Off">Day Off</span>
+                                  ) : isAvoidDay ? (
+                                    <span className="asb-grid-pref-tag is-avoid" title="Student Avoided Day">Avoid</span>
+                                  ) : isPrefAttend ? (
+                                    <span className="asb-grid-pref-tag is-pref" title="Student Preferred Day">Pref</span>
+                                  ) : null}
+                                </div>
+
+                          {SLOTS.map((slotObj) => {
+                            const placedSlots = (draftSchedule?.slots || []).filter(
+                              (s) => s.day === day && getSlotNumber(s) === slotObj.num
+                            );
+
+                            return (
+                              <div
+                                key={`${day}-${slotObj.num}`}
+                                className={`asb-grid-slot-cell ${placedSlots.length > 0 ? 'occupied' : ''}`}
+                              >
+                                {placedSlots.map((s, idx) => {
+                                  const fullTypeLabel = getFullComponentLabel(s.componentType || s.type || s.slotType);
+
+                                  return (
+                                    <button
+                                      key={s._id || s.slotId || idx}
+                                      type="button"
+                                      className="asb-slot-strip-card is-draft-slot"
+                                      onClick={() => promptRemoveSlot(s.slotId || s._id, s.courseCode, s)}
+                                      title={`Click to remove ${s.courseCode} (${fullTypeLabel} G${s.groupNumber || '1'}) from draft`}
+                                    >
+                                      <div className="asb-slot-col-left">
+                                        <span>{student?.studyGroup || student?.major || 'GRP'}</span>
+                                        <span>G{s.groupNumber || '1'}</span>
+                                      </div>
+                                      <div className="asb-slot-col-mid">
+                                        {s.room || s.location || 'TBA'}
+                                      </div>
+                                      <div className="asb-slot-col-right">
+                                        <span>{s.courseCode}</span>
+                                        <span>{fullTypeLabel}</span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
+                        </React.Fragment>
                       );
                     })}
-                  </React.Fragment>
-                ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-      )}
+                </>
+              );
+            })()}
 
-      {/* ==================================================================================== */}
+            {/* Bottom Horizontal Action Buttons (No Card Container) */}
+            <div className="asb-schedule-bottom-actions">
+              <button
+                type="button"
+                className="asb-btn-neutral"
+                onClick={handleRunValidation}
+                disabled={validating}
+                title="Requirement 79: Check prerequisites, core courses, slot capacities"
+              >
+                Run Validation
+              </button>
+              <button
+                type="button"
+                className="asb-btn-save"
+                onClick={() => handleSaveDraft()}
+                disabled={savingDraft}
+                title={hasUnsavedChanges ? 'You have unsaved changes. Click to save draft.' : 'Save draft schedule'}
+              >
+                💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
+                {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
+              </button>
+              <button
+                type="button"
+                className="asb-btn-primary"
+                onClick={handleMarkReadyForReview}
+                disabled={processingAction}
+                title="Requirement 80: Mark ready for student review"
+              >
+                Mark Ready for Review
+              </button>
+              <button
+                type="button"
+                className="asb-btn-dark"
+                onClick={handleProcessSchedule}
+                disabled={processingAction}
+                title="Requirement 81: Finalize & lock schedule"
+              >
+                Process Schedule
+              </button>
+              {(student?.workflowStatus === 'Processed' || student?.workflowStatus === 'Ready for Student Review') && (
+                <button
+                  type="button"
+                  className="asb-btn-danger"
+                  onClick={() => setReopenModalOpen(true)}
+                  disabled={processingAction}
+                  title="Requirement 82: Reopen schedule with reason"
+                >
+                  Reopen Schedule
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* MODAL: CHANGE ASSIGNED SLOT (Req 77) */}
       {/* ==================================================================================== */}
       {changeModalOpen && slotToChange && (

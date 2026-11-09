@@ -484,17 +484,65 @@ onClick={() => {
                   </div>
                 </div>
                 <div>
-                  <label className="review-meta-label">Preferred Days Off</label>
+                  <label className="review-meta-label">Ideal Days Off</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
                     {prefData?.preferences?.preferredDaysOff?.join(', ') || 'None specified'}
                   </div>
                 </div>
                 <div>
-                  <label className="review-meta-label">Preferred Time Slots</label>
+                  <label className="review-meta-label">Preferred Days to Attend</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
-                    {prefData?.preferences?.preferredTimeSlots?.join(', ') || 'None specified'}
+                    {prefData?.preferences?.preferredDaysToAttend?.join(', ') || 'None specified'}
                   </div>
                 </div>
+                <div>
+                  <label className="review-meta-label">Avoided Days</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.avoidedDays?.join(', ') || 'None specified'}
+                  </div>
+                </div>
+                <div>
+                  <label className="review-meta-label">Preferred Time Slots</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.preferredTimeSlots?.map((t) => {
+                      const s = String(t || '').trim().toLowerCase();
+                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
+                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
+                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
+                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
+                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
+                      return t;
+                    }).join(', ') || 'None specified'}
+                  </div>
+                </div>
+                <div>
+                  <label className="review-meta-label">Avoided Time Slots</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.avoidedTimeRanges?.map((t) => {
+                      const s = String(t || '').trim().toLowerCase();
+                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
+                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
+                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
+                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
+                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
+                      return t;
+                    }).join(', ') || 'None specified'}
+                  </div>
+                </div>
+                <div>
+                  <label className="review-meta-label">Preferred Groups</label>
+                  <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                    {prefData?.preferences?.preferredGroups?.join(', ') || 'None specified'}
+                  </div>
+                </div>
+                {prefData?.preferences?.notes && prefData.preferences.notes !== 'None' && (
+                  <div>
+                    <label className="review-meta-label">Student Note</label>
+                    <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
+                      {prefData.preferences.notes}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Column 2: Mandatory Candidates */}
