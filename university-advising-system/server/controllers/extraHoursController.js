@@ -9,9 +9,6 @@ const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const mongoose = require('mongoose');
-const Wallet = require('../models/Wallet');
-const WalletTransaction = require('../models/WalletTransaction');
-const DeferredCharge = require('../models/DeferredCharge');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 
