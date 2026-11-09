@@ -66,15 +66,22 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
-   settlementOption: {
+  settlementOption: {
     type: String,
-    enum: ['WALLET', 'INSTALLMENT', 'PENDING'],
+    enum: ['WALLET', 'GATEWAY', 'INSTALLMENT', 'PENDING'],
     default: 'PENDING'
   },
   settlementStatus: {
     type: String,
-    enum: ['UNSETTLED', 'PAID', 'DEFERRED','REFUNDED','CANCELLED'],
+    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'],
     default: 'UNSETTLED'
+  },
+  isApplied: {
+    type: Boolean,
+    default: false
+  },
+  appliedAt: {
+    type: Date
   },
   refundHistory: [{
     refundedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
