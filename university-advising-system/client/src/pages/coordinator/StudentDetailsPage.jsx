@@ -70,6 +70,35 @@ export default function StudentDetailsPage() {
     };
     fetchHistory(id);
 
+    // Fetch preferences on mount so the panel shows even when the draft
+    // already exists on the server (i.e. it was created in a previous session).
+    const fetchPreferences = async (studentId) => {
+      try {
+        const token = localStorage.getItem('token') || '';
+        const res = await fetch(
+          `/api/advisors/scheduling-preferences/${encodeURIComponent(studentId)}`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        );
+        const json = await res.json();
+        // Backend shape:
+        //   { success, data: { studentDetails, hasSubmittedPreferences, preferences: { preferredDaysOff, preferredTimeSlots, notes } } }
+        if (res.ok && json?.data?.hasSubmittedPreferences) {
+          const prefs = json.data.preferences || {};
+          setDraftPreferences({
+            preferredDaysOff: prefs.preferredDaysOff || [],
+            preferredTimeSlots: prefs.preferredTimeSlots || [],
+            notes: prefs.notes || 'None',
+          });
+        } else {
+          setDraftPreferences(null);
+        }
+      } catch (err) {
+        console.error('Error fetching scheduling preferences:', err);
+        setDraftPreferences(null);
+      }
+    };
+    fetchPreferences(id);
+
 
   }, [id]);
 
@@ -203,21 +232,33 @@ const handleCreateDraft = async () => {
           <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block' }}>Advisor</label>
           <div style={{ fontSize: '1rem', marginBottom: '1rem' }}>{student.advisor?.name || student.advisor}</div>
         </div>
-        {draftPreferences && (
+        {(draftPreferences || (student.workflowStatus && student.workflowStatus !== 'Not Started')) && (
           <div style={{
             gridColumn: '1 / -1',
-            background: '#fffbeb',
+            background: draftPreferences ? '#fffbeb' : '#f8fafc',
             padding: '1rem',
             borderRadius: '8px',
-            border: '1px solid #fef3c7',
+            border: `1px solid ${draftPreferences ? '#fef3c7' : '#e2e8f0'}`,
             marginTop: '1rem'
           }}>
-            <h4 style={{ margin: '0 0 0.5rem', color: '#92400e', fontSize: '0.9rem' }}>Student Scheduling Preferences</h4>
-            <div style={{ fontSize: '0.85rem', color: '#b45309', display: 'grid', gap: '0.5rem' }}>
-              <div><strong>Days Off:</strong> {draftPreferences.preferredDaysOff?.join(', ') || 'None'}</div>
-              <div><strong>Time Slots:</strong> {draftPreferences.preferredTimeSlots?.join(', ') || 'None'}</div>
-              <div><strong>Notes:</strong> {draftPreferences.notes || 'None'}</div>
-            </div>
+            <h4 style={{
+              margin: '0 0 0.5rem',
+              color: draftPreferences ? '#92400e' : '#64748b',
+              fontSize: '0.9rem'
+            }}>
+              Student Scheduling Preferences
+            </h4>
+            {draftPreferences ? (
+              <div style={{ fontSize: '0.85rem', color: '#b45309', display: 'grid', gap: '0.5rem' }}>
+                <div><strong>Days Off:</strong> {draftPreferences.preferredDaysOff?.join(', ') || 'None'}</div>
+                <div><strong>Time Slots:</strong> {draftPreferences.preferredTimeSlots?.join(', ') || 'None'}</div>
+                <div><strong>Notes:</strong> {draftPreferences.notes || 'None'}</div>
+              </div>
+            ) : (
+              <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+                No scheduling preferences submitted by this student. Schedule can be created using standard academic rules.
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -304,22 +345,35 @@ const handleCreateDraft = async () => {
       {creatingDraft ? 'Creating draft...' : 'Create Draft Schedule'}
     </button>
   )}
-  <button
-    onClick={goToSchedule}
-    style={{
-      background: '#F5C518',
-      color: '#1A1A1A',
-      border: 'none',
-      padding: '10px 22px',
-      borderRadius: 999,
-      fontWeight: 700,
-      cursor: 'pointer',
-      fontSize: 14,
-      boxShadow: '0 2px 6px rgba(245,197,24,0.4)',
-    }}
-  >
-    View Schedule
-  </button>
+  {(() => {
+    // Show "View Schedule" for any student who has an actual schedule state.
+    // 'Not Started' is the only workflow value that means "no draft, nothing processed",
+    // so exclude it and show the button for everything else.
+    // Deliberately do NOT read advisingStatus.scheduleStatus here: calculateScheduleStatus()
+    // returns 'Processed' as its default, which would show the button for students
+    // who have never had a draft.
+    const status = (student?.workflowStatus || '').toString();
+    if (!status || status === 'Not Started') return null;
+
+    return (
+      <button
+        onClick={goToSchedule}
+        style={{
+          background: '#F5C518',
+          color: '#1A1A1A',
+          border: 'none',
+          padding: '10px 22px',
+          borderRadius: 999,
+          fontWeight: 700,
+          cursor: 'pointer',
+          fontSize: 14,
+          boxShadow: '0 2px 6px rgba(245,197,24,0.4)',
+        }}
+      >
+        View Schedule
+      </button>
+    );
+  })()}
 </div>
 
 {draftError && (
@@ -330,4 +384,3 @@ const handleCreateDraft = async () => {
   </div>
   );
 }
-

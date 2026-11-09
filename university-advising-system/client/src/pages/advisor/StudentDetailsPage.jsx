@@ -7,33 +7,33 @@ import { advisorService } from '../../services/advisorService';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import '../../components/common/ExtraHours/extraHours.css';
 
-const REMOVAL_REASONS = [
-  {
-    key: 'FIRST_MAKEUP',
-    label: 'First makeup eligibility',
-    description: 'Incorrect mandatory designation — student is eligible for a first makeup.',
-  },
-  {
-    key: 'SECOND_MAKEUP',
-    label: 'Second makeup eligibility',
-    description: 'Only available when the student has 1 or 2 failed courses in semesters 1–6.',
-  },
-  {
-    key: 'INCORRECT_DESIGNATION',
-    label: 'Incorrect mandatory designation',
-    description: 'Course was flagged as mandatory in error.',
-  },
-  {
-    key: 'HOURS_EXCEEDED',
-    label: 'Completed more than 157 hours',
-    description: 'Deferral because the student has already exceeded 157 completed credit hours.',
-  },
-  {
-    key: 'RESTRICTED_PAIR',
-    label: 'Restricted pair deferral',
-    description: 'Deferral to avoid taking restricted pairs of CS, Math, or Physics in the same term.',
-  },
-];
+// const REMOVAL_REASONS = [
+//   {
+//     key: 'FIRST_MAKEUP',
+//     label: 'First makeup eligibility',
+//     description: 'Incorrect mandatory designation — student is eligible for a first makeup.',
+//   },
+//   {
+//     key: 'SECOND_MAKEUP',
+//     label: 'Second makeup eligibility',
+//     description: 'Only available when the student has 1 or 2 failed courses in semesters 1–6.',
+//   },
+//   {
+//     key: 'INCORRECT_DESIGNATION',
+//     label: 'Incorrect mandatory designation',
+//     description: 'Course was flagged as mandatory in error.',
+//   },
+//   {
+//     key: 'HOURS_EXCEEDED',
+//     label: 'Completed more than 157 hours',
+//     description: 'Deferral because the student has already exceeded 157 completed credit hours.',
+//   },
+//   {
+//     key: 'RESTRICTED_PAIR',
+//     label: 'Restricted pair deferral',
+//     description: 'Deferral to avoid taking restricted pairs of CS, Math, or Physics in the same term.',
+//   },
+// ];
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
@@ -62,12 +62,12 @@ export default function StudentDetailsPage() {
 
 
 
-  const [removalModalOpen, setRemovalModalOpen] = useState(false);
-  const [removalReason, setRemovalReason] = useState('');       // single-select key
-  const [removalCourseId, setRemovalCourseId] = useState('');   // ← was missing
-  const [removalSubmitting, setRemovalSubmitting] = useState(false);
-  const [removalError, setRemovalError] = useState('');
-  const [removalSuccess, setRemovalSuccess] = useState('');
+  // const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  // const [removalReason, setRemovalReason] = useState('');       // single-select key
+  // const [removalCourseId, setRemovalCourseId] = useState('');   // ← was missing
+  // const [removalSubmitting, setRemovalSubmitting] = useState(false);
+  // const [removalError, setRemovalError] = useState('');
+  // const [removalSuccess, setRemovalSuccess] = useState('');
 
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab') || 'overview';
@@ -182,42 +182,42 @@ export default function StudentDetailsPage() {
     }
   };
 
-  const toggleRemovalReason = (key) => {
-    setRemovalReason((prev) => (prev === key ? '' : key));
-  };
+  // const toggleRemovalReason = (key) => {
+  //   setRemovalReason((prev) => (prev === key ? '' : key));
+  // };
 
-  const handleSubmitRemovalRequest = async () => {
-    if (!removalCourseId) {
-      setRemovalError('Select a course.');
-      return;
-    }
-    if (!removalReason) {
-      setRemovalError('Select a valid reason.');
-      return;
-    }
-    setRemovalSubmitting(true);
-    setRemovalError('');
-    setRemovalSuccess('');
-    try {
-      await advisorService.requestMandatoryCourseRemoval(
-        student.studentId || student.studentID,
-        { courseId: removalCourseId, reason: removalReason }
-      );
-      setRemovalSuccess('Removal request submitted successfully.');
-      setRemovalReason('');
-      setRemovalCourseId('');
-      setTimeout(() => {
-        setRemovalModalOpen(false);
-        setRemovalSuccess('');
-      }, 1200);
-    } catch (err) {
-      setRemovalError(
-        err.response?.data?.message || err.message || 'Could not submit removal request.'
-      );
-    } finally {
-      setRemovalSubmitting(false);
-    }
-  };
+  // const handleSubmitRemovalRequest = async () => {
+  //   if (!removalCourseId) {
+  //     setRemovalError('Select a course.');
+  //     return;
+  //   }
+  //   if (!removalReason) {
+  //     setRemovalError('Select a valid reason.');
+  //     return;
+  //   }
+  //   setRemovalSubmitting(true);
+  //   setRemovalError('');
+  //   setRemovalSuccess('');
+  //   try {
+  //     await advisorService.requestMandatoryCourseRemoval(
+  //       student.studentId || student.studentID,
+  //       { courseId: removalCourseId, reason: removalReason }
+  //     );
+  //     setRemovalSuccess('Removal request submitted successfully.');
+  //     setRemovalReason('');
+  //     setRemovalCourseId('');
+  //     setTimeout(() => {
+  //       setRemovalModalOpen(false);
+  //       setRemovalSuccess('');
+  //     }, 1200);
+  //   } catch (err) {
+  //     setRemovalError(
+  //       err.response?.data?.message || err.message || 'Could not submit removal request.'
+  //     );
+  //   } finally {
+  //     setRemovalSubmitting(false);
+  //   }
+  // };
   
   if (loading) return <div className="state-message" style={{ padding: '2rem', textAlign: 'center' }}>Loading student details...</div>;
   if (error || !student) return <div className="admin-alert-error" style={{ margin: '2rem' }}>{error || 'Student not found.'}</div>;
@@ -233,7 +233,7 @@ export default function StudentDetailsPage() {
           <button type="button" className="btn-secondary" onClick={() => navigate('/advisor/students')}>
             Back to Roster
           </button>
-          <button
+          {/* <button
             type="button"
             className="btn-primary"
 onClick={() => {
@@ -246,7 +246,7 @@ onClick={() => {
             }}
           >
             Request Mandatory Removal
-          </button>
+          </button> */}
           <button
             type="button"
             className="btn-primary"
@@ -527,150 +527,6 @@ onClick={() => {
 
             </div>
           )}
-        </div>
-      )}
-
-
-      {removalModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem',
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !removalSubmitting) setRemovalModalOpen(false);
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: 12,
-              padding: '1.5rem',
-              width: '100%',
-              maxWidth: 560,
-              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-            }}
-          >
-            <h3 style={{ margin: '0 0 0.25rem', color: 'var(--admin-ink)', fontSize: '1.1rem' }}>
-              Request Mandatory Course Removal
-            </h3>
-            <p style={{ margin: '0 0 1rem', color: 'var(--admin-muted)', fontSize: '0.85rem' }}>
-              {student.fullName} — {student.studentId || student.studentID}
-            </p>
-
-            {/* Course selector */}
-            <label className="review-meta-label" style={{ display: 'block', marginBottom: '0.35rem' }}>
-              Course
-            </label>
-            <select
-              value={removalCourseId}
-              onChange={(e) => setRemovalCourseId(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.5rem',
-                borderRadius: 6,
-                border: '1px solid var(--admin-border)',
-                marginBottom: '1rem',
-                fontSize: '0.9rem',
-              }}
-            >
-              <option value="">— Select a mandatory course —</option>
-              {(mandData?.mandatoryCandidates?.failedCourses || []).map((c) => (
-                <option key={c.courseId} value={c.courseId}>
-                  {c.courseCode} — {c.courseName} (Failed)
-                </option>
-              ))}
-              {(mandData?.mandatoryCandidates?.unattendedCourses || []).map((c) => (
-                <option key={c.courseId} value={c.courseId}>
-                  {c.courseCode} — {c.courseName} (Unattended core)
-                </option>
-              ))}
-            </select>
-
-            {/* Reason toggle buttons */}
-            <label className="review-meta-label" style={{ display: 'block', marginBottom: '0.5rem' }}>
-              Valid Reasons <span style={{ color: 'var(--admin-muted)', fontWeight: 400 }}>(select all that apply)</span>
-            </label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
-              {REMOVAL_REASONS.map((reason) => {
-                const selected = removalReason === reason.key;
-                return (
-                  <button
-                    key={reason.key}
-                    type="button"
-                    onClick={() => toggleRemovalReason(reason.key)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '0.6rem 0.75rem',
-                      borderRadius: 8,
-                      border: selected ? '1.5px solid #c9a227' : '1px solid var(--admin-border)',
-                      background: selected ? '#fdf3c4' : '#fff', // muted yellow when selected
-                      color: 'var(--admin-ink)',
-                      cursor: 'pointer',
-                      fontSize: '0.88rem',
-                      transition: 'background 120ms ease, border-color 120ms ease',
-                    }}
-                  >
-                    <div style={{ fontWeight: 600 }}>{reason.label}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--admin-muted)', marginTop: 2 }}>
-                      {reason.description}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {removalError && (
-              <div className="admin-alert-error" style={{ marginBottom: '0.75rem', fontSize: '0.85rem' }}>
-                {removalError}
-              </div>
-            )}
-            {removalSuccess && (
-              <div
-                style={{
-                  marginBottom: '0.75rem',
-                  fontSize: '0.85rem',
-                  color: '#166534',
-                  background: '#dcfce7',
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: 6,
-                }}
-              >
-                {removalSuccess}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setRemovalModalOpen(false)}
-                disabled={removalSubmitting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleSubmitRemovalRequest}
-                disabled={removalSubmitting || !removalReason || !removalCourseId}
-                style={{ opacity: removalSubmitting || !removalReason || !removalCourseId ? 0.6 : 1 }}
-              >
-                {removalSubmitting ? 'Submitting...' : 'Submit Request'}
-              </button>
-            </div>
-          </div>
-
         </div>
       )}
     </div>

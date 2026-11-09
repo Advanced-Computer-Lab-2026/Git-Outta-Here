@@ -188,26 +188,76 @@ const calculateScheduleStatus = async (student) => {
   return 'Processed'; // Default status
 };
 
+// const processRemovalRequest = async (requestId, status, note) => {
+//   const request = await MandatoryCourseRemovalRequest.findById(requestId);
+//   if (!request) throw new Error('Request not found');
+
+//   // 1. Update request status and note
+//   request.status = status;
+//   request.responseNote = note;
+//   await request.save();
+
+//   if (status === 'APPROVED') {
+//     // 2. Remove the course from any unprocessed draft schedules
+//     const course = await Course.findById(request.course);
+//     if (!course) throw new Error('Course not found');
+
+//     const draft = await DraftSchedule.findOne({ student: request.student });
+//     if (draft) {
+//       const initialLength = draft.slots.length;
+//       draft.slots = draft.slots.filter(slot => slot.courseCode !== course.courseCode);
+
+//       if (draft.slots.length !== initialLength) {
+//         await draft.save();
+//       }
+//     }
+//   }
+
+//   return request;
+// };
+
+
 const processRemovalRequest = async (requestId, status, note) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
   if (!request) throw new Error('Request not found');
 
-  // 1. Update request status and note
   request.status = status;
   request.responseNote = note;
   await request.save();
 
   if (status === 'APPROVED') {
-    // 2. Remove the course from any unprocessed draft schedules
     const course = await Course.findById(request.course);
     if (!course) throw new Error('Course not found');
 
-    const draft = await DraftSchedule.findOne({ student: request.student });
-    if (draft) {
-      const initialLength = draft.slots.length;
-      draft.slots = draft.slots.filter(slot => slot.courseCode !== course.courseCode);
+    // 1. Find ALL active drafts for this student (there can be more than one term)
+    const drafts = await DraftSchedule.find({ student: request.student });
 
-      if (draft.slots.length !== initialLength) {
+    for (const draft of drafts) {
+      // 1a. Identify slots to release (match by courseCode)
+      const slotsToRelease = (draft.slots || []).filter(
+        (s) => s.courseCode === course.courseCode && s.slotId
+      );
+
+      // 1b. Decrement seat counts atomically, guarding against going below zero
+      for (const slot of slotsToRelease) {
+        await CourseSlot.updateOne(
+          { _id: slot.slotId, assignedCount: { $gt: 0 } },
+          { $inc: { assignedCount: -1 } }
+        );
+      }
+
+      // 1c. Remove the course from draft.courses AND its slots from draft.slots
+      const beforeCourses = (draft.courses || []).length;
+      const beforeSlots = (draft.slots || []).length;
+
+      draft.courses = (draft.courses || []).filter(
+        (c) => c.courseCode !== course.courseCode
+      );
+      draft.slots = (draft.slots || []).filter(
+        (s) => s.courseCode !== course.courseCode
+      );
+
+      if (draft.courses.length !== beforeCourses || draft.slots.length !== beforeSlots) {
         await draft.save();
       }
     }
