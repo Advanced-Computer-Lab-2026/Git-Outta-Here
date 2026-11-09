@@ -1,12 +1,14 @@
 
 const mongoose = require('mongoose');
 
-// Mirroring the SlotSchema from ProcessedSchedule for consistency
 const SlotSchema = new mongoose.Schema({
+  // Reqs 76, 77, 78 — Direct reference to CourseSlot is required to atomically increment/decrement
+  // assignedCount on seat reservation, swap, or removal, preventing overbooking.
+  slotId:        { type: mongoose.Schema.Types.ObjectId, ref: 'CourseSlot' },
   courseCode:    String,
   courseName:    String,
-  componentType: { type: String, enum: ['lecture','tutorial','lab'] },
-  groupNumber:   String,
+  componentType: { type: String, enum: ['lecture','tutorial','lab','bachelor project'] },
+  groupNumber:   mongoose.Schema.Types.Mixed,
   day:           String,
   startTime:     String,
   endTime:       String,
@@ -14,11 +16,26 @@ const SlotSchema = new mongoose.Schema({
   instructor:    String,
 }, { _id: false });
 
+// Reqs 71, 72, 73, 74 — Sub-schema to track courses added to the draft schedule.
+// Needed so advisors can select courses (Req 71), remove them (Req 72), calculate credit hour
+// consumption (Req 73), and persist partial progress before selecting specific slots (Req 74).
+const DraftCourseSchema = new mongoose.Schema({
+  course:      { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
+  courseCode:  { type: String, required: true },
+  courseName:  { type: String },
+  creditHours: { type: Number, default: 0 },
+  isMandatory: { type: Boolean, default: false }
+}, { _id: false });
+
 const DraftScheduleSchema = new mongoose.Schema({
   student:        { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
   term:           { type: String, required: true },
+  // Reqs 71, 73, 74 — Holds courses chosen for this term's draft schedule
+  courses:        { type: [DraftCourseSchema], default: [] },
   slots:          [SlotSchema],
-  status:         { type: String, default: 'ACTIVE' }, // e.g., ACTIVE, FINALIZED
+  // Reqs 80, 81, 82 — Track schedule version for processing and reopening audit history
+  version:        { type: Number, default: 1 },
+  status:         { type: String, default: 'ACTIVE' }, // e.g., ACTIVE, READY_FOR_REVIEW, FINALIZED
 }, { timestamps: true });
 
 // Ensure a student has only one active draft per term

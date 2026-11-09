@@ -18,6 +18,8 @@ const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
+const GraduationPlan = require('../models/GraduationPlan');
+const ExitExamRequest = require('../models/ExitExamRequest');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -35,6 +37,8 @@ const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
+const graduationPlansData = require('./data/graduationPlans.json');
+const exitExamRequestsData = require('./data/exitExamRequests.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -255,7 +259,8 @@ async function seedNormalStudents() {
  */
 async function seedTranscripts() {
   const allStudents = await Student.find({});
-  const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  // const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  const allCourses = await Course.find({}).lean();
   const transcriptStudentEmails = new Set(transcriptData.map((transcript) => transcript.studentEmail));
   const studentsByEmail = new Map(
     (await User.find({ email: { $in: [...transcriptStudentEmails] } }).select('_id email'))
@@ -516,6 +521,103 @@ async function seedCourseSlots(termMap, offeringMap) {
 
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
+
+  // Ensure every published course offering has all required component slots seeded
+  const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
+    .populate('course')
+    .lean();
+  const autoSlots = [];
+  const stdTimes = [
+    { startTime: '08:15', endTime: '09:45' },
+    { startTime: '10:00', endTime: '11:30' },
+    { startTime: '11:45', endTime: '13:15' },
+    { startTime: '13:45', endTime: '15:15' },
+    { startTime: '15:45', endTime: '17:15' },
+  ];
+
+  for (let i = 0; i < publishedOfferings.length; i++) {
+    const off = publishedOfferings[i];
+    const course = off.course;
+    if (!course) continue;
+    const existing = await CourseSlot.find({ offering: off._id }).lean();
+    const hasLec = existing.some((s) => s.type === 'lecture');
+    const hasTut = existing.some((s) => s.type === 'tutorial');
+    const hasLab = existing.some((s) => s.type === 'lab');
+
+    const needLec = (course.lectureHours || 0) > 0 || (!course.lectureHours && !course.tutorialHours && !course.labHours);
+    const needTut = (course.tutorialHours || 0) > 0;
+    const needLab = (course.labHours || 0) > 0;
+
+    const tSlot = stdTimes[i % stdTimes.length];
+    const tutSlot = stdTimes[(i + 1) % stdTimes.length];
+    const labSlot = stdTimes[(i + 2) % stdTimes.length];
+
+    if (needLec && !hasLec) {
+      autoSlots.push(
+        {
+          offering: off._id,
+          term: off.term,
+          type: 'lecture',
+          groupNumber: 1,
+          day: 'Saturday',
+          startTime: tSlot.startTime,
+          endTime: tSlot.endTime,
+          room: `H${11 + (i % 6)}`,
+          maxCapacity: 250,
+          assignedCount: 0,
+        },
+        {
+          offering: off._id,
+          term: off.term,
+          type: 'lecture',
+          groupNumber: 2,
+          day: 'Monday',
+          startTime: tSlot.startTime,
+          endTime: tSlot.endTime,
+          room: `H${11 + (i % 6)}`,
+          maxCapacity: 250,
+          assignedCount: 0,
+        }
+      );
+    }
+    if (needTut && !hasTut) {
+      ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
+        autoSlots.push({
+          offering: off._id,
+          term: off.term,
+          type: 'tutorial',
+          groupNumber: gIdx + 1,
+          day,
+          startTime: tutSlot.startTime,
+          endTime: tutSlot.endTime,
+          room: `C5.${201 + ((i + gIdx) % 15)}`,
+          maxCapacity: 30,
+          assignedCount: 0,
+        });
+      });
+    }
+    if (needLab && !hasLab) {
+      ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
+        autoSlots.push({
+          offering: off._id,
+          term: off.term,
+          type: 'lab',
+          groupNumber: gIdx + 1,
+          day,
+          startTime: labSlot.startTime,
+          endTime: labSlot.endTime,
+          room: `C7.${101 + ((i + gIdx) % 10)} LAB`,
+          maxCapacity: 25,
+          assignedCount: 0,
+        });
+      });
+    }
+  }
+
+  if (autoSlots.length > 0) {
+    await CourseSlot.insertMany(autoSlots);
+    console.log(`Auto-seeded ${autoSlots.length} missing course slots for published offerings`);
+  }
 }
 
 async function seed() {
@@ -598,12 +700,15 @@ async function seed() {
             student: student._id,
             term: null,
             status: pref.status || 'SUBMITTED',
-            idealDaysOff: pref.idealDaysOff || [],
-            preferredDaysToAttend: pref.preferredDaysToAttend || [],
+            preferredDaysOff: pref.preferredDaysOff || pref.idealDaysOff || [],
+            preferredDaysToAttend: pref.preferredDaysToAttend || pref.metadata?.preferredDaysToAttend || [],
+            avoidedDays: pref.avoidedDays || pref.metadata?.avoidedDays || [],
             preferredTimeSlots: pref.preferredTimeSlots || [],
+            avoidedTimeRanges: pref.avoidedTimeRanges || pref.metadata?.avoidedTimeRanges || [],
             preferredGroups: pref.preferredGroups || [],
-            priorityOrder: pref.priorityOrder || [],
-            notes: pref.notes || '',
+            priorityOrder: pref.priorityOrder || pref.metadata?.priorityOrder || [],
+            notes: pref.notes || pref.metadata?.notes || '',
+            metadata: pref.metadata || {},
           });
           await prefDoc.save();
         }
@@ -716,6 +821,87 @@ async function seed() {
       console.log(`Inserted ${extraHoursPayloads.length} extra-hours requests`);
     } else {
       console.warn('No extra-hours requests inserted (check student/advisor emails and terms)');
+    }
+
+    // 14. Graduation Plans (Req 103-107)
+    const graduationPlanPayloads = [];
+    for (const planItem of graduationPlansData) {
+      const studentUser = await User.findOne({ email: planItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: planItem.advisorEmail.toLowerCase() });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+
+        if (studentDoc && advisorDoc) {
+          const resolvedTerms = [];
+          for (const term of planItem.plannedTerms) {
+            const resolvedCourses = [];
+            for (const courseItem of term.courses) {
+              const courseDoc = await Course.findOne({ courseCode: courseItem.courseCode });
+              if (courseDoc) {
+                resolvedCourses.push({
+                  course: courseDoc._id,
+                  courseCode: courseDoc.courseCode,
+                  creditHours: courseItem.creditHours,
+                  isExitExam: courseItem.isExitExam || false
+                });
+              }
+            }
+            resolvedTerms.push({
+              termName: term.termName,
+              termSeason: term.termSeason,
+              academicYear: term.academicYear,
+              courses: resolvedCourses,
+              totalCredits: term.totalCredits
+            });
+          }
+
+          graduationPlanPayloads.push({
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            status: planItem.status || 'DRAFT',
+            totalRemainingCredits: planItem.totalRemainingCredits,
+            plannedTerms: resolvedTerms,
+            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined
+          });
+        }
+      }
+    }
+
+    if (graduationPlanPayloads.length > 0) {
+      await GraduationPlan.insertMany(graduationPlanPayloads);
+      console.log(`Inserted ${graduationPlanPayloads.length} graduation plans`);
+    }
+
+    // 15. Exit Exam Requests (Req 108-109)
+    const exitExamPayloads = [];
+    for (const exitItem of exitExamRequestsData) {
+      const studentUser = await User.findOne({ email: exitItem.studentEmail.toLowerCase() });
+      const advisorUser = await User.findOne({ email: exitItem.advisorEmail.toLowerCase() });
+
+      if (studentUser && advisorUser) {
+        const studentDoc = await Student.findOne({ user: studentUser._id });
+        const advisorDoc = await Advisor.findOne({ user: advisorUser._id });
+        const courseDoc = await Course.findOne({ courseCode: exitItem.courseCode });
+
+        if (studentDoc && advisorDoc && courseDoc) {
+          exitExamPayloads.push({
+            student: studentDoc._id,
+            advisor: advisorDoc._id,
+            course: courseDoc._id,
+            courseCode: courseDoc.courseCode,
+            reason: exitItem.reason,
+            status: exitItem.status || 'PENDING',
+            coordinatorResponse: exitItem.coordinatorResponse || ''
+          });
+        }
+      }
+    }
+
+    if (exitExamPayloads.length > 0) {
+      await ExitExamRequest.insertMany(exitExamPayloads);
+      console.log(`Inserted ${exitExamPayloads.length} exit exam requests`);
     }
 
     console.log('Seeding complete');

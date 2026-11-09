@@ -135,6 +135,7 @@ export default function Sidebar() {
       { to: '/advisor/students', label: 'Advisees' },
       { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
       { to: '/advisor/requests', label: 'Requests Queue' },
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
     ],
     coordinator: [
@@ -147,6 +148,8 @@ export default function Sidebar() {
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/activity', label: 'Activity Logs' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/activity', label: 'Activity History' },
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
     administrator: [
       { to: '/admin/dashboard', label: 'Dashboard' },
@@ -158,6 +161,8 @@ export default function Sidebar() {
       { to: '/admin/courses', label: 'Course Master' },
       { to: '/admin/offerings', label: 'Offerings' },
       { to: '/admin/import', label: 'Import Courses' },
+      { to: '/admin/activity', label: 'Activity History'},
+      
     ]
   };
 

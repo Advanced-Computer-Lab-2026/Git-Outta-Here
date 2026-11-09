@@ -138,10 +138,17 @@ export default function CourseSlotSchedule({
                             const capacity = slot.maxCapacity !== undefined ? slot.maxCapacity : (slot.capacity || 0);
                             const assigned = slot.assignedCount || 0;
 
+                            const extraState = [
+                              slot.isCurrent ? 'is-current-slot' : '',
+                              slot.isSelected ? 'is-selected-slot' : '',
+                              slot.isBlocked ? 'is-blocked-slot' : '',
+                              slot.isSelectable ? 'is-selectable-slot' : '',
+                            ].filter(Boolean).join(' ');
+
                             return (
                               <div
                                 key={slotId}
-                                className={`admin-slot-schedule__card is-${type}`}
+                                className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}
                                 onClick={() => onSlotClick && onSlotClick(slot)}
                                 onKeyDown={(e) => {
                                   if ((e.key === 'Enter' || e.key === ' ') && onSlotClick) {
@@ -151,7 +158,15 @@ export default function CourseSlotSchedule({
                                 }}
                                 role="button"
                                 tabIndex={0}
-                                title="Click to edit this slot"
+                                title={
+                                  slot.isCurrent
+                                    ? 'Currently assigned slot'
+                                    : slot.isBlocked
+                                      ? (slot.hasClash ? `Clashes with ${slot.clashWith}` : 'Full — no seats left')
+                                      : slot.isSelectable
+                                        ? `Click to select group ${groupNum} as the replacement slot`
+                                        : 'Click to edit this slot'
+                                }
                               >
                                 <div className="admin-slot-schedule__card-header">
                                   <span className={`admin-slot-schedule__type-badge is-${type}`}>

@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
-import adminService from '../../services/adminService';
-import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Loading from '../../components/common/Loading/Loading';
-import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
 import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedule';
 import './adminOfferings.css';
@@ -17,12 +14,6 @@ export default function OfferingDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Available courses and terms for editing
-  const [courses, setCourses] = useState([]);
-  const [terms, setTerms] = useState([]);
-
-  // Modals
-  const [isOfferingModalOpen, setIsOfferingModalOpen] = useState(false);
   const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
   const [slotEditingData, setSlotEditingData] = useState({});
   const [actionError, setActionError] = useState('');
@@ -49,18 +40,6 @@ export default function OfferingDetailsPage() {
 
       setOffering(offeringData);
       setSlots(Array.isArray(offeringData.slots) ? offeringData.slots : []);
-
-      // Pre-fetch courses and terms for the edit offering modal
-      try {
-        const [cData, tData] = await Promise.all([
-          adminService.getCourses(),
-          adminService.getTerms()
-        ]);
-        setCourses(cData || []);
-        setTerms(tData || []);
-      } catch (e) {
-        console.warn('Failed to load courses/terms for edit form:', e);
-      }
     } catch (err) {
       console.error('Failed to load offering details:', err);
       const msg = err.response?.data?.message || err.message || 'Failed to load course offering details.';
@@ -84,49 +63,6 @@ export default function OfferingDetailsPage() {
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
       setActionError(fullMsg);
-    }
-  };
-
-  const handleDeleteOffering = async () => {
-    try {
-      await offeringService.delete(id);
-      navigate('/admin/offerings');
-    } catch (err) {
-      console.error('Failed to delete offering:', err);
-      const details = err.response?.data?.details;
-      const message = err.response?.data?.message || err.message || 'Could not delete offering.';
-      const fullMsg = Array.isArray(details) && details.length > 0
-        ? `${message}\n• ${details.join('\n• ')}`
-        : message;
-      setActionError(fullMsg);
-    }
-  };
-
-  const handleUpdateOffering = async (formData) => {
-    try {
-      const payload = {
-        instructors: Array.isArray(formData.instructors)
-          ? formData.instructors.map(s => String(s).trim()).filter(Boolean)
-          : [],
-        eligibleGroups: (formData.eligibleGroups || []).map(g => ({
-          major: String(g.major || 'CS').trim().toUpperCase(),
-          semester: Number(g.semester) || 1
-        })),
-        publicationStatus: formData.publicationStatus || 'draft'
-      };
-
-      await offeringService.update(id, payload);
-      await loadData();
-      setIsOfferingModalOpen(false);
-    } catch (err) {
-      console.error('Failed to update offering:', err);
-      const details = err.response?.data?.details;
-      const message = err.response?.data?.message || err.message || 'Failed to update offering.';
-      const fullMsg = Array.isArray(details) && details.length > 0
-        ? `${message}\n• ${details.join('\n• ')}`
-        : message;
-      setActionError(fullMsg);
-      throw new Error(fullMsg);
     }
   };
 
@@ -193,8 +129,6 @@ export default function OfferingDetailsPage() {
 
     if (action.type === 'status') {
       await handleToggleStatus();
-    } else if (action.type === 'delete-offering') {
-      await handleDeleteOffering();
     } else if (action.type === 'delete-slot') {
       await handleDeleteSlot(action.slotId);
     }
@@ -214,8 +148,7 @@ export default function OfferingDetailsPage() {
   if (loading) {
     return (
         <div className="admin-offering-details__state">
-          <Loading />
-          <p>Loading course offering details…</p>
+          <Loading message="Loading course offering details…" />
         </div>
     );
   }
@@ -256,58 +189,62 @@ export default function OfferingDetailsPage() {
   const courseCode = offering.course?.courseCode || offering.course?.code || 'Course Code';
   const courseName = offering.course?.courseName || offering.course?.name || 'Course Name';
   const termName = offering.term?.name || 'Term';
+  const instructors = Array.isArray(offering.instructors) ? offering.instructors : [];
+  const eligibleGroups = Array.isArray(offering.eligibleGroups) ? offering.eligibleGroups : [];
+  const groupsForMajor = (major) => eligibleGroups.filter((group) => (
+    String(group.major || '').toUpperCase() === major
+    || String(group.major || '').toUpperCase() === 'BOTH'
+  ));
 
   return (
     <div className="admin-offering-details">
         <header className="admin-offering-details__header">
-          <div className="admin-offering-details__identity">
-            <p className="admin-offering-details__eyebrow">Course Offering</p>
-            <div className="admin-offering-details__title-row">
-              <h1>{courseCode} <span aria-hidden="true">/</span> {courseName}</h1>
-              <StatusBadge status={offering.publicationStatus} />
+          <div className="admin-offering-details__header-main">
+            <div className="admin-offering-details__identity">
+              <p className="admin-offering-details__eyebrow">{termName}</p>
+              <div className="admin-offering-details__title-row">
+                <h1>{courseCode} - {courseName}</h1>
+              </div>
+              <div className="admin-offering-details__instructors" aria-label="Instructors">
+                {instructors.length
+                  ? instructors.map((instructor) => <span key={instructor}>{instructor}</span>)
+                  : <span>None assigned</span>}
+              </div>
             </div>
-            <p className="admin-offering-details__description">
-              Offering details and scheduled course slots.
-            </p>
+
+            <div className="admin-offering-details__actions">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={offering.publicationStatus === 'published'}
+                aria-label={`Publication status: ${offering.publicationStatus === 'published' ? 'Published' : 'Draft'}`}
+                onClick={() => requestConfirmation('status')}
+                className={`admin-offerings__publication-switch${offering.publicationStatus === 'published' ? ' is-on' : ''}`}
+              >
+                <span aria-hidden="true" />
+                <span>{offering.publicationStatus === 'published' ? 'Published' : 'Draft'}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="admin-offering-details__actions">
-            <button
-              type="button"
-              onClick={() => {
-                setActionError('');
-                setIsOfferingModalOpen(true);
-              }}
-              className="admin-offerings__secondary"
-            >
-              Edit Offering
-            </button>
-            <button
-              type="button"
-              onClick={() => requestConfirmation('status')}
-              className="admin-offerings__primary"
-            >
-              {offering.publicationStatus === 'draft' ? 'Publish Offering' : 'Unpublish Offering'}
-            </button>
-            <button
-              type="button"
-              onClick={() => requestConfirmation('delete-offering')}
-              className="admin-offerings__danger"
-            >
-              Delete Offering
-            </button>
+          <div className="admin-offering-details__eligible-grid">
+            {['CS', 'DMET'].map((major) => {
+              const groups = groupsForMajor(major);
+              return (
+                <section key={major} className="admin-offering-details__eligible-column">
+                  <h2>{major} Eligible Groups</h2>
+                  <div className="admin-offering-details__chips">
+                    {groups.length
+                      ? groups.map((group) => (
+                        <span key={`${group.major}-${group.semester}`}>Semester {group.semester}</span>
+                      ))
+                      : <span>None</span>}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </header>
-
-        <section className="admin-offering-details__summary">
-          <dl className="admin-offering-details__summary-grid">
-            <div><dt>Instructors</dt><dd>{offering.instructors?.join(', ') || 'None assigned'}</dd></div>
-            <div>
-              <dt>Eligible Groups</dt>
-              <dd>{offering.eligibleGroups?.map(g => `${g.major} (Semester ${g.semester})`).join(', ') || 'All groups'}</dd>
-            </div>
-          </dl>
-        </section>
 
         {actionError && <div className="admin-offerings__error" role="alert">{actionError}</div>}
 
@@ -316,7 +253,6 @@ export default function OfferingDetailsPage() {
             <div>
               <p className="admin-offerings__eyebrow">Scheduling</p>
               <h2>Course Slots &amp; Timetable</h2>
-              <span>Hover over any slot cell and click the + sign to add a slot, or click an existing slot to edit.</span>
             </div>
           </div>
 
@@ -331,16 +267,6 @@ export default function OfferingDetailsPage() {
             onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
           />
         </section>
-
-        {/* Edit Offering Form */}
-        <OfferingFormModal
-          isOpen={isOfferingModalOpen}
-          onClose={() => setIsOfferingModalOpen(false)}
-          onSubmit={handleUpdateOffering}
-          initialData={offering}
-          courses={courses}
-          terms={terms}
-        />
 
         {/* Add / Edit Slot Modal */}
         <SlotFormModal
@@ -366,21 +292,17 @@ export default function OfferingDetailsPage() {
             >
               <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
               <p className="admin-offering-confirm__eyebrow">
-                {confirmation.type.startsWith('delete') ? 'Course Offering' : 'Publication Status'}
+                {confirmation.type === 'delete-slot' ? 'Course Slot' : 'Publication Status'}
               </p>
               <h2 id="offering-confirm-title">
-                {confirmation.type === 'delete-offering'
-                  ? 'Delete this course offering?'
-                  : confirmation.type === 'delete-slot'
-                    ? 'Delete this course slot?'
-                    : `${offering.publicationStatus === 'draft' ? 'Publish' : 'Unpublish'} this offering?`}
+                {confirmation.type === 'delete-slot'
+                  ? 'Delete this course slot?'
+                  : `${offering.publicationStatus === 'draft' ? 'Publish' : 'Unpublish'} this offering?`}
               </h2>
               <p id="offering-confirm-description">
-                {confirmation.type === 'delete-offering'
-                  ? 'This course offering will be permanently removed. This action cannot be undone.'
-                  : confirmation.type === 'delete-slot'
-                    ? 'Slots with assigned students cannot be deleted.'
-                    : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
+                {confirmation.type === 'delete-slot'
+                  ? 'Slots with assigned students cannot be deleted.'
+                  : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
               </p>
               {actionError && <p className="admin-offering-confirm__error" role="alert">{actionError}</p>}
               <div className="admin-offering-confirm__actions">
@@ -393,10 +315,10 @@ export default function OfferingDetailsPage() {
                 </button>
                 <button
                   type="button"
-                  className={confirmation.type.startsWith('delete') ? 'admin-offerings__danger' : 'admin-offerings__primary'}
+                  className={confirmation.type === 'delete-slot' ? 'admin-offerings__danger' : 'admin-offerings__primary'}
                   onClick={handleConfirmAction}
                 >
-                  {confirmation.type.startsWith('delete') ? 'Delete' : 'Confirm'}
+                  {confirmation.type === 'delete-slot' ? 'Delete' : 'Confirm'}
                 </button>
               </div>
             </section>

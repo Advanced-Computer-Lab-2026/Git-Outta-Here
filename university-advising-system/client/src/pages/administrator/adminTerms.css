@@ -97,7 +97,7 @@
 
 .admin-terms__small-button {
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 8px;
   border-color: #e1dfd8;
   background: #fff;
   color: #393939;
@@ -251,19 +251,20 @@
 }
 
 .admin-terms__modal {
-  padding: 20px;
+  padding: 16px;
   background: rgba(23, 23, 23, 0.48) !important;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-terms__modal .modal-dialog {
-  width: min(100%, 680px) !important;
-  max-width: 680px !important;
+  box-sizing: border-box;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
   max-height: min(88vh, 820px);
   overflow-y: auto;
-  padding: 28px !important;
+  padding: 24px !important;
   border: 1px solid #e8e6e0;
-  border-radius: 20px !important;
+  border-radius: 16px !important;
   background: #fff;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2) !important;
 }
@@ -312,6 +313,12 @@
   gap: 16px;
 }
 
+.admin-terms__form-grid {
+  --term-control-width: 180px;
+  grid-template-columns: repeat(2, var(--term-control-width));
+  justify-content: center;
+}
+
 .admin-terms__field {
   min-width: 0;
   display: flex;
@@ -322,14 +329,12 @@
   font-weight: 600;
 }
 
-.admin-terms__field--wide {
-  grid-column: 1 / -1;
-}
-
 .admin-terms__field input,
 .admin-terms__field select {
-  width: 100%;
-  min-height: 44px;
+  box-sizing: border-box;
+  width: var(--term-control-width);
+  max-width: 100%;
+  height: 44px;
   padding: 0 12px;
   border: 1px solid #e1dfd8;
   border-radius: 10px;
@@ -337,6 +342,46 @@
   color: #171717;
   font: inherit;
   font-size: 14px;
+}
+
+.admin-terms__status-toggle {
+  box-sizing: border-box;
+  width: var(--term-control-width);
+  max-width: 100%;
+  height: 44px;
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 0;
+  padding: 0;
+  border: 1px solid #e1dfd8;
+  border-radius: 8px;
+  background: #f7f6f1;
+}
+
+.admin-terms__status-toggle button {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #62615c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-terms__status-toggle button.is-active {
+  background: #171717;
+  color: #fff;
+}
+
+.admin-terms__status-toggle button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.55);
+  outline-offset: 2px;
 }
 
 .admin-terms__field-hint {
@@ -353,8 +398,10 @@
 }
 
 .admin-terms__form-error {
-  margin-top: 16px;
-  padding: 12px 14px;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
   border: 1px solid #f1caca;
   border-radius: 10px;
   background: #fff8f8;
@@ -366,9 +413,9 @@
 .admin-terms__modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 8px;
   margin-top: 24px;
-  padding-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid #f0efeb;
 }
 
@@ -376,8 +423,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
+  gap: 8px;
+  padding: 16px;
   border: 1px solid #efeee9;
   border-radius: 12px;
   background: #fcfbf8;
@@ -409,7 +456,7 @@
   }
 
   .admin-terms__modal .modal-dialog {
-    padding: 22px !important;
+    padding: 16px !important;
   }
 }
 
@@ -419,8 +466,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin-terms__field--wide {
-    grid-column: auto;
+  .admin-terms__form-grid {
+    justify-items: center;
   }
 
   .admin-terms__modal-actions {

@@ -1,9 +1,47 @@
+const GraduationPlan = require('../models/GraduationPlan');
+const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
+const Course = require('../models/Course');
+const ExitExamRequest = require('../models/ExitExamRequest');
+const AcademicRecord = require('../models/AcademicRecord');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 
-// Controller: Graduation plans and degree audit checks
+// Get graduation plans
 exports.getAll = async (req, res, next) => {
   try {
-    return successResponse(res, [], 'Fetched successfully');
+    const filter = {};
+    if (req.query.status) filter.status = req.query.status.toUpperCase();
+    if (req.query.studentId) filter.student = req.query.studentId;
+
+    const role = (req.user?.role || '').toUpperCase();
+    const userId = req.user?.id || req.user?._id;
+
+    if (role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: userId });
+      if (advisor) {
+        const advisingStudents = await Student.find({ advisor: advisor._id }).select('_id');
+        const studentIds = advisingStudents.map(s => s._id);
+
+        filter.$or = [
+          { advisor: advisor._id },
+          { advisor: userId },
+          { student: { $in: studentIds } },
+          { status: { $ne: 'DRAFT' } }
+        ];
+      } else {
+        filter.$or = [
+          { advisor: userId },
+          { status: { $ne: 'DRAFT' } }
+        ];
+      }
+    }
+
+    const plans = await GraduationPlan.find(filter)
+      .populate({ path: 'student', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
+      .sort({ updatedAt: -1 });
+
+    return successResponse(res, plans, 'Graduation plans fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -11,31 +49,233 @@ exports.getAll = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
+    const plan = await GraduationPlan.findById(req.params.id)
+      .populate({ path: 'student', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+    return successResponse(res, plan, 'Graduation plan fetched successfully');
   } catch (err) {
     next(err);
   }
 };
 
-exports.create = async (req, res, next) => {
+// Req 103 & 106: Create / Save draft
+exports.createDraftPlan = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Created successfully', 201);
+    const { studentId, plannedTerms } = req.body;
+    if (!studentId || !plannedTerms || !Array.isArray(plannedTerms)) {
+      return errorResponse(res, 'Missing required studentId or plannedTerms', 400);
+    }
+
+    const userId = req.user?.id || req.user?._id;
+    const advisor = await Advisor.findOne({ user: userId });
+    if (!advisor) return errorResponse(res, 'Advisor profile not found', 403);
+
+    const student = await Student.findById(studentId);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    let totalCredits = 0;
+    const formattedTerms = [];
+
+    for (const term of plannedTerms) {
+      let termCredits = 0;
+      const formattedCourses = [];
+      for (const item of term.courses) {
+        const course = await Course.findById(item.courseId);
+        if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
+        termCredits += course.creditHours;
+        formattedCourses.push({
+          course: course._id,
+          courseCode: course.courseCode,
+          creditHours: course.creditHours,
+          isExitExam: item.isExitExam || false
+        });
+      }
+      totalCredits += termCredits;
+      formattedTerms.push({
+        termName: term.termName,
+        termSeason: term.termSeason,
+        academicYear: term.academicYear,
+        courses: formattedCourses,
+        totalCredits: termCredits
+      });
+    }
+
+    let plan = await GraduationPlan.findOne({ student: student._id, advisor: advisor._id, status: 'DRAFT' });
+    if (plan) {
+      plan.plannedTerms = formattedTerms;
+      plan.totalRemainingCredits = totalCredits;
+      await plan.save();
+    } else {
+      plan = await GraduationPlan.create({
+        student: student._id,
+        advisor: advisor._id,
+        status: 'DRAFT',
+        plannedTerms: formattedTerms,
+        totalRemainingCredits: totalCredits
+      });
+    }
+
+    return successResponse(res, plan, 'Graduation plan draft saved successfully', 201);
   } catch (err) {
     next(err);
   }
 };
 
-exports.update = async (req, res, next) => {
+// Req 104: Update draft
+exports.updateDraftPlan = async (req, res, next) => {
   try {
-    return successResponse(res, req.body, 'Updated successfully');
+    const { id } = req.params;
+    const { plannedTerms } = req.body;
+
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'A submitted or finalized plan cannot be updated.', 400);
+    }
+
+    let totalCredits = 0;
+    const formattedTerms = [];
+
+    if (plannedTerms && Array.isArray(plannedTerms)) {
+      for (const term of plannedTerms) {
+        let termCredits = 0;
+        const formattedCourses = [];
+        for (const item of term.courses) {
+          const course = await Course.findById(item.courseId);
+          if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
+          termCredits += course.creditHours;
+          formattedCourses.push({
+            course: course._id,
+            courseCode: course.courseCode,
+            creditHours: course.creditHours,
+            isExitExam: item.isExitExam || false
+          });
+        }
+        totalCredits += termCredits;
+        formattedTerms.push({
+          termName: term.termName,
+          termSeason: term.termSeason,
+          academicYear: term.academicYear,
+          courses: formattedCourses,
+          totalCredits: termCredits
+        });
+      }
+      plan.plannedTerms = formattedTerms;
+      plan.totalRemainingCredits = totalCredits;
+    }
+
+    await plan.save();
+    return successResponse(res, plan, 'Graduation plan updated successfully');
   } catch (err) {
     next(err);
   }
 };
 
-exports.remove = async (req, res, next) => {
+// Req 105: Delete draft
+exports.deleteDraftPlan = async (req, res, next) => {
   try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
+    const { id } = req.params;
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'A submitted or finalized plan cannot be deleted.', 400);
+    }
+
+    await plan.deleteOne();
+    return successResponse(res, { id }, 'Graduation plan deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req 107: Submit finalized graduation plan with strict 100% remaining course validation
+exports.submitPlan = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const plan = await GraduationPlan.findById(id);
+    if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (plan.status !== 'DRAFT') {
+      return errorResponse(res, 'Plan is already submitted or processed.', 400);
+    }
+
+    const student = await Student.findById(plan.student);
+    if (!student) return errorResponse(res, 'Student profile not found', 404);
+
+    // 1. Fetch student's academic records to determine passed courses
+    const studentRecords = await AcademicRecord.find({ student: plan.student }).populate('course');
+    const passedCourseIds = new Set(
+      studentRecords
+        .filter(r => r.status === 'COMPLETED' && r.grade && ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'].includes(r.grade.toUpperCase()))
+        .map(r => (r.course?._id ? r.course._id.toString() : r.course?.toString()))
+    );
+
+    // 2. Get all catalog courses matching the student's major or 'BOTH'
+    const allCatalogCourses = await Course.find({
+      status: 'ACTIVE',
+      $or: [
+        { major: student.major },
+        { major: 'BOTH' },
+        { major: { $exists: false } },
+        { major: null }
+      ]
+    });
+
+    const remainingCourses = allCatalogCourses.filter(c => !passedCourseIds.has(c._id.toString()));
+
+    // 3. Collect all course IDs assigned across all planned terms in this plan
+    const assignedCourseIds = new Set();
+    for (const term of plan.plannedTerms) {
+      for (const item of term.courses) {
+        if (!item.isExitExam) {
+          assignedCourseIds.add(item.course.toString());
+        } else {
+          // Verify exit exam request approval
+          const approvedExitExam = await ExitExamRequest.findOne({
+            student: plan.student,
+            course: item.course,
+            status: 'APPROVED'
+          });
+          if (!approvedExitExam) {
+            return errorResponse(
+              res,
+              `Submission blocked: Course ${item.courseCode} marked as exit exam lacks an approved exit-exam request.`,
+              400
+            );
+          }
+        }
+      }
+    }
+
+    // 4. Strictly verify that EVERY remaining course is either assigned or covered by an approved exit exam
+    for (const remCourse of remainingCourses) {
+      const cId = remCourse._id.toString();
+      const isAssigned = assignedCourseIds.has(cId);
+      
+      if (!isAssigned) {
+        const approvedExit = await ExitExamRequest.findOne({
+          student: plan.student,
+          course: remCourse._id,
+          status: 'APPROVED'
+        });
+        if (!approvedExit) {
+          return errorResponse(
+            res,
+            `Submission blocked: Remaining course ${remCourse.courseCode} is neither assigned to a term nor covered by an approved exit exam request.`,
+            400
+          );
+        }
+      }
+    }
+
+    plan.status = 'SUBMITTED';
+    plan.submittedAt = new Date();
+    await plan.save();
+
+    return successResponse(res, plan, 'Graduation plan submitted successfully. It is now read-only awaiting coordinator review.');
   } catch (err) {
     next(err);
   }

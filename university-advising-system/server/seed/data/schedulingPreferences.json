@@ -1,16 +1,62 @@
 [
   {
     "studentEmail": "ahmed.ali@student.guc.edu.eg",
-    "termId": "6abf8000c872370a0ea11700", 
+    "termId": "6abf8000c872370a0ea11700",
     "status": "SUBMITTED",
-    "preferredDaysOff": ["Saturday", "Thursday"],
-    "preferredDaysToAttend": ["Sunday", "Monday", "Tuesday", "Wednesday"],
-    "preferredTimeSlots": ["Early Morning", "Late Morning"],
-    "avoidedTimeRanges": ["Late Afternoon"],
-    "preferredGroups": ["Group 1", "Group 2"],
+    "preferredDaysOff": [
+      "Saturday",
+      "Thursday"
+    ],
+    "preferredDaysToAttend": [
+      "Sunday",
+      "Monday",
+      "Tuesday"
+    ],
+    "avoidedDays": [
+      "Wednesday"
+    ],
+    "preferredTimeSlots": [
+      "Slot 1",
+      "Slot 2"
+    ],
+    "avoidedTimeRanges": [
+      "Slot 4",
+      "Slot 5"
+    ],
+    "preferredGroups": [
+      "Group 1",
+      "Group 2"
+    ],
+    "priorityOrder": [
+      "Ideal Days Off",
+      "Preferred Time Slots",
+      "Avoided Time Slots",
+      "Preferred Days to Attend",
+      "Avoided Days",
+      "Preferred Groups"
+    ],
+    "notes": "I commute from very far away.",
     "metadata": {
-      "priorityOrder": ["Ideal Days Off", "Preferred Days to Attend"],
-      "preferredDaysToAttend": ["Sunday", "Monday", "Tuesday", "Wednesday"],
+      "priorityOrder": [
+        "Ideal Days Off",
+        "Preferred Time Slots",
+        "Avoided Time Slots",
+        "Preferred Days to Attend",
+        "Avoided Days",
+        "Preferred Groups"
+      ],
+      "preferredDaysToAttend": [
+        "Sunday",
+        "Monday",
+        "Tuesday"
+      ],
+      "avoidedDays": [
+        "Wednesday"
+      ],
+      "avoidedTimeRanges": [
+        "Slot 4",
+        "Slot 5"
+      ],
       "notes": "I commute from very far away."
     }
   },
@@ -18,14 +64,56 @@
     "studentEmail": "sara.hassan@student.guc.edu.eg",
     "termId": "6abf8000c872370a0ea11700",
     "status": "SUBMITTED",
-    "preferredDaysOff": ["Thursday"],
-    "preferredDaysToAttend": [],
-    "preferredTimeSlots": ["Afternoon", "Late Afternoon"],
-    "avoidedTimeRanges": ["Early Morning"],
-    "preferredGroups": ["Group 5"],
+    "preferredDaysOff": [
+      "Thursday"
+    ],
+    "preferredDaysToAttend": [
+      "Saturday",
+      "Sunday",
+      "Monday"
+    ],
+    "avoidedDays": [
+      "Tuesday"
+    ],
+    "preferredTimeSlots": [
+      "Slot 3",
+      "Slot 4"
+    ],
+    "avoidedTimeRanges": [
+      "Slot 1"
+    ],
+    "preferredGroups": [
+      "Group 5"
+    ],
+    "priorityOrder": [
+      "Preferred Time Slots",
+      "Avoided Time Slots",
+      "Ideal Days Off",
+      "Preferred Groups",
+      "Preferred Days to Attend",
+      "Avoided Days"
+    ],
+    "notes": "I work part time in the mornings.",
     "metadata": {
-      "priorityOrder": ["Preferred Time Slots"],
-      "preferredDaysToAttend": [],
+      "priorityOrder": [
+        "Preferred Time Slots",
+        "Avoided Time Slots",
+        "Ideal Days Off",
+        "Preferred Groups",
+        "Preferred Days to Attend",
+        "Avoided Days"
+      ],
+      "preferredDaysToAttend": [
+        "Saturday",
+        "Sunday",
+        "Monday"
+      ],
+      "avoidedDays": [
+        "Tuesday"
+      ],
+      "avoidedTimeRanges": [
+        "Slot 1"
+      ],
       "notes": "I work part time in the mornings."
     }
   }

@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 
 // Outstanding deferred institutional fee charges linked to next university installment (Req. 90, 92)
+//if u think that u need more pls add cause i dont know what i am doing
+
 const DeferredChargeSchema = new mongoose.Schema({
   student: {
     type: mongoose.Schema.Types.ObjectId,
@@ -13,6 +15,11 @@ const DeferredChargeSchema = new mongoose.Schema({
     ref: 'ExtraHoursRequest',
     required: true,
     index: true
+  },
+  request: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ExtraHoursRequest', // Links back to the extra hours request
+    unique: true // A request can only be deferred once
   },
   term: {
     type: mongoose.Schema.Types.ObjectId,
@@ -29,7 +36,6 @@ const DeferredChargeSchema = new mongoose.Schema({
   },
   installmentReference: {
     type: String,
-    required: true,
     unique: true
   },
   status: {
@@ -41,6 +47,10 @@ const DeferredChargeSchema = new mongoose.Schema({
   confirmedAt: {
     type: Date,
     default: Date.now
+  },
+  notes: {
+    type: String,
+    trim: true
   }
 }, { timestamps: true });
 

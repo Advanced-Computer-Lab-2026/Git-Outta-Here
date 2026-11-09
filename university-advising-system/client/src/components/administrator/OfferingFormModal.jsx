@@ -35,13 +35,6 @@ const baseSelectStyle = {
   cursor: 'pointer',
 };
 
-const selectedSelectStyle = {
-  ...baseSelectStyle,
-  borderColor: '#d6bd4c',
-  backgroundColor: '#fcf9ec',
-  boxShadow: '0 0 0 2px rgba(244,231,161,0.35)',
-};
-
 /**
  * Multi-Select Dropdown Component for Instructors
  */
@@ -101,94 +94,49 @@ function InstructorMultiSelect({
   const hasSelection = selectedInstructors.length > 0;
 
   return (
-    <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
-      {/* Trigger Box */}
+    <div className="admin-offerings__instructor-select" ref={dropdownRef}>
       <div
-        onClick={() => setIsOpen(prev => !prev)}
-        style={{
-          ...(hasSelection ? selectedSelectStyle : baseSelectStyle),
-          minHeight: '42px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '0.35rem',
-          cursor: 'pointer',
-          padding: '0.35rem 0.5rem',
-          userSelect: 'none',
+        className={`admin-offerings__dropdown-trigger admin-offerings__instructor-trigger${isOpen ? ' is-open' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            setIsOpen((open) => !open);
+          }
         }}
       >
         {hasSelection ? (
           selectedInstructors.map((inst, index) => (
             <span
               key={index}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                background: '#f9f1c8',
-                color: '#5e5223',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                padding: '0.2rem 0.5rem',
-                borderRadius: '4px',
-                border: '1px solid #e5ce63',
-              }}
+              className="admin-offerings__instructor-chip"
             >
               {inst}
               <button
                 type="button"
+                className="admin-offerings__instructor-chip-remove"
                 onClick={(e) => removeInstructor(inst, e)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#5e5223',
-                  fontSize: '0.9rem',
-                  lineHeight: 1,
-                  cursor: 'pointer',
-                  padding: 0,
-                  marginLeft: '0.15rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
+                onKeyDown={(event) => event.stopPropagation()}
+                aria-label={`Remove ${inst}`}
               >
                 ×
               </button>
             </span>
           ))
         ) : (
-          <span style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-            Select one or more instructors...
-          </span>
+          null
         )}
-
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', paddingLeft: '0.5rem' }}>
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            {isOpen ? '▲' : '▼'}
-          </span>
-        </div>
+        {!hasSelection && <span className="admin-offerings__dropdown-placeholder">Select one or more instructors</span>}
       </div>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 4px)',
-            left: 0,
-            right: 0,
-            zIndex: 50,
-            background: '#ffffff',
-            border: '1px solid #cbd5e1',
-            borderRadius: '8px',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
-            maxHeight: '260px',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
+        <div className="admin-offerings__instructor-menu">
           {/* Search Bar inside Dropdown */}
-          <div style={{ padding: '0.5rem', borderBottom: '1px solid #f1f5f9', background: '#f8fafc' }}>
+          <div className="admin-offerings__dropdown-search">
             <input
               type="text"
               placeholder="Search or enter instructor name..."
@@ -200,57 +148,31 @@ function InstructorMultiSelect({
                   handleAddNew(e);
                 }
               }}
-              style={{
-                width: '100%',
-                padding: '0.4rem 0.6rem',
-                borderRadius: '4px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
             />
           </div>
 
           {/* Options List */}
-          <div style={{ overflowY: 'auto', maxHeight: '180px', padding: '0.25rem 0' }}>
+          <div className="admin-offerings__instructor-options">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((option, idx) => {
                 const isSelected = selectedInstructors.includes(option);
                 return (
                   <div
                     key={idx}
+                    className={`admin-offerings__instructor-option${isSelected ? ' is-selected' : ''}`}
                     onClick={() => toggleOption(option)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.45rem 0.75rem',
-                      fontSize: '0.875rem',
-                      cursor: 'pointer',
-                      background: isSelected ? '#fcf9ec' : 'transparent',
-                      color: isSelected ? '#5e5223' : '#292929',
-                      transition: 'background-color 0.15s',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f1f5f9';
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
-                    }}
                   >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => {}} // Handled by div onClick
-                      style={{ cursor: 'pointer', accentColor: '#c5ad43' }}
                     />
-                    <span style={{ fontWeight: isSelected ? 600 : 400 }}>{option}</span>
+                    <span>{option}</span>
                   </div>
                 );
               })
             ) : (
-              <div style={{ padding: '0.75rem', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
+              <div className="admin-offerings__dropdown-empty">
                 No matching instructors.
               </div>
             )}
@@ -259,20 +181,99 @@ function InstructorMultiSelect({
           {/* Add New Custom Option Button if user types something not in list */}
           {searchTerm.trim() && !allOptions.includes(searchTerm.trim()) && (
             <div
+              className="admin-offerings__instructor-add"
               onClick={handleAddNew}
-              style={{
-                padding: '0.5rem 0.75rem',
-                borderTop: '1px solid #f1f5f9',
-                background: '#f8fafc',
-                fontSize: '0.85rem',
-                color: '#D97706',
-                cursor: 'pointer',
-                fontWeight: 600,
-              }}
             >
               + Add &quot;{searchTerm.trim()}&quot; as instructor
             </div>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CourseSingleSelect({ options, selectedCourse, onChange, disabled }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+  const filteredOptions = options.filter((course) => {
+    const query = searchTerm.trim().toLowerCase();
+    return !query
+      || `${course.courseCode || course.code || ''} ${course.courseName || course.name || ''}`
+        .toLowerCase()
+        .includes(query);
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div className="admin-offerings__course-select" ref={dropdownRef}>
+      <button
+        type="button"
+        className="admin-offerings__dropdown-trigger"
+        aria-expanded={isOpen}
+        disabled={disabled}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <span>
+          {selectedCourse
+            ? `${selectedCourse.courseCode || selectedCourse.code || ''} — ${selectedCourse.courseName || selectedCourse.name || ''}`
+            : 'Select a course'}
+        </span>
+      </button>
+      {isOpen && (
+        <div className="admin-offerings__course-select-menu">
+          <input
+            type="search"
+            aria-label="Search courses"
+            placeholder="Search courses"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+          {selectedCourse && (
+            <button
+              type="button"
+              className="admin-offerings__course-select-clear"
+              onClick={() => {
+                onChange('');
+                setIsOpen(false);
+                setSearchTerm('');
+              }}
+            >
+              Clear selection
+            </button>
+          )}
+          <div className="admin-offerings__course-select-options">
+            {filteredOptions.map((course) => {
+              const id = course._id || course.id;
+              const code = course.courseCode || course.code;
+              const name = course.courseName || course.name;
+              const semesters = (course.recommendedSemester || []).map((semester) => `Semester ${semester}`).join(', ');
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  className={String(id) === String(selectedCourse?._id || selectedCourse?.id) ? 'is-selected' : ''}
+                  onClick={() => {
+                    onChange(id);
+                    setIsOpen(false);
+                    setSearchTerm('');
+                  }}
+                >
+                  <strong>{code ? `${code} — ` : ''}{name}</strong>
+                  {semesters && <span>{semesters}</span>}
+                </button>
+              );
+            })}
+            {filteredOptions.length === 0 && <p>No courses available.</p>}
+          </div>
         </div>
       )}
     </div>
@@ -333,7 +334,7 @@ export default function OfferingFormModal({
       ? [2, 4, 6, 8, 10]
       : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-  const [selectedSemester, setSelectedSemester] = useState(null);
+  const [selectedSemesters, setSelectedSemesters] = useState([]);
 
   const [formData, setFormData] = useState({
     course: '',
@@ -363,11 +364,7 @@ export default function OfferingFormModal({
           ? initialData.instructors
           : (initialData.instructors ? [initialData.instructors] : []);
 
-        if (rawGroups.length > 0 && rawGroups[0].semester) {
-          setSelectedSemester(rawGroups[0].semester);
-        } else {
-          setSelectedSemester(null);
-        }
+        setSelectedSemesters([...new Set(rawGroups.map((group) => Number(group.semester)).filter(Number.isInteger))]);
 
         setFormData({
           ...initialData,
@@ -383,7 +380,7 @@ export default function OfferingFormModal({
         const presetCourseId = initialData?.course?._id || initialData?.course || initialData?.courseId || '';
         const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(presetCourseId));
         const autoGroups = foundCourse ? deriveEligibleGroupsFromCourse(foundCourse) : [];
-        setSelectedSemester(null);
+        setSelectedSemesters([]);
 
         setFormData({
           course: presetCourseId,
@@ -397,29 +394,6 @@ export default function OfferingFormModal({
       }
     }
   }, [isOpen, initialData?._id, initialData?.id, currentTermId]);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormError('');
-    if (name === 'course' || name === 'courseId') {
-      const selectedId = value;
-      const foundCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedId));
-      const autoGroups = deriveEligibleGroupsFromCourse(foundCourse);
-      setFormData(prev => ({
-        ...prev,
-        course: selectedId,
-        courseId: selectedId,
-        eligibleGroups: autoGroups
-      }));
-      return;
-    }
-    setFormData(prev => ({
-      ...prev,
-      [name]: value,
-      ...(name === 'term' ? { termId: value } : {}),
-      ...(name === 'termId' ? { term: value } : {}),
-    }));
-  };
 
   const handleGroupChange = (index, field, value) => {
     setFormData(prev => {
@@ -517,121 +491,97 @@ export default function OfferingFormModal({
     || (typeof initialData?.course === 'object' ? initialData.course : null);
 
   const applicableCourses = (courses || []).filter((c) => {
-    const recSems = Array.isArray(c.recommendedSemester) ? c.recommendedSemester : [];
-    if (selectedSemester) {
-      return recSems.includes(Number(selectedSemester));
+    const recSems = Array.isArray(c.recommendedSemester) ? c.recommendedSemester.map(Number) : [];
+    if (selectedSemesters.length > 0) {
+      return selectedSemesters.some((semester) => recSems.includes(semester));
     }
     // If no specific semester is clicked, show courses matching any allowed semester for this term
     return recSems.some(s => allowedSemesters.includes(s));
   });
 
+  const handleCourseSelect = (courseId) => {
+    setFormError('');
+    const foundCourse = (courses || []).find((course) => String(course._id || course.id) === String(courseId));
+    setFormData((previous) => ({
+      ...previous,
+      course: courseId,
+      courseId,
+      eligibleGroups: deriveEligibleGroupsFromCourse(foundCourse),
+    }));
+  };
+
   const content = (
-    <>
-      <div className="admin-offerings__form-intro">
-        Assign instructors, publication status, and eligible student groups for {resolvedCurrentTerm?.name || 'the current academic term'}.
-      </div>
       <form className="admin-offerings__form" onSubmit={handleSubmit} noValidate>
 
-          {/* Semester Selector and Course Selector */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
-            {/* Semester number selector */}
+          <div className="admin-offerings__form-grid">
             <div className="admin-offerings__semester-filter">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>
-                  Select Semester Number:
-                  <span style={{ fontSize: '0.8rem', fontWeight: 400, color: '#64748b', marginLeft: '6px' }}>
-                    ({isWinter ? 'Winter: odd semesters' : isSpring ? 'Spring: even semesters' : 'All semesters'})
-                  </span>
-                </label>
-                {selectedSemester && (
+              <label id="offering-semesters-label">Select Semester(s)</label>
+              <details
+                id="offering-semesters"
+                className="admin-offerings__semester-dropdown"
+                aria-labelledby="offering-semesters-label"
+              >
+                <summary>
+                  {selectedSemesters.length > 0
+                    ? selectedSemesters.join(', ')
+                    : 'Select semesters'}
+                </summary>
+                <div className="admin-offerings__semester-options">
+                  {allowedSemesters.map((semester) => (
+                    <label key={semester}>
+                      <input
+                        type="checkbox"
+                        checked={selectedSemesters.includes(semester)}
+                        onChange={(event) => {
+                          const nextSemesters = event.target.checked
+                            ? [...selectedSemesters, semester].sort((a, b) => a - b)
+                            : selectedSemesters.filter((selected) => selected !== semester);
+                          setSelectedSemesters(nextSemesters);
+                          if (selectedCourseId) {
+                            const course = (courses || []).find((item) => String(item._id || item.id) === String(selectedCourseId));
+                            const courseSemesters = (course?.recommendedSemester || []).map(Number);
+                            if (nextSemesters.length > 0 && !nextSemesters.some((selected) => courseSemesters.includes(selected))) {
+                              setFormData((previous) => ({ ...previous, course: '', courseId: '', eligibleGroups: [] }));
+                            }
+                          }
+                        }}
+                      />
+                      <span>{semester}</span>
+                    </label>
+                  ))}
+                </div>
+              </details>
+            </div>
+            <div>
+              <label>Course</label>
+              <CourseSingleSelect
+                options={applicableCourses}
+                selectedCourse={selectedCourse}
+                onChange={handleCourseSelect}
+                disabled={isEditing}
+              />
+            </div>
+            <div>
+              <label>Publication Status</label>
+              <div className="admin-offerings__publication-toggle" role="group" aria-label="Publication status">
+                {['draft', 'published'].map((status) => (
                   <button
                     type="button"
-                    onClick={() => setSelectedSemester(null)}
-                    className="admin-offerings__sem-clear-btn"
+                    key={status}
+                    className={formData.publicationStatus === status ? 'is-active' : ''}
+                    aria-pressed={formData.publicationStatus === status}
+                    onClick={() => setFormData((previous) => ({ ...previous, publicationStatus: status }))}
                   >
-                    Show all semesters
+                    {status === 'draft' ? 'Draft' : 'Published'}
                   </button>
-                )}
+                ))}
               </div>
-
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {allowedSemesters.map((sem) => {
-                  const isSelected = selectedSemester === sem;
-                  return (
-                    <button
-                      key={sem}
-                      type="button"
-                      onClick={() => {
-                        const newSem = isSelected ? null : sem;
-                        setSelectedSemester(newSem);
-                        if (newSem && selectedCourseId) {
-                          const currCourse = (courses || []).find(c => String(c._id || c.id) === String(selectedCourseId));
-                          if (currCourse && !(currCourse.recommendedSemester || []).includes(newSem)) {
-                            setFormData(prev => ({ ...prev, course: '', courseId: '', eligibleGroups: [] }));
-                          }
-                        }
-                      }}
-                      className={`admin-offerings__sem-btn ${isSelected ? 'is-active' : ''}`}
-                      aria-pressed={isSelected}
-                    >
-                      Semester {sem}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Course select with selection feedback */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
-                Course <span style={{ color: '#ef4444' }}>*</span>
-                {selectedSemester && (
-                  <span style={{ fontSize: '0.78rem', fontWeight: 500, color: '#0369a1', marginLeft: '6px' }}>
-                    (Filtered for Semester {selectedSemester})
-                  </span>
-                )}
-              </label>
-              <select
-                name="course"
-                value={selectedCourseId}
-                onChange={handleChange}
-                required
-                style={selectedCourseId ? selectedSelectStyle : baseSelectStyle}
-              >
-                <option value="">
-                  {selectedSemester
-                    ? `-- Select Course for Semester ${selectedSemester} (${applicableCourses.length} available) --`
-                    : `-- Select Course (${applicableCourses.length} available) --`}
-                </option>
-                {applicableCourses && applicableCourses.length > 0 ? (
-                  applicableCourses.map(c => {
-                    const id = c._id || c.id;
-                    const code = c.courseCode || c.code;
-                    const name = c.courseName || c.name;
-                    const sems = (c.recommendedSemester || []).join(', ');
-                    return (
-                      <option key={id} value={id}>
-                        {code ? `${code} - ${name} (Sem ${sems})` : name}
-                      </option>
-                    );
-                  })
-                ) : (
-                  <option disabled value="">No courses available for selected semester</option>
-                )}
-              </select>
-              {selectedCourseId && (
-                <span className="admin-offerings__selection-note">
-                  ✓ Course selected: {selectedCourse?.courseCode} - {selectedCourse?.courseName}
-                </span>
-              )}
             </div>
           </div>
 
           {/* Instructor Component — Multi-Select Dropdown */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
-              Instructors <span style={{ color: '#ef4444' }}>*</span>
-            </label>
+          <div className="admin-offerings__form-wide">
+            <label>Instructors</label>
             <InstructorMultiSelect
               selectedInstructors={formData.instructors || []}
               onChange={(newList) => {
@@ -647,36 +597,16 @@ export default function OfferingFormModal({
             )}
           </div>
 
-          {/* Publication Status */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Publication Status</label>
-            <select
-              name="publicationStatus"
-              value={formData.publicationStatus || 'draft'}
-              onChange={handleChange}
-              style={baseSelectStyle}
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-            </select>
-          </div>
-
           {/* Eligible Groups (Auto-detected from Course Info) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
-              Eligible Groups (Major &amp; Semester) <span style={{ color: '#ef4444' }}>*</span>
-            </label>
+          <div className="admin-offerings__form-wide">
+            <label>Eligible Groups (Major &amp; Semester)</label>
 
             {selectedCourse ? (
               <div className="admin-offerings__auto-groups-container">
                 <div className="admin-offerings__auto-groups-banner">
-                  <span className="admin-offerings__auto-groups-icon" aria-hidden="true">✓</span>
                   <div className="admin-offerings__auto-groups-info">
-                    <strong className="admin-offerings__auto-groups-title">
-                      Auto-detected from course information
-                    </strong>
                     <div className="admin-offerings__auto-groups-details">
-                      <strong>{selectedCourse.courseCode}</strong> &bull; Major: <strong>{selectedCourse.major || 'BOTH'}</strong> &bull; Recommended Semester(s): <strong>{(selectedCourse.recommendedSemester || []).join(', ') || '1'}</strong>
+                      <strong>{selectedCourse.courseCode}</strong> · {selectedCourse.major || 'BOTH'} · {(selectedCourse.recommendedSemester || []).map((semester) => `Semester ${semester}`).join(', ') || 'Semester 1'}
                     </div>
                   </div>
                 </div>
@@ -779,16 +709,11 @@ export default function OfferingFormModal({
             </button>
           </div>
         </form>
-    </>
   );
 
   if (presentation === 'page') {
     return isOpen ? (
       <section className="admin-offerings__create-card">
-        <header className="admin-offerings__create-card-heading">
-          <h2>Create Course Offering</h2>
-          <p>Set the academic term, instructor assignments, publication status, and eligible student groups.</p>
-        </header>
         {content}
       </section>
     ) : null;

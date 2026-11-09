@@ -1,45 +1,3 @@
-// const { successResponse, errorResponse } = require('../utils/responseUtils');
-
-// // Controller: Credit overload requests
-// exports.getAll = async (req, res, next) => {
-//   try {
-//     return successResponse(res, [], 'Fetched successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.getById = async (req, res, next) => {
-//   try {
-//     return successResponse(res, { id: req.params.id }, 'Fetched record');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.create = async (req, res, next) => {
-//   try {
-//     return successResponse(res, req.body, 'Created successfully', 201);
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.update = async (req, res, next) => {
-//   try {
-//     return successResponse(res, req.body, 'Updated successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-// exports.remove = async (req, res, next) => {
-//   try {
-//     return successResponse(res, { id: req.params.id }, 'Removed successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
@@ -51,6 +9,11 @@ const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const mongoose = require('mongoose');
+const Wallet = require('../models/Wallet');
+const WalletTransaction = require('../models/WalletTransaction');
+const DeferredCharge = require('../models/DeferredCharge');
+const DraftSchedule = require('../models/DraftSchedule');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 
 // ==========================================
 // Req. 83 — Request extra credit hours (Advisor)
@@ -142,19 +105,32 @@ exports.getAll = async (req, res, next) => {
     const { studentId, advisorId, decision, settlementOption, settlementStatus } = req.query;
     let query = {};
 
-    // Req. 85: Search by student ID
-    if (studentId) {
-      const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
-      if (student) {
-        query.student = student._id;
-      } else {
-        return successResponse(res, [], 'No requests found for student ID');
+    // If logged in as a STUDENT, restrict query to their own student record
+    if (req.user.role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student) return successResponse(res, [], 'Student profile not found');
+      query.student = student._id;
+    } 
+    // If logged in as an ADVISOR, automatically restrict query to requests submitted by this advisor
+    else if (req.user.role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: req.user.id });
+      if (!advisor) return successResponse(res, [], 'Advisor profile not found');
+      query.advisor = advisor._id;
+    } 
+    else {
+      // Coordinator / Administrator search & filters
+      if (studentId) {
+        const student = await Student.findOne({ studentId: { $regex: studentId, $options: 'i' } });
+        if (student) {
+          query.student = student._id;
+        } else {
+          return successResponse(res, [], 'No requests found for student ID');
+        }
       }
+      if (advisorId) query.advisor = advisorId;
     }
 
-    // Req. 86: Filter by requesting Advisor, Coordinator decision, settlement option, settlement status
-    if (advisorId) query.advisor = advisorId;
-    if (decision) query.status = decision.toUpperCase(); // PENDING, APPROVED, REJECTED
+    if (decision) query.status = decision.toUpperCase();
     if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
     if (settlementStatus) query.settlementStatus = settlementStatus.toUpperCase();
 
@@ -236,7 +212,124 @@ exports.update = async (req, res, next) => {
   }
 };
 
+exports.getFinancialRecords = async (req, res, next) => {
+  try {
+    const records = await ExtraHoursRequest.find()
+      .populate({
+        path: 'student',
+        select: 'studentId user',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .sort({ createdAt: -1 });
 
+    return successResponse(res, records, 'Financial records fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.refundOrCancel = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    
+    // 1. Find the request and populate the student
+    const request = await ExtraHoursRequest.findById(id).populate('student');
+    if (!request) return errorResponse(res, 'Request not found', 404);
+
+    // 2. Validate status
+    if (['REFUNDED', 'CANCELLED'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'This request has already been refunded or cancelled', 400);
+    }
+    if (request.settlementStatus === 'UNSETTLED') {
+      return errorResponse(res, 'Cannot refund an unpaid request. It must be PAID or DEFERRED first.', 400);
+    }
+
+    const student = request.student;
+    const refundType = request.settlementStatus === 'PAID' ? 'WALLET_REFUND' : 'DEFERRED_CANCEL';
+
+    // ====================================================================
+    // 3. REVERSE THE MONEY
+    // ====================================================================
+        if (refundType === 'WALLET_REFUND') {
+      console.log("Processing Wallet Refund for Student:", student.studentId);
+      console.log("Looking for Wallet linked to User ID:", student.user);
+      
+      const wallet = await Wallet.findOne({ student: student.user });
+      
+      if (wallet) {
+        console.log("Wallet found! Old balance:", wallet.balance);
+        wallet.balance += request.itemizedCost.totalCost;
+        await wallet.save();
+        console.log("Wallet saved! New balance:", wallet.balance);
+
+        await WalletTransaction.create({
+          wallet: wallet._id,
+          amount: request.itemizedCost.totalCost,
+          type: 'refund',
+          relatedRequest: request._id,
+          resultingBalance: wallet.balance,
+          metadata: { note: 'Extra Hours Refund' }
+        });
+      } else {
+        console.error("❌ WALLET NOT FOUND FOR USER:", student.user);
+      }
+      request.settlementStatus = 'REFUNDED';
+    } else if (refundType === 'DEFERRED_CANCEL') {
+      // Find the DeferredCharge by the request ID and update its status to CANCELLED
+      // (We don't delete it, so we keep the audit trail)
+      await DeferredCharge.findOneAndUpdate(
+        { request: request._id },
+        { status: 'CANCELLED' }
+      );
+      request.settlementStatus = 'CANCELLED';
+    }
+
+    // ====================================================================
+    // 4. REVOKE THE ACADEMICS (Remove courses from schedules)
+    // ====================================================================
+    const requestedCourseCodes = request.courses.map(c => c.courseCode);
+
+    if (requestedCourseCodes.length > 0) {
+      // Remove from Draft Schedule (if it exists)
+      const draft = await DraftSchedule.findOne({ student: student._id });
+      if (draft) {
+        // Remove courses from the courses array
+        draft.courses = draft.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
+        // Remove the associated slots
+        draft.slots = draft.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+        await draft.save();
+      }
+
+      // Remove from Processed Schedule (if it exists)
+      const processed = await ProcessedSchedule.findOne({ student: student._id });
+      if (processed) {
+        processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+        await processed.save();
+      }
+    }
+
+    // ====================================================================
+    // 5. UPDATE HISTORY & SAVE
+    // ====================================================================
+    request.status = 'CANCELLED';
+
+     if (!request.refundHistory) {
+      request.refundHistory = [];
+    }
+
+    request.refundHistory.push({
+      refundedBy: req.user.id,
+      type: refundType,
+      notes: `Reversed ${refundType} by ${req.user.role}`
+    });
+
+    await request.save();
+
+    return successResponse(res, request, 'Financial record reversed and schedule updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
 // ==========================================
 // Delete / Remove stub (if needed)
 // ==========================================

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNotifications } from '../../../hooks/useNotifications';
+import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
 
 function formatRelativeTime(dateStr) {
@@ -19,6 +20,8 @@ function formatRelativeTime(dateStr) {
 
 export default function NotificationsPage() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { user } = useAuth();
+  const isAdministrator = user?.role === 'administrator';
 
   return (
     <section className="notifications-page">
@@ -26,9 +29,11 @@ export default function NotificationsPage() {
         <div>
           <p className="notifications-page__eyebrow">Updates</p>
           <h2>Notifications</h2>
-          <p className="notifications-page__description">
-            Stay up to date with the latest activity and announcements.
-          </p>
+          {!isAdministrator && (
+            <p className="notifications-page__description">
+              Stay up to date with the latest activity and announcements.
+            </p>
+          )}
         </div>
         {unreadCount > 0 && (
           <button
@@ -42,7 +47,9 @@ export default function NotificationsPage() {
       </header>
 
       <div className="notifications-page__summary" aria-live="polite">
-        <span>{notifications.length} {notifications.length === 1 ? 'notification' : 'notifications'}</span>
+        {!isAdministrator && (
+          <span>{notifications.length} {notifications.length === 1 ? 'notification' : 'notifications'}</span>
+        )}
         <span className="notifications-page__unread-count">
           {unreadCount} unread
         </span>

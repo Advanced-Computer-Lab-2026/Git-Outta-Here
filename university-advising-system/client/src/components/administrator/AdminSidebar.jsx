@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import gucLogo from '../../assets/images/guc.png';
@@ -6,13 +6,18 @@ import gucLogo from '../../assets/images/guc.png';
 const navigationGroups = [
   {
     label: 'Overview',
-    items: [{ to: '/admin/dashboard', label: 'Dashboard' }],
+    items: [
+      { to: '/admin/dashboard', label: 'Dashboard' },
+      {to: '/admin/activity', label: 'Activity History'}
+    ],
+     
   },
   {
     label: 'People',
     items: [
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
       { to: '/admin/users', label: 'User Accounts', match: ['/admin/users', '/admin/user-accounts'] },
+      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
     ],
   },
   {
@@ -74,9 +79,39 @@ export default function AdminSidebar() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const displayName = user?.name || user?.fullName || user?.email || 'Administrator';
+  const [scrollPosition, setScrollPosition] = useState(0);
+
+  useEffect(() => {
+    let animationFrame = 0;
+    const updateScrollPosition = () => {
+      animationFrame = 0;
+      setScrollPosition(window.innerWidth <= 680 ? 0 : window.scrollY);
+    };
+
+    const handleScroll = () => {
+      if (!animationFrame) animationFrame = window.requestAnimationFrame(updateScrollPosition);
+    };
+
+    updateScrollPosition();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', updateScrollPosition);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', updateScrollPosition);
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+    };
+  }, []);
+
+  const isDesktop = window.innerWidth > 680;
+  const sidebarStyle = isDesktop
+    ? {
+      top: `calc(24px - ${scrollPosition}px)`,
+      height: `calc(100vh - 48px + ${scrollPosition}px)`,
+    }
+    : undefined;
 
   return (
-    <aside className="admin-sidebar">
+    <aside className="admin-sidebar" style={sidebarStyle}>
       <NavLink to="/admin/dashboard" className="admin-sidebar__brand" aria-label="GUC scheduling portal dashboard">
         <img src={gucLogo} alt="GUC" />
         <span>Scheduling Portal</span>

@@ -13,6 +13,10 @@ router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvail
 
 //reqs 38 and 39 
 router.get('/swaps/my', auth, role(['STUDENT']), swapController.getMySwapRequests);
+router.post('/swaps', auth, role(['STUDENT']), swapController.createSwapRequest);
+router.get('/swaps/eligible', auth, role(['STUDENT']), swapController.getEligibleOpenSwaps);
+router.patch('/swaps/:id/complete', auth, role(['STUDENT']), swapController.completeSwapRequest);
+
 router.patch('/swaps/:id/withdraw', auth, role(['STUDENT']), swapController.withdrawSwapRequest);   
 router.get('/slots/my', auth, role(['STUDENT']), swapController.getMySlotRequests); 
 router.post('/slots/request', auth, role(['STUDENT']), swapController.submitSlotChange);
@@ -30,7 +34,8 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
 
-router.get('/', auth, controller.getAll);
+//router.get('/', auth, controller.getAll);
+router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);

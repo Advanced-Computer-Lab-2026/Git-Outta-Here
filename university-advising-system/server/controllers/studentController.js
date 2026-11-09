@@ -224,7 +224,9 @@ exports.search = async (req, res, next) => {
 
 exports.getById = async (req, res, next) => {
   try {
-    const student = await Student.findById(req.params.id)
+    const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
+    const query = isObjectId ? { _id: req.params.id } : { studentId: req.params.id };
+    const student = await Student.findOne(query)
       .populate({
         path: 'user',
         select: 'fullName email'
@@ -791,7 +793,9 @@ exports.getAdvisingDetails = async (req, res, next) => {
     const { id } = req.params;
 
     // 1. Fetch student profile
-    const student = await Student.findById(id);
+    const student = mongoose.Types.ObjectId.isValid(id)
+      ? await Student.findById(id)
+      : await Student.findOne({ studentId: id });
     if (!student) {
       return errorResponse(res, 'Student not found', 'Not Found', 404);
     }

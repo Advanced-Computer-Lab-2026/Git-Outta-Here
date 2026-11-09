@@ -25,8 +25,39 @@ export const studentService = {
     const response = await api.get(`/students/${id}`);
     return response.data.data;
   },
+   getAdvisingStatus: async (id) => {
+    const response = await api.get(`/students/advising-details/${id}`);
+    return response.data.data;
+  },
   assignAdvisor: async (studentId, advisorId) => {
     const response = await api.patch(`/students/${studentId}/advisor`, { advisorId });
     return response.data.data;
   },
-};
+  
+  // In studentService.js
+  getPendingSwapRequests: async () => {
+    // There's no coordinator endpoint for swaps yet. We'll add it in step 2.
+    try { return await api.get('/swaps'); } 
+    catch { return { data: [] }; }
+  },
+  getPendingExitExamRequests: async () => {
+    // Your server mounts this at /api/exit-exams
+    try { return await api.get('/exit-exams'); } 
+    catch { return { data: [] }; }
+  },
+  getPendingExtraHoursRequests: async () => {
+    // Your server mounts this at /api/extra-hours
+    try { return await api.get('/extra-hours'); } 
+    catch { return { data: [] }; }
+  },
+  getPendingMandatoryRemovals: async () => {
+    // Your server mounts this at /api/mandatory-courses
+    try { return await api.get('/mandatory-courses'); } 
+    catch { return { data: [] }; }
+  },
+  getPendingSlotChanges: async () => {
+    // Your server mounts this at /api/slot-changes
+    try { return await api.get('/slot-changes'); } 
+    catch { return { data: [] }; }
+  }
+}; 

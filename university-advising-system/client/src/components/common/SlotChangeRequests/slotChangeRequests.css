@@ -1,0 +1,330 @@
+/* Slot-change requests page — uses the shared admin token layer (adminUI.css)
+   already loaded by the admin/coordinator shells. */
+
+.slot-requests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-gap);
+}
+
+/* Row 1: search + course + advisor · Row 2: status + date + clear,
+   mirroring the admin students filter bar (3-col grid, labels, 16px gaps). */
+.slot-requests__filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+  padding: 16px;
+}
+
+.slot-requests__filter-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slot-requests__filter-field label {
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.slot-requests__filter-field input,
+.slot-requests__filter-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-border-input, #e1dfd8);
+  border-radius: var(--admin-radius-sm, 10px);
+  background: var(--admin-surface, #fff);
+  color: var(--admin-ink, #171717);
+  font: inherit;
+  font-size: 14px;
+}
+
+.slot-requests__filter-field input::placeholder {
+  color: #99978f;
+}
+
+.slot-requests__filter-field input:focus-visible,
+.slot-requests__filter-field select:focus-visible {
+  border-color: var(--admin-yellow-strong, #c5ad43);
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+.slot-requests__clear {
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.slot-requests__clear:hover:not(:disabled) {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.slot-requests__clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Clear sits bottom-right, on its own row at the bottom of the card. */
+.slot-requests__filter-actions {
+  grid-column: 1 / -1;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Results card ────────────────────────────────────────────────────────── */
+
+.slot-requests__results {
+  padding: 24px;
+  overflow: hidden;
+}
+
+.slot-requests__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--admin-body, #393939);
+  font-family: var(--admin-font, Inter, system-ui, sans-serif);
+}
+
+.slot-requests__table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--admin-border, #e8e6e0);
+  background: var(--admin-surface-tint, #f7f6f1);
+  color: var(--admin-faint, #62615c);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.slot-requests__table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f0efeb;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.slot-requests__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Rows are clickable to open the request details. */
+.slot-requests__row {
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.slot-requests__row:hover {
+  background: #fbfaf6;
+}
+
+.slot-requests__row:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: -3px;
+}
+
+/* Inline details page shown when the modal content would need to scroll. */
+.slot-requests__details-page {
+  padding: 24px;
+}
+
+/* Details-page topbar — visually identical to the shell topbar used by the
+   slot change requests list page (same button metrics, divider and title). */
+.slot-requests-details-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slot-requests-details-page__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 0 0 18px;
+}
+
+.slot-requests-details-page__topbar-left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.slot-requests-details-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 10px;
+  background: var(--admin-surface, #fff);
+  color: var(--admin-ink, #171717);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.slot-requests-details-page__back span:first-child {
+  font-size: 17px;
+  line-height: 12px;
+}
+
+.slot-requests-details-page__divider {
+  width: 1px;
+  height: 24px;
+  background: var(--admin-border, #e8e6e0);
+}
+
+.slot-requests-details-page__topbar h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-requests__details-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 10px;
+  background: var(--admin-surface, #fff);
+  color: var(--admin-ink, #171717);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.slot-requests__details-back:hover {
+  background: var(--admin-surface-tint, #f7f6f1);
+}
+
+.slot-requests__table td[data-label="Student"] {
+  min-width: 220px;
+}
+
+.slot-requests__name {
+  display: block;
+  color: var(--admin-ink, #171717);
+  font-weight: 600;
+}
+
+.slot-requests__note {
+  display: block;
+  margin-top: 2px;
+  color: var(--admin-muted, #737373);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.slot-requests__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.slot-requests__status-badge .status-badge,
+.slot-requests__status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 26px;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 1200px) {
+  .slot-requests__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slot-requests__filter-field--search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .slot-requests__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slot-requests__filter-actions {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .slot-requests__clear {
+    width: 100%;
+  }
+
+  .slot-requests__table thead {
+    display: none;
+  }
+
+  .slot-requests__table,
+  .slot-requests__table tbody,
+  .slot-requests__table tr,
+  .slot-requests__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .slot-requests__table tr {
+    padding: 12px;
+    border: 1px solid var(--admin-border, #e8e6e0);
+    border-radius: var(--admin-radius-sm, 10px);
+  }
+
+  .slot-requests__table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .slot-requests__table td::before {
+    content: attr(data-label);
+    color: var(--admin-muted, #737373);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+}

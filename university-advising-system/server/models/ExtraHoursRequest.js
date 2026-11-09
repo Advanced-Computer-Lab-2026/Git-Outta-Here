@@ -58,7 +58,7 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'],
+    enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'],
     default: 'PENDING',
     index: true
   },
@@ -73,7 +73,7 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   settlementStatus: {
     type: String,
-    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED'],
+    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'],
     default: 'UNSETTLED'
   },
   isApplied: {
@@ -82,7 +82,13 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   appliedAt: {
     type: Date
-  }
+  },
+  refundHistory: [{
+    refundedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    refundedAt: { type: Date, default: Date.now },
+    type: { type: String, enum: ['WALLET_REFUND', 'DEFERRED_CANCEL'] },
+    notes: String
+  }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);

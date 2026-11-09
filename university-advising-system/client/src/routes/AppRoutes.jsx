@@ -27,27 +27,42 @@ import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import WalletPage from '../pages/student/WalletPage';
 import StudentFinancialHub from '../pages/student/StudentFinancialHub';
 import NotificationsPage from '../pages/student/NotificationsPage';
+import StudentLayout from '../components/student/StudentLayout';
+import StudentExtraHoursRequestsPage from '../pages/student/StudentExtraHoursPage';
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
+import AdvisorLayout from '../components/advisor/AdvisorLayout';
 import AdvisorStudentsPage from '../pages/advisor/StudentsPage';
 import AdvisorStudentDetailsPage from '../pages/advisor/StudentDetailsPage';
 import ScheduleBuilderPage from '../pages/advisor/ScheduleBuilderPage';
 import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
+import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPage';
+import AdvisorSlotChangeRequestDetailsPage from '../pages/advisor/SlotChangeRequestDetailsPage';
 import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
+import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
+import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
+import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import CoordinatorRequestsPage from '../pages/coordinator/RequestsPage';
+import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
+import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
+import CoordinatorSlotChangeRequestDetailsPage from '../pages/coordinator/SlotChangeRequestDetailsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
 import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
 import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilder';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';  
+import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
+import CoordinatorExitExamRequestsPage from '../pages/coordinator/ExitExamRequestsPage';
+
+import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -62,6 +77,8 @@ import OfferingsPage from '../pages/administrator/OfferingsPage';
 import ImportCoursesPage from '../pages/administrator/ImportCoursesPage';
 import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
+import ActivityLog from '../pages/administrator/activityLog';
+import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
 
 const pageBackground = {
   background: `
@@ -110,46 +127,60 @@ export default function AppRoutes() {
         <Route path="/student/schedule" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
           <Route path="/student/transcript" element={<DashboardLayout><TranscriptPage /></DashboardLayout>} />
           <Route path="/student/graduation" element={<DashboardLayout><GraduationPage /></DashboardLayout>} />
-          <Route path="/student/finances" element={<DashboardLayout><StudentFinancialHub /></DashboardLayout>} />
-          <Route path="/student/requests" element={<DashboardLayout><StudentFinancialHub defaultTab="petitions" /></DashboardLayout>} />
+          <Route path="/student/requests" element={<DashboardLayout><StudentRequestsPage /></DashboardLayout>} />
           <Route path="/student/preferences" element={<DashboardLayout><PreferencesPage /></DashboardLayout>} />
           <Route path="/student/calendar" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
           {/* Req. 116 - Google redirects here with ?code= & ?state= */}
-          <Route path="/student/calendar/callback" element={<DashboardLayout><CalendarSyncPage /></DashboardLayout>} />
-          <Route path="/student/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/student/calendar/callback" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
+          <Route path="/student/notifications" element={<StudentLayout><NotificationsView /></StudentLayout>} />
+          <Route path="/student/wallet" element={<StudentLayout><WalletPage /></StudentLayout>} />
+          <Route path="/student/extra-hours" element={<StudentLayout><StudentExtraHoursRequestsPage /></StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
         <Route element={<RoleRoute allowedRoles={['advisor']} />}>
-          <Route path="/advisor/dashboard" element={<DashboardLayout><AdvisorDashboard /></DashboardLayout>} />
-          <Route path="/advisor/students" element={<DashboardLayout><AdvisorStudentsPage /></DashboardLayout>} />
-          <Route path="/advisor/students/:id" element={<DashboardLayout><AdvisorStudentDetailsPage /></DashboardLayout>} />
-          <Route path="/advisor/schedule-builder" element={<DashboardLayout><ScheduleBuilderPage /></DashboardLayout>} />
-          <Route path="/advisor/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/advisor/requests" element={<DashboardLayout><AdvisorRequestsPage /></DashboardLayout>} />
-          <Route path="/advisor/graduation-plans" element={<DashboardLayout><AdvisorGraduationPlansPage /></DashboardLayout>} />
-          <Route path="/advisor/profile" element={<DashboardLayout><AdvisorProfilePage /></DashboardLayout>} />
-          <Route path="/advisor/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
+          <Route path="/advisor/dashboard" element={<AdvisorLayout><AdvisorDashboard /></AdvisorLayout>} />
+          <Route path="/advisor/students" element={<AdvisorLayout><AdvisorStudentsPage /></AdvisorLayout>} />
+          <Route path="/advisor/students/:id" element={<AdvisorLayout><AdvisorStudentDetailsPage /></AdvisorLayout>} />
+          {/* <Route path="/advisor/students/:id/academic-view" element={<AdvisorLayout><StudentAcademicViewPage /></AdvisorLayout>} /> */}
+{/* <Route path="/advisor/students/:id/preferences" element={<AdvisorLayout><StudentAdvisingActionsPage /></AdvisorLayout>} /> */}
+{/* <Route path="/advisor/students/:id/mandatory-candidates" element={<AdvisorLayout><StudentAdvisingActionsPage /></AdvisorLayout>} /> */}
+          <Route path="/advisor/schedule-builder" element={<AdvisorLayout><ScheduleBuilderPage /></AdvisorLayout>} />
+          <Route path="/advisor/schedule/:studentId" element={<AdvisorLayout><WeeklySchedule /></AdvisorLayout>} />
+          <Route path="/advisor/requests" element={<AdvisorLayout><AdvisorRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/slot-changes" element={<AdvisorLayout><AdvisorSlotChangeRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/slot-changes/:requestId" element={<AdvisorLayout><AdvisorSlotChangeRequestDetailsPage /></AdvisorLayout>} />
+          {/* <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} /> */}
+          <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout><AdvisorExtraHoursRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/profile" element={<AdvisorLayout><AdvisorProfilePage /></AdvisorLayout>} />
+          <Route path="/advisor/notifications" element={<AdvisorLayout><NotificationsView /></AdvisorLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
         <Route element={<RoleRoute allowedRoles={['coordinator']} />}>
-          <Route path="/coordinator/dashboard" element={<FullBleedLayout><CoordinatorDashboard /></FullBleedLayout>} />
-          <Route path="/coordinator/students" element={<DashboardLayout><CoordinatorStudentsPage /></DashboardLayout>} />
-          <Route path="/coordinator/students/:id" element={<DashboardLayout><CoordinatorStudentDetailsPage /></DashboardLayout>} />
+          <Route path="/coordinator/dashboard" element={<CoordinatorDashboard />} />
+          <Route path="/coordinator/students" element={<CoordinatorLayout><CoordinatorStudentsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/students/:id" element={<CoordinatorLayout><CoordinatorStudentDetailsPage /></CoordinatorLayout>} />
 
-          <Route path="/coordinator/advisors" element={<FullBleedLayout><CoordinatorAdvisorsPage /></FullBleedLayout>} />
-          <Route path="/coordinator/requests" element={<DashboardLayout><CoordinatorRequestsPage /></DashboardLayout>} />
-          <Route path="/coordinator/graduation-plans" element={<DashboardLayout><CoordinatorGraduationPlansPage /></DashboardLayout>} />
-          <Route path="/coordinator/financials" element={<DashboardLayout><FinancialRecordsPage /></DashboardLayout>} />
-          <Route path="/coordinator/activity" element={<DashboardLayout><ActivityHistoryPage /></DashboardLayout>} />
-          <Route path="/coordinator/profile" element={<DashboardLayout><CoordinatorProfilePage /></DashboardLayout>} />
-          <Route path="/coordinator/notifications" element={<DashboardLayout><NotificationsView /></DashboardLayout>} />
-          <Route path="/coordinator/schedule-templates" element={<DashboardLayout><ScheduleTemplate /></DashboardLayout>} /> 
-          <Route path="/coordinator/schedule/:studentId" element={<DashboardLayout><WeeklySchedule /></DashboardLayout>} />
-          <Route path="/coordinator/assign-group" element={<DashboardLayout><ScheduleGroup /></DashboardLayout>} />
-          <Route path="/coordinator/schedule-builder" element={<DashboardLayout><CoordinatorScheduleBuilderPage /></DashboardLayout>} />
-          <Route path="/coordinator/pending-work" element={<DashboardLayout><CoordinatorPendingWorkDashboard /></DashboardLayout>} />
+          <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
+          <Route path="/coordinator/requests" element={<CoordinatorLayout><CoordinatorRequestsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/requests/mandatory-removal" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
+          <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
+          <Route path="/coordinator/requests/slot-changes/:requestId" element={<CoordinatorSlotChangeRequestDetailsPage />} />
+          <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/financials" element={<CoordinatorLayout><FinancialRecordsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/profile" element={<CoordinatorLayout><CoordinatorProfilePage /></CoordinatorLayout>} />
+          <Route path="/coordinator/notifications" element={<CoordinatorLayout><NotificationsView /></CoordinatorLayout>} />
+          <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout><ScheduleTemplate /></CoordinatorLayout>} /> 
+          <Route path="/coordinator/schedule/:studentId" element={<CoordinatorLayout><WeeklySchedule /></CoordinatorLayout>} />
+          <Route path="/coordinator/assign-groups" element={<CoordinatorLayout><ScheduleGroup /></CoordinatorLayout>} />
+          <Route path="/coordinator/schedule-builder" element={<CoordinatorLayout><CoordinatorScheduleBuilderPage /></CoordinatorLayout>} />
+<Route path="/coordinator/pending-work" element={<CoordinatorLayout><CoordinatorPendingWorkDashboard /></CoordinatorLayout>} />          <Route path="/coordinator/extra-hours-financials" element={<CoordinatorLayout><CoordinatorExtraHoursFinancial /></CoordinatorLayout>} />
+          <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
+          <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout><CoordinatorExitExamRequestsPage /></CoordinatorLayout>} />
 
         </Route>
 
@@ -163,8 +194,10 @@ export default function AppRoutes() {
           <Route path="/admin/terms" element={<AdminLayout><TermsPage /></AdminLayout>} />
           <Route path="/admin/academic-terms" element={<Navigate to="/admin/terms" replace />} />
           <Route path="/admin/courses/new" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
+          <Route path="/admin/courses/:id/edit" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
           <Route path="/admin/courses" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />
           <Route path="/admin/offerings/new" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
+          <Route path="/admin/offerings/:id/edit" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
           <Route path="/admin/offerings" element={<AdminLayout><OfferingsPage /></AdminLayout>} />
           <Route path="/admin/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />
           <Route path="/offerings/:id" element={<AdminLayout><OfferingDetailsPage /></AdminLayout>} />
@@ -172,6 +205,9 @@ export default function AppRoutes() {
           <Route path="/admin/profile" element={<AdminLayout><AdminProfilePage /></AdminLayout>} />
           <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
           <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
+          <Route path="/admin/activity" element={<AdminLayout><ActivityLog /></AdminLayout>} />
+          <Route path="/admin/extra-hours-financials" element={<AdminLayout><AdminExtraHoursFinancial/></AdminLayout>} />
+       
         </Route>
       </Route>
 
