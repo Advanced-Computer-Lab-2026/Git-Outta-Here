@@ -882,14 +882,87 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
  * Allows Advisors and Coordinators to view and save an incomplete draft schedule at any point
  * without requiring full validation or complete slot assignments, so work can be resumed later.
  */
+const buildTermOfferingsMap = async (termDoc, termName) => {
+  const offeringQuery = { publicationStatus: 'published' };
+  if (termDoc) offeringQuery.term = termDoc._id;
+
+  const publishedOfferings = await CourseOffering.find(offeringQuery).populate('course').lean();
+  if (!publishedOfferings.length) return {};
+
+  const offeringIds = publishedOfferings.map((o) => o._id);
+  const allTermSlots = await CourseSlot.find({ offering: { $in: offeringIds } })
+    .sort({ type: 1, groupNumber: 1 })
+    .lean();
+
+  const slotsByOffering = new Map();
+  for (const s of allTermSlots) {
+    const key = s.offering.toString();
+    if (!slotsByOffering.has(key)) slotsByOffering.set(key, []);
+    slotsByOffering.get(key).push(s);
+  }
+
+  const offeringsByCourse = {};
+  for (const off of publishedOfferings) {
+    const course = off.course;
+    if (!course || !course.courseCode) continue;
+    const rawSlots = slotsByOffering.get(off._id.toString()) || [];
+    if (rawSlots.length === 0) continue; // Let getCourseSlotsWithCapacity auto-seed on demand if empty
+    const formattedSlots = rawSlots.map((s) => {
+      const remaining = Math.max(0, s.maxCapacity - (s.assignedCount || 0));
+      return {
+        slotId: s._id,
+        offeringId: s.offering,
+        termId: s.term,
+        type: s.type,
+        groupNumber: s.groupNumber,
+        day: s.day,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        room: s.room,
+        maxCapacity: s.maxCapacity,
+        assignedCount: s.assignedCount || 0,
+        remainingCapacity: remaining,
+        isAvailable: remaining > 0,
+        instructor: off.instructors?.[0] || 'TBA',
+      };
+    });
+    const categorized = {
+      lectures: formattedSlots.filter((s) => s.type === 'lecture'),
+      tutorials: formattedSlots.filter((s) => s.type === 'tutorial'),
+      labs: formattedSlots.filter((s) => s.type === 'lab'),
+    };
+    offeringsByCourse[course.courseCode] = {
+      course: {
+        courseId: course._id,
+        courseCode: course.courseCode,
+        courseName: course.courseName,
+        creditHours: course.creditHours,
+        lectureHours: course.lectureHours || 0,
+        tutorialHours: course.tutorialHours || 0,
+        labHours: course.labHours || 0,
+      },
+      term: termName,
+      offeringId: off._id,
+      slots: categorized,
+      components: categorized,
+      allSlots: formattedSlots,
+      totalSlotsCount: formattedSlots.length,
+    };
+  }
+  return offeringsByCourse;
+};
+
 const getDraftSchedule = async (student, termIdentifier) => {
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  let draft = await DraftSchedule.findOne({
-    student: student._id,
-    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
-  });
+  let [draft, offeringsByCourse] = await Promise.all([
+    DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    }),
+    buildTermOfferingsMap(termDoc, termName).catch(() => ({})),
+  ]);
 
   if (!draft) {
     draft = await DraftSchedule.create({
@@ -914,6 +987,7 @@ const getDraftSchedule = async (student, termIdentifier) => {
       faculty: student.faculty,
     },
     creditHoursSummary,
+    offeringsByCourse,
   };
 };
 
@@ -979,15 +1053,16 @@ const doSlotsOverlap = (slotA, slotB) => {
  * so they can select feasible, non-full slots for an advising student.
  */
 const getCourseSlotsWithCapacity = async (courseIdentifier, termIdentifier, student = null) => {
-  const termDoc = await resolveAcademicTerm(termIdentifier);
-  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
-
-  // 1. Locate Course
   const isObjectId = mongoose.Types.ObjectId.isValid(courseIdentifier);
   const courseQuery = isObjectId
     ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
     : { courseCode: courseIdentifier };
-  const course = await Course.findOne(courseQuery).lean();
+
+  const [termDoc, course] = await Promise.all([
+    resolveAcademicTerm(termIdentifier),
+    Course.findOne(courseQuery).lean(),
+  ]);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
   if (!course) {
     const error = new Error('Course not found');
     error.statusCode = 404;
@@ -1030,10 +1105,112 @@ const getCourseSlotsWithCapacity = async (courseIdentifier, termIdentifier, stud
     throw error;
   }
 
-  // 3. Fetch all slots for this offering
-  const slots = await CourseSlot.find({ offering: offering._id })
+  // 3. Fetch all slots for this offering (and auto-seed if a published offering is missing required component slots)
+  let slots = await CourseSlot.find({ offering: offering._id })
     .sort({ type: 1, groupNumber: 1 })
     .lean();
+
+  if (offering.publicationStatus === 'published') {
+    const hasLec = slots.some((s) => s.type === 'lecture');
+    const hasTut = slots.some((s) => s.type === 'tutorial');
+    const hasLab = slots.some((s) => s.type === 'lab');
+
+    const needLec = (course.lectureHours || 0) > 0 || (!course.lectureHours && !course.tutorialHours && !course.labHours);
+    const needTut = (course.tutorialHours || 0) > 0;
+    const needLab = (course.labHours || 0) > 0;
+
+    if ((needLec && !hasLec) || (needTut && !hasTut) || (needLab && !hasLab)) {
+      const codeSeed = (course.courseCode || '')
+        .split('')
+        .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const stdTimes = [
+        { startTime: '08:15', endTime: '09:45' },
+        { startTime: '10:00', endTime: '11:30' },
+        { startTime: '11:45', endTime: '13:15' },
+        { startTime: '13:45', endTime: '15:15' },
+        { startTime: '15:45', endTime: '17:15' },
+      ];
+      const tSlot = stdTimes[codeSeed % stdTimes.length];
+      const tutSlot = stdTimes[(codeSeed + 1) % stdTimes.length];
+      const labSlot = stdTimes[(codeSeed + 2) % stdTimes.length];
+      const termIdForSlots = offering.term || (termDoc ? termDoc._id : undefined);
+      const missingPayloads = [];
+
+      if (needLec && !hasLec) {
+        missingPayloads.push(
+          {
+            offering: offering._id,
+            term: termIdForSlots,
+            type: 'lecture',
+            groupNumber: 1,
+            day: 'Saturday',
+            startTime: tSlot.startTime,
+            endTime: tSlot.endTime,
+            room: `H${11 + (codeSeed % 6)}`,
+            maxCapacity: 250,
+            assignedCount: 0,
+          },
+          {
+            offering: offering._id,
+            term: termIdForSlots,
+            type: 'lecture',
+            groupNumber: 2,
+            day: 'Monday',
+            startTime: tSlot.startTime,
+            endTime: tSlot.endTime,
+            room: `H${11 + (codeSeed % 6)}`,
+            maxCapacity: 250,
+            assignedCount: 0,
+          }
+        );
+      }
+      if (needTut && !hasTut) {
+        ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
+          missingPayloads.push({
+            offering: offering._id,
+            term: termIdForSlots,
+            type: 'tutorial',
+            groupNumber: gIdx + 1,
+            day,
+            startTime: tutSlot.startTime,
+            endTime: tutSlot.endTime,
+            room: `C5.${201 + ((codeSeed + gIdx) % 15)}`,
+            maxCapacity: 30,
+            assignedCount: 0,
+          });
+        });
+      }
+      if (needLab && !hasLab) {
+        ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
+          missingPayloads.push({
+            offering: offering._id,
+            term: termIdForSlots,
+            type: 'lab',
+            groupNumber: gIdx + 1,
+            day,
+            startTime: labSlot.startTime,
+            endTime: labSlot.endTime,
+            room: `C7.${101 + ((codeSeed + gIdx) % 10)} LAB`,
+            maxCapacity: 25,
+            assignedCount: 0,
+          });
+        });
+      }
+
+      if (missingPayloads.length > 0 && termIdForSlots) {
+        for (const payload of missingPayloads) {
+          await CourseSlot.findOneAndUpdate(
+            { offering: payload.offering, type: payload.type, groupNumber: payload.groupNumber },
+            { $setOnInsert: payload },
+            { upsert: true, new: true }
+          );
+        }
+        slots = await CourseSlot.find({ offering: offering._id })
+          .sort({ type: 1, groupNumber: 1 })
+          .lean();
+      }
+    }
+  }
 
   const formattedSlots = slots.map((s) => {
     const remaining = Math.max(0, s.maxCapacity - (s.assignedCount || 0));
@@ -1074,6 +1251,7 @@ const getCourseSlotsWithCapacity = async (courseIdentifier, termIdentifier, stud
     term: termName,
     offeringId: offering._id,
     slots: categorized,
+    components: categorized,
     allSlots: formattedSlots,
     totalSlotsCount: formattedSlots.length,
   };
@@ -1281,7 +1459,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
  * tutorial group 1 to tutorial group 2). Must verify no collision with other slots on the timetable,
  * atomically reserve the new seat, release the old seat, and update the draft schedule.
  */
-const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId) => {
+const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId, allowCrossCourse = false) => {
   if (!oldSlotId || !newSlotId) {
     const error = new Error('Both oldSlotId and newSlotId are required');
     error.statusCode = 400;
@@ -1329,8 +1507,8 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId)
     throw error;
   }
 
-  // 4. Ensure same component type
-  if (newSlot.type !== oldSlotEntry.componentType) {
+  // 4. Ensure same component type (unless cross-course swap is enabled)
+  if (!allowCrossCourse && newSlot.type !== oldSlotEntry.componentType) {
     const error = new Error(
       `Cannot change slot of component type '${oldSlotEntry.componentType}' to '${newSlot.type}'. Types must match.`
     );

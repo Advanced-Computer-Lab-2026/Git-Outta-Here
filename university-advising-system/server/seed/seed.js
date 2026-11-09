@@ -521,6 +521,103 @@ async function seedCourseSlots(termMap, offeringMap) {
 
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
+
+  // Ensure every published course offering has all required component slots seeded
+  const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
+    .populate('course')
+    .lean();
+  const autoSlots = [];
+  const stdTimes = [
+    { startTime: '08:15', endTime: '09:45' },
+    { startTime: '10:00', endTime: '11:30' },
+    { startTime: '11:45', endTime: '13:15' },
+    { startTime: '13:45', endTime: '15:15' },
+    { startTime: '15:45', endTime: '17:15' },
+  ];
+
+  for (let i = 0; i < publishedOfferings.length; i++) {
+    const off = publishedOfferings[i];
+    const course = off.course;
+    if (!course) continue;
+    const existing = await CourseSlot.find({ offering: off._id }).lean();
+    const hasLec = existing.some((s) => s.type === 'lecture');
+    const hasTut = existing.some((s) => s.type === 'tutorial');
+    const hasLab = existing.some((s) => s.type === 'lab');
+
+    const needLec = (course.lectureHours || 0) > 0 || (!course.lectureHours && !course.tutorialHours && !course.labHours);
+    const needTut = (course.tutorialHours || 0) > 0;
+    const needLab = (course.labHours || 0) > 0;
+
+    const tSlot = stdTimes[i % stdTimes.length];
+    const tutSlot = stdTimes[(i + 1) % stdTimes.length];
+    const labSlot = stdTimes[(i + 2) % stdTimes.length];
+
+    if (needLec && !hasLec) {
+      autoSlots.push(
+        {
+          offering: off._id,
+          term: off.term,
+          type: 'lecture',
+          groupNumber: 1,
+          day: 'Saturday',
+          startTime: tSlot.startTime,
+          endTime: tSlot.endTime,
+          room: `H${11 + (i % 6)}`,
+          maxCapacity: 250,
+          assignedCount: 0,
+        },
+        {
+          offering: off._id,
+          term: off.term,
+          type: 'lecture',
+          groupNumber: 2,
+          day: 'Monday',
+          startTime: tSlot.startTime,
+          endTime: tSlot.endTime,
+          room: `H${11 + (i % 6)}`,
+          maxCapacity: 250,
+          assignedCount: 0,
+        }
+      );
+    }
+    if (needTut && !hasTut) {
+      ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
+        autoSlots.push({
+          offering: off._id,
+          term: off.term,
+          type: 'tutorial',
+          groupNumber: gIdx + 1,
+          day,
+          startTime: tutSlot.startTime,
+          endTime: tutSlot.endTime,
+          room: `C5.${201 + ((i + gIdx) % 15)}`,
+          maxCapacity: 30,
+          assignedCount: 0,
+        });
+      });
+    }
+    if (needLab && !hasLab) {
+      ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
+        autoSlots.push({
+          offering: off._id,
+          term: off.term,
+          type: 'lab',
+          groupNumber: gIdx + 1,
+          day,
+          startTime: labSlot.startTime,
+          endTime: labSlot.endTime,
+          room: `C7.${101 + ((i + gIdx) % 10)} LAB`,
+          maxCapacity: 25,
+          assignedCount: 0,
+        });
+      });
+    }
+  }
+
+  if (autoSlots.length > 0) {
+    await CourseSlot.insertMany(autoSlots);
+    console.log(`Auto-seeded ${autoSlots.length} missing course slots for published offerings`);
+  }
 }
 
 async function seed() {
@@ -603,12 +700,15 @@ async function seed() {
             student: student._id,
             term: null,
             status: pref.status || 'SUBMITTED',
-            idealDaysOff: pref.idealDaysOff || [],
-            preferredDaysToAttend: pref.preferredDaysToAttend || [],
+            preferredDaysOff: pref.preferredDaysOff || pref.idealDaysOff || [],
+            preferredDaysToAttend: pref.preferredDaysToAttend || pref.metadata?.preferredDaysToAttend || [],
+            avoidedDays: pref.avoidedDays || pref.metadata?.avoidedDays || [],
             preferredTimeSlots: pref.preferredTimeSlots || [],
+            avoidedTimeRanges: pref.avoidedTimeRanges || pref.metadata?.avoidedTimeRanges || [],
             preferredGroups: pref.preferredGroups || [],
-            priorityOrder: pref.priorityOrder || [],
-            notes: pref.notes || '',
+            priorityOrder: pref.priorityOrder || pref.metadata?.priorityOrder || [],
+            notes: pref.notes || pref.metadata?.notes || '',
+            metadata: pref.metadata || {},
           });
           await prefDoc.save();
         }
