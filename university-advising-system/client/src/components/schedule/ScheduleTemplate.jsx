@@ -82,15 +82,32 @@ export default function ScheduleTemplate() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const load = async () => {
+   const load = async () => {
     try {
       const res = await templateService.getAll();
-      setTemplates(res.data || res);
+      console.log("TEMPLATES RESPONSE:", res); // 👈 Add this so we can see what the backend sent
+      
+      // 👇 Safely extract the array regardless of how the backend wrapped it
+      let templateArray = [];
+      if (Array.isArray(res)) {
+        templateArray = res;
+      } else if (res && Array.isArray(res.data)) {
+        templateArray = res.data;
+      } else if (res && res.data && Array.isArray(res.data.data)) {
+        templateArray = res.data.data;
+      }
+
+      setTemplates(templateArray);
       setError('');
     } catch (e) {
+      console.error("TEMPLATE FETCH ERROR:", e);
       setError(e.response?.data?.message || e.message);
     }
   };
+
+  useEffect(() => {
+    load(); // 👈 ADD THIS LINE so it fetches templates on page load
+  }, []);
 
   useEffect(() => {
     if (form.term) {
