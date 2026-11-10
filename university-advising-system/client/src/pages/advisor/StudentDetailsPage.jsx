@@ -370,7 +370,7 @@ export default function StudentDetailsPage() {
     0;
 
   const canAddBachelorProject =
-    passedCreditHours >= 100 &&
+    passedCreditHours >= 161 &&
     !bachelorProjectAlreadyAdded &&
     bachelorRuleViolations.length === 0;
 
@@ -543,7 +543,7 @@ onClick={() => {
           </div>
 
           {/* Bachelor Project Eligibility */}
-          {passedCreditHours >= 100 && (
+          {passedCreditHours >= 161 && (
             <div
               style={{
                 background: bachelorRuleViolations.length > 0 ? '#fef2f2' : '#fefce8',

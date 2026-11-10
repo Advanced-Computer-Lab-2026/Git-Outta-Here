@@ -255,7 +255,7 @@ export default function StudentDetailsPage() {
     0;
 
   const canAddBachelorProject =
-    passedCreditHours >= 100 &&
+    passedCreditHours >= 161 &&
     !bachelorProjectAlreadyAdded &&
     bachelorRuleViolations.length === 0;
 
@@ -424,7 +424,7 @@ export default function StudentDetailsPage() {
         )}
 
         {/* Bachelor Project Eligibility — full-width row, same layout pattern as preferences */}
-        {passedCreditHours >= 100 && (
+        {passedCreditHours >= 161 && (
           <div
             style={{
               gridColumn: '1 / -1',
