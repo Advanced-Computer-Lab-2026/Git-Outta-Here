@@ -63,6 +63,10 @@ const StudentSchema = new mongoose.Schema({
   statusUpdatedAt: {
     type: Date,
     default: Date.now
+  },
+  approvedExtraHours: {
+    type: Number,
+    default: 0
   }
 }, { timestamps: true });
 

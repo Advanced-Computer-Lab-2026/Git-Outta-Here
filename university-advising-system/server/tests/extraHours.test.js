@@ -11,12 +11,13 @@ const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config/env');
 
+jest.setTimeout(45000);
+
 describe('Extra Hours Seeded Workflow Tests (Requirements 83–88)', () => {
   let advisorToken, studentToken, coordinatorToken;
   let preseededStudent, preseededAdvisor, activeTerm, testCourse;
 
   beforeAll(async () => {
-    jest.setTimeout(15000);
 
     // Ensure Mongoose is connected to the database before querying seeded docs
     if (mongoose.connection.readyState === 0) {

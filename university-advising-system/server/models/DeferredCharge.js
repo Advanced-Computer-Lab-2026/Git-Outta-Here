@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+// Outstanding deferred institutional fee charges linked to next university installment (Req. 90, 92)
 //if u think that u need more pls add cause i dont know what i am doing
 
 const DeferredChargeSchema = new mongoose.Schema({
@@ -9,16 +10,33 @@ const DeferredChargeSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  extraHoursRequest: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ExtraHoursRequest',
+    required: true,
+    index: true
+  },
   request: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'ExtraHoursRequest', // Links back to the extra hours request
-    required: true,
     unique: true // A request can only be deferred once
+  },
+  term: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'AcademicTerm'
   },
   amount: {
     type: Number,
     required: true,
     min: 0
+  },
+  currency: {
+    type: String,
+    default: 'EGP'
+  },
+  installmentReference: {
+    type: String,
+    unique: true
   },
   status: {
     type: String,
@@ -26,9 +44,9 @@ const DeferredChargeSchema = new mongoose.Schema({
     default: 'OUTSTANDING',
     index: true
   },
-  installmentReference: {
-    type: String,
-    default: 'NEXT_INSTALLMENT' // Or a specific ID if you have an Installment model
+  confirmedAt: {
+    type: Date,
+    default: Date.now
   },
   notes: {
     type: String,
