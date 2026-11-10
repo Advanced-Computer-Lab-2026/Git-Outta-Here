@@ -233,7 +233,7 @@ export default function ActivityHistory() {
                 </div>
                 <button
                   onClick={() =>
-                    navigate(`/admin/students/${log.studentId?._id}`) // <-- CHANGED TO ADMIN
+                    navigate(`/coordinator/students/${log.studentId?._id}`)
                   }
                   style={{
                     marginTop: '12px',

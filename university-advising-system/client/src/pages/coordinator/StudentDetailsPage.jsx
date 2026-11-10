@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { coordinatorService } from '../../services/coordinatorService';
 import { formatDateTime } from '../../utils/dateUtils';
+import ScheduleHistory from '../../components/common/ScheduleHistory/ScheduleHistory';
 import { advisorService } from '../../services/advisorService';
 
 // Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
@@ -521,6 +522,12 @@ export default function StudentDetailsPage() {
         borderRadius: '8px',
         border: '1px solid #e2e8f0',
       }}>
+        {student.studentType === 'ADVISING' && (
+          <div style={{ marginBottom: '2rem' }}>
+            <h3 style={{ margin: '0 0 1rem', color: '#1e3a8a' }}>Schedule Processing History</h3>
+            <ScheduleHistory studentId={id} />
+          </div>
+        )}
         <h3 style={{ margin: '0 0 1rem', color: '#1e3a8a' }}>Advisor History</h3>
         {student.advisorHistory?.length ? (
           <div style={{ display: 'grid', gap: '0.75rem' }}>

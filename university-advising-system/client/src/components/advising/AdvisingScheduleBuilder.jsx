@@ -755,7 +755,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const totalUnresolvedMandatory = unresolvedFailed.length + unresolvedUnattended.length;
   const isMandatoryResolved = totalUnresolvedMandatory === 0;
   const isCreditCeilingReached = creditHours.remainingHours <= 0;
-  const isElectivesLocked = !isMandatoryResolved || isCreditCeilingReached;
+  const isProcessedLocked = student?.workflowStatus === 'Processed';
+  const isElectivesLocked = !isMandatoryResolved || isCreditCeilingReached || isProcessedLocked;
 
   // ====================================================================================
   // Actions: Course Selection & Draft (Reqs 63, 71, 72, 74)
@@ -763,6 +764,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Add Mandatory Course (Req 63) - Stages course into draft.courses with serialized sync so rapid clicks never glitch
   const handleAddMandatoryCourse = (course) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const code = course?.courseCode;
     if (!code) return;
     const courseId = course.courseId || course._id;
@@ -864,6 +869,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   };
 
   const handleAddBachelorProject = async (termOverride) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const targetTerm = termOverride || currentTerm;
     try {
       setLoading(true);
@@ -885,6 +894,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 71: Add Eligible Elective Course (serialized & glitch-free)
   const handleAddElectiveCourse = (course) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     if (isElectivesLocked) {
       showToast('error', 'Resolve mandatory requirements before adding electives.');
       return;
@@ -996,6 +1009,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 72: Remove Non-Mandatory Course (serialized & glitch-free)
   const handleRemoveCourse = (courseCode) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     if (!courseCode) return;
     const liveDraft = draftScheduleRef.current || draftSchedule || { courses: [], slots: [] };
     const liveCH = creditHoursRef.current || creditHours;
@@ -1027,6 +1044,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     creditHoursRef.current = nextCH;
     setDraftSchedule(nextDraft);
     setCreditHours(nextCH);
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
     setHasUnsavedChanges(true);
     showToast('info', `Removed ${courseCode} from draft.`);
 
@@ -1084,6 +1102,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Remove course directly in Course Planning if no slots are assigned yet; confirm only if timetable slots would be released
   const promptRemoveCourse = (courseCode, courseName) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const liveDraft = draftScheduleRef.current || draftSchedule;
     const hasAssignedSlots = (liveDraft?.slots || []).some((s) => s.courseCode === courseCode);
     if (!hasAssignedSlots) {
@@ -1103,6 +1125,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 74: Save Incomplete Draft
   const handleSaveDraft = async (targetStudentId) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     // Guard: reject anything that isn't a string (e.g. a React SyntheticEvent
     // passed via `onClick={handleSaveDraft}`). Fall back to the current student identifier.
     const explicitId = typeof targetStudentId === 'string' ? targetStudentId : undefined;
@@ -1149,6 +1175,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 76: Assign Slot with 0ms Optimistic UI Update
   const handleAssignSingleSlot = async (courseCode, slotObj) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const slotId = typeof slotObj === 'object' ? (slotObj.slotId || slotObj._id) : slotObj;
     const type = typeof slotObj === 'object' ? slotObj.type : 'lecture';
     if (!slotId || !courseCode) return;
@@ -1215,6 +1245,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 77: Execute Swap with target offering slot (supports cross-course overlap replacement & same-course change, 0ms optimistic)
   const handleExecuteSwap = async (targetSlot, targetCourseCode, explicitOldSlot = null) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const slotBeingReplaced = explicitOldSlot || changingSlot;
     if (!slotBeingReplaced || !targetSlot) return;
     const oldSlotId = slotBeingReplaced.slotId || slotBeingReplaced._id;
@@ -1281,6 +1315,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Interactive Click on an Offering Slot Card (Hover & Press to Assign, Replace Overlapping, or Remove)
   const handleClickOfferingSlot = (slot, activeCourseCode, isAssigned, isFull, clashingDraftSlot) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     if (!slot || !activeCourseCode) return;
 
     // 1. If already assigned in draft, prompt to remove it
@@ -1380,6 +1418,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Requirement 78: Remove Assigned Slot with 0ms Optimistic UI Update
   const handleRemoveSlot = async (slotId, courseCode, compType) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     if (!slotId) return;
     const prevDraft = draftSchedule;
     const prevOfferings = selectedCoursesOfferings;
@@ -1395,6 +1437,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     setSelectedCoursesOfferings((prev) =>
       adjustOfferingSlotCapacity(prev, courseCode, slotId, +1)
     );
+    setStudent((prev) => (prev ? { ...prev, workflowStatus: 'Draft' } : prev));
     setHasUnsavedChanges(true);
     showToast('info', `Removed ${compType ? getShortComponentType(compType) : ''} slot for ${courseCode}. Seat released.`);
 
@@ -1412,6 +1455,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   // Pattern 1: Confirmation before removing an assigned timetable slot
   const promptRemoveSlot = (slotId, courseCode, s) => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is Processed and locked. Click Reopen Schedule first to make changes.');
+      return;
+    }
     const compType = getShortComponentType(s?.componentType || s?.type || s?.slotType || 'LEC');
     const day = s?.day || 'selected day';
     const slotNum = `Slot ${getSlotNumber(s)}`;
@@ -1445,47 +1492,112 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
   };
 
-  // Requirement 80: ✔ Mark Ready for Review (Pattern 1 Alert)
-  const handleMarkReadyForReview = () => {
-    setConfirmDialog({
-      type: 'warning',
-      eyebrow: 'ADVISING WORKFLOW',
-      title: 'Mark schedule ready for review?',
-      message: `The student (${student?.fullName || studentIdentifier}) will receive read-only access to view their timetable and submit feedback or slot change requests.`,
-      confirmText: 'Mark Ready for Review',
-      confirmVariant: 'primary',
-      onConfirm: async () => {
-        setProcessingAction(true);
-        try {
-          await advisorService.markScheduleReadyForReview(studentIdentifier, { academicTerm: currentTerm });
-          showToast('success', 'Schedule marked as Ready for Student Review.');
-          await loadWorkspace(studentIdentifier, currentTerm);
-        } catch (err) {
-          showToast('error', err.response?.data?.message || 'Could not mark ready for review.');
-        } finally {
-          setProcessingAction(false);
-        }
-      },
-    });
+  // Requirements 79 & 80: Mark Ready for Review directly (single fast API call, no confirmation dialog; shows Validation Modal if issues exist)
+  const handleMarkReadyForReview = async () => {
+    if (isProcessedLocked) {
+      showToast('error', 'Schedule is already Processed.');
+      return;
+    }
+    setProcessingAction(true);
+    setValidating(true);
+    try {
+      // Flush any pending draft mutations so backend validates the latest draft
+      try {
+        await courseSyncChainRef.current;
+      } catch {
+        // ignore
+      }
+      if (hasUnsavedChangesRef.current) {
+        const liveDraft = draftScheduleRef.current || draftSchedule;
+        await advisorService.saveDraftSchedule(studentIdentifier, {
+          term: currentTerm,
+          draftData: {
+            courses: liveDraft?.courses || [],
+            slots: liveDraft?.slots || [],
+          },
+        });
+        hasUnsavedChangesRef.current = false;
+        setHasUnsavedChanges(false);
+      }
+
+      await advisorService.markScheduleReadyForReview(studentIdentifier, {
+        term: currentTerm,
+        academicTerm: currentTerm,
+      });
+      setHasUnsavedChanges(false);
+      hasUnsavedChangesRef.current = false;
+      setStudent((prev) =>
+        prev
+          ? {
+              ...prev,
+              workflowStatus: 'Ready for Student Review',
+              blockingStep: 'Waiting on student review',
+            }
+          : prev
+      );
+      showToast('success', 'Schedule marked as Ready for Student Review.');
+      loadWorkspace(studentIdentifier, currentTerm);
+    } catch (err) {
+      const errIssues =
+        err.response?.data?.errors?.validationIssues ||
+        err.response?.data?.validationIssues ||
+        [];
+      if (errIssues.length > 0) {
+        setValidationData({
+          isValid: false,
+          blockingIssues: errIssues,
+          warnings: [],
+          title: 'Cannot Mark Ready for Student Review',
+        });
+        setValidationModalOpen(true);
+      } else {
+        showToast('error', err.response?.data?.message || 'Could not mark ready for review.');
+      }
+    } finally {
+      setValidating(false);
+      setProcessingAction(false);
+    }
   };
 
-  // Requirement 81: ✔ Process Schedule (Pattern 1 Alert)
+  // Requirement 81: ✔ Process Schedule (Pattern 1 Alert + Blocker Modal)
   const handleProcessSchedule = () => {
     setConfirmDialog({
       type: 'warning',
       eyebrow: 'REGISTRATION FINALIZATION',
       title: 'Process and finalize schedule?',
-      message: `This will finalize the schedule for ${student?.fullName || studentIdentifier}, lock course registration for ${currentTerm}, and record an audit log entry.`,
+      message: `This will finalize the schedule for ${student?.fullName || studentIdentifier}, lock course registration for ${currentTerm}, and record an audit log entry in the schedule history.`,
       confirmText: 'Process Schedule',
       confirmVariant: 'dark',
       onConfirm: async () => {
         setProcessingAction(true);
         try {
-          await advisorService.processSchedule(studentIdentifier, { academicTerm: currentTerm });
+          await advisorService.processSchedule(studentIdentifier, {
+            term: currentTerm,
+            academicTerm: currentTerm,
+          });
+          setHasUnsavedChanges(false);
+          hasUnsavedChangesRef.current = false;
           showToast('success', 'Schedule finalized and processed successfully!');
           await loadWorkspace(studentIdentifier, currentTerm);
         } catch (err) {
-          showToast('error', err.response?.data?.message || 'Processing failed.');
+          const errData = err.response?.data?.errors || err.response?.data || {};
+          const valIssues = errData.validationIssues || [];
+          const pendingSlots = errData.pendingSlotChanges || [];
+          const unresolvedExtra = errData.unresolvedExtraHours || [];
+
+          if (valIssues.length > 0 || pendingSlots.length > 0 || unresolvedExtra.length > 0) {
+            setValidationData({
+              isValid: false,
+              blockingIssues: valIssues,
+              pendingSlotChanges: pendingSlots,
+              unresolvedExtraHours: unresolvedExtra,
+              title: 'Cannot Process Schedule',
+              subtitle: err.response?.data?.message || 'Processing is blocked until the following items are resolved:',
+            });
+            setValidationModalOpen(true);
+          } else {
+            showToast('error', err.response?.data?.message || 'Processing failed.');
+          }
         } finally {
           setProcessingAction(false);
         }
@@ -1502,13 +1614,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     setProcessingAction(true);
     try {
       await advisorService.reopenSchedule(studentIdentifier, {
+        term: currentTerm,
         academicTerm: currentTerm,
         reason: reopenReason.trim(),
       });
-      showToast('success', 'Schedule reopened to draft. Version incremented.');
+      showToast('success', 'Schedule reopened to draft and documented in schedule history.');
       setReopenModalOpen(false);
       setReopenReason('');
       await loadWorkspace(studentIdentifier, currentTerm);
+      if (currentView === 'SCHEDULE') {
+        loadOfferingsForSelectedCourses(false);
+      }
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to reopen schedule.');
     } finally {
@@ -1771,7 +1887,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     const statusClass =
                       rawStatus === 'Processed'
                         ? 'processed'
-                        : rawStatus === 'Ready for Student Review'
+                        : rawStatus === 'Ready for Student Review' || rawStatus === 'Ready to Process'
                         ? 'ready'
                         : rawStatus === 'Draft'
                         ? 'draft'
@@ -1908,7 +2024,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               className={`asb-status-pill ${
                 student?.workflowStatus === 'Processed'
                   ? 'processed'
-                  : student?.workflowStatus === 'Ready for Student Review'
+                  : student?.workflowStatus === 'Ready for Student Review' || student?.workflowStatus === 'Ready to Process'
                   ? 'ready'
                   : student?.workflowStatus === 'Draft'
                   ? 'draft'
@@ -1921,64 +2037,66 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
         </div>
 
         {/* Primary Page Actions Header Toolbar */}
-        <div className="asb-header-actions">
-          {currentView === 'PLANNING' ? (
-            <button
-              type="button"
-              className="asb-btn-primary"
-              onClick={() => setCurrentView('SCHEDULE')}
-              disabled={draftedCoursesList.length === 0}
-              title="Proceed to Weekly Timetable & Course Offerings"
-            >
-              Proceed to Weekly Schedule ➔
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="asb-btn-neutral"
-              onClick={() => {
-                if (!hasUnsavedChanges) {
-                  setChangingSlot(null);
-                  setCurrentView('PLANNING');
-                  return;
-                }
-                setConfirmDialog({
-                  type: 'warning',
-                  eyebrow: 'UNSAVED CHANGES',
-                  title: 'Unsaved Draft Changes',
-                  message: 'You have unsaved changes in this schedule draft. Would you like to save before returning to course planning?',
-                  confirmText: 'Save & Return',
-                  secondaryText: 'Discard & Return',
-                  cancelText: 'Stay on Schedule',
-                  confirmVariant: 'dark',
-                  onConfirm: async () => {
-                    if (handleSaveDraftRef.current) {
-                      await handleSaveDraftRef.current();
-                    }
-                    setConfirmDialog(null);
+        {!isProcessedLocked && (
+          <div className="asb-header-actions">
+            {currentView === 'PLANNING' ? (
+              <button
+                type="button"
+                className="asb-btn-primary"
+                onClick={() => setCurrentView('SCHEDULE')}
+                disabled={draftedCoursesList.length === 0}
+                title="Proceed to Weekly Timetable & Course Offerings"
+              >
+                Proceed to Weekly Schedule ➔
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="asb-btn-neutral"
+                onClick={() => {
+                  if (!hasUnsavedChanges) {
                     setChangingSlot(null);
                     setCurrentView('PLANNING');
-                  },
-                  onSecondary: () => {
-                    setHasUnsavedChanges(false);
-                    setConfirmDialog(null);
-                    setChangingSlot(null);
-                    setCurrentView('PLANNING');
-                  },
-                  onCancel: () => {
-                    setConfirmDialog(null);
-                  },
-                });
-              }}
-            >
-              ← Back to Course Planning
-            </button>
-          )}
-        </div>
+                    return;
+                  }
+                  setConfirmDialog({
+                    type: 'warning',
+                    eyebrow: 'UNSAVED CHANGES',
+                    title: 'Unsaved Draft Changes',
+                    message: 'You have unsaved changes in this schedule draft. Would you like to save before returning to course planning?',
+                    confirmText: 'Save & Return',
+                    secondaryText: 'Discard & Return',
+                    cancelText: 'Stay on Schedule',
+                    confirmVariant: 'dark',
+                    onConfirm: async () => {
+                      if (handleSaveDraftRef.current) {
+                        await handleSaveDraftRef.current();
+                      }
+                      setConfirmDialog(null);
+                      setChangingSlot(null);
+                      setCurrentView('PLANNING');
+                    },
+                    onSecondary: () => {
+                      setHasUnsavedChanges(false);
+                      setConfirmDialog(null);
+                      setChangingSlot(null);
+                      setCurrentView('PLANNING');
+                    },
+                    onCancel: () => {
+                      setConfirmDialog(null);
+                    },
+                  });
+                }}
+              >
+                ← Back to Course Planning
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       {/* REQUIREMENT 73: CREDIT-HOURS CARDS (Shown only in Course Planning View 1) */}
-      {currentView === 'PLANNING' && (
+      {!isProcessedLocked && currentView === 'PLANNING' && (
         <section className="asb-hud-cards">
           <div className="asb-hud-card">
             <span className="asb-hud-card-label">Base Allowed</span>
@@ -2008,7 +2126,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* ==================================================================================== */}
       {/* VIEW 1: COURSE PLANNING (Mandatory + Gated Electives Full Width) */}
       {/* ==================================================================================== */}
-      {currentView === 'PLANNING' && (
+      {!isProcessedLocked && currentView === 'PLANNING' && (
         <div className="asb-planning-layout">
           {/* SECTION 1: MANDATORY REQUIREMENTS (Carol's integration zone, Req 63) */}
           <div className="asb-card-section">
@@ -2290,18 +2408,20 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             </div>
 
             {/* Bottom Actions Bar (Req 74: Secondary Save Draft) */}
-            <div className="asb-bottom-actions">
-              <button
-                type="button"
-                className="asb-btn-save"
-                onClick={() => handleSaveDraft()}
-                disabled={savingDraft}
-                title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
-              >
-                💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
-                {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
-              </button>
-            </div>
+            {!isProcessedLocked && (
+              <div className="asb-bottom-actions">
+                <button
+                  type="button"
+                  className="asb-btn-save"
+                  onClick={() => handleSaveDraft()}
+                  disabled={savingDraft}
+                  title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
+                >
+                  💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
+                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
+                </button>
+              </div>
+            )}
         </div>
       )}
 
@@ -2537,7 +2657,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* ==================================================================================== */}
       {/* VIEW 2: WEEKLY SCHEDULE BUILDER (Stacked: Course Offerings on Top, Draft Below)      */}
       {/* ==================================================================================== */}
-      {currentView === 'SCHEDULE' && (() => {
+      {(isProcessedLocked || currentView === 'SCHEDULE') && (() => {
         const selectedCourseObj = draftedCoursesList.find((c) => c.courseCode === selectedCourseCode) || draftedCoursesList[0];
         const activeCourseCode = selectedCourseCode || selectedCourseObj?.courseCode;
         const selectedCourseData = selectedCoursesOfferings[activeCourseCode];
@@ -2548,43 +2668,163 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
           ...(selectedCourseSlotsData?.labs || []),
         ];
 
+        // Live Component & Validation Readiness Calculation (Req 79)
+        const getCourseComponentStatus = (courseCode) => {
+          const offeringEntry = selectedCoursesOfferings[courseCode];
+          const courseMeta = offeringEntry?.course || {};
+          const slotsCat = offeringEntry?.slots || offeringEntry?.components || {};
+          const placedForCourse = (draftSchedule?.slots || []).filter((s) => s.courseCode === courseCode);
+
+          const hasLecPlaced = placedForCourse.some((s) => normalizeComponentType(s.componentType || s.type) === 'lecture');
+          const hasTutPlaced = placedForCourse.some((s) => normalizeComponentType(s.componentType || s.type) === 'tutorial');
+          const hasLabPlaced = placedForCourse.some((s) => normalizeComponentType(s.componentType || s.type) === 'lab');
+
+          const needsLec =
+            (courseMeta.lectureHours ?? 0) > 0 ||
+            (slotsCat.lectures?.length ?? 0) > 0 ||
+            (!courseMeta.lectureHours && !courseMeta.tutorialHours && !courseMeta.labHours);
+          const needsTut = (courseMeta.tutorialHours ?? 0) > 0 || (slotsCat.tutorials?.length ?? 0) > 0;
+          const needsLab = (courseMeta.labHours ?? 0) > 0 || (slotsCat.labs?.length ?? 0) > 0;
+
+          const components = [];
+          if (needsLec) components.push({ key: 'LEC', assigned: hasLecPlaced });
+          if (needsTut) components.push({ key: 'TUT', assigned: hasTutPlaced });
+          if (needsLab) components.push({ key: 'LAB', assigned: hasLabPlaced });
+
+          const missing = components.filter((c) => !c.assigned).map((c) => c.key);
+          return { components, missing, isComplete: missing.length === 0 };
+        };
+
+        const liveValidationIssues = [];
+        if (totalUnresolvedMandatory > 0) {
+          liveValidationIssues.push({
+            key: 'mandatory',
+            label: `${totalUnresolvedMandatory} Mandatory Course${totalUnresolvedMandatory > 1 ? 's' : ''} Missing`,
+            action: () => setCurrentView('PLANNING'),
+          });
+        }
+        if (creditHours.isOverLimit) {
+          liveValidationIssues.push({
+            key: 'credits',
+            label: `Credit Hours Exceeded (${creditHours.selectedHours}/${creditHours.totalAllowedHours} CH)`,
+            action: () => setCurrentView('PLANNING'),
+          });
+        }
+        draftedCoursesList.forEach((c) => {
+          const status = getCourseComponentStatus(c.courseCode);
+          if (status.missing.length > 0) {
+            liveValidationIssues.push({
+              key: `slots-${c.courseCode}`,
+              label: `${c.courseCode}: Missing ${status.missing.join(', ')}`,
+              action: () => setSelectedCourseCode(c.courseCode),
+            });
+          }
+        });
+
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {/* Top Strip: Course Selection Pills (Req 75) */}
-            <div className="asb-course-selector-bar">
-              <div className="asb-selector-info">
-                <span className="asb-selector-eyebrow">CHOSEN COURSES ({draftedCoursesList.length})</span>
-                <span className="asb-selector-sub">
-                  Select a course to view its offerings below. Click any slot in the Offerings table to assign or replace it in the draft:
-                </span>
-              </div>
-              <div className="asb-selector-pills-row">
-                {draftedCoursesList.map((course) => {
-                  const isSelected = activeCourseCode === course.courseCode;
-                  const assignedSlotsCount = (draftSchedule?.slots || []).filter(
-                    (s) => s.courseCode === course.courseCode
-                  ).length;
-                  return (
-                    <button
-                      key={course.courseCode}
-                      type="button"
-                      className={`asb-course-pill-btn ${isSelected ? 'selected' : ''}`}
-                      onClick={() => setSelectedCourseCode(course.courseCode)}
-                    >
-                      <div className="asb-pill-top">
-                        <strong className="asb-pill-code">{course.courseCode}</strong>
-                        <span className={`asb-pill-status ${assignedSlotsCount > 0 ? 'placed' : 'empty'}`}>
-                          {assignedSlotsCount > 0 ? `✓ ${assignedSlotsCount} placed` : '0 placed'}
-                        </span>
-                      </div>
-                      <div className="asb-pill-course-name" title={course.courseName}>
-                        {course.courseName}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {/* Top Strip: Course Selection Pills with Live Component Checklist (Reqs 75, 79) */}
+            {!isProcessedLocked && (
+              <>
+                <div className="asb-course-selector-bar">
+                  <div className="asb-selector-info">
+                    <span className="asb-selector-eyebrow">CHOSEN COURSES ({draftedCoursesList.length})</span>
+                    <span className="asb-selector-sub">
+                      Select a course to view its offerings below. Click any slot in the Offerings table to assign or replace it in the draft:
+                    </span>
+                  </div>
+                  <div className="asb-selector-pills-row">
+                    {draftedCoursesList.map((course) => {
+                      const isSelected = activeCourseCode === course.courseCode;
+                      const compStatus = getCourseComponentStatus(course.courseCode);
+                      return (
+                        <button
+                          key={course.courseCode}
+                          type="button"
+                          className={`asb-course-pill-btn ${isSelected ? 'selected' : ''}`}
+                          onClick={() => setSelectedCourseCode(course.courseCode)}
+                        >
+                          <div className="asb-pill-top">
+                            <strong className="asb-pill-code">{course.courseCode}</strong>
+                            <span className={`asb-pill-status ${compStatus.isComplete ? 'placed' : 'empty'}`}>
+                              {compStatus.isComplete ? '✓ Complete' : `${compStatus.missing.length} missing`}
+                            </span>
+                          </div>
+                          <div className="asb-pill-course-name" title={course.courseName}>
+                            {course.courseName}
+                          </div>
+                          <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
+                            {compStatus.components.map((comp) => (
+                              <span
+                                key={comp.key}
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: '1px 6px',
+                                  borderRadius: 999,
+                                  background: comp.assigned ? '#dcfce7' : '#fef3c7',
+                                  color: comp.assigned ? '#166534' : '#92400e',
+                                  border: `1px solid ${comp.assigned ? '#86efac' : '#fde68a'}`,
+                                }}
+                              >
+                                {comp.assigned ? '✓' : '•'} {comp.key}
+                              </span>
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Live Schedule Validation & Error-Prevention Strip (Req 79) */}
+                <div
+                  style={{
+                    background: liveValidationIssues.length === 0 ? '#f0fdf4' : '#fffbeb',
+                    border: `1px solid ${liveValidationIssues.length === 0 ? '#86efac' : '#fde68a'}`,
+                    borderRadius: 'var(--asb-radius)',
+                    padding: '10px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px 14px',
+                    fontSize: 12.5,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong style={{ color: liveValidationIssues.length === 0 ? '#166534' : '#92400e' }}>
+                      {liveValidationIssues.length === 0
+                        ? '✓ All required courses & slots assigned — Schedule is valid'
+                        : `⚠ Remaining Validation Items (${liveValidationIssues.length}):`}
+                    </strong>
+                    {liveValidationIssues.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={item.action}
+                        style={{
+                          background: '#ffffff',
+                          border: '1px solid #fcd34d',
+                          color: '#92400e',
+                          borderRadius: 999,
+                          padding: '2px 10px',
+                          fontSize: 11.5,
+                          fontWeight: 650,
+                          cursor: 'pointer',
+                        }}
+                        title="Click to jump to this requirement"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: liveValidationIssues.length === 0 ? '#15803d' : '#b45309', fontWeight: 500 }}>
+                    { creditHours.selectedHours } / { creditHours.totalAllowedHours } CH selected
+                  </span>
+                </div>
+              </>
+            )}
 
             {/* Requirement 62: Smart Priority-Ranked Student Scheduling Preferences with Live Status & Grid Cues */}
             {(() => {
@@ -2750,7 +2990,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
               return (
                 <>
-                  {(rankedCategories.length > 0 || notes) && (
+                  {!isProcessedLocked && (rankedCategories.length > 0 || notes) && (
                     <div
                       style={{
                         background: '#ffffff',
@@ -2793,6 +3033,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   {/* Stacked Schedules Layout: 1. Course Offerings Schedule, 2. Student Draft Schedule */}
                   <div className="asb-builder-stacked-layout">
                     {/* TOP SCHEDULE: OFFERINGS FOR CHOSEN COURSE (Req 75, 76, 77) */}
+                    {!isProcessedLocked && (
                     <div className="asb-schedule-pane">
                       <div className="asb-pane-head">
                         <div>
@@ -2951,14 +3192,19 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                         </div>
                       )}
                     </div>
+                    )}
 
-                    {/* BOTTOM SCHEDULE: STUDENT DRAFT WEEKLY SCHEDULE (Req 78) */}
+                    {/* BOTTOM SCHEDULE: STUDENT DRAFT / FINAL WEEKLY SCHEDULE (Req 78, 81) */}
                     <div className="asb-schedule-pane">
                       <div className="asb-pane-head">
                         <div>
-                          <h3 className="asb-pane-title">Student Draft Weekly Schedule</h3>
+                          <h3 className="asb-pane-title">
+                            {isProcessedLocked ? 'Final Weekly Schedule' : 'Student Draft Weekly Schedule'}
+                          </h3>
                           <span className="asb-pane-sub">
-                            Assigned timetable for {student?.fullName || studentIdentifier} ({currentTerm}) — click any slot to remove it
+                            {isProcessedLocked
+                              ? `Finalized timetable for ${student?.fullName || studentIdentifier} (${currentTerm})`
+                              : `Assigned timetable for ${student?.fullName || studentIdentifier} (${currentTerm}) — click any slot to remove it`}
                           </span>
                         </div>
                         {bachelorProjectAlreadyAdded && (
@@ -2989,8 +3235,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                           <div className="asb-grid-corner-head">Day</div>
                           {SLOTS.map((slotObj) => {
                             const slotLabel = `Slot ${slotObj.num}`;
-                            const isPrefSlot = timeSlots.includes(slotLabel);
-                            const isAvoidSlot = avoidedTimeSlots.includes(slotLabel);
+                            const isPrefSlot = !isProcessedLocked && timeSlots.includes(slotLabel);
+                            const isAvoidSlot = !isProcessedLocked && avoidedTimeSlots.includes(slotLabel);
                             return (
                               <div key={slotObj.num} className="asb-grid-slot-head">
                                 <div className="asb-slot-head-top">
@@ -3005,9 +3251,9 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
                           {/* Y-Axis Rows: Days (Saturday to Thursday) */}
                           {DAYS.map((day) => {
-                            const isPrefOff = daysOff.includes(day);
-                            const isAvoidDay = avoidedDays.includes(day);
-                            const isPrefAttend = daysAttend.includes(day);
+                            const isPrefOff = !isProcessedLocked && daysOff.includes(day);
+                            const isAvoidDay = !isProcessedLocked && avoidedDays.includes(day);
+                            const isPrefAttend = !isProcessedLocked && daysAttend.includes(day);
                             return (
                               <React.Fragment key={day}>
                                 <div
@@ -3042,9 +3288,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                     <button
                                       key={s._id || s.slotId || idx}
                                       type="button"
-                                      className="asb-slot-strip-card is-draft-slot"
-                                      onClick={() => promptRemoveSlot(s.slotId || s._id, s.courseCode, s)}
-                                      title={`Click to remove ${s.courseCode} (${fullTypeLabel} G${s.groupNumber || '1'}) from draft`}
+                                      className={`asb-slot-strip-card ${isProcessedLocked ? 'is-readonly' : 'is-draft-slot'}`}
+                                      onClick={() => {
+                                        if (!isProcessedLocked) {
+                                          promptRemoveSlot(s.slotId || s._id, s.courseCode, s);
+                                        }
+                                      }}
+                                      title={
+                                        isProcessedLocked
+                                          ? undefined
+                                          : `Click to remove ${s.courseCode} (${fullTypeLabel} G${s.groupNumber || '1'}) from draft`
+                                      }
                                     >
                                       <div className="asb-slot-col-left">
                                         <span>{student?.studyGroup || student?.major || 'GRP'}</span>
@@ -3074,46 +3328,43 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               );
             })()}
 
-            {/* Bottom Horizontal Action Buttons (No Card Container) */}
+            {/* Bottom Horizontal Action Buttons — Strictly Gated by Workflow Status (Reqs 80, 81, 82) */}
             <div className="asb-schedule-bottom-actions">
-              <button
-                type="button"
-                className="asb-btn-neutral"
-                onClick={handleRunValidation}
-                disabled={validating}
-                title="Requirement 79: Check prerequisites, core courses, slot capacities"
-              >
-                Run Validation
-              </button>
-              <button
-                type="button"
-                className="asb-btn-save"
-                onClick={() => handleSaveDraft()}
-                disabled={savingDraft}
-                title={hasUnsavedChanges ? 'You have unsaved changes. Click to save draft.' : 'Save draft schedule'}
-              >
-                💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
-                {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
-              </button>
-              <button
-                type="button"
-                className="asb-btn-primary"
-                onClick={handleMarkReadyForReview}
-                disabled={processingAction}
-                title="Requirement 80: Mark ready for student review"
-              >
-                Mark Ready for Review
-              </button>
-              <button
-                type="button"
-                className="asb-btn-dark"
-                onClick={handleProcessSchedule}
-                disabled={processingAction}
-                title="Requirement 81: Finalize & lock schedule"
-              >
-                Process Schedule
-              </button>
-              {(student?.workflowStatus === 'Processed' || student?.workflowStatus === 'Ready for Student Review') && (
+              {student?.workflowStatus !== 'Processed' && (
+                <button
+                  type="button"
+                  className="asb-btn-save"
+                  onClick={() => handleSaveDraft()}
+                  disabled={savingDraft}
+                  title={hasUnsavedChanges ? 'You have unsaved changes. Click to save draft.' : 'Save draft schedule'}
+                >
+                  💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
+                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
+                </button>
+              )}
+              {!['Ready for Student Review', 'Ready to Process', 'Processed'].includes(student?.workflowStatus) && (
+                <button
+                  type="button"
+                  className="asb-btn-primary"
+                  onClick={handleMarkReadyForReview}
+                  disabled={processingAction || validating}
+                  title="Requirement 80: Validate and mark ready for student review"
+                >
+                  {validating ? 'Validating...' : 'Mark Ready for Review'}
+                </button>
+              )}
+              {student?.workflowStatus === 'Ready to Process' && (
+                <button
+                  type="button"
+                  className="asb-btn-dark"
+                  onClick={handleProcessSchedule}
+                  disabled={processingAction}
+                  title="Requirement 81: Finalize & lock schedule"
+                >
+                  Process Schedule
+                </button>
+              )}
+              {student?.workflowStatus === 'Processed' && (
                 <button
                   type="button"
                   className="asb-btn-danger"
@@ -3206,68 +3457,133 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       )}
 
       {/* ==================================================================================== */}
-      {/* MODAL: PRE-PROCESSING VALIDATION (Req 79) */}
+      {/* MODAL: PRE-PROCESSING VALIDATION & BLOCKERS (Reqs 79, 80, 81) */}
       {/* ==================================================================================== */}
-      {validationModalOpen && (
-        <div className="asb-modal-overlay">
-          <div className="asb-modal-box">
-            <div className="asb-modal-head">
-              <h3>Schedule Integrity Validation (Req 79)</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setValidationModalOpen(false)}>
-                &times;
-              </button>
-            </div>
+      {validationModalOpen && (() => {
+        const blockingIssuesList = validationData?.blockingIssues || validationData?.issues || [];
+        const pendingSlotList = validationData?.pendingSlotChanges || [];
+        const unresolvedExtraList = validationData?.unresolvedExtraHours || [];
+        const warningsList = validationData?.warnings || [];
 
-            <div className="asb-modal-body">
-              {validating ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#737373' }}>
-                  Running validation checks across academic regulations...
-                </div>
-              ) : validationData ? (
-                <>
-                  <div
-                    style={{
-                      background: validationData.isValid ? '#f0fdf4' : '#fef2f2',
-                      border: validationData.isValid ? '1px solid #86efac' : '1px solid #fca5a5',
-                      borderRadius: 12,
-                      padding: 16,
-                      color: validationData.isValid ? '#166534' : '#991b1b',
-                    }}
-                  >
-                    <h4 style={{ margin: 0, fontSize: 16 }}>
-                      {validationData.isValid
-                        ? '✅ Schedule is 100% Valid!'
-                        : `❌ Validation Failed (${validationData.errorCount || 1} issues)`}
-                    </h4>
-                    <p style={{ margin: '6px 0 0', fontSize: 13 }}>
-                      {validationData.isValid
-                        ? 'Prerequisites, core courses, slot assignments, capacities, and credit hours are all valid.'
-                        : 'Resolve the following blocking issues before marking ready for review or processing.'}
-                    </p>
+        const formatIssueType = (type) => {
+          switch (type) {
+            case 'MISSING_MANDATORY_COURSE':
+              return 'Missing Mandatory Course';
+            case 'MISSING_REQUIRED_SLOT':
+              return 'Missing Required Slot';
+            case 'UNMET_PREREQUISITE':
+              return 'Unmet Prerequisite';
+            case 'UNPUBLISHED_OFFERING':
+              return 'Unpublished Offering';
+            case 'TIMETABLE_CLASH':
+              return 'Timetable Clash';
+            case 'CAPACITY_EXCEEDED':
+              return 'Slot Capacity Exceeded';
+            case 'CREDIT_HOURS_EXCEEDED':
+              return 'Credit Hours Exceeded';
+            case 'EMPTY_SCHEDULE':
+              return 'Empty Schedule';
+            default:
+              return 'Validation Issue';
+          }
+        };
+
+        return (
+          <div
+            className="asb-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setValidationModalOpen(false);
+            }}
+          >
+            <div className="asb-modal-box" style={{ width: 540 }}>
+              <div className="asb-modal-head" style={{ padding: '14px 18px' }}>
+                <h3 style={{ fontSize: 16.5 }}>{validationData?.title || 'Validation Issues'}</h3>
+                <button type="button" className="asb-modal-close" onClick={() => setValidationModalOpen(false)}>
+                  &times;
+                </button>
+              </div>
+
+              <div className="asb-modal-body" style={{ padding: '14px 18px', gap: 8 }}>
+                {validating ? (
+                  <div style={{ textAlign: 'center', padding: '1rem', color: '#737373' }}>
+                    Validating schedule...
                   </div>
+                ) : validationData ? (
+                  <>
+                    {blockingIssuesList.map((iss, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          padding: '9px 12px',
+                          background: '#fff5f5',
+                          border: '1px solid #fecaca',
+                          borderRadius: 8,
+                          fontSize: 13.5,
+                          color: '#7f1d1d',
+                        }}
+                      >
+                        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#b91c1c' }}>
+                          {formatIssueType(iss.type)}
+                          {iss.courseCode ? ` · ${iss.courseCode}` : ''}
+                        </span>
+                        <span>{iss.message || iss}</span>
+                      </div>
+                    ))}
 
-                  {validationData.issues?.length > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <strong>Issues:</strong>
-                      {validationData.issues.map((iss, i) => (
-                        <div key={i} style={{ color: '#991b1b', fontSize: 13 }}>
-                          • {iss.message || iss}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : null}
-            </div>
+                    {pendingSlotList.map((req, i) => (
+                      <div
+                        key={req._id || i}
+                        style={{
+                          padding: '9px 12px',
+                          background: '#fffbeb',
+                          border: '1px solid #fde68a',
+                          borderRadius: 8,
+                          fontSize: 13.5,
+                          color: '#92400e',
+                        }}
+                      >
+                        Pending Slot-Change Request: <strong>{req.courseCode}</strong> ({req.componentType}, Group {req.currentGroup}) — <strong>{req.status}</strong>
+                      </div>
+                    ))}
 
-            <div className="asb-modal-foot">
-              <button type="button" className="asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
-                Close
-              </button>
+                    {unresolvedExtraList.map((eh, i) => (
+                      <div
+                        key={eh._id || i}
+                        style={{
+                          padding: '9px 12px',
+                          background: '#fffbeb',
+                          border: '1px solid #fde68a',
+                          borderRadius: 8,
+                          fontSize: 13.5,
+                          color: '#92400e',
+                        }}
+                      >
+                        Unresolved Extra Hours: <strong>{eh.requestedCreditHours} CH</strong> — Status: <strong>{eh.status}</strong>
+                        {eh.settlementOption ? ` (Payment choice: ${eh.settlementOption})` : ''}
+                      </div>
+                    ))}
+
+                    {warningsList.map((w, i) => (
+                      <div key={i} style={{ color: '#92400e', fontSize: 12.5 }}>
+                        • {w.message || w}
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+              </div>
+
+              <div className="asb-modal-foot" style={{ padding: '10px 18px' }}>
+                <button type="button" className="asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ==================================================================================== */}
       {/* MODAL: REOPEN SCHEDULE REASON (Req 82) - Pattern 1 Modern Alert Dialog */}

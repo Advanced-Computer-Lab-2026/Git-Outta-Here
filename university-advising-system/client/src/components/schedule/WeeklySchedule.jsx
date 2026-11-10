@@ -198,7 +198,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
               {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
             </p>
           </div>
-          {isStudent && (
+          {isStudent && schedule.scheduleStatus === 'Processed' && (
             <button onClick={handlePrint} style={buttonPrimary}>
               🖨️ Print / Save as PDF
             </button>
@@ -236,6 +236,73 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             <div style={{ fontSize: 14, color: UI.muted, fontWeight: 500 }}>
               This schedule is not visible to the student yet.
             </div>
+          </div>
+        </div>
+      )}
+      {/* ===== Ready for Student Review Banner + Accept Button (Reqs 80, 81) ===== */}
+      {schedule.scheduleStatus === 'Ready for Student Review' && (
+        <div className="no-print" style={{
+          padding: '12px 18px',
+          background: '#FFFFFF',
+          color: '#000000',
+          borderRadius: 14,
+          marginBottom: 14,
+          boxShadow: CARD_SHADOW,
+          border: `1px solid ${BORDER}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+        }}>
+          <div style={{ flex: 1, fontSize: 15, color: '#000000', fontWeight: 600, lineHeight: 1.35 }}>
+            {isStudent
+              ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
+              : 'Awaiting student review and acceptance before processing.'}
+          </div>
+          {isStudent && user?.studentType === 'ADVISING' && (
+            <button
+              onClick={async () => {
+                const hasPendingSlotReq = mySlots.some((r) => r.status === 'Pending');
+                if (hasPendingSlotReq) {
+                  showToast('error', 'Please wait for your pending slot-change request to be decided (or withdraw it) before accepting.');
+                  return;
+                }
+                try {
+                  const res = await scheduleService.acceptAdvisingSchedule(studentId);
+                  const updated = res?.data?.schedule || res?.schedule;
+                  if (updated) setSchedule(updated);
+                  else setSchedule((prev) => (prev ? { ...prev, scheduleStatus: 'Ready to Process' } : prev));
+                  showToast('success', 'Schedule accepted! It is now Ready to Process.');
+                } catch (err) {
+                  showToast('error', err.response?.data?.message || 'Could not accept schedule.');
+                }
+              }}
+              style={{ ...buttonPrimary, background: '#171717', color: '#fff', whiteSpace: 'nowrap', flexShrink: 0, fontSize: 14, padding: '9px 18px' }}
+            >
+              ✓ Accept Schedule
+            </button>
+          )}
+        </div>
+      )}
+      {/* ===== Ready to Process Status Banner ===== */}
+      {schedule.scheduleStatus === 'Ready to Process' && (
+        <div className="no-print" style={{
+          padding: '12px 18px',
+          background: '#FFFFFF',
+          color: '#000000',
+          borderRadius: 14,
+          marginBottom: 14,
+          boxShadow: CARD_SHADOW,
+          border: `1px solid ${BORDER}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+        }}>
+          <div style={{ flex: 1, fontSize: 15, color: '#000000', fontWeight: 600, lineHeight: 1.35 }}>
+            {isStudent
+              ? 'You have accepted this schedule. It is now awaiting final processing by your advisor or coordinator.'
+              : 'Student has accepted this schedule. It is ready to be processed.'}
           </div>
         </div>
       )}
@@ -666,7 +733,7 @@ onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }}
                   confirmModal.onConfirm();
                   setConfirmModal(null);
                 }} 
-                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
+                style={{ flex: 1, padding: '12px 0', background: confirmModal.title === 'Accept Schedule' ? '#171717' : '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
               >
                 Confirm
               </button>

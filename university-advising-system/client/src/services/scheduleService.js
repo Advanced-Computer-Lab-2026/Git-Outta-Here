@@ -14,6 +14,10 @@ export const scheduleService = {
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>
     (await api.get(`/schedules/${studentId}/weekly`)).data,
+
+  // Reqs 80, 81 — advising student accepts reviewed schedule -> Ready to Process
+  acceptAdvisingSchedule: async (studentId) =>
+    (await api.post(`/schedules/${encodeURIComponent(studentId)}/accept`)).data,
   
   // Req. 32 — registered courses + credit hours
   getRegisteredCourses: async (studentId) =>

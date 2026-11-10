@@ -109,10 +109,10 @@
             return errorResponse(res, 'Schedule not yet available', 403);
           }
         }
-        // Advising Student: only Ready for Student Review or Processed
+        // Advising Student: Ready for Student Review, Ready to Process, or Processed
         if (student.studentType === 'ADVISING') {
           // ADDED: If it's a draft, students cannot see it (Req 31)
-          if (isDraft || !['Ready for Student Review','Processed'].includes(schedule.scheduleStatus)) {
+          if (isDraft || !['Ready for Student Review', 'Ready to Process', 'Processed'].includes(schedule.scheduleStatus)) {
             return errorResponse(res, 'Schedule not yet available for review', 403);
           }
         }
@@ -337,4 +337,50 @@
         `Successfully assigned ${students.length} students to Group ${studyGroup}`
       );
     } catch (e) { next(e); }
+  };
+
+  // ====================
+  // Advising Student Accepts Schedule Review -> Transitions to Ready to Process (Reqs 80, 81)
+  // ====================
+  exports.acceptAdvisingSchedule = async (req, res, next) => {
+    try {
+      const SlotChangeRequest = require('../models/SlotChangeRequest');
+      const student = await Student.findOne({ studentId: req.params.studentId });
+      if (!student) return errorResponse(res, 'Student not found', 404);
+
+      const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+      if (!isOwner) return errorResponse(res, 'Forbidden', 403);
+
+      const pendingCount = await SlotChangeRequest.countDocuments({
+        student: student._id,
+        status: 'Pending',
+      });
+      if (pendingCount > 0) {
+        return errorResponse(
+          res,
+          'Cannot accept schedule while you have pending slot-change requests. Please wait for a decision or withdraw your pending request first.',
+          400
+        );
+      }
+
+      const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
+      if (!schedule || schedule.scheduleStatus !== 'Ready for Student Review') {
+        return errorResponse(res, 'Schedule is not currently awaiting student review', 400);
+      }
+
+      schedule.scheduleStatus = 'Ready to Process';
+      await schedule.save();
+
+      student.workflowStatus = 'Ready to Process';
+      student.blockingStep = 'Ready for advisor/coordinator processing';
+      await student.save();
+
+      return successResponse(
+        res,
+        { schedule, workflowStatus: student.workflowStatus },
+        'Schedule accepted and marked Ready to Process'
+      );
+    } catch (e) {
+      next(e);
+    }
   };
