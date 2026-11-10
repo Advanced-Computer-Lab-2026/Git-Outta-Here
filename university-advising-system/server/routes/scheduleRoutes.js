@@ -24,6 +24,9 @@ router.patch('/slots/:id/withdraw', auth, role(['STUDENT']), swapController.with
 // Req. 31 — weekly schedule
 router.get('/:studentId/weekly', auth, controller.getWeeklySchedule);
 
+// Advising student accepts reviewed schedule -> Ready to Process (Reqs 80, 81)
+router.post('/:studentId/accept', auth, role(['STUDENT']), controller.acceptAdvisingSchedule);
+
 // Req. 32 — registered courses
 router.get('/:studentId/courses', auth, controller.getRegisteredCourses);
 

@@ -1863,7 +1863,7 @@ exports.validateDraftSchedule = async (req, res, next) => {
 exports.markScheduleReadyForReview = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const term = req.body?.term || req.query?.term;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1903,7 +1903,7 @@ exports.markScheduleReadyForReview = async (req, res, next) => {
 exports.processAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const term = req.body?.term || req.query?.term;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
     const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
 
     if (!studentIdentifier) {
@@ -1948,7 +1948,8 @@ exports.processAdvisingSchedule = async (req, res, next) => {
 exports.reopenAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { reason, term } = req.body || {};
+    const { reason } = req.body || {};
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
     const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
 
     if (!studentIdentifier) {
