@@ -154,5 +154,48 @@
       { "courseCode": "ENGD 301", "grade": "A", "status": "COMPLETED", "semester": 2, "academicYear": "2023/2024", "termSeason": "WINTER" },
       { "courseCode": "ELCT 201", "grade": "A", "status": "COMPLETED", "semester": 2, "academicYear": "2023/2024", "termSeason": "WINTER" }
     ]
+  },
+  {
+    "studentEmail": "tarek.eligible@student.guc.edu.eg",
+    "records": [
+      { "courseCode": "CSEN 102",  "grade": "B+", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 103",  "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "CHEMp 102", "grade": "A",  "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "CHEMt 102", "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "PHYS 101",  "grade": "B",  "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "EDPT 201",  "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "AS 102",    "grade": "A",  "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "SM 101",    "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2022/2023", "termSeason": "WINTER" },
+      { "courseCode": "MATH 203",  "grade": "B+", "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "PHYS 202",  "grade": "B",  "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 202",  "grade": "A-", "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "ENGD 301",  "grade": "A",  "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "ELCT 201",  "grade": "B+", "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "CPS 402",   "grade": "A",  "status": "COMPLETED", "semester": 2, "academicYear": "2022/2023", "termSeason": "SPRING" },
+      { "courseCode": "MATH 301",  "grade": "B+", "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "PHYSp 301", "grade": "A-", "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "PHYSt 301", "grade": "B+", "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "ELCT 301",  "grade": "B",  "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 301",  "grade": "A-", "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "RPW 401",   "grade": "A",  "status": "COMPLETED", "semester": 3, "academicYear": "2023/2024", "termSeason": "WINTER" },
+      { "courseCode": "MATH 401",  "grade": "B+", "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 403",  "grade": "A-", "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "CSIS 402",  "grade": "B+", "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 401",  "grade": "A",  "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "ELCT 401",  "grade": "B",  "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "COMM 401",  "grade": "B+", "status": "COMPLETED", "semester": 4, "academicYear": "2023/2024", "termSeason": "SPRING" },
+      { "courseCode": "MATH 501",  "grade": "A-", "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "DMET 501",  "grade": "B+", "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 501",  "grade": "A",  "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 503",  "grade": "B+", "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 605",  "grade": "A-", "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 502",  "grade": "B+", "status": "COMPLETED", "semester": 5, "academicYear": "2024/2025", "termSeason": "WINTER" },
+      { "courseCode": "CSEN 601",  "grade": "A-", "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 602",  "grade": "A",  "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" },
+      { "courseCode": "MNGT 601",  "grade": "A",  "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" },
+      { "courseCode": "DMET 602",  "grade": "B+", "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 603",  "grade": "A-", "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" },
+      { "courseCode": "CSEN 604",  "grade": "B+", "status": "COMPLETED", "semester": 6, "academicYear": "2024/2025", "termSeason": "SPRING" }
+    ]
   }
 ]

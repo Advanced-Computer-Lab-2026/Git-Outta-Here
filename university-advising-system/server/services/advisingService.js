@@ -62,58 +62,161 @@ const calculateCreditHourAllowance = (student) => {
   return allowance;
 };
 
+// const checkBachelorProjectEligibility = async (student) => {
+//   // 1. Get all courses recommended for semesters 1-6
+//   const sem1to6Courses = await Course.find({
+//     recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
+//   });
+//   const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
+
+//   // 2. Get student's academic records
+//   const records = await AcademicRecord.find({ student: student._id });
+
+//   // Since AcademicRecord stores course as ObjectId, we need to fetch the actual courses to get their codes
+//   const recordCourseIds = records.map(r => r.course);
+//   const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
+
+//   const studentCompletedCodes = records
+//     .filter(r => r.status === 'COMPLETED')
+//     .map(r => {
+//       const course = recordCourses.find(c => c._id.equals(r.course));
+//       return course ? course.courseCode : null;
+//     })
+//     .filter(Boolean);
+
+//   const studentFailedCodes = records
+//     .filter(r => r.status === 'FAILED')
+//     .map(r => {
+//       const course = recordCourses.find(c => c._id.equals(r.course));
+//       return course ? course.courseCode : null;
+//     })
+//     .filter(Boolean);
+
+//   // Check English Courses completion
+//   const allEnglishCompleted = ENGLISH_COURSES.every(code =>
+//     studentCompletedCodes.includes(code)
+//   );
+
+//   if (!allEnglishCompleted) return false;
+
+//   // Check courses from semesters 1-6
+//   const failedInSem1to6 = studentFailedCodes.filter(code =>
+//     requiredCourseCodes.includes(code)
+//   );
+
+//   // "A student with only one or two failed courses from semesters 1-6 remains eligible if all English courses including RPW are complete."
+//   if (failedInSem1to6.length <= 2) {
+//     return true;
+//   }
+
+//   return false;
+// };
+
+/**
+ * Requirement 59:
+ * "Bachelor-project eligibility requires completion of all courses from semesters 1-6
+ *  and all English courses including RPW. A student with only one or two failed courses
+ *  from semesters 1-6 remains eligible if all English courses including RPW are complete."
+ *
+ * Why this is needed:
+ * The advisor/coordinator must know whether a student is currently eligible to add
+ * BACH801. The check is two-pronged:
+ *
+ *   1. All English courses (AS 102, SM 101, CPS 402, RPW 401) must be COMPLETED.
+ *   2. For the student's curriculum (core courses in the student's faculty+major
+ *      whose recommendedSemester intersects 1..6):
+ *        - every such course must have been ATTEMPTED (in the transcript as either
+ *          COMPLETED or FAILED — no "never taken" gaps), AND
+ *        - at most 2 of them may be in the FAILED state.
+ *
+ *  A student who has never attempted a sem-1–6 course is NOT eligible (this is the
+ *  difference from the previous implementation, which only counted failures).
+ */
+const PASSING_GRADES = new Set([
+  'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'P', 'PASS',
+]);
+const FAILING_GRADES = new Set(['F', 'FF', 'FAIL']);
+
 const checkBachelorProjectEligibility = async (student) => {
-  // 1. Get all courses recommended for semesters 1-6
-  const sem1to6Courses = await Course.find({
-    recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-  });
-  const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
+  // 1. Fetch the student's full academic record once, with course populated.
+  const records = await AcademicRecord.find({ student: student._id })
+    .populate('course')
+    .lean();
 
-  // 2. Get student's academic records
-  const records = await AcademicRecord.find({ student: student._id });
+  const completedCodes = new Set();
+  const failedCodes = new Set();
+  const attemptedCodes = new Set();
 
-  // Since AcademicRecord stores course as ObjectId, we need to fetch the actual courses to get their codes
-  const recordCourseIds = records.map(r => r.course);
-  const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-  const studentCompletedCodes = records
-    .filter(r => r.status === 'COMPLETED')
-    .map(r => {
-      const course = recordCourses.find(c => c._id.equals(r.course));
-      return course ? course.courseCode : null;
-    })
-    .filter(Boolean);
-
-  const studentFailedCodes = records
-    .filter(r => r.status === 'FAILED')
-    .map(r => {
-      const course = recordCourses.find(c => c._id.equals(r.course));
-      return course ? course.courseCode : null;
-    })
-    .filter(Boolean);
-
-  // Check English Courses completion
-  const allEnglishCompleted = ENGLISH_COURSES.every(code =>
-    studentCompletedCodes.includes(code)
-  );
-
-  if (!allEnglishCompleted) return false;
-
-  // Check courses from semesters 1-6
-  const failedInSem1to6 = studentFailedCodes.filter(code =>
-    requiredCourseCodes.includes(code)
-  );
-
-  // "A student with only one or two failed courses from semesters 1-6 remains eligible if all English courses including RPW are complete."
-  if (failedInSem1to6.length <= 2) {
-    return true;
+  for (const r of records) {
+    if (!r.course || !r.course.courseCode) continue;
+    const code = r.course.courseCode.trim().toUpperCase();
+    attemptedCodes.add(code);
+    if (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade)) {
+      completedCodes.add(code);
+    }
+    if (r.status === 'FAILED' || FAILING_GRADES.has(r.grade)) {
+      failedCodes.add(code);
+    }
   }
 
-  return false;
+  // 2. All English courses must be completed (including RPW 401).
+  const allEnglishCompleted = ENGLISH_COURSES.every((code) =>
+    completedCodes.has(code.trim().toUpperCase())
+  );
+  if (!allEnglishCompleted) return false;
+
+  // 3. Determine the student's semester-1–6 core curriculum for their faculty+major.
+  //    This mirrors the scope used by getEligibleOtherCourses / getUnresolvedMandatoryCourses.
+  const curriculumCourses = await Course.find({
+    status: 'ACTIVE',
+    faculty: student.faculty,
+    major: { $in: [student.major, 'BOTH'] },
+    courseType: 'core',
+    recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } },
+  })
+    .select('courseCode')
+    .lean();
+
+  const requiredSem1to6Codes = new Set(
+    curriculumCourses
+      .map((c) => c.courseCode?.trim().toUpperCase())
+      .filter(Boolean)
+  );
+
+  // 4. Every required sem-1–6 course must have been ATTEMPTED (completed or failed).
+  //    If even one is missing from the transcript, the student is not eligible.
+  const attemptedSem1to6Codes = new Set(
+    [...attemptedCodes].filter((code) => requiredSem1to6Codes.has(code))
+  );
+  if (attemptedSem1to6Codes.size < requiredSem1to6Codes.size) {
+    return false;
+  }
+
+  // 5. Of the sem-1–6 courses, at most 2 may be failed.
+  const failedSem1to6 = [...failedCodes].filter((code) =>
+    requiredSem1to6Codes.has(code)
+  );
+  if (failedSem1to6.length > 2) {
+    return false;
+  }
+  
+  // 6. If the student has already COMPLETED BACH801 in their transcript,
+  //    they are NOT eligible to ADD it again. "Eligible" means "currently
+  //    able to add the project", not "was once eligible".
+  const hasCompletedBach = records.some(
+    (r) =>
+      r.course?.courseCode?.trim().toUpperCase() === 'BACH801' &&
+      (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade))
+  );
+  if (hasCompletedBach) {
+    return false;
+  }
+
+  return true;
 };
 
 const validateBachelorProjectConstraints = (slots) => {
-  if (slots.length >= 4) {
+  if (slots.length > 4) {
     return { valid: false, message: "A student may take up to four courses total including the project. The schedule is already full." };
   }
 
