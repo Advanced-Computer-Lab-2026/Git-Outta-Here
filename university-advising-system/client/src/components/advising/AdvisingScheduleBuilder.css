@@ -1246,6 +1246,15 @@
   color: #991b1b;
 }
 
+.asb-slot-strip-card.is-readonly,
+.asb-slot-strip-card.is-readonly:hover {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #475569;
+  box-shadow: none;
+  cursor: default;
+}
+
 .asb-slot-col-left {
   padding: 6px 6px;
   border-right: 1px solid #e2e8f0;

@@ -242,63 +242,42 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {/* ===== Ready for Student Review Banner + Accept Button (Reqs 80, 81) ===== */}
       {schedule.scheduleStatus === 'Ready for Student Review' && (
         <div className="no-print" style={{
-          padding: '16px 20px',
-          background: UI.canvas,
-          color: UI.ink,
-          borderRadius: 16,
-          marginBottom: 24,
+          padding: '12px 18px',
+          background: '#FFFFFF',
+          color: '#000000',
+          borderRadius: 14,
+          marginBottom: 14,
+          boxShadow: CARD_SHADOW,
           border: `1px solid ${BORDER}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
           gap: 16,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              background: YELLOW_LIGHT,
-              color: YELLOW_DARK,
-              padding: '4px 12px',
-              borderRadius: 99,
-              fontSize: 12,
-              fontWeight: 700,
-              border: `1px solid ${UI.yellowStrong}`,
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
-            }}>
-              Ready for Review
-            </div>
-            <div style={{ fontSize: 14, color: UI.muted, fontWeight: 500 }}>
-              {isStudent
-                ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
-                : 'Awaiting student review and acceptance before processing.'}
-            </div>
+          <div style={{ flex: 1, fontSize: 15, color: '#000000', fontWeight: 600, lineHeight: 1.35 }}>
+            {isStudent
+              ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
+              : 'Awaiting student review and acceptance before processing.'}
           </div>
           {isStudent && user?.studentType === 'ADVISING' && (
             <button
-              onClick={() => {
+              onClick={async () => {
                 const hasPendingSlotReq = mySlots.some((r) => r.status === 'Pending');
                 if (hasPendingSlotReq) {
                   showToast('error', 'Please wait for your pending slot-change request to be decided (or withdraw it) before accepting.');
                   return;
                 }
-                setConfirmModal({
-                  title: 'Accept Schedule',
-                  message: 'Are you satisfied with this schedule? Accepting it will mark your schedule as Ready to Process for your advisor/coordinator.',
-                  onConfirm: async () => {
-                    try {
-                      const res = await scheduleService.acceptAdvisingSchedule(studentId);
-                      const updated = res?.data?.schedule || res?.schedule;
-                      if (updated) setSchedule(updated);
-                      else setSchedule((prev) => (prev ? { ...prev, scheduleStatus: 'Ready to Process' } : prev));
-                      showToast('success', 'Schedule accepted! It is now Ready to Process.');
-                    } catch (err) {
-                      showToast('error', err.response?.data?.message || 'Could not accept schedule.');
-                    }
-                  },
-                });
+                try {
+                  const res = await scheduleService.acceptAdvisingSchedule(studentId);
+                  const updated = res?.data?.schedule || res?.schedule;
+                  if (updated) setSchedule(updated);
+                  else setSchedule((prev) => (prev ? { ...prev, scheduleStatus: 'Ready to Process' } : prev));
+                  showToast('success', 'Schedule accepted! It is now Ready to Process.');
+                } catch (err) {
+                  showToast('error', err.response?.data?.message || 'Could not accept schedule.');
+                }
               }}
-              style={{ ...buttonPrimary, background: '#171717', color: '#fff' }}
+              style={{ ...buttonPrimary, background: '#171717', color: '#fff', whiteSpace: 'nowrap', flexShrink: 0, fontSize: 14, padding: '9px 18px' }}
             >
               ✓ Accept Schedule
             </button>
@@ -308,36 +287,22 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {/* ===== Ready to Process Status Banner ===== */}
       {schedule.scheduleStatus === 'Ready to Process' && (
         <div className="no-print" style={{
-          padding: '16px 20px',
-          background: '#f0fdf4',
-          color: '#166534',
-          borderRadius: 16,
-          marginBottom: 24,
-          border: '1px solid #bbf7d0',
+          padding: '12px 18px',
+          background: '#FFFFFF',
+          color: '#000000',
+          borderRadius: 14,
+          marginBottom: 14,
+          boxShadow: CARD_SHADOW,
+          border: `1px solid ${BORDER}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 16,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              background: '#dcfce7',
-              color: '#166534',
-              padding: '4px 12px',
-              borderRadius: 99,
-              fontSize: 12,
-              fontWeight: 700,
-              border: '1px solid #86efac',
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
-            }}>
-              Ready to Process
-            </div>
-            <div style={{ fontSize: 14, color: '#166534', fontWeight: 500 }}>
-              {isStudent
-                ? 'You have accepted this schedule. It is now awaiting final processing by your advisor or coordinator.'
-                : 'Student has accepted this schedule. It is ready to be processed.'}
-            </div>
+          <div style={{ flex: 1, fontSize: 15, color: '#000000', fontWeight: 600, lineHeight: 1.35 }}>
+            {isStudent
+              ? 'You have accepted this schedule. It is now awaiting final processing by your advisor or coordinator.'
+              : 'Student has accepted this schedule. It is ready to be processed.'}
           </div>
         </div>
       )}
