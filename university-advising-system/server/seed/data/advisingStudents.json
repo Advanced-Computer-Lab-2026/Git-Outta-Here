@@ -209,5 +209,25 @@
     "advisingReason": "Graduation",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
+  },
+  {
+    "fullName": "Tarek Eligible Bachelor",
+    "email": "tarek.eligible@student.guc.edu.eg",
+    "password": "Password123!",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "studentId": "64-10100",
+    "studentType": "ADVISING",
+    "faculty": "MET",
+    "major": "CS",
+    "studyGroup": 7,
+    "gpa": 3.50,
+    "academicStanding": "GOOD_ACADEMIC_STANDING",
+    "enrollmentStatus": "ACTIVE",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "currentSemester": 7,
+    "advisingReason": "Graduation",
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
   }
 ]

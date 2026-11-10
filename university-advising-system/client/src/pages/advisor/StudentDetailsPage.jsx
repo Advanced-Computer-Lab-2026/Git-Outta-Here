@@ -164,13 +164,11 @@ export default function StudentDetailsPage() {
   // Loads the draft schedule to compute the Bachelor Project rule audit (courses/counts).
   const loadBachelorContext = useCallback(async () => {
     try {
-      const token = getAuthToken();
-      const headers = { 'Authorization': `Bearer ${token}` };
+      // use the shared axios wrapper — it injects Authorization automatically
+      const res = await advisorService.getDraftSchedule(id);
 
-      // Draft (courses only — slots don't matter for the rule audit)
-      const draftRes = await fetch(`/api/advisors/draft-schedule/${id}`, { headers });
-      const draftJson = await draftRes.json();
-      const draft = draftJson?.data?.draft || draftJson?.data || null;
+      // backend shape: { success: true, data: { draft: {...}, ... } }
+      const draft = res?.data?.draft || res?.data || null;
 
       const courses = [
         ...(draft?.courses || []).map((c) => ({
@@ -185,7 +183,6 @@ export default function StudentDetailsPage() {
         })),
       ];
 
-      // de-dup by courseCode
       const seen = new Set();
       const uniq = courses.filter((c) => {
         if (!c.courseCode || seen.has(c.courseCode)) return false;
@@ -370,7 +367,7 @@ export default function StudentDetailsPage() {
     0;
 
   const canAddBachelorProject =
-    passedCreditHours >= 161 &&
+    Boolean(advisingStatus?.bachelorProjectEligibility) &&
     !bachelorProjectAlreadyAdded &&
     bachelorRuleViolations.length === 0;
 
@@ -529,8 +526,8 @@ onClick={() => {
                   <div>
                     <label className="review-meta-label">Bachelor Project Eligibility</label>
                     <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)', fontWeight: '500', marginTop: '2px' }}>
-                      <span className={`status-badge ${advisingStatus.isEligibleForBachelorProject ? 'status-submitted' : 'status-pending'}`}>
-                        {advisingStatus.isEligibleForBachelorProject ? 'Eligible' : 'Not Eligible'}
+                      <span className={`status-badge ${advisingStatus.bachelorProjectEligibility ? 'status-pending' : 'status-submitted'}`}>
+                        {advisingStatus.bachelorProjectEligibility ? 'Eligible' : 'Not Eligible'}
                       </span>
                     </div>
                   </div>
@@ -543,7 +540,7 @@ onClick={() => {
           </div>
 
           {/* Bachelor Project Eligibility */}
-          {passedCreditHours >= 161 && (
+          {advisingStatus?.bachelorProjectEligibility && !bachelorProjectAlreadyAdded && (
             <div
               style={{
                 background: bachelorRuleViolations.length > 0 ? '#fef2f2' : '#fefce8',
@@ -576,7 +573,7 @@ onClick={() => {
                     Bachelor Project
                   </span>
                   <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>
-                    Eligible for Bachelor Project (Passed {passedCreditHours} Credit Hours)
+                    Eligible for Bachelor Project 
                   </div>
                   <div style={{ fontSize: 11.5, color: '#737373', marginTop: 2 }}>
                     Must be taken in Winter or Spring of {bachelorCurrentTerm.split(' ').slice(-1)[0]}.
