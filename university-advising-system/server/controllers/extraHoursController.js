@@ -3,11 +3,12 @@ const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const AcademicTerm = require('../models/AcademicTerm');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
-const mongoose = require('mongoose');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
+const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
+const { successResponse, errorResponse } = require('../utils/responseUtils');
+const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 
@@ -338,3 +339,263 @@ exports.refundOrCancel = async (req, res, next) => {
 //     next(err);
 //   }
 // };
+
+// ==========================================
+// Req. 88 / Req. 90: Advising Student view their own extra-hours requests
+// ==========================================
+exports.getMyRequests = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) {
+      return errorResponse(res, 'Student profile not found for authenticated user', 404);
+    }
+
+    const requests = await ExtraHoursRequest.find({ student: student._id })
+      .populate('advisor', 'name email')
+      .populate('term', 'name')
+      .sort({ createdAt: -1 });
+
+    const wallet = await Wallet.findOne({ student: req.user.id });
+
+    return successResponse(res, {
+      requests,
+      walletBalance: wallet ? wallet.balance : 0,
+      studentWorkflowStatus: student.workflowStatus
+    }, 'Student extra-hours requests fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 90 — Choose settlement option (Advising Student)
+// Options: 'INSTALLMENT' (deferred to next installment) or 'PAY_NOW'
+// The request remains Awaiting Payment Choice until one option is confirmed.
+// ==========================================
+exports.chooseSettlement = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { choice } = req.body; // 'INSTALLMENT' or 'PAY_NOW'
+
+    if (!choice || !['INSTALLMENT', 'PAY_NOW'].includes(choice.toUpperCase())) {
+      return errorResponse(res, 'Choice must be either INSTALLMENT or PAY_NOW', 400);
+    }
+
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) {
+      return errorResponse(res, 'Student profile not found', 404);
+    }
+
+    const request = await ExtraHoursRequest.findById(id);
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    if (request.student.toString() !== student._id.toString()) {
+      return errorResponse(res, 'Forbidden: You do not own this request', 403);
+    }
+
+    if (request.status !== 'APPROVED') {
+      return errorResponse(res, 'Request is not approved for payment settlement', 400);
+    }
+
+    if (request.settlementStatus === 'PAID') {
+      return errorResponse(res, 'This request has already been paid and settled', 400);
+    }
+
+    if (choice.toUpperCase() === 'INSTALLMENT') {
+      // Confirmed choice: Add to next university installment (Req. 90, 92)
+      let deferred = await DeferredCharge.findOne({ extraHoursRequest: request._id });
+      if (!deferred) {
+        deferred = await DeferredCharge.create({
+          student: student._id,
+          extraHoursRequest: request._id,
+          term: request.term,
+          amount: request.itemizedCost.totalCost,
+          installmentReference: `DEF-INST-${student.studentId}-${Date.now()}`,
+          status: 'OUTSTANDING',
+          confirmedAt: new Date()
+        });
+      }
+
+      request.settlementOption = 'INSTALLMENT';
+      request.settlementStatus = 'DEFERRED';
+      request.isApplied = true;
+      request.appliedAt = new Date();
+      await request.save();
+
+      // Update student workflow status and activate approved extra hours
+      student.workflowStatus = 'Deferred to Next Installment';
+      student.blockingStep = 'None';
+      student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
+      await student.save();
+
+      return successResponse(res, {
+        request,
+        deferredCharge: deferred
+      }, 'Extra-hours fee deferred to your next university installment. Hours have been activated.');
+    }
+
+    // Choice is PAY_NOW: keep in Awaiting Payment Choice and return current wallet info
+    const wallet = await Wallet.findOne({ student: req.user.id });
+    return successResponse(res, {
+      request,
+      choice: 'PAY_NOW',
+      totalCost: request.itemizedCost.totalCost,
+      walletBalance: wallet ? wallet.balance : 0,
+      sufficientWalletBalance: wallet ? wallet.balance >= request.itemizedCost.totalCost : false
+    }, 'Settlement choice set to Pay Now. Please select Wallet or Payment Gateway.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 91 — Pay approved extra-hours amount now (Advising Student)
+// Methods: 'WALLET' or 'GATEWAY'
+// Wallet payment requires sufficient balance. Gateway is sandbox without storing card/CVV data.
+// Apply approved hours and courses only after successful payment.
+// ==========================================
+exports.payRequest = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { paymentMethod, cardLast4, cardBrand } = req.body; // 'WALLET' or 'GATEWAY'
+
+    if (!paymentMethod || !['WALLET', 'GATEWAY'].includes(paymentMethod.toUpperCase())) {
+      return errorResponse(res, 'Valid paymentMethod (WALLET or GATEWAY) is required', 400);
+    }
+
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) {
+      return errorResponse(res, 'Student profile not found', 404);
+    }
+
+    const request = await ExtraHoursRequest.findById(id);
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    if (request.student.toString() !== student._id.toString()) {
+      return errorResponse(res, 'Forbidden: You do not own this request', 403);
+    }
+
+    if (request.status !== 'APPROVED') {
+      return errorResponse(res, 'Request is not approved for payment', 400);
+    }
+
+    if (request.settlementStatus === 'PAID') {
+      return errorResponse(res, 'This request has already been paid and settled', 400);
+    }
+
+    const totalCost = request.itemizedCost.totalCost;
+
+    if (paymentMethod.toUpperCase() === 'WALLET') {
+      // Wallet payment requires sufficient balance (Req. 91)
+      let wallet = await Wallet.findOne({ student: req.user.id });
+      if (!wallet || wallet.balance < totalCost) {
+        return errorResponse(res, `Insufficient wallet balance. Total cost is EGP ${totalCost.toLocaleString()}, but your balance is EGP ${wallet ? wallet.balance.toLocaleString() : 0}.`, 400);
+      }
+
+      // Deduct balance and record transaction
+      wallet.balance -= totalCost;
+      await wallet.save();
+
+      await WalletTransaction.create({
+        wallet: wallet._id,
+        amount: totalCost,
+        type: 'debit',
+        relatedRequest: `Extra Hours Payment: Request #${request._id}`,
+        resultingBalance: wallet.balance
+      });
+
+      const payment = await Payment.create({
+        student: student._id,
+        extraHoursRequest: request._id,
+        amount: totalCost,
+        currency: 'EGP',
+        paymentMethod: 'WALLET',
+        transactionReference: `PAY-WALLET-${Date.now()}`,
+        status: 'COMPLETED',
+        paidAt: new Date()
+      });
+
+      request.settlementOption = 'WALLET';
+      request.settlementStatus = 'PAID';
+      request.isApplied = true;
+      request.appliedAt = new Date();
+      await request.save();
+
+      // Apply approved hours and courses upon successful payment
+      student.workflowStatus = 'Ready to Process';
+      student.blockingStep = 'None';
+      student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
+      await student.save();
+
+      return successResponse(res, {
+        payment,
+        request,
+        walletBalance: wallet.balance
+      }, 'Extra hours paid successfully via student wallet. Approved hours are now active.');
+    }
+
+    if (paymentMethod.toUpperCase() === 'GATEWAY') {
+      // Sandbox Payment Gateway (Req. 91 - Stripe Test Mode simulation)
+      // Evaluates Stripe test card numbers without storing card details.
+      const rawCard = String(req.body.testCardNumber || req.body.cardNumber || '').replace(/\s+/g, '');
+      const safeLast4 = cardLast4 ? String(cardLast4).slice(-4) : (rawCard ? rawCard.slice(-4) : '4242');
+      const safeBrand = cardBrand || (rawCard.startsWith('4') ? 'Visa (Sandbox)' : 'Mastercard (Sandbox)');
+
+      // Stripe Test Mode card decline simulations (Req. 93)
+      if (rawCard === '4000000000000002' || safeLast4 === '0002') {
+        return errorResponse(res, 'Your card was declined by the payment gateway . Please try another card or choose installment deferral.', 402);
+      }
+      if (rawCard === '4000000000000115' || safeLast4 === '0115') {
+        return errorResponse(res, 'Your card has insufficient funds .', 402);
+      }
+      if (rawCard === '4000000000000069' || safeLast4 === '0069') {
+        return errorResponse(res, "Your card's security code (CVC) is incorrect .", 402);
+      }
+      if (rawCard === '4000000000000010' || safeLast4 === '0010') {
+        return errorResponse(res, 'Your card has expired .', 402);
+      }
+
+      // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored
+      const payment = await Payment.create({
+        student: student._id,
+        extraHoursRequest: request._id,
+        amount: totalCost,
+        currency: 'EGP',
+        paymentMethod: 'GATEWAY',
+        transactionReference: `PAY-GW-SANDBOX-${Date.now()}`,
+        status: 'COMPLETED',
+        gatewayMetadata: {
+          sandbox: true,
+          provider: 'Payment Gateway (Sandbox)',
+          cardLast4: safeLast4,
+          cardBrand: safeBrand,
+          authorizedAt: new Date()
+        },
+        paidAt: new Date()
+      });
+
+      request.settlementOption = 'GATEWAY';
+      request.settlementStatus = 'PAID';
+      request.isApplied = true;
+      request.appliedAt = new Date();
+      await request.save();
+
+      // Apply approved hours and courses upon successful payment
+      student.workflowStatus = 'Ready to Process';
+      student.blockingStep = 'None';
+      student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
+      await student.save();
+
+      return successResponse(res, {
+        payment,
+        request
+      }, 'Extra hours payment processed successfully via payment gateway sandbox. Approved hours are now active.');
+    }
+  } catch (err) {
+    next(err);
+  }
+};

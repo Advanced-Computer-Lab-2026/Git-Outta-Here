@@ -32,6 +32,13 @@ const normalNavigationGroups = [
     ],
   },
   {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/student/wallet', label: 'Wallet & Transactions' },
+    ],
+  },
+  {
     key: 'settings',
     label: 'Settings',
     items: [
@@ -60,18 +67,10 @@ const advisingNavigationGroups = [
     ],
   },
   {
-    key: 'requests',
-    label: 'Requests & Petitions',
-    items: [
-      { to: '/student/requests', label: 'Slot Changes & Requests' },
-      { to: '/student/extra-hours', label: 'Extra Hours & Fees' }, // Added here
-    ],
-  },
-  {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
-      { to: '/student/wallet', label: 'Wallet & Transactions' },
+      { to: '/student/wallet', label: 'Financial Hub & Wallet' },
     ],
   },
   {
@@ -86,6 +85,9 @@ const advisingNavigationGroups = [
 function isItemActive(pathname, item) {
   if (item.to === '/student/dashboard') {
     return pathname === '/student/dashboard';
+  }
+  if (item.to === '/student/wallet') {
+    return pathname === '/student/wallet' || pathname === '/student/finances';
   }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
