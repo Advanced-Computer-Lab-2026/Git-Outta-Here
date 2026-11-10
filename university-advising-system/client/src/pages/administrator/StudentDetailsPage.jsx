@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import WeeklySchedule from '../../components/schedule/WeeklySchedule';
+import ScheduleHistory from '../../components/common/ScheduleHistory/ScheduleHistory';
 import './adminStudents.css';
 
 const displayValue = (value) => {
@@ -153,6 +154,13 @@ export default function StudentDetailsPage() {
               <h3>Assigned Advisor</h3>
               <p>{displayValue(advisor.name)}</p>
               {advisor.email && <p>{advisor.email}</p>}
+            </section>
+          )}
+
+          {student.studentType === 'ADVISING' && (
+            <section className="admin-student-details__section">
+              <h3 className="admin-student-details__section-title">Schedule Processing History</h3>
+              <ScheduleHistory studentId={id} />
             </section>
           )}
         </div>
