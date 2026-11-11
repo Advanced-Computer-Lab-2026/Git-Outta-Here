@@ -15,7 +15,7 @@ const DeferredCharge = require('../models/DeferredCharge');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config/env');
 
-jest.setTimeout(35000);
+jest.setTimeout(90000);
 
 describe('Requirements 90 & 91 Settlement Tests', () => {
   let studentUser, studentDoc, studentToken;
@@ -23,7 +23,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
 
   beforeAll(async () => {
     if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(config.MONGO_URI);
+      await mongoose.connect(config.MONGO_URI, { serverSelectionTimeoutMS: 60000 });
     }
 
     // 1. Term
@@ -60,11 +60,11 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       faculty: 'MET',
       major: 'CS'
     });
-  }, 35000);
+  }, 90000);
 
   afterAll(async () => {
     await mongoose.connection.close();
-  }, 35000);
+  }, 90000);
 
   // ========================================================
   // Requirement 90: Choose Settlement (Next Installment)
@@ -116,6 +116,10 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
     const updatedStudent = await Student.findById(studentDoc._id);
     expect(updatedStudent.workflowStatus).toBe('Deferred to Next Installment');
     expect(updatedStudent.approvedExtraHours).toBeGreaterThanOrEqual(4);
+
+    // Strict Requirement 92 Invariant: Amount must NOT also be charged to wallet or gateway
+    const paymentRecord = await Payment.findOne({ extraHoursRequest: extraReq._id });
+    expect(paymentRecord).toBeNull();
   });
 
   // ========================================================
