@@ -1,52 +1,97 @@
-import React, { useEffect, useState } from 'react';
-import { profileService } from '../../services/profileService';
-import { ProfileView } from '../../components/common/ProfileView/ProfileView';
+import React from 'react';
+import {
+  ProfileView,
+  formatProfileDate,
+  useMyProfile,
+} from '../../components/common/ProfileView/ProfileView';
+
+const MAJOR_LABELS = {
+  CS: 'CSEN',
+  DMET: 'DMET',
+};
+
+function formatStanding(standing) {
+  if (standing === 'GOOD_ACADEMIC_STANDING') {
+    return { value: 'Good Academic Standing' };
+  }
+  if (standing === 'PROBATION') {
+    return { value: 'Academic Probation', tone: 'danger' };
+  }
+  return { value: standing || '—' };
+}
 
 export default function ProfilePage() {
-  const [profile, setProfile] = useState(null);
-  const [error, setError] = useState(null);
+  const { profile, loading, error } = useMyProfile();
 
-  useEffect(() => {
-    profileService
-      .getMyProfile()
-      .then((envelope) => setProfile(envelope.data.user))
-      .catch((err) =>
-        setError(err.response?.data?.message || 'Failed to load profile')
-      );
-  }, []);
+  const isAdvising = profile?.studentType === 'ADVISING';
+  const trackLabel = isAdvising ? 'Advising Student' : 'Normal Student';
+  const standingField = formatStanding(profile?.academicStanding);
 
-  if (error) return <div style={{ padding: '2rem', color: '#b91c1c' }}>{error}</div>;
-  if (!profile) return <div style={{ padding: '2rem' }}>Loading profile…</div>;
+  const header = profile
+    ? {
+        name: profile.name,
+        email: profile.email,
+        chips: [
+          ...(profile.studentId ? [{ label: `ID · ${profile.studentId}`, tone: 'id' }] : []),
+          { label: trackLabel, tone: 'accent' },
+        ],
+      }
+    : null;
 
-  const fields = [
-    { label: 'Full Name', value: profile.name },
-    { label: 'GUC Email', value: profile.email },
-    { label: 'Role', value: profile.role },
-    { label: 'Student ID', value: profile.studentId },
-    { label: 'Student Type', value: profile.studentType },
-    { label: 'Major', value: profile.major },
-    { label: 'Current Semester', value: profile.currentSemester },
-    { label: 'Academic Standing', value: profile.academicStanding },
-
-    // Advisor row only makes sense for advising students.
-    ...(profile.studentType === 'ADVISING'
-      ? [
+  const academicSection = profile
+    ? {
+        title: 'Academic Information',
+        columns: 3,
+        fields: [
+          { label: 'Major', value: MAJOR_LABELS[profile.major] || profile.major },
           {
-            label: 'Advisor',
-            value: profile.advisor
-              ? `${profile.advisor.name} (${profile.advisor.email})`
-              : 'Not Assigned',
+            label: 'Current Semester',
+            value: profile.currentSemester != null ? `Semester ${profile.currentSemester}` : null,
           },
-        ]
-      : []),
+          {
+            label: 'Study Group',
+            value: profile.studyGroup != null ? `Group ${profile.studyGroup}` : null,
+          },
+          { label: 'Academic Standing', ...standingField },
+          { label: 'Schedule Status', value: profile.scheduleStatus || 'Not Assigned' },
+          { label: 'Student Track', value: isAdvising ? 'Advising' : 'Normal' },
+        ],
+      }
+    : null;
 
-    { label: 'Schedule Status', value: profile.scheduleStatus },
-  ];
+  const advisorSection =
+    profile && isAdvising
+      ? {
+          title: 'Academic Advisor',
+          columns: 3,
+          fields: [
+            {
+              label: 'Assigned Advisor',
+              value: profile.advisor ? profile.advisor.name : 'Not Assigned',
+            },
+            {
+              label: 'Advisor Email',
+              value: profile.advisor?.email || '—',
+            },
+            {
+              label: 'Advisor Since',
+              value: profile.advisor ? formatProfileDate(profile.advisorAssignedAt) : '—',
+            },
+          ],
+        }
+      : null;
 
   return (
     <ProfileView
       title="Student Profile & Academic Standing"
-      fields={fields}
+      loading={loading}
+      error={error}
+      header={header}
+      sections={
+        profile
+          ? [academicSection, ...(advisorSection ? [advisorSection] : [])]
+          : []
+      }
     />
   );
 }

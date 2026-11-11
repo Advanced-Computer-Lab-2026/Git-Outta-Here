@@ -152,7 +152,7 @@ export default function TranscriptPage() {
       {/* Header & Academic Year Selector */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ margin: 0, color: '#1e3a8a', fontSize: '1.75rem' }}>Official Academic Transcript & Cumulative GPA</h2>
+          <h2 style={{ margin: 0, color: '#1e3a8a', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', lineHeight: 1.15 }}>Official Academic Transcript & Cumulative GPA</h2>
           <p style={{ margin: '0.25rem 0 0 0', color: '#64748b' }}>Welcome to your official academic transcript & cumulative GPA view.</p>
         </div>
 

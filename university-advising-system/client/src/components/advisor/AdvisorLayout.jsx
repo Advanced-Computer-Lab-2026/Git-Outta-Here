@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { formatSidebarName } from '../../utils/formatUtils';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import gucLogo from '../../assets/images/guc.png';
 import '../administrator/ui/adminUI.css';
@@ -12,7 +13,6 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
-      { to: '/advisor/notifications', label: 'Notifications' },
     ],
   },
   {
@@ -112,6 +112,7 @@ export default function AdvisorLayout({ children }) {
   const profileMenuRef = useRef(null);
   const isDashboard = pathname === '/advisor/dashboard';
   const displayName = user?.name || user?.fullName || user?.email || 'Advisor';
+  const sidebarName = formatSidebarName(displayName);
 
   const initialActiveGroup = navigationGroups.find((group) =>
     group.items.some((item) => isItemActive(pathname, item))
@@ -180,8 +181,7 @@ export default function AdvisorLayout({ children }) {
             {displayName.trim().charAt(0).toUpperCase()}
           </div>
           <div className="advisor-sidebar__identity-copy">
-            <strong title={displayName}>{displayName}</strong>
-            <span>Advisor</span>
+            <strong title={displayName}>{sidebarName}</strong>
           </div>
         </NavLink>
       </aside>
@@ -207,7 +207,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname.startsWith('/advisor/requests/slot-changes') ? 'Slot Change Requests' : 'Advisor'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname.startsWith('/advisor/notifications') ? 'Advisor Portal' : pathname.startsWith('/advisor/requests/slot-changes') ? 'Slot Change Requests' : 'Advisor'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />

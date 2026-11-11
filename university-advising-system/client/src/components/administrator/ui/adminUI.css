@@ -138,7 +138,7 @@
   margin: 0;
   color: var(--admin-ink);
   font-family: var(--admin-font);
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -189,4 +189,311 @@
   font-family: var(--admin-font);
   text-align: center;
   box-shadow: var(--admin-shadow-card);
+}
+
+/* 7. Shared logout confirmation modal across all role shells. */
+.admin-logout-confirm-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 23, 23, 0.48);
+}
+
+.admin-logout-confirm-card {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 20px;
+  background: var(--admin-surface, var(--admin-paper, #ffffff));
+  font-family: var(--admin-font, Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+}
+
+.admin-logout-confirm-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #fbf5d9;
+  color: #7b6823;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.admin-logout-confirm-eyebrow {
+  margin: 0 0 8px;
+  color: var(--admin-muted, #737373);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-logout-confirm-card h2 {
+  margin: 0;
+  color: var(--admin-ink, #171717);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-logout-confirm-card > p:not(.admin-logout-confirm-eyebrow) {
+  margin: 12px 0 24px;
+  color: #62615c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.admin-logout-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0efeb;
+}
+
+.admin-logout-confirm-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.admin-logout-confirm-cancel {
+  border: 1px solid #e1dfd8;
+  background: #fff;
+  color: #393939;
+}
+
+.admin-logout-confirm-cancel:hover {
+  background: #f7f6f1;
+}
+
+.admin-logout-confirm-submit {
+  border: 1px solid var(--admin-ink, #171717);
+  background: var(--admin-ink, #171717);
+  color: #fff;
+}
+
+.admin-logout-confirm-submit:hover {
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.admin-logout-confirm-actions button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .admin-logout-confirm-card {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-logout-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-logout-confirm-actions button {
+    width: 100%;
+  }
+}
+
+/* 8. Shared topbar profile trigger & dropdown menu across all role shells. */
+.admin-profile-menu,
+.student-profile-menu,
+.advisor-profile-menu,
+.coordinator-profile-menu {
+  position: relative;
+}
+
+.admin-profile-menu__trigger,
+.student-profile-menu__trigger,
+.advisor-profile-menu__trigger,
+.coordinator-profile-menu__trigger {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 50%;
+  background: var(--admin-yellow, #f4e7a1);
+  color: var(--admin-ink, #171717);
+  font-family: var(--admin-font, Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-profile-menu__trigger:focus-visible,
+.student-profile-menu__trigger:focus-visible,
+.advisor-profile-menu__trigger:focus-visible,
+.coordinator-profile-menu__trigger:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.admin-profile-menu__card,
+.student-profile-menu__card,
+.advisor-profile-menu__card,
+.coordinator-profile-menu__card {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: max-content;
+  min-width: 240px;
+  max-width: calc(100vw - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: var(--admin-radius, 16px);
+  background: var(--admin-surface, var(--admin-paper, #ffffff));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.14);
+}
+
+.admin-profile-menu__identity,
+.student-profile-menu__identity,
+.advisor-profile-menu__identity,
+.coordinator-profile-menu__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 6px 14px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid #f0efeb;
+}
+
+.admin-profile-menu__identity strong,
+.student-profile-menu__identity strong,
+.advisor-profile-menu__identity strong,
+.coordinator-profile-menu__identity strong {
+  overflow: hidden;
+  color: var(--admin-ink, #171717);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-profile-menu__identity span,
+.student-profile-menu__identity span,
+.advisor-profile-menu__identity span,
+.coordinator-profile-menu__identity span {
+  color: var(--admin-muted, #737373);
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.admin-profile-menu__card > button,
+.student-profile-menu__card button,
+.advisor-profile-menu__card button,
+.coordinator-profile-menu__card button {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--admin-radius-sm, 10px);
+  background: transparent;
+  color: var(--admin-body, var(--admin-ink, #171717));
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.admin-profile-menu__card > button:hover,
+.student-profile-menu__card button:hover,
+.advisor-profile-menu__card button:hover,
+.coordinator-profile-menu__card button:hover {
+  background: var(--admin-surface-tint, #f7f6f1);
+}
+
+.admin-profile-menu__card > button:focus-visible,
+.student-profile-menu__card button:focus-visible,
+.advisor-profile-menu__card button:focus-visible,
+.coordinator-profile-menu__card button:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+/* 9. Shared sidebar identity card & avatar across all role shells. */
+.admin-sidebar__identity,
+.student-sidebar__identity,
+.advisor-sidebar__identity,
+.coordinator-sidebar__identity {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 4px 0;
+  border-top: 1px solid #f0efeb;
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-sidebar__identity:hover .admin-sidebar__identity-copy strong,
+.student-sidebar__identity:hover .student-sidebar__identity-copy strong,
+.advisor-sidebar__identity:hover .advisor-sidebar__identity-copy strong,
+.coordinator-sidebar__identity:hover .coordinator-sidebar__identity-copy strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-sidebar__avatar,
+.student-sidebar__avatar,
+.advisor-sidebar__avatar,
+.coordinator-sidebar__avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-yellow, #f4e7a1);
+  color: var(--admin-ink, #171717);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.admin-sidebar__identity-copy,
+.student-sidebar__identity-copy,
+.advisor-sidebar__identity-copy,
+.coordinator-sidebar__identity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.admin-sidebar__identity-copy strong,
+.student-sidebar__identity-copy strong,
+.advisor-sidebar__identity-copy strong,
+.coordinator-sidebar__identity-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

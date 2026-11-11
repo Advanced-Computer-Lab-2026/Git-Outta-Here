@@ -294,7 +294,7 @@ export default function StudentDetailsPage() {
 
   return (
     <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>Student Details</h2>
+      <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', lineHeight: 1.15 }}>Student Details</h2>
 
       {/* Details grid */}
       <div style={{

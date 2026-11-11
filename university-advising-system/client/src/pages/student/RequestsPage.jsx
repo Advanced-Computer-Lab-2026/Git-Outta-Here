@@ -98,7 +98,7 @@ export default function RequestsPage() {
         borderBottom: '1px solid #e8e6e0'
       }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.04em' }}>
+          <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.04em', lineHeight: 1.15 }}>
             Extra Hours Requests
           </h1>
         </div>

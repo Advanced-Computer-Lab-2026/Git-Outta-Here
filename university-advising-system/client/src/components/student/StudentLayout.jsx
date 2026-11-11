@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { formatSidebarName } from '../../utils/formatUtils';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import gucLogo from '../../assets/images/guc.png';
 import '../administrator/ui/adminUI.css';
@@ -12,7 +13,6 @@ const normalNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
-      { to: '/student/notifications', label: 'Notifications' },
     ],
   },
   {
@@ -53,7 +53,6 @@ const advisingNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
-      { to: '/student/notifications', label: 'Notifications' },
     ],
   },
   {
@@ -140,6 +139,7 @@ export default function StudentLayout({ children }) {
 
   const isDashboard = pathname === '/student/dashboard';
   const displayName = user?.name || user?.fullName || user?.email || 'Student';
+  const sidebarName = formatSidebarName(displayName);
 
   // Determine navigation sidebar based on advising status (Advising Student vs Normal Student)
   const isAdvising = user?.studentType === 'ADVISING';
@@ -212,8 +212,7 @@ export default function StudentLayout({ children }) {
             {displayName.trim().charAt(0).toUpperCase()}
           </div>
           <div className="student-sidebar__identity-copy">
-            <strong title={displayName}>{displayName}</strong>
-            <span>{isAdvising ? 'Advising Student' : 'Normal Student'}</span>
+            <strong title={displayName}>{sidebarName}</strong>
           </div>
         </NavLink>
       </aside>

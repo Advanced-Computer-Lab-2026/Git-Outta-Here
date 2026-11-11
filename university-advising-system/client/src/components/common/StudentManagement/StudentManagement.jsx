@@ -585,7 +585,7 @@ export default function StudentManagement({ role }) {
             <h2>Students</h2>
           </>
         ) : (
-          <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>GUC Student Directory</h2>
+          <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', lineHeight: 1.15 }}>GUC Student Directory</h2>
         )}
       </header>
       <div

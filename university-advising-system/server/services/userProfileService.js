@@ -17,7 +17,7 @@ class UserProfileService {
    * Returns null if the user does not exist.
    */
   async buildProfile(userId) {
-    const user = await User.findById(userId).select('fullName email role');
+    const user = await User.findById(userId).select('fullName email role status createdAt');
     if (!user) return null;
 
     // Lowercase role — the frontend (RoleRoute) compares against lowercase.
@@ -26,6 +26,8 @@ class UserProfileService {
       name: user.fullName,
       email: user.email,
       role: user.role.toLowerCase(),
+      accountStatus: user.status,
+      memberSince: user.createdAt || null,
     };
 
     // Non-students have no extra profile fields (Req 4 spec).
@@ -56,6 +58,7 @@ class UserProfileService {
       studyGroup: student.studyGroup,
       academicStanding: student.academicStanding, // 'PROBATION' | 'GOOD_ACADEMIC_STANDING'
       advisor,
+      advisorAssignedAt: advisor ? (student.currentAdvisorAssignedAt || null) : null,
       scheduleStatus: await this.computeScheduleStatus(student._id),
     };
   }
