@@ -1,37 +1,143 @@
 const Notification = require('../models/Notification');
+const Student = require('../models/Student');
+const { emitToUser } = require('../socket');
+const { TYPE_AUDIENCE } = require('../utils/notificationEvents');
 
 /**
  * Notification dispatch and retrieval.
  *
- * IMPORTANT: `create` is intended for internal server-side use only.
- * Callers (Reqs 117/119/120/121) already know the correct recipient and
- * run inside authenticated handlers. Do NOT expose `create` over HTTP —
- * an authenticated user could forge notifications to other users.
+ * IMPORTANT: `notify` / `notifyStudent` / `notifyMany` are internal server-side
+ * helpers only. Callers (Req. 117) already know the correct recipient and run
+ * inside authenticated handlers. Do NOT expose them over HTTP — an
+ * authenticated user could otherwise forge notifications for other users.
+ *
+ * Dispatch is deliberately non-throwing: a notification failure must never
+ * roll back the business action (payment, swap, decision) that triggered it.
  */
 class NotificationService {
-  async create({ userId, type, title, message, relatedEntity = null, metadata = null }) {
-    return Notification.create({
-      userId,
-      type,
-      title,
-      message,
-      relatedEntity,
-      metadata,
-    });
+  /**
+   * Create one notification for a known user id and push it over the socket.
+   * Returns the created document, or null when dispatch failed.
+   */
+  async notify({ userId, type, title, message, relatedEntity = null, metadata = null }) {
+    if (!userId) return null;
+
+    try {
+      const notification = await Notification.create({
+        userId,
+        type,
+        title,
+        message,
+        relatedEntity,
+        metadata,
+      });
+
+      emitToUser(String(userId), 'notification:new', notification.toJSON());
+      return notification;
+    } catch (err) {
+      console.error('[notifications] Dispatch failed:', err.message);
+      return null;
+    }
+  }
+
+  /**
+   * Resolve a Student document, a populated Student document, or a Student
+   * ObjectId into `{ userId, studentType }`.
+   *
+   * Controllers sometimes pass `Student` docs with `user` populated to an
+   * object, sometimes bare Student ids — both shapes are handled here so
+   * callers never have to care.
+   */
+  async resolveRecipient(studentRef) {
+    if (!studentRef) return null;
+
+    // A Student document (populated or not) always carries studentType.
+    if (typeof studentRef === 'object' && studentRef.studentType) {
+      const userId = studentRef.user?._id || studentRef.user;
+      if (!userId) return null;
+      return { userId, studentType: studentRef.studentType };
+    }
+
+    const studentId = typeof studentRef === 'object'
+      ? (studentRef._id || studentRef.id)
+      : studentRef;
+    if (!studentId) return null;
+
+    const student = await Student.findById(studentId).select('user studentType').lean();
+    if (!student || !student.user) return null;
+
+    return { userId: student.user, studentType: student.studentType };
+  }
+
+  /**
+   * Create a notification for a student, enforcing Req. 117's relevance rule:
+   * a NORMAL student never receives advising-only events, and an ADVISING
+   * student never receives whole-group swap events.
+   */
+  async notifyStudent(studentRef, payload) {
+    const recipient = await this.resolveRecipient(studentRef);
+    if (!recipient) return null;
+
+    const audience = TYPE_AUDIENCE[payload.type];
+    if (audience && !audience.includes(recipient.studentType)) return null;
+
+    return this.notify({ ...payload, userId: recipient.userId });
+  }
+
+  /**
+   * Fan out one event to several users (e.g. an open swap that matches other
+   * students' requests). Deduplicated and capped so a noisy request cannot
+   * flood the collection.
+   */
+  async notifyMany({ userIds = [], type, title, message, relatedEntity = null, metadata = null }) {
+    const unique = [...new Set(userIds.filter(Boolean).map(String))].slice(0, 50);
+    if (!unique.length) return [];
+
+    try {
+      const notifications = await Notification.insertMany(
+        unique.map((userId) => ({ userId, type, title, message, relatedEntity, metadata })),
+        { ordered: false }
+      );
+
+      for (const notification of notifications) {
+        emitToUser(String(notification.userId), 'notification:new', notification.toJSON());
+      }
+      return notifications;
+    } catch (err) {
+      console.error('[notifications] Fan-out failed:', err.message);
+      return [];
+    }
   }
 
   /**
    * List notifications for a single recipient.
    * Scoping by userId is mandatory — never expose a list-without-scope path.
    */
-  async listForUser(userId, { unreadOnly = false, limit = 100 } = {}) {
+  async listForUser(userId, { unreadOnly = false, limit = 100, type = null, since = null } = {}) {
     const filter = { userId };
     if (unreadOnly) filter.isRead = false;
 
+    if (type) {
+      const types = String(type).split(',').map((value) => value.trim()).filter(Boolean);
+      if (types.length) filter.type = { $in: types };
+    }
+
+    if (since) {
+      const sinceDate = new Date(since);
+      if (!Number.isNaN(sinceDate.getTime())) filter.createdAt = { $gt: sinceDate };
+    }
+
+    const cappedLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
+
     return Notification.find(filter)
       .sort({ createdAt: -1 })
-      .limit(limit)
+      .limit(cappedLimit)
       .lean();
+  }
+
+  /** Unread badge count for one user. */
+  async countUnread(userId) {
+    return Notification.countDocuments({ userId, isRead: false });
   }
 
   /**

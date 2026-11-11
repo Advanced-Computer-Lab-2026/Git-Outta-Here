@@ -5,6 +5,9 @@ const AcademicTerm = require('../models/AcademicTerm');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
+// Req. 117 — swap notifications for normal students
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 
 // Controller: Course swap requests workflow
@@ -221,6 +224,54 @@ exports.createSwapRequest = async (req, res, next) => {
     student.blockingStep = 'Awaiting swap partner or approval';
     await student.save();
 
+    // Req. 117 — confirm the request to its owner, then alert students whose
+    // own open request can actually match it (mutual group + course-set match).
+    await notificationService.notifyStudent(
+      student,
+      notificationTemplates.swapRequestOpened({
+        requesterGroup: mySched.studyGroup,
+        desiredGroups: validDesiredGroups,
+        term: mySched.term,
+      })
+    );
+
+    const candidates = await SwapRequest.find({
+      _id: { $ne: newRequest._id },
+      status: 'Open',
+      term: mySched.term,
+      requester: { $ne: student._id },
+      desiredGroups: mySched.studyGroup,
+      requesterGroup: { $in: validDesiredGroups },
+    })
+      .select('requester requesterGroup')
+      .limit(50)
+      .lean();
+
+    const matchedStudentIds = [];
+    for (const candidate of candidates) {
+      const theirSched = await ProcessedSchedule.findOne({
+        student: candidate.requester,
+        scheduleStatus: 'Processed',
+      }).lean();
+      if (!theirSched) continue;
+
+      const theirSet = [...new Set(theirSched.slots.map((s) => s.courseCode))].sort().join('|');
+      if (theirSet === mySet) matchedStudentIds.push(candidate.requester);
+    }
+
+    await Promise.all(
+      matchedStudentIds.map((studentId) =>
+        notificationService.notifyStudent(
+          studentId,
+          notificationTemplates.swapRequestAvailable({
+            requesterGroup: mySched.studyGroup,
+            desiredGroups: validDesiredGroups,
+            term: mySched.term,
+          })
+        )
+      )
+    );
+
     return successResponse(res, newRequest, 'Swap request created successfully', 201);
   } catch (e) { next(e); }
 };
@@ -379,6 +430,24 @@ exports.completeSwapRequest = async (req, res, next) => {
           { $set: { status: 'Expired' } }
         )
       ]);
+
+      // Req. 117 — both participants receive confirmation of their new group.
+      await notificationService.notifyStudent(
+        student,
+        notificationTemplates.swapCompleted({
+          newGroup: theirGroup,
+          previousGroup: myGroup,
+          term: request.term,
+        })
+      );
+      await notificationService.notifyStudent(
+        otherStudent,
+        notificationTemplates.swapCompleted({
+          newGroup: myGroup,
+          previousGroup: theirGroup,
+          term: request.term,
+        })
+      );
 
       return successResponse(res, {}, 'Swap completed successfully');
     } catch (err) {

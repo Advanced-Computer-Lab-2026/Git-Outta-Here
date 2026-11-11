@@ -25,6 +25,21 @@ This document lists all the available pages in the University Advising System an
 | Calendar Sync | `/student/calendar` | Student |
 | Calendar OAuth Callback | `/student/calendar/callback` | Student |
 
+### Notification delivery (Req. 117)
+
+`NotificationsView` is shared by every portal, but the Req. 117 events target Normal and Advising students only.
+
+- **Live updates:** after login, `NotificationContext` opens a Socket.IO connection through `services/realtime.js`, authenticated with the stored JWT. A `notification:new` event prepends the item and updates the bell badge with no refresh; every reconnect refetches `GET /api/notifications` so nothing created while offline is lost.
+- **Deep links:** clicking a notification marks it read and navigates by `type`:
+  | Type | Destination |
+  | :--- | :--- |
+  | `SWAP_REQUEST`, `SLOT_CHANGE` | `/student/requests` |
+  | `SCHEDULE` | `/student/schedule` |
+  | `EXTRA_HOURS` | `/student/extra-hours` |
+  | `PAYMENT`, `DEFERRED_CHARGE`, `REFUND` | `/student/finances` |
+  | `GRADUATION_PLAN`, `EXIT_EXAM` | `/student/graduation` |
+- **Filters:** All / Unread plus one chip per type actually present. Filtering is client-side; the API also supports `?type=` for server-side filtering.
+
 ## 👨‍🏫 Advisor Portal
 | Page | URL | Access |
 | :--- | :--- | :--- |

@@ -12,6 +12,7 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - Real-time graduation progress auditing and transcript generation (JSON/PDF).
     - Digital wallet for managing extra-hours payments and fee history.
     - Google Calendar synchronization over OAuth (recurring weekly class events) plus `.ics` export.
+    - Live notifications over Socket.IO for swaps, schedule review/processing, slot-change and extra-hours decisions, payments, deferrals, refunds, graduation plans and exit exams.
 - **Advisor Workspace**: 
     - Comprehensive advisee roster with workflow status tracking.
     - Interactive schedule builder with real-time conflict detection.
@@ -26,8 +27,8 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - User account provisioning and role management.
 
 ## 🛠 Tech Stack
-- **Frontend**: React.js, Vite, Axios, React Context API (State Management).
-- **Backend**: Node.js, Express.js, JWT (Authentication), Multer (CSV Uploads).
+- **Frontend**: React.js, Vite, Axios, Socket.IO Client, React Context API (State Management).
+- **Backend**: Node.js, Express.js, Socket.IO, JWT (Authentication), Multer (CSV Uploads).
 - **Database**: MongoDB (Mongoose ODM).
 - **Utilities**: Bcrypt (Password Hashing), JSON Web Tokens, PDFKit (Transcript generation).
 
