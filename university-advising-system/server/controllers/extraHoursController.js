@@ -405,13 +405,17 @@ exports.chooseSettlement = async (req, res, next) => {
 
     if (choice.toUpperCase() === 'INSTALLMENT') {
       // Confirmed choice: Add to next university installment (Req. 90, 92)
-      let deferred = await DeferredCharge.findOne({ extraHoursRequest: request._id });
+      let deferred = await DeferredCharge.findOne({
+        $or: [{ extraHoursRequest: request._id }, { request: request._id }]
+      });
       if (!deferred) {
         deferred = await DeferredCharge.create({
           student: student._id,
           extraHoursRequest: request._id,
+          request: request._id, // Teammate schema compatibility
           term: request.term,
           amount: request.itemizedCost.totalCost,
+          currency: 'EGP',
           installmentReference: `DEF-INST-${student.studentId}-${Date.now()}`,
           status: 'OUTSTANDING',
           confirmedAt: new Date()
