@@ -5,5 +5,12 @@
         "password": "cordin123",
         "role": "COORDINATOR",
         "status": "ACTIVE"
+    },
+    {
+        "fullName": "Hadwa Hassan",
+        "email": "hadwa.hassan@guc.edu.eg",
+        "password": "Password123!",
+        "role": "COORDINATOR",
+        "status": "ACTIVE"
     }
 ]

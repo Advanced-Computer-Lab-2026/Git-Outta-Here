@@ -174,53 +174,6 @@
   background: var(--admin-ink);
 }
 
-.coordinator-sidebar__identity {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  padding: 16px 4px 0;
-  border-top: 1px solid #f0efeb;
-  color: inherit;
-  text-decoration: none;
-}
-
-.coordinator-sidebar__identity:hover .coordinator-sidebar__identity-copy strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.coordinator-sidebar__avatar {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--admin-yellow);
-  color: var(--admin-ink);
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.coordinator-sidebar__identity-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.coordinator-sidebar__identity-copy strong {
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coordinator-sidebar__identity-copy span {
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
 /* ── Workspace + topbar ──────────────────────────────────────────────────── */
 
 .coordinator-app__workspace {
@@ -312,55 +265,6 @@
   font-size: 16px;
   font-weight: 650;
   cursor: pointer;
-}
-
-.coordinator-profile-menu__card {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 50;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.14);
-}
-
-.coordinator-profile-menu__identity {
-  display: flex;
-  flex-direction: column;
-  padding: 0 4px 10px;
-  border-bottom: 1px solid #f0efeb;
-}
-
-.coordinator-profile-menu__identity strong {
-  font-size: 14px;
-}
-
-.coordinator-profile-menu__identity span {
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.coordinator-profile-menu__card button {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--admin-radius-sm);
-  background: transparent;
-  color: var(--admin-body);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.coordinator-profile-menu__card button:hover {
-  background: var(--admin-surface-tint);
 }
 
 .coordinator-page-content {

@@ -168,53 +168,6 @@
   background: var(--admin-ink);
 }
 
-.student-sidebar__identity {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  padding: 16px 4px 0;
-  border-top: 1px solid #f0efeb;
-  color: inherit;
-  text-decoration: none;
-}
-
-.student-sidebar__identity:hover .student-sidebar__identity-copy strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.student-sidebar__avatar {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--admin-yellow);
-  color: var(--admin-ink);
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.student-sidebar__identity-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.student-sidebar__identity-copy strong {
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.student-sidebar__identity-copy span {
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
 /* ── Workspace + topbar ────────────────────────────────────────────────    */
 
 .student-app__workspace {
@@ -306,55 +259,6 @@
   font-size: 16px;
   font-weight: 650;
   cursor: pointer;
-}
-
-.student-profile-menu__card {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 50;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.14);
-}
-
-.student-profile-menu__identity {
-  display: flex;
-  flex-direction: column;
-  padding: 0 4px 10px;
-  border-bottom: 1px solid #f0efeb;
-}
-
-.student-profile-menu__identity strong {
-  font-size: 14px;
-}
-
-.student-profile-menu__identity span {
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.student-profile-menu__card button {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--admin-radius-sm);
-  background: transparent;
-  color: var(--admin-body);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.student-profile-menu__card button:hover {
-  background: var(--admin-surface-tint);
 }
 
 .student-page-content {

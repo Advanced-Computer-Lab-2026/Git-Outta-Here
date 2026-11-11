@@ -46,7 +46,7 @@ export default function WalletPage() {
 
   return (
     <div className="page-container" style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
-      <h2 style={{ marginBottom: '1.5rem', color: '#171717', fontSize: '1.5rem', fontWeight: 650, letterSpacing: '-0.04em' }}>
+      <h2 style={{ marginBottom: '1.5rem', color: '#171717', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, letterSpacing: '-0.04em', lineHeight: 1.15 }}>
         Student Account Wallet & Payments
       </h2>
       

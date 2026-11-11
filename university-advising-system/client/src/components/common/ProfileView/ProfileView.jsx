@@ -1,36 +1,262 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { profileService } from '../../../services/profileService';
+import { formatDate } from '../../../utils/dateUtils';
+import './ProfileView.css';
 
-export function ProfileView({ title, fields, className = '' }) {
+const STAFF_ROLE_CONFIG = {
+  advisor: {
+    title: 'Advisor Profile',
+    sectionTitle: 'Account Details',
+    roleLabel: 'Advisor',
+    accessScope: 'Student Academic Advising',
+  },
+  coordinator: {
+    title: 'Coordinator Profile',
+    sectionTitle: 'Account Details',
+    roleLabel: 'Coordinator',
+    accessScope: 'Advising & Schedule Coordination',
+  },
+  administrator: {
+    title: 'Administrator Profile',
+    sectionTitle: 'Account Overview',
+    roleLabel: 'Administrator',
+    accessScope: 'System & Catalog Administration',
+  },
+};
 
-  const visibleFields = fields.filter(
-    ({ value }) => value !== null && value !== undefined && value !== ''
+function getInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+export function formatProfileDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return formatDate(value) || '—';
+}
+
+export function formatAccountStatus(status) {
+  if (status === 'INACTIVE') {
+    return { value: 'Inactive', tone: 'danger' };
+  }
+  return { value: 'Active' };
+}
+
+/**
+ * Fetches the authenticated user's Requirement 4 profile with unmount safety.
+ */
+export function useMyProfile() {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    profileService
+      .getMyProfile()
+      .then((envelope) => {
+        if (isCurrent) setProfile(envelope.data.user);
+      })
+      .catch((err) => {
+        if (isCurrent) {
+          setError(err.response?.data?.message || 'Failed to load profile.');
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  return { profile, loading, error };
+}
+
+function ProfileSkeleton({ cols = 3 }) {
+  return (
+    <div className="profile-dossier" aria-busy="true" aria-label="Loading profile">
+      <div className="profile-dossier__stripe" aria-hidden="true" />
+      <div className="profile-dossier__header">
+        <div className="profile-dossier__identity">
+          <div className="profile-skeleton-block" style={{ width: 68, height: 68, borderRadius: 18 }} />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="profile-skeleton-block" style={{ width: '42%', height: 26 }} />
+            <div className="profile-skeleton-block" style={{ width: '30%', height: 16 }} />
+          </div>
+        </div>
+      </div>
+      <div className="profile-dossier__section">
+        <div className="profile-skeleton-block" style={{ width: 160, height: 13, marginBottom: 22 }} />
+        <div className={`profile-dossier__grid${cols === 2 ? ' profile-dossier__grid--cols-2' : ''}`}>
+          {Array.from({ length: cols === 2 ? 4 : 6 }).map((_, index) => (
+            <div key={index} className="profile-dossier__field">
+              <div className="profile-skeleton-block" style={{ width: '40%', height: 13 }} />
+              <div className="profile-skeleton-block" style={{ width: '70%', height: 18 }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
+}
+
+function renderFieldValue({ value, tone }) {
+  const display =
+    value === null || value === undefined || value === '' ? '—' : String(value);
+
+  if (tone === 'danger') {
+    return (
+      <span className="profile-status profile-status--danger">
+        <span className="profile-status__dot" aria-hidden="true" />
+        <span>{display}</span>
+      </span>
+    );
+  }
+
+  return display;
+}
+
+/**
+ * Unified single-dossier profile display shared across all portal roles.
+ */
+export function ProfileView({
+  title,
+  header,
+  sections,
+  fields,
+  skeletonCols = 3,
+  loading = false,
+  error = '',
+  className = '',
+}) {
+  const resolvedSections =
+    sections && sections.length > 0
+      ? sections
+      : fields
+        ? [{ title: 'Details', columns: 3, fields }]
+        : [];
 
   return (
-    <div className={`profile-view ${className}`.trim()} style={{ padding: '2rem', maxWidth: '800px' }}>
-      <h2 className="profile-view__title" style={{ marginBottom: '1.5rem', color: '#1e3a8a' }}>{title}</h2>
-      <dl
-        className="profile-view__fields"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '220px 1fr',
-          rowGap: '0.85rem',
-          columnGap: '1rem',
-          background: '#fff',
-          padding: '1.5rem',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
-        }}
-      >
-        {fields.map(({ label, value }) => (
-          <React.Fragment key={label}>
-            <dt className="profile-view__label" style={{ color: '#64748b', fontWeight: 600 }}>{label}</dt>
-            <dd className="profile-view__value" style={{ margin: 0, color: '#0f172a' }}>
-              {value === null || value === undefined || value === '' ? '—' : String(value)}
-            </dd>
-          </React.Fragment>
-        ))}
-      </dl>
-    </div>
+    <section className={`profile-page ${className}`.trim()}>
+      {title && (
+        <header className="profile-page__heading">
+          <h2 className="profile-page__title">{title}</h2>
+        </header>
+      )}
+
+      {error ? (
+        <div className="profile-state--error" role="alert">
+          {error}
+        </div>
+      ) : loading ? (
+        <ProfileSkeleton cols={skeletonCols} />
+      ) : (
+        <article className="profile-dossier">
+          <div className="profile-dossier__stripe" aria-hidden="true" />
+
+          {header && (
+            <div className="profile-dossier__header">
+              <div className="profile-dossier__identity">
+                <div className="profile-dossier__avatar" aria-hidden="true">
+                  {getInitials(header.name)}
+                </div>
+                <div className="profile-dossier__identity-copy">
+                  <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                  <p className="profile-dossier__email">{header.email || '—'}</p>
+                </div>
+              </div>
+
+              {header.chips && header.chips.length > 0 && (
+                <div className="profile-dossier__chips">
+                  {header.chips.map((chip) => (
+                    <span
+                      key={chip.label}
+                      className={`profile-chip${chip.tone ? ` profile-chip--${chip.tone}` : ''}`}
+                    >
+                      {chip.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {resolvedSections.map((section) => {
+            const colsClass = section.columns === 2 ? ' profile-dossier__grid--cols-2' : '';
+            return (
+              <div key={section.title || 'details'} className="profile-dossier__section">
+                {section.title ? (
+                  <h4 className="profile-dossier__section-title">{section.title}</h4>
+                ) : null}
+                <dl className={`profile-dossier__grid${colsClass}`}>
+                  {section.fields.map((field) => (
+                    <div key={field.label} className="profile-dossier__field">
+                      <dt className="profile-dossier__label">{field.label}</dt>
+                      <dd className="profile-dossier__value">{renderFieldValue(field)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            );
+          })}
+        </article>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Shared profile view for Advisor, Coordinator, and Administrator roles.
+ */
+export function StaffProfileView({ roleKey }) {
+  const { profile, loading, error } = useMyProfile();
+  const config = STAFF_ROLE_CONFIG[roleKey] || STAFF_ROLE_CONFIG.coordinator;
+
+  const statusField = formatAccountStatus(profile?.accountStatus);
+  const roleDisplay = profile?.role
+    ? `${profile.role.charAt(0).toUpperCase()}${profile.role.slice(1)}`
+    : config.roleLabel;
+
+  return (
+    <ProfileView
+      title={config.title}
+      skeletonCols={2}
+      loading={loading}
+      error={error}
+      header={
+        profile
+          ? {
+              name: profile.name || config.roleLabel,
+              email: profile.email,
+              chips: [{ label: roleDisplay, tone: 'accent' }],
+            }
+          : null
+      }
+      sections={
+        profile
+          ? [
+              {
+                title: config.sectionTitle,
+                columns: 2,
+                fields: [
+                  { label: 'Role', value: roleDisplay },
+                  { label: 'Access Scope', value: config.accessScope },
+                  { label: 'Member Since', value: formatProfileDate(profile.memberSince) },
+                  { label: 'Account Status', ...statusField },
+                ],
+              },
+            ]
+          : []
+      }
+    />
   );
 }

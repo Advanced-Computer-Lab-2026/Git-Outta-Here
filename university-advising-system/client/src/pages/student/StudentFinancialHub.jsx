@@ -164,7 +164,7 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
 
       {/* Page Header (Clean, uncrowded) */}
       <div style={{ marginBottom: '1.75rem' }}>
-        <h1 style={{ fontSize: '1.85rem', fontWeight: 650, color: '#171717', margin: '0 0 6px 0', letterSpacing: '-0.035em' }}>
+        <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: '0 0 6px 0', letterSpacing: '-0.035em', lineHeight: 1.15 }}>
           Financials
         </h1>
         <p style={{ color: '#737373', fontSize: '14px', margin: 0, lineHeight: 1.5 }}>

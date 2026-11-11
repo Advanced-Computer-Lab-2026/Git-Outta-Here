@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import AdminSidebar from './AdminSidebar';
+import './ui/adminUI.css';
 import './adminLayout.css';
 
 const pageTitles = [
@@ -22,7 +23,7 @@ const pageTitles = [
   ['/offerings/', 'Offering Details'],
   ['/admin/import', 'Bulk Course Import'],
   ['/admin/profile', 'Account Details'],
-  ['/admin/notifications', 'Notifications'],
+  ['/admin/notifications', 'Administrator Portal'],
   ['/admin/schedule/', 'Student Schedule'],
 ];
 

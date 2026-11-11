@@ -191,7 +191,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               {adminView ? 'Student Schedule' : 'Academic'}
             </p>
-            <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em' }}>
+            <h1 style={{ margin: 0, fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
               Weekly Schedule
             </h1>
             <p style={{ margin: '8px 0 0', color: UI.muted, fontSize: 15 }}>

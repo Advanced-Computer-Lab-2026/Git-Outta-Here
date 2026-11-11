@@ -7,10 +7,12 @@
 }
 
 .extra-hours-header h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 0 0 6px;
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
-  color: var(--admin-ink);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  color: var(--admin-ink, #171717);
 }
 
 .extra-hours-header p {
