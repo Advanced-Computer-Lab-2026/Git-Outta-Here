@@ -6,9 +6,17 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 
 exports.getMine = async (req, res, next) => {
   try {
-    const unreadOnly = req.query.unreadOnly === 'true';
-    const notifications = await notificationService.listForUser(req.user.id, { unreadOnly });
-    return successResponse(res, { notifications }, 'Notifications fetched');
+    const { unreadOnly, type, since, limit } = req.query;
+
+    const notifications = await notificationService.listForUser(req.user.id, {
+      unreadOnly: unreadOnly === 'true',
+      type: type || null,
+      since: since || null,
+      limit,
+    });
+    const unreadCount = await notificationService.countUnread(req.user.id);
+
+    return successResponse(res, { notifications, unreadCount }, 'Notifications fetched');
   } catch (err) {
     next(err);
   }

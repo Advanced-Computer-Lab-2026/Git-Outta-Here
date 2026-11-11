@@ -14,6 +14,9 @@ const CourseSlot = require('../models/CourseSlot');
 // Reqs 80, 81, 82 — ProcessedSchedule and ScheduleActivityLog are required to synchronize student schedules and record audit logs
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleActivityLog = require('../models/ActivityLog');
+// Req. 117 — student notifications for schedule lifecycle events
+const notificationService = require('./notificationService');
+const notificationTemplates = require('./notificationTemplates');
 
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
@@ -2127,6 +2130,12 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
     ),
   ]);
 
+  // Req. 117 — let the student know the schedule is waiting on their review.
+  await notificationService.notifyStudent(
+    student,
+    notificationTemplates.scheduleReadyForReview({ term: termName })
+  );
+
   return {
     draft,
     processedSchedule: processed,
@@ -2255,6 +2264,12 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
     actionDate: new Date(),
   });
 
+  // Req. 117 — schedule processing is a student-facing event.
+  await notificationService.notifyStudent(
+    student,
+    notificationTemplates.scheduleProcessed({ term: termName })
+  );
+
   return {
     draft,
     processedSchedule: processed,
@@ -2348,6 +2363,12 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     reopeningReason: reason.trim(),
     actionDate: new Date(),
   });
+
+  // Req. 117 — schedule reopening is a student-facing event.
+  await notificationService.notifyStudent(
+    student,
+    notificationTemplates.scheduleReopened({ term: termName, reason: reason.trim() })
+  );
 
   return {
     draft,

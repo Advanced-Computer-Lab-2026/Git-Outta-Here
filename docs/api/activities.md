@@ -10,30 +10,82 @@ Handles system-wide notifications and audit logs.
 
 ## Notifications Endpoints (`/api/notifications`)
 
+Req. 5 provides the storage/read API; **Req. 117** adds the server-side producers that create these notifications. All endpoints are authenticated and strictly scoped to `req.user.id` — there is no `:userId` path.
+
 ### 1. `GET /`
-Fetches notifications for the authenticated user.
+Fetches notifications for the authenticated user, newest first.
 - **Query Parameters**:
-  - `unreadOnly` (`true` | `false`): If true, returns only unread alerts.
+  | Parameter | Type | Description |
+  |---|---|---|
+  | `unreadOnly` | `true` \| `false` | Return only unread notifications. |
+  | `type` | string | Comma-separated type filter, e.g. `SLOT_CHANGE,SCHEDULE`. |
+  | `since` | ISO-8601 date | Only notifications created after this instant (used on socket reconnect). |
+  | `limit` | integer | 1–200, default `100`. Values outside the range are clamped. |
 - **Response**:
   ```json
   {
     "success": true,
     "data": {
       "notifications": [
-        { "title": "...", "message": "...", "isRead": false, ... },
-        ...
-      ]
-    }
+        {
+          "_id": "665f...",
+          "userId": "665e...",
+          "type": "SLOT_CHANGE",
+          "title": "Slot-change request approved",
+          "message": "Your lecture slot change for CSEN 101 was approved. New slot: Monday 10:00-11:30, room C7.",
+          "isRead": false,
+          "readAt": null,
+          "relatedEntity": { "kind": "SlotChangeRequest", "id": "665d..." },
+          "metadata": { "event": "APPROVED", "courseCode": "CSEN 101" },
+          "createdAt": "2026-11-11T09:12:00.000Z"
+        }
+      ],
+      "unreadCount": 3
+    },
+    "message": "Notifications fetched"
   }
   ```
 
 ### 2. `PATCH /:id/read`
-Marks a specific notification as read.
+Marks a specific notification as read. Scoped by `userId`: marking another user's notification returns `404`.
 - **Response**: `200 OK` with the updated notification.
 
 ### 3. `POST /read-all`
-Marks all notifications for the authenticated user as read.
-- **Response**: `200 OK` with the count of updated records.
+Marks every unread notification for the authenticated user as read.
+- **Response**: `200 OK` with `{ "updated": <count> }` (idempotent — a second call returns `0`).
+
+---
+
+## Notification types (Req. 117)
+
+`type` is the coarse category; `metadata.event` is the exact lifecycle transition.
+
+| Type | Event(s) | Audience | Trigger |
+|---|---|---|---|
+| `SWAP_REQUEST` | `OPEN`, `COMPLETED` | Normal Student | Swap request published (owner + mutually eligible students) or completed (both participants). |
+| `SCHEDULE` | `READY_FOR_REVIEW`, `PROCESSED`, `REOPENED` | Advising Student | Advisor marks, processes or reopens the advising schedule. |
+| `SLOT_CHANGE` | `APPROVED`, `REJECTED` | Advising Student | Advisor/coordinator decides a slot-change request. |
+| `EXTRA_HOURS` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an extra-hours petition. |
+| `PAYMENT` | `PAID` | Any student | Extra-hours payment succeeds via wallet or gateway. |
+| `DEFERRED_CHARGE` | `DEFERRED` | Any student | Fee deferred to the next installment. |
+| `REFUND` | `REFUNDED`, `CANCELLED` | Any student | Wallet refund or deferred-charge cancellation. |
+| `GRADUATION_PLAN` | `ACCEPTED`, `REJECTED` | Advising Student | Coordinator decides a submitted plan. **Endpoint declared only** — see below. |
+| `EXIT_EXAM` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an exit-exam petition. |
+
+**Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id.
+
+> **Handoff:** `PUT /api/graduation/:id/decision` is registered and its Req. 117 notification hook is written, but the decision logic is owned by the graduation-plan developer. Until implemented it returns `501`; the contract and the ready-to-enable notification call are documented in `graduationController.decidePlan`.
+
+---
+
+## Realtime delivery (Socket.IO)
+
+Notifications are also pushed over Socket.IO so the bell and list update without a refresh. REST remains the source of truth.
+
+- **URL**: same origin as the API (`http://localhost:5000`), path `/socket.io`.
+- **Handshake auth**: `{ auth: { token: '<JWT>' } }`. The server verifies the same `JWT_SECRET`, rejects missing/invalid tokens, and joins the private room `user:<userId>`.
+- **Server → client event**: `notification:new` with the full notification document.
+- **Client behaviour**: on `connect` (including reconnects) the SPA refetches `GET /api/notifications` so events created while offline are not lost.
 
 ---
 

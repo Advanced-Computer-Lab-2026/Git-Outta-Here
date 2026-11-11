@@ -2,6 +2,9 @@ const DeferredCharge = require('../models/DeferredCharge');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Req. 117 — deferral notification
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // ==========================================
 // Create a Deferred Charge (Called when student chooses "Defer to Installment")
@@ -33,6 +36,15 @@ exports.createDeferredCharge = async (req, res, next) => {
     request.settlementOption = 'INSTALLMENT';
     request.settlementStatus = 'DEFERRED';
     await request.save();
+
+    // Req. 117 — the student is told their fee moved to the next installment.
+    await notificationService.notifyStudent(
+      request.student,
+      notificationTemplates.deferredChargeCreated({
+        amount: request.itemizedCost.totalCost,
+        reference: deferredCharge.installmentReference,
+      })
+    );
 
     return successResponse(res, deferredCharge, 'Deferred charge created successfully', 201);
   } catch (err) {

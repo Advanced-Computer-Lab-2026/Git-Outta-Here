@@ -1,8 +1,10 @@
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const config = require('./config/env');
 const errorHandler = require('./middleware/errorMiddleware');
+const { initRealtime } = require('./socket');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -81,7 +83,11 @@ app.use('/api/templates', templateRoutes); //natalie
 app.use(errorHandler);
 
 if (config.NODE_ENV !== 'test') {
-  app.listen(config.PORT, () => {
+  // Req. 117 — Socket.IO shares the HTTP server so JWTs and CORS stay identical.
+  const server = http.createServer(app);
+  initRealtime(server);
+
+  server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);
   });
 }
