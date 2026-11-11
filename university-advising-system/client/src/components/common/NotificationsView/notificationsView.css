@@ -19,21 +19,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
-.notifications-page__eyebrow,
 .notifications-page__heading h2,
 .notifications-page__description {
   margin: 0;
-}
-
-.notifications-page__eyebrow {
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .notifications-page__heading h2 {
@@ -83,6 +74,48 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Req. 117 — category filters */
+.notifications-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.notifications-page__filter {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e0ded7;
+  border-radius: 999px;
+  background: #fff;
+  color: #4b4b4b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.notifications-page__filter:hover {
+  border-color: #d6bd4c;
+}
+
+.notifications-page__filter.is-active {
+  border-color: #171717;
+  background: #171717;
+  color: #fff;
+}
+
+.notifications-page__type {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f4f2ec;
+  color: #5e5223;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
 }
 
 .notifications-page__item {

@@ -242,25 +242,6 @@
   gap: 16px;
 }
 
-.student-profile-menu {
-  position: relative;
-}
-
-.student-profile-menu__trigger {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--admin-border);
-  border-radius: 50%;
-  background: var(--admin-yellow);
-  color: var(--admin-ink);
-  font-family: var(--admin-font);
-  font-size: 16px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
 .student-page-content {
   min-width: 0;
   padding: 12px 8px 24px;

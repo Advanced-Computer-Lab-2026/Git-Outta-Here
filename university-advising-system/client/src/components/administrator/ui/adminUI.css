@@ -311,7 +311,40 @@
   }
 }
 
-/* 8. Shared topbar profile dropdown menu across all role shells. */
+/* 8. Shared topbar profile trigger & dropdown menu across all role shells. */
+.admin-profile-menu,
+.student-profile-menu,
+.advisor-profile-menu,
+.coordinator-profile-menu {
+  position: relative;
+}
+
+.admin-profile-menu__trigger,
+.student-profile-menu__trigger,
+.advisor-profile-menu__trigger,
+.coordinator-profile-menu__trigger {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 50%;
+  background: var(--admin-yellow, #f4e7a1);
+  color: var(--admin-ink, #171717);
+  font-family: var(--admin-font, Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-profile-menu__trigger:focus-visible,
+.student-profile-menu__trigger:focus-visible,
+.advisor-profile-menu__trigger:focus-visible,
+.coordinator-profile-menu__trigger:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
 .admin-profile-menu__card,
 .student-profile-menu__card,
 .advisor-profile-menu__card,
@@ -463,13 +496,4 @@
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.admin-sidebar__identity-copy span,
-.student-sidebar__identity-copy span,
-.advisor-sidebar__identity-copy span,
-.coordinator-sidebar__identity-copy span {
-  color: var(--admin-muted, #737373);
-  font-size: 12px;
-  line-height: 1.3;
 }

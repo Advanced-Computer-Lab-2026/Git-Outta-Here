@@ -63,6 +63,8 @@ A real Google sync requires valid OAuth credentials and a connected account; wit
 | **Session Mgmt** | `tests/logout_test.js` | `seed_profiles.js` | Verifies semantic logout. |
 | **User Profiles** | `tests/profile_test.js` | `seed_profiles.js` | Validates `/auth/me` and role-conditional data. |
 | **Notifications** | `tests/notification_test.js` | `seed_profiles.js`, `seed_notifications.js` | Verifies fetching, marking as read, and scoping. |
+| **Notification Events (Req. 117)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every notification template, plus the `type` / `since` / `limit` filters and `unreadCount`. |
+| **Notification Realtime (Req. 117)** | `server/tests/notificationRealtime.test.js` (Jest) | `seed_profiles.js` | Verifies audience gating (normal vs advising), per-user scoping, and Socket.IO JWT auth + room isolation. |
 | **Offerings** | `tests/offering_test.js` | `seed_profiles.js` | Tests offering creation, room conflict detection, and slotting. |
 | **Calendar Sync** | `tests/calendar_test.js` | `seed_profiles.js` (HTTP part only) | Verifies recurring-event generation, the `.ics` export, OAuth state rejection, and that no calendar password is ever requested. |
 | **Email Service** | `tests/email_test.js` | `seed_profiles.js` | Verifies the SMTP/Console fallback for emails. |
@@ -70,7 +72,17 @@ A real Google sync requires valid OAuth credentials and a connected account; wit
 ### Example Execution:
 ```bash
 node tests/notification_test.js
+node tests/notification_events_test.js          # Part A needs no server; Part B needs STUDENT_TOKEN
 ```
+
+Run the realtime suite from the server workspace:
+
+```bash
+cd university-advising-system/server
+npx jest tests/notificationRealtime.test.js --detectOpenHandles --forceExit
+```
+
+> Req. 117 delivery requires `socket.io` (server) and `socket.io-client` (client). If they are not installed the suite skips the Socket.IO block and the API still boots (the dependency is required lazily).
 
 ## Troubleshooting
 

@@ -11,6 +11,9 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+// Req. 117 — extra-hours, payment, deferral and refund notifications
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // ==========================================
 // Req. 83 — Request extra credit hours (Advisor)
@@ -203,6 +206,15 @@ exports.update = async (req, res, next) => {
 
     await request.save();
 
+    // Req. 117 — notify the requesting student of the coordinator's decision.
+    const decisionTemplate = request.status === 'APPROVED'
+      ? notificationTemplates.extraHoursApproved({ hours: request.requestedCreditHours })
+      : notificationTemplates.extraHoursRejected({
+        hours: request.requestedCreditHours,
+        note: request.coordinatorResponse,
+      });
+    await notificationService.notifyStudent(request.student, decisionTemplate);
+
     return successResponse(res, request, `Extra-hours request ${status.toLowerCase()} successfully`);
   } catch (err) {
     next(err);
@@ -322,6 +334,15 @@ exports.refundOrCancel = async (req, res, next) => {
 
     await request.save();
 
+    // Req. 117 — reversal confirmation (wallet refund or deferred-charge cancellation).
+    await notificationService.notifyStudent(
+      request.student,
+      notificationTemplates.refundProcessed({
+        amount: request.itemizedCost.totalCost,
+        mode: refundType,
+      })
+    );
+
     return successResponse(res, request, 'Financial record reversed and schedule updated successfully');
   } catch (err) {
     next(err);
@@ -405,13 +426,17 @@ exports.chooseSettlement = async (req, res, next) => {
 
     if (choice.toUpperCase() === 'INSTALLMENT') {
       // Confirmed choice: Add to next university installment (Req. 90, 92)
-      let deferred = await DeferredCharge.findOne({ extraHoursRequest: request._id });
+      let deferred = await DeferredCharge.findOne({
+        $or: [{ extraHoursRequest: request._id }, { request: request._id }]
+      });
       if (!deferred) {
         deferred = await DeferredCharge.create({
           student: student._id,
           extraHoursRequest: request._id,
+          request: request._id, // Teammate schema compatibility
           term: request.term,
           amount: request.itemizedCost.totalCost,
+          currency: 'EGP',
           installmentReference: `DEF-INST-${student.studentId}-${Date.now()}`,
           status: 'OUTSTANDING',
           confirmedAt: new Date()
@@ -429,6 +454,15 @@ exports.chooseSettlement = async (req, res, next) => {
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
+
+      // Req. 117 — deferral is a student-facing financial event.
+      await notificationService.notifyStudent(
+        student,
+        notificationTemplates.deferredChargeCreated({
+          amount: request.itemizedCost.totalCost,
+          reference: deferred.installmentReference,
+        })
+      );
 
       return successResponse(res, {
         request,
@@ -531,6 +565,12 @@ exports.payRequest = async (req, res, next) => {
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
 
+      // Req. 117 — payment confirmation (wallet).
+      await notificationService.notifyStudent(
+        student,
+        notificationTemplates.paymentCompleted({ amount: totalCost, method: 'WALLET' })
+      );
+
       return successResponse(res, {
         payment,
         request,
@@ -589,6 +629,12 @@ exports.payRequest = async (req, res, next) => {
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
+
+      // Req. 117 — payment confirmation (gateway). Only the last four digits are stored.
+      await notificationService.notifyStudent(
+        student,
+        notificationTemplates.paymentCompleted({ amount: totalCost, method: 'GATEWAY', last4: safeLast4 })
+      );
 
       return successResponse(res, {
         payment,

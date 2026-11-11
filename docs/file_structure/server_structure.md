@@ -86,16 +86,19 @@ university-advising-system/server/
 │   └── walletRoutes.js             # Routes for /api/wallet
 ├── services/                       # Core business logic (Reusable logic used by controllers)
 │   ├── activityService.js          # Logic for tracking and retrieving activities
+│   ├── advisingService.js          # Advising schedule building, validation, processing and reopening
 │   ├── authService.js              # Logic for password hashing and token generation
 │   ├── calendarService.js          # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js             # Sends transactional emails via SMTP
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
-│   ├── notificationService.js      # Logic for triggering and delivering notifications
+│   ├── notificationService.js      # Dispatch/retrieval of user notifications (Req. 117)
+│   ├── notificationTemplates.js    # Pure message builders for every Req. 117 notification type
 │   ├── offeringService.js          # Logic for managing course availability
 │   ├── paymentService.js           # Logic for processing financial transactions
 │   ├── scheduleService.js          # Complex logic for schedule generation and conflicts
 │   ├── scheduleValidationService.js# Logic for verifying if a schedule is valid
+│   ├── slotChangeRequestService.js # Slot-change details, alternatives and approve/reject decisions
 │   └── userProfileService.js           # Logic for managing and updating user profiles
 ├── seed/                           # Database initialization
 │   ├── data/                       # JSON files containing initial seed data
@@ -105,6 +108,7 @@ university-advising-system/server/
 │   ├── csvParser.js                # Utility to import courses/users from CSV
 │   ├── emailValidator.js           # Utility to check email formats
 │   ├── generateOtp.js             # Utility for generating one-time passwords
+│   ├── notificationEvents.js       # Req. 117 notification type/event catalogue and audience rules
 │   ├── passwordUtils.js            # Utility for password encryption/comparison
 │   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
 │   ├── requestHelper.js            # Utility for standardized request handling
@@ -114,5 +118,9 @@ university-advising-system/server/
 │   └── transcriptPDF.js           # Utility for generating PDF transcripts
 ├── validators/                     # Request validation schemas
 │   └── authValidators.js           # Validation rules for auth requests (email, password length)
-└── server.js                       # Entry point: initializes Express and connects components
+├── tests/                          # Jest integration tests (supertest + in-memory HTTP server)
+│   ├── notificationRealtime.test.js # Req. 117 service, HTTP contract and Socket.IO delivery
+│   └── ...                          # Existing workflow tests
+├── socket.js                       # Req. 117 Socket.IO server: JWT handshake, per-user rooms, emitToUser
+└── server.js                       # Entry point: initializes Express, HTTP server, Socket.IO and connects components
 ```

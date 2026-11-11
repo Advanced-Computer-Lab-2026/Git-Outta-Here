@@ -209,35 +209,6 @@
   flex: 0 0 auto;
 }
 
-.admin-profile-menu {
-  position: relative;
-}
-
-.admin-profile-menu__trigger {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--admin-ink);
-  border-radius: 50%;
-  background: #f3f0e2;
-  color: var(--admin-ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.admin-profile-menu__trigger:hover,
-.admin-profile-menu__trigger[aria-expanded="true"] {
-  background: var(--admin-yellow);
-}
-
-.admin-profile-menu__trigger:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: 2px;
-}
-
 .admin-page-content {
   min-width: 0;
   flex: 1;

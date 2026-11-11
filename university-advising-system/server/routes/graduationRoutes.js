@@ -23,6 +23,9 @@ router.put('/:id', auth, role(['ADVISOR']), controller.updateDraftPlan);
 router.delete('/:id', auth, role(['ADVISOR']), controller.deleteDraftPlan);
 router.post('/:id/submit', auth, role(['ADVISOR']), controller.submitPlan);
 
+// Req. 117 — route + notification declared; decision logic is a handoff (501).
+router.put('/:id/decision', auth, role(['COORDINATOR']), controller.decidePlan);
+
 // General / Read endpoints (Advisor, Coordinator, Student as applicable)
 router.get('/', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, controller.getById);

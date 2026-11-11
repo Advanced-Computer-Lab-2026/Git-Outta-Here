@@ -3,6 +3,9 @@ const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Req. 117 — exit-exam decision notification
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Senior exit exam registrations
 exports.getAllExitExamRequests = async (req, res, next) => {
@@ -109,6 +112,15 @@ exports.updateExitExamDecision = async (req, res, next) => {
     if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
 
     await request.save();
+
+    // Req. 117 — notify the student who owns the exit-exam petition.
+    const decisionTemplate = request.status === 'APPROVED'
+      ? notificationTemplates.exitExamApproved({ courseCode: request.courseCode })
+      : notificationTemplates.exitExamRejected({
+        courseCode: request.courseCode,
+        note: request.coordinatorResponse,
+      });
+    await notificationService.notifyStudent(request.student, decisionTemplate);
 
     return successResponse(res, request, `Exit exam request ${status.toLowerCase()} successfully`);
   } catch (err) {

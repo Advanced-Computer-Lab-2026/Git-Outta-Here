@@ -213,7 +213,6 @@ export default function StudentLayout({ children }) {
           </div>
           <div className="student-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
-            <span>{isAdvising ? 'Advising Student' : 'Normal Student'}</span>
           </div>
         </NavLink>
       </aside>

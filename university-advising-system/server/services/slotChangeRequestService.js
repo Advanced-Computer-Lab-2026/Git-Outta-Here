@@ -21,6 +21,9 @@ const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
 const { doSlotsOverlap } = require('./advisingService');
+// Req. 117 — slot-change decisions notify the requesting student.
+const notificationService = require('./notificationService');
+const notificationTemplates = require('./notificationTemplates');
 
 /** Shape a request the way the shared details view expects. */
 async function formatRequest(request, student) {
@@ -233,6 +236,16 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
       }
     }
 
+    // Req. 117 — the requesting student learns the outcome.
+    await notificationService.notifyStudent(
+      request.student,
+      notificationTemplates.slotChangeRejected({
+        courseCode: request.courseCode,
+        componentType: request.componentType,
+        note: request.advisorResponse,
+      })
+    );
+
     return formatRequest(request.toObject());
   }
 
@@ -373,6 +386,16 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
       { $set: { slots: scheduleDoc.slots } }
     );
   }
+
+  // Req. 117 — the requesting student learns the outcome and the new slot.
+  await notificationService.notifyStudent(
+    request.student,
+    notificationTemplates.slotChangeApproved({
+      courseCode: request.courseCode,
+      componentType: request.componentType,
+      slot: scheduleDoc.slots[slotIndex],
+    })
+  );
 
   return {
     ...(await formatRequest(request.toObject())),

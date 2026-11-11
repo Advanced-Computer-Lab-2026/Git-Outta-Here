@@ -83,7 +83,7 @@ university-advising-system/client/
 │   │       └── TranscriptView.jsx        # Academic transcript display
 │   ├── context/                    # State Management (React Context)
 │   │   ├── AuthContext.jsx                # Global user authentication state
-│   │   └── NotificationContext.jsx        # Global notification and alert state
+│   │   └── NotificationContext.jsx        # Global notification state; subscribes to Socket.IO (Req. 117)
 │   ├── hooks/                      # Custom React Hooks
 │   │   ├── useAuth.js                     # Hook for accessing auth state/methods
 │   │   └── useNotifications.js             # Hook for managing notifications
@@ -165,6 +165,7 @@ university-advising-system/client/
 │   │   ├── offeringService.js             # API calls for term offerings
 │   │   ├── paymentService.js              # API calls for payments
 │   │   ├── profileService.js              # API calls for user profiles
+│   │   ├── realtime.js                    # Socket.IO client for live notifications (Req. 117)
 │   │   ├── scheduleService.js             # API calls for schedule management
 │   │   ├── slotChangeService.js           # API calls for slot changes
 │   │   ├── studentService.js              # API calls for student records

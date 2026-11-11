@@ -62,11 +62,20 @@ export function useMyProfile() {
     profileService
       .getMyProfile()
       .then((envelope) => {
-        if (isCurrent) setProfile(envelope.data.user);
+        const user = envelope?.data?.user;
+        if (!user) {
+          throw new Error('Failed to load profile.');
+        }
+        if (isCurrent) setProfile(user);
       })
       .catch((err) => {
-        if (isCurrent) {
-          setError(err.response?.data?.message || 'Failed to load profile.');
+        if (!isCurrent) return;
+        if (err.response) {
+          setError(err.response.data?.message || 'Failed to load profile.');
+        } else if (err.request) {
+          setError('Unable to reach the server. Please make sure the backend is running.');
+        } else {
+          setError(err.message || 'Failed to load profile.');
         }
       })
       .finally(() => {

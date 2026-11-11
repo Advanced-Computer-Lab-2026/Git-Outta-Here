@@ -182,7 +182,6 @@ export default function AdvisorLayout({ children }) {
           </div>
           <div className="advisor-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
-            <span>Advisor</span>
           </div>
         </NavLink>
       </aside>
