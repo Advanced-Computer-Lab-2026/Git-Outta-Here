@@ -1,9 +1,40 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
-// import '../..components/common/ExtraHours/ExtraHoursRequestsPage.css';
 
 const STATUS_OPTIONS = ['PENDING', 'APPROVED', 'REJECTED'];
-const KEBAB_PANEL_WIDTH = 180; // keep in sync with .kebab-dropdown-panel width
+
+const REMOVAL_REASONS = [
+  {
+    key: 'FIRST_MAKEUP',
+    label: 'First makeup eligibility',
+    description: 'Incorrect mandatory designation — student is eligible for a first makeup.',
+  },
+  {
+    key: 'SECOND_MAKEUP',
+    label: 'Second makeup eligibility',
+    description: 'Only available when the student has 1 or 2 failed courses in semesters 1–6.',
+  },
+  {
+    key: 'INCORRECT_DESIGNATION',
+    label: 'Incorrect mandatory designation',
+    description: 'Course was flagged as mandatory in error.',
+  },
+  {
+    key: 'HOURS_EXCEEDED',
+    label: 'Completed more than 157 hours',
+    description: 'Deferral because the student has already exceeded 157 completed credit hours.',
+  },
+  {
+    key: 'RESTRICTED_PAIR',
+    label: 'Restricted pair deferral',
+    description: 'Deferral to avoid taking restricted pairs of CS, Math, or Physics in the same term.',
+  },
+];
+
+const REMOVAL_REASON_LABELS = REMOVAL_REASONS.reduce((acc, r) => {
+  acc[r.key] = r.label;
+  return acc;
+}, {});
 
 export default function MandatoryRemovalRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -25,11 +56,6 @@ export default function MandatoryRemovalRequestsPage() {
   const [modalDateFrom, setModalDateFrom] = useState('');
   const [modalDateTo, setModalDateTo] = useState('');
 
-  // Kebab menu — { id, rect } of the clicked trigger button
-  const [openMenu, setOpenMenu] = useState(null); // { id, top, left } | null
-  const menuPanelRef = useRef(null);
-  const menuTriggerRef = useRef(null);
-
   // Review modal
   const [activeModalRequest, setActiveModalRequest] = useState(null);
   const [responseNote, setResponseNote] = useState('');
@@ -41,31 +67,6 @@ export default function MandatoryRemovalRequestsPage() {
     setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
   const showConfirm = (title, message, onConfirm) =>
     setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
-
-  // Close kebab menu on outside click
-  useEffect(() => {
-    if (!openMenu) return undefined;
-    const handler = (e) => {
-      const inTrigger = menuTriggerRef.current && menuTriggerRef.current.contains(e.target);
-      const inPanel = menuPanelRef.current && menuPanelRef.current.contains(e.target);
-      if (!inTrigger && !inPanel) setOpenMenu(null);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [openMenu]);
-
-  // Close kebab menu on scroll/resize so the fixed-positioned panel
-  // doesn't drift away from its trigger button.
-  useEffect(() => {
-    if (!openMenu) return undefined;
-    const close = () => setOpenMenu(null);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [openMenu]);
 
   // Load advisors for filter dropdown
   useEffect(() => {
@@ -165,24 +166,6 @@ export default function MandatoryRemovalRequestsPage() {
     }
   };
 
-  const handleApproveWithConfirmation = (req) => {
-    setOpenMenu(null);
-    showConfirm(
-      'Approve Request',
-      `Approve the mandatory course removal request for ${req.course?.courseCode} (${req.student?.user?.fullName || req.student?.studentId})?`,
-      () => handleDecisionAction(req.id, 'APPROVED', 'Approved via quick action menu')
-    );
-  };
-
-  const handleRejectWithConfirmation = (req) => {
-    setOpenMenu(null);
-    showConfirm(
-      'Reject Request',
-      `Reject the mandatory course removal request for ${req.course?.courseCode} (${req.student?.user?.fullName || req.student?.studentId})?`,
-      () => handleDecisionAction(req.id, 'REJECTED', 'Rejected via quick action menu')
-    );
-  };
-
   const handleModalApprove = () => {
     if (!activeModalRequest) return;
     if (!responseNote.trim()) {
@@ -225,7 +208,7 @@ export default function MandatoryRemovalRequestsPage() {
       <div className="extra-hours-header">
         <div>
           <h2>Manage Mandatory Course Removal Requests</h2>
-          <p>Review advisor petitions to drop a mandatory course. Click a pending row or use the action menu to process.</p>
+          <p>Review advisor petitions to drop a mandatory course. Click a pending row to open the review panel.</p>
         </div>
       </div>
 
@@ -317,18 +300,16 @@ export default function MandatoryRemovalRequestsPage() {
               <th>Reason</th>
               <th>Submitted</th>
               <th>Status</th>
-              <th className="text-right" style={{ width: '90px' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="7" className="text-center">Loading requests...</td></tr>
+              <tr><td colSpan="6" className="text-center">Loading requests...</td></tr>
             ) : requests.length === 0 ? (
-              <tr><td colSpan="7" className="text-center">No mandatory-course removal requests found.</td></tr>
+              <tr><td colSpan="6" className="text-center">No mandatory-course removal requests found.</td></tr>
             ) : (
               requests.map((req) => {
                 const isPending = req.status === 'PENDING';
-                const isMenuOpen = openMenu?.id === req.id;
 
                 return (
                   <tr
@@ -356,7 +337,7 @@ export default function MandatoryRemovalRequestsPage() {
                       <strong>{req.course?.courseCode || '—'}</strong>
                       <span className="sub-text">{req.course?.courseName}</span>
                     </td>
-                    <td title={req.reason}>
+                    <td title={REMOVAL_REASON_LABELS[req.reason] || req.reason}>
                       <span
                         style={{
                           display: 'inline-block',
@@ -366,7 +347,7 @@ export default function MandatoryRemovalRequestsPage() {
                           textOverflow: 'ellipsis',
                         }}
                       >
-                        {req.reason || '—'}
+                        {REMOVAL_REASON_LABELS[req.reason] || req.reason || '—'}
                       </span>
                     </td>
                     <td>{req.submittedAt ? new Date(req.submittedAt).toLocaleDateString() : '—'}</td>
@@ -374,89 +355,6 @@ export default function MandatoryRemovalRequestsPage() {
                       <span className={`status-badge status-${req.status?.toLowerCase()}`}>
                         {req.status}
                       </span>
-                    </td>
-                    <td className="text-right">
-                      {isPending ? (
-                        <>
-                          <button
-                            type="button"
-                            className="kebab-trigger-btn"
-                            ref={isMenuOpen ? menuTriggerRef : null}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (isMenuOpen) {
-                                    setOpenMenu(null);
-                                    return;
-                                }
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                const PANEL_LEFT_OFFSET = 25; // ← tweak this number to shift further left
-                                setOpenMenu({
-                                    id: req.id,
-                                    top: rect.bottom + 4,
-                                    left: Math.min(
-                                    rect.right - KEBAB_PANEL_WIDTH - PANEL_LEFT_OFFSET,
-                                    window.innerWidth - KEBAB_PANEL_WIDTH - 8
-                                    ),
-                                });
-                            }}
-                            title="Actions"
-                            aria-haspopup="menu"
-                            aria-expanded={isMenuOpen}
-                          >
-                            ⋮
-                          </button>
-
-                          {isMenuOpen && (
-                            <div
-                              ref={menuPanelRef}
-                              className="kebab-dropdown-panel"
-                              style={{
-                                position: 'fixed',
-                                top: openMenu.top,
-                                left: openMenu.left,
-                                zIndex: 3000,
-                              }}
-                            >
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenMenu(null);
-                                  openReview(req);
-                                }}
-                              >
-                                Review Petition
-                              </button>
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                style={{ color: 'var(--admin-success, #2e7d32)', fontWeight: '600' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleApproveWithConfirmation(req);
-                                }}
-                              >
-                                Approve Request
-                              </button>
-                              <div className="kebab-dropdown-divider"></div>
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                style={{ color: 'var(--admin-danger, #e74c3c)', fontWeight: '600' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRejectWithConfirmation(req);
-                                }}
-                              >
-                                Reject Request
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <span className="processed-hint">Locked</span>
-                      )}
                     </td>
                   </tr>
                 );
@@ -466,7 +364,7 @@ export default function MandatoryRemovalRequestsPage() {
         </table>
       </div>
 
-      {/* All Filters Modal — every filter lives here now */}
+      {/* All Filters Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
@@ -548,7 +446,7 @@ export default function MandatoryRemovalRequestsPage() {
         </div>
       )}
 
-      {/* Review & Decision Modal (unchanged) */}
+      {/* Review & Decision Modal */}
       {activeModalRequest && (
         <div className="admin-modal-backdrop" onClick={() => setActiveModalRequest(null)}>
           <div className="admin-modal-card review-modal-card" onClick={(e) => e.stopPropagation()}>
@@ -604,7 +502,7 @@ export default function MandatoryRemovalRequestsPage() {
                     fontSize: 13,
                   }}
                 >
-                  {activeModalRequest.reason || '—'}
+                  {REMOVAL_REASON_LABELS[activeModalRequest.reason] || activeModalRequest.reason || '—'}
                 </div>
               </div>
 
@@ -670,7 +568,7 @@ export default function MandatoryRemovalRequestsPage() {
         </div>
       )}
 
-      {/* Alert / Confirm dialog (unchanged) */}
+      {/* Alert / Confirm dialog */}
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
           <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
