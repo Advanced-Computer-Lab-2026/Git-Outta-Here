@@ -207,7 +207,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname.startsWith('/advisor/notifications') ? 'Advisor Portal' : pathname.startsWith('/advisor/requests/slot-changes') ? 'Slot Change Requests' : 'Advisor'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : 'Advisor Portal'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />

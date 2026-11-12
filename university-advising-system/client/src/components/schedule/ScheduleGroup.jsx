@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { scheduleService } from '../../services/scheduleService';
+import { formatAcademicStanding } from '../../utils/formatUtils';
+import './scheduleGroup.css';
 
 const UI = {
   ink: '#171717',
@@ -143,7 +145,7 @@ export default function ScheduleGroup() {
 
       {/* Main Table Card */}
       <div style={{ background: UI.paper, borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+        <table className="schedule-group-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
           <thead>
             <tr>
               <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Student ID</th>
@@ -173,7 +175,7 @@ export default function ScheduleGroup() {
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{s.gpa || '-'}</td>
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
                     <span style={{ color: s.standing === 'PROBATION' ? '#991B1B' : 'inherit' }}>
-                      {s.standing === 'GOOD_ACADEMIC_STANDING' ? 'Good' : (s.standing || '-')}
+                      {s.standing ? formatAcademicStanding(s.standing) : '-'}
                     </span>
                   </td>
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{s.advisor || '-'}</td>

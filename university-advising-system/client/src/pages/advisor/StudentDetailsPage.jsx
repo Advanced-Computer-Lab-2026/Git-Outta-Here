@@ -5,6 +5,7 @@ import { getAuthToken } from '../../services/authStorage';
 import { studentService } from '../../services/studentService';
 import { advisorService } from '../../services/advisorService'; 
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
+import { formatPreferredTimeSlots } from '../../utils/formatUtils';
 import '../../components/common/ExtraHours/extraHours.css';
 
 // const REMOVAL_REASONS = [
@@ -740,29 +741,13 @@ onClick={() => {
                 <div>
                   <label className="review-meta-label">Preferred Time Slots</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
-                    {prefData?.preferences?.preferredTimeSlots?.map((t) => {
-                      const s = String(t || '').trim().toLowerCase();
-                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
-                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
-                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
-                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
-                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
-                      return t;
-                    }).join(', ') || 'None specified'}
+                    {formatPreferredTimeSlots(prefData?.preferences?.preferredTimeSlots, 'None specified')}
                   </div>
                 </div>
                 <div>
                   <label className="review-meta-label">Avoided Time Slots</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
-                    {prefData?.preferences?.avoidedTimeRanges?.map((t) => {
-                      const s = String(t || '').trim().toLowerCase();
-                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
-                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
-                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
-                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
-                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
-                      return t;
-                    }).join(', ') || 'None specified'}
+                    {formatPreferredTimeSlots(prefData?.preferences?.avoidedTimeRanges, 'None specified')}
                   </div>
                 </div>
                 <div>

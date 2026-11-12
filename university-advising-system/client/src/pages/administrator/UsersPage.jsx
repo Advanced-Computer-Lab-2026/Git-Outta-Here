@@ -142,7 +142,6 @@ export default function UsersPage() {
   return (
     <div className="admin-users">
       <header className="admin-users__heading">
-        <p>People</p>
         <h2>User Accounts</h2>
       </header>
 
@@ -164,7 +163,7 @@ export default function UsersPage() {
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by name or email"
+            placeholder="Search ID, name, or email"
           />
         </div>
         <div className="admin-users__filter-field">

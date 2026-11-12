@@ -699,10 +699,11 @@
   font-size: 13px;
   color: var(--asb-body);
   vertical-align: middle;
+  transition: background-color 140ms ease;
 }
 
 .asb-clean-table tr:hover td {
-  background: #faf9f5;
+  background: #f8efd0;
 }
 
 .asb-clean-table tr:last-child td {

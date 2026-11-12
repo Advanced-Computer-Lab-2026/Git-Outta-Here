@@ -1,19 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import { formatPreferredSlotLabel, GUC_TIME_SLOTS } from '../../utils/formatUtils';
 import styles from './PreferencesPage.module.css';
 
 const DAYS_OPTIONS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const TIMES_OPTIONS = ['Slot 1', 'Slot 2', 'Slot 3', 'Slot 4', 'Slot 5'];
-
-const normalizeTimeSlotLabel = (val) => {
-  const s = String(val || '').trim().toLowerCase();
-  if (s === 'early morning' || s === 'first' || s === 'first slot' || s === 'slot 1' || s === '1') return 'Slot 1';
-  if (s === 'late morning' || s === 'second' || s === 'second slot' || s === 'slot 2' || s === '2') return 'Slot 2';
-  if (s === 'afternoon' || s === 'third' || s === 'third slot' || s === 'slot 3' || s === '3') return 'Slot 3';
-  if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot' || s === 'slot 4' || s === '4') return 'Slot 4';
-  if (s === 'evening' || s === 'fifth' || s === 'fifth slot' || s === 'slot 5' || s === '5') return 'Slot 5';
-  return val;
-};
+const TIMES_OPTIONS = GUC_TIME_SLOTS;
 
 const GROUP_OPTIONS = ['Group 1', 'Group 2', 'Group 3', 'Group 4', 'Group 5'];
 const PRIORITY_CHOICES = [
@@ -49,8 +40,8 @@ export default function PreferencesPage() {
           setPreferredDaysOff(data.preferredDaysOff || []);
           setPreferredDaysToAttend(data.preferredDaysToAttend || []);
           setAvoidedDays(data.avoidedDays || []);
-          setPreferredTimeSlots([...new Set((data.preferredTimeSlots || []).map(normalizeTimeSlotLabel))]);
-          setAvoidedTimeRanges([...new Set((data.avoidedTimeRanges || []).map(normalizeTimeSlotLabel))]);
+          setPreferredTimeSlots([...new Set((data.preferredTimeSlots || []).map(formatPreferredSlotLabel).filter(Boolean))]);
+          setAvoidedTimeRanges([...new Set((data.avoidedTimeRanges || []).map(formatPreferredSlotLabel).filter(Boolean))]);
           setPreferredGroups(data.preferredGroups || []);
           setNotes(data.notes || '');
           if (data.priorityOrder && data.priorityOrder.length > 0) {

@@ -1024,6 +1024,8 @@ exports.createDraftSchedule = async (req, res, next) => {
     }
 
     student.workflowStatus = 'Draft';
+    student.blockingStep = 'Draft under revision by advisor';
+    student.statusUpdatedAt = new Date();
     await student.save();
 
     const preferenceRecord = await SchedulingPreference.findOne({
@@ -1049,6 +1051,8 @@ exports.createDraftSchedule = async (req, res, next) => {
       studentDetails: {
         studentId: student.studentId,
         fullName: student.user ? student.user.fullName : 'N/A',
+        workflowStatus: student.workflowStatus,
+        blockingStep: student.blockingStep,
       },
       preferences: preferenceRecord ? {
         hasSubmittedPreferences: true,

@@ -274,24 +274,52 @@ const validateBachelorProjectConstraints = (slots) => {
 // };
 
 const calculateScheduleStatus = async (student) => {
-  // Workflow status is calculated automatically from:
-  // student's draft, pending approvals, settlement decision and processing actions
-
-  const pendingSlotChanges = await SlotChangeRequest.findOne({
-    student: student._id,
-    status: 'Pending'
-  });
-
-  const openSwaps = await SwapRequest.findOne({
-    requester: student._id,
-    status: 'Open'
-  });
+  // Derive schedule status from pending requests, persisted schedule records, and workflow state
+  const [pendingSlotChanges, openSwaps, latestProcessed, latestDraft] = await Promise.all([
+    SlotChangeRequest.findOne({
+      student: student._id,
+      status: 'Pending',
+    }).lean(),
+    SwapRequest.findOne({
+      requester: student._id,
+      status: 'Open',
+    }).lean(),
+    ProcessedSchedule.findOne({ student: student._id })
+      .sort({ updatedAt: -1 })
+      .select('scheduleStatus')
+      .lean(),
+    DraftSchedule.findOne({ student: student._id })
+      .sort({ updatedAt: -1 })
+      .select('status courses slots')
+      .lean(),
+  ]);
 
   if (pendingSlotChanges || openSwaps) {
     return 'Pending Approval';
   }
 
-  return 'Processed'; // Default status
+  if (latestProcessed && latestProcessed.scheduleStatus && latestProcessed.scheduleStatus !== 'Draft') {
+    return latestProcessed.scheduleStatus;
+  }
+
+  if (latestDraft) {
+    const hasDraftContent =
+      (latestDraft.courses?.length || 0) > 0 || (latestDraft.slots?.length || 0) > 0;
+    const workflowNotStarted =
+      !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+
+    if (hasDraftContent || !workflowNotStarted) {
+      if (latestDraft.status === 'FINALIZED') return 'Processed';
+      if (latestDraft.status === 'READY_FOR_REVIEW') return 'Ready for Student Review';
+      return 'Draft';
+    }
+  }
+
+  if (student.workflowStatus) {
+    return student.workflowStatus;
+  }
+
+  return student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started';
 };
 
 // const processRemovalRequest = async (requestId, status, note) => {
@@ -1112,20 +1140,20 @@ const getDraftSchedule = async (student, termIdentifier) => {
     buildTermOfferingsMap(termDoc, termName).catch(() => ({})),
   ]);
 
-  if (!draft) {
-    draft = await DraftSchedule.create({
-      student: student._id,
-      term: termName,
-      courses: [],
-      slots: [],
-      status: 'ACTIVE',
-    });
-  }
+  // Keep GET read-only: return an unsaved virtual draft shape when no draft exists in DB yet
+  const draftPayload = draft || {
+    student: student._id,
+    term: termName,
+    courses: [],
+    slots: [],
+    status: 'ACTIVE',
+    version: 1,
+  };
 
   const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
   return {
-    draft,
+    draft: draftPayload,
     studentDetails: {
       studentId: student.studentId,
       studentName: student.user ? student.user.fullName : 'N/A',
