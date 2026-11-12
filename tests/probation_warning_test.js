@@ -5,8 +5,10 @@ const path = require('path');
 /**
  * Req. 118 — warning email after two consecutive semesters on probation.
  *
- * Part A runs without a server or database: term ordinals, streak math,
- * per-streak de-duplication and the exact email/notification wording.
+ * Requirement interpretation (B): the warning fires for the 2nd consecutive
+ * probation term AND for every consecutive probation term after that, until
+ * the student returns to good standing. Part A verifies the per-channel
+ * dedup logic and the copy for the 2nd, 3rd, ... consecutive term.
  *
  * Part B exercises the HTTP contract of /api/probation. It only uses
  * `dryRun: true`, so it never sends mail. Export COORDINATOR_TOKEN before
@@ -176,17 +178,33 @@ function testPure() {
     );
   });
 
-  // ── de-duplication ────────────────────────────────────────────────────────
-  check('a warning is not repeated within the same streak', () => {
+  // ── per-channel, per-term de-duplication (interpretation B) ──────────────
+  check('each channel warns once per term, then again for the next term', () => {
+    // No prior warning → both channels due.
+    assert.strictEqual(probation.isChannelDue(null, 'email', 6080), true);
+    assert.strictEqual(probation.isChannelDue(null, 'notification', 6080), true);
+    assert.strictEqual(probation.isChannelDue({}, 'email', 6080), true);
+
+    // Email sent for 6080 → not due for 6080, but due for 6081.
+    const warned6080 = { email: { lastTermOrdinal: 6080 } };
+    assert.strictEqual(probation.isChannelDue(warned6080, 'email', 6080), false);
+    assert.strictEqual(probation.isChannelDue(warned6080, 'email', 6081), true);
+    // Notification channel is independent: still due for 6080.
+    assert.strictEqual(probation.isChannelDue(warned6080, 'notification', 6080), true);
+
+    // Both channels fired for 6080 → both due again for 6081 (per-term warning).
+    const both = {
+      email: { lastTermOrdinal: 6080 },
+      notification: { lastTermOrdinal: 6080 },
+    };
+    assert.strictEqual(probation.isChannelDue(both, 'email', 6081), true);
+    assert.strictEqual(probation.isChannelDue(both, 'notification', 6081), true);
+
+    // Pointer for a LATER term than the one being evaluated → not due (defensive).
     assert.strictEqual(
-      probation.wasAlreadyWarnedForStreak({ streakStartOrdinal: 6079 }, 6079),
-      true
-    );
-    assert.strictEqual(
-      probation.wasAlreadyWarnedForStreak({ streakStartOrdinal: 6079 }, 6085),
+      probation.isChannelDue({ email: { lastTermOrdinal: 6090 } }, 'email', 6080),
       false
     );
-    assert.strictEqual(probation.wasAlreadyWarnedForStreak(null, 6079), false);
   });
 
   // ── notification copy ─────────────────────────────────────────────────────
@@ -195,6 +213,7 @@ function testPure() {
     nextTerm: 'Spring 2027',
     gpa: 3.85,
     advisorName: 'Mariam Fahmy',
+    streak: 2,
   });
 
   check('probation warning uses PROBATION_WARNING / WARNING', () => {
@@ -223,6 +242,32 @@ function testPure() {
     assert.ok(!TYPE_AUDIENCE[TYPE.PROBATION_WARNING].includes('NORMAL'));
   });
 
+  check('third consecutive term produces a distinct notification and email', () => {
+    const thirdNotice = templates.probationWarning({
+      term: 'Spring 2027',
+      nextTerm: 'Summer 2027',
+      gpa: 3.85,
+      advisorName: 'Mariam Fahmy',
+      streak: 3,
+    });
+    assert.match(thirdNotice.message, /third consecutive semester on probation/);
+    assert.match(thirdNotice.title, /3 consecutive semesters/);
+
+    const thirdEmail = emailService.render({
+      template: 'PROBATION_WARNING',
+      email: 'sara.hassan@student.guc.edu.eg',
+      name: 'Sara Hassan Ibrahim',
+      extra: {
+        term: 'Spring 2027',
+        nextTerm: 'Summer 2027',
+        gpa: 3.85,
+        advisorName: 'Mariam Fahmy',
+        streak: 3,
+      },
+    });
+    assert.match(thirdEmail.body, /third consecutive semester on probation/);
+  });
+
   // ── email copy (rendered, never sent) ─────────────────────────────────────
   const rendered = emailService.render({
     template: 'PROBATION_WARNING',
@@ -233,6 +278,7 @@ function testPure() {
       nextTerm: 'Spring 2027',
       gpa: 3.85,
       advisorName: 'Mariam Fahmy',
+      streak: 2,
     },
   });
 

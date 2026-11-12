@@ -1,22 +1,5 @@
-/**
+/*
  * Req. 118 — academic probation warnings.
- *
- * Requirement: an advising student receives a warning email after remaining on
- * probation for two consecutive semesters, telling them that failing to leave
- * probation in the following semester may expose them to termination.
- *
- * This service is the only writer of `Student.academicStandingHistory` and
- * `Student.probationWarning`. It deliberately does NOT write
- * `Student.academicStanding`: evaluating a past term must never regress the
- * student's current standing. The standing is an *input* — whatever the
- * registrar/advising process set on the student for that term.
- *
- * Trigger: `runDueEvaluations` is called by the in-process scheduler that
- * `server.js` starts (on boot, then every 6 hours). It evaluates every term
- * whose `termEnd` has passed and which carries no `probationEvaluatedAt`
- * stamp, so a term is processed exactly once. The manual
- * `POST /api/probation/evaluate` endpoint reuses the same code path and is
- * idempotent, which is what the demo and tests drive.
  */
 
 const AcademicTerm = require('../models/AcademicTerm');
@@ -116,11 +99,14 @@ function upsertHistoryEntry(history = [], entry) {
   return next;
 }
 
-function wasAlreadyWarnedForStreak(probationWarning, streakStartOrdinal) {
-  if (!probationWarning) return false;
-  const warned = probationWarning.streakStartOrdinal;
-  if (warned === null || warned === undefined || streakStartOrdinal === null) return false;
-  return Number(warned) === Number(streakStartOrdinal);
+/**
+ * True when the given delivery channel still needs a warning for `termOrdinal`.
+ *
+ */
+function isChannelDue(probationWarning, channel, termOrdinal) {
+  const last = probationWarning?.[channel]?.lastTermOrdinal;
+  if (last === null || last === undefined) return true;
+  return Number(last) < Number(termOrdinal);
 }
 
 /**
@@ -129,9 +115,13 @@ function wasAlreadyWarnedForStreak(probationWarning, streakStartOrdinal) {
  */
 function isSameHistoryEntry(existing, entry) {
   if (!existing) return false;
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
   return (
     existing.standing === entry.standing &&
-    (Number(existing.gpa) || null) === (Number(entry.gpa) || null) &&
+    num(existing.gpa) === num(entry.gpa) &&
     (existing.termName || null) === (entry.termName || null)
   );
 }
@@ -169,8 +159,12 @@ async function evaluateStudent({ student, term, termOrdinal, dryRun = false }) {
   );
   const { streak, streakStartOrdinal } = computeProbationStreak(history, termOrdinal);
 
-  const warningDue =
-    streak >= 2 && !wasAlreadyWarnedForStreak(student.probationWarning, streakStartOrdinal);
+  // Requirement (B): every term from the 2nd consecutive probation term onward
+  // produces a fresh warning, once per channel.
+  const warning = student.probationWarning || {};
+  const needsEmail = streak >= 2 && isChannelDue(warning, 'email', termOrdinal);
+  const needsNotification = streak >= 2 && isChannelDue(warning, 'notification', termOrdinal);
+  const warningDue = needsEmail || needsNotification;
 
   const result = {
     studentId: student.studentId,
@@ -184,11 +178,19 @@ async function evaluateStudent({ student, term, termOrdinal, dryRun = false }) {
     warningSent: false,
     notificationCreated: false,
     error: null,
+    retryableFailure: false, // blocks the term stamp (email outage, transient bell failure)
+    permanentFailure: false, // does NOT block the term stamp (missing user email)
+  };
+
+  const recordError = (message, { permanent = false } = {}) => {
+    if (!result.error) result.error = message;
+    if (permanent) result.permanentFailure = true;
+    else result.retryableFailure = true;
   };
 
   if (dryRun) return result;
 
-  // Record this term's standing (upsert by ordinal) before touching email.
+  // Record this term's standing (upsert by ordinal) before touching delivery.
   // Skipped when the row is already identical, so re-runs are side-effect free.
   if (!isSameHistoryEntry(existing, entry)) {
     await Student.updateOne(
@@ -199,48 +201,80 @@ async function evaluateStudent({ student, term, termOrdinal, dryRun = false }) {
 
   if (!warningDue) return result;
 
-  if (!email) {
-    result.error = 'Student user has no GUC email address';
-    return result;
-  }
-
   const nextTerm = termNameFromOrdinal(termOrdinal + 1);
 
-  const emailResult = await emailService.execute({
-    template: 'PROBATION_WARNING',
-    email,
-    name: fullName,
-    extra: { term: term.name, nextTerm, gpa, advisorName },
-  });
+  // ── Email channel ────────────────────────────────────────────────────────
+  if (needsEmail) {
+    console.log("[Probation] Sending mail to student: ", fullName);
+    if (!email) {
+      // Data problem, not a delivery problem. Do NOT block term stamping; still
+      // try the in-app bell below so the student is not silent.
+      recordError('Student user has no GUC email address', { permanent: true });
+    } else {
+      const emailResult = await emailService.execute({
+        template: 'PROBATION_WARNING',
+        email,
+        name: fullName,
+        extra: { term: term.name, nextTerm, gpa, advisorName, streak },
+      });
 
-  if (!emailResult.success) {
-    // Do NOT stamp the warning and do NOT create the in-app copy: the next run
-    // must retry, and a retry must not produce duplicate notifications.
-    result.error = emailResult.error || 'Email delivery failed';
-    return result;
+      if (!emailResult.success) {
+        // Retryable: leave the pointer where it was so the next run retries.
+        recordError(emailResult.error || 'Email delivery failed');
+      } else {
+        await Student.updateOne(
+          { _id: student._id },
+          {
+            $set: {
+              'probationWarning.email.lastTermOrdinal': termOrdinal,
+              'probationWarning.email.lastSentAt': new Date(),
+              'probationWarning.email.lastTerm': term._id || null,
+              'probationWarning.email.lastTermName': term.name,
+              'probationWarning.streakStartOrdinal': streakStartOrdinal,
+            },
+          }
+        );
+        result.warningSent = true;
+      }
+    }
   }
 
-  await Student.updateOne(
-    { _id: student._id },
-    {
-      $set: {
-        probationWarning: {
-          sentAt: new Date(),
-          term: term._id || null,
-          termName: term.name,
-          streakStartOrdinal,
-        },
-      },
+  // ── Notification channel ─────────────────────────────────────────────────
+  // Attempted regardless of email outcome so an email outage (or a missing
+  // address) cannot suppress the in-app warning.
+  if (needsNotification) {
+    console.log("[Probation] Sending notification to student: ", fullName);
+    try {
+      const notification = await notificationService.notifyStudent(
+        student,
+        templates.probationWarning({
+          term: term.name,
+          nextTerm,
+          gpa,
+          advisorName,
+          streak,
+        })
+      );
+
+      if (notification) {
+        await Student.updateOne(
+          { _id: student._id },
+          {
+            $set: {
+              'probationWarning.notification.lastTermOrdinal': termOrdinal,
+              'probationWarning.notification.lastSentAt': new Date(),
+            },
+          }
+        );
+        result.notificationCreated = true;
+      } else {
+        recordError('Notification not created');
+      }
+    } catch (err) {
+      recordError(`Notification failed: ${err.message}`);
     }
-  );
+  }
 
-  const notification = await notificationService.notifyStudent(
-    student,
-    templates.probationWarning({ term: term.name, nextTerm, gpa, advisorName })
-  );
-
-  result.warningSent = true;
-  result.notificationCreated = Boolean(notification);
   return result;
 }
 
@@ -270,7 +304,8 @@ async function evaluateTerm({ term, dryRun = false }) {
   let warningsDue = 0;
   let warningsSent = 0;
   let notificationsCreated = 0;
-  let failures = 0;
+  let retryableFailures = 0;
+  let permanentFailures = 0;
 
   for (const student of students) {
     try {
@@ -279,24 +314,26 @@ async function evaluateTerm({ term, dryRun = false }) {
       if (result.warningDue) warningsDue += 1;
       if (result.warningSent) warningsSent += 1;
       if (result.notificationCreated) notificationsCreated += 1;
-      if (result.error) failures += 1;
+      if (result.retryableFailure) retryableFailures += 1;
+      if (result.permanentFailure) permanentFailures += 1;
     } catch (err) {
-      failures += 1;
+      retryableFailures += 1;
       results.push({
         studentId: student.studentId,
         email: student.user?.email || null,
         error: err.message,
+        retryableFailure: true,
       });
     }
   }
 
-  // Only stamp the term when nothing failed. An email outage must leave the
-  // term eligible so the scheduler retries it instead of silently dropping it.
-  // Re-runs keep the original timestamp and never lower the warning count.
+  // Only stamp the term when no RETRYABLE failure occurred. A permanent problem
+  // (e.g. a student with no User.email) must not pin the scheduler on the same
+  // term forever. Re-runs keep the original timestamp and never lower the count.
   let evaluatedAt = term.probationEvaluatedAt || null;
   let stamped = false;
 
-  if (!dryRun && failures === 0) {
+  if (!dryRun && retryableFailures === 0) {
     evaluatedAt = term.probationEvaluatedAt || new Date();
     const previousCount = Number(term.probationEvaluatedCount) || 0;
 
@@ -327,16 +364,24 @@ async function evaluateTerm({ term, dryRun = false }) {
     warningsDue,
     warningsSent,
     notificationsCreated,
-    failures,
+    retryableFailures,
+    permanentFailures,
+    failures: retryableFailures + permanentFailures,
     students: results,
   };
 }
 
 /**
  * Scheduler entry point: evaluate every finished term that has not been
- * stamped yet. Safe to call repeatedly — the stamp is the idempotency key.
+ * stamped yet, oldest first.
+ *
+ * Stops at the first term that did not stamp. With per-term warnings, a newer
+ * term evaluated against an incomplete ledger could compute the wrong streak
+ * and skip a warning, so we retry from the earliest un-stamped term on the
+ * next tick.
  */
 async function runDueEvaluations({ now = new Date() } = {}) {
+  console.log(`[probation] Running due evaluations at ${now.toISOString()}`);
   const dueTerms = await AcademicTerm.find({
     termEnd: { $lte: now },
     probationEvaluatedAt: null,
@@ -345,13 +390,22 @@ async function runDueEvaluations({ now = new Date() } = {}) {
   const summaries = [];
   for (const term of dueTerms) {
     try {
-      summaries.push(await evaluateTerm({ term }));
+      const summary = await evaluateTerm({ term });
+      summaries.push(summary);
+      if (!summary.stamped && !summary.dryRun) {
+        console.warn(
+          `[probation] Stopping at ${term.name}: term not stamped ` +
+            `(retryable failures: ${summary.retryableFailures}). Will retry next tick.`
+        );
+        break;
+      }
     } catch (err) {
       console.error(`[probation] Evaluation failed for ${term.name}:`, err.message);
       summaries.push({
         term: { id: String(term._id), name: term.name },
         error: err.message,
       });
+      break;
     }
   }
 
@@ -396,7 +450,7 @@ module.exports = {
   termNameFromOrdinal,
   computeProbationStreak,
   upsertHistoryEntry,
-  wasAlreadyWarnedForStreak,
+  isChannelDue,
   isSameHistoryEntry,
   evaluateStudent,
   evaluateTerm,

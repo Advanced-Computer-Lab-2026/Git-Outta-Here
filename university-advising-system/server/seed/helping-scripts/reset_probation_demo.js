@@ -11,7 +11,7 @@ const config = require('../../config/env');
  *
  * It reverts, for the target student only:
  *   - the `academicStandingHistory` entry written for the term,
- *   - the `probationWarning` de-duplication stamp,
+ *   - the per-channel `probationWarning` delivery pointers,
  *   - the `PROBATION_WARNING` notifications created by that evaluation,
  * and clears the term's `probationEvaluatedAt` / `probationEvaluatedCount`.
  *
@@ -62,9 +62,8 @@ async function reset() {
     (entry) => String(entry.termName || '').toLowerCase() !== term.name.toLowerCase()
   );
   student.probationWarning = {
-    sentAt: null,
-    term: null,
-    termName: null,
+    email: { lastTermOrdinal: null, lastSentAt: null, lastTerm: null, lastTermName: null },
+    notification: { lastTermOrdinal: null, lastSentAt: null },
     streakStartOrdinal: null,
   };
   await student.save();

@@ -118,8 +118,10 @@ exports.getStatus = async (req, res, next) => {
           lastEvaluatedTerm: latestOrdinal
             ? probationService.termNameFromOrdinal(latestOrdinal)
             : null,
-          warningSentAt: s.probationWarning?.sentAt || null,
-          warningTerm: s.probationWarning?.termName || null,
+          // Per-channel delivery stamps, so ops can spot "email ok, bell missing".
+          warningEmailSentAt: s.probationWarning?.email?.lastSentAt || null,
+          warningEmailTerm: s.probationWarning?.email?.lastTermName || null,
+          warningNotificationSentAt: s.probationWarning?.notification?.lastSentAt || null,
         };
       });
 

@@ -11,6 +11,14 @@ two consecutive semesters.
 > student's GUC email after the second consecutive probation semester. It warns
 > that if the student does not leave probation in the following semester, the
 > student may be exposed to termination from the university.
+>
+> > **Interpretation used:** the warning fires on the
+> 2nd consecutive probation term *and on every consecutive probation term after
+> that*, until the student returns to good academic standing. Each term with
+> `streak >= 2` produces a fresh email + in-app notification, deduped per
+> channel by `probationWarning.email.lastTermOrdinal` and
+> `probationWarning.notification.lastTermOrdinal`. Re-evaluating a term never
+> re-sends; the next probation term fires again.
 
 ## Trigger model
 
@@ -23,12 +31,11 @@ itself:
 | First pass | `setTimeout` 30 seconds after boot (lets Mongo connect first). |
 | Recurring | `setInterval` every 6 hours. |
 | Selection | `AcademicTerm.find({ termEnd: { $lte: now }, probationEvaluatedAt: null })`. |
-| Manual | `POST /api/probation/evaluate` runs the same service (supports `dryRun`). |
 
-Both timer handles are `unref()`ed, so they never keep the Node process alive by
-themselves. The per-term `probationEvaluatedAt` stamp is the idempotency key: a
-term is evaluated exactly once, even across restarts, unless an email failed (in
-which case it is left unstamped for the next retry).
+`runDueEvaluations` iterates in `termEnd` order and **stops at the first term
+that did not stamp**. With per-term warnings, a newer term evaluated against an
+incomplete ledger could compute the wrong streak and skip a warning, so we
+retry from the earliest un-stamped term on the next tick.
 
 ## Related Files
 
@@ -88,9 +95,14 @@ followed by `roleMiddleware(['COORDINATOR', 'ADMINISTRATOR'])`.
 - `upsertHistoryEntry(history, entry)`
   - **Logic**: Removes any entry with the same `termOrdinal`, appends the new one,
     and keeps the array sorted by ordinal. Guarantees one row per term.
-- `wasAlreadyWarnedForStreak(probationWarning, streakStartOrdinal)`
-  - **Logic**: Compares the stored `probationWarning.streakStartOrdinal` with the
-    current streak's start. Same start → already warned; a new streak → not warned.
+- `isChannelDue(probationWarning, channel, termOrdinal)`
+  - **Input**: `probationWarning` sub-doc, channel name (`'email'` or
+    `'notification'`), and the ordinal being evaluated.
+  - **Logic**: Returns `true` when
+    `probationWarning[channel].lastTermOrdinal` is unset or is `< termOrdinal`.
+    Used per channel so email and notification retry independently after a
+    partial failure, and each new probation term fires again (interpretation B).
+  - **Returns**: `boolean`.
 - `isSameHistoryEntry(existing, entry)`
   - **Logic**: True when standing, GPA and term name already match, so re-running a
     term does not churn `recordedAt`.
@@ -101,13 +113,18 @@ followed by `roleMiddleware(['COORDINATOR', 'ADMINISTRATOR'])`.
     1. Reads `student.academicStanding` and `student.gpa` as **input**; it never
        writes `academicStanding` back.
     2. Upserts the term entry into `academicStandingHistory`.
-    3. Computes the streak and whether the warning is due
-       (`streak >= 2` and not already warned for this streak).
+        3. Computes the streak and per-channel due flags:
+       `needsEmail = streak >= 2 && isChannelDue(warning, 'email', ordinal)`,
+       same for `notification`. `warningDue = needsEmail || needsNotification`.
     4. On `dryRun`, returns the computation without writing.
-    5. Otherwise persists the ledger (skipped when unchanged), then sends the
-       `PROBATION_WARNING` email.
-    6. Only if the email succeeded: stamps `probationWarning` and creates the
-       in-app notification via `notificationService.notifyStudent`.
+    5. Otherwise persists the ledger (skipped when unchanged), then attempts the
+       email (if `needsEmail`). On success advances
+       `probationWarning.email.lastTermOrdinal`; on failure records a
+       **retryable** error and leaves the pointer untouched. A missing
+       `User.email` records a **permanent** error (does not block stamping).
+    6. If `needsNotification`, always attempts the in-app bell — independently
+       of the email outcome — and advances
+       `probationWarning.notification.lastTermOrdinal` on success.
   - **Returns**: `{ studentId, email, fullName, standing, gpa, streak,
     streakStartOrdinal, warningDue, warningSent, notificationCreated, error }`.
 - `evaluateTerm({ term, dryRun })`
@@ -115,12 +132,15 @@ followed by `roleMiddleware(['COORDINATOR', 'ADMINISTRATOR'])`.
     students only (normal students are excluded by requirement), evaluates each
     one, aggregates counters, then stamps the term with `probationEvaluatedAt`
     and `probationEvaluatedCount`.
-  - **Failure rule**: the term is stamped only when `failures === 0`; otherwise it
-    stays eligible so the scheduler retries the whole term. A re-run preserves the
+  - **Failure rule**: the term is stamped only when no student has a
+    **retryable** failure (email delivery failed, bell dispatch threw).
+    **Permanent** failures (e.g. `User.email` missing) are surfaced in
+    `permanentFailures` but do **not** block stamping — a single bad row must
+    not pin the scheduler on the same term forever. A re-run preserves the
     original timestamp and never lowers the warning count.
   - **Returns**: `{ term, dryRun, stamped, evaluatedAt, evaluated,
-    probationCount, warningsDue, warningsSent, notificationsCreated, failures,
-    students[] }`.
+    probationCount, warningsDue, warningsSent, notificationsCreated,
+    retryableFailures, permanentFailures, failures, students[] }`.
 - `runDueEvaluations({ now })`
   - **Logic**: Finds finished, unstamped terms ordered by `termEnd`, evaluates each
     one, and logs (without throwing) any per-term failure.
@@ -134,8 +154,14 @@ followed by `roleMiddleware(['COORDINATOR', 'ADMINISTRATOR'])`.
 #### `models/Student.js`
 - `academicStandingHistory[]`: `{ term, termName, termOrdinal, standing, gpa,
   recordedAt }`. One entry per term, upserted by `termOrdinal`.
-- `probationWarning`: `{ sentAt, term, termName, streakStartOrdinal }`. The
-  de-duplication stamp for the current (or last) probation streak.
+- `probationWarning`: per-channel, per-term delivery pointers.
+  - `email: { lastTermOrdinal, lastSentAt, lastTerm, lastTermName }`
+  - `notification: { lastTermOrdinal, lastSentAt }`
+  - `streakStartOrdinal` (informational)
+
+  Each channel's `lastTermOrdinal` advances only after that channel succeeds,
+  so a partial failure (email ok, bell down) retries just the failed channel,
+  and each new consecutive probation term fires again (interpretation B).
 - `academicStanding` itself remains the single source of current standing and is
   not modified by this feature.
 
@@ -198,11 +224,17 @@ warning immediately, without waiting for a real semester end.
    `notificationsCreated: 1`, term stamped.
 4. Log in as `sara.hassan@student.guc.edu.eg` and open the bell: one
    `PROBATION_WARNING` notification; clicking it opens `/student/profile`.
-5. Re-run step 3 — `warningsDue: 0`, `warningsSent: 0` (idempotent), and
-   `GET /api/probation/status` still reports `probationEvaluatedCount: 1`.
-6. To repeat the demo, reset the evaluation with
+5. Re-run step 3 — `warningsDue: 0`, `warningsSent: 0` (idempotent for the
+   same term), and `GET /api/probation/status` still reports
+   `probationEvaluatedCount: 1`.
+6. Create a **later** finished term (e.g. `Spring 2027`) with a past `termEnd`,
+   leave Sara on `PROBATION`, and evaluate it. `warningsDue: 1,
+   warningsSent: 1` fires again and the copy reads *"third consecutive
+   semester on probation"*. This is the difference from interpretation (A),
+   where the same streak never warned again.
+7. To repeat the demo, reset the evaluation with
    `node seed/helping-scripts/reset_probation_demo.js` (optionally
    `--term "Winter 2026" --email sara.hassan@student.guc.edu.eg`). It removes
-   that term's ledger entry, the warning stamp, the `PROBATION_WARNING`
-   notification, and clears the term's evaluation stamp, leaving the seeded
-   `Summer 2026` entry untouched.
+   that term's ledger entry, the per-channel warning pointers, the
+   `PROBATION_WARNING` notification, and clears the term's evaluation stamp,
+   leaving the seeded `Summer 2026` entry untouched.

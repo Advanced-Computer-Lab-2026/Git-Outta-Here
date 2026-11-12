@@ -90,17 +90,29 @@ const StudentSchema = new mongoose.Schema({
   }],
 
   /**
-   * Req. 118 — de-duplication stamp for the probation warning.
+   * Req. 118 — per-channel delivery pointer for the probation warning.
    *
-   * `streakStartOrdinal` identifies the probation streak that was already
-   * warned about. A 3rd, 4th, ... consecutive probation term keeps the same
-   * streak start, so no second email is ever sent for the same streak.
+   * The warning fires for the 2nd consecutive probation term
+   * AND for every consecutive probation term after that, until the student
+   * returns to good standing. Each channel advances its own pointer only after
+   * that channel succeeds, so a partial failure (email ok, bell down) retries
+   * just the failed channel on the next run without re-emailing.
+   *
+   * `streakStartOrdinal` is informational — the ordinal of the first probation
+   * term in the streak the most recent warning belonged to.
    */
   probationWarning: {
-    sentAt: { type: Date, default: null },
-    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
-    termName: { type: String, default: null },
-    streakStartOrdinal: { type: Number, default: null }
+    email: {
+      lastTermOrdinal: { type: Number, default: null },
+      lastSentAt: { type: Date, default: null },
+      lastTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+      lastTermName: { type: String, default: null },
+    },
+    notification: {
+      lastTermOrdinal: { type: Number, default: null },
+      lastSentAt: { type: Date, default: null },
+    },
+    streakStartOrdinal: { type: Number, default: null },
   }
 }, { timestamps: true });
 

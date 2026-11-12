@@ -1,28 +1,18 @@
 # Probation Warning API (Req. 118)
 
-End-of-term evaluation of academic probation, and the warning email/notification
-sent to an advising student who remains on probation for two consecutive
-semesters.
+End-of-term evaluation of academic probation, and the warning email + in-app
+notification sent to an advising student who has been on probation for **two or
+more consecutive semesters**.
 
-## General Information
-- **Base URL**: `/api/probation`
-- **Auth Header**: Required (`Authorization: Bearer <JWT>`)
-- **Roles**: `COORDINATOR`, `ADMINISTRATOR`
-
-## When does evaluation run?
-
-The server evaluates a term automatically, without any HTTP request, once
-`AcademicTerm.termEnd` has passed:
-
-- `server.js` calls `probationService.startScheduler()` on boot.
-- The scheduler runs 30 seconds after boot, then every **6 hours**.
-- It selects every term where `termEnd <= now` **and** `probationEvaluatedAt` is
-  `null`, evaluates it, then stamps the term. A term is therefore processed
-  exactly once, even across server restarts.
+The warning fires on the 2nd consecutive probation term
+*and on every consecutive probation term after that*, until the student returns
+to good academic standing. Each term whose streak is `>= 2` produces a fresh
+email + in-app notification. Delivery is deduped **per channel, per term** so
+re-evaluating the same term never re-sends; the next probation term fires again.
 
 These endpoints expose the same code path for manual re-runs, demos and tests.
-They are **idempotent**: re-evaluating a term never sends a second warning for
-the same probation streak, and never duplicates the in-app notification.
+They are **idempotent for the same term**: re-evaluating a term never re-sends
+the email or duplicates the in-app notification for that term.
 
 ---
 
@@ -60,13 +50,23 @@ With neither `termId` nor `term`, the currently `ACTIVE` term is used.
    **never modified** — evaluating a past term must not regress current standing.
 5. Walk the ledger backwards from the evaluated term while the standing is
    `PROBATION`. A missing term or a good-standing term breaks the streak.
-6. When the streak reaches `>= 2` and that streak has not been warned yet
-   (`probationWarning.streakStartOrdinal` differs), send the email first, then
-   stamp `probationWarning` and create the in-app notification. If the email
-   fails, nothing is stamped and no notification is created, so the next run
-   retries.
+6. When the streak reaches `>= 2`, deliver the warning per channel:
+   - **Email**: if `probationWarning.email.lastTermOrdinal < termOrdinal`,
+     attempt the send. On success advance the pointer to `termOrdinal`. On
+     failure leave it untouched so the next run retries.
+   - **In-app bell**: if `probationWarning.notification.lastTermOrdinal <
+     termOrdinal`, always attempt it — independently of email — and advance
+     `probationWarning.notification.lastTermOrdinal` on success.
+
+   Because the pointers are per term, a re-run of the **same** term is a no-op
+   for both channels, and the **next** term whose streak is `>= 2` fires both
+   channels again (copy reads *"third", "fourth", … consecutive semester on
+   probation"*).
 7. Stamp the term (`probationEvaluatedAt`, `probationEvaluatedCount`) only when
-   no student failed. A failed email leaves the term eligible for retry.
+   no student has a **retryable** failure (email delivery failed, bell
+   dispatch threw). Permanent failures (e.g. a student without a `User.email`)
+   are surfaced in `permanentFailures` but do **not** block stamping — a single
+   bad row must not pin the scheduler on the same term forever.
 
 **Response** `200 OK`:
 
@@ -89,6 +89,8 @@ With neither `termId` nor `term`, the currently `ACTIVE` term is used.
     "warningsDue": 1,
     "warningsSent": 1,
     "notificationsCreated": 1,
+    "retryableFailures": 0,
+    "permanentFailures": 0,
     "failures": 0,
     "students": [
       {
@@ -102,15 +104,22 @@ With neither `termId` nor `term`, the currently `ACTIVE` term is used.
         "warningDue": true,
         "warningSent": true,
         "notificationCreated": true,
-        "error": null
+        "error": null,
+        "retryableFailure": false,
+        "permanentFailure": false
       }
     ]
   }
 }
 ```
 
-A second evaluation of the same term returns `warningsDue: 0`,
+A second evaluation of the **same** term returns `warningsDue: 0`,
 `warningsSent: 0`, and `stamped: true` (the original timestamp is preserved).
+
+Evaluating a **later** term for a student whose streak is still `>= 2` returns
+`warningsDue: 1, warningsSent: 1` again — this is the interpretation (B)
+behaviour. The copy for the third and later warnings reads *"third", "fourth",
+… consecutive semester on probation"*.
 
 **Errors**
 
@@ -158,8 +167,9 @@ advising student.
         "streak": 2,
         "streakStartOrdinal": 6079,
         "lastEvaluatedTerm": "Winter 2026",
-        "warningSentAt": "2026-11-12T13:25:56.480Z",
-        "warningTerm": "Winter 2026"
+        "warningEmailSentAt": "2026-11-12T13:25:56.480Z",
+        "warningEmailTerm": "Winter 2026",
+        "warningNotificationSentAt": "2026-11-12T13:25:56.481Z"
       }
     ]
   }
@@ -173,13 +183,13 @@ advising student.
 **Email** (`emailService.execute({ template: 'PROBATION_WARNING', ... })`)
 - Subject: `Academic probation warning — <term>`
 - Sent to the student's GUC email (`User.email`).
-- States that this is the second consecutive probation semester, the next term
-  in which the student must return to good academic standing, and that failing
-  to do so may expose them to termination from the university.
+- States the consecutive-probation ordinal (`second`, `third`, `fourth`, …),
+  the next term in which the student must return to good academic standing, and
+  that failing to do so may expose them to termination from the university.
 - Names the student's advisor when one is assigned.
 
 **In-app notification** (`PROBATION_WARNING / WARNING`)
-- Title: `You have been on academic probation for two consecutive semesters`
+- Title: `You have been on academic probation for <streak> consecutive semesters`
 - Delivered through the Req. 117 pipeline (bell badge + Socket.IO
   `notification:new`), advising students only.
 - Clicking it opens `/student/profile`, which shows the current academic
@@ -189,8 +199,9 @@ advising student.
 
 | Collection | Field | Purpose |
 |---|---|---|
-| `students` | `academicStandingHistory[]` | One entry per term (`term`, `termName`, `termOrdinal`, `standing`, `gpa`, `recordedAt`). Upserted, never duplicated. |
-| `students` | `probationWarning` | `sentAt`, `term`, `termName`, `streakStartOrdinal`. The streak identity prevents repeat emails. |
+| `students` | `probationWarning.email.lastTermOrdinal / lastSentAt / lastTerm / lastTermName` | Per-term dedup pointer for the email channel. Advances only after a successful send. |
+| `students` | `probationWarning.notification.lastTermOrdinal / lastSentAt` | Per-term dedup pointer for the in-app bell. Advances only after a successful dispatch. |
+| `students` | `probationWarning.streakStartOrdinal` | Informational — ordinal of the first probation term the most recent warning belonged to. |
 | `academicterms` | `probationEvaluatedAt` | Scheduler idempotency key. |
 | `academicterms` | `probationEvaluatedCount` | Number of warnings sent when the term was evaluated. |
 
