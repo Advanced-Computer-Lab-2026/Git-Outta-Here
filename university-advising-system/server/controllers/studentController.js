@@ -10,6 +10,9 @@ const { buildTranscriptData } = require('../utils/transcriptHelper');
 const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+// Req. 119 — the newly assigned advisor is notified of the assignment.
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
@@ -608,6 +611,12 @@ exports.assignAdvisor = async (req, res, next) => {
         changedBy: req.user._id // Assuming authMiddleware populates req.user
       }
     });
+
+    // 5. Req. 119 — the newly assigned advisor receives an in-app notification.
+    await notificationService.notifyAdvisor(
+      advisor,
+      notificationTemplates.advisorAssignedStudent({ studentId: student.studentId })
+    );
 
     return successResponse(res, {
       studentId: id,

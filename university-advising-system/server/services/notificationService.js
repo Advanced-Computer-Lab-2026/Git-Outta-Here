@@ -1,5 +1,6 @@
 const Notification = require('../models/Notification');
 const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
 const { emitToUser } = require('../socket');
 const { TYPE_AUDIENCE } = require('../utils/notificationEvents');
 
@@ -82,6 +83,76 @@ class NotificationService {
     if (audience && !audience.includes(recipient.studentType)) return null;
 
     return this.notify({ ...payload, userId: recipient.userId });
+  }
+
+  /**
+   * Resolve an Advisor document or Advisor ObjectId into its private User id.
+   * Removed/inactive advisors are skipped so an ex-advisor never keeps
+   * receiving advisee events (Req. 119).
+   */
+  async resolveAdvisorRecipient(advisorRef) {
+    if (!advisorRef) return null;
+
+    try {
+      if (typeof advisorRef === 'object' && advisorRef.user) {
+        const userId = advisorRef.user?._id || advisorRef.user;
+        if (advisorRef.status && advisorRef.status !== 'ACTIVE') return null;
+        return userId ? { userId } : null;
+      }
+
+      const advisorId = typeof advisorRef === 'object'
+        ? (advisorRef._id || advisorRef.id)
+        : advisorRef;
+      if (!advisorId) return null;
+
+      const advisor = await Advisor.findById(advisorId).select('user status').lean();
+      if (!advisor || advisor.status !== 'ACTIVE' || !advisor.user) return null;
+
+      return { userId: advisor.user };
+    } catch (err) {
+      console.error('[notifications] Advisor resolution failed:', err.message);
+      return null;
+    }
+  }
+
+  /**
+   * Req. 119 — dispatch to one advisor. Advisor recipients are not gated by
+   * TYPE_AUDIENCE because that map describes student audiences only.
+   */
+  async notifyAdvisor(advisorRef, payload) {
+    const recipient = await this.resolveAdvisorRecipient(advisorRef);
+    if (!recipient) return null;
+
+    return this.notify({ ...payload, userId: recipient.userId });
+  }
+
+  /**
+   * Req. 119 — resolve the advisor currently assigned to a Student document,
+   * a populated Student document, or a Student ObjectId and dispatch to them.
+   * Students with no advisor silently produce no notification.
+   */
+  async notifyStudentAdvisor(studentRef, payload) {
+    if (!studentRef) return null;
+
+    try {
+      let advisorRef = null;
+      if (typeof studentRef === 'object' && studentRef.advisor !== undefined) {
+        advisorRef = studentRef.advisor;
+      } else {
+        const studentId = typeof studentRef === 'object'
+          ? (studentRef._id || studentRef.id)
+          : studentRef;
+        if (!studentId) return null;
+        const student = await Student.findById(studentId).select('advisor').lean();
+        advisorRef = student?.advisor || null;
+      }
+
+      if (!advisorRef) return null;
+      return await this.notifyAdvisor(advisorRef, payload);
+    } catch (err) {
+      console.error('[notifications] Student advisor resolution failed:', err.message);
+      return null;
+    }
   }
 
   /**

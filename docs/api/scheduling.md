@@ -3,7 +3,7 @@
 Handles the assignment, retrieval, and modification of student schedules.
 
 ## General Information
-- **Base URL**: `/api/schedule`
+- **Base URL**: `/api/schedules`
 - **Auth Header**: Required (JWT)
 
 ---
@@ -59,5 +59,28 @@ Identifies other study groups in the same term that have the exact same course s
 - **Auth**: `NORMAL` students only.
 - **Response**: `200 OK` with an array of eligible groups and their schedules.
 
-### 6. Generic CRUD
+### 6. `POST /slots/request`
+Submits a slot-change request for an advising student's review-ready schedule.
+- **Auth**: `STUDENT` (advising student).
+- **Request Body**:
+  ```json
+  {
+    "courseCode": "CSEN 101",
+    "componentType": "lecture",
+    "currentGroup": "3",
+    "preferenceNote": "Prefer a morning slot"
+  }
+  ```
+- **Logic**: Requires a `ProcessedSchedule` with `scheduleStatus = "Ready for Student Review"` and a term whose `advisingDeadline` has not passed. Creates a `Pending` `SlotChangeRequest`, sets the student's workflow to `Change Request Pending`, and sends the assigned advisor a `SLOT_CHANGE / SUBMITTED` notification (Req. 119).
+- **Response**: `201 Created` with the request document. A student with no assigned advisor still gets a successful request; only the advisor notification is skipped.
+- **Error Codes**: `400` outside the review phase or after the advising deadline; `404` if the student record is missing.
+
+### 7. `PATCH /slots/:id/withdraw`
+Withdraws the student's own pending slot-change request.
+- **Auth**: `STUDENT` (advising student).
+- **Logic**: Only a `Pending` request may be withdrawn. Sets the status to `Withdrawn`, restores the student's workflow to `Ready for Student Review`, and sends the assigned advisor a `SLOT_CHANGE / WITHDRAWN` notification (Req. 119).
+- **Response**: `200 OK` with an empty data object.
+- **Error Codes**: `400` when the request is missing or not `Pending`.
+
+### 8. Generic CRUD
 - `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).

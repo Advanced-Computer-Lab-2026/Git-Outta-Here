@@ -115,6 +115,35 @@ const slotChangeRejected = ({ courseCode, componentType, note }) =>
     { courseCode, componentType }
   );
 
+// ── Advisor-facing events (Req. 119) ─────────────────────────────────────────
+
+const advisorAssignedStudent = ({ studentId }) =>
+  build(
+    TYPE.ADVISOR_ASSIGNED,
+    EVENT.ASSIGNED,
+    'New advising student assigned',
+    `Student ${studentId || 'unknown'} has been assigned to you as an advising student.`,
+    { studentId: studentId || null }
+  );
+
+const advisorSlotChangeSubmitted = ({ studentId, courseCode, componentType, currentGroup }) =>
+  build(
+    TYPE.SLOT_CHANGE,
+    EVENT.SUBMITTED,
+    'New slot-change request from your advisee',
+    `Student ${studentId || 'unknown'} submitted a ${String(componentType).toLowerCase()} slot-change request for ${courseCode} (current group ${currentGroup}).`,
+    { studentId: studentId || null, courseCode, componentType, currentGroup }
+  );
+
+const advisorSlotChangeWithdrawn = ({ studentId, courseCode, componentType, currentGroup }) =>
+  build(
+    TYPE.SLOT_CHANGE,
+    EVENT.WITHDRAWN,
+    'Slot-change request withdrawn by your advisee',
+    `Student ${studentId || 'unknown'} withdrew the ${String(componentType).toLowerCase()} slot-change request for ${courseCode} (current group ${currentGroup}).`,
+    { studentId: studentId || null, courseCode, componentType, currentGroup }
+  );
+
 // ── Extra hours (advising students) ──────────────────────────────────────────
 
 const extraHoursApproved = ({ hours }) =>
@@ -250,6 +279,9 @@ module.exports = {
   scheduleReopened,
   slotChangeApproved,
   slotChangeRejected,
+  advisorAssignedStudent,
+  advisorSlotChangeSubmitted,
+  advisorSlotChangeWithdrawn,
   extraHoursApproved,
   extraHoursRejected,
   paymentCompleted,

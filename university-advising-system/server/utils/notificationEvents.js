@@ -1,10 +1,14 @@
 /**
- * Req. 117 — notification vocabulary.
+ * Reqs 117 / 119 — notification vocabulary.
  *
  * `type` is the coarse category stored on the Notification document (and used by
  * the `?type=` filter). `event` is the specific lifecycle transition and lives
  * in `metadata.event`, so the frontend can deep-link without exploding the
  * number of top-level types.
+ *
+ * `TYPE_AUDIENCE` gates student recipients only. Req. 119 advisor events
+ * (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE / SUBMITTED|WITHDRAWN`) are delivered
+ * with `notificationService.notifyAdvisor`.
  *
  * Keep this file in sync with the vocabulary documented in models/Notification.js.
  */
@@ -19,6 +23,9 @@ const TYPE = Object.freeze({
   REFUND: 'REFUND',
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
+  // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
+  // through the student `TYPE_AUDIENCE` gate.
+  ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
   PROBATION_WARNING: 'PROBATION_WARNING',
 });
 
@@ -36,6 +43,10 @@ const EVENT = Object.freeze({
   CANCELLED: 'CANCELLED',
   ACCEPTED: 'ACCEPTED',
   WARNING: 'WARNING',
+  // Req. 119 — advisor lifecycle events.
+  ASSIGNED: 'ASSIGNED',
+  SUBMITTED: 'SUBMITTED',
+  WITHDRAWN: 'WITHDRAWN',
 });
 
 /**
@@ -57,6 +68,9 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.REFUND]: ['NORMAL', 'ADVISING'],
   [TYPE.GRADUATION_PLAN]: ['ADVISING'],
   [TYPE.EXIT_EXAM]: ['ADVISING'],
+  // Req. 119 — advisor-only type: an empty audience guarantees that even an
+  // accidental `notifyStudent` call cannot deliver it to a student.
+  [TYPE.ADVISOR_ASSIGNED]: [],
   [TYPE.PROBATION_WARNING]: ['ADVISING'],
 });
 
