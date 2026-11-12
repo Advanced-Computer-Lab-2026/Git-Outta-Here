@@ -32,6 +32,9 @@
     "studyGroup": 3,
     "gpa": 3.85,
     "academicStanding": "PROBATION",
+    "academicStandingHistory": [
+      { "termName": "Summer 2026", "termOrdinal": 6079, "standing": "PROBATION", "gpa": 3.85 }
+    ],
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
     "currentSemester": 3,

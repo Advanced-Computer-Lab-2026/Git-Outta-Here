@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { formatPreferredSlotLabel, GUC_TIME_SLOTS } from '../../utils/formatUtils';
+import { useToast } from '../../context/ToastContext';
 import styles from './PreferencesPage.module.css';
 
 const DAYS_OPTIONS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -27,8 +28,8 @@ export default function PreferencesPage() {
 
   const [priorityOrder, setPriorityOrder] = useState(['', '', '', '', '', '']);
 
+  const { showSuccess } = useToast();
   const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
@@ -76,7 +77,6 @@ export default function PreferencesPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setSuccessMessage('');
     setErrorMessage('');
 
     const payload = {
@@ -93,7 +93,7 @@ export default function PreferencesPage() {
 
     try {
       const response = await api.post('/preferences/submit', payload);
-      setSuccessMessage(response.data.message || 'Preferences saved successfully!');
+      showSuccess(response.data.message || 'Preferences saved successfully!');
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to save preferences.');
     } finally {
@@ -267,7 +267,6 @@ export default function PreferencesPage() {
           </button>
         </form>
 
-        {successMessage && <div className={styles.successBox}>{successMessage}</div>}
         {errorMessage && <div className={styles.errorBox}>{errorMessage}</div>}
       </div>
     </div>

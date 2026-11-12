@@ -575,15 +575,33 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
     return { created: [], skipped: [], conflicts: [], message: 'No offerings found in the source term.' };
   }
 
+  // Pre-load existing offerings in target term to prevent N separate queries
+  const existingTargetOfferings = await CourseOffering.find({ term: targetTerm._id }).select('course');
+  const existingTargetCourseIds = new Set(
+    existingTargetOfferings.map((o) => o.course?.toString()).filter(Boolean)
+  );
+
+  // Pre-load all source slots to prevent N separate queries
+  const sourceOfferingIds = sourceOfferings.map((o) => o._id);
+  const allSourceSlots = await CourseSlot.find({ offering: { $in: sourceOfferingIds } });
+  const slotsBySourceOffering = new Map();
+  for (const s of allSourceSlots) {
+    const offId = s.offering?.toString();
+    if (!slotsBySourceOffering.has(offId)) slotsBySourceOffering.set(offId, []);
+    slotsBySourceOffering.get(offId).push(s);
+  }
+
   const created = [];
   const skipped = [];
   const conflicts = [];
 
   for (const srcOff of sourceOfferings) {
+    if (!srcOff.course) continue;
     const courseId = srcOff.course._id;
+    const courseCode = srcOff.course.courseCode || 'Unknown';
 
-    if (await CourseOffering.exists({ course: courseId, term: targetTerm._id })) {
-      skipped.push(srcOff.course.courseCode);
+    if (existingTargetCourseIds.has(courseId.toString())) {
+      skipped.push(courseCode);
       continue;
     }
 
@@ -597,8 +615,9 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
         publicationStatus: 'draft',
         createdBy: userId,
       });
+      existingTargetCourseIds.add(courseId.toString());
 
-      const srcSlots = await CourseSlot.find({ offering: srcOff._id });
+      const srcSlots = slotsBySourceOffering.get(srcOff._id.toString()) || [];
       const newSlotsData = srcSlots.map((s) => ({
         offering: newOff._id,
         term: targetTerm._id,
@@ -609,10 +628,12 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
         endTime: s.endTime,
         room: s.room,
         maxCapacity: s.maxCapacity,
-        assignedCount: 0,  //need to check what it is exactly
+        assignedCount: 0,
       }));
 
-      await CourseSlot.insertMany(newSlotsData);
+      if (newSlotsData.length > 0) {
+        await CourseSlot.insertMany(newSlotsData);
+      }
 
       const targetSlots = await CourseSlot.find({
         term: targetTerm._id,
@@ -629,34 +650,38 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
         });
       });
 
-      const instructors = srcOff.instructors;
-      const instructorOfferings = await CourseOffering.find({
-        term: targetTerm._id,
-        instructors: { $in: instructors },
-        _id: { $ne: newOff._id },
-      }).populate('course');
+      const instructors = srcOff.instructors || [];
+      if (instructors.length > 0) {
+        const instructorOfferings = await CourseOffering.find({
+          term: targetTerm._id,
+          instructors: { $in: instructors },
+          _id: { $ne: newOff._id },
+        }).populate('course');
 
-      const instructorSlots = await CourseSlot.find({
-        offering: { $in: instructorOfferings.map((o) => o._id) },
-      }).populate('offering');
+        const instructorSlots = await CourseSlot.find({
+          offering: { $in: instructorOfferings.map((o) => o._id) },
+        }).populate('offering');
 
-      newSlotsData.forEach((ns) => {
-        instructorSlots.forEach((is) => {
-          if (is.day === ns.day && overlaps(ns, is)) {
-            const off = instructorOfferings.find(o => o._id.toString() === is.offering.toString());
-            const doubleBooked = instructors.filter(ins => off?.instructors.includes(ins));
-            doubleBooked.forEach(ins => {
-              conflicts.push(`Instructor ${ins} is double-booked on ${ns.day} ${ns.startTime}-${ns.endTime} between ${srcOff.course.courseCode} and ${off?.course?.courseCode || 'another course'}.`);
-            });
-          }
+        newSlotsData.forEach((ns) => {
+          instructorSlots.forEach((is) => {
+            if (is.day === ns.day && overlaps(ns, is)) {
+              const offOfferingId = is.offering?._id?.toString() || is.offering?.toString();
+              const off = instructorOfferings.find((o) => o._id.toString() === offOfferingId);
+              const doubleBooked = instructors.filter((ins) => off?.instructors?.includes(ins));
+              doubleBooked.forEach((ins) => {
+                conflicts.push(`Instructor ${ins} is double-booked on ${ns.day} ${ns.startTime}-${ns.endTime} between ${courseCode} and ${off?.course?.courseCode || 'another course'}.`);
+              });
+            }
+          });
         });
-      });
+      }
 
-      created.push(srcOff.course.courseCode);
+      created.push(courseCode);
     } catch (err) {
       if (newOff) {
         await CourseSlot.deleteMany({ offering: newOff._id });
         await CourseOffering.deleteOne({ _id: newOff._id });
+        existingTargetCourseIds.delete(courseId.toString());
       }
       throw err;
     }

@@ -13,6 +13,7 @@ import {
 import { ProfileView } from '../ProfileView/ProfileView';
 import ScheduleHistory from '../ScheduleHistory/ScheduleHistory';
 import WeeklySchedule from '../../schedule/WeeklySchedule';
+import { useToast } from '../../../context/ToastContext';
 import './StudentDetailsView.css';
 
 // Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
@@ -69,7 +70,6 @@ function BachelorProjectModal({
   humanitiesCount,
   bachelorRuleViolations,
   bachelorError,
-  bachelorSuccess,
   bachelorSubmitting,
   onSubmit,
 }) {
@@ -140,7 +140,6 @@ function BachelorProjectModal({
           </div>
 
           {bachelorError && <div className="student-details__error">{bachelorError}</div>}
-          {bachelorSuccess && <div className="student-details__modal-success">{bachelorSuccess}</div>}
         </div>
 
         <div className="student-details__modal-foot">
@@ -166,6 +165,143 @@ function BachelorProjectModal({
   );
 }
 
+const isActiveAdvisor = (advisor) =>
+  advisor.status === 'ACTIVE'
+  && advisor.user?.status === 'ACTIVE'
+  && Boolean(advisor.user?.registeredStaff);
+
+function AssignAdvisorModal({
+  isOpen,
+  onClose,
+  student,
+  fallbackId,
+  advisors,
+  advisorsLoading,
+  advisorsError,
+  search,
+  setSearch,
+  busyAdvisorId,
+  assignError,
+  onAssign,
+}) {
+  if (!isOpen || !student) return null;
+
+  const currentAdvisorObj =
+    typeof student.advisor === 'object' && student.advisor !== null
+      ? student.advisor
+      : null;
+  const currentAdvisorEmail = (currentAdvisorObj?.email || '').toLowerCase();
+  const currentAdvisorId = currentAdvisorObj?.id || currentAdvisorObj?._id || '';
+  const hasCurrentAdvisor = Boolean(currentAdvisorObj?.name);
+
+  const term = search.trim().toLocaleLowerCase();
+  const visibleAdvisors = advisors
+    .filter(isActiveAdvisor)
+    .filter((advisor) => (
+      !term
+      || advisor.user?.fullName?.toLocaleLowerCase().includes(term)
+      || advisor.user?.email?.toLocaleLowerCase().includes(term)
+    ));
+
+  return (
+    <div
+      className="student-details__modal-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busyAdvisorId) onClose();
+      }}
+    >
+      <div className="student-details__modal-card" role="dialog" aria-modal="true" aria-labelledby="assign-advisor-modal-title">
+        <div className="student-details__modal-head">
+          <h3 id="assign-advisor-modal-title">
+            {hasCurrentAdvisor ? 'Reassign Advisor' : 'Assign Advisor'}
+          </h3>
+          <button
+            type="button"
+            className="student-details__modal-close"
+            onClick={onClose}
+            disabled={Boolean(busyAdvisorId)}
+            aria-label="Close modal"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className="student-details__modal-body">
+          <div className="student-details__modal-summary">
+            <div><strong>Student:</strong> {student.fullName}</div>
+            <div><strong>ID:</strong> {student.studentId || fallbackId}</div>
+            <div>
+              <strong>Current Advisor:</strong>{' '}
+              {hasCurrentAdvisor ? currentAdvisorObj.name : 'No advisor assigned'}
+            </div>
+          </div>
+
+          <input
+            type="search"
+            className="student-details__advisor-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name or email"
+            aria-label="Search advisors by name or email"
+          />
+
+          {advisorsError && <div className="student-details__error" role="alert">{advisorsError}</div>}
+          {assignError && <div className="student-details__error" role="alert">{assignError}</div>}
+
+          {advisorsLoading ? (
+            <div className="student-details__muted">Loading active advisors…</div>
+          ) : visibleAdvisors.length === 0 ? (
+            <div className="student-details__muted">
+              {term ? 'No active advisors match this search.' : 'No active advisors available.'}
+            </div>
+          ) : (
+            <div className="student-details__advisor-picker-list">
+              {visibleAdvisors.map((advisor) => {
+                const advisorEmail = (advisor.user?.email || '').toLowerCase();
+                const isAssigned = Boolean(
+                  (currentAdvisorId && String(currentAdvisorId) === String(advisor._id))
+                  || (currentAdvisorEmail && advisorEmail === currentAdvisorEmail)
+                );
+                const isBusy = busyAdvisorId === advisor._id;
+                return (
+                  <div
+                    key={advisor._id}
+                    className={`student-details__advisor-picker-row${isAssigned ? ' is-assigned' : ''}`}
+                  >
+                    <div className="student-details__advisor-picker-info">
+                      <strong>{advisor.user?.fullName || 'Name unavailable'}</strong>
+                      <span>{advisor.user?.email || 'Email unavailable'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`student-details__advisor-picker-btn${isAssigned ? ' is-assigned' : ''}`}
+                      disabled={isAssigned || Boolean(busyAdvisorId)}
+                      onClick={() => onAssign(advisor)}
+                    >
+                      {isBusy ? 'Please wait' : isAssigned ? 'Assigned' : hasCurrentAdvisor ? 'Reassign' : 'Assign'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="student-details__modal-foot">
+          <button
+            type="button"
+            className="student-details__btn student-details__btn--ghost"
+            onClick={onClose}
+            disabled={Boolean(busyAdvisorId)}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function buildDossierSections({
   student,
   advisingStatus,
@@ -174,6 +310,7 @@ function buildDossierSections({
   isCoordinator,
   draftPreferences,
   bachelorSectionProps,
+  advisorAction,
 }) {
   const isAdvising = student.studentType === 'ADVISING';
   const advisor =
@@ -279,6 +416,7 @@ function buildDossierSections({
     sections.push({
       key: 'advisor',
       title: 'Academic Advisor',
+      inlineAction: isCoordinator ? advisorAction : null,
       columns: 3,
       fields: [
         { label: 'Assigned Advisor', value: displayValue(advisor.name) },
@@ -434,12 +572,21 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
   const [showAllAdvisors, setShowAllAdvisors] = useState(false);
 
+  // Coordinator Advisor Assignment states
+  const [advisorModalOpen, setAdvisorModalOpen] = useState(false);
+  const [advisors, setAdvisors] = useState([]);
+  const [advisorsLoading, setAdvisorsLoading] = useState(false);
+  const [advisorsError, setAdvisorsError] = useState('');
+  const [advisorSearch, setAdvisorSearch] = useState('');
+  const [advisorAssignBusyId, setAdvisorAssignBusyId] = useState('');
+  const { showSuccess } = useToast();
+  const [advisorAssignError, setAdvisorAssignError] = useState('');
+
   // Coordinator Bachelor Project states
   const [bachelorModalOpen, setBachelorModalOpen] = useState(false);
   const [bachelorTerm, setBachelorTerm] = useState('');
   const [bachelorSubmitting, setBachelorSubmitting] = useState(false);
   const [bachelorError, setBachelorError] = useState('');
-  const [bachelorSuccess, setBachelorSuccess] = useState('');
   const [bachelorProjectAlreadyAdded, setBachelorProjectAlreadyAdded] = useState(false);
   const [draftedCourses, setDraftedCourses] = useState([]);
 
@@ -479,6 +626,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
 
   useEffect(() => {
     setShowAllAdvisors(false);
+    setAdvisorModalOpen(false);
   }, [id]);
 
   useEffect(() => {
@@ -551,6 +699,43 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     };
   }, [id, isCoordinator, loadBachelorContext]);
 
+  const handleOpenAdvisorModal = async () => {
+    setAdvisorModalOpen(true);
+    setAdvisorSearch('');
+    setAdvisorAssignError('');
+    setAdvisorsError('');
+    setAdvisorsLoading(true);
+    try {
+      const advisorList = await studentService.getAllAdvisors();
+      setAdvisors(Array.isArray(advisorList) ? advisorList : []);
+    } catch (err) {
+      setAdvisorsError(
+        err.response?.data?.message || err.message || 'Could not load active advisors.'
+      );
+    } finally {
+      setAdvisorsLoading(false);
+    }
+  };
+
+  const handleAssignAdvisor = async (advisor) => {
+    if (!student) return;
+    setAdvisorAssignBusyId(advisor._id);
+    setAdvisorAssignError('');
+    try {
+      await studentService.assignAdvisor(student._id || id, advisor._id);
+      const updatedStudent = await studentService.getStudentDetails(id);
+      setStudent(updatedStudent);
+      const advisorName = advisor.user?.fullName || 'Advisor';
+      showSuccess(`${advisorName} is now assigned to this student.`);
+    } catch (err) {
+      setAdvisorAssignError(
+        err.response?.data?.message || err.message || 'Could not assign this advisor.'
+      );
+    } finally {
+      setAdvisorAssignBusyId('');
+    }
+  };
+
   const handleCreateDraft = async () => {
     if (!student?.studentId) return;
     setCreatingDraft(true);
@@ -589,20 +774,16 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       `Winter ${new Date().getFullYear()}`;
     setBachelorSubmitting(true);
     setBachelorError('');
-    setBachelorSuccess('');
     try {
       await advisorService.addBachelorProject(id, {
         term: targetTerm,
         academicTerm: targetTerm,
       });
-      setBachelorSuccess(`Bachelor Project added for ${targetTerm}.`);
+      showSuccess(`Bachelor Project added for ${targetTerm}.`);
       setBachelorProjectAlreadyAdded(true);
       await loadBachelorContext();
       setScheduleRefreshKey((prev) => prev + 1);
-      setTimeout(() => {
-        setBachelorModalOpen(false);
-        setBachelorSuccess('');
-      }, 1200);
+      setBachelorModalOpen(false);
     } catch (err) {
       setBachelorError(err.response?.data?.message || 'Failed to add Bachelor Project.');
     } finally {
@@ -658,6 +839,24 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       }
     : null;
 
+  const hasAssignedAdvisor = Boolean(
+    student && typeof student.advisor === 'object' && student.advisor !== null && student.advisor.name
+  );
+  const isStudentActive = !student?.enrollmentStatus || student.enrollmentStatus === 'ACTIVE';
+
+  const advisorAction =
+    isCoordinator && student?.studentType === 'ADVISING' ? (
+      <button
+        type="button"
+        className="student-details__btn student-details__btn--accent"
+        onClick={handleOpenAdvisorModal}
+        disabled={!isStudentActive}
+        title={isStudentActive ? undefined : 'Cannot assign an advisor to an inactive student'}
+      >
+        {hasAssignedAdvisor ? 'Reassign Advisor' : 'Assign Advisor'}
+      </button>
+    ) : null;
+
   const sections = student
     ? buildDossierSections({
         student,
@@ -666,6 +865,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         statusError,
         isCoordinator,
         draftPreferences,
+        advisorAction,
         bachelorSectionProps: {
           bachelorProjectAlreadyAdded,
           bachelorRuleViolations,
@@ -678,7 +878,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
           onOpenModal: (defaultTerm) => {
             setBachelorTerm(defaultTerm);
             setBachelorError('');
-            setBachelorSuccess('');
             setBachelorModalOpen(true);
           },
         },
@@ -785,7 +984,18 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         {student && isCoordinator && (
           <article className="profile-dossier">
             <div className="profile-dossier__section">
-              <h4 className="profile-dossier__section-title">Advisor History</h4>
+              <div className="student-details__history-head">
+                <h4 className="profile-dossier__section-title">Advisor History</h4>
+                {advisorTimeline.length > 1 && (
+                  <button
+                    type="button"
+                    className="student-details__toggle-btn"
+                    onClick={() => setShowAllAdvisors((prev) => !prev)}
+                  >
+                    {showAllAdvisors ? 'Show less' : 'Show all'}
+                  </button>
+                )}
+              </div>
               {advisorTimeline.length > 0 ? (
                 <div className="student-details__history-wrap">
                   {!currentAdvisorEntry && (
@@ -819,18 +1029,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
                       </div>
                     ))}
                   </div>
-
-                  {advisorTimeline.length > 1 && (
-                    <div>
-                      <button
-                        type="button"
-                        className="student-details__toggle-btn"
-                        onClick={() => setShowAllAdvisors((prev) => !prev)}
-                      >
-                        {showAllAdvisors ? 'Show less' : 'Show all'}
-                      </button>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="student-details__muted">
@@ -843,25 +1041,40 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       </ProfileView>
 
       {isCoordinator && (
-        <BachelorProjectModal
-          isOpen={bachelorModalOpen}
-          onClose={() => setBachelorModalOpen(false)}
-          student={student}
-          fallbackId={id}
-          passedCreditHours={passedCreditHours}
-          bachelorTermOptions={bachelorTermOptions}
-          bachelorTerm={bachelorTerm}
-          setBachelorTerm={setBachelorTerm}
-          bachelorCurrentTerm={bachelorCurrentTerm}
-          totalCourseCount={totalCourseCount}
-          coreCount={coreCount}
-          humanitiesCount={humanitiesCount}
-          bachelorRuleViolations={bachelorRuleViolations}
-          bachelorError={bachelorError}
-          bachelorSuccess={bachelorSuccess}
-          bachelorSubmitting={bachelorSubmitting}
-          onSubmit={handleAddBachelorProject}
-        />
+        <>
+          <AssignAdvisorModal
+            isOpen={advisorModalOpen}
+            onClose={() => setAdvisorModalOpen(false)}
+            student={student}
+            fallbackId={id}
+            advisors={advisors}
+            advisorsLoading={advisorsLoading}
+            advisorsError={advisorsError}
+            search={advisorSearch}
+            setSearch={setAdvisorSearch}
+            busyAdvisorId={advisorAssignBusyId}
+            assignError={advisorAssignError}
+            onAssign={handleAssignAdvisor}
+          />
+          <BachelorProjectModal
+            isOpen={bachelorModalOpen}
+            onClose={() => setBachelorModalOpen(false)}
+            student={student}
+            fallbackId={id}
+            passedCreditHours={passedCreditHours}
+            bachelorTermOptions={bachelorTermOptions}
+            bachelorTerm={bachelorTerm}
+            setBachelorTerm={setBachelorTerm}
+            bachelorCurrentTerm={bachelorCurrentTerm}
+            totalCourseCount={totalCourseCount}
+            coreCount={coreCount}
+            humanitiesCount={humanitiesCount}
+            bachelorRuleViolations={bachelorRuleViolations}
+            bachelorError={bachelorError}
+            bachelorSubmitting={bachelorSubmitting}
+            onSubmit={handleAddBachelorProject}
+          />
+        </>
       )}
     </div>
   );

@@ -222,6 +222,11 @@
   gap: 6px;
 }
 
+.profile-dossier__field--action {
+  justify-self: end;
+  align-self: end;
+}
+
 .profile-dossier__label {
   color: var(--pv-muted);
   font-size: 13.5px;
@@ -298,6 +303,10 @@
   .profile-dossier__grid--cols-2 {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+
+  .profile-dossier__field--action {
+    justify-self: start;
   }
 
   .profile-dossier__avatar {

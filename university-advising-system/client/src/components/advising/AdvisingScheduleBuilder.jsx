@@ -13,6 +13,7 @@ import { termService } from '../../services/termService';
 import { studentService } from '../../services/studentService';
 import { formatPreferredSlotLabel } from '../../utils/formatUtils';
 import { PillButton } from '../administrator/ui';
+import { useToast } from '../../context/ToastContext';
 import './AdvisingScheduleBuilder.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -202,8 +203,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const [adviseesList, setAdviseesList] = useState([]);
 
   // Data States
+  const { showToast, showSuccess } = useToast();
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState(null);
   const [creditHours, setCreditHours] = useState({
     selectedHours: 0,
     allowedHours: 18,
@@ -264,7 +265,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const [removalCourseId, setRemovalCourseId] = useState('');
   const [removalSubmitting, setRemovalSubmitting] = useState(false);
   const [removalError, setRemovalError] = useState('');
-  const [removalSuccess, setRemovalSuccess] = useState('');
 
   // const toggleRemovalReason = (key) => {
   //   setRemovalReason((prev) => (prev === key ? '' : key));
@@ -281,19 +281,15 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     }
     setRemovalSubmitting(true);
     setRemovalError('');
-    setRemovalSuccess('');
     try {
       await advisorService.requestMandatoryCourseRemoval(
         student?.studentId || studentIdentifier,
         { courseId: removalCourseId, reason: removalReason }
       );
-      setRemovalSuccess('Removal request submitted successfully.');
+      showSuccess('Removal request submitted successfully.');
       setRemovalReason('');
       setRemovalCourseId('');
-      setTimeout(() => {
-        setRemovalModalOpen(false);
-        setRemovalSuccess('');
-      }, 1200);
+      setRemovalModalOpen(false);
     } catch (err) {
       setRemovalError(
         err.response?.data?.message || err.message || 'Could not submit removal request.'
@@ -435,11 +431,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       window.removeEventListener('popstate', handlePopState);
     };
   }, [studentIdentifier, setSearchParams]);
-
-  const showToast = (type, text) => {
-    setToast({ type, text });
-    setTimeout(() => setToast(null), 4000);
-  };
 
   // 1. Auto-detect Current Active Term on mount
   useEffect(() => {
@@ -1813,26 +1804,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   if (!studentIdentifier) {
     return (
       <div className="asb-root">
-        {/* Toast Notification (Top-Right Soft Card) */}
-        {toast && (
-          <div className="asb-toast-container" role="status" aria-live="polite">
-            <div className={`asb-toast ${toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'success'}`}>
-              <span className="asb-toast-icon" aria-hidden="true">
-                {toast.type === 'error' ? '⚠️' : toast.type === 'info' ? 'ℹ️' : '✅'}
-              </span>
-              <span className="asb-toast-text">{toast.text || toast.message}</span>
-              <button
-                type="button"
-                className="asb-toast-close"
-                onClick={() => setToast(null)}
-                aria-label="Close notification"
-              >
-                &times;
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* PAGE HEADING (Matching Notifications Page - No card, no back button) */}
         <header className="asb-page-heading">
           <div>
@@ -1996,26 +1967,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   return (
     <div className="asb-root">
-      {/* Toast Notification (Pattern 2 Top-Right Soft Card) */}
-      {toast && (
-        <div className="asb-toast-container" role="status" aria-live="polite">
-          <div className={`asb-toast ${toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'success'}`}>
-            <span className="asb-toast-icon" aria-hidden="true">
-              {toast.type === 'error' ? '⚠️' : toast.type === 'info' ? 'ℹ️' : '✅'}
-            </span>
-            <span className="asb-toast-text">{toast.text || toast.message}</span>
-            <button
-              type="button"
-              className="asb-toast-close"
-              onClick={() => setToast(null)}
-              aria-label="Close notification"
-            >
-              &times;
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* PAGE HEADING */}
       <header className="asb-page-heading">
         <div>
@@ -2153,7 +2104,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   className="asb-btn-primary"
                   onClick={() => {
                     setRemovalError('');
-                    setRemovalSuccess('');
                     setRemovalReason('');
                     setRemovalCourseId('');
                     setRemovalModalOpen(true);
@@ -2612,20 +2562,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     }}
                   >
                     {removalError}
-                  </div>
-                )}
-                {removalSuccess && (
-                  <div
-                    role="status"
-                    style={{
-                      background: '#dcfce7',
-                      color: '#166534',
-                      padding: '8px 10px',
-                      borderRadius: 8,
-                      fontSize: '0.82rem',
-                    }}
-                  >
-                    {removalSuccess}
                   </div>
                 )}
               </div>

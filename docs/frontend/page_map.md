@@ -38,6 +38,7 @@ This document lists all the available pages in the University Advising System an
   | `EXTRA_HOURS` | `/student/extra-hours` |
   | `PAYMENT`, `DEFERRED_CHARGE`, `REFUND` | `/student/finances` |
   | `GRADUATION_PLAN`, `EXIT_EXAM` | `/student/graduation` |
+  | `PROBATION_WARNING` | `/student/profile` (shows the current academic standing) |
 - **Filters:** All / Unread plus one chip per type actually present. Filtering is client-side; the API also supports `?type=` for server-side filtering.
 
 ## 👨‍🏫 Advisor Portal

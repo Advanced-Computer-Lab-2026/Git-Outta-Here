@@ -1,3 +1,8 @@
+const dns = require('dns');
+const net = require('net');
+if (dns.setDefaultResultOrder) dns.setDefaultResultOrder('ipv4first');
+if (net.setDefaultAutoSelectFamily) net.setDefaultAutoSelectFamily(false);
+
 const mongoose = require('mongoose');
 const config = require('../config/env');
 const { hashPassword } = require('../utils/passwordUtils');
@@ -164,6 +169,7 @@ async function seedAdvisingStudents(advisorMap) {
       studyGroup: s.studyGroup,
       gpa: s.gpa,
       academicStanding: s.academicStanding,
+      academicStandingHistory: s.academicStandingHistory || [],
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
       currentAdvisorAssignedAt: assignedAt,
@@ -624,7 +630,14 @@ async function seed() {
   try {
     console.log('MONGO_URI =', JSON.stringify(config.MONGO_URI));
     console.log('Using:', config.MONGO_URI);
-    await mongoose.connect(config.MONGO_URI);
+    await mongoose.connect(config.MONGO_URI, {
+      family: 4,
+      serverSelectionTimeoutMS: 45000,
+      connectTimeoutMS: 45000,
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      maxConnecting: 1,
+    });
     console.log('Connected to MongoDB');
 
     // 0. Wipe existing data

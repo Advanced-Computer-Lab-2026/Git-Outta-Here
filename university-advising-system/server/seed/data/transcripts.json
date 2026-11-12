@@ -5,7 +5,8 @@
       { "courseCode": "CSEN 102", "grade": "A-", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" },
       { "courseCode": "MATH 103", "grade": "B+", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" },
       { "courseCode": "PHYS 101", "grade": "B", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" },
-      { "courseCode": "AS 102", "grade": "A", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" }
+      { "courseCode": "AS 102", "grade": "A", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" },
+      { "courseCode": "EDPT 201", "grade": "F", "status": "COMPLETED", "semester": 1, "academicYear": "2025/2026", "termSeason": "WINTER" }
     ]
   },
   {

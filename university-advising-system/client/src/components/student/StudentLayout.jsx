@@ -69,7 +69,8 @@ const advisingNavigationGroups = [
     key: 'financials',
     label: 'Financials & Fees',
     items: [
-      { to: '/student/wallet', label: 'Financial Hub & Wallet' },
+      { to: '/student/wallet', label: 'Wallet & Receipts' },
+      { to: '/student/extra-hours', label: 'Extra-Hour Requests' },
     ],
   },
   {
