@@ -99,9 +99,9 @@ export default function AppRoutes() {
           <Route path="/student/notifications" element={<StudentLayout><NotificationsView /></StudentLayout>} />
           
           {/* Financials & Extra Hours Hub */}
-          <Route path="/student/finances" element={<StudentLayout><StudentFinancialHub /></StudentLayout>} />
-          <Route path="/student/wallet" element={<StudentLayout><StudentFinancialHub defaultTab="wallet" /></StudentLayout>} />
-          <Route path="/student/extra-hours" element={<StudentLayout><StudentFinancialHub defaultTab="petitions" /></StudentLayout>} />
+          <Route path="/student/finances" element={<StudentLayout><StudentFinancialHub mode="wallet" /></StudentLayout>} />
+          <Route path="/student/wallet" element={<StudentLayout><StudentFinancialHub mode="wallet" /></StudentLayout>} />
+          <Route path="/student/extra-hours" element={<StudentLayout><StudentFinancialHub mode="extra-hours" /></StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
