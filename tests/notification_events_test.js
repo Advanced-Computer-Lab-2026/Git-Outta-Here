@@ -4,6 +4,8 @@ const path = require('path');
 
 /**
  * Req. 117 — student notifications for lifecycle events.
+ * Req. 119 — advisor notifications for assignments and advisee slot-change
+ * submissions/withdrawals.
  *
  * Part A runs without a server or database: it exercises the notification
  * templates (type, event, wording, privacy).
@@ -129,6 +131,34 @@ function testTemplates() {
     assert.match(rejected.message, /No seats left\./);
   });
 
+  const advisorAssigned = templates.advisorAssignedStudent({ studentId: '64-12345' });
+  check('advisor assignment uses ADVISOR_ASSIGNED / ASSIGNED', () => {
+    assert.strictEqual(advisorAssigned.type, TYPE.ADVISOR_ASSIGNED);
+    assert.strictEqual(advisorAssigned.metadata.event, EVENT.ASSIGNED);
+    assert.match(advisorAssigned.message, /64-12345/);
+  });
+
+  const advisorSubmitted = templates.advisorSlotChangeSubmitted({
+    studentId: '64-12345',
+    courseCode: 'CSEN 101',
+    componentType: 'lecture',
+    currentGroup: '3',
+  });
+  const advisorWithdrawn = templates.advisorSlotChangeWithdrawn({
+    studentId: '64-12345',
+    courseCode: 'CSEN 101',
+    componentType: 'lecture',
+    currentGroup: '3',
+  });
+  check('advisor slot-change events use SLOT_CHANGE / SUBMITTED|WITHDRAWN', () => {
+    assert.strictEqual(advisorSubmitted.type, TYPE.SLOT_CHANGE);
+    assert.strictEqual(advisorSubmitted.metadata.event, EVENT.SUBMITTED);
+    assert.strictEqual(advisorWithdrawn.type, TYPE.SLOT_CHANGE);
+    assert.strictEqual(advisorWithdrawn.metadata.event, EVENT.WITHDRAWN);
+    assert.match(advisorSubmitted.message, /CSEN 101/);
+    assert.match(advisorWithdrawn.message, /withdrew/);
+  });
+
   const reopened = templates.scheduleReopened({ term: 'Winter 2026', reason: 'Timetable fix' });
   check('reopened schedule includes the reason', () => {
     assert.strictEqual(reopened.type, TYPE.SCHEDULE);
@@ -185,6 +215,7 @@ function testTemplates() {
       templates.extraHoursApproved({ hours: 3 }),
       templates.extraHoursRejected({ hours: 3, note: 'Over limit' }),
       templates.swapCompleted({ newGroup: '5', previousGroup: '3', term: 'Winter 2026' }),
+      advisorAssigned, advisorSubmitted, advisorWithdrawn,
     ];
     for (const template of all) {
       assert.ok(template.title && template.title.length > 0, 'title missing');
@@ -269,7 +300,7 @@ async function testHttpContract() {
 }
 
 (async () => {
-  console.log('Req. 117 — notification events\n');
+  console.log('Req. 117 / 119 — notification events\n');
   testTemplates();
   await testHttpContract();
 

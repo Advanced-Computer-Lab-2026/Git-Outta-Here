@@ -524,8 +524,8 @@ function buildDossierSections({
 
           <div className="student-details__bachelor-meter">
             <span><strong>{totalCourseCount}/4</strong> courses in draft</span>
-            <span><strong>{coreCount}/2</strong> core</span>
-            <span><strong>{humanitiesCount}/2</strong> humanities</span>
+            <span><strong>{coreCount}/2</strong>of which are core</span>
+            <span><strong>{humanitiesCount}/2</strong>of which are humanities</span>
           </div>
 
           {bachelorRuleViolations.length > 0 && (

@@ -25,19 +25,22 @@ This document lists all the available pages in the University Advising System an
 | Calendar Sync | `/student/calendar` | Student |
 | Calendar OAuth Callback | `/student/calendar/callback` | Student |
 
-### Notification delivery (Req. 117)
+### Notification delivery (Reqs 117 / 119)
 
-`NotificationsView` is shared by every portal, but the Req. 117 events target Normal and Advising students only.
+`NotificationsView` is shared by every portal. Req. 117 events target Normal and Advising students, while Req. 119 adds advisor-facing events for student assignments and advisee slot-change submissions/withdrawals.
 
 - **Live updates:** after login, `NotificationContext` opens a Socket.IO connection through `services/realtime.js`, authenticated with the stored JWT. A `notification:new` event prepends the item and updates the bell badge with no refresh; every reconnect refetches `GET /api/notifications` so nothing created while offline is lost.
-- **Deep links:** clicking a notification marks it read and navigates by `type`:
-  | Type | Destination |
-  | :--- | :--- |
-  | `SWAP_REQUEST`, `SLOT_CHANGE` | `/student/requests` |
-  | `SCHEDULE` | `/student/schedule` |
-  | `EXTRA_HOURS` | `/student/extra-hours` |
-  | `PAYMENT`, `DEFERRED_CHARGE`, `REFUND` | `/student/finances` |
-  | `GRADUATION_PLAN`, `EXIT_EXAM` | `/student/graduation` |
+- **Deep links:** clicking a notification marks it read and navigates by role and `type`:
+  | Role | Type | Destination |
+  | :--- | :--- | :--- |
+  | Student | `SWAP_REQUEST`, `SLOT_CHANGE` | `/student/requests` |
+  | Student | `SCHEDULE` | `/student/schedule` |
+  | Student | `EXTRA_HOURS` | `/student/extra-hours` |
+  | Student | `PAYMENT`, `DEFERRED_CHARGE`, `REFUND` | `/student/finances` |
+  | Student | `GRADUATION_PLAN`, `EXIT_EXAM` | `/student/graduation` |
+  | Student | `PROBATION_WARNING` | `/student/profile` (shows the current academic standing) |
+  | Advisor | `ADVISOR_ASSIGNED` | `/advisor/students` |
+  | Advisor | `SLOT_CHANGE` (`SUBMITTED` / `WITHDRAWN`) | `/advisor/requests/slot-changes` |
 - **Filters:** All / Unread plus one chip per type actually present. Filtering is client-side; the API also supports `?type=` for server-side filtering.
 
 ## 👨‍🏫 Advisor Portal

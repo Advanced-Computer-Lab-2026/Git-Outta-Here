@@ -30,6 +30,18 @@ const STUDENT_ROUTES = {
   REFUND: '/student/finances',
   GRADUATION_PLAN: '/student/graduation',
   EXIT_EXAM: '/student/graduation',
+  PROBATION_WARNING: '/student/profile',
+};
+
+// Req. 119 — advisor notifications about assignments and advisee requests.
+const ADVISOR_ROUTES = {
+  ADVISOR_ASSIGNED: '/advisor/students',
+  SLOT_CHANGE: '/advisor/requests/slot-changes',
+};
+
+const ROUTES_BY_ROLE = {
+  student: STUDENT_ROUTES,
+  advisor: ADVISOR_ROUTES,
 };
 
 const TYPE_LABELS = {
@@ -42,6 +54,8 @@ const TYPE_LABELS = {
   REFUND: 'Refund',
   GRADUATION_PLAN: 'Graduation plan',
   EXIT_EXAM: 'Exit exam',
+  ADVISOR_ASSIGNED: 'Advisor assignment',
+  PROBATION_WARNING: 'Academic probation',
 };
 
 const humanizeType = (type) =>
@@ -74,8 +88,7 @@ export default function NotificationsPage() {
   const openNotification = (notification) => {
     if (!notification.isRead) markAsRead(notification._id);
 
-    if (role !== 'student') return;
-    const path = STUDENT_ROUTES[notification.type];
+    const path = ROUTES_BY_ROLE[role]?.[notification.type];
     if (path) navigate(path);
   };
 

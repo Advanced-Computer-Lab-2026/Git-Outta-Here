@@ -54,6 +54,28 @@ Tests are located in the `tests/` folder at the root of the project.
 
 A real Google sync requires valid OAuth credentials and a connected account; without them the sync endpoint correctly answers `409`. The configuration variables are listed in [`docs/api/calendar.md`](../api/calendar.md).
 
+### Probation warnings (Req. 118) specifics
+
+`tests/probation_warning_test.js` has two halves:
+
+- **Part A** (no server, no database): checks `parseTermOrdinal` / `termNameFromOrdinal` (consecutive terms differ by exactly 1), the consecutive-streak walk (good-standing term and ledger gaps break the streak, three terms keep the original streak start), per-streak de-duplication, plus the exact notification and email wording rendered by `emailService.render` — no mail is sent.
+- **Part B** (server required): checks `401` without a JWT, the dry-run evaluation of the active term (must not stamp), dry-run idempotency, `404` for an unknown term, and `GET /api/probation/status`. Export `COORDINATOR_TOKEN` before running it.
+
+The real end-of-term evaluation runs automatically from the server scheduler once a term's `termEnd` passes. For a manual demo, `POST /api/probation/evaluate { "term": "Winter 2026" }` as a coordinator: the seeded `sara.hassan@student.guc.edu.eg` already has a `Summer 2026` probation entry, so the warning fires on the first real run and does not repeat on re-runs.
+
+To run the demo more than once, reset the evaluation (reverts the `Winter 2026` ledger entry, the warning stamp and the `PROBATION_WARNING` notification for Sara, and clears the term stamp):
+
+```bash
+node university-advising-system/server/seed/helping-scripts/reset_probation_demo.js
+node university-advising-system/server/seed/helping-scripts/reset_probation_demo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
+```
+
+To print the exact email without sending it, add `--show-email` to Part A:
+
+```bash
+node tests/probation_warning_test.js --show-email
+```
+
 ### Test Matrix
 
 | Feature | Test Script | Seed Required | Verification Goal |
@@ -63,16 +85,18 @@ A real Google sync requires valid OAuth credentials and a connected account; wit
 | **Session Mgmt** | `tests/logout_test.js` | `seed_profiles.js` | Verifies semantic logout. |
 | **User Profiles** | `tests/profile_test.js` | `seed_profiles.js` | Validates `/auth/me` and role-conditional data. |
 | **Notifications** | `tests/notification_test.js` | `seed_profiles.js`, `seed_notifications.js` | Verifies fetching, marking as read, and scoping. |
-| **Notification Events (Req. 117)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every notification template, plus the `type` / `since` / `limit` filters and `unreadCount`. |
+| **Notification Events (Reqs 117 / 119)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every student and advisor notification template (including assignment, advisee submission and withdrawal), plus the `type` / `since` / `limit` filters and `unreadCount`. |
 | **Notification Realtime (Req. 117)** | `server/tests/notificationRealtime.test.js` (Jest) | `seed_profiles.js` | Verifies audience gating (normal vs advising), per-user scoping, and Socket.IO JWT auth + room isolation. |
 | **Offerings** | `tests/offering_test.js` | `seed_profiles.js` | Tests offering creation, room conflict detection, and slotting. |
 | **Calendar Sync** | `tests/calendar_test.js` | `seed_profiles.js` (HTTP part only) | Verifies recurring-event generation, the `.ics` export, OAuth state rejection, and that no calendar password is ever requested. |
 | **Email Service** | `tests/email_test.js` | `seed_profiles.js` | Verifies the SMTP/Console fallback for emails. |
+| **Probation Warnings (Req. 118)** | `tests/probation_warning_test.js` | `seed_profiles.js` (HTTP part only) | Verifies term ordinals, consecutive-streak math, per-streak de-duplication, email/notification wording, and the idempotent `dryRun` evaluation. |
 
 ### Example Execution:
 ```bash
 node tests/notification_test.js
 node tests/notification_events_test.js          # Part A needs no server; Part B needs STUDENT_TOKEN
+node tests/probation_warning_test.js            # Part A needs no server; Part B needs COORDINATOR_TOKEN
 ```
 
 Run the realtime suite from the server workspace:

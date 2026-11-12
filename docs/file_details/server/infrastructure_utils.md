@@ -42,16 +42,19 @@ The logic for dispatching and retrieving alerts. All dispatch helpers are intern
 - `notify({ userId, type, title, message, relatedEntity, metadata })`: Creates one notification, pushes `notification:new` to the recipient's socket room, and **never throws** — a failed notification must not roll back the payment/swap/decision that triggered it.
 - `resolveRecipient(studentRef)`: Normalises a `Student` document (populated or not) or a Student ObjectId into `{ userId, studentType }`.
 - `notifyStudent(studentRef, payload)`: Resolves the recipient, applies the Req. 117 relevance rule (`TYPE_AUDIENCE`), then dispatches. Returns `null` when the student type is not an audience for that event.
+- `resolveAdvisorRecipient(advisorRef)`: Normalises an `Advisor` document (populated with `user` or not) or an Advisor ObjectId into `{ userId }`. Returns `null` for missing or non-`ACTIVE` advisors, so a removed advisor stops receiving advisee events.
+- `notifyAdvisor(advisorRef, payload)`: Req. 119 dispatch to one advisor's `User` id. Advisor events are not student events, so they bypass `TYPE_AUDIENCE`.
+- `notifyStudentAdvisor(studentRef, payload)`: Req. 119 helper that resolves the advisor currently stored on a Student document/ObjectId and dispatches to them. A student with no advisor produces no notification.
 - `notifyMany({ userIds, ... })`: Deduplicated, 50-recipient cap, `insertMany({ ordered: false })`; used for open-swap fan-out.
 - `listForUser(userId, { unreadOnly, limit, type, since })`: Sorted list with a 1–200 limit clamp.
 - `countUnread(userId)`: Unread badge count returned alongside the list.
 - `markAsRead(userId, notificationId)` / `markAllAsRead(userId)`: Scoped mutations.
 
-#### `notificationTemplates.js` (Req. 117)
-Pure builders returning `{ type, title, message, metadata: { event, ... } }`. One builder per event (`scheduleReadyForReview`, `slotChangeApproved`, `paymentCompleted`, `refundProcessed`, `graduationPlanDecision`, …). Keeping copy here makes it unit-testable and guarantees messages never include another student's identity.
+#### `notificationTemplates.js` (Reqs 117 / 119)
+Pure builders returning `{ type, title, message, metadata: { event, ... } }`. One builder per event (`scheduleReadyForReview`, `slotChangeApproved`, `advisorAssignedStudent`, `advisorSlotChangeSubmitted`, `advisorSlotChangeWithdrawn`, `paymentCompleted`, `refundProcessed`, `graduationPlanDecision`, `probationWarning`, …). Keeping copy here makes it unit-testable and guarantees student-facing messages never include another student's identity. Advisor-facing messages identify the advisee by student ID because the advisor is entitled to see their assigned students.
 
-#### `../utils/notificationEvents.js` (Req. 117)
-`TYPE` (coarse category stored on the document), `EVENT` (lifecycle transition stored in `metadata.event`) and `TYPE_AUDIENCE` (which student types may receive each type).
+#### `../utils/notificationEvents.js` (Reqs 117 / 119)
+`TYPE` (coarse category stored on the document), `EVENT` (lifecycle transition stored in `metadata.event`) and `TYPE_AUDIENCE` (which student types may receive each type). Req. 119 adds `ADVISOR_ASSIGNED / ASSIGNED` and the advisor-facing `SLOT_CHANGE / SUBMITTED|WITHDRAWN` transitions. `ADVISOR_ASSIGNED` maps to an empty student audience, so even an accidental `notifyStudent` call cannot deliver it to a student; advisor delivery goes through `notifyAdvisor` instead.
 
 #### `../socket.js` (Req. 117)
 Socket.IO wiring on the existing HTTP server.
@@ -59,13 +62,16 @@ Socket.IO wiring on the existing HTTP server.
 - `emitToUser(userId, event, payload)`: Push to one private room; no-op when realtime is not initialised (keeps Jest/supertest isolated).
 - `getRealtime()` / `closeRealtime()`: Access and teardown (used by tests).
 
-**Req. 117 emitters** (dispatch happens after the write succeeds):
+**Req. 117 / 119 emitters** (dispatch happens after the write succeeds):
 | File | Function | Type / event |
 |---|---|---|
 | `services/advisingService.js` | `markScheduleReadyForReview` | `SCHEDULE / READY_FOR_REVIEW` |
 | `services/advisingService.js` | `processAdvisingSchedule` | `SCHEDULE / PROCESSED` |
 | `services/advisingService.js` | `reopenAdvisingSchedule` | `SCHEDULE / REOPENED` |
 | `services/slotChangeRequestService.js` | `decideRequest` | `SLOT_CHANGE / APPROVED\|REJECTED` |
+| `controllers/swapController.js` | `submitSlotChange` | `SLOT_CHANGE / SUBMITTED` (assigned advisor, Req. 119) |
+| `controllers/swapController.js` | `withdrawSlotRequest` | `SLOT_CHANGE / WITHDRAWN` (assigned advisor, Req. 119) |
+| `controllers/studentController.js` | `assignAdvisor` | `ADVISOR_ASSIGNED / ASSIGNED` (new advisor, Req. 119) |
 | `controllers/swapController.js` | `createSwapRequest` | `SWAP_REQUEST / OPEN` (owner + eligible matches) |
 | `controllers/swapController.js` | `completeSwapRequest` | `SWAP_REQUEST / COMPLETED` (both parties) |
 | `controllers/extraHoursController.js` | `update` | `EXTRA_HOURS / APPROVED\|REJECTED` |
@@ -75,6 +81,7 @@ Socket.IO wiring on the existing HTTP server.
 | `controllers/deferredChargeController.js` | `createDeferredCharge` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/exitExamController.js` | `updateExitExamDecision` | `EXIT_EXAM / APPROVED\|REJECTED` |
 | `controllers/graduationController.js` | `decidePlan` | `GRADUATION_PLAN / ACCEPTED\|REJECTED` (hook ready, endpoint is a handoff) |
+| `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |
 
 #### `activityService.js`
 Logic for tracking and retrieving system-wide activities.
@@ -107,7 +114,7 @@ Google Calendar OAuth 2.0 integration and recurring-event generation.
 #### `utils/tokenCrypto.js`
 AES-256-GCM envelope (`encrypt` / `decrypt`) for OAuth tokens. The key is `sha256(CALENDAR_TOKEN_SECRET || JWT_SECRET)`, so tokens are never stored in plaintext and the platform never handles a calendar password.
 #### `emailService.js`
-The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP.
+The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP. `render(params)` produces `{ subject, body }` without IO (unit-testable); `execute(params)` renders then sends, or prints the email when Gmail credentials are absent. The optional `extra` object carries template-specific data — Req. 118's `PROBATION_WARNING` uses `{ term, nextTerm, gpa, advisorName }`.
 
 ### 4. Models
 - **`Notification.js`**: Alert records.

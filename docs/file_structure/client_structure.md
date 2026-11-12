@@ -41,7 +41,7 @@ university-advising-system/client/
 │   │   │   ├── Modal/Modal.jsx            # Pop-up dialog container
 │   │   │   ├── Navbar/Navbar.jsx          # Top navigation bar
 │   │   │   ├── NotificationBell/NotificationBell.jsx # Notification alert icon
-│   │   │   ├── NotificationsView/NotificationsView.jsx # View for managing notifications
+│   │   │   ├── NotificationsView/NotificationsView.jsx # Shared notification list; role-aware deep links (Reqs 117/119)
 │   │   │   ├── ProfileView/ProfileView.jsx # User profile display and settings
 │   │   │   ├── SearchBar/SearchBar.jsx     # Global search input
 │   │   │   ├── Sidebar/Sidebar.jsx        # Side navigation menu
@@ -83,7 +83,7 @@ university-advising-system/client/
 │   │       └── TranscriptView.jsx        # Academic transcript display
 │   ├── context/                    # State Management (React Context)
 │   │   ├── AuthContext.jsx                # Global user authentication state
-│   │   └── NotificationContext.jsx        # Global notification state; subscribes to Socket.IO (Req. 117)
+│   │   └── NotificationContext.jsx        # Global notification state; subscribes to Socket.IO (Reqs 117/119)
 │   ├── hooks/                      # Custom React Hooks
 │   │   ├── useAuth.js                     # Hook for accessing auth state/methods
 │   │   └── useNotifications.js             # Hook for managing notifications

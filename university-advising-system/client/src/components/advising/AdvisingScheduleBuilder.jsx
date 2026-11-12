@@ -750,6 +750,9 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const isProcessedLocked = student?.workflowStatus === 'Processed';
   const isElectivesLocked = !isMandatoryResolved || isCreditCeilingReached || isProcessedLocked;
 
+  const hasRemovableMandatoryCourses =
+    (mandatoryData?.mandatoryCandidates?.failedCourses || []).length > 0 ||
+    (mandatoryData?.mandatoryCandidates?.unattendedCourses || []).length > 0;
   // ====================================================================================
   // Actions: Course Selection & Draft (Reqs 63, 71, 72, 74)
   // ====================================================================================
@@ -2095,7 +2098,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {/* Requirement 64: Request Mandatory Course Removal — visible once a student is loaded,
                   which is guaranteed here because the wizard short-circuits to the advisee picker when
                   there is no studentIdentifier. Aligned to the far right of the section header. */}
-              {(userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && (
+              {(userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && hasRemovableMandatoryCourses && (
                 <button
                   type="button"
                   className="asb-btn-primary"
@@ -3151,12 +3154,12 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 6,
-                              padding: '5px 12px',
+                              padding: '6px 14px',
                               borderRadius: 999,
                               background: '#fefce8',
                               border: '1px solid #fde047',
                               color: '#713f12',
-                              fontSize: 12,
+                              fontSize: 16,
                               fontWeight: 650,
                               whiteSpace: 'nowrap',
                             }}

@@ -146,6 +146,17 @@ exports.submitSlotChange = async (req, res, next) => {
     student.blockingStep = 'Slot-change request awaiting advisor or coordinator decision';
     await student.save();
 
+    // Req. 119 — the assigned advisor is notified of the new pending request.
+    await notificationService.notifyStudentAdvisor(
+      student,
+      notificationTemplates.advisorSlotChangeSubmitted({
+        studentId: student.studentId,
+        courseCode: request.courseCode,
+        componentType: request.componentType,
+        currentGroup: request.currentGroup,
+      })
+    );
+
     return successResponse(res, request, 'Slot change requested', 201);
   } catch (e) { next(e); }
 };
@@ -476,6 +487,17 @@ exports.withdrawSlotRequest = async (req, res, next) => {
       student.workflowStatus = 'Ready for Student Review';
       student.blockingStep = 'Waiting on student review';
       await student.save();
+
+      // Req. 119 — the assigned advisor learns the request was withdrawn.
+      await notificationService.notifyStudentAdvisor(
+        student,
+        notificationTemplates.advisorSlotChangeWithdrawn({
+          studentId: student.studentId,
+          courseCode: request.courseCode,
+          componentType: request.componentType,
+          currentGroup: request.currentGroup,
+        })
+      );
     }
     
     return successResponse(res, {}, 'Slot request withdrawn');
