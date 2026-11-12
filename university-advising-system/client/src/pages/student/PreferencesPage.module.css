@@ -6,8 +6,9 @@
 }
 
 .title {
-  font-size: 2rem;
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 500;
+  line-height: 1.15;
   margin-bottom: 1.5rem;
   color: #000;
 }

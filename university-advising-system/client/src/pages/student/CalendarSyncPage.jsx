@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Loading from '../../components/common/Loading/Loading';
 import { calendarService } from '../../services/calendarService';
+import { useToast } from '../../context/ToastContext';
 import styles from './CalendarSyncPage.module.css';
 
 const formatDateTime = (value) => {
@@ -33,8 +34,8 @@ export default function CalendarSyncPage() {
   const [lastSync, setLastSync] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
+  const { showSuccess } = useToast();
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   const loadStatus = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -58,7 +59,7 @@ export default function CalendarSyncPage() {
           state: searchParams.get('state'),
         });
         setStatus(response.data);
-        setSuccess('Google Calendar connected. You can synchronize your processed schedule now.');
+        showSuccess('Google Calendar connected. You can synchronize your processed schedule now.');
       } catch (err) {
         setError(err.response?.data?.message || 'Google Calendar could not be connected. Please try again.');
       } finally {
@@ -101,7 +102,6 @@ export default function CalendarSyncPage() {
   const handleConnect = async () => {
     setBusy('connect');
     setError('');
-    setSuccess('');
     try {
       const response = await calendarService.getConnectUrl('google');
       window.location.assign(response.data.authorizationUrl);
@@ -114,11 +114,10 @@ export default function CalendarSyncPage() {
   const handleSync = async () => {
     setBusy('sync');
     setError('');
-    setSuccess('');
     try {
       const response = await calendarService.sync();
       setLastSync(response.data);
-      setSuccess(
+      showSuccess(
         `Synchronized ${response.data.eventCount} recurring event(s) for ${response.data.term.name} to ${
           response.data.providerAccountEmail || 'Google Calendar'
         }.`
@@ -140,11 +139,10 @@ export default function CalendarSyncPage() {
 
     setBusy('disconnect');
     setError('');
-    setSuccess('');
     try {
       const response = await calendarService.disconnect();
       setLastSync(null);
-      setSuccess(
+      showSuccess(
         `Google Calendar disconnected. ${response.data.removedEvents} event(s) removed from the calendar.`
       );
       await loadStatus({ silent: true });
@@ -158,7 +156,6 @@ export default function CalendarSyncPage() {
   const handleExport = async () => {
     setBusy('export');
     setError('');
-    setSuccess('');
     try {
       const response = await calendarService.exportIcs();
       const blob = new Blob([response.data], { type: 'text/calendar;charset=utf-8' });
@@ -174,7 +171,7 @@ export default function CalendarSyncPage() {
       anchor.remove();
       URL.revokeObjectURL(url);
 
-      setSuccess('Calendar file downloaded. Open it to subscribe to your weekly classes.');
+      showSuccess('Calendar file downloaded. Open it to subscribe to your weekly classes.');
     } catch (err) {
       setError(err.response?.data?.message || 'The calendar file could not be generated.');
     } finally {
@@ -204,7 +201,6 @@ export default function CalendarSyncPage() {
       </p>
 
       {error && <div className={styles.errorBox}>{error}</div>}
-      {success && <div className={styles.successBox}>{success}</div>}
 
       {status && !configured && (
         <div className={styles.warningBox}>

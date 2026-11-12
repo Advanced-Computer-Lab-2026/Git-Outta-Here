@@ -286,4 +286,111 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
     expect(payment.cardNumber).toBeUndefined();
     expect(payment.password).toBeUndefined();
   });
+
+  // ========================================================
+  // Requirement 93: Retry Failed or Cancelled Payment (Advising Student)
+  // ========================================================
+  test('Req. 93: Advising Student retries a failed/cancelled gateway payment and succeeds without state corruption or double charges', async () => {
+    const studentBefore = await Student.findById(studentDoc._id);
+    const initialHours = studentBefore.approvedExtraHours || 0;
+
+    const extraReq = await ExtraHoursRequest.create({
+      student: studentDoc._id,
+      advisor: advisorDoc?._id || new mongoose.Types.ObjectId(),
+      term: activeTerm._id,
+      courses: [{
+        course: testCourse._id,
+        courseCode: testCourse.courseCode,
+        courseName: testCourse.courseName,
+        creditHours: 4,
+        isRepeated: false
+      }],
+      requestedCreditHours: 4,
+      itemizedCost: {
+        totalHours: 4,
+        subtotals: [{ courseCode: testCourse.courseCode, creditHours: 4, pricePerHour: 800, subtotal: 3200 }],
+        totalCost: 3200
+      },
+      status: 'APPROVED',
+      settlementOption: 'PENDING',
+      settlementStatus: 'AWAITING_PAYMENT',
+      isApplied: false
+    });
+
+    // 1. Attempt with declining card (ending in 0002)
+    const failRes = await request(app)
+      .post(`/api/extra-hours/${extraReq._id}/pay`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        paymentMethod: 'GATEWAY',
+        testCardNumber: '4000000000000002'
+      });
+
+    expect(failRes.status).toBe(402);
+    expect(failRes.body.success).toBe(false);
+    expect(failRes.body.message).toMatch(/declined/i);
+
+    // Verify request is STILL open and hours are NOT credited
+    const reqAfterFail = await ExtraHoursRequest.findById(extraReq._id);
+    expect(reqAfterFail.settlementStatus).toBe('AWAITING_PAYMENT');
+    expect(reqAfterFail.isApplied).toBe(false);
+
+    const studentAfterFail = await Student.findById(studentDoc._id);
+    expect(studentAfterFail.approvedExtraHours).toBe(initialHours);
+
+    // Verify NO completed payment record was created
+    const paymentAfterFail = await Payment.findOne({ extraHoursRequest: extraReq._id });
+    expect(paymentAfterFail).toBeNull();
+
+    // 2. Attempt cancellation simulation
+    const cancelRes = await request(app)
+      .post(`/api/extra-hours/${extraReq._id}/pay`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        paymentMethod: 'GATEWAY',
+        cancelled: true
+      });
+
+    expect(cancelRes.status).toBe(400);
+    expect(cancelRes.body.message).toMatch(/cancelled/i);
+
+    // 3. RETRY with valid card (ending in 4242)
+    const retryRes = await request(app)
+      .post(`/api/extra-hours/${extraReq._id}/pay`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        paymentMethod: 'GATEWAY',
+        testCardNumber: '4242424242424242',
+        cardLast4: '4242',
+        cardBrand: 'Visa Sandbox'
+      });
+
+    expect(retryRes.status).toBe(200);
+    expect(retryRes.body.success).toBe(true);
+    expect(retryRes.body.data.request.settlementStatus).toBe('PAID');
+    expect(retryRes.body.data.request.isApplied).toBe(true);
+
+    // Verify hours ARE NOW activated upon successful retry
+    const studentAfterSuccess = await Student.findById(studentDoc._id);
+    expect(studentAfterSuccess.approvedExtraHours).toBe(initialHours + 4);
+    expect(studentAfterSuccess.workflowStatus).toBe('Ready to Process');
+
+    // Verify completed payment record was stored
+    const paymentRecord = await Payment.findOne({ extraHoursRequest: extraReq._id });
+    expect(paymentRecord).toBeDefined();
+    expect(paymentRecord.status).toBe('COMPLETED');
+    expect(paymentRecord.amount).toBe(3200);
+
+    // 4. Verify duplicate retry after already PAID is rejected
+    const dupRes = await request(app)
+      .post(`/api/extra-hours/${extraReq._id}/pay`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        paymentMethod: 'GATEWAY',
+        testCardNumber: '4242424242424242'
+      });
+
+    expect(dupRes.status).toBe(400);
+    expect(dupRes.body.message).toMatch(/already been paid/i);
+  });
 });

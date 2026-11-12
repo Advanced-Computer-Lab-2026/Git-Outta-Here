@@ -31,7 +31,7 @@
 
 .admin-users__heading h2 {
   color: #171717;
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -47,8 +47,8 @@
   display: grid;
   grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
   align-items: end;
-  gap: 16px;
-  padding: 24px;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid #e8e6e0;
   border-radius: 16px;
   background: #fff;
@@ -75,6 +75,8 @@
 }
 
 .admin-users__status-filter {
+  box-sizing: border-box;
+  height: 44px;
   min-height: 44px;
   display: flex;
   align-items: stretch;
@@ -110,7 +112,9 @@
 
 .admin-users__filter-field input,
 .admin-users__filter-field select {
+  box-sizing: border-box;
   width: 100%;
+  height: 44px;
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid #e1dfd8;
@@ -118,7 +122,7 @@
   background: #fff;
   color: #171717;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .admin-users__filter-field input::placeholder {
@@ -133,6 +137,8 @@
 }
 
 .admin-users__clear {
+  box-sizing: border-box;
+  height: 44px;
   min-height: 44px;
   padding: 0 16px;
   justify-self: start;
@@ -212,16 +218,8 @@
 }
 
 .admin-users__role {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid #e8e6e0;
-  border-radius: 8px;
-  background: #f7f6f1;
-  color: #393939;
-  font-size: 12px;
-  font-weight: 600;
+  color: inherit;
+  font: inherit;
   text-transform: capitalize;
 }
 
@@ -268,6 +266,18 @@
 .admin-users__action:hover:not(:disabled),
 .admin-users__cancel:hover:not(:disabled) {
   background: #f7f6f1;
+  transform: translateY(-1px);
+}
+
+.admin-users__action--secondary {
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
+}
+
+.admin-users__action--secondary:hover:not(:disabled) {
+  border-color: #d6bd4c;
+  background: #efdc7d;
   transform: translateY(-1px);
 }
 

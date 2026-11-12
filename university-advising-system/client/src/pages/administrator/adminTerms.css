@@ -37,7 +37,7 @@
 
 .admin-terms__heading h2 {
   color: #171717;
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -107,14 +107,16 @@
 .admin-terms__small-button.is-primary {
   min-height: 40px;
   padding: 0 16px;
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #393939;
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
   font-size: 13px;
 }
 
 .admin-terms__small-button.is-primary:hover {
-  background: #f7f6f1;
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
 }
 
 .admin-terms__create:disabled,
@@ -170,19 +172,25 @@
   border-bottom: 0;
 }
 
-.admin-terms__table .data-table__row.is-clickable {
-  cursor: pointer;
+.admin-terms__table .data-table__row {
   transition: background 140ms ease, box-shadow 140ms ease;
 }
 
-.admin-terms__table .data-table__row.is-clickable:hover td,
-.admin-terms__table .data-table__row.is-clickable:focus td {
-  background: #fcfbf6 !important;
+.admin-terms__table .data-table__row td {
+  transition: background-color 140ms ease;
+}
+
+.admin-terms__table .data-table__row.is-clickable {
+  cursor: pointer;
+}
+
+.admin-terms__table .data-table__row:hover td,
+.admin-terms__table .data-table__row.is-clickable:focus-visible td {
+  background: #f8efd0 !important;
 }
 
 .admin-terms__table .data-table__row.is-clickable:focus {
-  outline: 2px solid #c5ad43;
-  outline-offset: -2px;
+  outline: none;
 }
 
 .admin-terms__name {
@@ -294,6 +302,41 @@
   background: #f7f6f1 !important;
 }
 
+.admin-terms__modal--details .modal-dialog {
+  width: min(100%, 560px) !important;
+  max-width: 560px !important;
+  max-height: 85vh;
+  border-radius: 20px !important;
+}
+
+.admin-terms__modal--details .modal-header {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+  gap: 16px;
+}
+
+.admin-terms__modal--details .modal-header h3 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.admin-terms__modal--details .modal-header button {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0 !important;
+  color: #737373;
+  font-size: 28px !important;
+  line-height: 1;
+}
+
+.admin-terms__modal--details .modal-header button:hover {
+  background: transparent !important;
+  color: #171717;
+}
+
 .admin-terms__modal .modal-body {
   color: #292929;
   font-size: 14px;
@@ -306,17 +349,25 @@
   line-height: 1.5;
 }
 
-.admin-terms__form-grid,
+.admin-terms__form-grid {
+  --term-control-width: 180px;
+  display: grid;
+  grid-template-columns: repeat(2, var(--term-control-width));
+  gap: 16px;
+  justify-content: center;
+}
+
 .admin-terms__details-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px 24px;
+  margin: 24px 0;
 }
 
-.admin-terms__form-grid {
-  --term-control-width: 180px;
-  grid-template-columns: repeat(2, var(--term-control-width));
+.admin-terms__details-actions {
+  display: flex;
   justify-content: center;
+  margin-top: 24px;
 }
 
 .admin-terms__field {
@@ -423,11 +474,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid #efeee9;
-  border-radius: 12px;
-  background: #fcfbf8;
+  gap: 6px;
 }
 
 .admin-terms__detail dt {
@@ -457,6 +504,10 @@
 
   .admin-terms__modal .modal-dialog {
     padding: 16px !important;
+  }
+
+  .admin-terms__modal--details .modal-dialog {
+    padding: 20px !important;
   }
 }
 

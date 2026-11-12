@@ -3,28 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import AdminSidebar from './AdminSidebar';
+import './ui/adminUI.css';
 import './adminLayout.css';
-
-const pageTitles = [
-  ['/admin/dashboard', 'Dashboard'],
-  ['/admin/students/', 'Student Details'],
-  ['/admin/students', 'Students'],
-  ['/admin/users', 'User Accounts'],
-  ['/admin/user-accounts', 'User Accounts'],
-  ['/admin/terms', 'Academic Terms'],
-  ['/admin/academic-terms', 'Academic Terms'],
-  ['/admin/courses/new', 'Add Course'],
-  ['/admin/courses/', 'Course Catalog'],
-  ['/admin/courses', 'Course Catalog'],
-  ['/admin/offerings/new', 'Create Course Offering'],
-  ['/admin/offerings/', 'Offering Details'],
-  ['/admin/offerings', 'Course Offerings'],
-  ['/offerings/', 'Offering Details'],
-  ['/admin/import', 'Bulk Course Import'],
-  ['/admin/profile', 'Account Details'],
-  ['/admin/notifications', 'Notifications'],
-  ['/admin/schedule/', 'Student Schedule'],
-];
 
 const parentRoutes = [
   ['/admin/courses/new', '/admin/courses'],
@@ -35,12 +15,6 @@ const parentRoutes = [
   ['/offerings/', '/admin/offerings'],
   ['/admin/schedule/', '/admin/students'],
 ];
-
-function getPageTitle(pathname) {
-  if (/\/admin\/courses\/[^/]+\/edit$/.test(pathname)) return 'Edit Course';
-  if (/\/admin\/offerings\/[^/]+\/edit$/.test(pathname)) return 'Edit Course Offering';
-  return pageTitles.find(([prefix]) => pathname.startsWith(prefix))?.[1] || 'Administrator';
-}
 
 function getBackRoute(pathname) {
   const offeringEditMatch = pathname.match(/^\/admin\/offerings\/([^/]+)\/edit$/);
@@ -110,7 +84,7 @@ export default function AdminLayout({ children }) {
                 <span className="admin-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{getPageTitle(pathname)}</h1>
+            <h1>{isDashboard ? 'Dashboard' : 'Administrator Portal'}</h1>
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />

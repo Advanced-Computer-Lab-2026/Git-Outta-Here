@@ -88,13 +88,18 @@
 
       // 2. If no processed schedule exists, check the Draft Schedule model
       if (!schedule) {
-        schedule = await DraftSchedule
+        const draft = await DraftSchedule
           .findOne({ student: student._id })
           .sort({ updatedAt: -1 });
-        
-        if (schedule) {
-          schedule = schedule.toObject(); // Convert to plain object so we can add the status
-          schedule.scheduleStatus = 'Draft'; 
+
+        const hasDraftContent =
+          (draft?.courses?.length || 0) > 0 || (draft?.slots?.length || 0) > 0;
+        const workflowNotStarted =
+          !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+
+        if (draft && (hasDraftContent || !workflowNotStarted)) {
+          schedule = draft.toObject(); // Convert to plain object so we can add the status
+          schedule.scheduleStatus = 'Draft';
           isDraft = true;
         }
       }

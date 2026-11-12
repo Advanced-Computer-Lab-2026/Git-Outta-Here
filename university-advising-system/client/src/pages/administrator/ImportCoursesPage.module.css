@@ -44,7 +44,7 @@
 
 .title {
   color: #171717;
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -60,12 +60,19 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 32px;
+  gap: 16px;
+  padding: 24px 28px;
   border: 1px solid #e8e6e0;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+}
+
+.embeddedPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
 }
 
 .cardHeading {
@@ -150,9 +157,18 @@
   gap: 8px;
 }
 
-.fileInput {
+.formRow {
   width: 100%;
-  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fileInput {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
   padding: 8px;
   border: 1px dashed #c9c6ba;
   border-radius: 12px;
@@ -187,28 +203,19 @@
 }
 
 .fileHelp {
-  min-height: 24px;
   color: #737373;
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.formActions {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-  margin-top: 16px;
-  padding-top: 24px;
-  border-top: 1px solid #f0efeb;
-}
-
 .uploadButton {
-  min-height: 40px;
+  flex: 0 0 auto;
+  min-height: 52px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 1px solid #e5ce63;
   border-radius: 10px;
   background: #f4e7a1;
@@ -216,6 +223,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
@@ -290,7 +298,7 @@
 
 @media (max-width: 520px) {
   .card {
-    gap: 20px;
+    gap: 16px;
     padding: 18px;
   }
 
@@ -298,9 +306,9 @@
     font-size: 18px;
   }
 
-  .fileBadge {
-    min-width: 44px;
-    min-height: 40px;
+  .formRow {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .uploadButton {

@@ -1,0 +1,279 @@
+.page {
+  --ink: #171717;
+  --body: #393939;
+  --muted: #737373;
+  --border: #e8e6e0;
+  --border-input: #e1dfd8;
+  --paper: #ffffff;
+  --canvas: #f7f7f4;
+  --surface-tint: #f7f6f1;
+  --yellow: #f4e7a1;
+  --yellow-strong: #c5ad43;
+  --link: #7b6823;
+  --danger: #a12c2c;
+  --danger-border: #f1caca;
+  --danger-bg: #fff8f8;
+  --success: #326343;
+  --success-border: #cce3d2;
+  --success-bg: #f4fbf5;
+
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  padding: 24px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 10% 100%, rgba(244, 231, 161, 0.34), transparent 42%),
+    var(--canvas);
+  color: var(--ink);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.card {
+  width: min(100%, 460px);
+  padding: 36px 32px 32px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.gucLogo {
+  width: 176px;
+  height: 88px;
+  margin-bottom: 14px;
+  object-fit: contain;
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.accountTag {
+  display: inline-flex;
+  align-items: center;
+  margin: 12px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-tint);
+  color: var(--body);
+  font-size: 12.5px;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field,
+.inputGroup {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: #555;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.inputField {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.inputField::placeholder {
+  color: #99978f;
+}
+
+.inputField:focus {
+  border-color: var(--yellow-strong);
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+}
+
+.inputField:disabled {
+  background: var(--surface-tint);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.inputField.inputError {
+  border-color: #d98f8f;
+  background: #fffafa;
+}
+
+.inputField.inputError::placeholder {
+  color: var(--danger);
+}
+
+.inputField.inputError:focus {
+  outline-color: rgba(217, 143, 143, 0.25);
+}
+
+.errorText {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.submitButton,
+.loginButton {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.submitButton {
+  margin-top: 6px;
+}
+
+.submitButton:hover:not(:disabled),
+.loginButton:hover {
+  border-color: #393939;
+  background: #393939;
+  transform: translateY(-1px);
+}
+
+.submitButton:active:not(:disabled),
+.loginButton:active {
+  transform: translateY(0);
+}
+
+.submitButton:focus-visible,
+.loginButton:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.submitButton:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.successCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.successBox {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--success-border);
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.footer {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.backLink {
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 150ms ease;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.backLink:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 28px 20px 24px;
+  }
+
+  .gucLogo {
+    width: 152px;
+    height: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inputField,
+  .submitButton,
+  .loginButton,
+  .backLink {
+    transition: none;
+  }
+
+  .submitButton:hover:not(:disabled),
+  .loginButton:hover {
+    transform: none;
+  }
+}

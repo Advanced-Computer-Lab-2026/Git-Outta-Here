@@ -110,7 +110,7 @@
 .asb-page-title {
   margin: 0;
   color: var(--asb-ink);
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -699,10 +699,11 @@
   font-size: 13px;
   color: var(--asb-body);
   vertical-align: middle;
+  transition: background-color 140ms ease;
 }
 
 .asb-clean-table tr:hover td {
-  background: #faf9f5;
+  background: #f8efd0;
 }
 
 .asb-clean-table tr:last-child td {

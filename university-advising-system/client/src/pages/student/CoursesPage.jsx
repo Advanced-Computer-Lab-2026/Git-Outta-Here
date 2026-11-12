@@ -42,7 +42,7 @@ const CoursePage = () => {
     <div className="page-container" style={{ padding: '2rem' }}>
       <div className="dashboard-card" style={{ maxWidth: '1000px', margin: '0 auto', padding: '1.5rem' }}>
         <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem' }}>
-          <h2 style={{ color: 'var(--text-main)', fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
+          <h2 style={{ color: 'var(--text-main)', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, lineHeight: 1.15, margin: 0 }}>
             MY ACADEMIC HISTORY & DEGREE REQUIREMENTS
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '4px' }}>

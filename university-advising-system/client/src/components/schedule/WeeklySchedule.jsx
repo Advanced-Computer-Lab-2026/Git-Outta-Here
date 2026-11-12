@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import { useToast } from '../../context/ToastContext';
 import './adminSchedule.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -83,6 +84,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [error, setError] = useState('');
+  const [errorStatus, setErrorStatus] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Req 38-42 State
@@ -92,24 +94,24 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [preferenceNote, setPreferenceNote] = useState('');
   const [slotToWithdraw, setSlotToWithdraw] = useState(null);
 
+  const { showToast } = useToast();
   // Req 35-37 State
   const [eligibleSwaps, setEligibleSwaps] = useState([]);
-    const [toast, setToast] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
-
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  };
   const [swapModalOpen, setSwapModalOpen] = useState(false);
   const [selectedDesiredGroup, setSelectedDesiredGroup] = useState('');
 
   const isStudent = user?.role === 'student';
 
   useEffect(() => {
-    if (!studentId) { 
-      setLoading(false); 
-      return; 
+    setLoading(true);
+    setError('');
+    setErrorStatus(null);
+    setSchedule(null);
+
+    if (!studentId) {
+      setLoading(false);
+      return;
     }
 
     // Safety check for scheduleService
@@ -121,7 +123,10 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
     scheduleService.getWeeklySchedule(studentId)
       .then(r => setSchedule(r.data || r))
-      .catch(e => setError(e.response?.data?.message || e.message))
+      .catch(e => {
+        setError(e.response?.data?.message || e.message);
+        setErrorStatus(e.response?.status || null);
+      })
       .finally(() => setLoading(false));
 
     if (isStudent) {
@@ -165,9 +170,34 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
   const handlePrint = () => window.print();
 
-  if (loading) return <div style={{ padding: '2rem', fontFamily: UI.font, color: UI.muted }}>Loading…</div>;
-  if (error) return <div style={{ padding: '2rem', color: '#991B1B', fontFamily: UI.font }}>{error}</div>;
-  if (!schedule) return <div style={{ padding: '2rem', color: UI.muted, fontFamily: UI.font }}>No schedule found.</div>;
+  if (loading) {
+    return (
+      <div style={{ padding: embedded ? '12px 0' : '2rem', fontFamily: UI.font, color: UI.muted, fontSize: 14 }}>
+        Loading…
+      </div>
+    );
+  }
+  if (embedded && (errorStatus === 404 || error === 'No schedule')) {
+    return (
+      <div style={{ padding: '12px 0', color: UI.muted, fontFamily: UI.font, fontSize: 14 }}>
+        No schedule has been created for this student yet.
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div style={{ padding: embedded ? '12px 0' : '2rem', color: '#991B1B', fontFamily: UI.font, fontSize: 14 }}>
+        {error}
+      </div>
+    );
+  }
+  if (!schedule) {
+    return (
+      <div style={{ padding: embedded ? '12px 0' : '2rem', color: UI.muted, fontFamily: UI.font, fontSize: 14 }}>
+        No schedule found.
+      </div>
+    );
+  }
 
   const slotFor = (day, rowStart, rowEnd) =>
     (schedule.slots || []).find(s => s.day === day && s.startTime === rowStart && s.endTime === rowEnd);
@@ -182,16 +212,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   };
 
   return (
-    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
+    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
       
       {/* Page Header */}
-      {!embedded && (
+      {!embedded ? (
         <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
           <div>
             <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               {adminView ? 'Student Schedule' : 'Academic'}
             </p>
-            <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em' }}>
+            <h1 style={{ margin: 0, fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
               Weekly Schedule
             </h1>
             <p style={{ margin: '8px 0 0', color: UI.muted, fontSize: 15 }}>
@@ -204,19 +234,24 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             </button>
           )}
         </div>
+      ) : (
+        <p style={{ margin: '0 0 16px', color: UI.muted, fontSize: 14 }}>
+          {schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: {schedule.term}
+        </p>
       )}
       {/* ===== Draft Status Banner (Matching UI Style) ===== */}
       {schedule.scheduleStatus === 'Draft' && (
         <div style={{ 
-          padding: '16px 20px', 
+          padding: '14px 18px', 
           background: UI.canvas, 
           color: UI.ink, 
-          borderRadius: 16, 
-          marginBottom: 24, 
+          borderRadius: 14, 
+          marginBottom: embedded ? 20 : 24, 
           border: `1px solid ${BORDER}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: 16
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -307,9 +342,15 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         </div>
       )}
       {/* Main Calendar Card */}
-      <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
+      <div
+        style={
+          embedded
+            ? { background: 'transparent', borderRadius: 0, boxShadow: 'none', border: 'none', padding: 0, marginBottom: 0 }
+            : { background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }
+        }
+      >
         {!embedded && <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Weekly Calendar</h3>}
-        <div style={{ overflowX: 'auto' }}>
+        <div style={embedded ? { overflowX: 'auto', border: `1px solid ${BORDER}`, borderRadius: 12 } : { overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
               <tr>
@@ -682,7 +723,7 @@ onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }}
               <p style={{ margin: '4px 0 0', color: UI.muted, fontSize: 14, textTransform: 'capitalize' }}>{slotToChange.componentType} — Group {slotToChange.groupNumber}</p>
             </div>
             <label style={{ fontSize: 14, fontWeight: 650, display: 'block', marginBottom: 8 }}>Preference Note <span style={{ color: UI.muted, fontWeight: 'normal' }}>(Optional)</span></label>
-            <textarea value={preferenceNote} onChange={(e) => setPreferenceNote(e.target.value)} placeholder="e.g., Prefer a morning slot or different day..." style={{ width: '100%', height: 80, padding: 12, border: `1px solid ${BORDER}`, borderRadius: 12, fontSize: 14, fontFamily: UI.font, resize: 'none', background: '#fff' }} />
+            <textarea value={preferenceNote} onChange={(e) => setPreferenceNote(e.target.value)} placeholder="e.g., Prefer First Slot or a different day..." style={{ width: '100%', height: 80, padding: 12, border: `1px solid ${BORDER}`, borderRadius: 12, fontSize: 14, fontFamily: UI.font, resize: 'none', background: '#fff' }} />
             <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
               <button onClick={() => setSlotToChange(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
                           <button onClick={async () => { try { await scheduleService.submitSlotChange({ courseCode: slotToChange.courseCode, componentType: slotToChange.componentType, currentGroup: slotToChange.groupNumber, preferenceNote }); setSlotToChange(null); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error submitting request'); } }} style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}>Submit Request</button>
@@ -702,21 +743,6 @@ onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }}
                           <button onClick={async () => { try { await scheduleService.withdrawSlotRequest(slotToWithdraw._id); setSlotToWithdraw(null); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error withdrawing request'); } }} style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}>Confirm Withdraw</button>
             </div>
           </div>
-        </div>
-      )}
-
-          {/* ===== CUSTOM TOAST NOTIFICATION ===== */}
-      {toast && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 2000,
-          background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
-          color: toast.type === 'error' ? '#991B1B' : '#166534',
-          padding: '16px 24px', borderRadius: 12, boxShadow: UI.modalShadow,
-          border: `1px solid ${toast.type === 'error' ? '#FECACA' : '#BBF7D0'}`,
-          fontWeight: 600, fontFamily: UI.font, display: 'flex', alignItems: 'center', gap: 12
-        }}>
-          {toast.type === 'error' ? '⚠️' : '✅'} {toast.message}
-          <button onClick={() => setToast(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', marginLeft: 8, fontSize: 16 }}>×</button>
         </div>
       )}
 

@@ -4,6 +4,8 @@ import extraHoursService from '../../services/extraHoursService';
 export default function Payment({
   request,
   walletBalance = 0,
+  persistedCardData,
+  onCardDataChange,
   onBack,
   onSettlementComplete,
   onViewDocument
@@ -13,16 +15,41 @@ export default function Payment({
   const shortfall = totalCost - walletBalance;
 
   // Smart default: wallet if sufficient, otherwise card
-  const [selectedMethod, setSelectedMethod] = useState(isWalletSufficient ? 'WALLET' : 'GATEWAY');
-  const [cardholderName, setCardholderName] = useState('Ahmed Mohamed Ali');
-  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
-  const [expiry, setExpiry] = useState('12/28');
-  const [cvv, setCvv] = useState('123');
+  const [selectedMethod, setSelectedMethod] = useState(
+    persistedCardData?.selectedMethod || (isWalletSufficient ? 'WALLET' : 'GATEWAY')
+  );
+  const [cardholderName, setCardholderName] = useState(persistedCardData?.cardholderName || 'Ahmed Mohamed Ali');
+  const [cardNumber, setCardNumber] = useState(persistedCardData?.cardNumber || '');
+  const [expiry, setExpiry] = useState(persistedCardData?.expiry || '');
+  const [cvv, setCvv] = useState(persistedCardData?.cvv || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successData, setSuccessData] = useState(null);
 
   const termName = request?.term?.name || 'Winter 2026';
+
+  const updateCardField = (field, val) => {
+    if (field === 'cardNumber') setCardNumber(val);
+    if (field === 'cardholderName') setCardholderName(val);
+    if (field === 'expiry') setExpiry(val);
+    if (field === 'cvv') setCvv(val);
+    if (onCardDataChange) {
+      onCardDataChange((prev) => ({
+        ...prev,
+        [field]: val
+      }));
+    }
+  };
+
+  const handleSelectMethod = (method) => {
+    setSelectedMethod(method);
+    if (onCardDataChange) {
+      onCardDataChange((prev) => ({
+        ...prev,
+        selectedMethod: method
+      }));
+    }
+  };
 
   const handleConfirm = async () => {
     setLoading(true);
@@ -43,6 +70,11 @@ export default function Payment({
         };
         if (selectedMethod === 'GATEWAY') {
           const cleanCard = cardNumber.replace(/\s+/g, '');
+          if (!cleanCard) {
+            setError('Please enter a card number to proceed with payment.');
+            setLoading(false);
+            return;
+          }
           payload.testCardNumber = cleanCard;
           payload.cardLast4 = cleanCard.slice(-4) || '4242';
           payload.cardBrand = cleanCard.startsWith('4') ? 'Visa (Stripe Test)' : 'Mastercard (Stripe Test)';
@@ -155,7 +187,7 @@ export default function Payment({
                 Settlement Method
               </div>
               <div style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>
-                {isDeferred ? 'Next University Installment' : selectedMethod === 'WALLET' ? 'Student Digital Wallet' : 'Card Gateway (Sandbox)'}
+                {isDeferred ? 'Next University Installment' : selectedMethod === 'WALLET' ? 'Student Digital Wallet' : 'Credit / Debit Card'}
               </div>
             </div>
 
@@ -344,7 +376,7 @@ export default function Payment({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
         {/* Option 1: Wallet */}
         <div
-          onClick={() => setSelectedMethod('WALLET')}
+          onClick={() => handleSelectMethod('WALLET')}
           style={{
             border: selectedMethod === 'WALLET' ? '2px solid #171717' : '1px solid #e8e6e0',
             borderRadius: 12,
@@ -378,7 +410,7 @@ export default function Payment({
 
         {/* Option 2: Card */}
         <div
-          onClick={() => setSelectedMethod('GATEWAY')}
+          onClick={() => handleSelectMethod('GATEWAY')}
           style={{
             border: selectedMethod === 'GATEWAY' ? '2px solid #171717' : '1px solid #e8e6e0',
             borderRadius: 12,
@@ -394,7 +426,7 @@ export default function Payment({
           <div>
             <div style={{ fontWeight: 600, fontSize: '14px', color: '#171717' }}>Pay by card</div>
             <div style={{ fontSize: '12px', color: '#737373', marginTop: 2 }}>
-              Sandbox payment, card details not saved
+              Fast and secure card checkout
             </div>
           </div>
         </div>
@@ -414,7 +446,7 @@ export default function Payment({
               <input
                 type="text"
                 value={cardholderName}
-                onChange={(e) => setCardholderName(e.target.value)}
+                onChange={(e) => updateCardField('cardholderName', e.target.value)}
                 style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
               />
             </div>
@@ -423,8 +455,8 @@ export default function Payment({
               <input
                 type="text"
                 value={cardNumber}
-                onChange={(e) => { setCardNumber(e.target.value); setError(null); }}
-                placeholder="4242 4242 4242 4242"
+                onChange={(e) => { updateCardField('cardNumber', e.target.value); setError(null); }}
+                placeholder="•••• •••• •••• ••••"
                 style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
               />
             </div>
@@ -434,7 +466,7 @@ export default function Payment({
                 <input
                   type="text"
                   value={expiry}
-                  onChange={(e) => setExpiry(e.target.value)}
+                  onChange={(e) => updateCardField('expiry', e.target.value)}
                   placeholder="MM/YY"
                   style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
                 />
@@ -444,7 +476,7 @@ export default function Payment({
                 <input
                   type="password"
                   value={cvv}
-                  onChange={(e) => setCvv(e.target.value)}
+                  onChange={(e) => updateCardField('cvv', e.target.value)}
                   placeholder="123"
                   maxLength={4}
                   style={{ width: '100%', height: 42, padding: '0 12px', borderRadius: 8, border: '1px solid #e1dfd8', fontSize: '13px', background: '#FFFFFF', boxSizing: 'border-box' }}
@@ -452,14 +484,14 @@ export default function Payment({
               </div>
             </div>
             <div style={{ fontSize: '11px', color: '#737373' }}>
-              Sandbox simulation only. We never store card numbers or CVV.
+              Encrypted and secure. Card numbers and CVVs are never stored.
             </div>
           </div>
         )}
 
         {/* Option 3: Installment */}
         <div
-          onClick={() => setSelectedMethod('INSTALLMENT')}
+          onClick={() => handleSelectMethod('INSTALLMENT')}
           style={{
             border: selectedMethod === 'INSTALLMENT' ? '2px solid #171717' : '1px solid #e8e6e0',
             borderRadius: 12,
@@ -549,16 +581,16 @@ export default function Payment({
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={loading || (selectedMethod === 'WALLET' && !isWalletSufficient)}
+          disabled={loading || (selectedMethod === 'WALLET' && !isWalletSufficient) || (selectedMethod === 'GATEWAY' && !cardNumber.trim())}
           style={{
-            background: (selectedMethod === 'WALLET' && !isWalletSufficient) ? '#e5e7eb' : '#f4e7a1',
-            color: (selectedMethod === 'WALLET' && !isWalletSufficient) ? '#9ca3af' : '#171717',
+            background: (selectedMethod === 'WALLET' && !isWalletSufficient) || (selectedMethod === 'GATEWAY' && !cardNumber.trim()) ? '#e5e7eb' : '#f4e7a1',
+            color: (selectedMethod === 'WALLET' && !isWalletSufficient) || (selectedMethod === 'GATEWAY' && !cardNumber.trim()) ? '#9ca3af' : '#171717',
             border: '1px solid #e8e6e0',
             borderRadius: 12,
             padding: '10px 26px',
             fontSize: '13px',
             fontWeight: 650,
-            cursor: (loading || (selectedMethod === 'WALLET' && !isWalletSufficient)) ? 'not-allowed' : 'pointer',
+            cursor: (loading || (selectedMethod === 'WALLET' && !isWalletSufficient) || (selectedMethod === 'GATEWAY' && !cardNumber.trim())) ? 'not-allowed' : 'pointer',
             boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
             transition: 'background 0.15s ease'
           }}

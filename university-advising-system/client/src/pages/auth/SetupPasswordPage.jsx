@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ErrorMessage from '../../components/common/ErrorMessage/ErrorMessage';
+import gucLogo from '../../assets/images/guc.png';
 import { authService } from '../../services/authService';
-
-const YELLOW = '#FFCB05';
-const BORDER = '#D9D9D9';
+import styles from './AuthPage.module.css';
 
 export default function SetupPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -41,121 +39,90 @@ export default function SetupPasswordPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        padding: 24,
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: `
-          radial-gradient(120% 90% at 0% 100%, ${YELLOW} 0%, rgba(255,203,5,0) 55%),
-          radial-gradient(100% 90% at 0% 100%, rgba(255,255,255,0) 20%, #FFFFFF 100%)
-        `,
-      }}
-    >
-      <section
-        style={{
-          width: 560,
-          maxWidth: '100%',
-          background: '#FFFFFF',
-          border: `1px solid ${BORDER}`,
-          boxShadow: '0px 4px 4px 4px rgba(0, 0, 0, 0.25)',
-          borderRadius: 20,
-          padding: '24px 0',
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            padding: '0 24px',
-            fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
-            fontSize: 32,
-            fontWeight: 500,
-            letterSpacing: '0.01em',
-            textTransform: 'uppercase',
-            color: '#000000',
-          }}
-        >
-          Set Up Your Advisor Account
-        </h1>
+    <main className={styles.page}>
+      <section className={styles.card}>
+        <header className={styles.header}>
+          <img
+            className={styles.gucLogo}
+            src={gucLogo}
+            alt="German University in Cairo"
+          />
+          <h1 className={styles.title}>Set Up Your Advisor Account</h1>
+          <p className={styles.subtitle}>
+            Create a password to activate your advisor account.
+          </p>
+          {email && <p className={styles.accountTag}>{email}</p>}
+        </header>
+
         {success ? (
-          <div
-            role="status"
-            style={{
-              margin: '24px 24px 0',
-              padding: 20,
-              border: `1px solid ${BORDER}`,
-              borderRadius: 20,
-              fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
-              color: '#15803D',
-            }}
-          >
-            Your password is set and your advisor account is active.{' '}
-            <Link to="/login" style={{ color: '#15803D' }}>Log in</Link>
+          <div className={styles.successCard}>
+            <div role="status" className={styles.successBox}>
+              Your password is set and your advisor account is active.
+            </div>
+            <Link to="/login" className={styles.loginButton}>
+              Log in
+            </Link>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 18,
-              margin: '24px 24px 0',
-              fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
-            }}
-          >
-            <ErrorMessage message={error} />
-            <label style={{ display: 'grid', gap: 6, fontWeight: 500 }}>
-              New password
+          <form onSubmit={handleSubmit} className={styles.form}>
+            {error && (
+              <div role="alert" className={styles.errorText}>
+                {error}
+              </div>
+            )}
+
+            <label className={styles.field}>
+              <span className={styles.label}>New password</span>
               <input
                 type="password"
                 required
                 minLength={6}
                 autoComplete="new-password"
+                placeholder="At least 6 characters"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                style={{ boxSizing: 'border-box', width: '100%', height: 44, padding: '0 14px', border: '1px solid #000000', borderRadius: 20, fontFamily: 'inherit', fontSize: 15 }}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (error) setError('');
+                }}
+                className={styles.inputField}
               />
             </label>
-            <label style={{ display: 'grid', gap: 6, fontWeight: 500 }}>
-              Confirm password
+
+            <label className={styles.field}>
+              <span className={styles.label}>Confirm password</span>
               <input
                 type="password"
                 required
                 minLength={6}
                 autoComplete="new-password"
+                placeholder="Re-enter your password"
                 value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                style={{ boxSizing: 'border-box', width: '100%', height: 44, padding: '0 14px', border: '1px solid #000000', borderRadius: 20, fontFamily: 'inherit', fontSize: 15 }}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  if (error) setError('');
+                }}
+                className={styles.inputField}
               />
             </label>
+
             <button
               type="submit"
               disabled={loading}
-              style={{
-                alignSelf: 'center',
-                minWidth: 150,
-                height: 36,
-                padding: '0 20px',
-                borderRadius: 50,
-                border: 'none',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                background: YELLOW,
-                color: '#000000',
-                fontFamily: "'Kantumruy Pro', system-ui, sans-serif",
-                fontWeight: 500,
-                fontSize: 16,
-                boxShadow: '0px 5px 2px rgba(0, 0, 0, 0.25)',
-                opacity: loading ? 0.6 : 1,
-              }}
+              className={styles.submitButton}
             >
               {loading ? 'Setting password…' : 'Set Password'}
             </button>
           </form>
         )}
+
+        {!success && (
+          <div className={styles.footer}>
+            <Link to="/login" className={styles.backLink}>
+              Back to sign in
+            </Link>
+          </div>
+        )}
       </section>
-    </div>
+    </main>
   );
 }

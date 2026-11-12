@@ -60,7 +60,6 @@ export default function NotificationsPage() {
   const [filter, setFilter] = useState('all');
 
   const role = String(user?.role || '').toLowerCase();
-  const isAdministrator = role === 'administrator';
 
   // Only offer filters for types that actually occur, so no chip is ever empty.
   const presentTypes = useMemo(
@@ -86,13 +85,10 @@ export default function NotificationsPage() {
     <section className="notifications-page">
       <header className="notifications-page__heading">
         <div>
-          <p className="notifications-page__eyebrow">Updates</p>
           <h2>Notifications</h2>
-          {!isAdministrator && (
-            <p className="notifications-page__description">
-              Stay up to date with the latest activity and announcements.
-            </p>
-          )}
+          <p className="notifications-page__description">
+            Stay up to date with the latest activity and announcements.
+          </p>
         </div>
         {unreadCount > 0 && (
           <button
@@ -104,15 +100,6 @@ export default function NotificationsPage() {
           </button>
         )}
       </header>
-
-      <div className="notifications-page__summary" aria-live="polite">
-        {!isAdministrator && (
-          <span>{notifications.length} {notifications.length === 1 ? 'notification' : 'notifications'}</span>
-        )}
-        <span className="notifications-page__unread-count">
-          {unreadCount} unread
-        </span>
-      </div>
 
       {notifications.length > 0 && (
         <div className="notifications-page__filters" role="group" aria-label="Filter notifications">

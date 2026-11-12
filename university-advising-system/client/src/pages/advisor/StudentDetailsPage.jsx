@@ -5,6 +5,8 @@ import { getAuthToken } from '../../services/authStorage';
 import { studentService } from '../../services/studentService';
 import { advisorService } from '../../services/advisorService'; 
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
+import { formatPreferredTimeSlots } from '../../utils/formatUtils';
+import { useToast } from '../../context/ToastContext';
 import '../../components/common/ExtraHours/extraHours.css';
 
 // const REMOVAL_REASONS = [
@@ -88,12 +90,12 @@ export default function StudentDetailsPage() {
   const [historyTab, setHistoryTab] = useState('completed');
   const [subLoading, setSubLoading] = useState(false);
 
+  const { showSuccess } = useToast();
   // Bachelor Project states
   const [bachelorModalOpen, setBachelorModalOpen] = useState(false);
   const [bachelorTerm, setBachelorTerm] = useState('');
   const [bachelorSubmitting, setBachelorSubmitting] = useState(false);
   const [bachelorError, setBachelorError] = useState('');
-  const [bachelorSuccess, setBachelorSuccess] = useState('');
   const [bachelorProjectAlreadyAdded, setBachelorProjectAlreadyAdded] = useState(false);
   const [draftedCourses, setDraftedCourses] = useState([]); // [{courseCode, courseName, creditHours}]
 
@@ -263,20 +265,16 @@ export default function StudentDetailsPage() {
     const targetTerm = termOverride || bachelorCurrentTerm;
     setBachelorSubmitting(true);
     setBachelorError('');
-    setBachelorSuccess('');
     try {
       await advisorService.addBachelorProject(id, {
         term: targetTerm,
         academicTerm: targetTerm,
       });
-      setBachelorSuccess(`Bachelor Project added for ${targetTerm}.`);
+      showSuccess(`Bachelor Project added for ${targetTerm}.`);
       setBachelorProjectAlreadyAdded(true);
       // refresh draft context so the rule meter updates
       await loadBachelorContext();
-      setTimeout(() => {
-        setBachelorModalOpen(false);
-        setBachelorSuccess('');
-      }, 1200);
+      setBachelorModalOpen(false);
     } catch (err) {
       setBachelorError(
         err.response?.data?.message || 'Failed to add Bachelor Project.'
@@ -586,7 +584,6 @@ onClick={() => {
                   onClick={() => {
                     setBachelorTerm(bachelorTermOptions[0].value);
                     setBachelorError('');
-                    setBachelorSuccess('');
                     setBachelorModalOpen(true);
                   }}
                   disabled={!canAddBachelorProject}
@@ -740,29 +737,13 @@ onClick={() => {
                 <div>
                   <label className="review-meta-label">Preferred Time Slots</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
-                    {prefData?.preferences?.preferredTimeSlots?.map((t) => {
-                      const s = String(t || '').trim().toLowerCase();
-                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
-                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
-                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
-                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
-                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
-                      return t;
-                    }).join(', ') || 'None specified'}
+                    {formatPreferredTimeSlots(prefData?.preferences?.preferredTimeSlots, 'None specified')}
                   </div>
                 </div>
                 <div>
                   <label className="review-meta-label">Avoided Time Slots</label>
                   <div style={{ fontSize: '0.95rem', color: 'var(--admin-ink)' }}>
-                    {prefData?.preferences?.avoidedTimeRanges?.map((t) => {
-                      const s = String(t || '').trim().toLowerCase();
-                      if (s === 'early morning' || s === 'first' || s === 'first slot') return 'Slot 1';
-                      if (s === 'late morning' || s === 'second' || s === 'second slot') return 'Slot 2';
-                      if (s === 'afternoon' || s === 'third' || s === 'third slot') return 'Slot 3';
-                      if (s === 'late afternoon' || s === 'fourth' || s === 'fourth slot') return 'Slot 4';
-                      if (s === 'evening' || s === 'fifth' || s === 'fifth slot') return 'Slot 5';
-                      return t;
-                    }).join(', ') || 'None specified'}
+                    {formatPreferredTimeSlots(prefData?.preferences?.avoidedTimeRanges, 'None specified')}
                   </div>
                 </div>
                 <div>
@@ -927,19 +908,6 @@ onClick={() => {
                 </div>
               )}
 
-              {bachelorSuccess && (
-                <div
-                  style={{
-                    background: '#dcfce7',
-                    color: '#166534',
-                    padding: 10,
-                    borderRadius: 8,
-                    fontSize: 12.5,
-                  }}
-                >
-                  {bachelorSuccess}
-                </div>
-              )}
             </div>
 
             <div className="asb-modal-foot">
