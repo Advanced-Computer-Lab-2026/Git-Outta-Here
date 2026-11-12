@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { scheduleService } from '../../services/scheduleService';
 import { formatAcademicStanding } from '../../utils/formatUtils';
+import { useToast } from '../../context/ToastContext';
 import './scheduleGroup.css';
 
 const UI = {
@@ -44,6 +45,7 @@ const buttonPrimary = {
 };
 
 export default function ScheduleGroup() {
+  const { showSuccess } = useToast();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,7 +70,7 @@ export default function ScheduleGroup() {
     setMsg({ type: '', text: '' });
     try {
       const res = await scheduleService.bulkAssignGroup(bulkForm);
-      setMsg({ type: 'success', text: res.message || `Assigned ${bulkForm.limit} students to Group ${bulkForm.studyGroup}` });
+      showSuccess(res.message || `Assigned ${bulkForm.limit} students to Group ${bulkForm.studyGroup}`);
       loadStudents();
     } catch (err) {
       setMsg({ type: 'error', text: err.response?.data?.message || 'Error bulk assigning' });
@@ -100,7 +102,7 @@ export default function ScheduleGroup() {
         studyGroup: assignForm.studyGroup,
         term: assignForm.term
       });
-      setMsg({ type: 'success', text: `Assigned ${selectedStudent.fullName} to Group ${assignForm.studyGroup}` });
+      showSuccess(`Assigned ${selectedStudent.fullName} to Group ${assignForm.studyGroup}`);
       setSelectedStudent(null);
       loadStudents();
     } catch (err) {

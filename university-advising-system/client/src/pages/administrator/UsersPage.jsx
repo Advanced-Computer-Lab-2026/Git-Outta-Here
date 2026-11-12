@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
+import { useToast } from '../../context/ToastContext';
 import './adminUsers.css';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const { showSuccess } = useToast();
   const [actionError, setActionError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const [userToDeactivate, setUserToDeactivate] = useState(null);
   const [updatingUserId, setUpdatingUserId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,12 +33,6 @@ export default function UsersPage() {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
-
-  useEffect(() => {
-    if (!successMessage) return undefined;
-    const timeoutId = window.setTimeout(() => setSuccessMessage(''), 10000);
-    return () => window.clearTimeout(timeoutId);
-  }, [successMessage]);
 
   const roles = [...new Set(users.map((user) => user.role).filter(Boolean))]
     .sort((first, second) => first.localeCompare(second));
@@ -63,7 +58,6 @@ export default function UsersPage() {
   const updateStatus = async (user, newStatus) => {
     setUpdatingUserId(user._id);
     setActionError('');
-    setSuccessMessage('');
     try {
       await userService.updateUserStatus(user._id, newStatus);
       setUsers((currentUsers) =>
@@ -71,7 +65,7 @@ export default function UsersPage() {
           currentUser._id === user._id ? { ...currentUser, status: newStatus } : currentUser
         )
       );
-      setSuccessMessage(
+      showSuccess(
         `${user.fullName || 'User'}'s account has been ${newStatus === 'ACTIVE' ? 'activated' : 'deactivated'} successfully.`
       );
       setUserToDeactivate(null);
@@ -118,7 +112,6 @@ export default function UsersPage() {
             className="admin-users__action admin-users__action--danger"
             onClick={() => {
               setActionError('');
-              setSuccessMessage('');
               setUserToDeactivate(user);
             }}
             disabled={Boolean(updatingUserId)}
@@ -148,11 +141,6 @@ export default function UsersPage() {
       {actionError && !userToDeactivate && (
         <div className="admin-users__notice is-error" role="alert">
           {actionError}
-        </div>
-      )}
-      {successMessage && (
-        <div className="admin-users__notice is-success" role="status">
-          {successMessage}
         </div>
       )}
       <section className="admin-users__filters" aria-label="User account filters">
