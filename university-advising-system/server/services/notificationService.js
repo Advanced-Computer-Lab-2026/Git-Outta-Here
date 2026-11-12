@@ -1,16 +1,19 @@
 const Notification = require('../models/Notification');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
+const User = require('../models/User');
 const { emitToUser } = require('../socket');
 const { TYPE_AUDIENCE } = require('../utils/notificationEvents');
 
 /**
  * Notification dispatch and retrieval.
  *
- * IMPORTANT: `notify` / `notifyStudent` / `notifyMany` are internal server-side
- * helpers only. Callers (Req. 117) already know the correct recipient and run
- * inside authenticated handlers. Do NOT expose them over HTTP — an
- * authenticated user could otherwise forge notifications for other users.
+ * IMPORTANT: `notify` / `notifyStudent` / `notifyAdvisor` /
+ * `notifyStudentAdvisor` / `notifyCoordinators` / `notifyMany` are internal
+ * server-side helpers only. Callers (Reqs 117/119/120) already know the correct
+ * recipient and run inside authenticated handlers. Do NOT expose them over
+ * HTTP — an authenticated user could otherwise forge notifications for other
+ * users.
  *
  * Dispatch is deliberately non-throwing: a notification failure must never
  * roll back the business action (payment, swap, decision) that triggered it.
@@ -178,6 +181,35 @@ class NotificationService {
       console.error('[notifications] Fan-out failed:', err.message);
       return [];
     }
+  }
+
+  /**
+   * Req. 120 — resolve every ACTIVE coordinator's private User id.
+   * Inactive accounts are skipped so a disabled coordinator stops receiving
+   * actionable work notifications.
+   */
+  async resolveCoordinatorRecipients() {
+    try {
+      const coordinators = await User.find({ role: 'COORDINATOR', status: 'ACTIVE' })
+        .select('_id')
+        .lean();
+      return coordinators.map((coordinator) => coordinator._id).filter(Boolean);
+    } catch (err) {
+      console.error('[notifications] Coordinator resolution failed:', err.message);
+      return [];
+    }
+  }
+
+  /**
+   * Req. 120 — fan out one actionable event to every active coordinator.
+   * Like the advisor helpers, coordinator recipients are not gated by
+   * TYPE_AUDIENCE because that map describes student audiences only.
+   */
+  async notifyCoordinators(payload) {
+    const userIds = await this.resolveCoordinatorRecipients();
+    if (!userIds.length) return [];
+
+    return this.notifyMany({ ...payload, userIds });
   }
 
   /**

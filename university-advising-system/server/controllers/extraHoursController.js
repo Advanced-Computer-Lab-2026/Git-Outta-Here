@@ -91,6 +91,21 @@ exports.create = async (req, res, next) => {
       status: 'PENDING'
     });
 
+    // Req. 120 — a pending extra-hours petition is coordinator work.
+    // Notification failures must never roll back the petition.
+    try {
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorExtraHoursSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          hours: totalRequestedHours,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator extra-hours dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, extraRequest, 'Extra credit hours request submitted successfully', 201);
   } catch (err) {
     next(err);
@@ -232,6 +247,86 @@ exports.getFinancialRecords = async (req, res, next) => {
       .sort({ createdAt: -1 });
 
     return successResponse(res, records, 'Financial records fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 96 / Req. 102 / Req. 120 — cancel or withdraw an extra-hours request.
+// A PENDING request is withdrawn. An APPROVED request is cancelled. When the
+// request was already settled (PAID or DEFERRED), the cancellation leaves the
+// settlement untouched so it becomes pending coordinator reversal work; the
+// coordinator notification is sent here and the money/schedule changes stay in
+// refundOrCancel.
+// ==========================================
+exports.cancelRequest = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const reason = String(req.body?.reason || '').trim();
+
+    const request = await ExtraHoursRequest.findById(id).populate('student');
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    const role = String(req.user?.role || '').toUpperCase();
+
+    if (role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: req.user.id });
+      if (!advisor || String(request.advisor) !== String(advisor._id)) {
+        return errorResponse(res, 'Only the requesting advisor can cancel this request', 403);
+      }
+    } else if (role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student || String(request.student?._id || request.student) !== String(student._id)) {
+        return errorResponse(res, 'You can only cancel your own extra-hours request', 403);
+      }
+    }
+
+    if (['CANCELLED', 'WITHDRAWN', 'REJECTED'].includes(request.status)) {
+      return errorResponse(res, 'This extra-hours request is already closed', 400);
+    }
+    if (['REFUNDED', 'CANCELLED'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'This extra-hours request has already been reversed', 400);
+    }
+
+    const settled = ['PAID', 'DEFERRED'].includes(request.settlementStatus);
+
+    if (request.status === 'PENDING') {
+      request.status = 'WITHDRAWN';
+    } else {
+      request.status = 'CANCELLED';
+      // Nothing was paid or deferred, so no financial reversal is needed.
+      if (!settled) request.settlementStatus = 'CANCELLED';
+    }
+
+    request.cancellationReason = reason || null;
+    request.cancelledBy = req.user.id;
+    request.cancelledAt = new Date();
+    await request.save();
+
+    // Req. 120 — a cancelled settled request is a pending coordinator reversal.
+    // Notification failures must never roll back the cancellation.
+    if (settled) {
+      try {
+        await notificationService.notifyCoordinators(
+          notificationTemplates.coordinatorRefundReversalRequested({
+            studentId: request.student?.studentId,
+            amount: request.itemizedCost?.totalCost,
+            settlementStatus: request.settlementStatus,
+          })
+        );
+      } catch (notificationError) {
+        console.error('[notifications] Coordinator reversal dispatch failed:', notificationError.message);
+      }
+    }
+
+    return successResponse(
+      res,
+      request,
+      settled
+        ? 'Request cancelled. A coordinator must now reverse the settled amount.'
+        : 'Extra-hours request cancelled successfully'
+    );
   } catch (err) {
     next(err);
   }

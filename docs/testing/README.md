@@ -85,7 +85,7 @@ node tests/probation_warning_test.js --show-email
 | **Session Mgmt** | `tests/logout_test.js` | `seed_profiles.js` | Verifies semantic logout. |
 | **User Profiles** | `tests/profile_test.js` | `seed_profiles.js` | Validates `/auth/me` and role-conditional data. |
 | **Notifications** | `tests/notification_test.js` | `seed_profiles.js`, `seed_notifications.js` | Verifies fetching, marking as read, and scoping. |
-| **Notification Events (Reqs 117 / 119)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every student and advisor notification template (including assignment, advisee submission and withdrawal), plus the `type` / `since` / `limit` filters and `unreadCount`. |
+| **Notification Events (Reqs 117 / 119 / 120)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every student, advisor and coordinator notification template (assignment, advisee submission/withdrawal, graduation-plan/exit-exam/mandatory-removal/extra-hours action requests, and financial reversal), plus the `type` / `since` / `limit` filters and `unreadCount`. |
 | **Notification Realtime (Req. 117)** | `server/tests/notificationRealtime.test.js` (Jest) | `seed_profiles.js` | Verifies audience gating (normal vs advising), per-user scoping, and Socket.IO JWT auth + room isolation. |
 | **Offerings** | `tests/offering_test.js` | `seed_profiles.js` | Tests offering creation, room conflict detection, and slotting. |
 | **Calendar Sync** | `tests/calendar_test.js` | `seed_profiles.js` (HTTP part only) | Verifies recurring-event generation, the `.ics` export, OAuth state rejection, and that no calendar password is ever requested. |

@@ -27,9 +27,9 @@ Provides advisor-specific views of student data.
 
 #### `graduationRoutes.js`, `exitExamRoutes.js`, `mandatoryCourseRoutes.js`
 Handle the specialized requests associated with graduation.
-- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit and graduation plans).
-- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration).
-- `mandatoryCourseRoutes.js` $\rightarrow$ `mandatoryCourseController` (Petitions to drop/replace mandatory courses).
+- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit, draft plans and `POST /:id/submit`; submitting a plan notifies every active coordinator).
+- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration; creating a request notifies every active coordinator).
+- `mandatoryCourseRoutes.js` $\rightarrow$ `mandatoryCourseController` (Petitions to drop/replace mandatory courses). Creation is performed by `advisorController.requestMandatoryCourseRemoval`, which notifies every active coordinator.
 
 ### 2. Controllers
 #### `studentController.js`
@@ -63,6 +63,15 @@ The primary handler for academic records and student management.
   - **Logic**: 
     1. Identifies failed courses (status `FAILED` or grade `F/FF`) that haven't been waived via an approved `MandatoryCourseRemovalRequest`.
     2. Identifies unattended mandatory courses (required courses for the major that have never been attempted).
+- `requestMandatoryCourseRemoval(req, res, next)`
+  - **Logic**: Resolves the advisor and student from the route identifier, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
+  - **Returns**: `200 OK` with the created request.
+
+#### `graduationController.js` (Req. 120)
+- `submitPlan(req, res, next)`: validates that every remaining course is assigned or covered by an approved exit exam, sets the plan to `SUBMITTED`, saves it, then sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+
+#### `exitExamController.js` (Req. 120)
+- `createExitExamRequest(req, res, next)`: creates a `PENDING` exit-exam request, then sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
 
 ### 3. Services
 #### `graduationService.js`

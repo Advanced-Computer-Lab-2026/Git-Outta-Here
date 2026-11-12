@@ -7,6 +7,7 @@ export const extraHoursService = {
   chooseSettlement: async (id, choice) => (await api.post(`/extra-hours/${id}/settlement-choice`, { choice })).data,
   payRequest: async (id, paymentData) => (await api.post(`/extra-hours/${id}/pay`, paymentData)).data,
   getFinancialRecords: async () => (await api.get('/extra-hours/financials')).data,
+  cancelRequest: async (id, reason) => (await api.patch(`/extra-hours/${id}/cancel`, { reason })).data,
   refundOrCancelRecord: async (id) => {
     return (await api.post(`/extra-hours/${id}/refund`)).data;
   }

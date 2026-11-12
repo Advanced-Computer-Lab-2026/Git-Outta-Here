@@ -1,5 +1,5 @@
 /**
- * Reqs 117 / 119 — notification vocabulary.
+ * Reqs 117 / 119 / 120 — notification vocabulary.
  *
  * `type` is the coarse category stored on the Notification document (and used by
  * the `?type=` filter). `event` is the specific lifecycle transition and lives
@@ -8,7 +8,9 @@
  *
  * `TYPE_AUDIENCE` gates student recipients only. Req. 119 advisor events
  * (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE / SUBMITTED|WITHDRAWN`) are delivered
- * with `notificationService.notifyAdvisor`.
+ * with `notificationService.notifyAdvisor`. Req. 120 coordinator events reuse
+ * the same domain types with coordinator-specific events and are delivered with
+ * `notificationService.notifyCoordinators`.
  *
  * Keep this file in sync with the vocabulary documented in models/Notification.js.
  */
@@ -23,6 +25,7 @@ const TYPE = Object.freeze({
   REFUND: 'REFUND',
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
+  MANDATORY_REMOVAL: 'MANDATORY_REMOVAL',
   // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
   // through the student `TYPE_AUDIENCE` gate.
   ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
@@ -47,6 +50,9 @@ const EVENT = Object.freeze({
   ASSIGNED: 'ASSIGNED',
   SUBMITTED: 'SUBMITTED',
   WITHDRAWN: 'WITHDRAWN',
+  // Req. 120 — a settled extra-hours request was cancelled and now needs a
+  // coordinator to refund the wallet or cancel the deferred charge.
+  REVERSAL_REQUESTED: 'REVERSAL_REQUESTED',
 });
 
 /**
@@ -68,6 +74,7 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.REFUND]: ['NORMAL', 'ADVISING'],
   [TYPE.GRADUATION_PLAN]: ['ADVISING'],
   [TYPE.EXIT_EXAM]: ['ADVISING'],
+  [TYPE.MANDATORY_REMOVAL]: ['ADVISING'],
   // Req. 119 — advisor-only type: an empty audience guarantees that even an
   // accidental `notifyStudent` call cannot deliver it to a student.
   [TYPE.ADVISOR_ASSIGNED]: [],

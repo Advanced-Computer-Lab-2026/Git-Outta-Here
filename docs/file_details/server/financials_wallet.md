@@ -7,11 +7,16 @@ This section describes the logic for handling credit overload (extra hours) requ
 ### 1. Routes
 #### `extraHoursRoutes.js`
 Handles requests for credit overloads.
-- `GET /` $\rightarrow$ `extraHoursController.getAll`
+- `POST /` $\rightarrow$ `extraHoursController.create` (advisor petition; notifies active coordinators).
+- `GET /` $\rightarrow$ `extraHoursController.getAll` (students see their own, advisors see their own petitions, coordinators see all).
+- `GET /my` $\rightarrow$ `extraHoursController.getMyRequests`
+- `GET /financials` $\rightarrow$ `extraHoursController.getFinancialRecords` (Coordinator / Administrator)
 - `GET /:id` $\rightarrow$ `extraHoursController.getById`
-- `POST /` $\rightarrow$ `extraHoursController.create`
-- `PUT /:id` $\rightarrow$ `extraHoursController.update`
-- `DELETE /:id` $\rightarrow$ `extraHoursController.remove`
+- `PUT /:id` $\rightarrow$ `extraHoursController.update` (Coordinator decision)
+- `PATCH /:id/cancel` $\rightarrow$ `extraHoursController.cancelRequest` (Req. 96 / 102 / 120; withdraws a pending request or cancels an approved one and flags a settled request for reversal)
+- `POST /:id/refund` $\rightarrow$ `extraHoursController.refundOrCancel` (Coordinator / Administrator reversal)
+- `POST /:id/settlement-choice` $\rightarrow$ `extraHoursController.chooseSettlement`
+- `POST /:id/pay` $\rightarrow$ `extraHoursController.payRequest`
 
 #### `paymentRoutes.js`
 Handles the processing of payments for fees and extra hours.
@@ -32,7 +37,10 @@ Manages the virtual wallet and transaction ledger.
 
 ### 2. Controllers
 #### `extraHoursController.js`
-Provides standard CRUD operations for managing extra hours requests.
+Implements the extra-hours lifecycle: advisor petition, coordinator decision, settlement, payment/deferral, cancellation and financial reversal.
+- `create(req, res, next)`: validates the petition, computes itemized pricing, saves a `PENDING` request, then fans out `EXTRA_HOURS / SUBMITTED` to all active coordinators (Req. 120).
+- `cancelRequest(req, res, next)`: `PENDING` requests become `WITHDRAWN`; `APPROVED` requests become `CANCELLED`. If the settlement is `PAID` or `DEFERRED`, the settlement is preserved and `REFUND / REVERSAL_REQUESTED` is sent to every active coordinator. Unsettled cancellations move `settlementStatus` to `CANCELLED` directly because no money needs reversing.
+- `refundOrCancel(req, res, next)`: performs the actual wallet refund or deferred-charge cancellation, revokes the related courses, appends `refundHistory`, and notifies the student.
 
 #### `paymentController.js`
 Provides standard CRUD operations for managing payments.

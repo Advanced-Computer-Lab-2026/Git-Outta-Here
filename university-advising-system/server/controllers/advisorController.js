@@ -22,6 +22,9 @@ const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
 const advisingService = require('../services/advisingService');
+// Req. 120 — coordinator notifications for actionable requests.
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Advisor profile and advisee roster
 
@@ -1376,6 +1379,24 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
       reason: reason,
       status: 'PENDING',
     });
+
+    // Req. 120 — a pending removal request is coordinator work. Notification
+    // failures must never roll back the request.
+    try {
+      const course = mongoose.Types.ObjectId.isValid(courseId)
+        ? await Course.findById(courseId).select('courseCode').lean()
+        : null;
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorMandatoryRemovalSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          courseCode: course?.courseCode || String(courseId),
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator removal dispatch failed:', notificationError.message);
+    }
 
     return successResponse(res, removalRequest, 'Removal request submitted successfully');
   } catch (error) {
