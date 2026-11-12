@@ -24,6 +24,9 @@ import PreferencesPage from '../pages/student/PreferencesPage';
 import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import StudentFinancialHub from '../pages/student/StudentFinancialHub';
 import StudentLayout from '../components/student/StudentLayout';
+import StudentSwaps from '../pages/student/StudentSwaps';
+import StudentRegisteredCourses from '../pages/student/StudentRegisteredCourses';
+
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
@@ -90,6 +93,8 @@ export default function AppRoutes() {
           <Route path="/student/profile" element={<StudentLayout><ProfilePage /></StudentLayout>} />
           <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
+          <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
+<Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />
           <Route path="/student/transcript" element={<StudentLayout><TranscriptPage /></StudentLayout>} />
           <Route path="/student/graduation" element={<StudentLayout><GraduationPage /></StudentLayout>} />
           <Route path="/student/requests" element={<StudentLayout><StudentRequestsPage /></StudentLayout>} />

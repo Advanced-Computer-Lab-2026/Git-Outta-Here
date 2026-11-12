@@ -19,6 +19,7 @@ const normalNavigationGroups = [
     key: 'academics',
     label: 'Academics & Schedule',
     items: [
+        { to: '/student/registered-courses', label: 'Registered Courses' }, 
       { to: '/student/courses', label: 'Courses & History' },
       { to: '/student/schedule', label: 'Weekly Schedule' },
       { to: '/student/transcript', label: 'Transcript' },
@@ -28,7 +29,7 @@ const normalNavigationGroups = [
     key: 'swaps',
     label: 'Schedule Swaps',
     items: [
-      { to: '/student/requests', label: 'Whole-Schedule Swaps' },
+       { to: '/student/swaps', label: 'Swap Center' },
     ],
   },
   {
