@@ -479,13 +479,12 @@
 }
 
 .admin-students__table .data-table__row:hover td,
-.admin-students__table .data-table__row.is-clickable:focus td {
+.admin-students__table .data-table__row.is-clickable:focus-visible td {
   background: #f8efd0 !important;
 }
 
 .admin-students__table .data-table__row.is-clickable:focus {
-  outline: 2px solid #c5ad43;
-  outline-offset: -2px;
+  outline: none;
 }
 
 @media (max-width: 1020px) {

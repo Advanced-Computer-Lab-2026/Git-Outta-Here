@@ -3,6 +3,7 @@ import coordinatorService from '../../services/coordinatorService';
 import { Notice, StateBlock } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
+import { useToast } from '../../context/ToastContext';
 import './coordinatorPages.css';
 
 function getErrorMessage(error, fallback) {
@@ -102,6 +103,7 @@ export default function AdvisorsPage() {
   const [selectedAdvisor, setSelectedAdvisor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState('');
+  const { showSuccess } = useToast();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [noticeTone, setNoticeTone] = useState('info');
@@ -246,12 +248,11 @@ export default function AdvisorsPage() {
     setNotice('');
     try {
       await coordinatorService.addAdvisor(staff.email);
-      setNotice(
+      showSuccess(
         staff.isRemovedAdvisor
           ? `${staff.fullName || 'Advisor'} was added as an advisor.`
           : `Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`
       );
-      setNoticeTone('added');
       await loadDirectory();
     } catch (addError) {
       setError(

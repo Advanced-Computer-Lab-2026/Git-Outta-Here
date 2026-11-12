@@ -269,6 +269,18 @@
   transform: translateY(-1px);
 }
 
+.admin-users__action--secondary {
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
+}
+
+.admin-users__action--secondary:hover:not(:disabled) {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
 .admin-users__action--danger,
 .admin-users__confirm {
   border-color: #e7bcbc;

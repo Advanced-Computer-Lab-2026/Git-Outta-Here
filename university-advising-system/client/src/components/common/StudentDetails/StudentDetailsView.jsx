@@ -13,6 +13,7 @@ import {
 import { ProfileView } from '../ProfileView/ProfileView';
 import ScheduleHistory from '../ScheduleHistory/ScheduleHistory';
 import WeeklySchedule from '../../schedule/WeeklySchedule';
+import { useToast } from '../../../context/ToastContext';
 import './StudentDetailsView.css';
 
 // Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
@@ -69,7 +70,6 @@ function BachelorProjectModal({
   humanitiesCount,
   bachelorRuleViolations,
   bachelorError,
-  bachelorSuccess,
   bachelorSubmitting,
   onSubmit,
 }) {
@@ -140,7 +140,6 @@ function BachelorProjectModal({
           </div>
 
           {bachelorError && <div className="student-details__error">{bachelorError}</div>}
-          {bachelorSuccess && <div className="student-details__modal-success">{bachelorSuccess}</div>}
         </div>
 
         <div className="student-details__modal-foot">
@@ -183,7 +182,6 @@ function AssignAdvisorModal({
   setSearch,
   busyAdvisorId,
   assignError,
-  assignNotice,
   onAssign,
 }) {
   if (!isOpen || !student) return null;
@@ -249,7 +247,6 @@ function AssignAdvisorModal({
 
           {advisorsError && <div className="student-details__error" role="alert">{advisorsError}</div>}
           {assignError && <div className="student-details__error" role="alert">{assignError}</div>}
-          {assignNotice && <div className="student-details__modal-success" role="status">{assignNotice}</div>}
 
           {advisorsLoading ? (
             <div className="student-details__muted">Loading active advisors…</div>
@@ -582,15 +579,14 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const [advisorsError, setAdvisorsError] = useState('');
   const [advisorSearch, setAdvisorSearch] = useState('');
   const [advisorAssignBusyId, setAdvisorAssignBusyId] = useState('');
+  const { showSuccess } = useToast();
   const [advisorAssignError, setAdvisorAssignError] = useState('');
-  const [advisorAssignNotice, setAdvisorAssignNotice] = useState('');
 
   // Coordinator Bachelor Project states
   const [bachelorModalOpen, setBachelorModalOpen] = useState(false);
   const [bachelorTerm, setBachelorTerm] = useState('');
   const [bachelorSubmitting, setBachelorSubmitting] = useState(false);
   const [bachelorError, setBachelorError] = useState('');
-  const [bachelorSuccess, setBachelorSuccess] = useState('');
   const [bachelorProjectAlreadyAdded, setBachelorProjectAlreadyAdded] = useState(false);
   const [draftedCourses, setDraftedCourses] = useState([]);
 
@@ -707,7 +703,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     setAdvisorModalOpen(true);
     setAdvisorSearch('');
     setAdvisorAssignError('');
-    setAdvisorAssignNotice('');
     setAdvisorsError('');
     setAdvisorsLoading(true);
     try {
@@ -726,13 +721,12 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     if (!student) return;
     setAdvisorAssignBusyId(advisor._id);
     setAdvisorAssignError('');
-    setAdvisorAssignNotice('');
     try {
       await studentService.assignAdvisor(student._id || id, advisor._id);
       const updatedStudent = await studentService.getStudentDetails(id);
       setStudent(updatedStudent);
       const advisorName = advisor.user?.fullName || 'Advisor';
-      setAdvisorAssignNotice(`${advisorName} is now assigned to this student.`);
+      showSuccess(`${advisorName} is now assigned to this student.`);
     } catch (err) {
       setAdvisorAssignError(
         err.response?.data?.message || err.message || 'Could not assign this advisor.'
@@ -780,20 +774,16 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       `Winter ${new Date().getFullYear()}`;
     setBachelorSubmitting(true);
     setBachelorError('');
-    setBachelorSuccess('');
     try {
       await advisorService.addBachelorProject(id, {
         term: targetTerm,
         academicTerm: targetTerm,
       });
-      setBachelorSuccess(`Bachelor Project added for ${targetTerm}.`);
+      showSuccess(`Bachelor Project added for ${targetTerm}.`);
       setBachelorProjectAlreadyAdded(true);
       await loadBachelorContext();
       setScheduleRefreshKey((prev) => prev + 1);
-      setTimeout(() => {
-        setBachelorModalOpen(false);
-        setBachelorSuccess('');
-      }, 1200);
+      setBachelorModalOpen(false);
     } catch (err) {
       setBachelorError(err.response?.data?.message || 'Failed to add Bachelor Project.');
     } finally {
@@ -888,7 +878,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
           onOpenModal: (defaultTerm) => {
             setBachelorTerm(defaultTerm);
             setBachelorError('');
-            setBachelorSuccess('');
             setBachelorModalOpen(true);
           },
         },
@@ -1065,7 +1054,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
             setSearch={setAdvisorSearch}
             busyAdvisorId={advisorAssignBusyId}
             assignError={advisorAssignError}
-            assignNotice={advisorAssignNotice}
             onAssign={handleAssignAdvisor}
           />
           <BachelorProjectModal
@@ -1083,7 +1071,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
             humanitiesCount={humanitiesCount}
             bachelorRuleViolations={bachelorRuleViolations}
             bachelorError={bachelorError}
-            bachelorSuccess={bachelorSuccess}
             bachelorSubmitting={bachelorSubmitting}
             onSubmit={handleAddBachelorProject}
           />

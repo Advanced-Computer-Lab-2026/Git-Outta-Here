@@ -27,7 +27,6 @@ const navigationGroups = [
       { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
       { to: '/admin/courses', label: 'Course Catalog' },
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
-      { to: '/admin/import', label: 'Bulk Course Import' },
     ],
   },
 ];

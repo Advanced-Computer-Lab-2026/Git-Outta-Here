@@ -14,6 +14,7 @@ import {
   formatStudentType,
 } from '../../../utils/formatUtils';
 import './StudentManagement.css';
+import { useToast } from '../../../context/ToastContext';
 import '../../../pages/administrator/adminStudents.css';
 
 const isActiveAdvisor = (advisor) =>
@@ -118,23 +119,17 @@ export default function StudentManagement({ role }) {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   // Advisor Modal State
+  const { showSuccess } = useToast();
   const [advisorModalStudent, setAdvisorModalStudent] = useState(null);
   const [advisorSearch, setAdvisorSearch] = useState('');
   const [advisorAssignmentBusyId, setAdvisorAssignmentBusyId] = useState('');
   const [advisorAssignmentError, setAdvisorAssignmentError] = useState('');
-  const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
   const [advisorLoadError, setAdvisorLoadError] = useState('');
 
   const closeHistoryModal = () => {
   setAcademicHistory(null);
   setHistoryError(null);
   };
-
-  useEffect(() => {
-    if (!advisorAssignmentNotice) return undefined;
-    const timeout = window.setTimeout(() => setAdvisorAssignmentNotice(''), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [advisorAssignmentNotice]);
 
   // Scheduling Preferences Modal State (Req 58 / Coordinator)
   const [preferenceData, setPreferenceData] = useState(null);
@@ -317,14 +312,12 @@ export default function StudentManagement({ role }) {
     setAdvisorModalStudent(student);
     setAdvisorSearch('');
     setAdvisorAssignmentError('');
-    setAdvisorAssignmentNotice('');
   };
 
   const handleAssignAdvisor = async (advisor) => {
     if (!advisorModalStudent) return;
     setAdvisorAssignmentBusyId(advisor._id);
     setAdvisorAssignmentError('');
-    setAdvisorAssignmentNotice('');
     try {
       await studentService.assignAdvisor(advisorModalStudent._id, advisor._id);
       const advisorName = advisor.user?.fullName || 'Advisor';
@@ -340,7 +333,7 @@ export default function StudentManagement({ role }) {
           ? { ...currentStudent, advisor: advisorName, advisorId: advisor._id }
           : currentStudent
       );
-      setAdvisorAssignmentNotice(`${advisorName} is now assigned to this student.`);
+      showSuccess(`${advisorName} is now assigned to this student.`);
     } catch (error) {
       setAdvisorAssignmentError(
         error.response?.data?.message || error.message || 'Could not assign this advisor.'
@@ -914,7 +907,6 @@ export default function StudentManagement({ role }) {
               />
             </div>
             {advisorAssignmentError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorAssignmentError}</p>}
-            {advisorAssignmentNotice && <p role="status" style={{ margin: '0 0 12px', color: '#15803D' }}>{advisorAssignmentNotice}</p>}
             {advisorLoadError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorLoadError}</p>}
             <div style={{ overflowY: 'auto', display: 'grid', gap: 12, padding: '4px 6px 8px 2px' }}>
               {!advisorLoadError &&

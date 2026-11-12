@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import { useToast } from '../../context/ToastContext';
 import './adminSchedule.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -93,15 +94,10 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [preferenceNote, setPreferenceNote] = useState('');
   const [slotToWithdraw, setSlotToWithdraw] = useState(null);
 
+  const { showToast } = useToast();
   // Req 35-37 State
   const [eligibleSwaps, setEligibleSwaps] = useState([]);
-    const [toast, setToast] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
-
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  };
   const [swapModalOpen, setSwapModalOpen] = useState(false);
   const [selectedDesiredGroup, setSelectedDesiredGroup] = useState('');
 
@@ -747,21 +743,6 @@ onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }}
                           <button onClick={async () => { try { await scheduleService.withdrawSlotRequest(slotToWithdraw._id); setSlotToWithdraw(null); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error withdrawing request'); } }} style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}>Confirm Withdraw</button>
             </div>
           </div>
-        </div>
-      )}
-
-          {/* ===== CUSTOM TOAST NOTIFICATION ===== */}
-      {toast && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 2000,
-          background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
-          color: toast.type === 'error' ? '#991B1B' : '#166534',
-          padding: '16px 24px', borderRadius: 12, boxShadow: UI.modalShadow,
-          border: `1px solid ${toast.type === 'error' ? '#FECACA' : '#BBF7D0'}`,
-          fontWeight: 600, fontFamily: UI.font, display: 'flex', alignItems: 'center', gap: 12
-        }}>
-          {toast.type === 'error' ? '⚠️' : '✅'} {toast.message}
-          <button onClick={() => setToast(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', marginLeft: 8, fontSize: 16 }}>×</button>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { templateService } from '../../services/templateService';
+import { useToast } from '../../context/ToastContext';
 
 const EMPTY = { major: 'CS', semester: '', studyGroup: '', term: 'Winter 2026', slots: [] };
 
@@ -71,16 +72,10 @@ export default function ScheduleTemplate() {
   const [templates, setTemplates] = useState([]);
   const [availableSlots, setAvailableSlots] = useState([]);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
-    const [toast, setToast] = useState(null);
+  const { showToast } = useToast();
   const [confirmModal, setConfirmModal] = useState(null);
-
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  };
 
    const load = async () => {
     try {
@@ -139,14 +134,14 @@ export default function ScheduleTemplate() {
 
   const submit = async (e) => {
     e.preventDefault();
-    setError(''); setSuccess(''); setLoading(true);
+    setError(''); setLoading(true);
     try {
       if (editingId) {
         await templateService.update(editingId, form);
-        setSuccess('Template updated');
+        showToast('success', 'Template updated');
       } else {
         await templateService.create(form);
-        setSuccess('Template created');
+        showToast('success', 'Template created');
       }
       setForm(EMPTY); setEditingId(null); load();
     } catch (e) {
@@ -162,7 +157,7 @@ export default function ScheduleTemplate() {
         try {
           await templateService.delete(id);
           load(); 
-          setSuccess('Template deleted');
+          showToast('success', 'Template deleted');
         } catch (e) {
           setError(e.response?.data?.message || e.message);
         }
@@ -191,7 +186,6 @@ export default function ScheduleTemplate() {
       </div>
 
       {error && <div style={{ padding: '16px', background: '#FEE2E2', color: '#991B1B', borderRadius: 12, marginBottom: 24, fontSize: 14, border: '1px solid #FECACA' }}>{error}</div>}
-      {success && <div style={{ padding: '16px', background: '#DCFCE7', color: '#166534', borderRadius: 12, marginBottom: 24, fontSize: 14, border: '1px solid #BBF7D0' }}>{success}</div>}
 
       {/* Form Card */}
       <form onSubmit={submit} style={{ background: UI.paper, padding: '24px', borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, marginBottom: 24 }}>
@@ -323,21 +317,6 @@ export default function ScheduleTemplate() {
           </tbody>
         </table>
       </div>
-
-      {/* ===== CUSTOM TOAST NOTIFICATION ===== */}
-      {toast && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 2000,
-          background: toast.type === 'error' ? '#FEE2E2' : '#DCFCE7',
-          color: toast.type === 'error' ? '#991B1B' : '#166534',
-          padding: '16px 24px', borderRadius: 12, boxShadow: UI.modalShadow,
-          border: `1px solid ${toast.type === 'error' ? '#FECACA' : '#BBF7D0'}`,
-          fontWeight: 600, fontFamily: UI.font, display: 'flex', alignItems: 'center', gap: 12
-        }}>
-          {toast.type === 'error' ? '⚠️' : '✅'} {toast.message}
-          <button onClick={() => setToast(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', marginLeft: 8, fontSize: 16 }}>×</button>
-        </div>
-      )}
 
       {/* ===== CUSTOM CONFIRM MODAL ===== */}
       {confirmModal && (
