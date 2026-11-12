@@ -220,14 +220,19 @@ export function ProfileView({
                   {section.title ? (
                     <h4 className="profile-dossier__section-title">{section.title}</h4>
                   ) : null}
-                  {section.fields && section.fields.length > 0 ? (
+                  {(section.fields && section.fields.length > 0) || section.inlineAction ? (
                     <dl className={`profile-dossier__grid${colsClass}`}>
-                      {section.fields.map((field) => (
+                      {(section.fields || []).map((field) => (
                         <div key={field.label} className="profile-dossier__field">
                           <dt className="profile-dossier__label">{field.label}</dt>
                           <dd className="profile-dossier__value">{renderFieldValue(field)}</dd>
                         </div>
                       ))}
+                      {section.inlineAction ? (
+                        <div className="profile-dossier__field profile-dossier__field--action">
+                          {section.inlineAction}
+                        </div>
+                      ) : null}
                     </dl>
                   ) : null}
                   {section.content ? (

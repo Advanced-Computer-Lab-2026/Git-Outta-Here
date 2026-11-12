@@ -1,40 +1,62 @@
-/* Shared styling for coordinator list pages (Manage Advisors etc.), using the
-   token layer + primitives from adminUI.css (loaded by coordinatorLayout.css). */
+/* Shared styling for coordinator list pages (Advisors etc.), matching
+   adminStudents.css / adminUsers.css and the token layer from adminUI.css. */
 
-.coordinator-list-panel {
+.coordinator-advisors {
   display: flex;
   flex-direction: column;
-  gap: var(--admin-gap-sm);
-  padding: 24px;
+  gap: 24px;
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
 }
 
-/* ── Filter / search row ─────────────────────────────────────────────────── */
-
-.coordinator-filter-row {
+.coordinator-advisors__heading {
   display: flex;
-  align-items: end;
-  gap: var(--admin-gap-sm);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 4px 0;
 }
 
-.coordinator-filter-field {
+.coordinator-advisors__heading h2 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+/* ── Search card ─────────────────────────────────────────────────────────── */
+
+.coordinator-advisors__filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-card);
+}
+
+.coordinator-advisors__filter-field {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--admin-gap-xs);
+  gap: 8px;
 }
 
-.coordinator-filter-field--search {
-  flex: 1;
-}
-
-.coordinator-filter-field label {
-  color: var(--admin-label);
+.coordinator-advisors__filter-field label {
+  color: #555;
   font-size: 12px;
   font-weight: 600;
 }
 
-.coordinator-filter-field input {
+.coordinator-advisors__filter-field input {
+  box-sizing: border-box;
   width: 100%;
+  height: 44px;
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--admin-border-input);
@@ -42,26 +64,27 @@
   background: var(--admin-surface);
   color: var(--admin-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.coordinator-filter-field input::placeholder {
+.coordinator-advisors__filter-field input::placeholder {
   color: #99978f;
 }
 
-.coordinator-filter-field input:focus-visible {
+.coordinator-advisors__filter-field input:focus {
   border-color: var(--admin-yellow-strong);
   outline: 3px solid rgba(244, 231, 161, 0.45);
-  outline-offset: 2px;
 }
 
-.coordinator-check-button {
+.coordinator-advisors__clear {
+  box-sizing: border-box;
+  height: 44px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--admin-border);
+  border: 1px solid var(--admin-ink);
   border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface);
-  color: var(--admin-body);
+  background: var(--admin-ink);
+  color: #fff;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -70,113 +93,201 @@
   transition: background 150ms ease, transform 150ms ease;
 }
 
-.coordinator-check-button:hover:not(:disabled) {
-  background: var(--admin-surface-tint);
+.coordinator-advisors__clear:hover {
+  background: var(--admin-body);
   transform: translateY(-1px);
 }
 
-.coordinator-check-button:focus-visible {
+.coordinator-advisors__clear:focus-visible {
   outline: 3px solid rgba(244, 231, 161, 0.45);
   outline-offset: 2px;
 }
 
-/* ── Advisor rows ────────────────────────────────────────────────────────── */
+/* ── Shared list table (matches adminStudents / adminUsers) ──────────────── */
 
-.coordinator-advisor-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.coordinator-advisors__table {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border-color: var(--admin-border) !important;
+  border-radius: var(--admin-radius) !important;
+  box-shadow: var(--admin-shadow-card);
 }
 
-.coordinator-list-subtitle {
-  margin: 8px 0 0;
-  color: var(--admin-ink);
-  font-size: 15px;
+.coordinator-advisors__table .data-table__table {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  color: #292929;
+  font-family: var(--admin-font);
+}
+
+.coordinator-advisors__table th {
+  padding: 16px 20px !important;
+  background: var(--admin-surface-tint) !important;
+  color: var(--admin-faint) !important;
+  font-size: 12px !important;
   font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: left !important;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.coordinator-advisor-row {
-  display: flex;
+.coordinator-advisors__table td {
+  padding: 16px 20px !important;
+  border-bottom: 1px solid #f0efeb;
+  background: var(--admin-surface) !important;
+  color: var(--admin-body);
+  font-size: 14px !important;
+  text-align: left !important;
+  vertical-align: middle;
+}
+
+.coordinator-advisors__table .data-table__row:last-child td {
+  border-bottom: 0;
+}
+
+.coordinator-advisors__table .data-table__row td {
+  transition: background-color 140ms ease;
+}
+
+.coordinator-advisors__table .data-table__row.is-clickable {
+  cursor: pointer;
+}
+
+.coordinator-advisors__table .data-table__row.is-clickable:hover td,
+.coordinator-advisors__table .data-table__row.is-clickable:focus td {
+  background: #f8efd0 !important;
+}
+
+.coordinator-advisors__table .data-table__row.is-clickable:focus {
+  outline: 2px solid var(--admin-yellow-strong);
+  outline-offset: -2px;
+}
+
+.coordinator-advisors__name {
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.coordinator-advisors__status {
+  display: inline-flex;
   align-items: center;
-  gap: 20px;
-  min-height: 76px;
-  padding: 14px 20px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coordinator-advisors__status > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.coordinator-advisors__status.is-active {
+  color: #39724b;
+}
+
+.coordinator-advisors__status.is-inactive {
+  color: var(--admin-muted);
+}
+
+/* ── Unified Add / Remove button shape ───────────────────────────────────── */
+
+.coordinator-advisor__action {
+  box-sizing: border-box;
+  min-width: 112px;
+  min-height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  border-radius: var(--admin-radius-sm);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.coordinator-advisor__action--add {
+  border-color: #e5ce63;
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+}
+
+.coordinator-advisor__action--add:hover:not(:disabled) {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
+.coordinator-advisor__action--remove {
+  border-color: #e7bcbc;
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
+}
+
+.coordinator-advisor__action--remove:hover:not(:disabled) {
+  border-color: #d98f8f;
+  background: #fff0f0;
+  transform: translateY(-1px);
+}
+
+.coordinator-advisor__action:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.coordinator-advisor__action:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+  outline-offset: 2px;
+}
+
+/* ── Separate Registered Staff card ──────────────────────────────────────── */
+
+.coordinator-staff-card {
+  overflow: hidden;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
   background: var(--admin-surface);
   box-shadow: var(--admin-shadow-card);
-  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.coordinator-advisor-row:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--admin-shadow-hover);
+.coordinator-staff-card__header {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--admin-border);
 }
 
-.coordinator-advisor-row__identity {
-  flex: 1;
-  min-width: 0;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.coordinator-advisor-row__name {
-  display: block;
+.coordinator-staff-card__header h3 {
+  margin: 0;
   color: var(--admin-ink);
-  font-size: 15px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
-.coordinator-advisor-row__email {
-  display: block;
-  margin-top: 2px;
+.coordinator-staff-card__header p {
+  margin: 4px 0 0;
   color: var(--admin-muted);
   font-size: 13px;
-  overflow-wrap: anywhere;
 }
 
-.coordinator-advisor-row__status {
-  min-width: 80px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--admin-border);
-  border-radius: 8px;
-  background: var(--admin-surface-tint);
+.coordinator-staff-card__empty {
+  margin: 0;
+  padding: 24px 20px;
   color: var(--admin-muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 14px;
+  text-align: center;
 }
 
-.coordinator-advisor-row__status.is-active {
-  color: #39724b;
-}
-
-.coordinator-advisor-row .coordinator-advisor__action {
-  min-width: 100px;
-}
-
-.coordinator-advisor-row .admin-ui-pill--danger {
-  color: #fff;
-  background: #d9534f;
-  border-color: #c94844;
-}
-
-.coordinator-advisor-row .admin-ui-pill--danger:hover {
-  background: #c94844;
-  border-color: #b53e3a;
+.coordinator-advisors__table--embedded {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none;
 }
 
 /* ── Advisor details dialog ──────────────────────────────────────────────── */
@@ -288,18 +399,18 @@
 }
 
 @media (max-width: 700px) {
-  .coordinator-filter-row {
+  .coordinator-advisors__filters {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .coordinator-advisor-row {
-    flex-wrap: wrap;
-    gap: 12px;
+  .coordinator-advisors__clear {
+    width: 100%;
   }
 
-  .coordinator-advisor-row .coordinator-advisor__action {
-    width: 100%;
+  .coordinator-advisors__table th,
+  .coordinator-advisors__table td {
+    padding: 13px 14px !important;
   }
 
   .coordinator-dialog {
