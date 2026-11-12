@@ -30,6 +30,7 @@ const STUDENT_ROUTES = {
   REFUND: '/student/finances',
   GRADUATION_PLAN: '/student/graduation',
   EXIT_EXAM: '/student/graduation',
+  PROBATION_WARNING: '/student/profile',
 };
 
 const TYPE_LABELS = {
@@ -42,6 +43,7 @@ const TYPE_LABELS = {
   REFUND: 'Refund',
   GRADUATION_PLAN: 'Graduation plan',
   EXIT_EXAM: 'Exit exam',
+  PROBATION_WARNING: 'Academic probation',
 };
 
 const humanizeType = (type) =>

@@ -23,6 +23,12 @@ const formatGroups = (groups = []) => {
   return `groups ${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}`;
 };
 
+const ORDINALS = Object.freeze([
+  '', 'first', 'second', 'third', 'fourth', 'fifth',
+  'sixth', 'seventh', 'eighth', 'ninth', 'tenth',
+]);
+const ordinalWord = (n) => ORDINALS[n] || `${n}th`;
+
 function build(type, event, title, message, metadata = {}) {
   return { type, event, title, message, metadata: { ...metadata, event } };
 }
@@ -204,6 +210,28 @@ const exitExamRejected = ({ courseCode, note }) =>
     { courseCode }
   );
 
+// ── Academic probation (advising students, Req. 118) ─────────────────────────
+
+/**
+ * Req. 118 (interpretation B): fires on the 2nd consecutive probation term
+ * and on every consecutive probation term after that, until the student
+ * returns to good standing. `streak` is the length of the current streak
+ * (defaults to 2 so existing callers keep working).
+ */
+const probationWarning = ({ term, nextTerm, gpa, advisorName, streak = 2 }) =>
+  build(
+    TYPE.PROBATION_WARNING,
+    EVENT.WARNING,
+    `You have been on academic probation for ${streak} consecutive semesters`,
+    `You remained on academic probation in ${term}, your ${ordinalWord(streak)} consecutive semester on probation. ` +
+      `If you do not return to good academic standing during ${nextTerm}, you may be exposed to ` +
+      `termination from the university.` +
+      (advisorName
+        ? ` Contact your advisor ${advisorName} to plan how to recover.`
+        : ' Contact your advisor to plan how to recover.'),
+    { term, nextTerm, gpa, streak, advisorName: advisorName || null }
+  );
+
 /**
  * Dispatcher used by the graduation-plan decision endpoint.
  * Kept as one entry point so the endpoint owner only wires a single call.
@@ -232,4 +260,5 @@ module.exports = {
   graduationPlanDecision,
   exitExamApproved,
   exitExamRejected,
+  probationWarning,
 };

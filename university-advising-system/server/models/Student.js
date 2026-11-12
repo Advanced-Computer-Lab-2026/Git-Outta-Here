@@ -67,6 +67,52 @@ const StudentSchema = new mongoose.Schema({
   approvedExtraHours: {
     type: Number,
     default: 0
+  },
+
+  /**
+   * Req. 118 — per-term academic standing ledger.
+   *
+   * `academicStanding` above is the student's *current* standing. To detect
+   * "two consecutive semesters on probation" we also need to know the standing
+   * recorded at the end of each past term.
+   *
+   * `termOrdinal` is a calendar ordinal (`year * 3 + seasonIndex` with
+   * Spring=0, Summer=1, Winter=2) so two consecutive terms always differ by 1.
+   * One entry per term — re-evaluating a term upserts, never duplicates.
+   */
+  academicStandingHistory: [{
+    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+    termName: { type: String, trim: true },
+    termOrdinal: { type: Number },
+    standing: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
+    gpa: { type: Number },
+    recordedAt: { type: Date, default: Date.now }
+  }],
+
+  /**
+   * Req. 118 — per-channel delivery pointer for the probation warning.
+   *
+   * The warning fires for the 2nd consecutive probation term
+   * AND for every consecutive probation term after that, until the student
+   * returns to good standing. Each channel advances its own pointer only after
+   * that channel succeeds, so a partial failure (email ok, bell down) retries
+   * just the failed channel on the next run without re-emailing.
+   *
+   * `streakStartOrdinal` is informational — the ordinal of the first probation
+   * term in the streak the most recent warning belonged to.
+   */
+  probationWarning: {
+    email: {
+      lastTermOrdinal: { type: Number, default: null },
+      lastSentAt: { type: Date, default: null },
+      lastTerm: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+      lastTermName: { type: String, default: null },
+    },
+    notification: {
+      lastTermOrdinal: { type: Number, default: null },
+      lastSentAt: { type: Date, default: null },
+    },
+    streakStartOrdinal: { type: Number, default: null },
   }
 }, { timestamps: true });
 
