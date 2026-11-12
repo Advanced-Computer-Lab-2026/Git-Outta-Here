@@ -165,9 +165,9 @@ export default function TermsPage() {
     setSaving(true);
     setFormError('');
     try {
-      const match = selectedTerm.name.match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+      const match = selectedTerm?.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
       if (!match) {
-        throw new Error('Invalid source term name format.');
+        throw new Error(`Invalid source term name format "${selectedTerm?.name}". Expected format: Season YYYY (e.g. Winter 2026).`);
       }
 
       const result = await offeringService.duplicate({
@@ -181,7 +181,7 @@ export default function TermsPage() {
       showSuccess('Duplication process completed.');
     } catch (err) {
       console.error('Duplicate error:', err);
-      setFormError(err.response?.data?.message || 'Could not duplicate offerings. Please try again.');
+      setFormError(err.response?.data?.message || err.message || 'Could not duplicate offerings. Please try again.');
     } finally {
       setSaving(false);
     }
