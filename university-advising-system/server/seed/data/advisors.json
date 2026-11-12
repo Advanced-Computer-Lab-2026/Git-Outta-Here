@@ -33,6 +33,13 @@
     "password": "Advisor@123",
     "role": "ADVISOR",
     "status": "ACTIVE"
+  },
+  {
+    "name": "Hadwa Hassan",
+    "email": "hadwa.hassan@guc.edu.eg",
+    "password": "Password123!",
+    "role": "ADVISOR",
+    "status": "ACTIVE"
   }
 ]
 

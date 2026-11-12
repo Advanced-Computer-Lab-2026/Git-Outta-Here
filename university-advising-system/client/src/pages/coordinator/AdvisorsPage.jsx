@@ -156,9 +156,10 @@ export default function AdvisorsPage() {
 
   const filteredAdvisors = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
+    const activeAdvisors = advisors.filter(isActiveAdvisor);
     const matching = !term
-      ? advisors
-      : advisors.filter((advisor) => (
+      ? activeAdvisors
+      : activeAdvisors.filter((advisor) => (
         advisor.user?.fullName?.toLocaleLowerCase().includes(term)
         || advisor.user?.email?.toLocaleLowerCase().includes(term)
       ));
@@ -167,62 +168,98 @@ export default function AdvisorsPage() {
       _id: advisor._id,
       fullName: advisor.user?.fullName || 'Name unavailable',
       email: advisor.user?.email || 'Email unavailable',
-      active: isActiveAdvisor(advisor),
+      active: true,
       advisor,
     }));
   }, [advisors, query]);
 
+  const staffDirectory = useMemo(() => {
+    const seenEmails = new Set();
+    const combined = [];
+
+    for (const staff of registeredStaff) {
+      const emailKey = staff.email?.trim().toLocaleLowerCase();
+      if (!emailKey || seenEmails.has(emailKey)) continue;
+      seenEmails.add(emailKey);
+      combined.push({
+        _id: staff._id,
+        fullName: staff.fullName,
+        email: staff.email,
+        isRemovedAdvisor: false,
+      });
+    }
+
+    for (const advisor of advisors) {
+      if (isActiveAdvisor(advisor)) continue;
+      const email = advisor.user?.email;
+      const emailKey = email?.trim().toLocaleLowerCase();
+      if (!emailKey || seenEmails.has(emailKey)) continue;
+      seenEmails.add(emailKey);
+      combined.push({
+        _id: advisor._id,
+        fullName: advisor.user?.fullName,
+        email,
+        isRemovedAdvisor: true,
+      });
+    }
+
+    return combined;
+  }, [advisors, registeredStaff]);
+
   const filteredRegisteredStaff = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    if (!term) return registeredStaff;
-    return registeredStaff.filter((staff) => (
+    if (!term) return staffDirectory;
+    return staffDirectory.filter((staff) => (
       staff.fullName?.toLocaleLowerCase().includes(term)
       || staff.email?.toLocaleLowerCase().includes(term)
     ));
-  }, [registeredStaff, query]);
+  }, [staffDirectory, query]);
 
-  const handleAction = async (advisor, active) => {
+  const handleRemoveAdvisor = async (advisor) => {
     const advisorId = advisor._id;
     setBusyKey(advisorId);
     setError('');
     setNotice('');
 
     try {
-      if (active) {
-        await coordinatorService.removeAdvisor(advisorId);
-        setNotice(`${advisor.user?.fullName || 'Advisor'} was removed.`);
-        setNoticeTone('removed');
-      } else {
-        await coordinatorService.addAdvisor(advisor.user?.email || '');
-        setNotice(`${advisor.user?.fullName || 'Advisor'} was added.`);
-        setNoticeTone('added');
-      }
+      await coordinatorService.removeAdvisor(advisorId);
+      setNotice(`${advisor.user?.fullName || 'Advisor'} was removed.`);
+      setNoticeTone('removed');
       try {
-        const refreshed = await loadDirectory();
+        await loadDirectory();
         if (selectedAdvisor?._id === advisorId) {
-          setSelectedAdvisor(refreshed.find((item) => item._id === advisorId) || null);
+          setSelectedAdvisor(null);
         }
       } catch (refreshError) {
-        setError(`Advisor status changed, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
+        setError(`Advisor was removed, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
       }
     } catch (actionError) {
-      setError(getErrorMessage(actionError, 'Could not update advisor status.'));
+      setError(getErrorMessage(actionError, 'Could not remove advisor.'));
     } finally {
       setBusyKey('');
     }
   };
 
-  const inviteRegisteredStaff = async (staff) => {
+  const addRegisteredStaff = async (staff) => {
     setBusyKey(staff.email);
     setError('');
     setNotice('');
     try {
       await coordinatorService.addAdvisor(staff.email);
-      setNotice(`Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`);
+      setNotice(
+        staff.isRemovedAdvisor
+          ? `${staff.fullName || 'Advisor'} was added as an advisor.`
+          : `Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`
+      );
       setNoticeTone('added');
       await loadDirectory();
-    } catch (inviteError) {
-      setError(getErrorMessage(inviteError, 'Could not send the advisor invitation.'));
+    } catch (addError) {
+      setError(
+        getErrorMessage(
+          addError,
+          staff.isRemovedAdvisor ? 'Could not add the advisor.' : 'Could not send the advisor invitation.'
+        )
+      );
     } finally {
       setBusyKey('');
     }
@@ -246,9 +283,9 @@ export default function AdvisorsPage() {
       nowrap: true,
       render: (_, row) => (
         <ActionButton
-          active={row.active}
+          active
           disabled={busyKey === row._id}
-          onClick={() => handleAction(row.advisor, row.active)}
+          onClick={() => handleRemoveAdvisor(row.advisor)}
         />
       ),
     },
@@ -274,7 +311,7 @@ export default function AdvisorsPage() {
         <ActionButton
           active={false}
           disabled={busyKey === staff.email}
-          onClick={() => inviteRegisteredStaff(staff)}
+          onClick={() => addRegisteredStaff(staff)}
         />
       ),
     },
@@ -337,13 +374,13 @@ export default function AdvisorsPage() {
             <section className="coordinator-staff-card" aria-label="Registered staff">
               <header className="coordinator-staff-card__header">
                 <h3>Registered Staff</h3>
-                <p>Unlinked university staff available to add as advisors.</p>
+                <p>Available university staff who can be added as advisors.</p>
               </header>
               {filteredRegisteredStaff.length === 0 ? (
                 <p className="coordinator-staff-card__empty">
                   {query.trim()
                     ? 'No registered staff match this search.'
-                    : 'All registered staff are already linked as advisors.'}
+                    : 'All registered staff are currently active advisors.'}
                 </p>
               ) : (
                 <Table

@@ -166,6 +166,18 @@
   font-style: italic;
 }
 
+.student-details__history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 22px;
+}
+
+.student-details__history-head .profile-dossier__section-title {
+  margin: 0;
+}
+
 .student-details__history-wrap {
   display: flex;
   flex-direction: column;

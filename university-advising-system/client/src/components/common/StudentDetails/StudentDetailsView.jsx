@@ -995,7 +995,18 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         {student && isCoordinator && (
           <article className="profile-dossier">
             <div className="profile-dossier__section">
-              <h4 className="profile-dossier__section-title">Advisor History</h4>
+              <div className="student-details__history-head">
+                <h4 className="profile-dossier__section-title">Advisor History</h4>
+                {advisorTimeline.length > 1 && (
+                  <button
+                    type="button"
+                    className="student-details__toggle-btn"
+                    onClick={() => setShowAllAdvisors((prev) => !prev)}
+                  >
+                    {showAllAdvisors ? 'Show less' : 'Show all'}
+                  </button>
+                )}
+              </div>
               {advisorTimeline.length > 0 ? (
                 <div className="student-details__history-wrap">
                   {!currentAdvisorEntry && (
@@ -1029,18 +1040,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
                       </div>
                     ))}
                   </div>
-
-                  {advisorTimeline.length > 1 && (
-                    <div>
-                      <button
-                        type="button"
-                        className="student-details__toggle-btn"
-                        onClick={() => setShowAllAdvisors((prev) => !prev)}
-                      >
-                        {showAllAdvisors ? 'Show less' : 'Show all'}
-                      </button>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="student-details__muted">
