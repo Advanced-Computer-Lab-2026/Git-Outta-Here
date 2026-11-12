@@ -39,9 +39,19 @@ const ADVISOR_ROUTES = {
   SLOT_CHANGE: '/advisor/requests/slot-changes',
 };
 
+// Req. 120 — coordinator notifications open the exact review queue.
+const COORDINATOR_ROUTES = {
+  GRADUATION_PLAN: '/coordinator/graduation-plans',
+  EXIT_EXAM: '/coordinator/requests/exit-exams',
+  MANDATORY_REMOVAL: '/coordinator/requests/mandatory-removal',
+  EXTRA_HOURS: '/coordinator/requests/extra-hours',
+  REFUND: '/coordinator/extra-hours-financials',
+};
+
 const ROUTES_BY_ROLE = {
   student: STUDENT_ROUTES,
   advisor: ADVISOR_ROUTES,
+  coordinator: COORDINATOR_ROUTES,
 };
 
 const TYPE_LABELS = {
@@ -54,6 +64,7 @@ const TYPE_LABELS = {
   REFUND: 'Refund',
   GRADUATION_PLAN: 'Graduation plan',
   EXIT_EXAM: 'Exit exam',
+  MANDATORY_REMOVAL: 'Mandatory removal',
   ADVISOR_ASSIGNED: 'Advisor assignment',
   PROBATION_WARNING: 'Academic probation',
 };

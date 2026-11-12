@@ -10,7 +10,7 @@ Handles system-wide notifications and audit logs.
 
 ## Notifications Endpoints (`/api/notifications`)
 
-Req. 5 provides the storage/read API; **Req. 117** adds the student-facing server-side producers and **Req. 119** adds the advisor-facing ones. All endpoints are authenticated and strictly scoped to `req.user.id` — there is no `:userId` path, so an advisor reads their own advisor notifications through the same endpoints as every other user.
+Req. 5 provides the storage/read API; **Req. 117** adds the student-facing server-side producers, **Req. 119** adds the advisor-facing ones, and **Req. 120** adds the coordinator-facing action requests. All endpoints are authenticated and strictly scoped to `req.user.id` — there is no `:userId` path, so an advisor or coordinator reads their own notifications through the same endpoints as every other user.
 
 ### 1. `GET /`
 Fetches notifications for the authenticated user, newest first.
@@ -56,7 +56,7 @@ Marks every unread notification for the authenticated user as read.
 
 ---
 
-## Notification types (Reqs 117 / 119)
+## Notification types (Reqs 117 / 119 / 120)
 
 `type` is the coarse category; `metadata.event` is the exact lifecycle transition.
 
@@ -67,6 +67,11 @@ Marks every unread notification for the authenticated user as read.
 | `SLOT_CHANGE` | `APPROVED`, `REJECTED` | Advising Student | Advisor/coordinator decides a slot-change request. |
 | `SLOT_CHANGE` | `SUBMITTED`, `WITHDRAWN` | Advisor | An assigned advising student submits or withdraws a slot-change request (Req. 119). |
 | `ADVISOR_ASSIGNED` | `ASSIGNED` | Advisor | A coordinator assigns or reassigns an advising student to this advisor (Req. 119). |
+| `GRADUATION_PLAN` | `SUBMITTED` | Coordinator | An advisor submits a finalized graduation plan for review (Req. 120). |
+| `EXIT_EXAM` | `SUBMITTED` | Coordinator | An advisor creates a pending exit-exam request (Req. 120). |
+| `MANDATORY_REMOVAL` | `SUBMITTED` | Coordinator | An advisor creates a pending mandatory-course removal request (Req. 120). |
+| `EXTRA_HOURS` | `SUBMITTED` | Coordinator | An advisor creates a pending extra-hours petition (Req. 120). |
+| `REFUND` | `REVERSAL_REQUESTED` | Coordinator | A `PAID` or `DEFERRED` extra-hours request was cancelled and now needs a wallet refund or deferred-charge cancellation (Req. 120). |
 | `EXTRA_HOURS` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an extra-hours petition. |
 | `PAYMENT` | `PAID` | Any student | Extra-hours payment succeeds via wallet or gateway. |
 | `DEFERRED_CHARGE` | `DEFERRED` | Any student | Fee deferred to the next installment. |
@@ -75,7 +80,7 @@ Marks every unread notification for the authenticated user as read.
 | `EXIT_EXAM` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an exit-exam petition. |
 | `PROBATION_WARNING` | `WARNING` | Advising Student | Req. 118 end-of-term evaluation: the student stayed on probation for two consecutive semesters. |
 
-**Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id. Advisor events (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE` with `SUBMITTED` / `WITHDRAWN`) are delivered only to the advisor currently assigned to the student; students with no advisor or a removed advisor produce no notification.
+**Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id. Advisor events (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE` with `SUBMITTED` / `WITHDRAWN`) are delivered only to the advisor currently assigned to the student; students with no advisor or a removed advisor produce no notification. Coordinator events are fanned out to every `COORDINATOR` whose account `status` is `ACTIVE`; the `TYPE_AUDIENCE` map does not apply to them because it describes student recipients only.
 
 > **Handoff:** `PUT /api/graduation/:id/decision` is registered and its Req. 117 notification hook is written, but the decision logic is owned by the graduation-plan developer. Until implemented it returns `501`; the contract and the ready-to-enable notification call are documented in `graduationController.decidePlan`.
 

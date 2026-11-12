@@ -21,6 +21,7 @@ Managing academic schedules and degree audits manually is error-prone and time-c
 - **Coordinator Dashboard**: 
     - Advisor-student assignment management.
     - Department-wide financial records and extra-hours approval flow.
+    - Live notifications when a graduation plan is submitted or an exit-exam, mandatory-removal, extra-hours or financial-reversal request needs action.
     - System-wide activity history for auditing.
 - **Administrator Console**: 
     - Academic term lifecycle management (start/end dates, deadlines).

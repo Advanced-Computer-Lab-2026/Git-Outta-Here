@@ -88,7 +88,13 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
     refundedAt: { type: Date, default: Date.now },
     type: { type: String, enum: ['WALLET_REFUND', 'DEFERRED_CANCEL'] },
     notes: String
-  }]
+  }],
+  // Req. 120 — cancellation/withdrawal audit. A cancelled request with a
+  // PAID/DEFERRED settlement stays in that settlement state until a coordinator
+  // runs the reversal, which is what makes it appear as pending financial work.
+  cancellationReason: { type: String, trim: true },
+  cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  cancelledAt: { type: Date }
 }, { timestamps: true });
 
 module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);

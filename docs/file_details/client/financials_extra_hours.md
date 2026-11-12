@@ -23,6 +23,17 @@ This section describes the frontend implementation of the virtual wallet, paymen
 - **`paymentService.js`**: API calls for processing payments.
 - **`walletService.js`**: API calls for balance and transaction history.
 - **`extraHoursService.js`**: API calls for requesting and managing extra hours.
+  - `submitRequest(data)` $\rightarrow$ `POST /extra-hours`
+  - `getMyRequests()` $\rightarrow$ `GET /extra-hours/my`
+  - `getRequestById(id)` $\rightarrow$ `GET /extra-hours/:id`
+  - `chooseSettlement(id, choice)` $\rightarrow$ `POST /extra-hours/:id/settlement-choice`
+  - `payRequest(id, paymentData)` $\rightarrow$ `POST /extra-hours/:id/pay`
+  - `getFinancialRecords()` $\rightarrow$ `GET /extra-hours/financials`
+  - `cancelRequest(id, reason)` $\rightarrow$ `PATCH /extra-hours/:id/cancel` (advisor/student cancellation; a settled request becomes pending coordinator reversal)
+  - `refundOrCancelRecord(id)` $\rightarrow$ `POST /extra-hours/:id/refund` (coordinator reversal)
+
+## Notifications
+Cancelling a `PAID` or `DEFERRED` extra-hours request sends every active coordinator a `REFUND / REVERSAL_REQUESTED` notification. Clicking it in `NotificationsView` opens `/coordinator/extra-hours-financials`, where the existing reversal action completes the refund or deferred-charge cancellation.
 
 ## Functionality
 The frontend implements a "Digital Wallet" experience:

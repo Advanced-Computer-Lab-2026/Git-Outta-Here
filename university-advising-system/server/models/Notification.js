@@ -14,6 +14,11 @@ const mongoose = require('mongoose');
 // Req. 119 reuses SLOT_CHANGE for advisor-facing events:
 //   metadata.event = SUBMITTED | WITHDRAWN (recipient = assigned advisor)
 //   metadata.event = APPROVED  | REJECTED  (recipient = advising student)
+//
+// Req. 120 reuses the domain types for coordinator-facing action requests:
+//   GRADUATION_PLAN / SUBMITTED, EXIT_EXAM / SUBMITTED,
+//   MANDATORY_REMOVAL / SUBMITTED, EXTRA_HOURS / SUBMITTED,
+//   REFUND / REVERSAL_REQUESTED (cancelled settled request awaiting reversal).
 const RelatedEntitySchema = new mongoose.Schema({
   kind: { type: String, default: null },
   id:   { type: mongoose.Schema.Types.ObjectId, default: null },

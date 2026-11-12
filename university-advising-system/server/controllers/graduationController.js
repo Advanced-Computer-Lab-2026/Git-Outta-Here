@@ -278,6 +278,21 @@ exports.submitPlan = async (req, res, next) => {
     plan.submittedAt = new Date();
     await plan.save();
 
+    // Req. 120 — every submitted plan is coordinator work. Notification
+    // failures must never roll back the submission.
+    try {
+      const planAdvisor = await Advisor.findById(plan.advisor).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorGraduationPlanSubmitted({
+          studentId: student.studentId,
+          advisorName: planAdvisor?.user?.fullName || null,
+          termCount: plan.plannedTerms?.length || 0,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator plan dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, plan, 'Graduation plan submitted successfully. It is now read-only awaiting coordinator review.');
   } catch (err) {
     next(err);

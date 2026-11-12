@@ -1,5 +1,5 @@
 /**
- * Req. 117 — notification copy.
+ * Reqs 117 / 119 / 120 — notification copy.
  *
  * Every builder is a pure function returning
  *   { type, title, message, metadata: { event, ... } }
@@ -144,6 +144,67 @@ const advisorSlotChangeWithdrawn = ({ studentId, courseCode, componentType, curr
     { studentId: studentId || null, courseCode, componentType, currentGroup }
   );
 
+// ── Coordinator-facing action requests (Req. 120) ────────────────────────────
+
+const coordinatorGraduationPlanSubmitted = ({ studentId, advisorName, termCount }) =>
+  build(
+    TYPE.GRADUATION_PLAN,
+    EVENT.SUBMITTED,
+    'Graduation plan awaiting review',
+    `Student ${studentId || 'unknown'} submitted a graduation plan` +
+      (termCount ? ` covering ${termCount} ${Number(termCount) === 1 ? 'term' : 'terms'}` : '') +
+      (advisorName ? ` prepared by advisor ${advisorName}` : '') +
+      '. Review it and accept or reject the plan.',
+    { studentId: studentId || null, advisorName: advisorName || null, termCount: termCount || null }
+  );
+
+const coordinatorExitExamSubmitted = ({ studentId, advisorName, courseCode }) =>
+  build(
+    TYPE.EXIT_EXAM,
+    EVENT.SUBMITTED,
+    'Exit-exam request awaiting review',
+    `Student ${studentId || 'unknown'} requested an exit exam for ${courseCode}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the reason and approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, courseCode }
+  );
+
+const coordinatorMandatoryRemovalSubmitted = ({ studentId, advisorName, courseCode }) =>
+  build(
+    TYPE.MANDATORY_REMOVAL,
+    EVENT.SUBMITTED,
+    'Mandatory-course removal awaiting review',
+    `Student ${studentId || 'unknown'} requested removal of mandatory course ${courseCode}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the request and approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, courseCode }
+  );
+
+const coordinatorExtraHoursSubmitted = ({ studentId, advisorName, hours }) =>
+  build(
+    TYPE.EXTRA_HOURS,
+    EVENT.SUBMITTED,
+    'Extra-hours request awaiting review',
+    `Student ${studentId || 'unknown'} requested ${pluralHours(hours)}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the eligibility checks and itemized cost, then approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, hours }
+  );
+
+const coordinatorRefundReversalRequested = ({ studentId, amount, settlementStatus }) => {
+  const deferred = String(settlementStatus).toUpperCase() === 'DEFERRED';
+  return build(
+    TYPE.REFUND,
+    EVENT.REVERSAL_REQUESTED,
+    'Financial reversal requires action',
+    `Student ${studentId || 'unknown'} cancelled a settled extra-hours request of ${money(amount)}. ` +
+      (deferred
+        ? 'Cancel the unpaid deferred charge from the extra-hours financial records.'
+        : 'Refund the paid amount to the student wallet from the extra-hours financial records.'),
+    { studentId: studentId || null, amount, settlementStatus }
+  );
+};
+
 // ── Extra hours (advising students) ──────────────────────────────────────────
 
 const extraHoursApproved = ({ hours }) =>
@@ -282,6 +343,11 @@ module.exports = {
   advisorAssignedStudent,
   advisorSlotChangeSubmitted,
   advisorSlotChangeWithdrawn,
+  coordinatorGraduationPlanSubmitted,
+  coordinatorExitExamSubmitted,
+  coordinatorMandatoryRemovalSubmitted,
+  coordinatorExtraHoursSubmitted,
+  coordinatorRefundReversalRequested,
   extraHoursApproved,
   extraHoursRejected,
   paymentCompleted,

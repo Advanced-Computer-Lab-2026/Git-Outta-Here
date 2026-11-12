@@ -89,6 +89,21 @@ exports.createExitExamRequest = async (req, res, next) => {
       status: 'PENDING'
     });
 
+    // Req. 120 — a pending exit-exam request is coordinator work. Notification
+    // failures must never roll back the request.
+    try {
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorExitExamSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          courseCode: course.courseCode,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator exit-exam dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, request, 'Exit exam request submitted successfully', 201);
   } catch (err) {
     next(err);
