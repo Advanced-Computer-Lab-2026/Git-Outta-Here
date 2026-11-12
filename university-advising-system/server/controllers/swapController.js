@@ -427,7 +427,7 @@ exports.completeSwapRequest = async (req, res, next) => {
       otherStudent.studyGroup = myGroup;
       otherStudent.workflowStatus = 'Swap Completed';
       otherStudent.blockingStep = 'None';
-      request.status = 'Completed';
+          request.status = 'Completed';
 
       // Execute all saves concurrently
       await Promise.all([
@@ -436,9 +436,13 @@ exports.completeSwapRequest = async (req, res, next) => {
         student.save(),
         otherStudent.save(),
         request.save(),
+        // 👇 NEW: Find EVERY open request for BOTH students and mark them all as Completed
         SwapRequest.updateMany(
-          { requester: { $in: [student._id, otherStudent._id] }, status: 'Open' },
-          { $set: { status: 'Expired' } }
+          { 
+            requester: { $in: [student._id, otherStudent._id] }, 
+            status: 'Open' 
+          },
+          { $set: { status: 'Completed' } }
         )
       ]);
 

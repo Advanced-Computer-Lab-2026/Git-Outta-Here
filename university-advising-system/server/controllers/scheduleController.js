@@ -8,6 +8,7 @@
   // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
   const DraftSchedule = require('../models/DraftSchedule');
+  const AcademicTerm = require('../models/AcademicTerm');
 
   // Controller: Schedule retrieval, generation, and validation
   exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
@@ -122,11 +123,21 @@
           }
         }
       }
-      //fix end
-      return successResponse(res, schedule, 'Fetched weekly schedule');
+          //fix end
+      
+      // 👇 NEW: Fetch the term and attach the deadlines
+      const termData = await AcademicTerm.findOne({ name: schedule.term });
+      
+      // Convert to object to inject the fields
+      const responseData = schedule.toObject ? schedule.toObject() : schedule;
+      
+      return successResponse(res, {
+        ...responseData,
+        scheduleSwapDeadline: termData?.scheduleSwapDeadline,
+        advisingDeadline: termData?.advisingDeadline
+      }, 'Fetched weekly schedule');
     } catch (e) { next(e); }
   };
-
   // ====================
   // Req. 32 — registered courses + credit hours
   // ====================
