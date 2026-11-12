@@ -19,6 +19,9 @@ const mongoose = require('mongoose');
 //   GRADUATION_PLAN / SUBMITTED, EXIT_EXAM / SUBMITTED,
 //   MANDATORY_REMOVAL / SUBMITTED, EXTRA_HOURS / SUBMITTED,
 //   REFUND / REVERSAL_REQUESTED (cancelled settled request awaiting reversal).
+// Req. 121 adds the advisor/coordinator-facing advising-deadline reminder:
+//   ADVISOR_DEADLINE_REMINDER / REMINDER (assigned schedule still open before
+//   the term's advising deadline; delivered by the advising reminder scheduler).
 const RelatedEntitySchema = new mongoose.Schema({
   kind: { type: String, default: null },
   id:   { type: mongoose.Schema.Types.ObjectId, default: null },

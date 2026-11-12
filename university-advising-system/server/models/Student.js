@@ -113,7 +113,30 @@ const StudentSchema = new mongoose.Schema({
       lastSentAt: { type: Date, default: null },
     },
     streakStartOrdinal: { type: Number, default: null },
-  }
+  },
+
+  /**
+   * Req. 121 — per-term advising-deadline reminder delivery pointers.
+   *
+   * Mirrors the Req. 118 `probationWarning` pointers, but for the advisor/coordinator
+   * reminder that fires before an assigned advising schedule's term advising
+   * deadline while the schedule is still open. Each channel advances its own
+   * pointer only after that channel succeeds, so an email outage (or a missing
+   * advisor email) cannot suppress the in-app reminder.
+   *
+   * `lastTerm` stores the term name the pointer belongs to, so re-running the
+   * same term never re-sends and the next open term fires again.
+   */
+  advisingReminder: {
+    email: {
+      lastTerm: { type: String, default: null },
+      lastSentAt: { type: Date, default: null },
+    },
+    notification: {
+      lastTerm: { type: String, default: null },
+      lastSentAt: { type: Date, default: null },
+    },
+  },
 }, { timestamps: true });
 
 StudentSchema.pre('save', function (next) {

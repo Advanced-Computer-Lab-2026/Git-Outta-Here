@@ -34,9 +34,13 @@ const STUDENT_ROUTES = {
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
+// Req. 121 — advising-deadline reminders for assigned schedules that remain open
+// deep-link back to the advisor roster / action queue.
 const ADVISOR_ROUTES = {
   ADVISOR_ASSIGNED: '/advisor/students',
   SLOT_CHANGE: '/advisor/requests/slot-changes',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/advisor/students',
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
@@ -46,6 +50,8 @@ const COORDINATOR_ROUTES = {
   MANDATORY_REMOVAL: '/coordinator/requests/mandatory-removal',
   EXTRA_HOURS: '/coordinator/requests/extra-hours',
   REFUND: '/coordinator/extra-hours-financials',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/coordinator/pending-work',
 };
 
 const ROUTES_BY_ROLE = {
@@ -66,6 +72,7 @@ const TYPE_LABELS = {
   EXIT_EXAM: 'Exit exam',
   MANDATORY_REMOVAL: 'Mandatory removal',
   ADVISOR_ASSIGNED: 'Advisor assignment',
+  ADVISOR_DEADLINE_REMINDER: 'Advising deadline',
   PROBATION_WARNING: 'Academic probation',
 };
 

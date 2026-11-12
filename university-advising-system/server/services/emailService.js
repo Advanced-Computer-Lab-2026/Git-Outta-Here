@@ -51,8 +51,8 @@ class EmailService {
 
   /**
    * Pure text composition — no IO. Kept separate from `execute` so the exact
-   * subject/body of every template (notably Req. 118's warning) can be
-   * unit-tested without sending mail.
+   * subject/body of every template (notably Req. 118's warning and Req. 121's
+   * advising-deadline reminder) can be unit-tested without sending mail.
    */
   render(params = {}) {
     const { template, email, name, token } = params;
@@ -128,6 +128,22 @@ class EmailService {
           `you may be exposed to termination from the university.\n\n` +
           `This is a formal warning, not a termination notice. Please contact your advisor` +
           `${extra.advisorName ? ` ${extra.advisorName}` : ''} as soon as possible to agree on a recovery plan.\n\n` +
+          `— University Advising System`;
+        break;
+      }
+      // Req. 121 — advising deadline reminder for an assigned schedule that is
+      // still open before the term's advising deadline.
+      case 'ADVISOR_DEADLINE_REMINDER': {
+        const term = extra.term || 'the current term';
+        const daysBefore = Number.isFinite(Number(extra.daysBefore)) ? Number(extra.daysBefore) : null;
+
+        subject = `Advising deadline reminder — ${term}`;
+        body =
+          `Hello ${name},\n\n` +
+          `This is a reminder from the University Advising System.\n\n` +
+          `The advising schedule for student ${extra.studentId || 'the assigned student'} in ${term} is still open and has not been finalized before the advising deadline.\n\n` +
+          `The advising deadline is ${extra.advisingDeadline ? new Date(extra.advisingDeadline).toISOString() : 'the upcoming deadline'}` +
+          `${daysBefore ? ` (${daysBefore} day(s) remaining)` : ''}. Please review and finalize the schedule before the deadline so the advising workflow can proceed.\n\n` +
           `— University Advising System`;
         break;
       }

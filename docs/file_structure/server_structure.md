@@ -88,14 +88,15 @@ university-advising-system/server/
 │   └── walletRoutes.js             # Routes for /api/wallet
 ├── services/                       # Core business logic (Reusable logic used by controllers)
 │   ├── activityService.js          # Logic for tracking and retrieving activities
+│   ├── advisingReminderService.js  # Req. 121 advising-deadline reminder evaluation, mail + notification, scheduler
 │   ├── advisingService.js          # Advising schedule building, validation, processing and reopening
 │   ├── authService.js              # Logic for password hashing and token generation
 │   ├── calendarService.js          # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js             # Sends transactional emails via SMTP
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
-│   ├── notificationService.js      # Dispatch/retrieval of user + advisor notifications (Reqs 117/119)
-│   ├── notificationTemplates.js    # Pure message builders for every Req. 117/119 notification type
+│   ├── notificationService.js      # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
+│   ├── notificationTemplates.js    # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js          # Logic for managing course availability
 │   ├── paymentService.js           # Logic for processing financial transactions
 │   ├── probationService.js         # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
@@ -111,7 +112,7 @@ university-advising-system/server/
 │   ├── csvParser.js                # Utility to import courses/users from CSV
 │   ├── emailValidator.js           # Utility to check email formats
 │   ├── generateOtp.js             # Utility for generating one-time passwords
-│   ├── notificationEvents.js       # Req. 117/119 notification type/event catalogue and student audience rules
+│   ├── notificationEvents.js       # Req. 117/119/120/121 notification type/event catalogue and student audience rules
 │   ├── passwordUtils.js            # Utility for password encryption/comparison
 │   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
 │   ├── requestHelper.js            # Utility for standardized request handling

@@ -9,6 +9,7 @@
 
   const DraftSchedule = require('../models/DraftSchedule');
   const AcademicTerm = require('../models/AcademicTerm');
+  const advisingReminderService = require('../services/advisingReminderService');
 
   // Controller: Schedule retrieval, generation, and validation
   exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
@@ -395,6 +396,47 @@
         res,
         { schedule, workflowStatus: student.workflowStatus },
         'Schedule accepted and marked Ready to Process'
+      );
+    } catch (e) {
+      next(e);
+    }
+  };
+
+  // ====================
+  // Req. 121 — advising deadline reminders (mail + notification)
+  // ====================
+  // Reminds the assigned advisor / coordinators before the advising deadline for
+  // assigned schedules that remain open. The scheduler calls the service directly;
+  // these routes expose manual re-runs for coordinators / administrators.
+  exports.evaluateAdvisingReminders = async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const dryRun = body.dryRun === true || body.dryRun === 'true';
+      const now = new Date();
+
+      let summary;
+      if (body.termId || body.term) {
+        const resolved = await advisingReminderService.resolveTerm({
+          termId: body.termId,
+          termName: body.term,
+        });
+        if (resolved.badRequest) return errorResponse(res, resolved.badRequest, 400);
+        if (!resolved.term) {
+          return errorResponse(res, 'Academic term not found. Create it first or pass a valid term/termId.', 404);
+        }
+        summary = await advisingReminderService.evaluateTerm({
+          term: resolved.term,
+          dryRun,
+          now,
+        });
+      } else {
+        summary = await advisingReminderService.runDueReminders({ now, dryRun });
+      }
+
+      return successResponse(
+        res,
+        summary,
+        dryRun ? 'Advising deadline reminder evaluation dry-run completed' : 'Advising deadline reminders evaluated'
       );
     } catch (e) {
       next(e);
