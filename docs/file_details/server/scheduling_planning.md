@@ -45,6 +45,23 @@ Orchestrates the retrieval and assignment of schedules.
     1. Verifies student is `NORMAL` and has a `Processed` schedule.
     2. Identifies all other `ScheduleTemplates` in the same term that contain the exact same set of courses.
 
+#### `swapController.js` (slot-change lifecycle)
+Handles the student side of slot-change requests. Both handlers run only for `STUDENT` tokens.
+- `submitSlotChange(req, res, next)`
+  - **Inputs**: `courseCode`, `componentType` (`lecture` | `tutorial` | `lab`), `currentGroup`, optional `preferenceNote`.
+  - **Logic**:
+    1. Finds the authenticated student and requires a `ProcessedSchedule` in `Ready for Student Review`.
+    2. Rejects requests after the term's `advisingDeadline`.
+    3. Creates a `Pending` `SlotChangeRequest`, then moves the student to `Change Request Pending`.
+    4. Req. 119 — calls `notificationService.notifyStudentAdvisor` with the `advisorSlotChangeSubmitted` template (`SLOT_CHANGE / SUBMITTED`). The notification is skipped when no active advisor is assigned and never rolls back the request.
+  - **Returns**: `201` with the created request.
+- `withdrawSlotRequest(req, res, next)`
+  - **Logic**:
+    1. Only a `Pending` request may be withdrawn; sets it to `Withdrawn`.
+    2. Restores the student to `Ready for Student Review`.
+    3. Req. 119 — notifies the assigned advisor with the `advisorSlotChangeWithdrawn` template (`SLOT_CHANGE / WITHDRAWN`).
+  - **Returns**: `200` with an empty data object.
+
 ### 3. Services
 #### `scheduleService.js`
 Contains the algorithms for generating and assigning courses to schedules.

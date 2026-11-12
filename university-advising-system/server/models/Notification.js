@@ -10,6 +10,10 @@ const mongoose = require('mongoose');
 //   SWAP_REQUEST | SLOT_CHANGE | EXTRA_HOURS | GRADUATION_PLAN
 //   EXIT_EXAM | MANDATORY_REMOVAL | PAYMENT | REFUND | SCHEDULE
 //   ADVISOR_ASSIGNED | PROBATION_WARNING
+//
+// Req. 119 reuses SLOT_CHANGE for advisor-facing events:
+//   metadata.event = SUBMITTED | WITHDRAWN (recipient = assigned advisor)
+//   metadata.event = APPROVED  | REJECTED  (recipient = advising student)
 const RelatedEntitySchema = new mongoose.Schema({
   kind: { type: String, default: null },
   id:   { type: mongoose.Schema.Types.ObjectId, default: null },

@@ -52,6 +52,7 @@ The primary handler for academic records and student management.
     2. Updates `student.advisor`.
     3. Updates `student.advisorHistory` to track the transition.
     4. Creates a `ScheduleActivity` audit log entry.
+    5. Req. 119 — dispatches an `ADVISOR_ASSIGNED / ASSIGNED` notification to the newly assigned advisor through `notificationService.notifyAdvisor`. On reassignment only the new advisor is notified; the previous advisor's history entry is still closed.
 - `getAll` / `search` / `filter`
   - **Logic**: Uses MongoDB `aggregate` pipelines to join `User`, `Advisor`, and `ProcessedSchedule` collections to provide a "Workflow List" with real-time `workflowStatus`.
 

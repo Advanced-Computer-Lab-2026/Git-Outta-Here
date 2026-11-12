@@ -94,8 +94,8 @@ university-advising-system/server/
 │   ├── emailService.js             # Sends transactional emails via SMTP
 │   ├── extraHoursService.js        # Business rules for extra hours allocation
 │   ├── graduationService.js        # Logic for calculating graduation progress
-│   ├── notificationService.js      # Dispatch/retrieval of user notifications (Req. 117)
-│   ├── notificationTemplates.js    # Pure message builders for every Req. 117 notification type
+│   ├── notificationService.js      # Dispatch/retrieval of user + advisor notifications (Reqs 117/119)
+│   ├── notificationTemplates.js    # Pure message builders for every Req. 117/119 notification type
 │   ├── offeringService.js          # Logic for managing course availability
 │   ├── paymentService.js           # Logic for processing financial transactions
 │   ├── probationService.js         # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
@@ -111,7 +111,7 @@ university-advising-system/server/
 │   ├── csvParser.js                # Utility to import courses/users from CSV
 │   ├── emailValidator.js           # Utility to check email formats
 │   ├── generateOtp.js             # Utility for generating one-time passwords
-│   ├── notificationEvents.js       # Req. 117 notification type/event catalogue and audience rules
+│   ├── notificationEvents.js       # Req. 117/119 notification type/event catalogue and student audience rules
 │   ├── passwordUtils.js            # Utility for password encryption/comparison
 │   ├── pdfGenerator.js             # Utility for creating PDF receipts/transcripts
 │   ├── requestHelper.js            # Utility for standardized request handling

@@ -59,7 +59,8 @@ Fetches a comprehensive student profile, including advisor history.
 Assigns a new advisor to a student.
 - **Auth**: **Coordinator only**.
 - **Request Body**: `{ "advisorId": "ADVISOR_ID" }`
-- **Logic**: Updates the student record and creates a `ScheduleActivity` audit log.
+- **Logic**: Updates the student record, creates a `ScheduleActivity` audit log, and sends the newly assigned advisor an `ADVISOR_ASSIGNED / ASSIGNED` notification (Req. 119).
+- **Response**: `200 OK` with `{ "studentId": "...", "advisorId": "..." }`. If the advisor is already assigned, the response is idempotent and no new notification is created.
 
 ### 8. Generic CRUD
 - `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of student records).
