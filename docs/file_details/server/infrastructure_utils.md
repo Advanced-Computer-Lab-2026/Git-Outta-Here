@@ -48,7 +48,7 @@ The logic for dispatching and retrieving alerts. All dispatch helpers are intern
 - `markAsRead(userId, notificationId)` / `markAllAsRead(userId)`: Scoped mutations.
 
 #### `notificationTemplates.js` (Req. 117)
-Pure builders returning `{ type, title, message, metadata: { event, ... } }`. One builder per event (`scheduleReadyForReview`, `slotChangeApproved`, `paymentCompleted`, `refundProcessed`, `graduationPlanDecision`, …). Keeping copy here makes it unit-testable and guarantees messages never include another student's identity.
+Pure builders returning `{ type, title, message, metadata: { event, ... } }`. One builder per event (`scheduleReadyForReview`, `slotChangeApproved`, `paymentCompleted`, `refundProcessed`, `graduationPlanDecision`, `probationWarning`, …). Keeping copy here makes it unit-testable and guarantees messages never include another student's identity.
 
 #### `../utils/notificationEvents.js` (Req. 117)
 `TYPE` (coarse category stored on the document), `EVENT` (lifecycle transition stored in `metadata.event`) and `TYPE_AUDIENCE` (which student types may receive each type).
@@ -75,6 +75,7 @@ Socket.IO wiring on the existing HTTP server.
 | `controllers/deferredChargeController.js` | `createDeferredCharge` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/exitExamController.js` | `updateExitExamDecision` | `EXIT_EXAM / APPROVED\|REJECTED` |
 | `controllers/graduationController.js` | `decidePlan` | `GRADUATION_PLAN / ACCEPTED\|REJECTED` (hook ready, endpoint is a handoff) |
+| `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |
 
 #### `activityService.js`
 Logic for tracking and retrieving system-wide activities.
@@ -107,7 +108,7 @@ Google Calendar OAuth 2.0 integration and recurring-event generation.
 #### `utils/tokenCrypto.js`
 AES-256-GCM envelope (`encrypt` / `decrypt`) for OAuth tokens. The key is `sha256(CALENDAR_TOKEN_SECRET || JWT_SECRET)`, so tokens are never stored in plaintext and the platform never handles a calendar password.
 #### `emailService.js`
-The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP.
+The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP. `render(params)` produces `{ subject, body }` without IO (unit-testable); `execute(params)` renders then sends, or prints the email when Gmail credentials are absent. The optional `extra` object carries template-specific data — Req. 118's `PROBATION_WARNING` uses `{ term, nextTerm, gpa, advisorName }`.
 
 ### 4. Models
 - **`Notification.js`**: Alert records.

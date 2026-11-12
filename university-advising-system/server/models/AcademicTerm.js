@@ -36,6 +36,14 @@ const AcademicTermSchema = new mongoose.Schema({
   // Deadlines (Actions blocked after these dates)
   advisingDeadline: { type: Date, required: true },
   scheduleSwapDeadline: { type: Date, required: true },
+
+  // Req. 118 — end-of-term probation evaluation stamp.
+  // Set once the term's `termEnd` has passed and every advising student's
+  // standing for that term has been recorded. The in-process scheduler only
+  // picks up terms where `probationEvaluatedAt` is null, so a term is never
+  // evaluated (and never emails) twice.
+  probationEvaluatedAt: { type: Date, default: null },
+  probationEvaluatedCount: { type: Number, default: 0 },
 }, { timestamps: true });
 
 module.exports = mongoose.model('AcademicTerm', AcademicTermSchema);

@@ -164,6 +164,7 @@ async function seedAdvisingStudents(advisorMap) {
       studyGroup: s.studyGroup,
       gpa: s.gpa,
       academicStanding: s.academicStanding,
+      academicStandingHistory: s.academicStandingHistory || [],
       enrollmentStatus: s.enrollmentStatus,
       advisor: advisorId || null,
       currentAdvisorAssignedAt: assignedAt,

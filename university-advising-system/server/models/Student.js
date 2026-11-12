@@ -67,6 +67,40 @@ const StudentSchema = new mongoose.Schema({
   approvedExtraHours: {
     type: Number,
     default: 0
+  },
+
+  /**
+   * Req. 118 — per-term academic standing ledger.
+   *
+   * `academicStanding` above is the student's *current* standing. To detect
+   * "two consecutive semesters on probation" we also need to know the standing
+   * recorded at the end of each past term.
+   *
+   * `termOrdinal` is a calendar ordinal (`year * 3 + seasonIndex` with
+   * Spring=0, Summer=1, Winter=2) so two consecutive terms always differ by 1.
+   * One entry per term — re-evaluating a term upserts, never duplicates.
+   */
+  academicStandingHistory: [{
+    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+    termName: { type: String, trim: true },
+    termOrdinal: { type: Number },
+    standing: { type: String, enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'] },
+    gpa: { type: Number },
+    recordedAt: { type: Date, default: Date.now }
+  }],
+
+  /**
+   * Req. 118 — de-duplication stamp for the probation warning.
+   *
+   * `streakStartOrdinal` identifies the probation streak that was already
+   * warned about. A 3rd, 4th, ... consecutive probation term keeps the same
+   * streak start, so no second email is ever sent for the same streak.
+   */
+  probationWarning: {
+    sentAt: { type: Date, default: null },
+    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+    termName: { type: String, default: null },
+    streakStartOrdinal: { type: Number, default: null }
   }
 }, { timestamps: true });
 

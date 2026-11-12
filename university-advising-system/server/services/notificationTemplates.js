@@ -204,6 +204,25 @@ const exitExamRejected = ({ courseCode, note }) =>
     { courseCode }
   );
 
+// ── Academic probation (advising students, Req. 118) ─────────────────────────
+
+/**
+ * Sent once per probation streak, after the second consecutive term on
+ * probation. The wording mirrors Req. 118's rule: leaving probation in the
+ * following semester is required, otherwise termination is a possibility.
+ */
+const probationWarning = ({ term, nextTerm, gpa, advisorName }) =>
+  build(
+    TYPE.PROBATION_WARNING,
+    EVENT.WARNING,
+    'You have been on academic probation for two consecutive semesters',
+    `You remained on academic probation in ${term}, your second consecutive semester on probation. ` +
+      `If you do not return to good academic standing during ${nextTerm}, you may be exposed to ` +
+      `termination from the university.` +
+      (advisorName ? ` Contact your advisor ${advisorName} to plan how to recover.` : ' Contact your advisor to plan how to recover.'),
+    { term, nextTerm, gpa, advisorName: advisorName || null }
+  );
+
 /**
  * Dispatcher used by the graduation-plan decision endpoint.
  * Kept as one entry point so the endpoint owner only wires a single call.
@@ -232,4 +251,5 @@ module.exports = {
   graduationPlanDecision,
   exitExamApproved,
   exitExamRejected,
+  probationWarning,
 };

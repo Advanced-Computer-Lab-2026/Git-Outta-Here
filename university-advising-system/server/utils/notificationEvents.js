@@ -19,6 +19,7 @@ const TYPE = Object.freeze({
   REFUND: 'REFUND',
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
+  PROBATION_WARNING: 'PROBATION_WARNING',
 });
 
 const EVENT = Object.freeze({
@@ -34,6 +35,7 @@ const EVENT = Object.freeze({
   REFUNDED: 'REFUNDED',
   CANCELLED: 'CANCELLED',
   ACCEPTED: 'ACCEPTED',
+  WARNING: 'WARNING',
 });
 
 /**
@@ -55,6 +57,7 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.REFUND]: ['NORMAL', 'ADVISING'],
   [TYPE.GRADUATION_PLAN]: ['ADVISING'],
   [TYPE.EXIT_EXAM]: ['ADVISING'],
+  [TYPE.PROBATION_WARNING]: ['ADVISING'],
 });
 
 module.exports = { TYPE, EVENT, TYPE_AUDIENCE };
