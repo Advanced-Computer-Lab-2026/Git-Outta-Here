@@ -9,6 +9,8 @@ const path = require('path');
  * Req. 120 — coordinator notifications for graduation-plan, exit-exam,
  * mandatory-removal and extra-hours action requests plus pending financial
  * reversals.
+ * Req. 121 — advisor/coordinator reminders for assigned advising schedules that
+ * remain open before the advising deadline (mail + notification).
  *
  * Part A runs without a server or database: it exercises the notification
  * templates (type, event, wording, privacy).
@@ -244,6 +246,27 @@ function testTemplates() {
     assert.match(deferredReversalRequest.message, /Cancel the unpaid deferred charge/);
   });
 
+  const advisorDeadline = templates.advisorDeadlineReminder({
+    studentId: '64-12345',
+    term: 'Winter 2026',
+    advisorName: 'Dr. Maya',
+    daysBefore: 7,
+  });
+  check('advisor deadline reminders use ADVISOR_DEADLINE_REMINDER / REMINDER', () => {
+    assert.strictEqual(advisorDeadline.type, TYPE.ADVISOR_DEADLINE_REMINDER);
+    assert.strictEqual(advisorDeadline.metadata.event, EVENT.REMINDER);
+    assert.strictEqual(advisorDeadline.type, 'ADVISOR_DEADLINE_REMINDER');
+    assert.strictEqual(advisorDeadline.metadata.event, 'REMINDER');
+  });
+
+  check('advisor deadline reminder nudges the advisor before the advising deadline', () => {
+    assert.match(advisorDeadline.title, /Advising deadline approaching/i);
+    assert.match(advisorDeadline.message, /64-12345/);
+    assert.match(advisorDeadline.message, /Winter 2026/);
+    assert.match(advisorDeadline.message, /still has an open advising schedule/i);
+    assert.match(advisorDeadline.message, /before it passes/i);
+  });
+
   const reopened = templates.scheduleReopened({ term: 'Winter 2026', reason: 'Timetable fix' });
   check('reopened schedule includes the reason', () => {
     assert.strictEqual(reopened.type, TYPE.SCHEDULE);
@@ -301,6 +324,7 @@ function testTemplates() {
       templates.extraHoursRejected({ hours: 3, note: 'Over limit' }),
       templates.swapCompleted({ newGroup: '5', previousGroup: '3', term: 'Winter 2026' }),
       advisorAssigned, advisorSubmitted, advisorWithdrawn,
+      advisorDeadline,
       coordinatorPlan, coordinatorExitExam, coordinatorRemoval,
       coordinatorExtraHours, reversalRequest, deferredReversalRequest,
     ];
@@ -387,7 +411,7 @@ async function testHttpContract() {
 }
 
 (async () => {
-  console.log('Req. 117 / 119 / 120 — notification events\n');
+  console.log('Req. 117 / 119 / 120 / 121 — notification events\n');
   testTemplates();
   await testHttpContract();
 

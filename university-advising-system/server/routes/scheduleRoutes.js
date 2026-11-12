@@ -11,6 +11,9 @@ router.post('/bulk-assign', auth, role(['COORDINATOR']), controller.bulkAssignGr
 router.get('/normal-students', auth, role(['COORDINATOR']), controller.getNormalStudentsForAssign);
 router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvailableGroups);
 
+// Req. 121 — advising deadline reminders (mail + notification) before the advising deadline.
+router.post('/reminders/evaluate', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.evaluateAdvisingReminders);
+
 //reqs 38 and 39 
 router.get('/swaps/my', auth, role(['STUDENT']), swapController.getMySwapRequests);
 router.post('/swaps', auth, role(['STUDENT']), swapController.createSwapRequest);

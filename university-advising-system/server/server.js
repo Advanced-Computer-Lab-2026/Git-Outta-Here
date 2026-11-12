@@ -37,6 +37,7 @@ const profileRoutes = require('./routes/profileRoutes');
 const preferenceRoutes = require('./routes/preferenceRoutes');
 const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const probationRoutes = require('./routes/probationRoutes');
+const advisingReminderService = require('./services/advisingReminderService');
 const app = express();
 
 // Database Connection
@@ -98,6 +99,10 @@ if (config.NODE_ENV !== 'test') {
   // Req. 118 — evaluate finished terms on boot and every 6 hours. The service
   // is idempotent (per-term stamp), so restarting the server cannot re-email.
   probationService.startScheduler();
+
+  // Req. 121 — remind assigned advisors / coordinators before the advising
+  // deadline for schedules that remain open (mail + in-app notification).
+  advisingReminderService.startScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

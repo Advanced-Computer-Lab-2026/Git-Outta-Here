@@ -82,5 +82,26 @@ Withdraws the student's own pending slot-change request.
 - **Response**: `200 OK` with an empty data object.
 - **Error Codes**: `400` when the request is missing or not `Pending`.
 
-### 8. Generic CRUD
+### 8. `POST /reminders/evaluate`
+Sends advising-deadline reminders (Req. 121) for assigned schedules that remain open before the advising deadline. Delegates to the advising reminder service (mail + in-app notification pair).
+
+- **Auth**: `COORDINATOR` or `ADMINISTRATOR`.
+- **Request Body** (all fields optional):
+  ```json
+  {
+    "termId": "6abf8000c872370a0ea11700",
+    "term": "Winter 2026",
+    "dryRun": true
+  }
+  ```
+- **Logic**:
+  1. With a `termId` / `term` selector, resolves the term and evaluates it; otherwise sweeps every term whose advising deadline is within the reminder lead window.
+  2. For every active advising student with an assigned schedule that remains open, checks whether the advising deadline is due (within the lead window and still ahead).
+  3. Delivers the reminder per channel: email (`ADVISOR_DEADLINE_REMINDER` template via `emailService`) to the assigned advisor's GUC address, and in-app notification (`ADVISOR_DEADLINE_REMINDER` / `REMINDER`) via `notificationService.notifyAdvisor` (or `notifyCoordinators` when no advisor is assigned).
+  4. Advances the per-term, per-channel pointers only after a successful send.
+
+- **Response**: `200 OK` with the evaluation summary (`term`, `dryRun`, `evaluated`, `remindersDue`, `remindersSent`, `notificationsCreated`, `retryableFailures`, `permanentFailures`, `failures`, `students[]`).
+- **Error Codes**: `400` for an invalid `termId`; `401` without a JWT; `403` for a role without coordinator/administrator rights; `404` when no term matches the selector.
+
+### 9. Generic CRUD
 - `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).

@@ -10,7 +10,7 @@ Handles system-wide notifications and audit logs.
 
 ## Notifications Endpoints (`/api/notifications`)
 
-Req. 5 provides the storage/read API; **Req. 117** adds the student-facing server-side producers, **Req. 119** adds the advisor-facing ones, and **Req. 120** adds the coordinator-facing action requests. All endpoints are authenticated and strictly scoped to `req.user.id` — there is no `:userId` path, so an advisor or coordinator reads their own notifications through the same endpoints as every other user.
+Req. 5 provides the storage/read API; **Req. 117** adds the student-facing server-side producers, **Req. 119** adds the advisor-facing ones, **Req. 120** adds the coordinator-facing action requests, and **Req. 121** adds the advisor/coordinator advising-deadline reminders. All endpoints are authenticated and strictly scoped to `req.user.id` — there is no `:userId` path, so an advisor or coordinator reads their own notifications through the same endpoints as every other user.
 
 ### 1. `GET /`
 Fetches notifications for the authenticated user, newest first.
@@ -56,7 +56,7 @@ Marks every unread notification for the authenticated user as read.
 
 ---
 
-## Notification types (Reqs 117 / 119 / 120)
+## Notification types (Reqs 117 / 119 / 120 / 121)
 
 `type` is the coarse category; `metadata.event` is the exact lifecycle transition.
 
@@ -79,8 +79,9 @@ Marks every unread notification for the authenticated user as read.
 | `GRADUATION_PLAN` | `ACCEPTED`, `REJECTED` | Advising Student | Coordinator decides a submitted plan. **Endpoint declared only** — see below. |
 | `EXIT_EXAM` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an exit-exam petition. |
 | `PROBATION_WARNING` | `WARNING` | Advising Student | Req. 118 end-of-term evaluation: the student stayed on probation for two consecutive semesters. |
+| `ADVISOR_DEADLINE_REMINDER` | `REMINDER` | Advisor / Coordinator | Req. 121 advising-deadline reminder: an assigned advising schedule that remains open before the term's advising deadline. Delivered as a mail + in-app notification pair. |
 
-**Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id. Advisor events (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE` with `SUBMITTED` / `WITHDRAWN`) are delivered only to the advisor currently assigned to the student; students with no advisor or a removed advisor produce no notification. Coordinator events are fanned out to every `COORDINATOR` whose account `status` is `ACTIVE`; the `TYPE_AUDIENCE` map does not apply to them because it describes student recipients only.
+**Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id. Advisor events (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE` with `SUBMITTED` / `WITHDRAWN`) are delivered only to the advisor currently assigned to the student; students with no advisor or a removed advisor produce no notification. Coordinator events are fanned out to every `COORDINATOR` whose account `status` is `ACTIVE`; the `TYPE_AUDIENCE` map does not apply to them because it describes student recipients only. Req. 121 advisor/coordinator deadline reminders reuse the advisor-facing dispatch path (`notifyAdvisor` for the assigned advisor, `notifyCoordinators` when no advisor is assigned).
 
 > **Handoff:** `PUT /api/graduation/:id/decision` is registered and its Req. 117 notification hook is written, but the decision logic is owned by the graduation-plan developer. Until implemented it returns `501`; the contract and the ready-to-enable notification call are documented in `graduationController.decidePlan`.
 

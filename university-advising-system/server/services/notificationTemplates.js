@@ -1,5 +1,5 @@
 /**
- * Reqs 117 / 119 / 120 — notification copy.
+ * Reqs 117 / 119 / 120 / 121 — notification copy.
  *
  * Every builder is a pure function returning
  *   { type, title, message, metadata: { event, ... } }
@@ -205,6 +205,24 @@ const coordinatorRefundReversalRequested = ({ studentId, amount, settlementStatu
   );
 };
 
+// ── Advisor / coordinator deadline reminders (Req. 121) ──────────────────────
+
+/**
+ * Req. 121 — reminder for an assigned advising schedule that remains open before
+ * the term's advising deadline. Sent to the assigned advisor (or, when the
+ * advising student has no advisor, fanned out to the active coordinators) as a
+ * mail + in-app notification pair.
+ */
+const advisorDeadlineReminder = ({ studentId, term, advisorName, daysBefore }) =>
+  build(
+    TYPE.ADVISOR_DEADLINE_REMINDER,
+    EVENT.REMINDER,
+    'Advising deadline approaching',
+    `Student ${studentId || 'unknown'} still has an open advising schedule for ${term || 'the current term'}. ` +
+      `The advising deadline is approaching${daysBefore ? ` in ${daysBefore} day(s)` : ''} — please review and finalize the schedule before it passes.`,
+    { studentId: studentId || null, term: term || null, advisorName: advisorName || null, daysBefore: daysBefore || null }
+  );
+
 // ── Extra hours (advising students) ──────────────────────────────────────────
 
 const extraHoursApproved = ({ hours }) =>
@@ -348,6 +366,7 @@ module.exports = {
   coordinatorMandatoryRemovalSubmitted,
   coordinatorExtraHoursSubmitted,
   coordinatorRefundReversalRequested,
+  advisorDeadlineReminder,
   extraHoursApproved,
   extraHoursRejected,
   paymentCompleted,
