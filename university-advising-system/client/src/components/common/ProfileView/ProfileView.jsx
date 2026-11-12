@@ -119,6 +119,10 @@ function ProfileSkeleton({ cols = 3 }) {
 }
 
 function renderFieldValue({ value, tone }) {
+  if (React.isValidElement(value)) {
+    return value;
+  }
+
   const display =
     value === null || value === undefined || value === '' ? '—' : String(value);
 
@@ -138,7 +142,9 @@ function renderFieldValue({ value, tone }) {
  * Unified single-dossier profile display shared across all portal roles.
  */
 export function ProfileView({
+  eyebrow = '',
   title,
+  actions = null,
   header,
   sections,
   fields,
@@ -146,6 +152,7 @@ export function ProfileView({
   loading = false,
   error = '',
   className = '',
+  children = null,
 }) {
   const resolvedSections =
     sections && sections.length > 0
@@ -156,9 +163,15 @@ export function ProfileView({
 
   return (
     <section className={`profile-page ${className}`.trim()}>
-      {title && (
+      {(title || eyebrow || actions) && (
         <header className="profile-page__heading">
-          <h2 className="profile-page__title">{title}</h2>
+          <div className="profile-page__heading-row">
+            <div className="profile-page__heading-copy">
+              {eyebrow ? <p className="profile-page__eyebrow">{eyebrow}</p> : null}
+              {title ? <h2 className="profile-page__title">{title}</h2> : null}
+            </div>
+            {actions ? <div className="profile-page__actions">{actions}</div> : null}
+          </div>
         </header>
       )}
 
@@ -169,55 +182,65 @@ export function ProfileView({
       ) : loading ? (
         <ProfileSkeleton cols={skeletonCols} />
       ) : (
-        <article className="profile-dossier">
-          <div className="profile-dossier__stripe" aria-hidden="true" />
+        <>
+          <article className="profile-dossier">
+            <div className="profile-dossier__stripe" aria-hidden="true" />
 
-          {header && (
-            <div className="profile-dossier__header">
-              <div className="profile-dossier__identity">
-                <div className="profile-dossier__avatar" aria-hidden="true">
-                  {getInitials(header.name)}
+            {header && (
+              <div className="profile-dossier__header">
+                <div className="profile-dossier__identity">
+                  <div className="profile-dossier__avatar" aria-hidden="true">
+                    {getInitials(header.name)}
+                  </div>
+                  <div className="profile-dossier__identity-copy">
+                    <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                    <p className="profile-dossier__email">{header.email || '—'}</p>
+                  </div>
                 </div>
-                <div className="profile-dossier__identity-copy">
-                  <h3 className="profile-dossier__name">{header.name || '—'}</h3>
-                  <p className="profile-dossier__email">{header.email || '—'}</p>
-                </div>
+
+                {header.chips && header.chips.length > 0 && (
+                  <div className="profile-dossier__chips">
+                    {header.chips.map((chip) => (
+                      <span
+                        key={chip.label}
+                        className={`profile-chip${chip.tone ? ` profile-chip--${chip.tone}` : ''}`}
+                      >
+                        {chip.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
+            )}
 
-              {header.chips && header.chips.length > 0 && (
-                <div className="profile-dossier__chips">
-                  {header.chips.map((chip) => (
-                    <span
-                      key={chip.label}
-                      className={`profile-chip${chip.tone ? ` profile-chip--${chip.tone}` : ''}`}
-                    >
-                      {chip.label}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {resolvedSections.map((section) => {
-            const colsClass = section.columns === 2 ? ' profile-dossier__grid--cols-2' : '';
-            return (
-              <div key={section.title || 'details'} className="profile-dossier__section">
-                {section.title ? (
-                  <h4 className="profile-dossier__section-title">{section.title}</h4>
-                ) : null}
-                <dl className={`profile-dossier__grid${colsClass}`}>
-                  {section.fields.map((field) => (
-                    <div key={field.label} className="profile-dossier__field">
-                      <dt className="profile-dossier__label">{field.label}</dt>
-                      <dd className="profile-dossier__value">{renderFieldValue(field)}</dd>
+            {resolvedSections.map((section) => {
+              const colsClass = section.columns === 2 ? ' profile-dossier__grid--cols-2' : '';
+              return (
+                <div key={section.key || section.title || 'details'} className="profile-dossier__section">
+                  {section.title ? (
+                    <h4 className="profile-dossier__section-title">{section.title}</h4>
+                  ) : null}
+                  {section.fields && section.fields.length > 0 ? (
+                    <dl className={`profile-dossier__grid${colsClass}`}>
+                      {section.fields.map((field) => (
+                        <div key={field.label} className="profile-dossier__field">
+                          <dt className="profile-dossier__label">{field.label}</dt>
+                          <dd className="profile-dossier__value">{renderFieldValue(field)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {section.content ? (
+                    <div className={section.fields?.length ? 'profile-dossier__section-extra' : ''}>
+                      {section.content}
                     </div>
-                  ))}
-                </dl>
-              </div>
-            );
-          })}
-        </article>
+                  ) : null}
+                </div>
+              );
+            })}
+          </article>
+          {children}
+        </>
       )}
     </section>
   );

@@ -12,7 +12,9 @@ export const studentService = {
   filter: async (filters) => {
     // Only send parameters that have a value to prevent backend 500 errors
     const params = Object.fromEntries(
-      Object.entries(filters).filter(([_, value]) => value !== '')
+      Object.entries(filters)
+        .map(([key, value]) => [key, Array.isArray(value) ? value.join(',') : value])
+        .filter(([_, value]) => value !== '' && value !== null && value !== undefined)
     );
     const response = await api.get('/students/filter', { params });
     return response.data.data;

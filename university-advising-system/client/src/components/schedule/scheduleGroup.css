@@ -1,0 +1,7 @@
+.schedule-group-table tbody td {
+  transition: background-color 140ms ease;
+}
+
+.schedule-group-table tbody tr:hover td {
+  background-color: #f8efd0;
+}

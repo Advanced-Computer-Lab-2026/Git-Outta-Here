@@ -11,6 +11,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { advisorService } from '../../services/advisorService';
 import { termService } from '../../services/termService';
 import { studentService } from '../../services/studentService';
+import { formatPreferredSlotLabel } from '../../utils/formatUtils';
 import { PillButton } from '../administrator/ui';
 import './AdvisingScheduleBuilder.css';
 
@@ -2932,14 +2933,14 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 {
                   key: 'timeSlots',
                   label: 'Preferred Time Slots',
-                  values: timeSlots,
+                  values: timeSlots.map(formatPreferredSlotLabel),
                   match: (p) => /preferred.*(time|slot)|morning|afternoon/i.test(p) && !/avoid/i.test(p),
                   status: evalTimeSlots(),
                 },
                 {
                   key: 'avoidedTimeSlots',
                   label: 'Avoided Time Slots',
-                  values: avoidedTimeSlots,
+                  values: avoidedTimeSlots.map(formatPreferredSlotLabel),
                   match: (p) => /avoid.*(time|slot|range)/i.test(p),
                   status: evalAvoidedTimeSlots(),
                 },

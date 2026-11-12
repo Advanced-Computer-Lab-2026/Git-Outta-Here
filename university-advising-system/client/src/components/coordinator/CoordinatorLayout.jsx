@@ -96,13 +96,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 }
 
 function getPageTitle(pathname) {
-  if (pathname.startsWith('/coordinator/notifications')) return 'Coordinator Portal';
-  if (pathname.startsWith('/coordinator/requests/slot-changes')) return 'Slot Change Requests';
-  return isDashboardValue(pathname) ? 'Dashboard' : 'Coordinator';
-}
-
-function isDashboardValue(pathname) {
-  return pathname === '/coordinator/dashboard';
+  return pathname === '/coordinator/dashboard' ? 'Dashboard' : 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
