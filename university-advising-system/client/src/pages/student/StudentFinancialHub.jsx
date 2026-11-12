@@ -1,30 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import extraHoursService from '../../services/extraHoursService';
 import Payment from '../../components/extraHours/Payment';
 
-export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
-  const [searchParams, setSearchParams] = useSearchParams();
+export default function StudentFinancialHub({ mode }) {
+  const location = useLocation();
+  const isExtraHours = mode === 'extra-hours' || location.pathname.includes('extra-hours');
   const { user } = useAuth();
   const studentId = user?.studentId;
-
-  // Active tab state: 'wallet' | 'petitions' | 'statements'
-  const tabFromQuery = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState(tabFromQuery || defaultTab);
-
-  // Sync state with query param if it changes
-  useEffect(() => {
-    if (tabFromQuery && ['wallet', 'petitions', 'statements'].includes(tabFromQuery)) {
-      setActiveTab(tabFromQuery);
-    }
-  }, [tabFromQuery]);
-
-  const handleTabChange = (tabKey) => {
-    setActiveTab(tabKey);
-    setSearchParams({ tab: tabKey });
-  };
 
   // Shared Data States
   const [walletData, setWalletData] = useState(null);
@@ -32,9 +17,17 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeRequestToSettle, setActiveRequestToSettle] = useState(null);
+  const [persistedCardData, setPersistedCardData] = useState({
+    cardholderName: 'Ahmed Mohamed Ali',
+    cardNumber: '',
+    expiry: '',
+    cvv: '',
+    selectedMethod: null
+  });
   const [selectedTimelineReqId, setSelectedTimelineReqId] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
   const [recordFilter, setRecordFilter] = useState('ALL');
+  const [extraHoursFilter, setExtraHoursFilter] = useState('ALL');
 
   const fetchData = async () => {
     setLoading(true);
@@ -49,14 +42,7 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
         const fetchedReqs = reqRes.value.data?.requests || [];
         setRequests(fetchedReqs);
 
-        if (!tabFromQuery) {
-          const hasActionable = fetchedReqs.some(
-            (r) => r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED'
-          );
-          if (hasActionable) {
-            setActiveTab('petitions');
-          }
-        }
+
       }
       if (walRes.status === 'fulfilled') {
         setWalletData(walRes.value.data?.data || null);
@@ -80,32 +66,41 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
     (r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED'
   );
   const settledCount = settledRequests.length;
+  const filteredExtraHoursRequests = requests.filter((r) => {
+    if (extraHoursFilter === 'PENDING') {
+      return r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED';
+    }
+    if (extraHoursFilter === 'SETTLED') {
+      return r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED';
+    }
+    return true;
+  });
 
   const getStatusBadge = (req) => {
     if (req.settlementStatus === 'PAID') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: 999, background: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0' }}>
+        <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: '11px', fontWeight: 650, backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0' }}>
           Paid
         </span>
       );
     }
     if (req.settlementStatus === 'DEFERRED') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: 999, background: '#F1F5F9', color: '#334155', border: '1px solid #E2E8F0' }}>
+        <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: '11px', fontWeight: 650, backgroundColor: '#F1F5F9', color: '#334155', border: '1px solid #E2E8F0' }}>
           Deferred
         </span>
       );
     }
     if (req.status === 'APPROVED') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: 999, background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>
+        <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: '11px', fontWeight: 650, backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>
           Awaiting Payment
         </span>
       );
     }
     if (req.status === 'PENDING') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '4px 12px', borderRadius: 999, background: '#F3F4F6', color: '#4B5563', border: '1px solid #E5E7EB' }}>
+        <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: '11px', fontWeight: 650, backgroundColor: '#F3F4F6', color: '#4B5563', border: '1px solid #E5E7EB' }}>
           Under Review
         </span>
       );
@@ -117,7 +112,7 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
 
   return (
     <div style={{
-      maxWidth: 920,
+      maxWidth: 1000,
       margin: '2rem auto',
       padding: '0 1.5rem',
       width: '100%',
@@ -162,148 +157,16 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
         }
       `}</style>
 
-      {/* Page Header (Clean, uncrowded) */}
+      {/* Page Header (Clean, dedicated to the active section) */}
       <div style={{ marginBottom: '1.75rem' }}>
         <h1 style={{ fontSize: '1.85rem', fontWeight: 650, color: '#171717', margin: '0 0 6px 0', letterSpacing: '-0.035em' }}>
-          Financials
+          {isExtraHours ? 'Extra-Hour Requests' : 'Wallet & Receipts'}
         </h1>
         <p style={{ color: '#737373', fontSize: '14px', margin: 0, lineHeight: 1.5 }}>
-          Manage your digital wallet, settle approved extra credit hours, and access official bursar records.
+          {isExtraHours
+            ? 'Review coordinator-approved credit hour overloads, complete payments or deferrals, and review request history.'
+            : 'Manage your digital student wallet balance, review transaction history, and view official bursar receipts and deferral vouchers.'}
         </p>
-      </div>
-
-      {/* Navigation Tabs (Consistent sizes, no shrinking, no balance inside the Wallet button) */}
-      <div
-        role="tablist"
-        aria-label="Financials Navigation"
-        className="nav-tabs-wrapper"
-        style={{
-          display: 'flex',
-          gap: 12,
-          marginBottom: '2rem'
-        }}
-      >
-        {/* Tab 1: Wallet (Balance removed from tab button as requested) */}
-        <div
-          role="tab"
-          aria-selected={activeTab === 'wallet'}
-          tabIndex={0}
-          onClick={() => handleTabChange('wallet')}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleTabChange('wallet'); }}
-          className="nav-tab-item"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: activeTab === 'wallet' ? '#f4e7a1' : '#f7f7f4',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              transition: 'background 0.15s ease'
-            }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#171717" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
-              </svg>
-            </div>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#171717', whiteSpace: 'nowrap' }}>
-              Wallet
-            </span>
-          </div>
-        </div>
-
-        {/* Tab 2: Extra-hour requests */}
-        <div
-          role="tab"
-          aria-selected={activeTab === 'petitions'}
-          tabIndex={0}
-          onClick={() => handleTabChange('petitions')}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleTabChange('petitions'); }}
-          className="nav-tab-item"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <div style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: activeTab === 'petitions' ? '#f4e7a1' : '#f7f7f4',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              transition: 'background 0.15s ease'
-            }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#171717" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
-                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
-              </svg>
-            </div>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#171717', whiteSpace: 'nowrap' }}>
-              Extra-Hour Requests
-            </span>
-          </div>
-          <span style={{
-            fontSize: '12px',
-            fontWeight: 650,
-            padding: '4px 10px',
-            borderRadius: 999,
-            background: activeTab === 'petitions' ? '#171717' : '#f7f7f4',
-            color: activeTab === 'petitions' ? '#FFFFFF' : '#171717',
-            border: activeTab === 'petitions' ? '1px solid #171717' : '1px solid #e8e6e0',
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
-            flexShrink: 0
-          }}>
-            {requests.length === 1 ? '1 Request' : `${requests.length} Requests`}
-          </span>
-        </div>
-
-        {/* Tab 3: Receipts & Vouchers */}
-        <div
-          role="tab"
-          aria-selected={activeTab === 'statements'}
-          tabIndex={0}
-          onClick={() => handleTabChange('statements')}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleTabChange('statements'); }}
-          className="nav-tab-item"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <div style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: activeTab === 'statements' ? '#f4e7a1' : '#f7f7f4',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              transition: 'background 0.15s ease'
-            }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#171717" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
-              </svg>
-            </div>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: '#171717', whiteSpace: 'nowrap' }}>
-              Receipts & Vouchers
-            </span>
-          </div>
-          <span style={{
-            fontSize: '12px',
-            fontWeight: 650,
-            padding: '4px 10px',
-            borderRadius: 999,
-            background: activeTab === 'statements' ? '#171717' : '#f7f7f4',
-            color: activeTab === 'statements' ? '#FFFFFF' : '#171717',
-            border: activeTab === 'statements' ? '1px solid #171717' : '1px solid #e8e6e0',
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
-            flexShrink: 0
-          }}>
-            {settledCount === 1 ? '1 Record' : `${settledCount} Records`}
-          </span>
-        </div>
       </div>
 
       {/* Global Error Banner */}
@@ -322,10 +185,12 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
       )}
 
       {/* ========================================================= */}
-      {/* TAB 1: DIGITAL WALLET & TRANSACTION LEDGER (Req 89)       */}
+      {/* VIEW 1: WALLET & RECEIPTS PAGE                            */}
       {/* ========================================================= */}
-      {activeTab === 'wallet' && (
+      {!isExtraHours && (
         <div>
+          {/* Part 1: Digital Wallet Ledger */}
+          <div>
           {/* Section Header: Balance placed right after title & subtitle as requested */}
           <div style={{
             display: 'flex',
@@ -425,315 +290,9 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
             )}
           </div>
         </div>
-      )}
 
-      {/* ========================================================= */}
-      {/* TAB 2: EXTRA-HOUR REQUESTS & CHECKOUT (Reqs 90 & 91)     */}
-      {/* ========================================================= */}
-      {activeTab === 'petitions' && (
-        <div>
-          {activeRequestToSettle ? (
-            <Payment
-              request={activeRequestToSettle}
-              walletBalance={walletBalance}
-              onBack={() => {
-                setActiveRequestToSettle(null);
-                fetchData();
-              }}
-              onSettlementComplete={() => {
-                fetchData();
-              }}
-              onViewDocument={(type, ref, amount, term) => {
-                setActiveDocumentModal({
-                  type,
-                  reference: ref,
-                  amount,
-                  term,
-                  courses: activeRequestToSettle?.courses || []
-                });
-              }}
-            />
-          ) : (
-            <div>
-              {loading ? (
-                <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '14px' }}>
-                  Loading extra-hour requests...
-                </div>
-              ) : requests.length === 0 ? (
-                <div style={{
-                  background: '#FFFFFF',
-                  border: '1px solid #e8e6e0',
-                  borderRadius: 16,
-                  padding: '3.5rem 2rem',
-                  textAlign: 'center',
-                  color: '#737373',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}>
-                  <p style={{ margin: 0, fontSize: '14px' }}>No extra-hour requests found.</p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
-                  {requests.map((req) => {
-                    const isApprovedAwaitingChoice =
-                      req.status === 'APPROVED' &&
-                      req.settlementStatus !== 'PAID' &&
-                      req.settlementStatus !== 'DEFERRED';
-                    const isTimelineOpen = selectedTimelineReqId === req._id;
-                    const termName = req.term?.name || 'Winter 2026';
-                    const totalCost = req.itemizedCost?.totalCost || 0;
-
-                    return (
-                      <div
-                        key={req._id}
-                        style={{
-                          background: '#FFFFFF',
-                          border: '1px solid #e8e6e0',
-                          borderRadius: 16,
-                          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
-                          padding: '22px 26px',
-                          display: 'grid',
-                          gap: 16,
-                          width: '100%',
-                          boxSizing: 'border-box'
-                        }}
-                      >
-                        {/* Header: Clean title without repeating hours or total */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em' }}>
-                            {termName} Overload
-                          </span>
-                          <div>
-                            {getStatusBadge(req)}
-                          </div>
-                        </div>
-
-                        {/* Course List: Stating hours and rate ONCE (no duplicate line total) */}
-                        <div style={{ borderTop: '1px solid #f0efeb', borderBottom: '1px solid #f0efeb', padding: '12px 0' }}>
-                          {req.courses?.map((c, idx) => (
-                            <div
-                              key={idx}
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '6px 0'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <span style={{
-                                  background: '#f7f7f4',
-                                  borderRadius: 6,
-                                  padding: '3px 8px',
-                                  fontFamily: 'monospace',
-                                  fontSize: '12px',
-                                  fontWeight: 650,
-                                  color: '#171717',
-                                  border: '1px solid #e8e6e0'
-                                }}>
-                                  {c.courseCode}
-                                </span>
-                                <span style={{ fontSize: '14px', color: '#171717', fontWeight: 500 }}>
-                                  {c.courseName || 'Computer Science Specialization'}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: '13px', color: '#737373' }}>
-                                <strong style={{ fontWeight: 650, color: '#171717' }}>+{c.creditHours} hrs</strong> · {c.isRepeated ? 'Repeated (EGP 1,000/hr)' : 'Standard (EGP 800/hr)'}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Action Footer: Total Amount stated ONCE, with clear primary action */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                          <div>
-                            <span style={{ color: '#737373', fontSize: '13px' }}>Total Amount: </span>
-                            <strong style={{ fontSize: '1.15rem', color: '#171717', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
-                              EGP {totalCost.toLocaleString()}
-                            </strong>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            {/* Secondary Ghost Action: History */}
-                            <button
-                              type="button"
-                              onClick={() => setSelectedTimelineReqId(isTimelineOpen ? null : req._id)}
-                              style={{
-                                background: 'transparent',
-                                color: '#171717',
-                                border: '1px solid #e8e6e0',
-                                borderRadius: 12,
-                                fontSize: '13px',
-                                fontWeight: 600,
-                                padding: '9px 16px',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease'
-                              }}
-                            >
-                              History {isTimelineOpen ? '▲' : '›'}
-                            </button>
-
-                            {/* One Clear Primary Action: Cream Button */}
-                            {isApprovedAwaitingChoice && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveRequestToSettle(req)}
-                                style={{
-                                  background: '#f4e7a1',
-                                  color: '#171717',
-                                  border: '1px solid #e8e6e0',
-                                  borderRadius: 12,
-                                  padding: '9px 22px',
-                                  fontSize: '13px',
-                                  fontWeight: 650,
-                                  cursor: 'pointer',
-                                  boxShadow: '0 2px 8px rgba(24, 24, 24, 0.06)',
-                                  transition: 'background 0.15s ease'
-                                }}
-                                onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
-                                onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
-                              >
-                                Pay or defer
-                              </button>
-                            )}
-
-                            {(req.settlementStatus === 'PAID' || req.settlementStatus === 'DEFERRED') && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveDocumentModal({
-                                    type: req.settlementStatus,
-                                    reference: req.settlementStatus === 'PAID'
-                                      ? (req.paymentDetails?.transactionReference || 'PAY-0042')
-                                      : (req.deferredDetails?.installmentReference || 'DEF-INST-0017'),
-                                    amount: totalCost,
-                                    term: termName,
-                                    hours: req.requestedCreditHours || 4,
-                                    method: req.settlementOption === 'WALLET'
-                                      ? 'Student Digital Wallet'
-                                      : (req.settlementStatus === 'DEFERRED'
-                                          ? 'Next University Installment'
-                                          : (req.paymentDetails?.cardBrand ? `${req.paymentDetails.cardBrand} Gateway` : 'Card Gateway (Sandbox)')),
-                                    date: req.paymentDetails?.paidAt
-                                      ? new Date(req.paymentDetails.paidAt).toLocaleDateString()
-                                      : (req.deferredDetails?.deferredAt
-                                          ? new Date(req.deferredDetails.deferredAt).toLocaleDateString()
-                                          : new Date().toLocaleDateString()),
-                                    courses: req.courses || []
-                                  });
-                                }}
-                                style={{
-                                  background: '#f4e7a1',
-                                  color: '#171717',
-                                  border: '1px solid #e8e6e0',
-                                  borderRadius: 12,
-                                  padding: '9px 18px',
-                                  fontSize: '13px',
-                                  fontWeight: 650,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                {req.settlementStatus === 'PAID' ? 'View Receipt' : 'View Voucher'}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Inline Decision History Timeline */}
-                        {isTimelineOpen && (
-                          <div style={{
-                            marginTop: 6,
-                            padding: '16px 20px',
-                            background: '#faf9f5',
-                            border: '1px solid #e8e6e0',
-                            borderRadius: 12,
-                            fontSize: '13px'
-                          }}>
-                            <div style={{ fontWeight: 650, color: '#171717', marginBottom: 14 }}>
-                              Decision & Request Lifecycle
-                            </div>
-                            <div style={{ display: 'grid', gap: 12, position: 'relative', paddingLeft: 18 }}>
-                              <div style={{ position: 'absolute', left: 5, top: 6, bottom: 6, width: 2, background: '#e8e6e0' }} />
-
-                              {/* Step 1: Advisor Submission */}
-                              <div style={{ position: 'relative' }}>
-                                <div style={{ position: 'absolute', left: -18, top: 4, width: 8, height: 8, borderRadius: '50%', background: '#171717' }} />
-                                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
-                                  <span>Submitted by Academic Advisor</span>
-                                  <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
-                                    {new Date(req.createdAt).toLocaleDateString()}
-                                  </span>
-                                </div>
-                                <div style={{ color: '#737373', marginTop: 2, fontSize: '12px' }}>
-                                  Overload petition created for requested semester schedule.
-                                </div>
-                              </div>
-
-                              {/* Step 2: Coordinator Approval */}
-                              <div style={{ position: 'relative' }}>
-                                <div style={{
-                                  position: 'absolute',
-                                  left: -18,
-                                  top: 4,
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: '50%',
-                                  background: req.status === 'APPROVED' ? '#171717' : '#f4e7a1',
-                                  border: req.status === 'APPROVED' ? 'none' : '1px solid #171717'
-                                }} />
-                                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
-                                  <span>Academic Coordinator Review</span>
-                                  <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
-                                    {req.status === 'APPROVED' ? 'Approved' : 'Pending'}
-                                  </span>
-                                </div>
-                                <div style={{ color: '#737373', marginTop: 2, fontSize: '12px' }}>
-                                  {req.coordinatorResponse || 'Approved overload based on academic standing.'}
-                                </div>
-                              </div>
-
-                              {/* Step 3: Final Settlement */}
-                              <div style={{ position: 'relative' }}>
-                                <div style={{
-                                  position: 'absolute',
-                                  left: -18,
-                                  top: 4,
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: '50%',
-                                  background: req.settlementStatus === 'PAID' || req.settlementStatus === 'DEFERRED' ? '#166534' : '#FFFFFF',
-                                  border: '2px solid #171717'
-                                }} />
-                                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
-                                  <span>Settlement</span>
-                                  <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
-                                    {req.settlementStatus === 'PAID'
-                                      ? 'Completed'
-                                      : req.settlementStatus === 'DEFERRED'
-                                      ? 'Deferred'
-                                      : 'Awaiting student choice'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* TAB 3: SETTLEMENT RECORDS (Req 97 & Req 94)               */}
-      {/* ========================================================= */}
-      {activeTab === 'statements' && (
-        <div>
+        {/* Part 2: Settlement Records & Vouchers (Req 94 & 97) */}
+        <div style={{ marginTop: '2.5rem' }}>
           {/* Filter Bar */}
           <div style={{
             display: 'flex',
@@ -829,8 +388,8 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
                             padding: '3px 10px',
                             borderRadius: 999,
                             fontSize: '11px',
-                            fontWeight: 600,
-                            background: isPaid ? '#DCFCE7' : '#F1F5F9',
+                            fontWeight: 650,
+                            backgroundColor: isPaid ? '#DCFCE7' : '#F1F5F9',
                             color: isPaid ? '#166534' : '#334155',
                             border: `1px solid ${isPaid ? '#BBF7D0' : '#E2E8F0'}`
                           }}>
@@ -842,36 +401,26 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
                             type="button"
                             onClick={() => {
                               setActiveDocumentModal({
-                                type: r.settlementStatus,
+                                type: isPaid ? 'PAID' : 'DEFERRED',
                                 reference: ref,
                                 amount: r.itemizedCost?.totalCost || 0,
                                 term: termName,
-                                hours: r.requestedCreditHours || 4,
-                                method: r.settlementOption === 'WALLET'
-                                  ? 'Student Digital Wallet'
-                                  : (r.settlementStatus === 'DEFERRED'
-                                      ? 'Next University Installment'
-                                      : (r.paymentDetails?.cardBrand ? `${r.paymentDetails.cardBrand} Gateway` : 'Card Gateway (Sandbox)')),
-                                date: r.paymentDetails?.paidAt
-                                  ? new Date(r.paymentDetails.paidAt).toLocaleDateString()
-                                  : (r.deferredDetails?.deferredAt
-                                      ? new Date(r.deferredDetails.deferredAt).toLocaleDateString()
-                                      : new Date().toLocaleDateString()),
                                 courses: r.courses || []
                               });
                             }}
                             style={{
-                              background: 'transparent',
-                              color: '#171717',
+                              background: '#FFFFFF',
                               border: '1px solid #e8e6e0',
                               borderRadius: 8,
-                              padding: '6px 14px',
+                              padding: '5px 12px',
                               fontSize: '12px',
                               fontWeight: 600,
-                              cursor: 'pointer'
+                              color: '#171717',
+                              cursor: 'pointer',
+                              boxShadow: '0 2px 4px rgba(24, 24, 24, 0.04)'
                             }}
                           >
-                            View {isPaid ? 'Receipt' : 'Voucher'}
+                            {isPaid ? 'View Receipt' : 'View Voucher'}
                           </button>
                         </td>
                       </tr>
@@ -889,9 +438,399 @@ export default function StudentFinancialHub({ defaultTab = 'wallet' }) {
             </table>
           </div>
         </div>
-      )}
+      </div>
+    )}
 
-      {/* ========================================================= */}
+    {/* ========================================================= */}
+    {/* VIEW 2: EXTRA-HOUR REQUESTS PAGE                          */}
+    {/* ========================================================= */}
+    {isExtraHours && (
+      <div>
+        {activeRequestToSettle ? (
+          <Payment
+            request={activeRequestToSettle}
+            walletBalance={walletBalance}
+            persistedCardData={persistedCardData}
+            onCardDataChange={setPersistedCardData}
+            onBack={() => {
+              setActiveRequestToSettle(null);
+              setPersistedCardData({ cardholderName: 'Ahmed Mohamed Ali', cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
+              fetchData();
+            }}
+            onSettlementComplete={() => {
+              setPersistedCardData({ cardholderName: 'Ahmed Mohamed Ali', cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
+              fetchData();
+            }}
+            onViewDocument={(type, ref, amount, term) => {
+              setActiveDocumentModal({
+                type,
+                reference: ref,
+                amount,
+                term,
+                courses: activeRequestToSettle?.courses || []
+              });
+            }}
+          />
+        ) : (
+          <div>
+            {/* Filter Bar */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1.25rem',
+              paddingBottom: '0.75rem',
+              borderBottom: '1px solid #e8e6e0',
+              flexWrap: 'wrap',
+              gap: 12
+            }}>
+              <div>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>
+                  Overload Requests & Petitions
+                </h2>
+                <p style={{ color: '#737373', fontSize: '13px', margin: 0 }}>
+                  Official records of coordinator-approved extra credit hours, fee calculations, and settlements.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 6, background: '#f7f7f4', padding: 4, borderRadius: 10 }}>
+                {[
+                  { key: 'ALL', label: 'All' },
+                  { key: 'PENDING', label: 'Action Required' },
+                  { key: 'SETTLED', label: 'Settled' }
+                ].map((filterOption) => (
+                  <button
+                    key={filterOption.key}
+                    type="button"
+                    onClick={() => setExtraHoursFilter(filterOption.key)}
+                    style={{
+                      background: extraHoursFilter === filterOption.key ? '#FFFFFF' : 'transparent',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '5px 14px',
+                      fontSize: '12px',
+                      fontWeight: extraHoursFilter === filterOption.key ? 650 : 500,
+                      color: extraHoursFilter === filterOption.key ? '#171717' : '#737373',
+                      cursor: 'pointer',
+                      boxShadow: extraHoursFilter === filterOption.key ? '0 2px 6px rgba(24, 24, 24, 0.05)' : 'none'
+                    }}
+                  >
+                    {filterOption.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Cards List: Full width, spacious, no clipping */}
+            {loading ? (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '14px' }}>
+                Loading extra-hour requests...
+              </div>
+            ) : filteredExtraHoursRequests.length === 0 ? (
+              <div style={{
+                background: '#FFFFFF',
+                border: '1px solid #e8e6e0',
+                borderRadius: 16,
+                padding: '3.5rem 2rem',
+                textAlign: 'center',
+                color: '#737373',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+                width: '100%',
+                boxSizing: 'border-box'
+              }}>
+                <p style={{ margin: 0, fontSize: '14px' }}>No extra-hour requests found.</p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
+                {filteredExtraHoursRequests.map((req) => {
+                  const isApprovedAwaitingChoice =
+                    req.status === 'APPROVED' &&
+                    req.settlementStatus !== 'PAID' &&
+                    req.settlementStatus !== 'DEFERRED';
+                  const isTimelineOpen = selectedTimelineReqId === req._id;
+                  const termName = req.term?.name || 'Winter 2026';
+                  const totalCost = req.itemizedCost?.totalCost || 0;
+                  const isPaid = req.settlementStatus === 'PAID';
+                  const isDeferred = req.settlementStatus === 'DEFERRED';
+
+                  return (
+                    <div
+                      key={req._id}
+                      style={{
+                        background: '#FFFFFF',
+                        border: '1px solid #e8e6e0',
+                        borderRadius: 16,
+                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
+                        padding: '22px 26px',
+                        display: 'grid',
+                        gap: 16,
+                        width: '100%',
+                        boxSizing: 'border-box'
+                      }}
+                    >
+                      {/* Header: Clean title with status badge */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em' }}>
+                          {termName} Overload
+                        </span>
+                        <div>
+                          {getStatusBadge(req)}
+                        </div>
+                      </div>
+
+                      {/* Course List: Stating hours and rate ONCE */}
+                      <div style={{ borderTop: '1px solid #f0efeb', borderBottom: '1px solid #f0efeb', padding: '12px 0' }}>
+                        {req.courses && req.courses.length > 0 ? (
+                          req.courses.map((c, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '6px 0',
+                                flexWrap: 'wrap',
+                                gap: 8
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <span style={{
+                                  background: '#f7f7f4',
+                                  borderRadius: 6,
+                                  padding: '3px 8px',
+                                  fontFamily: 'monospace',
+                                  fontSize: '12px',
+                                  fontWeight: 650,
+                                  color: '#171717',
+                                  border: '1px solid #e8e6e0'
+                                }}>
+                                  {c.courseCode || 'CSEN 102'}
+                                </span>
+                                <span style={{ fontSize: '14px', color: '#171717', fontWeight: 500 }}>
+                                  {c.courseName || 'Computer Science Specialization'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '13px', color: '#737373' }}>
+                                <strong style={{ fontWeight: 650, color: '#171717' }}>+{c.creditHours || req.requestedCreditHours || 4} hrs</strong> · {c.isRepeated ? 'Repeated (EGP 1,000/hr)' : 'Standard (EGP 800/hr)'}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              padding: '6px 0',
+                              flexWrap: 'wrap',
+                              gap: 8
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <span style={{
+                                background: '#f7f7f4',
+                                borderRadius: 6,
+                                padding: '3px 8px',
+                                fontFamily: 'monospace',
+                                fontSize: '12px',
+                                fontWeight: 650,
+                                color: '#171717',
+                                border: '1px solid #e8e6e0'
+                              }}>
+                                CSEN 102
+                              </span>
+                              <span style={{ fontSize: '14px', color: '#171717', fontWeight: 500 }}>
+                                Introduction to Computer Science
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '13px', color: '#737373' }}>
+                              <strong style={{ fontWeight: 650, color: '#171717' }}>+{req.requestedCreditHours || 4} hrs</strong> · Standard (EGP 800/hr)
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Action Footer: Total Amount stated ONCE, with clear primary action */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                        <div>
+                          <span style={{ color: '#737373', fontSize: '13px' }}>Total Amount: </span>
+                          <strong style={{ fontSize: '1.15rem', color: '#171717', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+                            EGP {totalCost.toLocaleString()}
+                          </strong>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          {/* Secondary Ghost Action: History */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTimelineReqId(isTimelineOpen ? null : req._id)}
+                            style={{
+                              background: 'transparent',
+                              color: '#171717',
+                              border: '1px solid #e8e6e0',
+                              borderRadius: 10,
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              padding: '8px 16px',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            History {isTimelineOpen ? '▲' : '›'}
+                          </button>
+
+                          {/* Primary Action: Yellow Accent for Pay or defer */}
+                          {isApprovedAwaitingChoice && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveRequestToSettle(req)}
+                              style={{
+                                background: '#f4e7a1',
+                                color: '#171717',
+                                border: '1px solid #e8e6e0',
+                                borderRadius: 10,
+                                padding: '8px 22px',
+                                fontSize: '13px',
+                                fontWeight: 650,
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 8px rgba(24, 24, 24, 0.06)',
+                                transition: 'background 0.15s ease'
+                              }}
+                              onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
+                            >
+                              Pay or defer
+                            </button>
+                          )}
+
+                          {(isPaid || isDeferred) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveDocumentModal({
+                                  type: req.settlementStatus,
+                                  reference: isPaid
+                                    ? (req.paymentDetails?.transactionReference || 'PAY-0042')
+                                    : (req.deferredDetails?.installmentReference || 'DEF-INST-0017'),
+                                  amount: totalCost,
+                                  term: termName,
+                                  hours: req.requestedCreditHours || 4,
+                                  method: req.settlementOption === 'WALLET'
+                                    ? 'Student Digital Wallet'
+                                    : (isDeferred
+                                        ? 'Next University Installment'
+                                        : (req.paymentDetails?.cardBrand ? `${req.paymentDetails.cardBrand} Gateway` : 'Credit / Debit Card')),
+                                  date: req.paymentDetails?.paidAt
+                                    ? new Date(req.paymentDetails.paidAt).toLocaleDateString()
+                                    : (req.deferredDetails?.deferredAt
+                                        ? new Date(req.deferredDetails.deferredAt).toLocaleDateString()
+                                        : new Date().toLocaleDateString()),
+                                  courses: req.courses || []
+                                });
+                              }}
+                              style={{
+                                background: '#FFFFFF',
+                                color: '#171717',
+                                border: '1px solid #e8e6e0',
+                                borderRadius: 10,
+                                padding: '8px 16px',
+                                fontSize: '13px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 4px rgba(24, 24, 24, 0.04)',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              {isPaid ? 'View Receipt' : 'View Voucher'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Expandable Lifecycle Timeline */}
+                      {isTimelineOpen && (
+                        <div style={{
+                          borderTop: '1px solid #f0efeb',
+                          paddingTop: 16,
+                          marginTop: 4,
+                          background: '#faf9f5',
+                          margin: '4px -26px -22px -26px',
+                          padding: '18px 26px',
+                          borderBottomLeftRadius: 16,
+                          borderBottomRightRadius: 16
+                        }}>
+                          <div style={{ fontWeight: 650, color: '#171717', marginBottom: 14 }}>
+                            Decision & Request Lifecycle
+                          </div>
+                          <div style={{ display: 'grid', gap: 14, position: 'relative', paddingLeft: 18 }}>
+                            <div style={{ position: 'absolute', left: 5, top: 6, bottom: 6, width: 2, background: '#e8e6e0' }} />
+
+                            <div style={{ position: 'relative' }}>
+                              <div style={{ position: 'absolute', left: -18, top: 4, width: 8, height: 8, borderRadius: '50%', background: '#171717' }} />
+                              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
+                                <span>Submitted by Academic Advisor</span>
+                                <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
+                                  {new Date(req.createdAt).toLocaleDateString()}
+                                </span>
+                              </div>
+                              <div style={{ color: '#737373', marginTop: 2, fontSize: '12px' }}>
+                                Overload petition created for requested semester schedule.
+                              </div>
+                            </div>
+
+                            <div style={{ position: 'relative' }}>
+                              <div style={{
+                                position: 'absolute',
+                                left: -18,
+                                top: 4,
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: req.status === 'APPROVED' ? '#171717' : '#f4e7a1',
+                                border: req.status === 'APPROVED' ? 'none' : '1px solid #171717'
+                              }} />
+                              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
+                                <span>Academic Coordinator Review</span>
+                                <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
+                                  {req.status === 'APPROVED' ? 'Approved' : 'Pending'}
+                                </span>
+                              </div>
+                              <div style={{ color: '#737373', marginTop: 2, fontSize: '12px' }}>
+                                {req.coordinatorResponse || 'Approved overload based on academic standing.'}
+                              </div>
+                            </div>
+
+                            <div style={{ position: 'relative' }}>
+                              <div style={{
+                                position: 'absolute',
+                                left: -18,
+                                top: 4,
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: isPaid || isDeferred ? '#166534' : '#FFFFFF',
+                                border: '2px solid #171717'
+                              }} />
+                              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#171717', fontWeight: 600 }}>
+                                <span>Settlement Status</span>
+                                <span style={{ color: '#737373', fontWeight: 400, fontSize: '12px' }}>
+                                  {isPaid ? 'Completed' : isDeferred ? 'Deferred' : 'Awaiting student choice'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    )}
+
+    {/* ========================================================= */}
       {/* Official Document Modal: Receipts & Vouchers (Req 94)     */}
       {/* ========================================================= */}
       {activeDocumentModal && (

@@ -549,18 +549,23 @@ exports.payRequest = async (req, res, next) => {
       const safeLast4 = cardLast4 ? String(cardLast4).slice(-4) : (rawCard ? rawCard.slice(-4) : '4242');
       const safeBrand = cardBrand || (rawCard.startsWith('4') ? 'Visa (Sandbox)' : 'Mastercard (Sandbox)');
 
+      // Gateway Payment Cancellation / Abandonment simulation (Req. 93)
+      if (req.body.cancelled === true || req.body.status === 'CANCELLED' || req.body.action === 'CANCEL') {
+        return errorResponse(res, 'Payment session was cancelled. No charges were made. You may retry payment or select another option.', 400);
+      }
+
       // Stripe Test Mode card decline simulations (Req. 93)
       if (rawCard === '4000000000000002' || safeLast4 === '0002') {
-        return errorResponse(res, 'Your card was declined by the payment gateway . Please try another card or choose installment deferral.', 402);
+        return errorResponse(res, 'Your card was declined by the payment gateway. Please try another card or choose installment deferral.', 402);
       }
       if (rawCard === '4000000000000115' || safeLast4 === '0115') {
-        return errorResponse(res, 'Your card has insufficient funds .', 402);
+        return errorResponse(res, 'Your card has insufficient funds.', 402);
       }
       if (rawCard === '4000000000000069' || safeLast4 === '0069') {
-        return errorResponse(res, "Your card's security code (CVC) is incorrect .", 402);
+        return errorResponse(res, "Your card's security code (CVC) is incorrect.", 402);
       }
       if (rawCard === '4000000000000010' || safeLast4 === '0010') {
-        return errorResponse(res, 'Your card has expired .', 402);
+        return errorResponse(res, 'Your card has expired.', 402);
       }
 
       // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored
