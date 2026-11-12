@@ -71,6 +71,7 @@ Marks every unread notification for the authenticated user as read.
 | `REFUND` | `REFUNDED`, `CANCELLED` | Any student | Wallet refund or deferred-charge cancellation. |
 | `GRADUATION_PLAN` | `ACCEPTED`, `REJECTED` | Advising Student | Coordinator decides a submitted plan. **Endpoint declared only** — see below. |
 | `EXIT_EXAM` | `APPROVED`, `REJECTED` | Advising Student | Coordinator decides an exit-exam petition. |
+| `PROBATION_WARNING` | `WARNING` | Advising Student | Req. 118 end-of-term evaluation: the student stayed on probation for two consecutive semesters. |
 
 **Relevance rule:** a `NORMAL` student never receives advising-only events, and an `ADVISING` student never receives whole-group swap events. Messages never contain another student's name or student id.
 
