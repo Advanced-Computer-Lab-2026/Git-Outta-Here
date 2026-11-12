@@ -601,8 +601,8 @@ onClick={() => {
               {/* Rule meter */}
               <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#525252', flexWrap: 'wrap' }}>
                 <span><strong>{totalCourseCount}/4</strong> courses in draft</span>
-                <span><strong>{coreCount}/2</strong> core</span>
-                <span><strong>{humanitiesCount}/2</strong> humanities</span>
+                <span><strong>{coreCount}/2</strong> of which are core</span>
+                <span><strong>{humanitiesCount}/2</strong> of which are humanities</span>
                 {bachelorProjectAlreadyAdded && (
                   <span style={{ color: '#166534', fontWeight: 600 }}>✓ Project already added</span>
                 )}
