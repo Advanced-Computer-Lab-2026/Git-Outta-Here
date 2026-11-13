@@ -17,6 +17,7 @@ const parentRoutes = [
 ];
 
 function getBackRoute(pathname) {
+  if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return '/admin/activity';
   const offeringEditMatch = pathname.match(/^\/admin\/offerings\/([^/]+)\/edit$/);
   if (offeringEditMatch) return `/admin/offerings/${offeringEditMatch[1]}`;
   return parentRoutes.find(([prefix]) => pathname.startsWith(prefix))?.[1] || '/admin/dashboard';

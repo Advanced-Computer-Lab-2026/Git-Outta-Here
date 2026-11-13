@@ -2187,6 +2187,22 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
  * if student has open slot changes or unsettled extra-hour payments, updates the status to Processed,
  * and records an immutable entry in the ScheduleActivityLog audit trail.
  */
+const createScheduleSnapshot = (schedule) => ({
+  term: schedule.term,
+  studyGroup: schedule.studyGroup,
+  slots: (schedule.slots || []).map((slot) => ({
+    courseCode: slot.courseCode,
+    courseName: slot.courseName,
+    componentType: slot.componentType,
+    groupNumber: slot.groupNumber,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    room: slot.room,
+    instructor: slot.instructor,
+  })),
+});
+
 const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) => {
   // Requirements 81 & 123 — Staff user identity is mandatory to record audit trail in ScheduleActivityLog
   if (!advisorUserId) {
@@ -2290,6 +2306,7 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
     scheduleVersion: draft.version || 1,
     userId: advisorUserId,
     actionDate: new Date(),
+    scheduleSnapshot: createScheduleSnapshot(processed),
   });
 
   // Req. 117 — schedule processing is a student-facing event.
@@ -2390,6 +2407,11 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     userId: advisorUserId,
     reopeningReason: reason.trim(),
     actionDate: new Date(),
+    scheduleSnapshot: createScheduleSnapshot(processed || {
+      term: draft.term,
+      studyGroup: String(student.studyGroup || '1'),
+      slots: draft.slots || [],
+    }),
   });
 
   // Req. 117 — schedule reopening is a student-facing event.
