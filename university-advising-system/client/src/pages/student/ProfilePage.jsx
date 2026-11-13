@@ -33,7 +33,6 @@ export default function ProfilePage() {
         email: profile.email,
         chips: [
           ...(profile.studentId ? [{ label: `ID · ${profile.studentId}`, tone: 'id' }] : []),
-          { label: trackLabel, tone: 'accent' },
         ],
       }
     : null;
@@ -83,7 +82,7 @@ export default function ProfilePage() {
 
   return (
     <ProfileView
-      title="Student Profile & Academic Standing"
+      title="My Profile"
       loading={loading}
       error={error}
       header={header}

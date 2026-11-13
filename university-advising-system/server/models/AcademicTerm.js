@@ -18,9 +18,9 @@ const AcademicTermSchema = new mongoose.Schema({
       validator: (value) => {
         if (typeof value !== 'string') return false;
         const match = value.match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
-        return Boolean(match && Number(match[2]) >= 2026);
+        return Boolean(match && Number(match[2]) >= 2020);
       },
-      message: 'Term name must be a season followed by 2026 or a later year.',
+      message: 'Term name must be a season followed by a valid year (e.g. Winter 2026).',
     },
   },
   status: { type: String, default: 'ACTIVE' },
