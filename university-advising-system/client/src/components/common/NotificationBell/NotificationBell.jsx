@@ -157,68 +157,10 @@ const overlayFooterStyle = {
   cursor: 'pointer',
 };
 
-const transientStyle = {
-  position: 'absolute',
-  top: 'calc(100% + 10px)',
-  right: 0,
-  zIndex: OVERLAY_Z_INDEX,
-  width: 320,
-  maxWidth: 'calc(100vw - 40px)',
-  background: '#ffffff',
-  border: '1px solid #e8e6e0',
-  borderRadius: 16,
-  boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
-  padding: 16,
-  display: 'flex',
-  alignItems: 'flex-start',
-  gap: 12,
-};
-
-const transientCopyStyle = {
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-};
-
-const transientTitleStyle = {
-  color: '#171717',
-  fontSize: 14,
-  fontWeight: 650,
-  lineHeight: 1.35,
-};
-
-const transientMessageStyle = {
-  color: '#737373',
-  fontSize: 13,
-  lineHeight: 1.5,
-};
-
-const transientTimeStyle = {
-  color: '#8a8983',
-  fontSize: 11,
-  whiteSpace: 'nowrap',
-};
-
 const overlayTimeStyle = {
   color: '#8a8983',
   fontSize: 11,
   whiteSpace: 'nowrap',
-};
-
-const transientDismissStyle = {
-  alignSelf: 'flex-end',
-  minHeight: 28,
-  padding: '0 10px',
-  border: '1px solid #e1dfd8',
-  borderRadius: 10,
-  background: '#ffffff',
-  color: '#393939',
-  font: 'inherit',
-  fontSize: 11,
-  fontWeight: 600,
-  cursor: 'pointer',
 };
 
 export default function NotificationBell() {
@@ -231,14 +173,6 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [transient, setTransient] = useState(null);
   const containerRef = useRef(null);
-  const transientTimerRef = useRef(null);
-
-  // `open` is captured here so the arrival effect reads its current value at
-  // the instant a notification lands, without `open` being in the effect's
-  // dependency array. Otherwise closing the panel re-runs the effect with a
-  // stale "already handled" state and the toast is lost.
-  const openRef = useRef(open);
-  useEffect(() => { openRef.current = open; }, [open]);
 
   const closeOverlay = useCallback(() => setOpen(false), []);
 
@@ -255,23 +189,25 @@ export default function NotificationBell() {
   );
 
   // Req. 117 — react to live socket arrivals. `lastArrival` is set ONLY by
-  // NotificationContext.handleNew, so historical notifications restored by
-  // the initial REST load never chime, and the first live arrival on a fresh
-  // page is never swallowed.
+  // NotificationContext.handleNew, so historical notifications restored by the
+  // initial REST load never chime, and the first live arrival on a fresh page is
+  // never swallowed. `open` is watched so an arrival that lands while the panel
+  // is open surfaces through the list instead of a competing transient.
   useEffect(() => {
-    if (!lastArrival) return;
+    if (!lastArrival) return undefined;
     playBellSound();
-    if (!openRef.current) {
+    if (!open) {
       setTransient(lastArrival);
     }
     clearLastArrival();
-  }, [lastArrival, clearLastArrival]);
+    return undefined;
+  }, [lastArrival, clearLastArrival, open]);
 
   // Auto-dismiss the transient arrival overlay.
   useEffect(() => {
     if (!transient) return undefined;
-    transientTimerRef.current = window.setTimeout(() => setTransient(null), TRANSIENT_DURATION_MS);
-    return () => window.clearTimeout(transientTimerRef.current);
+    const timer = window.setTimeout(() => setTransient(null), TRANSIENT_DURATION_MS);
+    return () => window.clearTimeout(timer);
   }, [transient]);
 
   // Close the bell overlay on outside click or Escape.
@@ -294,15 +230,6 @@ export default function NotificationBell() {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
-
-  // Clicking the transient toast opens the underlying notification (marks read
-  // and deep-links), matching the bell overlay's behaviour.
-  const handleTransientOpen = () => {
-    if (!transient) return;
-    const target = transient;
-    setTransient(null);
-    openNotification(target);
-  };
 
   const latestNotifications = notifications.slice(0, LATEST_COUNT);
 
@@ -429,35 +356,40 @@ export default function NotificationBell() {
       )}
 
       {transient && !open && (
-        <div style={transientStyle} role="status" onClick={handleTransientOpen}>
-          <span
-            aria-hidden="true"
-            style={{
-              width: 10,
-              height: 10,
-              flex: '0 0 10px',
-              marginTop: 5,
-              border: '1px solid #c9c7c0',
-              borderRadius: '50%',
-              background: transient.isRead ? '#ffffff' : '#f4e7a1',
-            }}
-          />
-          <div style={transientCopyStyle}>
-            <span style={transientTitleStyle}>{transient.title}</span>
-            <span style={transientMessageStyle}>{transient.message}</span>
+        <section style={overlayStyle} aria-label="New notification">
+          <div style={overlayHeaderStyle}>
+            <h3 style={overlayTitleStyle}>New notification</h3>
+            <button type="button" style={overlayCloseStyle} onClick={() => setTransient(null)}>
+              Close
+            </button>
           </div>
-          <time style={transientTimeStyle}>{formatRelativeTime(transient.createdAt)}</time>
-          <button
-            type="button"
-            style={transientDismissStyle}
-            onClick={(event) => {
-              event.stopPropagation();
-              handleTransientOpen();
-            }}
-          >
-            Dismiss
-          </button>
-        </div>
+
+          <ul style={overlayListStyle}>
+            <li>
+              <button type="button" style={overlayItemStyle} onClick={() => setTransient(null)}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 10,
+                    height: 10,
+                    flex: '0 0 10px',
+                    marginTop: 5,
+                    border: '1px solid #c9c7c0',
+                    borderRadius: '50%',
+                    background: transient.isRead ? '#ffffff' : '#f4e7a1',
+                  }}
+                />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span style={{ color: '#292929', fontSize: 14, fontWeight: 650, lineHeight: 1.35 }}>
+                    {transient.title}
+                  </span>
+                  <span style={{ color: '#737373', fontSize: 13, lineHeight: 1.5 }}>{transient.message}</span>
+                </span>
+                <time style={overlayTimeStyle}>{formatRelativeTime(transient.createdAt)}</time>
+              </button>
+            </li>
+          </ul>
+        </section>
       )}
     </div>
   );
