@@ -10,6 +10,7 @@ router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll)
 
 // From a selected student's advising details: show that student's history (COORDINATOR, ADMINISTRATOR, ADVISOR)
 router.get('/student/:studentId', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.getByStudentId);
+router.get('/:activityId', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
 
 router.post('/', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.create);
 
