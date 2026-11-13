@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import NotificationsView from '../components/common/NotificationsView/NotificationsView';
+import ScheduleActivityDetails from '../components/common/ScheduleActivityHistory/ScheduleActivityDetails';
 import ScheduleTemplate from '../components/schedule/ScheduleTemplate';
 import ScheduleGroup from '../components/schedule/ScheduleGroup';
 import WeeklySchedule from '../components/schedule/WeeklySchedule';
@@ -138,6 +139,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/requests/slot-changes/:requestId" element={<CoordinatorSlotChangeRequestDetailsPage />} />
           <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />
           <Route path="/coordinator/financials" element={<CoordinatorLayout><FinancialRecordsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/activity/:activityId" element={<CoordinatorLayout><ScheduleActivityDetails role="coordinator" /></CoordinatorLayout>} />
           <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
           <Route path="/coordinator/profile" element={<CoordinatorLayout><CoordinatorProfilePage /></CoordinatorLayout>} />
           <Route path="/coordinator/notifications" element={<CoordinatorLayout><NotificationsView /></CoordinatorLayout>} />
@@ -172,6 +174,7 @@ export default function AppRoutes() {
           <Route path="/admin/profile" element={<AdminLayout><AdminProfilePage /></AdminLayout>} />
           <Route path="/admin/notifications" element={<AdminLayout><NotificationsView /></AdminLayout>} />
           <Route path="/admin/schedule/:studentId" element={<AdminLayout><WeeklySchedule adminView /></AdminLayout>} />
+          <Route path="/admin/activity/:activityId" element={<AdminLayout><ScheduleActivityDetails role="administrator" /></AdminLayout>} />
           <Route path="/admin/activity" element={<AdminLayout><ActivityLog /></AdminLayout>} />
           <Route path="/admin/extra-hours-financials" element={<AdminLayout><AdminExtraHoursFinancial/></AdminLayout>} />
         </Route>

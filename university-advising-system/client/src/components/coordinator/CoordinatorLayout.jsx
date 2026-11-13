@@ -101,22 +101,14 @@ function getPageTitle(pathname) {
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   const handleBack = () => {
-    if (pathname.includes('/schedule-builder')) {
-      if (search && search.includes('studentId')) {
-        navigate('/coordinator/schedule-builder');
-        return;
-      }
-      navigate('/coordinator/dashboard');
-      return;
-    }
-    if (pathname.includes('/students/')) {
-      navigate('/coordinator/students');
-      return;
-    }
-    navigate('/coordinator/dashboard');
+    navigate(
+      /^\/coordinator\/activity\/[^/]+$/.test(pathname)
+        ? '/coordinator/activity'
+        : '/coordinator/dashboard'
+    );
   };
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
@@ -211,8 +203,8 @@ export default function CoordinatorLayout({ children }) {
                   <button
                     type="button"
                     className="coordinator-back-button"
-                    onClick={() => navigate('/coordinator/dashboard')}
-                    aria-label="Back to coordinator dashboard"
+                    onClick={handleBack}
+                    aria-label="Back to previous section"
                   >
                     <span aria-hidden="true">←</span>
                     <span>Back</span>
