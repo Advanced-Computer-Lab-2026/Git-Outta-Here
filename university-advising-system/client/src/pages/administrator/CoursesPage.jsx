@@ -45,13 +45,6 @@ function getAllowedSemesters(offeringSeasons) {
   return [];
 }
 
-function normalizeCourses(response) {
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response)) return response;
-  if (Array.isArray(response?.courses)) return response.courses;
-  return [];
-}
-
 function displayList(value, fallback = '—') {
   return Array.isArray(value) && value.length ? value.join(', ') : fallback;
 }
@@ -64,54 +57,166 @@ function normalizePrerequisites(prerequisites, courses) {
         ? prerequisite
         : prerequisite?.courseCode || prerequisite?.course?.courseCode;
       if (typeof prerequisiteCode === 'string') {
-        return courses.find(
+        return courses?.find?.(
           (course) => course.courseCode?.toLowerCase() === prerequisiteCode.toLowerCase()
         )?.courseCode || prerequisiteCode;
       }
       const prerequisiteId = prerequisite?._id || prerequisite?.id || prerequisite?.course;
-      return courses.find((course) => String(course._id) === String(prerequisiteId))?.courseCode || '';
+      return courses?.find?.((course) => String(course._id) === String(prerequisiteId))?.courseCode || '';
     })
     .filter(Boolean);
 }
 
-function getContactHourSplit(creditHours, courses, selectedCourse) {
-  if (creditHours <= 2) {
-    return { lectureHours: creditHours, tutorialHours: 0, labHours: 0 };
+function getCourseCodeNumber(code) {
+  if (!code || typeof code !== 'string') return null;
+  const match = code.match(/\d+/);
+  return match ? parseInt(match[0], 10) : null;
+}
+
+function isGermanCourse(course) {
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  const name = (course?.courseName || '').toLowerCase().trim();
+  return code.startsWith('DE') || name.includes('german');
+}
+
+function isEnglishCourse(course) {
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  const name = (course?.courseName || '').toLowerCase().trim();
+  const prefixes = ['AS', 'SM', 'CPS', 'RPW'];
+  return prefixes.some((p) => code.startsWith(p))
+    || name.includes('english')
+    || name.includes('communication')
+    || name.includes('scientific method')
+    || name.includes('research paper');
+}
+
+function isHumanitiesCourse(course) {
+  if (course?.courseType === 'huma') return true;
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  return code.startsWith('DE')
+    || code.startsWith('HUMA')
+    || code.startsWith('SEM')
+    || code.startsWith('MNGT')
+    || isGermanCourse(course)
+    || isEnglishCourse(course);
+}
+
+function getContactHourSplit(creditHours, courses = [], selectedCourse = null) {
+  const ch = Number(creditHours);
+  switch (ch) {
+    case 6:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 2 };
+    case 4:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 0 };
+    case 8:
+      return { lectureHours: 4, tutorialHours: 4, labHours: 0 };
+    case 5:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 0 };
+    case 3:
+      return { lectureHours: 1, tutorialHours: 2, labHours: 0 };
+    case 2:
+      return { lectureHours: 2, tutorialHours: 0, labHours: 0 };
+    case 7:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 2 };
+    case 1:
+      return { lectureHours: 1, tutorialHours: 0, labHours: 0 };
+    default: {
+      if (Array.isArray(courses) && courses.length > 0) {
+        const splits = new Map();
+        courses.forEach((course) => {
+          if (
+            (selectedCourse?._id && String(course._id) === String(selectedCourse._id))
+            || Number(course.creditHours) !== ch
+          ) return;
+          const split = {
+            lectureHours: Number(course.lectureHours || 0),
+            tutorialHours: Number(course.tutorialHours || 0),
+            labHours: Number(course.labHours || 0),
+          };
+          const values = Object.values(split);
+          if (
+            values.some((value) => !Number.isFinite(value) || value < 0)
+            || values.reduce((total, value) => total + value, 0) > ch
+          ) return;
+          const key = values.join(':');
+          splits.set(key, (splits.get(key) || 0) + 1);
+        });
+
+        const mostCommon = [...splits.entries()].sort((first, second) => second[1] - first[1])[0];
+        const totalCourses = [...splits.values()].reduce((total, count) => total + count, 0);
+        if (mostCommon && mostCommon[1] > totalCourses / 2) {
+          const [lectureHours, tutorialHours, labHours] = mostCommon[0].split(':').map(Number);
+          return { lectureHours, tutorialHours, labHours };
+        }
+      }
+
+      const lectureHours = Math.ceil(ch / 2);
+      return {
+        lectureHours,
+        tutorialHours: Math.max(0, ch - lectureHours),
+        labHours: 0,
+      };
+    }
   }
+}
 
-  const splits = new Map();
-  courses.forEach((course) => {
-    if (
-      (selectedCourse?._id && String(course._id) === String(selectedCourse._id))
-      || Number(course.creditHours) !== creditHours
-    ) return;
-    const split = {
-      lectureHours: Number(course.lectureHours || 0),
-      tutorialHours: Number(course.tutorialHours || 0),
-      labHours: Number(course.labHours || 0),
-    };
-    const values = Object.values(split);
-    if (
-      values.some((value) => !Number.isFinite(value) || value < 0)
-      || values.reduce((total, value) => total + value, 0) > creditHours
-    ) return;
-    const key = values.join(':');
-    splits.set(key, (splits.get(key) || 0) + 1);
-  });
-
-  const mostCommon = [...splits.entries()].sort((first, second) => second[1] - first[1])[0];
-  const totalCourses = [...splits.values()].reduce((total, count) => total + count, 0);
-  if (mostCommon && mostCommon[1] > totalCourses / 2) {
-    const [lectureHours, tutorialHours, labHours] = mostCommon[0].split(':').map(Number);
-    return { lectureHours, tutorialHours, labHours };
+function getRecommendedSemesters(courseCode, offeringSeasons = []) {
+  if (Array.isArray(offeringSeasons) && offeringSeasons.length === 1 && offeringSeasons[0] === 'Summer') {
+    return [];
   }
+  const num = getCourseCodeNumber(courseCode);
+  if (!num) return [1];
+  let baseSemester = 1;
+  if (num >= 100 && num <= 1099) {
+    baseSemester = Math.floor(num / 100);
+  } else if (num >= 1 && num <= 10) {
+    baseSemester = num;
+  }
+  baseSemester = Math.max(1, Math.min(10, baseSemester));
 
-  const lectureHours = Math.ceil(creditHours / 2);
+  const seasons = Array.isArray(offeringSeasons) ? offeringSeasons : [];
+  const hasWinter = seasons.includes('Winter');
+  const hasSpring = seasons.includes('Spring');
+
+  if (hasWinter && !hasSpring) {
+    return [baseSemester % 2 === 1 ? baseSemester : Math.max(1, baseSemester - 1)];
+  }
+  if (hasSpring && !hasWinter) {
+    return [baseSemester % 2 === 0 ? baseSemester : Math.min(10, baseSemester + 1)];
+  }
+  return [baseSemester];
+}
+
+function normalizeCourseItem(course) {
+  if (!course || typeof course !== 'object') return course;
+  const rawSemesters = course.recommendedSemester || course.recommendedSemesters || [];
+  const semList = Array.isArray(rawSemesters)
+    ? rawSemesters.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= 10)
+    : [Number(rawSemesters)].filter((s) => Number.isInteger(s) && s >= 1 && s <= 10);
+  const seasons = Array.isArray(course.offeringSeason) ? course.offeringSeason : [];
+  const resolvedSemesters = semList.length > 0 ? semList : getRecommendedSemesters(course.courseCode, seasons);
+
+  const creditHours = Number(course.creditHours || 0);
+  const hasHours = [course.lectureHours, course.tutorialHours, course.labHours]
+    .some((h) => h !== undefined && h !== null && Number(h) > 0);
+  const defaultHours = !hasHours && creditHours > 0 ? getContactHourSplit(creditHours) : null;
+
   return {
-    lectureHours,
-    tutorialHours: creditHours - lectureHours,
-    labHours: 0,
+    ...course,
+    recommendedSemester: resolvedSemesters,
+    recommendedSemesters: resolvedSemesters,
+    lectureHours: hasHours ? Number(course.lectureHours ?? 0) : (defaultHours?.lectureHours ?? 0),
+    tutorialHours: hasHours ? Number(course.tutorialHours ?? 0) : (defaultHours?.tutorialHours ?? 0),
+    labHours: hasHours ? Number(course.labHours ?? 0) : (defaultHours?.labHours ?? 0),
   };
+}
+
+function normalizeCourses(response) {
+  let list = [];
+  if (Array.isArray(response?.data)) list = response.data;
+  else if (Array.isArray(response)) list = response;
+  else if (Array.isArray(response?.courses)) list = response.courses;
+  return list.map(normalizeCourseItem);
 }
 
 function CourseDetail({ label, value }) {
@@ -123,17 +228,18 @@ function CourseDetail({ label, value }) {
   );
 }
 
-function CourseField({ id, label, children, wide = false, group = false }) {
+function CourseField({ id, label, children, wide = false, span2 = false, group = false }) {
+  const spanClass = wide ? ' is-wide' : span2 ? ' is-span-2' : '';
   if (group) {
     return (
-      <div className={`admin-courses__field${wide ? ' is-wide' : ''}`}>
+      <div className={`admin-courses__field${spanClass}`}>
         <span id={`${id}-label`}>{label}</span>
         {children}
       </div>
     );
   }
   return (
-    <label className={`admin-courses__field${wide ? ' is-wide' : ''}`} htmlFor={id}>
+    <label className={`admin-courses__field${spanClass}`} htmlFor={id}>
       <span>{label}</span>
       {children}
     </label>
@@ -171,7 +277,7 @@ export default function CoursesPage() {
     setLoading(true);
     setLoadError('');
     try {
-      setCourses(normalizeCourses(await courseService.getAll()));
+      setCourses(normalizeCourses(await courseService.getAll({ includeInactive: true })));
     } catch (err) {
       console.error('Fetch error:', err);
       setLoadError(err.response?.data?.message || 'Could not load the course catalog. Please try again.');
@@ -191,13 +297,26 @@ export default function CoursesPage() {
       setFormError('');
       setModalType('create');
       setIsModalOpen(false);
+      setPrerequisiteSearch('');
     }
   }, [isCreatePage]);
 
   useEffect(() => {
     if (!isEditPage || loading || authLoading || loadError) return;
-    const course = courses.find((item) => String(item._id) === String(courseId));
+    if (!courseId) {
+      setActionError('No course specified to edit.');
+      return;
+    }
+    const cleanId = decodeURIComponent(String(courseId)).trim().toLowerCase();
+    const course = courses.find((item) =>
+      String(item._id) === String(courseId)
+      || String(item.id) === String(courseId)
+      || item.courseCode?.trim().toLowerCase() === cleanId
+    );
     if (!course) {
+      if (courses.length === 0) {
+        return;
+      }
       setActionError('Could not find this course in the catalog.');
       return;
     }
@@ -205,19 +324,27 @@ export default function CoursesPage() {
       ? course.offeringSeason.filter((season) => seasons.includes(season))
       : [];
     const allowedSemesters = getAllowedSemesters(offeringSeason);
+    const hasExistingHours = [course.lectureHours, course.tutorialHours, course.labHours]
+      .some((hours) => hours !== undefined && hours !== null && Number(hours) > 0);
+    const defaultHours = getContactHourSplit(Number(course.creditHours), courses, course);
+    const resolvedSemesters = Array.isArray(course.recommendedSemester) && course.recommendedSemester.length > 0
+      ? course.recommendedSemester.filter((semester) => allowedSemesters.includes(semester))
+      : getRecommendedSemesters(course.courseCode, offeringSeason);
     setSelectedCourse(course);
     setFormData({
       ...emptyCourse,
       ...course,
-      recommendedSemester: Array.isArray(course.recommendedSemester)
-        ? course.recommendedSemester.filter((semester) => allowedSemesters.includes(semester))
-        : [],
+      lectureHours: hasExistingHours ? (course.lectureHours ?? 0) : defaultHours.lectureHours,
+      tutorialHours: hasExistingHours ? (course.tutorialHours ?? 0) : defaultHours.tutorialHours,
+      labHours: hasExistingHours ? (course.labHours ?? 0) : defaultHours.labHours,
+      recommendedSemester: resolvedSemesters,
       offeringSeason,
       prerequisites: normalizePrerequisites(course.prerequisites, courses),
       faculty: 'MET',
     });
     setModalType('edit');
     setIsModalOpen(false);
+    setPrerequisiteSearch('');
     setActionError('');
   }, [authLoading, courseId, courses, isEditPage, loadError, loading]);
 
@@ -461,20 +588,77 @@ export default function CoursesPage() {
       : 'Course Details';
   const isSummerOnly = formData.offeringSeason.length === 1 && formData.offeringSeason[0] === 'Summer';
   const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
+  const currentCodeNum = getCourseCodeNumber(formData.courseCode);
+  const currentIsHuma = formData.courseType === 'huma' || isHumanitiesCourse(formData);
+  const currentIsGerman = isGermanCourse(formData);
+  const currentIsEnglish = isEnglishCourse(formData);
   const prerequisiteQuery = prerequisiteSearch.trim().toLowerCase();
-  const availablePrerequisites = courses.filter((course) => {
-    if (String(course._id) === String(selectedCourse?._id)) return false;
-    return !prerequisiteQuery
-      || course.courseCode?.toLowerCase().includes(prerequisiteQuery)
-      || course.courseName?.toLowerCase().includes(prerequisiteQuery);
-  });
+  const availablePrerequisites = useMemo(() => {
+    return courses
+      .filter((course) => {
+        if (
+          String(course._id) === String(selectedCourse?._id)
+          || (formData.courseCode && course.courseCode?.trim().toLowerCase() === formData.courseCode.trim().toLowerCase())
+        ) {
+          return false;
+        }
+
+        const isSelected = formData.prerequisites.some(
+          (code) => code.toLowerCase() === course.courseCode?.toLowerCase()
+        );
+
+        if (currentCodeNum !== null && !isSelected) {
+          const courseNum = getCourseCodeNumber(course.courseCode);
+          if (courseNum === null || courseNum >= currentCodeNum) {
+            return false;
+          }
+        }
+
+        const candidateIsHuma = isHumanitiesCourse(course);
+        if (!currentIsHuma) {
+          if (candidateIsHuma && !isSelected) return false;
+        } else {
+          if (!candidateIsHuma && !isSelected) return false;
+          if (currentIsGerman && !isGermanCourse(course) && !isSelected) return false;
+          if (currentIsEnglish && !isEnglishCourse(course) && !isSelected) return false;
+        }
+
+        if (prerequisiteQuery) {
+          const matchesCode = course.courseCode?.toLowerCase().includes(prerequisiteQuery);
+          const matchesName = course.courseName?.toLowerCase().includes(prerequisiteQuery);
+          if (!matchesCode && !matchesName) return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        const aSelected = formData.prerequisites.some((code) => code.toLowerCase() === a.courseCode?.toLowerCase());
+        const bSelected = formData.prerequisites.some((code) => code.toLowerCase() === b.courseCode?.toLowerCase());
+        if (aSelected && !bSelected) return -1;
+        if (!aSelected && bSelected) return 1;
+        const aNum = getCourseCodeNumber(a.courseCode) || 0;
+        const bNum = getCourseCodeNumber(b.courseCode) || 0;
+        if (aNum !== bNum) return aNum - bNum;
+        return (a.courseCode || '').localeCompare(b.courseCode || '');
+      });
+  }, [
+    courses,
+    currentCodeNum,
+    currentIsEnglish,
+    currentIsGerman,
+    currentIsHuma,
+    formData.courseCode,
+    formData.prerequisites,
+    prerequisiteQuery,
+    selectedCourse?._id,
+  ]);
   const courseForm = (
     <form className="admin-courses__form" onSubmit={handleSubmit} noValidate>
       <div className="admin-courses__form-grid">
         <CourseField id="course-code" label="Course Code">
           <input id="course-code" name="courseCode" value={formData.courseCode} onChange={updateFormField} placeholder="e.g. CSEN 401" />
         </CourseField>
-        <CourseField id="course-name" label="Course Name">
+        <CourseField id="course-name" label="Course Name" span2>
           <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name" />
         </CourseField>
         <CourseField id="course-type" label="Course Type">
@@ -493,9 +677,6 @@ export default function CoursesPage() {
             <option value="DMET">DMET</option>
             <option value="BOTH">Both</option>
           </select>
-        </CourseField>
-        <CourseField id="credit-hours" label="Credit Hours">
-          <input id="credit-hours" type="number" min="1" max="8" step="1" name="creditHours" value={formData.creditHours} onChange={updateFormField} placeholder="2" />
         </CourseField>
         <CourseField id="offering-seasons" label="Offering Seasons" group>
           <details
@@ -560,58 +741,31 @@ export default function CoursesPage() {
             )}
           </details>
         </CourseField>
-        <CourseField id="prerequisites" label="Prerequisites" group>
-          <details
-            id="prerequisites"
-            className="admin-courses__prerequisite-dropdown"
-            aria-labelledby="prerequisites-label"
-          >
-            <summary>
-              <span>
-                {formData.prerequisites.length
-                  ? `${formData.prerequisites.length} selected`
-                  : 'Select prerequisites'}
-              </span>
-            </summary>
-            <div className="admin-courses__prerequisite-options">
-              <input
-                type="search"
-                className="admin-courses__prerequisite-search"
-                value={prerequisiteSearch}
-                onChange={(event) => setPrerequisiteSearch(event.target.value)}
-                placeholder="Search course code or name"
-                aria-label="Search prerequisite courses by course code or name"
-              />
-              {availablePrerequisites.map((course) => (
-                <label key={course._id}>
-                  <input
-                    type="checkbox"
-                    checked={formData.prerequisites.some(
-                      (code) => code.toLowerCase() === course.courseCode.toLowerCase()
-                    )}
-                    disabled={
-                      formData.prerequisites.length >= 3
-                      && !formData.prerequisites.some(
-                        (code) => code.toLowerCase() === course.courseCode.toLowerCase()
-                      )
-                    }
-                    onChange={(event) => togglePrerequisite(course.courseCode, event.target.checked)}
-                  />
-                  <span>{course.courseCode} — {course.courseName}</span>
-                </label>
-              ))}
-              {availablePrerequisites.length === 0 && (
-                <span className="admin-courses__prerequisite-empty">
-                  {prerequisiteQuery ? 'No matching courses found.' : 'No other courses are available.'}
-                </span>
-              )}
-            </div>
-          </details>
-        </CourseField>
       </div>
-      <section className="admin-courses__hours">
-        <h3>Weekly Contact Hours</h3>
+
+      <section className="admin-courses__section admin-courses__hours-section">
+        <div className="admin-courses__section-header">
+          <div>
+            <h3>Credit & Weekly Contact Hours</h3>
+            <span className="admin-courses__section-hint">
+              Lecture, tutorial, and lab hours auto-calculate from credit hours and can be edited.
+            </span>
+          </div>
+        </div>
         <div className="admin-courses__hours-grid">
+          <CourseField id="credit-hours" label="Credit Hours">
+            <input
+              id="credit-hours"
+              type="number"
+              min="1"
+              max="8"
+              step="1"
+              name="creditHours"
+              value={formData.creditHours}
+              onChange={updateFormField}
+              placeholder="e.g. 4"
+            />
+          </CourseField>
           {[
             ['lectureHours', 'Lecture'],
             ['tutorialHours', 'Tutorial'],
@@ -629,6 +783,74 @@ export default function CoursesPage() {
               />
             </CourseField>
           ))}
+        </div>
+      </section>
+
+      <section className="admin-courses__section admin-courses__prerequisites-section">
+        <div className="admin-courses__section-header">
+          <div>
+            <h3>Prerequisites</h3>
+            <span className="admin-courses__section-hint">
+              Select up to 3 prerequisite courses required before taking this course.
+            </span>
+          </div>
+          <span className="admin-courses__prereq-counter-text">
+            {formData.prerequisites.length} / 3 selected
+          </span>
+        </div>
+
+        <div className="admin-courses__prereq-search-row">
+          <input
+            type="search"
+            className="admin-courses__prerequisite-search"
+            value={prerequisiteSearch}
+            onChange={(event) => setPrerequisiteSearch(event.target.value)}
+            placeholder="Search eligible courses by code or name…"
+            aria-label="Search prerequisite courses"
+          />
+          {prerequisiteSearch && (
+            <button
+              type="button"
+              className="admin-courses__search-clear"
+              onClick={() => setPrerequisiteSearch('')}
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        <div className="admin-courses__prereq-table">
+          {availablePrerequisites.map((course) => {
+            const isSelected = formData.prerequisites.some(
+              (code) => code.toLowerCase() === course.courseCode.toLowerCase()
+            );
+            const isMaxReached = formData.prerequisites.length >= 3 && !isSelected;
+            return (
+              <label
+                key={course._id}
+                className={`admin-courses__prereq-row${isSelected ? ' is-selected' : ''}${isMaxReached ? ' is-disabled' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  disabled={isMaxReached}
+                  onChange={(event) => togglePrerequisite(course.courseCode, event.target.checked)}
+                />
+                <span className="admin-courses__prereq-cell-code">{course.courseCode}</span>
+                <span className="admin-courses__prereq-cell-name">{course.courseName}</span>
+                <span className="admin-courses__prereq-cell-meta">
+                  {course.creditHours ? `${course.creditHours} Cr` : ''}
+                  {course.recommendedSemester?.length ? ` • Semester ${course.recommendedSemester.join(',')}` : ''}
+                </span>
+              </label>
+            );
+          })}
+          {availablePrerequisites.length === 0 && (
+            <div className="admin-courses__prereq-empty">
+              {prerequisiteQuery ? 'No matching courses found.' : 'No eligible courses available with lower codes.'}
+            </div>
+          )}
         </div>
       </section>
       {formError && <div className="admin-courses__form-error" role="alert">{formError}</div>}
@@ -683,7 +905,17 @@ export default function CoursesPage() {
           {isEditPage && loadError && <div className="admin-courses__notice is-error" role="alert">{loadError}</div>}
           {isEditPage && !loadError && (authLoading || loading) ? (
             <div className="admin-courses__state">Loading course details…</div>
-          ) : isEditPage && (loadError || !selectedCourse) ? null : (
+          ) : isEditPage && (loadError || !selectedCourse) ? (
+            <div className="admin-courses__modal-actions" style={{ marginTop: '16px', justifyContent: 'flex-start' }}>
+              <button
+                type="button"
+                className="admin-courses__secondary"
+                onClick={() => navigate('/admin/courses')}
+              >
+                ← Back to Courses Catalog
+              </button>
+            </div>
+          ) : (
             courseForm
           )}
         </section>
