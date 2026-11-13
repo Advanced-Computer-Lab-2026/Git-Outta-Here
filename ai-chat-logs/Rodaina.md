@@ -19,4 +19,5 @@ This file will contain links to AI chat logs used by team member Rodaina Soliman
 | AI Model | URL | Purpose |
 | :--- | :--- | :--- |
 | Claude Code | [Documentation](https://docs.google.com/document/d/1y9kfz4t8gwwVRQaVINhxdIvYpAPv3e0GzAn1ZRV7gYk/edit?usp=sharing) | Updating documentation for the project |
-| OpenCode | [Sprint 2](https://docs.google.com/document/d/1967q7efsG62bxkcreyeoT1KxR3hkOOs8yXO5iXzYA28/edit?usp=sharing) | Requirement 116 |
+| OpenCode | [Sprint 2](https://docs.google.com/document/d/1967q7efsG62bxkcreyeoT1KxR3hkOOs8yXO5iXzYA28/edit?usp=sharing) | Requirement 116-121 |
+| Deepseek | [Probation Service Diagnosis](https://chat.deepseek.com/share/7bqwky44xlxe2brcum) | Debugging probation service |
