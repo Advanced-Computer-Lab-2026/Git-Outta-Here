@@ -35,6 +35,47 @@
   line-height: 1.15;
 }
 
+.admin-students__heading.financials-heading {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.financials-export-btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #e5ce63;
+  border-radius: 10px;
+  background: #f4e7a1;
+  color: #171717;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.financials-export-btn:hover:not(:disabled) {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
+.financials-export-btn:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.5);
+  outline-offset: 2px;
+}
+
+.financials-export-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .admin-students__filters {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   align-items: end !important;
@@ -504,6 +545,11 @@
 }
 
 @media (max-width: 600px) {
+  .admin-students__heading.financials-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .admin-students__filters {
     grid-template-columns: minmax(0, 1fr) !important;
     padding: 16px !important;
