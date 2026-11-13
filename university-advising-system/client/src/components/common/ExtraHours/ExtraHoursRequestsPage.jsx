@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import './extraHours.css';
 
 export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = true }) {
@@ -20,12 +20,10 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const [modalSettlementOptions, setModalSettlementOptions] = useState([]);
   const [modalSettlementStatuses, setModalSettlementStatuses] = useState([]);
 
-  // Kebab Dropdown Menu state
-  const [openMenuRequestId, setOpenMenuRequestId] = useState(null);
-  const menuRef = useRef(null);
-
-  // Review modal state
-  const [activeModalRequest, setActiveModalRequest] = useState(null);
+  // Workspace View Mode: 'LIST' vs 'REVIEW'
+  const [viewMode, setViewMode] = useState('LIST'); // 'LIST' | 'REVIEW'
+  const [activeReviewRequest, setActiveReviewRequest] = useState(null);
+  const [decisionAction, setDecisionAction] = useState('APPROVED');
   const [responseNote, setResponseNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -39,17 +37,6 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const showConfirm = (title, message, onConfirm) => {
     setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
   };
-
-  // Close kebab menu on outside click
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setOpenMenuRequestId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Fetch advisors list
   useEffect(() => {
@@ -79,7 +66,6 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       const res = await service.getExtraHoursRequests(params);
       let dataList = Array.isArray(res) ? res : (res?.data || []);
 
-      // Union (OR) Filtering Logic: Show any record that matches at least one selected filter criteria across sections
       const hasAnyFilter = selectedDecisions.length > 0 || selectedSettlementOptions.length > 0 || selectedSettlementStatuses.length > 0;
       if (hasAnyFilter) {
         dataList = dataList.filter(req => {
@@ -137,15 +123,23 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     }
   };
 
-  const handleDecisionAction = async (requestId, status, note = responseNote) => {
+  const handleOpenReviewPage = (req) => {
+    setActiveReviewRequest(req);
+    setDecisionAction(req.status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+    setResponseNote(req.coordinatorResponse || '');
+    setViewMode('REVIEW');
+  };
+
+  const executeUpdateDecision = async () => {
+    if (!activeReviewRequest) return;
     try {
       setActionLoading(true);
-      await service.updateExtraHoursRequest(requestId, {
-        status,
-        coordinatorResponse: note
+      await service.updateExtraHoursRequest(activeReviewRequest._id, {
+        status: decisionAction,
+        coordinatorResponse: responseNote
       });
-      setActiveModalRequest(null);
-      setResponseNote('');
+      setViewMode('LIST');
+      setActiveReviewRequest(null);
       fetchRequests();
     } catch (err) {
       showAlert('Error', err.message || 'Failed to update request');
@@ -154,50 +148,188 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     }
   };
 
-  const handleApproveWithConfirmation = (req) => {
-    setOpenMenuRequestId(null);
+  const handleUpdateDecisionSubmit = (e) => {
+    e.preventDefault();
+    if (!activeReviewRequest) return;
     showConfirm(
-      'Approve Request',
-      `Are you sure you want to approve the petition for ${req.requestedCreditHours} extra hours for student ${req.student?.user?.fullName || req.student?.studentId}?`,
-      () => handleDecisionAction(req._id, 'APPROVED', 'Approved via quick action menu')
-    );
-  };
-
-  const handleRejectWithConfirmation = (req) => {
-    setOpenMenuRequestId(null);
-    showConfirm(
-      'Reject Request',
-      `Are you sure you want to reject the extra credit hours petition for student ${req.student?.user?.fullName || req.student?.studentId}?`,
-      () => handleDecisionAction(req._id, 'REJECTED', 'Rejected via quick action menu')
-    );
-  };
-
-  const handleModalApprove = () => {
-    if (!activeModalRequest) return;
-    showConfirm(
-      'Approve Request',
-      `Are you sure you want to approve this extra hours request with the provided justification note?`,
-      () => handleDecisionAction(activeModalRequest._id, 'APPROVED', responseNote)
-    );
-  };
-
-  const handleModalReject = () => {
-    if (!activeModalRequest) return;
-    showConfirm(
-      'Reject Request',
-      `Are you sure you want to reject this extra hours request?`,
-      () => handleDecisionAction(activeModalRequest._id, 'REJECTED', responseNote)
+      `${decisionAction === 'APPROVED' ? 'Approve' : 'Reject'} Request`,
+      `Are you sure you want to ${decisionAction.toLowerCase()} this extra hours petition?`,
+      executeUpdateDecision
     );
   };
 
   const activeFiltersCount = selectedDecisions.length + selectedSettlementOptions.length + selectedSettlementStatuses.length;
 
+  // ==========================================
+  // REVIEW PAGE VIEW MODE
+  // ==========================================
+  if (viewMode === 'REVIEW' && activeReviewRequest) {
+    return (
+      <div className="extra-hours-container" style={{ gap: '16px' }}>
+        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '0' }}>
+          <div>
+            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>Review Extra Credit Hours Petition</h2>
+            <p style={{ fontSize: '12px', margin: 0 }}>Request ID: {activeReviewRequest._id}</p>
+          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setViewMode('LIST')}
+          >
+            ← Back to Requests List
+          </button>
+        </div>
+
+        <form onSubmit={handleUpdateDecisionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="review-meta-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', background: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+            <div className="review-meta-item">
+              <span className="review-meta-label">Student Name</span>
+              <span className="review-meta-value"><strong>{activeReviewRequest.student?.user?.fullName || 'N/A'}</strong></span>
+            </div>
+            <div className="review-meta-item">
+              <span className="review-meta-label">Student ID</span>
+              <span className="review-meta-value"><strong>{activeReviewRequest.student?.studentId || 'N/A'}</strong></span>
+            </div>
+            <div className="review-meta-item">
+              <span className="review-meta-label">Requesting Advisor</span>
+              <span className="review-meta-value"><strong>{activeReviewRequest.advisor?.user?.fullName || 'N/A'}</strong></span>
+            </div>
+            <div className="review-meta-item">
+              <span className="review-meta-label">Requested Hours</span>
+              <span className="review-meta-value highlight-hours"><strong>{activeReviewRequest.requestedCreditHours} Hours</strong></span>
+            </div>
+          </div>
+
+          <div style={{ background: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--admin-ink)' }}>Itemized Course Pricing Breakdown</h4>
+            <div className="review-courses-table-wrapper">
+              <table className="review-courses-table" style={{ fontSize: '13px' }}>
+                <thead>
+                  <tr>
+                    <th>Course Code</th>
+                    <th>Credits</th>
+                    <th>Rate / Hr</th>
+                    <th className="text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeReviewRequest.itemizedCost?.subtotals?.map((sub, idx) => (
+                    <tr key={idx}>
+                      <td><strong>{sub.courseCode}</strong></td>
+                      <td>{sub.creditHours} hrs</td>
+                      <td>EGP {sub.pricePerHour}</td>
+                      <td className="text-right"><strong>EGP {sub.subtotal}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan="3" className="text-right"><strong>Total Cost:</strong></td>
+                    <td className="text-right total-cost-val"><strong>EGP {activeReviewRequest.itemizedCost?.totalCost}</strong></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div style={{ background: 'var(--admin-surface-tint, #f8f9fa)', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--admin-ink)' }}>Coordinator Decision & Feedback</h4>
+            <div style={{ display: 'flex', gap: '24px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', fontWeight: '500' }}>
+                <input
+                  type="radio"
+                  name="decisionAction"
+                  value="APPROVED"
+                  checked={decisionAction === 'APPROVED'}
+                  onChange={(e) => setDecisionAction(e.target.value)}
+                />
+                Approve Petition
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', fontWeight: '500' }}>
+                <input
+                  type="radio"
+                  name="decisionAction"
+                  value="REJECTED"
+                  checked={decisionAction === 'REJECTED'}
+                  onChange={(e) => setDecisionAction(e.target.value)}
+                />
+                Reject Petition
+              </label>
+            </div>
+
+            <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: 0 }}>
+              <label className="review-meta-label" style={{ fontSize: '12px' }}>Coordinator Feedback / Response Note</label>
+              <textarea
+                rows="4"
+                placeholder="Provide feedback, approval notes, or rejection reasoning..."
+                value={responseNote}
+                onChange={(e) => setResponseNote(e.target.value)}
+                style={{ padding: '10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px', background: '#fff' }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setViewMode('LIST')}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={actionLoading}
+            >
+              {actionLoading ? 'Saving Decision...' : 'Submit Decision'}
+            </button>
+          </div>
+        </form>
+
+        {dialogState.isOpen && (
+          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+            <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px' }}>{dialogState.title}</h3>
+              <p style={{ color: 'var(--admin-body)', fontSize: '13px', marginBottom: '16px' }}>{dialogState.message}</p>
+              <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+                {dialogState.type === 'confirm' && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setDialogState({ ...dialogState, isOpen: false })}
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    const cb = dialogState.onConfirm;
+                    setDialogState({ ...dialogState, isOpen: false });
+                    if (cb) cb();
+                  }}
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ==========================================
+  // LIST VIEW MODE
+  // ==========================================
   return (
     <div className="extra-hours-container">
       <div className="extra-hours-header">
         <div>
           <h2>Manage Extra Credit Hours Requests</h2>
-          <p>Review student petitions for extra credit hours. Click any pending row or use the action menu to process.</p>
+          <p>Review student petitions for extra credit hours. Click any row or click Review to inspect and process.</p>
         </div>
       </div>
 
@@ -294,7 +426,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
               <th>Itemized Cost</th>
               <th>Decision</th>
               <th>Settlement</th>
-              <th className="text-right" style={{ width: '90px' }}>Actions</th>
+              <th className="text-right" style={{ width: '100px' }}>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -303,114 +435,53 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
             ) : requests.length === 0 ? (
               <tr><td colSpan="7" className="text-center">No extra-hours requests found.</td></tr>
             ) : (
-              requests.map((req) => {
-                const isPending = req.status === 'PENDING';
-                const isMenuOpen = openMenuRequestId === req._id;
-
-                return (
-                  <tr
-                    key={req._id}
-                    className={isPending ? 'clickable-row' : 'disabled-row'}
-                    onClick={() => {
-                      if (isPending) {
-                        setActiveModalRequest(req);
-                        setResponseNote('');
-                      }
-                    }}
-                    title={isPending ? "Click to Review Request" : "Request already processed"}
-                  >
-                    <td>
-                      <strong>{req.student?.user?.fullName || 'N/A'}</strong>
-                      <span className="sub-text">{req.student?.studentId}</span>
-                      {isPending ? (
-                        <span className="click-review-hint">Click to Review Request</span>
-                      ) : (
-                        <span className="processed-hint">Processed</span>
-                      )}
-                    </td>
-                    <td>{req.advisor?.user?.fullName || 'N/A'}</td>
-                    <td>
-                      <span className="badge-hours">{req.requestedCreditHours} hrs</span>
-                    </td>
-                    <td>
-                      <div className="cost-breakdown">
-                        <strong>EGP {req.itemizedCost?.totalCost}</strong>
-                        <span className="sub-text">({req.itemizedCost?.subtotals?.length || 0} course items)</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`status-badge status-${req.status?.toLowerCase()}`}>
-                        {req.status}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
-                        {req.settlementStatus}
-                      </span>
-                      <span className="sub-text">Option: {req.settlementOption}</span>
-                    </td>
-                    <td className="text-right" style={{ position: 'relative' }}>
-                      {isPending ? (
-                        <div className="kebab-menu-wrapper" ref={isMenuOpen ? menuRef : null}>
-                          <button
-                            type="button"
-                            className="kebab-trigger-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenMenuRequestId(isMenuOpen ? null : req._id);
-                            }}
-                            title="Actions"
-                          >
-                            ⋮
-                          </button>
-
-                          {isMenuOpen && (
-                            <div className="kebab-dropdown-panel">
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenMenuRequestId(null);
-                                  setActiveModalRequest(req);
-                                  setResponseNote('');
-                                }}
-                              >
-                                Review Petition
-                              </button>
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                style={{ color: 'var(--admin-success, #2e7d32)', fontWeight: '600' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleApproveWithConfirmation(req);
-                                }}
-                              >
-                                Approve Request
-                              </button>
-                              <div className="kebab-dropdown-divider"></div>
-                              <button
-                                type="button"
-                                className="kebab-dropdown-item"
-                                style={{ color: 'var(--admin-danger, #e74c3c)', fontWeight: '600' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRejectWithConfirmation(req);
-                                }}
-                              >
-                                Reject Request
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="processed-hint">Locked</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
+              requests.map((req) => (
+                <tr
+                  key={req._id}
+                  className="clickable-row"
+                  onClick={() => handleOpenReviewPage(req)}
+                  title="Click to review or update decision"
+                >
+                  <td>
+                    <strong>{req.student?.user?.fullName || 'N/A'}</strong>
+                    <span className="sub-text">{req.student?.studentId}</span>
+                    <span className="click-review-hint">Click to Review Petition</span>
+                  </td>
+                  <td>{req.advisor?.user?.fullName || 'N/A'}</td>
+                  <td>
+                    <span className="badge-hours">{req.requestedCreditHours} hrs</span>
+                  </td>
+                  <td>
+                    <div className="cost-breakdown">
+                      <strong>EGP {req.itemizedCost?.totalCost}</strong>
+                      <span className="sub-text">({req.itemizedCost?.subtotals?.length || 0} course items)</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`status-badge status-${req.status?.toLowerCase()}`}>
+                      {req.status}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
+                      {req.settlementStatus}
+                    </span>
+                    <span className="sub-text">Option: {req.settlementOption}</span>
+                  </td>
+                  <td className="text-right">
+                    <button
+                      type="button"
+                      className="btn-primary-sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenReviewPage(req);
+                      }}
+                    >
+                      Review
+                    </button>
+                  </td>
+                </tr>
+              ))
             )}
           </tbody>
         </table>
@@ -499,114 +570,6 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         </div>
       )}
 
-      {/* Restructured Review & Decision Modal */}
-      {activeModalRequest && (
-        <div className="admin-modal-backdrop" onClick={() => setActiveModalRequest(null)}>
-          <div className="admin-modal-card review-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <div>
-                <h3>Review Extra Hours Petition</h3>
-                <span className="sub-text">Request ID: {activeModalRequest._id}</span>
-              </div>
-              <button type="button" className="close-modal-x" onClick={() => setActiveModalRequest(null)}>×</button>
-            </div>
-
-            <div className="review-modal-body">
-              <div className="review-meta-grid">
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Student Name</span>
-                  <span className="review-meta-value">{activeModalRequest.student?.user?.fullName || 'N/A'}</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Student ID</span>
-                  <span className="review-meta-value">{activeModalRequest.student?.studentId || 'N/A'}</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Requesting Advisor</span>
-                  <span className="review-meta-value">{activeModalRequest.advisor?.user?.fullName || 'N/A'}</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Total Hours Requested</span>
-                  <span className="review-meta-value highlight-hours">{activeModalRequest.requestedCreditHours} Hours</span>
-                </div>
-              </div>
-
-              <div className="review-section-block">
-                <span className="review-section-title">Itemized Course Pricing Breakdown</span>
-                <div className="review-courses-table-wrapper">
-                  <table className="review-courses-table">
-                    <thead>
-                      <tr>
-                        <th>Course Code</th>
-                        <th>Credits</th>
-                        <th>Rate / Hr</th>
-                        <th className="text-right">Subtotal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeModalRequest.itemizedCost?.subtotals?.map((sub, idx) => (
-                        <tr key={idx}>
-                          <td><strong>{sub.courseCode}</strong></td>
-                          <td>{sub.creditHours} hrs</td>
-                          <td>EGP {sub.pricePerHour}</td>
-                          <td className="text-right"><strong>EGP {sub.subtotal}</strong></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td colSpan="3" className="text-right"><strong>Total Cost:</strong></td>
-                        <td className="text-right total-cost-val"><strong>EGP {activeModalRequest.itemizedCost?.totalCost}</strong></td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
-
-              <div className="review-section-block">
-                <label className="review-section-title" htmlFor="coordinator-response-note">Coordinator Response / Justification Note</label>
-                <textarea
-                  id="coordinator-response-note"
-                  rows="3"
-                  placeholder="Provide feedback, approval notes, or rejection reasoning..."
-                  value={responseNote}
-                  onChange={(e) => setResponseNote(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="admin-modal-actions review-modal-actions-bar">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setActiveModalRequest(null)}
-              >
-                Cancel
-              </button>
-              <div className="review-decision-buttons">
-                <button
-                  type="button"
-                  className="btn-danger"
-                  disabled={actionLoading}
-                  onClick={handleModalReject}
-                >
-                  Reject
-                </button>
-                <button
-                  type="button"
-                  className="btn-success"
-                  disabled={actionLoading}
-                  onClick={handleModalApprove}
-                >
-                  Approve
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation & Alert Popup Dialog */}
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
           <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
