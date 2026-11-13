@@ -784,6 +784,8 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
       expect(log).toBeDefined();
       expect(log.scheduleVersion).toBe(1);
       expect(log.userId.toString()).toBe(advisorUser._id.toString());
+      expect(log.scheduleSnapshot.term).toBe(activeTerm.name);
+      expect(log.scheduleSnapshot.slots.length).toBeGreaterThan(0);
     });
   });
 
@@ -877,6 +879,8 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
       expect(log.scheduleVersion).toBe(2);
       expect(log.reopeningReason).toBe(reopenReason);
       expect(log.userId.toString()).toBe(advisorUser._id.toString());
+      expect(log.scheduleSnapshot.term).toBe(activeTerm.name);
+      expect(log.scheduleSnapshot.slots).toHaveLength(1);
     });
   });
 });

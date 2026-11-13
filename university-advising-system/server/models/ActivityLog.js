@@ -1,4 +1,22 @@
 const mongoose = require('mongoose');
+
+const ScheduleSlotSnapshotSchema = new mongoose.Schema({
+  courseCode: String,
+  courseName: String,
+  componentType: String,
+  groupNumber: mongoose.Schema.Types.Mixed,
+  day: String,
+  startTime: String,
+  endTime: String,
+  room: String,
+  instructor: String,
+}, { _id: false });
+
+const ScheduleSnapshotSchema = new mongoose.Schema({
+  term: String,
+  studyGroup: String,
+  slots: { type: [ScheduleSlotSnapshotSchema], default: [] },
+}, { _id: false });
 /**
  * ============================================================================
  * PURPOSE:
@@ -78,6 +96,8 @@ const ScheduleActivityLogSchema = new mongoose.Schema(
         return this.action === 'REOPENED';
       },
     },
+    // Keep the schedule as it was at this action, even after later edits.
+    scheduleSnapshot: { type: ScheduleSnapshotSchema, default: undefined },
   },
   { timestamps: true }
 );

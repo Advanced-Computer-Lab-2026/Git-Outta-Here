@@ -481,53 +481,5 @@
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
-  },
-  {
-    "_id": "6abfc040c872370a0ea11900",
-    "courseCode": "CSEN 301",
-    "termId": "6abf8000c872370a0ea11710",
-    "instructors": ["Dr. Nada El-Fishawy"],
-    "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
-  },
-  {
-    "_id": "6abfc041c872370a0ea11901",
-    "courseCode": "MATH 301",
-    "termId": "6abf8000c872370a0ea11710",
-    "instructors": ["Dr. Ahmed Hassan"],
-    "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
-  },
-  {
-    "_id": "6abfc042c872370a0ea11902",
-    "courseCode": "CSEN 102",
-    "termId": "6abf8000c872370a0ea11710",
-    "instructors": ["Dr. Laila Mostafa"],
-    "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
-  },
-  {
-    "_id": "6abfc043c872370a0ea11903",
-    "courseCode": "PHYS 101",
-    "termId": "6abf8000c872370a0ea11710",
-    "instructors": ["Dr. Laila Mostafa"],
-    "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
   }
 ]

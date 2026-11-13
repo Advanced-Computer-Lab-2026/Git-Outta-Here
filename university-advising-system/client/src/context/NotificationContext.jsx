@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useState, useEffect } from 'react';
 import { notificationService } from '../services/notificationService';
 import { connectRealtime, disconnectRealtime } from '../services/realtime';
 import { useAuth } from '../hooks/useAuth';
@@ -7,11 +7,16 @@ export const NotificationContext = createContext(null);
 
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
+  // Only set by the live socket handler. Historical notifications restored by
+  // the initial REST load never touch it, so the bell can chime on live
+  // arrivals without having to diff the list.
+  const [lastArrival, setLastArrival] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
     if (!user) {
       setNotifications([]);
+      setLastArrival(null);
       disconnectRealtime();
       return undefined;
     }
@@ -25,7 +30,17 @@ export function NotificationProvider({ children }) {
           if (cancelled) return;
           // API shape: { success, data: { notifications, unreadCount }, message }
           const list = res.data?.notifications || res.notifications || [];
-          setNotifications(list);
+          // Merge, do not clobber: a live socket notification that arrived
+          // while this request was in flight must not be dropped.
+          setNotifications((prev) => {
+            const byId = new Map(prev.map((item) => [item._id, item]));
+            for (const item of list) {
+              if (!byId.has(item._id)) byId.set(item._id, item);
+            }
+            return [...byId.values()].sort(
+              (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+            );
+          });
         })
         .catch((err) => {
           console.error('Failed to fetch notifications:', err);
@@ -45,6 +60,9 @@ export function NotificationProvider({ children }) {
           ? prev
           : [notification, ...prev]
       ));
+      // Fires the bell chime + transient toast. Must be set ONLY here so the
+      // first live notification on a fresh page is never swallowed.
+      setLastArrival(notification);
     };
 
     // Re-sync after a reconnect so no notification is missed while offline.
@@ -64,7 +82,12 @@ export function NotificationProvider({ children }) {
     };
   }, [user]);
 
-  const reset = () => setNotifications([]);
+  const reset = useCallback(() => {
+    setNotifications([]);
+    setLastArrival(null);
+  }, []);
+
+  const clearLastArrival = useCallback(() => setLastArrival(null), []);
 
   // ─── Req 5: mutators with optimistic updates ──────────────────────────
   const markAsRead = async (id) => {
@@ -100,6 +123,8 @@ export function NotificationProvider({ children }) {
         reset,
         markAsRead,
         markAllAsRead,
+        lastArrival,
+        clearLastArrival,
       }}
     >
       {children}
