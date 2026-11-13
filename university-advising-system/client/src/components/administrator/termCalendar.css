@@ -119,15 +119,9 @@
 
 .term-cal__step1-duplicate-warning {
   margin: 0;
-  display: inline-flex;
-  align-items: center;
   font-size: 13px;
   font-weight: 500;
-  color: #92400e;
-  background: #fef3c7;
-  border: 1px solid #f1d895;
-  border-radius: 6px;
-  padding: 5px 12px;
+  color: #dc2626;
   text-align: center;
 }
 

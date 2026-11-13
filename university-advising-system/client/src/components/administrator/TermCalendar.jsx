@@ -551,7 +551,7 @@ export default function TermCalendar({
               disabled={saving || isDuplicate}
               title={isDuplicate ? `A term named ${proposedName} already exists` : ''}
             >
-              Next: Configure Events &rarr;
+              Next &rarr;
             </button>
           </div>
         </div>
