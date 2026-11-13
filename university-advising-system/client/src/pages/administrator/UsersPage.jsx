@@ -135,6 +135,7 @@ export default function UsersPage() {
   return (
     <div className="admin-users">
       <header className="admin-users__heading">
+        <p>People</p>
         <h2>User Accounts</h2>
       </header>
 

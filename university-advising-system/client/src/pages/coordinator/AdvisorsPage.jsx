@@ -22,7 +22,7 @@ function ActionButton({ active, disabled, onClick }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`coordinator-advisor__action ${active ? 'coordinator-advisor__action--remove' : 'coordinator-advisor__action--add'}`}
+      className={`coordinator-advisor__action${active ? ' coordinator-advisor__action--remove' : ''}`}
     >
       {disabled ? 'Please wait' : active ? 'Remove' : 'Add'}
     </button>
@@ -100,6 +100,7 @@ export default function AdvisorsPage() {
   const [registeredStaff, setRegisteredStaff] = useState([]);
   const [students, setStudents] = useState([]);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [selectedAdvisor, setSelectedAdvisor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState('');
@@ -156,28 +157,24 @@ export default function AdvisorsPage() {
     };
   }, [loadDirectory]);
 
-  const filteredAdvisors = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    const activeAdvisors = advisors.filter(isActiveAdvisor);
-    const matching = !term
-      ? activeAdvisors
-      : activeAdvisors.filter((advisor) => (
-        advisor.user?.fullName?.toLocaleLowerCase().includes(term)
-        || advisor.user?.email?.toLocaleLowerCase().includes(term)
-      ));
-
-    return matching.map((advisor) => ({
-      _id: advisor._id,
-      fullName: advisor.user?.fullName || 'Name unavailable',
-      email: advisor.user?.email || 'Email unavailable',
-      active: true,
-      advisor,
-    }));
-  }, [advisors, query]);
-
+  // Active advisors and available registered staff merged into one directory.
   const staffDirectory = useMemo(() => {
     const seenEmails = new Set();
     const combined = [];
+
+    for (const advisor of advisors) {
+      if (!isActiveAdvisor(advisor)) continue;
+      const emailKey = advisor.user?.email?.trim().toLocaleLowerCase();
+      if (!emailKey || seenEmails.has(emailKey)) continue;
+      seenEmails.add(emailKey);
+      combined.push({
+        _id: advisor._id,
+        fullName: advisor.user?.fullName || 'Name unavailable',
+        email: advisor.user?.email || 'Email unavailable',
+        active: true,
+        advisor,
+      });
+    }
 
     for (const staff of registeredStaff) {
       const emailKey = staff.email?.trim().toLocaleLowerCase();
@@ -185,9 +182,10 @@ export default function AdvisorsPage() {
       seenEmails.add(emailKey);
       combined.push({
         _id: staff._id,
-        fullName: staff.fullName,
-        email: staff.email,
-        isRemovedAdvisor: false,
+        fullName: staff.fullName || 'Name unavailable',
+        email: staff.email || 'Email unavailable',
+        active: false,
+        advisor: null,
       });
     }
 
@@ -199,23 +197,33 @@ export default function AdvisorsPage() {
       seenEmails.add(emailKey);
       combined.push({
         _id: advisor._id,
-        fullName: advisor.user?.fullName,
-        email,
-        isRemovedAdvisor: true,
+        fullName: advisor.user?.fullName || 'Name unavailable',
+        email: email || 'Email unavailable',
+        active: false,
+        advisor,
       });
     }
 
     return combined;
   }, [advisors, registeredStaff]);
 
-  const filteredRegisteredStaff = useMemo(() => {
+  const filteredDirectory = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    if (!term) return staffDirectory;
-    return staffDirectory.filter((staff) => (
-      staff.fullName?.toLocaleLowerCase().includes(term)
-      || staff.email?.toLocaleLowerCase().includes(term)
-    ));
-  }, [staffDirectory, query]);
+    return staffDirectory.filter((entry) => {
+      const matchesSearch = !term
+        || entry.fullName?.toLocaleLowerCase().includes(term)
+        || entry.email?.toLocaleLowerCase().includes(term);
+      const matchesStatus = !statusFilter
+        || (statusFilter === 'ACTIVE' ? entry.active : !entry.active);
+      return matchesSearch && matchesStatus;
+    });
+  }, [staffDirectory, query, statusFilter]);
+
+  const clearFilters = () => {
+    setQuery('');
+    setStatusFilter('');
+    setNotice('');
+  };
 
   const handleRemoveAdvisor = async (advisor) => {
     const advisorId = advisor._id;
@@ -242,23 +250,23 @@ export default function AdvisorsPage() {
     }
   };
 
-  const addRegisteredStaff = async (staff) => {
-    setBusyKey(staff.email);
+  const addRegisteredStaff = async (entry) => {
+    setBusyKey(entry._id);
     setError('');
     setNotice('');
     try {
-      await coordinatorService.addAdvisor(staff.email);
+      await coordinatorService.addAdvisor(entry.email);
       showSuccess(
-        staff.isRemovedAdvisor
-          ? `${staff.fullName || 'Advisor'} was added as an advisor.`
-          : `Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`
+        entry.advisor
+          ? `${entry.fullName || 'Advisor'} was added as an advisor.`
+          : `Invitation sent to ${entry.fullName}. They will appear as an advisor after setting up their password.`
       );
       await loadDirectory();
     } catch (addError) {
       setError(
         getErrorMessage(
           addError,
-          staff.isRemovedAdvisor ? 'Could not add the advisor.' : 'Could not send the advisor invitation.'
+          entry.advisor ? 'Could not add the advisor.' : 'Could not send the advisor invitation.'
         )
       );
     } finally {
@@ -266,13 +274,13 @@ export default function AdvisorsPage() {
     }
   };
 
-  const advisorColumns = [
+  const columns = [
     {
       key: 'fullName',
-      title: 'Full Name',
+      title: 'Name',
       render: (value) => <span className="coordinator-advisors__name">{value}</span>,
     },
-    { key: 'email', title: 'Email' },
+    { key: 'email', title: 'Email', render: (value) => value },
     {
       key: 'status',
       title: 'Status',
@@ -284,35 +292,9 @@ export default function AdvisorsPage() {
       nowrap: true,
       render: (_, row) => (
         <ActionButton
-          active
+          active={row.active}
           disabled={busyKey === row._id}
-          onClick={() => handleRemoveAdvisor(row.advisor)}
-        />
-      ),
-    },
-  ];
-
-  const staffColumns = [
-    {
-      key: 'fullName',
-      title: 'Full Name',
-      render: (value) => <span className="coordinator-advisors__name">{value || 'Name unavailable'}</span>,
-    },
-    { key: 'email', title: 'Email', render: (value) => value || 'Email unavailable' },
-    {
-      key: 'status',
-      title: 'Status',
-      render: () => <StatusIndicator active={false} />,
-    },
-    {
-      key: 'actions',
-      title: 'Action',
-      nowrap: true,
-      render: (_, staff) => (
-        <ActionButton
-          active={false}
-          disabled={busyKey === staff.email}
-          onClick={() => addRegisteredStaff(staff)}
+          onClick={() => (row.active ? handleRemoveAdvisor(row.advisor) : addRegisteredStaff(row))}
         />
       ),
     },
@@ -322,7 +304,8 @@ export default function AdvisorsPage() {
     <CoordinatorLayout>
       <div className="coordinator-advisors">
         <header className="coordinator-advisors__heading">
-          <h2>Advisors</h2>
+          <p className="coordinator-advisors__eyebrow">People</p>
+          <h2>Manage Advisors</h2>
         </header>
 
         {error && <Notice variant="error">{error}</Notice>}
@@ -332,67 +315,52 @@ export default function AdvisorsPage() {
           </Notice>
         )}
 
-        <section className="coordinator-advisors__filters" aria-label="Search advisors and registered staff">
+        <section className="coordinator-advisors__filters" aria-label="Advisor filters">
           <div className="coordinator-advisors__filter-field">
-            <label htmlFor="advisor-search">Search Advisors</label>
+            <label htmlFor="advisor-search">Search advisors</label>
             <input
               id="advisor-search"
               type="search"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setNotice('');
-              }}
+              onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name or email"
             />
           </div>
-          {query.trim() && (
-            <button
-              type="button"
-              className="coordinator-advisors__clear"
-              onClick={() => {
-                setQuery('');
-                setNotice('');
-              }}
-            >
-              Clear
-            </button>
-          )}
+          <div className="coordinator-advisors__filter-field">
+            <span className="coordinator-advisors__filter-label">Status:</span>
+            <div className="coordinator-advisors__status-filter" role="group" aria-label="Filter advisors by status">
+              {[
+                { label: 'All', value: '' },
+                { label: 'Active', value: 'ACTIVE' },
+                { label: 'Inactive', value: 'INACTIVE' },
+              ].map(({ label, value }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={statusFilter === value ? 'is-selected' : ''}
+                  aria-pressed={statusFilter === value}
+                  onClick={() => setStatusFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" className="coordinator-advisors__clear" onClick={clearFilters}>
+            Clear Filters
+          </button>
         </section>
 
         {loading ? (
           <StateBlock>Loading advisors…</StateBlock>
         ) : (
-          <>
-            <Table
-              columns={advisorColumns}
-              data={filteredAdvisors}
-              keyField="_id"
-              className="coordinator-advisors__table"
-              onRowClick={(row) => setSelectedAdvisor(row.advisor)}
-            />
-
-            <section className="coordinator-staff-card" aria-label="Registered staff">
-              <header className="coordinator-staff-card__header">
-                <h3>Registered Staff</h3>
-                <p>Available university staff who can be added as advisors.</p>
-              </header>
-              {filteredRegisteredStaff.length === 0 ? (
-                <p className="coordinator-staff-card__empty">
-                  {query.trim()
-                    ? 'No registered staff match this search.'
-                    : 'All registered staff are currently active advisors.'}
-                </p>
-              ) : (
-                <Table
-                  columns={staffColumns}
-                  data={filteredRegisteredStaff}
-                  keyField="_id"
-                  className="coordinator-advisors__table coordinator-advisors__table--embedded"
-                />
-              )}
-            </section>
-          </>
+          <Table
+            columns={columns}
+            data={filteredDirectory}
+            keyField="_id"
+            className="coordinator-advisors__table"
+            onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
+          />
         )}
       </div>
 
