@@ -1,10 +1,14 @@
 import api from './api';
 
 export const activitylogService = {
-  // Get all activity logs (Global Activity Page)
-  // Fulfills Req 123 (view all) & Req 124/125 filtering if you pass params later
-  getAll: async () => {
-    const response = await api.get('/activity');
+  // Get schedule activity history with optional server-side filters.
+  getAll: async (params = {}) => {
+    const response = await api.get('/activity', { params });
+    return response.data;
+  },
+
+  getById: async (activityId) => {
+    const response = await api.get(`/activity/${encodeURIComponent(activityId)}`);
     return response.data;
   },
 

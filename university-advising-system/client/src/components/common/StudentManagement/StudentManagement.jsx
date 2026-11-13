@@ -638,6 +638,7 @@ export default function StudentManagement({ role }) {
   return (
     <div className="admin-students">
       <header className="admin-students__heading">
+        <p>People</p>
         <h2>Students</h2>
       </header>
       <div className="admin-students__filters admin-students__filters--students">

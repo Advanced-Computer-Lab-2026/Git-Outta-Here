@@ -13,15 +13,7 @@ const AcademicTermSchema = new mongoose.Schema({
       if (!match) return value.trim();
       const season = match[1].toLowerCase();
       return `${season[0].toUpperCase()}${season.slice(1)} ${match[2]}`;
-    },
-    validate: {
-      validator: (value) => {
-        if (typeof value !== 'string') return false;
-        const match = value.match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
-        return Boolean(match && Number(match[2]) >= 2026);
-      },
-      message: 'Term name must be a season followed by 2026 or a later year.',
-    },
+    }
   },
   status: { type: String, default: 'ACTIVE' },
 

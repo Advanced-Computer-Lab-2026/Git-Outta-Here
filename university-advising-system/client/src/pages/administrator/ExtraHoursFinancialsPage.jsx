@@ -6,6 +6,7 @@ import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal'; // Import your Modal component
 import { extraHoursService } from '../../services/extraHoursService'; 
+import { exportExtraHoursFinancialCsv } from '../../utils/extraHoursFinancialCsv';
 import './adminStudents.css'; 
 import './ExtraHoursFinancialsPage.css'; 
 
@@ -140,9 +141,20 @@ export default function ExtraHoursFinancialsPage() {
 
   return (
     <div className="admin-students">
-      <header className="admin-students__heading">
-        <p>Financials</p>
-        <h2>Extra-Hours Financial Records</h2>
+      <header className="admin-students__heading financials-heading">
+        <div>
+          <p>People</p>
+          <h2>Extra-Hours Financial Records</h2>
+        </div>
+        <button
+          type="button"
+          className="financials-export-btn"
+          onClick={() => exportExtraHoursFinancialCsv(filteredRecords)}
+          disabled={loading || filteredRecords.length === 0}
+          aria-label="Export filtered extra-hours financial records as CSV"
+        >
+          Export CSV
+        </button>
       </header>
 
       <div className="admin-students__filters financials-compact">

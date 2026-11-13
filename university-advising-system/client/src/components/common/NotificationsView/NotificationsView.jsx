@@ -4,7 +4,7 @@ import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
 
-function formatRelativeTime(dateStr) {
+export function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
   const date = new Date(dateStr);
   const diffMs = Date.now() - date.getTime();
@@ -20,7 +20,7 @@ function formatRelativeTime(dateStr) {
 }
 
 // Req. 117 — notification types map to the page where the student can act on them.
-const STUDENT_ROUTES = {
+export const STUDENT_ROUTES = {
   SWAP_REQUEST: '/student/requests',
   SLOT_CHANGE: '/student/requests',
   SCHEDULE: '/student/schedule',
@@ -36,7 +36,7 @@ const STUDENT_ROUTES = {
 // Req. 119 — advisor notifications about assignments and advisee requests.
 // Req. 121 — advising-deadline reminders for assigned schedules that remain open
 // deep-link back to the advisor roster / action queue.
-const ADVISOR_ROUTES = {
+export const ADVISOR_ROUTES = {
   ADVISOR_ASSIGNED: '/advisor/students',
   SLOT_CHANGE: '/advisor/requests/slot-changes',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
@@ -44,7 +44,7 @@ const ADVISOR_ROUTES = {
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
-const COORDINATOR_ROUTES = {
+export const COORDINATOR_ROUTES = {
   GRADUATION_PLAN: '/coordinator/graduation-plans',
   EXIT_EXAM: '/coordinator/requests/exit-exams',
   MANDATORY_REMOVAL: '/coordinator/requests/mandatory-removal',
@@ -54,13 +54,13 @@ const COORDINATOR_ROUTES = {
   ADVISOR_DEADLINE_REMINDER: '/coordinator/pending-work',
 };
 
-const ROUTES_BY_ROLE = {
+export const ROUTES_BY_ROLE = {
   student: STUDENT_ROUTES,
   advisor: ADVISOR_ROUTES,
   coordinator: COORDINATOR_ROUTES,
 };
 
-const TYPE_LABELS = {
+export const TYPE_LABELS = {
   SWAP_REQUEST: 'Schedule swap',
   SLOT_CHANGE: 'Slot change',
   SCHEDULE: 'Schedule',
@@ -163,11 +163,17 @@ export default function NotificationsPage() {
         <ul className="notifications-page__list">
           {visibleNotifications.map((notification) => (
             <li key={notification._id}>
-              <button
-                type="button"
+              <div
                 className={`notifications-page__item${notification.isRead ? '' : ' is-unread'}`}
                 onClick={() => openNotification(notification)}
-                aria-label={`${notification.isRead ? 'Read' : 'Unread'} notification: ${notification.title}`}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openNotification(notification);
+                  }
+                }}
               >
                 <span className="notifications-page__status" aria-hidden="true" />
                 <span className="notifications-page__copy">
@@ -183,7 +189,19 @@ export default function NotificationsPage() {
                     <span className="notifications-page__new">New</span>
                   )}
                 </span>
-              </button>
+                {!notification.isRead && (
+                  <button
+                    type="button"
+                    className="notifications-page__mark-read"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      markAsRead(notification._id);
+                    }}
+                  >
+                    Mark as read
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>

@@ -38,7 +38,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
     "currentSemester": 3,
-    "workflowStatus": "Not Started",
+    "workflowStatus": "Draft",
     "blockingStep": "Draft not created by advisor"
   },
   {

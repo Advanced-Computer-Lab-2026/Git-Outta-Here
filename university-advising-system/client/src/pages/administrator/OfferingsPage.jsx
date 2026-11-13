@@ -273,6 +273,7 @@ export default function OfferingsPage() {
     <div className="admin-offerings">
       <header className="admin-offerings__heading">
         <div>
+          <p className="admin-offerings__eyebrow">Academic</p>
           <h2>{isCreatePage ? 'Create Course Offering' : isEditPage ? 'Edit Course Offering' : 'Course Offerings'}</h2>
         </div>
         {!isFormPage && (

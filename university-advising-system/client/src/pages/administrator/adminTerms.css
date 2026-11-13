@@ -107,15 +107,15 @@
 .admin-terms__small-button.is-primary {
   min-height: 40px;
   padding: 0 16px;
-  border-color: #e5ce63;
-  background: #f4e7a1;
-  color: #171717;
+  border-color: #e1dfd8;
+  background: #fff;
+  color: #393939;
   font-size: 13px;
 }
 
 .admin-terms__small-button.is-primary:hover {
-  border-color: #d6bd4c;
-  background: #efdc7d;
+  border-color: #e1dfd8;
+  background: #f7f6f1;
   transform: translateY(-1px);
 }
 
