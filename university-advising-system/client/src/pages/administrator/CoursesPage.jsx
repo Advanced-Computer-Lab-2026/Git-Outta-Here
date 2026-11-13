@@ -655,6 +655,7 @@ export default function CoursesPage() {
     <div className="admin-courses">
       <header className="admin-courses__heading">
         <div>
+          <p>Academic</p>
           <h2>{isCreatePage ? 'Create New Course' : isEditPage ? 'Edit Course' : 'Course Catalog'}</h2>
         </div>
         {!isFormPage && user?.role === 'administrator' ? (

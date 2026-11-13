@@ -277,6 +277,7 @@ export default function TermsPage() {
     <div className="admin-terms">
       <header className="admin-terms__heading">
         <div>
+          <p>Academic</p>
           <h2>Academic Terms</h2>
         </div>
         {user?.role === 'administrator' && (
