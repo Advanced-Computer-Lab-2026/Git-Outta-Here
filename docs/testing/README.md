@@ -26,6 +26,7 @@ Most tests require specific data (users, notifications, transcripts) to be prese
 - `seed_transcripts.js`: Generates a set of `AcademicRecord` entries for transcript testing.
 - `seed_wallet.js`: Initializes test wallets and transactions.
 - `seed_testing_student.js`: Creates a specific student persona for edge-case testing.
+- `reset_advising_reminder_demo.js`: Resets the advising-deadline reminder demo (open advising workflow, delivery pointers, notifications) so it can be re-fired.
 
 ### How to Seed:
 Run the scripts using Node.js:
@@ -85,6 +86,17 @@ node tests/probation_warning_test.js --show-email
 - **Part B** (server required): checks the HTTP contract of `POST /api/schedules/reminders/evaluate` — unauthenticated reminder evaluation is rejected (`401`), a dry run against a known term returns the evaluation summary (`200` with `dryRun: true` and the resolved term), and an unknown term returns `404`. Export `COORDINATOR_TOKEN` before running it.
 
 The scheduler itself (`server/services/advisingReminderService.js`) sweeps terms whose advising deadline is within the reminder lead window (`ADVISING_DEADLINE_REMINDER_LEAD_DAYS`, default 7 days) ahead of the current time, and delivers the reminder as a mail + in-app notification pair for every active advising student whose assigned schedule remains open.
+
+After seeding, the requirement is testable exactly like the Req. 118 probation warning: the seeded advising student (`sara.hassan@student.guc.edu.eg`) owns the open advising workflow (`workflowStatus: "Draft"`), and the seeded `ACTIVE` term (`Winter 2026`) carries an advising deadline (`2026-11-18`) inside the reminder lead window. Shortly after the server boots, the scheduler therefore sends the `ADVISOR_DEADLINE_REMINDER` mail + notification pair automatically (kickoff ~30 seconds after launch).
+
+To re-run the demo without re-seeding, reset the reminder state first:
+
+```bash
+node university-advising-system/server/seed/helping-scripts/reset_advising_reminder_demo.js
+node university-advising-system/server/seed/helping-scripts/reset_advising_reminder_demo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
+```
+
+Then re-run `POST /api/schedules/reminders/evaluate { "term": "Winter 2026" }` (or reboot the server) to send the reminder again.
 
 ### Test Matrix
 
