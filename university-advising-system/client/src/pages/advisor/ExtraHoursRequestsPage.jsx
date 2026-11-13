@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 
@@ -17,11 +17,11 @@ export default function AdvisorExtraHoursRequestsPage() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [modalDecisions, setModalDecisions] = useState([]);
 
-  // Modal State for Submitting New Extra Hours Request
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Workspace View Mode: 'LIST' vs 'CREATE'
+  const [viewMode, setViewMode] = useState('LIST'); // 'LIST' | 'CREATE'
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedTermId, setSelectedTermId] = useState('');
-  const [requestedCourses, setRequestedCourses] = useState([]); // [{ courseId, courseCode, courseName, creditHours, isRepeated }]
+  const [requestedCourses, setRequestedCourses] = useState([]); 
   const [courseSearch, setCourseSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -36,7 +36,7 @@ export default function AdvisorExtraHoursRequestsPage() {
     setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
   };
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -77,11 +77,11 @@ export default function AdvisorExtraHoursRequestsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, selectedDecisions]);
 
   useEffect(() => {
     fetchRequests();
-  }, [searchQuery, selectedDecisions]);
+  }, [fetchRequests]);
 
   useEffect(() => {
     if (!selectedStudentId) {
@@ -102,12 +102,26 @@ export default function AdvisorExtraHoursRequestsPage() {
     setRequestedCourses([]);
   }, [selectedStudentId]);
 
-  const handleOpenCreateModal = () => {
+  // Set of attempted course codes for automatic repetition detection
+  const attemptedCourseCodes = new Set(
+    studentRecords.map(r => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null)).filter(Boolean)
+  );
+
+  // Set of successfully passed course codes (excluded from course catalog)
+  const passedCourseCodes = new Set(
+    studentRecords
+      .filter(r => (r.status === 'COMPLETED' || r.grade) && !['F', 'FF'].includes(r.grade?.toUpperCase()))
+      .map(r => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null))
+      .filter(Boolean)
+  );
+
+  const handleOpenCreateWorkspace = () => {
     setSelectedStudentId('');
     setSelectedTermId(academicTerms[0]?._id || '');
     setRequestedCourses([]);
     setStudentRecords([]);
-    setIsModalOpen(true);
+    setCourseSearch('');
+    setViewMode('CREATE');
   };
 
   const handleAddCourse = (course) => {
@@ -120,6 +134,8 @@ export default function AdvisorExtraHoursRequestsPage() {
       return;
     }
 
+    const isRepeated = attemptedCourseCodes.has(course.courseCode);
+
     setRequestedCourses([
       ...requestedCourses,
       {
@@ -127,22 +143,13 @@ export default function AdvisorExtraHoursRequestsPage() {
         courseCode: course.courseCode,
         courseName: course.courseName,
         creditHours: addedHours,
-        isRepeated: false
+        isRepeated
       }
     ]);
   };
 
   const handleRemoveCourse = (courseId) => {
     setRequestedCourses(requestedCourses.filter(rc => rc.courseId !== courseId));
-  };
-
-  const handleToggleRepeat = (courseId) => {
-    setRequestedCourses(requestedCourses.map(rc => {
-      if (rc.courseId === courseId) {
-        return { ...rc, isRepeated: !rc.isRepeated };
-      }
-      return rc;
-    }));
   };
 
   const executeSubmitRequest = async () => {
@@ -170,10 +177,10 @@ export default function AdvisorExtraHoursRequestsPage() {
         if (!res.ok) throw new Error(json.message || 'Failed to submit extra hours request');
       }
 
-      setIsModalOpen(false);
+      setViewMode('LIST');
       fetchRequests();
     } catch (err) {
-      showAlert('Error', err.message || 'Failed to submit extra hours request');
+      showAlert('Error', err.response?.data?.message || err.message || 'Failed to submit extra hours request');
     } finally {
       setActionLoading(false);
     }
@@ -207,19 +214,176 @@ export default function AdvisorExtraHoursRequestsPage() {
   const totalCalculatedHours = requestedCourses.reduce((sum, rc) => sum + rc.creditHours, 0);
   const activeFiltersCount = selectedDecisions.length;
 
-  const filteredCatalogCourses = courses.filter(c =>
-    c.courseCode?.toLowerCase().includes(courseSearch.toLowerCase()) ||
-    c.courseName?.toLowerCase().includes(courseSearch.toLowerCase())
-  );
+  // Course Catalog Filter: Show unattended or failed courses ONLY (exclude successfully passed courses)
+  const filteredCatalogCourses = courses.filter(c => {
+    const matchesSearch = c.courseCode?.toLowerCase().includes(courseSearch.toLowerCase()) ||
+                          c.courseName?.toLowerCase().includes(courseSearch.toLowerCase());
+    const isPassed = passedCourseCodes.has(c.courseCode);
+    return matchesSearch && !isPassed;
+  });
 
+  // CREATE WORKSPACE VIEW
+  if (viewMode === 'CREATE') {
+    return (
+      <div className="extra-hours-container" style={{ gap: '12px' }}>
+        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
+          <div>
+            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>Request Extra Credit Hours Workspace</h2>
+            <p style={{ fontSize: '12px', margin: 0 }}>Catalog lists unattended or failed courses only. New courses = EGP 800/hr | Repeated = EGP 1,000/hr.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button type="button" className="btn-secondary" onClick={() => setViewMode('LIST')}>Cancel / Back</button>
+            <button type="button" className="btn-primary" onClick={handleSubmitRequestClick} disabled={actionLoading}>
+              {actionLoading ? 'Submitting...' : 'Submit Petition'}
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '8px' }}>
+          <div className="form-group grad-field-group" style={{ margin: 0 }}>
+            <label className="review-meta-label" style={{ fontSize: '11px' }}>Advising Student</label>
+            <select
+              className="grad-select-control"
+              value={selectedStudentId}
+              onChange={(e) => setSelectedStudentId(e.target.value)}
+              required
+              style={{ padding: '8px 10px', fontSize: '12px' }}
+            >
+              <option value="">-- Choose Advising Student --</option>
+              {students.map((st) => (
+                <option key={st._id} value={st._id}>
+                  {st.user?.fullName || st.fullName} ({st.studentId})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group grad-field-group" style={{ margin: 0 }}>
+            <label className="review-meta-label" style={{ fontSize: '11px' }}>Academic Term</label>
+            <select
+              className="grad-select-control"
+              value={selectedTermId}
+              onChange={(e) => setSelectedTermId(e.target.value)}
+              required
+              style={{ padding: '8px 10px', fontSize: '12px' }}
+            >
+              <option value="">-- Choose Term --</option>
+              {academicTerms.map((t) => (
+                <option key={t._id} value={t._id}>{t.name || t.termName}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="active-term-bar">
+          <span className="active-term-label">Catalog filtered to unattended/failed courses for selected student.</span>
+          <span className="badge-hours">
+            Total: {totalCalculatedHours} hrs | EGP {totalCalculatedCost.toLocaleString()}
+          </span>
+        </div>
+
+        <div className="grad-modal-split-grid" style={{ minHeight: '320px' }}>
+          <div className="course-bank-panel">
+            <h4>Unattended / Failed Courses Catalog</h4>
+            <input
+              type="text"
+              className="grad-search-input"
+              placeholder="Search catalog..."
+              value={courseSearch}
+              onChange={(e) => setCourseSearch(e.target.value)}
+            />
+            <div className="course-list-scroll" style={{ maxHeight: '240px' }}>
+              {!selectedStudentId ? (
+                <p className="bank-placeholder" style={{ marginTop: '40px' }}>Select an advising student above first.</p>
+              ) : filteredCatalogCourses.length === 0 ? (
+                <p className="bank-placeholder" style={{ marginTop: '40px' }}>No unattended or failed courses found.</p>
+              ) : (
+                filteredCatalogCourses.map((c) => (
+                  <div key={c._id} className="catalog-course-card">
+                    <div>
+                      <strong>{c.courseCode}</strong>
+                      <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr</span>
+                    </div>
+                    <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourse(c)}>+ Add</button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="mapped-term-panel">
+            <h4>Requested Courses ({requestedCourses.length})</h4>
+            <div className="course-list-scroll" style={{ maxHeight: '260px' }}>
+              {requestedCourses.length === 0 ? (
+                <div className="mapped-empty-box" style={{ padding: '30px 16px', marginTop: '10px' }}>
+                  Click <strong>+ Add</strong> from the catalog.
+                </div>
+              ) : (
+                requestedCourses.map((rc) => {
+                  const rate = rc.isRepeated ? 1000 : 800;
+                  return (
+                    <div key={rc.courseId} className="mapped-course-card" style={{ padding: '8px 12px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '6px', marginBottom: '6px' }}>
+                      <div className="mapped-course-header">
+                        <strong>{rc.courseCode} ({rc.creditHours} cr)</strong>
+                        <button type="button" className="remove-course-btn" onClick={() => handleRemoveCourse(rc.courseId)} style={{ background: '#fce8e6', color: '#c5221f', border: 'none', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer', fontSize: '11px' }}>Remove</button>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '11px' }}>
+                        <span className={`status-badge ${rc.isRepeated ? 'status-rejected' : 'status-accepted'}`} style={{ fontSize: '10px', padding: '2px 6px' }}>
+                          {rc.isRepeated ? 'Repeated Course (EGP 1,000/hr)' : 'New Course (EGP 800/hr)'}
+                        </span>
+                        <strong style={{ color: 'var(--admin-ink)' }}>EGP {rc.creditHours * rate}</strong>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {dialogState.isOpen && (
+          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+            <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
+              <h3>{dialogState.title}</h3>
+              <p>{dialogState.message}</p>
+              <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+                {dialogState.type === 'confirm' && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setDialogState({ ...dialogState, isOpen: false })}
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    const cb = dialogState.onConfirm;
+                    setDialogState({ ...dialogState, isOpen: false });
+                    if (cb) cb();
+                  }}
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // LIST VIEW
   return (
-    <div className="extra-hours-container">
-      <div className="extra-hours-header">
+    <div className="extra-hours-container" style={{ gap: '14px' }}>
+      <div className="extra-hours-header" style={{ marginBottom: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div>
           <h2>Extra Credit Hours Requests</h2>
           <p>Submit and track petitions for extra credit hours for your advising students.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={handleOpenCreateModal}>
+        <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
           + Request Extra Hours
         </button>
       </div>
@@ -236,7 +400,7 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
 
         <div className="filter-group">
-          <button type="button" className="btn-secondary all-filters-btn" onClick={() => setIsFilterModalOpen(true)}>
+          <button type="button" className="btn-secondary all-filters-btn" onClick={() => { setModalDecisions([...selectedDecisions]); setIsFilterModalOpen(true); }}>
             All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
           </button>
         </div>
@@ -288,8 +452,8 @@ export default function AdvisorExtraHoursRequestsPage() {
               <tr>
                 <td colSpan="6">
                   <div className="empty-state-box">
-                    <p>No extra-hours requests submitted matching your criteria.</p>
-                    <button type="button" className="btn-primary" onClick={handleOpenCreateModal}>
+                    <p style={{ margin: '0 0 10px 0' }}>No extra-hours requests submitted matching your criteria.</p>
+                    <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
                       Request Extra Hours Now
                     </button>
                   </div>
@@ -302,7 +466,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                   <tr key={req._id} className={!isPending ? 'disabled-row' : ''}>
                     <td>
                       <strong>{req.student?.user?.fullName || 'N/A'}</strong>
-                      <span className="sub-text">{req.student?.studentId}</span>
+                      <span className="sub-text">ID: {req.student?.studentId}</span>
                       {!isPending && <span className="processed-hint">Processed</span>}
                     </td>
                     <td>{req.term?.name || 'Current Term'}</td>
@@ -310,7 +474,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                       <span className="badge-hours">{req.requestedCreditHours} hrs</span>
                     </td>
                     <td>
-                      <strong>EGP {req.itemizedCost?.totalCost || 0}</strong>
+                      <strong>EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</strong>
                       <span className="sub-text">({req.itemizedCost?.subtotals?.length || 0} courses)</span>
                     </td>
                     <td>
@@ -327,7 +491,6 @@ export default function AdvisorExtraHoursRequestsPage() {
         </table>
       </div>
 
-      {/* Filter Modal */}
       {isFilterModalOpen && (
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
@@ -365,117 +528,6 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
       )}
 
-      {/* Create Request Modal */}
-      {isModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="admin-modal-card grad-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Request Extra Credit Hours (Req. 83)</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsModalOpen(false)}>×</button>
-            </div>
-
-            <form onSubmit={handleSubmitRequestClick} className="grad-modal-form-content">
-              <div className="grad-modal-top-grid">
-                <div className="form-group grad-field-group">
-                  <label className="review-meta-label">Advising Student</label>
-                  <select
-                    className="grad-select-control"
-                    value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                    required
-                  >
-                    <option value="">-- Choose Advising Student --</option>
-                    {students.map((st) => (
-                      <option key={st._id} value={st._id}>
-                        {st.user?.fullName || st.fullName} ({st.studentId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-group grad-field-group">
-                  <label className="review-meta-label">Academic Term</label>
-                  <select
-                    className="grad-select-control"
-                    value={selectedTermId}
-                    onChange={(e) => setSelectedTermId(e.target.value)}
-                    required
-                  >
-                    <option value="">-- Choose Term --</option>
-                    {academicTerms.map((t) => (
-                      <option key={t._id} value={t._id}>{t.name || t.termName}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="active-term-bar">
-                <span className="active-term-label">Pricing Rules: New courses = EGP 800/hr | Repeated courses = EGP 1,000/hr</span>
-                <span className="badge-hours">
-                  Total: {totalCalculatedHours} hrs | EGP {totalCalculatedCost}
-                </span>
-              </div>
-
-              <div className="grad-modal-split-grid">
-                <div className="course-bank-panel">
-                  <h4>Course Catalog</h4>
-                  <input
-                    type="text"
-                    className="grad-search-input"
-                    placeholder="Search courses..."
-                    value={courseSearch}
-                    onChange={(e) => setCourseSearch(e.target.value)}
-                  />
-                  <div className="course-list-scroll">
-                    {filteredCatalogCourses.map((c) => (
-                      <div key={c._id} className="catalog-course-card">
-                        <div>
-                          <strong>{c.courseCode}</strong>
-                          <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr</span>
-                        </div>
-                        <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourse(c)}>+ Add</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mapped-term-panel">
-                  <h4>Requested Courses ({requestedCourses.length})</h4>
-                  <div className="course-list-scroll">
-                    {requestedCourses.length === 0 ? (
-                      <div className="mapped-empty-box">
-                        Click <strong>+ Add</strong> from the catalog.
-                      </div>
-                    ) : (
-                      requestedCourses.map((rc) => (
-                        <div key={rc.courseId} className="mapped-course-card">
-                          <div className="mapped-course-header">
-                            <strong>{rc.courseCode} ({rc.creditHours} cr)</strong>
-                            <button type="button" className="remove-course-btn" onClick={() => handleRemoveCourse(rc.courseId)}>Remove</button>
-                          </div>
-                          <label className="exit-exam-checkbox">
-                            <input type="checkbox" checked={rc.isRepeated} onChange={() => handleToggleRepeat(rc.courseId)} />
-                            Is Repeated Course (EGP 1,000 / hr)
-                          </label>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="admin-modal-actions" style={{ marginTop: '16px' }}>
-                <button type="button" className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn-primary" disabled={actionLoading}>
-                  {actionLoading ? 'Submitting...' : 'Submit Extra Hours Petition'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation & Alert Popup Dialog */}
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
