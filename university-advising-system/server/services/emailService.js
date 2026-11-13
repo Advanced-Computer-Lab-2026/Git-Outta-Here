@@ -1,6 +1,12 @@
 const nodemailer = require('nodemailer');
 const config = require('../config/env');
 
+const ORDINALS = Object.freeze([
+  '', 'first', 'second', 'third', 'fourth', 'fifth',
+  'sixth', 'seventh', 'eighth', 'ninth', 'tenth',
+]);
+const ordinalWord = (n) => ORDINALS[n] || `${n}th`;
+
 class EmailService {
   constructor() {
     //this.resend = new Resend(config.RESEND_API_KEY);
@@ -43,8 +49,15 @@ class EmailService {
     }
   }
 
-  async execute(params) {
+  /**
+   * Pure text composition — no IO. Kept separate from `execute` so the exact
+   * subject/body of every template (notably Req. 118's warning and Req. 121's
+   * advising-deadline reminder) can be unit-tested without sending mail.
+   */
+  render(params = {}) {
     const { template, email, name, token } = params;
+    // Optional template-specific payload (e.g. Req. 118 term/GPA/advisor details).
+    const extra = params.extra || {};
 
     let subject = '';
     let body = '';
@@ -88,10 +101,63 @@ class EmailService {
           `— University Advising System`;
         break;
       }
+      // Req. 118 — warning for the 2nd and every subsequent consecutive
+      // probation term until the student returns to good standing.
+      case 'PROBATION_WARNING': {
+        const term = extra.term || 'the current semester';
+        const nextTerm = extra.nextTerm || 'the following semester';
+        const streak = Number.isFinite(Number(extra.streak)) ? Number(extra.streak) : 2;
+
+        const gpaValue = Number(extra.gpa);
+        const hasGpa =
+          extra.gpa !== null &&
+          extra.gpa !== undefined &&
+          extra.gpa !== '' &&
+          Number.isFinite(gpaValue);
+        const gpaLine = hasGpa
+          ? `Your recorded GPA for ${term} is ${gpaValue.toFixed(2)}.`
+          : '';
+
+        subject = `Academic probation warning — ${term}`;
+        body =
+          `Hello ${name},\n\n` +
+          `Our records show that you remained on academic probation during ${term}, ` +
+          `your ${ordinalWord(streak)} consecutive semester on probation.\n\n` +
+          `${gpaLine ? `${gpaLine}\n\n` : ''}` +
+          `If you do not leave probation and return to good academic standing during ${nextTerm}, ` +
+          `you may be exposed to termination from the university.\n\n` +
+          `This is a formal warning, not a termination notice. Please contact your advisor` +
+          `${extra.advisorName ? ` ${extra.advisorName}` : ''} as soon as possible to agree on a recovery plan.\n\n` +
+          `— University Advising System`;
+        break;
+      }
+      // Req. 121 — advising deadline reminder for an assigned schedule that is
+      // still open before the term's advising deadline.
+      case 'ADVISOR_DEADLINE_REMINDER': {
+        const term = extra.term || 'the current term';
+        const daysBefore = Number.isFinite(Number(extra.daysBefore)) ? Number(extra.daysBefore) : null;
+
+        subject = `Advising deadline reminder — ${term}`;
+        body =
+          `Hello ${name},\n\n` +
+          `This is a reminder from the University Advising System.\n\n` +
+          `The advising schedule for student ${extra.studentId || 'the assigned student'} in ${term} is still open and has not been finalized before the advising deadline.\n\n` +
+          `The advising deadline is ${extra.advisingDeadline ? new Date(extra.advisingDeadline).toISOString() : 'the upcoming deadline'}` +
+          `${daysBefore ? ` (${daysBefore} day(s) remaining)` : ''}. Please review and finalize the schedule before the deadline so the advising workflow can proceed.\n\n` +
+          `— University Advising System`;
+        break;
+      }
       default:
         subject = 'University Advising System Notification';
         body = `Hello ${name},\n\nYou have a new notification from the system.`;
     }
+
+    return { subject, body };
+  }
+
+  async execute(params) {
+    const { template, email } = params;
+    const { subject, body } = this.render(params);
 
     // Dev / unconfigured-credentials fallback: print the email instead of sending it.
     if (this.usingConsoleFallback) {

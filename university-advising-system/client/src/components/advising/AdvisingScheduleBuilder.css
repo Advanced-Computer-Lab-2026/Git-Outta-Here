@@ -6,7 +6,36 @@
    calm understated credit-hours metric strip, and vertical advisees list).
    ========================================================================== */
 
-:root {
+:root,
+.asb-root {
+  --admin-ink: #171717;
+  --admin-body: #393939;
+  --admin-muted: #737373;
+  --admin-faint: #62615c;
+  --admin-label: #64748b;
+  --admin-border: #e8e6e0;
+  --admin-border-input: #e1dfd8;
+  --admin-surface: #ffffff;
+  --admin-surface-tint: #f7f6f1;
+  --admin-canvas: #f7f7f4;
+  --admin-yellow: #f4e7a1;
+  --admin-yellow-strong: #c5ad43;
+  --admin-danger: #a12c2c;
+  --admin-danger-border: #f1caca;
+  --admin-danger-bg: #fff8f8;
+  --admin-success: #326343;
+  --admin-success-border: #cce3d2;
+  --admin-success-bg: #f4fbf5;
+  --admin-warning: #92400e;
+  --admin-warning-border: #f1d895;
+  --admin-warning-bg: #fef3c7;
+  --admin-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --admin-radius: 16px;
+  --admin-radius-sm: 10px;
+  --admin-radius-pill: 12px;
+  --admin-shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
+  --admin-shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
+
   --asb-ink: #171717;
   --asb-body: #393939;
   --asb-muted: #737373;
@@ -81,7 +110,7 @@
 .asb-page-title {
   margin: 0;
   color: var(--asb-ink);
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 1.15;
@@ -670,10 +699,11 @@
   font-size: 13px;
   color: var(--asb-body);
   vertical-align: middle;
+  transition: background-color 140ms ease;
 }
 
 .asb-clean-table tr:hover td {
-  background: #faf9f5;
+  background: #f8efd0;
 }
 
 .asb-clean-table tr:last-child td {
@@ -783,153 +813,253 @@
 }
 
 /* ==========================================================================
-   6. VIEW 2: WEEKLY SCHEDULE BUILDER (Offerings Beside Timetable)
+   6. VIEW 2: WEEKLY SCHEDULE BUILDER (Side-by-Side Offerings & Draft Grid)
    ========================================================================== */
-.asb-builder-split-layout {
-  display: grid;
-  grid-template-columns: 380px 1fr;
+
+/* Top Course Selector Strip (Req 75) */
+.asb-course-selector-bar {
+  background: var(--asb-surface);
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 16px 20px;
+  box-shadow: var(--asb-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asb-selector-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.asb-selector-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--asb-muted);
+}
+
+.asb-selector-sub {
+  font-size: 13px;
+  color: var(--asb-body);
+}
+
+.asb-selector-pills-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.asb-course-pill-btn {
+  background: #faf9f5;
+  border: 1px solid var(--asb-border);
+  border-radius: 10px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 140ms ease;
+  min-width: 145px;
+  max-width: 220px;
+}
+
+.asb-course-pill-btn:hover {
+  background: #ffffff;
+  border-color: #c9a227;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.asb-course-pill-btn.selected {
+  background: #fef08a;
+  border: 1.5px solid var(--asb-yellow-dark);
+  box-shadow: 0 2px 8px rgba(202, 138, 4, 0.15);
+}
+
+.asb-pill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.asb-pill-code {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--asb-ink);
+  white-space: nowrap;
+}
+
+.asb-pill-course-name {
+  font-size: 11px;
+  color: var(--asb-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.asb-pill-status {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.asb-pill-status.placed {
+  color: #166534;
+  font-weight: 650;
+}
+
+.asb-pill-status.empty {
+  color: #a3a3a3;
+}
+
+/* Stacked Vertical Layout (2 Schedules Below Each Other) */
+.asb-builder-stacked-layout {
+  display: flex;
+  flex-direction: column;
   gap: 24px;
-  align-items: start;
   width: 100%;
   box-sizing: border-box;
 }
 
-@media (max-width: 1100px) {
-  .asb-builder-split-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.asb-offerings-column {
+.asb-schedule-pane {
   background: var(--asb-surface);
   border: 1px solid var(--asb-border);
   border-radius: var(--asb-radius);
-  padding: 22px;
+  padding: 20px;
   box-shadow: var(--asb-shadow-card);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-height: calc(100vh - 160px);
-  overflow-y: auto;
   box-sizing: border-box;
 }
 
-.asb-course-offering-box {
-  background: #faf9f5;
-  border: 1px solid var(--asb-border);
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.asb-slot-option-row {
-  background: var(--asb-surface);
-  border: 1px solid var(--asb-border);
-  border-radius: 10px;
-  padding: 10px 14px;
+.asb-pane-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  transition: border-color 150ms ease;
+  border-bottom: 1px solid #f0efeb;
+  padding-bottom: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.asb-slot-option-row.assigned {
-  background: var(--asb-success-bg);
-  border-color: var(--asb-success-border);
-}
-
-.asb-slot-cap-pill {
-  font-size: 11px;
+.asb-pane-title {
+  margin: 0 0 2px 0;
+  font-size: 16px;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  white-space: nowrap;
+  color: var(--asb-ink);
 }
 
-.asb-slot-cap-pill.green {
-  background: var(--asb-success-bg);
-  color: var(--asb-success);
-  border: 1px solid var(--asb-success-border);
+.asb-pane-sub {
+  font-size: 12.5px;
+  color: var(--asb-muted);
 }
 
-.asb-slot-cap-pill.yellow {
-  background: var(--asb-warning-bg);
-  color: var(--asb-warning);
-  border: 1px solid var(--asb-warning-border);
-}
-
-.asb-slot-cap-pill.red {
-  background: var(--asb-danger-bg);
-  color: var(--asb-danger);
-  border: 1px solid var(--asb-danger-border);
-}
-
-.asb-calendar-column {
-  background: var(--asb-surface);
-  border: 1px solid var(--asb-border);
-  border-radius: var(--asb-radius);
-  padding: 22px;
-  box-shadow: var(--asb-shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-sizing: border-box;
-}
-
-.asb-grid-table {
-  display: grid;
-  grid-template-columns: 120px repeat(6, 1fr);
+/* Table Horizontal Scroll Wrapper */
+.asb-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--asb-border);
   border-radius: 12px;
-  overflow: hidden;
   background: var(--asb-surface);
 }
 
-.asb-grid-day-head {
-  padding: 14px 10px;
-  font-size: 12px;
-  font-weight: 650;
+/* Grid: Y-axis = Days (1st column), X-axis = 5 Slots */
+.asb-grid-table {
+  display: grid;
+  grid-template-columns: 84px repeat(5, minmax(175px, 1fr));
+  min-width: 960px;
+  width: 100%;
+  background: var(--asb-surface);
+}
+
+.asb-grid-corner-head {
+  padding: 12px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   background: var(--asb-surface-tint);
   color: var(--asb-faint);
   border-bottom: 1px solid var(--asb-border);
   border-right: 1px solid var(--asb-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
 
-.asb-grid-day-head:last-child {
-  border-right: none;
-}
-
-.asb-grid-time-cell {
-  padding: 12px 10px;
+.asb-grid-slot-head {
+  padding: 10px 8px;
   background: var(--asb-surface-tint);
   border-bottom: 1px solid var(--asb-border);
   border-right: 1px solid var(--asb-border);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.asb-grid-slot-head:nth-child(6) {
+  border-right: none;
+}
+
+.asb-slot-head-title {
   font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--asb-ink);
+}
+
+.asb-slot-head-time {
+  font-size: 11px;
+  font-weight: 500;
   color: var(--asb-faint);
+  white-space: nowrap;
+}
+
+.asb-grid-day-cell {
+  padding: 12px 8px;
+  background: var(--asb-surface-tint);
+  border-bottom: 1px solid var(--asb-border);
+  border-right: 1px solid var(--asb-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--asb-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .asb-grid-slot-cell {
-  min-height: 90px;
+  min-height: 74px;
   padding: 6px;
   border-bottom: 1px solid #f0efeb;
   border-right: 1px solid #f0efeb;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 6px;
   background: var(--asb-surface);
+  box-sizing: border-box;
+  min-width: 0;
 }
 
-.asb-grid-slot-cell:last-child {
+.asb-grid-slot-cell:nth-child(6n) {
   border-right: none;
 }
 
@@ -937,76 +1067,261 @@
   background: #fafaf7;
 }
 
-.asb-grid-placed-card {
-  background: var(--asb-surface);
-  border: 1px solid var(--asb-border);
-  border-radius: 8px;
-  padding: 8px;
-  box-shadow: 0 2px 6px rgba(24, 24, 24, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+/* Clean 3-Column Strip Card (Matches Reference Design: Group | Room | Course + Type) */
+.asb-slot-strip-card {
+  display: grid;
+  grid-template-columns: 1.05fr 0.85fr 1.5fr;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 2px;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  color: #475569;
+  cursor: pointer;
+  text-align: center;
+  box-sizing: border-box;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
 }
 
-.asb-grid-placed-card-head {
+.asb-slot-strip-card:hover {
+  background: #fefce8;
+  border-color: #eab308;
+  box-shadow: 0 2px 8px rgba(202, 138, 4, 0.12);
+}
+
+/* Priority-Ranked Live Preferences Bar & Grid Cues */
+.asb-prefs-live-bar {
+  background: #ffffff;
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--asb-shadow-card);
+}
+
+.asb-prefs-live-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.asb-placed-code {
+.asb-prefs-live-eyebrow {
+  font-size: 11px;
   font-weight: 700;
-  font-size: 12px;
-  color: var(--asb-ink);
-}
-
-.asb-placed-type {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--asb-muted);
 }
 
-.asb-placed-type.lec {
-  background: #e0f2fe;
-  color: #0369a1;
+.asb-prefs-live-rule-note {
+  font-size: 11px;
+  color: var(--asb-faint);
 }
 
-.asb-placed-type.tut {
-  background: #fef3c7;
+.asb-prefs-live-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 12.5px;
+  color: var(--asb-body);
+}
+
+.asb-pref-rank-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.asb-pref-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.asb-pref-status-pill.is-ok {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.asb-pref-status-pill.is-warn {
+  background: #fffbeb;
   color: #92400e;
+  border: 1px solid #fde68a;
 }
 
-.asb-placed-type.lab {
+.asb-pref-status-pill.is-neutral {
+  background: #f5f5f4;
+  color: #78716c;
+  border: 1px solid #e7e5e4;
+}
+
+.asb-slot-head-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.asb-grid-pref-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.3;
+}
+
+.asb-grid-pref-tag.is-pref {
   background: #dcfce7;
   color: #166534;
 }
 
-.asb-placed-meta {
-  font-size: 11px;
-  color: var(--asb-muted);
+.asb-grid-pref-tag.is-avoid {
+  background: #fef3c7;
+  color: #92400e;
 }
 
-.asb-placed-actions {
+.asb-grid-day-cell {
+  flex-direction: column;
+}
+
+.asb-grid-day-cell.is-day-warn {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.asb-grid-day-cell.is-day-pref {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.asb-slot-strip-card.is-pref-match {
+  border-color: #86efac;
+  border-left: 3px solid #22c55e;
+}
+
+.asb-slot-strip-card.is-assigned {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.asb-slot-strip-card.is-assigned:hover {
+  background: #dcfce7;
+  border-color: #4ade80;
+}
+
+.asb-slot-strip-card.is-overlapping {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.asb-slot-strip-card.is-overlapping:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.asb-slot-strip-card.is-full {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.asb-slot-strip-card.is-draft-slot:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.asb-slot-strip-card.is-readonly,
+.asb-slot-strip-card.is-readonly:hover {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #475569;
+  box-shadow: none;
+  cursor: default;
+}
+
+.asb-slot-col-left {
+  padding: 6px 6px;
+  border-right: 1px solid #e2e8f0;
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
-.asb-placed-btn {
-  background: transparent;
-  border: 1px solid var(--asb-border-input);
-  border-radius: 6px;
-  font-size: 11px;
+.asb-slot-strip-card {
+  position: relative;
+}
+
+.asb-slot-strip-card[data-capacity]:hover::after {
+  content: attr(data-capacity);
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #171717;
+  color: #ffffff;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 2px 6px;
-  cursor: pointer;
-  color: var(--asb-body);
+  padding: 3px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
 }
 
-.asb-placed-btn:hover {
-  background: var(--asb-surface-tint);
+.asb-slot-col-mid {
+  padding: 6px 4px;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.asb-slot-col-right {
+  padding: 6px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Bottom Horizontal Action Buttons (No Card Container) */
+.asb-schedule-bottom-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 4px 0 12px 0;
 }
 
 /* ==========================================================================
@@ -1079,12 +1394,51 @@
   gap: 10px;
 }
 
-/* Standard PillButton Row Tuning */
+/* Standard PillButton Row Tuning (Stable, no hover jump or missing variable flicker) */
 .asb-clean-table .admin-ui-pill {
   min-height: 34px;
   padding: 0 16px;
-  min-width: 84px;
+  min-width: 88px;
   font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  box-sizing: border-box;
+  transform: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.asb-clean-table .admin-ui-pill--primary {
+  background: var(--asb-yellow);
+  border: 1px solid var(--asb-yellow-strong);
+  color: var(--asb-ink);
+  box-shadow: none;
+}
+
+.asb-clean-table .admin-ui-pill--primary:hover:not(:disabled) {
+  background: var(--asb-yellow-hover);
+  border-color: var(--asb-yellow-strong);
+  transform: none !important;
+  box-shadow: none;
+}
+
+.asb-clean-table .admin-ui-pill--danger {
+  background: var(--asb-danger-bg);
+  border: 1px solid var(--asb-danger-border);
+  color: var(--asb-danger);
+  box-shadow: none;
+}
+
+.asb-clean-table .admin-ui-pill--danger:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #d98f8f;
+  transform: none !important;
+  box-shadow: none;
+}
+
+.asb-clean-table .admin-ui-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
 }
 
 /* ==========================================================================

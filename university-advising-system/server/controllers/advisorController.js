@@ -20,7 +20,11 @@ const ProcessedSchedule = require('../models/ProcessedSchedule');
 const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
+const AcademicTerm = require('../models/AcademicTerm');
 const advisingService = require('../services/advisingService');
+// Req. 120 — coordinator notifications for actionable requests.
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Advisor profile and advisee roster
 
@@ -753,11 +757,37 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
       });
     }
 
-    // Extract priority order from metadata or default list
-    const priorityOrder =
-      preferenceRecord.metadata?.priorityOrder ||
-      preferenceRecord.metadata?.priorities ||
-      ['Preferred Days Off', 'Preferred Time Slots'];
+    // Also check seed fallback if the existing DB document was seeded before all fields were mapped
+    let seedFallback = null;
+    try {
+      const seedPrefs = require('../seed/data/schedulingPreferences.json');
+      const studentEmail = (student.user?.email || '').toLowerCase();
+      if (studentEmail) {
+        seedFallback = seedPrefs.find((sp) => (sp.studentEmail || '').toLowerCase() === studentEmail) || null;
+      }
+    } catch (_) {
+      seedFallback = null;
+    }
+
+    const pickArr = (primary, metaVal, fallbackVal) => {
+      if (Array.isArray(primary) && primary.length > 0) return primary;
+      if (Array.isArray(metaVal) && metaVal.length > 0) return metaVal;
+      if (Array.isArray(fallbackVal) && fallbackVal.length > 0) return fallbackVal;
+      return [];
+    };
+
+    const priorityOrder = pickArr(
+      preferenceRecord.priorityOrder,
+      preferenceRecord.metadata?.priorityOrder || preferenceRecord.metadata?.priorities,
+      seedFallback?.priorityOrder || seedFallback?.metadata?.priorityOrder
+    );
+
+    const resolvedNotes =
+      preferenceRecord.notes ||
+      preferenceRecord.metadata?.notes ||
+      seedFallback?.notes ||
+      seedFallback?.metadata?.notes ||
+      '';
 
     return res.status(200).json({
       success: true,
@@ -772,10 +802,38 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
         hasSubmittedPreferences: true,
         lastUpdated: preferenceRecord.updatedAt,
         preferences: {
-          preferredDaysOff: preferenceRecord.preferredDaysOff || [],
-          preferredTimeSlots: preferenceRecord.preferredTimeSlots || [],
-          priorityOrder: priorityOrder,
-          notes: preferenceRecord.metadata?.notes || 'None',
+          preferredDaysOff: pickArr(
+            preferenceRecord.preferredDaysOff,
+            preferenceRecord.metadata?.preferredDaysOff,
+            seedFallback?.preferredDaysOff
+          ),
+          preferredDaysToAttend: pickArr(
+            preferenceRecord.preferredDaysToAttend,
+            preferenceRecord.metadata?.preferredDaysToAttend,
+            seedFallback?.preferredDaysToAttend
+          ),
+          avoidedDays: pickArr(
+            preferenceRecord.avoidedDays,
+            preferenceRecord.metadata?.avoidedDays,
+            seedFallback?.avoidedDays
+          ),
+          preferredTimeSlots: pickArr(
+            preferenceRecord.preferredTimeSlots,
+            preferenceRecord.metadata?.preferredTimeSlots,
+            seedFallback?.preferredTimeSlots
+          ),
+          avoidedTimeRanges: pickArr(
+            preferenceRecord.avoidedTimeRanges,
+            preferenceRecord.metadata?.avoidedTimeRanges,
+            seedFallback?.avoidedTimeRanges
+          ),
+          preferredGroups: pickArr(
+            preferenceRecord.preferredGroups,
+            preferenceRecord.metadata?.preferredGroups,
+            seedFallback?.preferredGroups
+          ),
+          priorityOrder,
+          notes: resolvedNotes,
           status: preferenceRecord.status,
           rawMetadata: preferenceRecord.metadata || {},
         },
@@ -817,8 +875,14 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2-5. Fetch Draft, Removals, Records, and Curriculum in parallel for high performance
-    const [draft, approvedRemovals, academicRecords, curriculumCourses] = await Promise.all([
+    // 2-5. Fetch Draft, Removals, Records, Curriculum, and Published Offerings in parallel for high performance
+    const activeTermDoc = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
+    const offeringFilter = { publicationStatus: 'published' };
+    if (activeTermDoc) {
+      offeringFilter.term = activeTermDoc._id;
+    }
+
+    const [draft, approvedRemovals, academicRecords, curriculumCourses, publishedOfferings] = await Promise.all([
       DraftSchedule.findOne({ student: student._id }).lean(),
       MandatoryCourseRemovalRequest.find({
         student: student._id,
@@ -833,9 +897,16 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
         major: { $in: [student.major, 'BOTH'] },
         courseType: 'core',
       }).lean(),
+      CourseOffering.find(offeringFilter).populate('course', 'courseCode status').lean(),
     ]);
 
-    const coursesInDraft = draft ? new Set((draft.slots || []).map(s => s.courseCode)) : new Set();
+    const offeredCourseCodes = new Set(
+      (publishedOfferings || [])
+        .filter((off) => off.course && off.course.status !== 'INACTIVE')
+        .map((off) => off.course.courseCode)
+    );
+    const hasPublishedOfferings = offeredCourseCodes.size > 0;
+    const coursesInDraft = new Set();
 
     const excludedCourseIds = new Set();
     approvedRemovals.forEach((removal) => {
@@ -858,8 +929,9 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       const isFailed =
         record.status === 'FAILED' || record.grade === 'F' || record.grade === 'FF';
 
-      // If failed and NOT excluded by an approved removal AND not already in draft
-      if (isFailed && !excludedCourseIds.has(courseIdStr) && !coursesInDraft.has(record.course.courseCode)) {
+      // If failed, offered in current term, and NOT excluded by an approved removal
+      const isFailedOffered = !hasPublishedOfferings || offeredCourseCodes.has(record.course.courseCode);
+      if (isFailed && isFailedOffered && !excludedCourseIds.has(courseIdStr) && !coursesInDraft.has(record.course.courseCode)) {
         failedCourses.push({
           courseId: record.course._id,
           courseCode: record.course.courseCode,
@@ -879,9 +951,11 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       const semList = course.recommendedSemester || course.recommendedSemesters || [];
       const isForStudentSemester = semList.length === 0 || semList.some((sem) => sem <= (student.currentSemester || 1));
 
-      // Unattended = core curriculum course up to current semester, not attempted, not removed, not already in draft
+      // Unattended = core curriculum course up to current semester, offered in current term, not attempted, not removed
+      const isUnattendedOffered = !hasPublishedOfferings || offeredCourseCodes.has(course.courseCode);
       if (
         isForStudentSemester &&
+        isUnattendedOffered &&
         !attemptedOrCurrentCourseIds.has(courseIdStr) &&
         !excludedCourseIds.has(courseIdStr) &&
         !coursesInDraft.has(course.courseCode)
@@ -953,6 +1027,8 @@ exports.createDraftSchedule = async (req, res, next) => {
     }
 
     student.workflowStatus = 'Draft';
+    student.blockingStep = 'Draft under revision by advisor';
+    student.statusUpdatedAt = new Date();
     await student.save();
 
     const preferenceRecord = await SchedulingPreference.findOne({
@@ -978,6 +1054,8 @@ exports.createDraftSchedule = async (req, res, next) => {
       studentDetails: {
         studentId: student.studentId,
         fullName: student.user ? student.user.fullName : 'N/A',
+        workflowStatus: student.workflowStatus,
+        blockingStep: student.blockingStep,
       },
       preferences: preferenceRecord ? {
         hasSubmittedPreferences: true,
@@ -1003,7 +1081,12 @@ exports.createDraftSchedule = async (req, res, next) => {
 exports.addMandatoryCourses = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { term, slotIds } = req.body;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term || req.query?.academicTerm;
+    let slotIds = req.body?.slotIds;
+    if (!slotIds || !Array.isArray(slotIds) || slotIds.length === 0) {
+      const singleId = req.body?.slotId || req.body?.lectureSlotId || req.body?.tutorialSlotId || req.body?.labSlotId;
+      if (singleId) slotIds = [singleId];
+    }
 
     if (!studentIdentifier) return errorResponse(res, 'Student identifier is required', 400);
     if (!term) return errorResponse(res, 'Term is required', 400);
@@ -1019,6 +1102,14 @@ exports.addMandatoryCourses = async (req, res, next) => {
 
     const student = await Student.findOne(lookupQuery);
     if (!student) return errorResponse(res, 'Advising student not found', 404);
+
+    const approvedRemovals = await MandatoryCourseRemovalRequest.find({
+      student: student._id,
+      status: 'APPROVED',
+    }).select('course').lean();
+    const blockedCourseIds = new Set(
+      approvedRemovals.map((r) => r.course?.toString()).filter(Boolean)
+    );
 
     // 2. Retrieve/Create Draft Schedule
     const draft = await DraftSchedule.findOneAndUpdate(
@@ -1055,7 +1146,14 @@ exports.addMandatoryCourses = async (req, res, next) => {
       if (slot.assignedCount >= slot.maxCapacity) {
         return errorResponse(res, `Slot ${slot.groupNumber} for ${slot.offering.course.courseCode} is full`, 400);
       }
-
+      
+      if (blockedCourseIds.has(slot.offering.course._id.toString())) {
+        return errorResponse(
+          res,
+          `Course ${slot.offering.course.courseCode} has an approved removal request and cannot be re-added to this schedule.`,
+          400
+        );
+      }
       const course = slot.offering.course;
       if (!coursesToAdd.has(course._id.toString())) {
         coursesToAdd.add(course._id.toString());
@@ -1104,6 +1202,66 @@ exports.addMandatoryCourses = async (req, res, next) => {
   }
 };
 
+// exports.addBachelorProject = async (req, res, next) => {
+//   try {
+//     const { studentIdentifier } = req.params;
+//     const { term } = req.body;
+
+//     if (!term) return errorResponse(res, 'Term is required', 400);
+
+//     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+//     const lookupQuery = isObjectId
+//       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+//       : { studentId: studentIdentifier };
+
+//     const student = await Student.findOne(lookupQuery);
+//     if (!student) return errorResponse(res, 'Student not found', 404);
+
+//     const isEligible = await advisingService.checkBachelorProjectEligibility(student);
+//     if (!isEligible) return errorResponse(res, 'Student is not eligible for the bachelor project', 403);
+
+//     const draft = await DraftSchedule.findOne({ student: student._id, term: term });
+//     if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+
+//     const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
+//     if (!validation.valid) return errorResponse(res, validation.message, 400);
+
+//     //Might change it later - Carol
+
+
+//     const projectEntry = {
+//       courseCode: 'BACH801',
+//       courseName: 'Bachelor Project',
+//       componentType: 'bachelor project',
+//       groupNumber: 'N/A',
+//       day: 'N/A',
+//       startTime: 'N/A',
+//       endTime: 'N/A',
+//       room: 'N/A',
+//       instructor: 'TBA',
+//     };
+
+//     if (draft.slots.some(s => s.componentType === 'bachelor project')) {
+//       return errorResponse(res, 'Bachelor project is already added to this schedule', 400);
+//     }
+
+//     draft.slots.push(projectEntry);
+//     await draft.save();
+
+//     if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
+//       student.workflowStatus = 'Draft';
+//       student.blockingStep = 'Draft under revision by advisor';
+//       await student.save();
+//     }
+
+//     return successResponse(res, { draft, workflowStatus: student.workflowStatus }, 'Bachelor project added successfully');
+//   } catch (error) {
+//     next(error);
+//   }
+// };
+
+//Might change it later once the ta answers my email - Carol
+
 exports.addBachelorProject = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1111,6 +1269,7 @@ exports.addBachelorProject = async (req, res, next) => {
 
     if (!term) return errorResponse(res, 'Term is required', 400);
 
+    // ---- Student lookup (restored) ----
     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
     const lookupQuery = isObjectId
       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
@@ -1119,19 +1278,38 @@ exports.addBachelorProject = async (req, res, next) => {
     const student = await Student.findOne(lookupQuery);
     if (!student) return errorResponse(res, 'Student not found', 404);
 
+    // ---- Eligibility check (restored) ----
     const isEligible = await advisingService.checkBachelorProjectEligibility(student);
-    if (!isEligible) return errorResponse(res, 'Student is not eligible for the bachelor project', 403);
+    if (!isEligible) {
+      return errorResponse(res, 'Student is not eligible for the bachelor project', 403);
+    }
 
+    // ---- Draft lookup ----
     const draft = await DraftSchedule.findOne({ student: student._id, term: term });
-    if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+    if (!draft) {
+      return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+    }
 
+    // ---- Bachelor-project constraints ----
     const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
     if (!validation.valid) return errorResponse(res, validation.message, 400);
 
-    //Might change it later - Carol
+    // ---- Duplicate guard on BOTH arrays ----
+    const alreadyInSlots = (draft.slots || []).some(
+      (s) => (s.courseCode || '').toUpperCase() === 'BACH801'
+    );
+    const alreadyInCourses = (draft.courses || []).some((c) => {
+      const code = (c.course?.courseCode || c.courseCode || '').toUpperCase();
+      return code === 'BACH801';
+    });
+    if (alreadyInSlots || alreadyInCourses) {
+      return errorResponse(res, 'Bachelor project is already added to this schedule', 400);
+    }
 
+    // ---- Look up the BACH801 catalogue entry so courses[] has a real ObjectId ----
+    const bachCourse = await Course.findOne({ courseCode: 'BACH801' });
 
-    const projectEntry = {
+    const projectSlot = {
       courseCode: 'BACH801',
       courseName: 'Bachelor Project',
       componentType: 'bachelor project',
@@ -1143,11 +1321,18 @@ exports.addBachelorProject = async (req, res, next) => {
       instructor: 'TBA',
     };
 
-    if (draft.slots.some(s => s.componentType === 'bachelor project')) {
-      return errorResponse(res, 'Bachelor project is already added to this schedule', 400);
+    draft.slots.push(projectSlot);
+
+    if (bachCourse) {
+      draft.courses.push({
+        course: bachCourse._id,
+        courseCode: bachCourse.courseCode,
+        courseName: bachCourse.courseName,
+        creditHours: bachCourse.creditHours || 6,
+        isMandatory: true,
+      });
     }
 
-    draft.slots.push(projectEntry);
     await draft.save();
 
     if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
@@ -1156,13 +1341,16 @@ exports.addBachelorProject = async (req, res, next) => {
       await student.save();
     }
 
-    return successResponse(res, { draft, workflowStatus: student.workflowStatus }, 'Bachelor project added successfully');
+    return successResponse(
+      res,
+      { draft, workflowStatus: student.workflowStatus },
+      'Bachelor project added successfully'
+    );
   } catch (error) {
     next(error);
   }
 };
 
-//Might change it later once the ta answers my email - Carol
 exports.requestMandatoryCourseRemoval = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1191,6 +1379,24 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
       reason: reason,
       status: 'PENDING',
     });
+
+    // Req. 120 — a pending removal request is coordinator work. Notification
+    // failures must never roll back the request.
+    try {
+      const course = mongoose.Types.ObjectId.isValid(courseId)
+        ? await Course.findById(courseId).select('courseCode').lean()
+        : null;
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorMandatoryRemovalSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          courseCode: course?.courseCode || String(courseId),
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator removal dispatch failed:', notificationError.message);
+    }
 
     return successResponse(res, removalRequest, 'Removal request submitted successfully');
   } catch (error) {
@@ -1550,7 +1756,9 @@ exports.assignCourseSlots = async (req, res, next) => {
 exports.changeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { term, oldSlotId, newSlotId } = req.body;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
+    const oldSlotId = req.body?.oldSlotId || req.body?.currentSlotId || req.body?.oldSlot;
+    const newSlotId = req.body?.newSlotId || req.body?.targetSlotId || req.body?.newSlot;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1569,7 +1777,8 @@ exports.changeAssignedSlot = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.changeAssignedSlot(student, term, oldSlotId, newSlotId);
+    const allowCrossCourse = Boolean(req.body?.allowCrossCourse);
+    const result = await advisingService.changeAssignedSlot(student, term, oldSlotId, newSlotId, allowCrossCourse);
 
     return successResponse(res, result, 'Assigned slot changed successfully');
   } catch (error) {
@@ -1595,7 +1804,7 @@ exports.removeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier, slotId } = req.params;
     const targetSlotId = slotId || req.body?.slotId || req.query?.slotId;
-    const term = req.query?.term || req.body?.term;
+    const term = req.query?.term || req.body?.term || req.body?.academicTerm;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1679,7 +1888,7 @@ exports.validateDraftSchedule = async (req, res, next) => {
 exports.markScheduleReadyForReview = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const term = req.body?.term || req.query?.term;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1719,7 +1928,7 @@ exports.markScheduleReadyForReview = async (req, res, next) => {
 exports.processAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const term = req.body?.term || req.query?.term;
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
     const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
 
     if (!studentIdentifier) {
@@ -1764,7 +1973,8 @@ exports.processAdvisingSchedule = async (req, res, next) => {
 exports.reopenAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { reason, term } = req.body || {};
+    const { reason } = req.body || {};
+    const term = req.body?.term || req.body?.academicTerm || req.query?.term;
     const advisorUserId = req.user ? (req.user.id || req.user._id) : null;
 
     if (!studentIdentifier) {

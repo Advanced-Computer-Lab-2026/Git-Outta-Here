@@ -54,6 +54,38 @@ Tests are located in the `tests/` folder at the root of the project.
 
 A real Google sync requires valid OAuth credentials and a connected account; without them the sync endpoint correctly answers `409`. The configuration variables are listed in [`docs/api/calendar.md`](../api/calendar.md).
 
+### Probation warnings (Req. 118) specifics
+
+`tests/probation_warning_test.js` has two halves:
+
+- **Part A** (no server, no database): checks `parseTermOrdinal` / `termNameFromOrdinal` (consecutive terms differ by exactly 1), the consecutive-streak walk (good-standing term and ledger gaps break the streak, three terms keep the original streak start), per-streak de-duplication, plus the exact notification and email wording rendered by `emailService.render` — no mail is sent.
+- **Part B** (server required): checks `401` without a JWT, the dry-run evaluation of the active term (must not stamp), dry-run idempotency, `404` for an unknown term, and `GET /api/probation/status`. Export `COORDINATOR_TOKEN` before running it.
+
+The real end-of-term evaluation runs automatically from the server scheduler once a term's `termEnd` passes. For a manual demo, `POST /api/probation/evaluate { "term": "Winter 2026" }` as a coordinator: the seeded `sara.hassan@student.guc.edu.eg` already has a `Summer 2026` probation entry, so the warning fires on the first real run and does not repeat on re-runs.
+
+To run the demo more than once, reset the evaluation (reverts the `Winter 2026` ledger entry, the warning stamp and the `PROBATION_WARNING` notification for Sara, and clears the term stamp):
+
+```bash
+node university-advising-system/server/seed/helping-scripts/reset_probation_demo.js
+node university-advising-system/server/seed/helping-scripts/reset_probation_demo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
+```
+
+To print the exact email without sending it, add `--show-email` to Part A:
+
+```bash
+node tests/probation_warning_test.js --show-email
+```
+
+### Advising deadline reminders (Req. 121) specifics
+
+`tests/advising_reminder_test.js` has two halves:
+
+- **Part A** (no server, no database): checks the reminder due math (`isReminderDue` — a deadline inside the lead window before the advising deadline is due, beyond it or already passed is not), the open-schedule state (`isScheduleOpen` — advising workflows that remain open vs a finalized `Processed` schedule), the per-channel, per-term de-duplication pointers, the notification copy (`ADVISOR_DEADLINE_REMINDER / REMINDER`) and the rendered email copy (`ADVISOR_DEADLINE_REMINDER`) — no mail is sent.
+
+- **Part B** (server required): checks the HTTP contract of `POST /api/schedules/reminders/evaluate` — unauthenticated reminder evaluation is rejected (`401`), a dry run against a known term returns the evaluation summary (`200` with `dryRun: true` and the resolved term), and an unknown term returns `404`. Export `COORDINATOR_TOKEN` before running it.
+
+The scheduler itself (`server/services/advisingReminderService.js`) sweeps terms whose advising deadline is within the reminder lead window (`ADVISING_DEADLINE_REMINDER_LEAD_DAYS`, default 7 days) ahead of the current time, and delivers the reminder as a mail + in-app notification pair for every active advising student whose assigned schedule remains open.
+
 ### Test Matrix
 
 | Feature | Test Script | Seed Required | Verification Goal |
@@ -63,14 +95,30 @@ A real Google sync requires valid OAuth credentials and a connected account; wit
 | **Session Mgmt** | `tests/logout_test.js` | `seed_profiles.js` | Verifies semantic logout. |
 | **User Profiles** | `tests/profile_test.js` | `seed_profiles.js` | Validates `/auth/me` and role-conditional data. |
 | **Notifications** | `tests/notification_test.js` | `seed_profiles.js`, `seed_notifications.js` | Verifies fetching, marking as read, and scoping. |
+| **Notification Events (Reqs 117 / 119 / 120 / 121)** | `tests/notification_events_test.js` | `seed_profiles.js` (HTTP part only) | Verifies every student, advisor and coordinator notification template (assignment, advisee submission/withdrawal, graduation-plan/exit-exam/mandatory-removal/extra-hours action requests, financial reversal, advising-deadline reminder), plus the `type` / `since` / `limit` filters and `unreadCount`. |
+| **Notification Realtime (Req. 117)** | `server/tests/notificationRealtime.test.js` (Jest) | `seed_profiles.js` | Verifies audience gating (normal vs advising), per-user scoping, and Socket.IO JWT auth + room isolation. |
 | **Offerings** | `tests/offering_test.js` | `seed_profiles.js` | Tests offering creation, room conflict detection, and slotting. |
 | **Calendar Sync** | `tests/calendar_test.js` | `seed_profiles.js` (HTTP part only) | Verifies recurring-event generation, the `.ics` export, OAuth state rejection, and that no calendar password is ever requested. |
 | **Email Service** | `tests/email_test.js` | `seed_profiles.js` | Verifies the SMTP/Console fallback for emails. |
+| **Probation Warnings (Req. 118)** | `tests/probation_warning_test.js` | `seed_profiles.js` (HTTP part only) | Verifies term ordinals, consecutive-streak math, per-streak de-duplication, email/notification wording, and the idempotent `dryRun` evaluation. |
+| **Advising Deadline Reminders (Req. 121)** | `tests/advising_reminder_test.js` | `seed_profiles.js` (HTTP part only) | Verifies the reminder due math, open-schedule state, per-channel de-duplication, notification and email wording, and the `POST /api/schedules/reminders/evaluate` dry-run contract. |
 
 ### Example Execution:
 ```bash
 node tests/notification_test.js
+node tests/notification_events_test.js          # Part A needs no server; Part B needs STUDENT_TOKEN
+node tests/probation_warning_test.js            # Part A needs no server; Part B needs COORDINATOR_TOKEN
+node tests/advising_reminder_test.js           # Part A needs no server; Part B needs COORDINATOR_TOKEN
 ```
+
+Run the realtime suite from the server workspace:
+
+```bash
+cd university-advising-system/server
+npx jest tests/notificationRealtime.test.js --detectOpenHandles --forceExit
+```
+
+> Req. 117 delivery requires `socket.io` (server) and `socket.io-client` (client). If they are not installed the suite skips the Socket.IO block and the API still boots (the dependency is required lazily).
 
 ## Troubleshooting
 

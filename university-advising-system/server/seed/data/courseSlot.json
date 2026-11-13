@@ -72,6 +72,102 @@
     "assignedCount": 0
   },
   {
+    "offeringId": "6abfc002c872370a0ea11801",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "B3.101 LAB",
+    "maxCapacity": 25,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc002c872370a0ea11801",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 2,
+    "day": "Monday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "B3.101 LAB",
+    "maxCapacity": 25,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc002c872370a0ea11801",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 3,
+    "day": "Thursday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "B3.101 LAB",
+    "maxCapacity": 25,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc003c872370a0ea11802",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H13",
+    "maxCapacity": 250,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc003c872370a0ea11802",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 2,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H13",
+    "maxCapacity": 250,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc003c872370a0ea11802",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Sunday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "C5.205",
+    "maxCapacity": 30,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc003c872370a0ea11802",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 2,
+    "day": "Tuesday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "C5.206",
+    "maxCapacity": 30,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc003c872370a0ea11802",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 3,
+    "day": "Wednesday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "C5.207",
+    "maxCapacity": 30,
+    "assignedCount": 0
+  },
+  {
     "offeringId": "6abfc005c872370a0ea11804",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
@@ -1605,6 +1701,54 @@
     "endTime": "11:30",
     "room": "C4.203",
     "maxCapacity": 30,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc040c872370a0ea11900",
+    "termId": "6abf8000c872370a0ea11710",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H14",
+    "maxCapacity": 250,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc041c872370a0ea11901",
+    "termId": "6abf8000c872370a0ea11710",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H14",
+    "maxCapacity": 250,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc042c872370a0ea11902",
+    "termId": "6abf8000c872370a0ea11710",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H20",
+    "maxCapacity": 250,
+    "assignedCount": 0
+  },
+  {
+    "offeringId": "6abfc043c872370a0ea11903",
+    "termId": "6abf8000c872370a0ea11710",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H21",
+    "maxCapacity": 250,
     "assignedCount": 0
   }
 ]

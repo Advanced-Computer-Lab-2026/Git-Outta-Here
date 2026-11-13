@@ -26,7 +26,7 @@ export default function AdvisorSlotChangeRequestDetailsPage() {
             <span>Back</span>
           </button>
           <span className="slot-requests-details-page__divider" aria-hidden="true" />
-          <h1>Slot Change Request Details</h1>
+          <h1>Advisor Portal</h1>
         </div>
       </div>
 

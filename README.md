@@ -12,13 +12,18 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - Real-time graduation progress auditing and transcript generation (JSON/PDF).
     - Digital wallet for managing extra-hours payments and fee history.
     - Google Calendar synchronization over OAuth (recurring weekly class events) plus `.ics` export.
+    - Live notifications over Socket.IO for swaps, schedule review/processing, slot-change and extra-hours decisions, payments, deferrals, refunds, graduation plans and exit exams.
 - **Advisor Workspace**: 
     - Comprehensive advisee roster with workflow status tracking.
+    - Live notifications when an advising student is assigned, or when an assigned student submits or withdraws a slot-change request.
+    - Email + in-app reminders (advising-deadline reminders) before the advising deadline for assigned schedules that remain open (Req. 121).
     - Interactive schedule builder with real-time conflict detection.
     - Approval queues for course removals and graduation plans.
 - **Coordinator Dashboard**: 
     - Advisor-student assignment management.
     - Department-wide financial records and extra-hours approval flow.
+    - Live notifications when a graduation plan is submitted or an exit-exam, mandatory-removal, extra-hours or financial-reversal request needs action.
+    - Email + in-app advising-deadline reminders before the advising deadline for assigned schedules that remain open (Req. 121).
     - System-wide activity history for auditing.
 - **Administrator Console**: 
     - Academic term lifecycle management (start/end dates, deadlines).
@@ -26,8 +31,8 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - User account provisioning and role management.
 
 ## 🛠 Tech Stack
-- **Frontend**: React.js, Vite, Axios, React Context API (State Management).
-- **Backend**: Node.js, Express.js, JWT (Authentication), Multer (CSV Uploads).
+- **Frontend**: React.js, Vite, Axios, Socket.IO Client, React Context API (State Management).
+- **Backend**: Node.js, Express.js, Socket.IO, JWT (Authentication), Multer (CSV Uploads).
 - **Database**: MongoDB (Mongoose ODM).
 - **Utilities**: Bcrypt (Password Hashing), JSON Web Tokens, PDFKit (Transcript generation).
 

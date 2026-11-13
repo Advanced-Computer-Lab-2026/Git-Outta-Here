@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
-import { AdminCard, PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
+import { Notice, StateBlock } from '../../components/administrator/ui';
+import Table from '../../components/common/Table/Table';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
+import { useToast } from '../../context/ToastContext';
 import './coordinatorPages.css';
 
 function getErrorMessage(error, fallback) {
@@ -17,38 +18,23 @@ function isActiveAdvisor(advisor) {
 
 function ActionButton({ active, disabled, onClick }) {
   return (
-    <PillButton
-      variant={active ? 'danger' : 'primary'}
+    <button
+      type="button"
       disabled={disabled}
       onClick={onClick}
-      className="coordinator-advisor__action"
+      className={`coordinator-advisor__action ${active ? 'coordinator-advisor__action--remove' : 'coordinator-advisor__action--add'}`}
     >
       {disabled ? 'Please wait' : active ? 'Remove' : 'Add'}
-    </PillButton>
+    </button>
   );
 }
 
-function AdvisorCard({ advisor, busy, onAction, onOpen }) {
-  const active = isActiveAdvisor(advisor);
-  const name = advisor.user?.fullName || 'Name unavailable';
-  const email = advisor.user?.email || 'Email unavailable';
-
+function StatusIndicator({ active }) {
   return (
-    <article className="coordinator-advisor-row">
-      <button type="button" className="coordinator-advisor-row__identity" onClick={onOpen}>
-        <span className="coordinator-advisor-row__name">{name}</span>
-        <span className="coordinator-advisor-row__email">{email}</span>
-      </button>
-
-      <span className={`coordinator-advisor-row__status${active ? ' is-active' : ''}`}>
-        {active ? 'Active' : 'Inactive'}
-      </span>
-      <ActionButton
-        active={active}
-        disabled={busy}
-        onClick={() => onAction(advisor, active)}
-      />
-    </article>
+    <span className={`coordinator-advisors__status${active ? ' is-active' : ' is-inactive'}`}>
+      <span aria-hidden="true" />
+      {active ? 'Active' : 'Inactive'}
+    </span>
   );
 }
 
@@ -110,15 +96,14 @@ function AdvisorDetails({ advisor, students, onClose }) {
 }
 
 export default function AdvisorsPage() {
-  const navigate = useNavigate();
   const [advisors, setAdvisors] = useState([]);
   const [registeredStaff, setRegisteredStaff] = useState([]);
   const [students, setStudents] = useState([]);
   const [query, setQuery] = useState('');
-  const [candidateEmail, setCandidateEmail] = useState('');
   const [selectedAdvisor, setSelectedAdvisor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState('');
+  const { showSuccess } = useToast();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [noticeTone, setNoticeTone] = useState('info');
@@ -173,134 +158,172 @@ export default function AdvisorsPage() {
 
   const filteredAdvisors = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    if (!term) return advisors;
-    return advisors.filter((advisor) => (
-      advisor.user?.fullName?.toLocaleLowerCase().includes(term)
-      || advisor.user?.email?.toLocaleLowerCase().includes(term)
-    ));
+    const activeAdvisors = advisors.filter(isActiveAdvisor);
+    const matching = !term
+      ? activeAdvisors
+      : activeAdvisors.filter((advisor) => (
+        advisor.user?.fullName?.toLocaleLowerCase().includes(term)
+        || advisor.user?.email?.toLocaleLowerCase().includes(term)
+      ));
+
+    return matching.map((advisor) => ({
+      _id: advisor._id,
+      fullName: advisor.user?.fullName || 'Name unavailable',
+      email: advisor.user?.email || 'Email unavailable',
+      active: true,
+      advisor,
+    }));
   }, [advisors, query]);
+
+  const staffDirectory = useMemo(() => {
+    const seenEmails = new Set();
+    const combined = [];
+
+    for (const staff of registeredStaff) {
+      const emailKey = staff.email?.trim().toLocaleLowerCase();
+      if (!emailKey || seenEmails.has(emailKey)) continue;
+      seenEmails.add(emailKey);
+      combined.push({
+        _id: staff._id,
+        fullName: staff.fullName,
+        email: staff.email,
+        isRemovedAdvisor: false,
+      });
+    }
+
+    for (const advisor of advisors) {
+      if (isActiveAdvisor(advisor)) continue;
+      const email = advisor.user?.email;
+      const emailKey = email?.trim().toLocaleLowerCase();
+      if (!emailKey || seenEmails.has(emailKey)) continue;
+      seenEmails.add(emailKey);
+      combined.push({
+        _id: advisor._id,
+        fullName: advisor.user?.fullName,
+        email,
+        isRemovedAdvisor: true,
+      });
+    }
+
+    return combined;
+  }, [advisors, registeredStaff]);
+
   const filteredRegisteredStaff = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    if (!term) return registeredStaff;
-    return registeredStaff.filter((staff) => (
+    if (!term) return staffDirectory;
+    return staffDirectory.filter((staff) => (
       staff.fullName?.toLocaleLowerCase().includes(term)
       || staff.email?.toLocaleLowerCase().includes(term)
     ));
-  }, [registeredStaff, query]);
+  }, [staffDirectory, query]);
 
-  const advisorEmails = useMemo(
-    () => new Set(advisors.map((advisor) => advisor.user?.email?.toLocaleLowerCase()).filter(Boolean)),
-    [advisors]
-  );
-  const registeredStaffEmails = useMemo(
-    () => new Set(registeredStaff.map((staff) => staff.email?.toLocaleLowerCase()).filter(Boolean)),
-    [registeredStaff]
-  );
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const canCheckCandidate = normalizedQuery.includes('@')
-    && !advisorEmails.has(normalizedQuery)
-    && !registeredStaffEmails.has(normalizedQuery)
-    && candidateEmail.toLocaleLowerCase() !== normalizedQuery;
-
-  const handleAction = async (advisor, active) => {
+  const handleRemoveAdvisor = async (advisor) => {
     const advisorId = advisor._id;
     setBusyKey(advisorId);
     setError('');
     setNotice('');
 
     try {
-      if (active) {
-        await coordinatorService.removeAdvisor(advisorId);
-        setNotice(`${advisor.user?.fullName || 'Advisor'} was removed.`);
-        setNoticeTone('removed');
-      } else {
-        await coordinatorService.addAdvisor(advisor.user?.email || '');
-        setNotice(`${advisor.user?.fullName || 'Advisor'} was added.`);
-        setNoticeTone('added');
-      }
-      try {
-        const refreshed = await loadDirectory();
-        if (selectedAdvisor?._id === advisorId) {
-          setSelectedAdvisor(refreshed.find((item) => item._id === advisorId) || null);
-        }
-      } catch (refreshError) {
-        setError(`Advisor status changed, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
-      }
-    } catch (actionError) {
-      setError(getErrorMessage(actionError, 'Could not update advisor status.'));
-    } finally {
-      setBusyKey('');
-    }
-  };
-
-  const checkCandidateEmail = async () => {
-    const email = query.trim();
-    if (!email.includes('@')) return;
-
-    setError('');
-    setNotice('');
-    setCandidateEmail('');
-    setBusyKey('candidate-check');
-
-    try {
-      await coordinatorService.lookupAdvisorUser(email);
-      setNotice('This email already belongs to a user account and cannot be added as new staff.');
-      setNoticeTone('info');
-    } catch (lookupError) {
-      if (lookupError.response?.status === 404) {
-        setCandidateEmail(email);
-        setNotice('No user account was found. The Add action will verify staff registration with the university directory.');
-        setNoticeTone('info');
-      } else {
-        setError(getErrorMessage(lookupError, 'Could not check this email.'));
-      }
-    } finally {
-      setBusyKey('');
-    }
-  };
-
-  const addStaffByEmail = async () => {
-    setBusyKey(candidateEmail);
-    setError('');
-    setNotice('');
-    try {
-      await coordinatorService.addAdvisor(candidateEmail);
-      setNotice('Advisor added. An invitation has been sent if required.');
-      setNoticeTone('added');
-      setCandidateEmail('');
-      setQuery('');
+      await coordinatorService.removeAdvisor(advisorId);
+      setNotice(`${advisor.user?.fullName || 'Advisor'} was removed.`);
+      setNoticeTone('removed');
       try {
         await loadDirectory();
+        if (selectedAdvisor?._id === advisorId) {
+          setSelectedAdvisor(null);
+        }
       } catch (refreshError) {
-        setError(`Advisor was added, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
+        setError(`Advisor was removed, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
       }
-    } catch (addError) {
-      setError(getErrorMessage(addError, 'Could not add this advisor.'));
+    } catch (actionError) {
+      setError(getErrorMessage(actionError, 'Could not remove advisor.'));
     } finally {
       setBusyKey('');
     }
   };
 
-  const inviteRegisteredStaff = async (staff) => {
+  const addRegisteredStaff = async (staff) => {
     setBusyKey(staff.email);
     setError('');
     setNotice('');
     try {
       await coordinatorService.addAdvisor(staff.email);
-      setNotice(`Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`);
-      setNoticeTone('added');
+      showSuccess(
+        staff.isRemovedAdvisor
+          ? `${staff.fullName || 'Advisor'} was added as an advisor.`
+          : `Invitation sent to ${staff.fullName}. They will appear as an advisor after setting up their password.`
+      );
       await loadDirectory();
-    } catch (inviteError) {
-      setError(getErrorMessage(inviteError, 'Could not send the advisor invitation.'));
+    } catch (addError) {
+      setError(
+        getErrorMessage(
+          addError,
+          staff.isRemovedAdvisor ? 'Could not add the advisor.' : 'Could not send the advisor invitation.'
+        )
+      );
     } finally {
       setBusyKey('');
     }
   };
 
+  const advisorColumns = [
+    {
+      key: 'fullName',
+      title: 'Full Name',
+      render: (value) => <span className="coordinator-advisors__name">{value}</span>,
+    },
+    { key: 'email', title: 'Email' },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (_, row) => <StatusIndicator active={row.active} />,
+    },
+    {
+      key: 'actions',
+      title: 'Action',
+      nowrap: true,
+      render: (_, row) => (
+        <ActionButton
+          active
+          disabled={busyKey === row._id}
+          onClick={() => handleRemoveAdvisor(row.advisor)}
+        />
+      ),
+    },
+  ];
+
+  const staffColumns = [
+    {
+      key: 'fullName',
+      title: 'Full Name',
+      render: (value) => <span className="coordinator-advisors__name">{value || 'Name unavailable'}</span>,
+    },
+    { key: 'email', title: 'Email', render: (value) => value || 'Email unavailable' },
+    {
+      key: 'status',
+      title: 'Status',
+      render: () => <StatusIndicator active={false} />,
+    },
+    {
+      key: 'actions',
+      title: 'Action',
+      nowrap: true,
+      render: (_, staff) => (
+        <ActionButton
+          active={false}
+          disabled={busyKey === staff.email}
+          onClick={() => addRegisteredStaff(staff)}
+        />
+      ),
+    },
+  ];
+
   return (
     <CoordinatorLayout>
-      <div className="coordinator-page">
-        <PageHeading eyebrow="People" title="Manage Advisors" />
+      <div className="coordinator-advisors">
+        <header className="coordinator-advisors__heading">
+          <h2>Advisors</h2>
+        </header>
 
         {error && <Notice variant="error">{error}</Notice>}
         {notice && (
@@ -309,90 +332,68 @@ export default function AdvisorsPage() {
           </Notice>
         )}
 
-        <AdminCard className="coordinator-list-panel">
-          <section className="coordinator-filter-row" aria-label="Advisor search">
-            <div className="coordinator-filter-field coordinator-filter-field--search">
-              <label htmlFor="advisor-search">Search advisors</label>
-              <input
-                id="advisor-search"
-                type="search"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setCandidateEmail('');
-                  setNotice('');
-                }}
-                placeholder="Search by name or email"
-              />
-            </div>
-            {canCheckCandidate && (
-              <button
-                type="button"
-                className="coordinator-check-button"
-                onClick={checkCandidateEmail}
-                disabled={busyKey === 'candidate-check'}
-              >
-                {busyKey === 'candidate-check' ? 'Checking…' : 'Check staff email'}
-              </button>
-            )}
-          </section>
-
-          {loading ? (
-            <StateBlock>Loading advisors…</StateBlock>
-          ) : (
-            <div className="coordinator-advisor-list">
-              {filteredAdvisors.map((advisor) => (
-                <AdvisorCard
-                  key={advisor._id}
-                  advisor={advisor}
-                  busy={busyKey === advisor._id}
-                  onAction={handleAction}
-                  onOpen={() => setSelectedAdvisor(advisor)}
-                />
-              ))}
-
-              {filteredAdvisors.length === 0 && filteredRegisteredStaff.length === 0 && !candidateEmail && (
-                <StateBlock as="p">
-                  {query.trim() ? 'No advisors or registered staff match this search.' : 'No advisors found.'}
-                </StateBlock>
-              )}
-
-              {filteredRegisteredStaff.length > 0 && (
-                <>
-                  <h3 className="coordinator-list-subtitle">Registered Staff</h3>
-                  {filteredRegisteredStaff.map((staff) => (
-                    <article key={staff._id} className="coordinator-advisor-row">
-                      <div className="coordinator-advisor-row__identity">
-                        <span className="coordinator-advisor-row__name">{staff.fullName}</span>
-                        <span className="coordinator-advisor-row__email">{staff.email}</span>
-                      </div>
-                      <span className="coordinator-advisor-row__status">Inactive</span>
-                      <ActionButton
-                        active={false}
-                        disabled={busyKey === staff.email}
-                        onClick={() => inviteRegisteredStaff(staff)}
-                      />
-                    </article>
-                  ))}
-                </>
-              )}
-
-              {candidateEmail && (
-                <article className="coordinator-advisor-row">
-                  <div className="coordinator-advisor-row__identity">
-                    <span className="coordinator-advisor-row__name">Registered staff candidate</span>
-                    <span className="coordinator-advisor-row__email">{candidateEmail}</span>
-                  </div>
-                  <ActionButton
-                    active={false}
-                    disabled={busyKey === candidateEmail}
-                    onClick={addStaffByEmail}
-                  />
-                </article>
-              )}
-            </div>
+        <section className="coordinator-advisors__filters" aria-label="Search advisors and registered staff">
+          <div className="coordinator-advisors__filter-field">
+            <label htmlFor="advisor-search">Search Advisors</label>
+            <input
+              id="advisor-search"
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setNotice('');
+              }}
+              placeholder="Search name or email"
+            />
+          </div>
+          {query.trim() && (
+            <button
+              type="button"
+              className="coordinator-advisors__clear"
+              onClick={() => {
+                setQuery('');
+                setNotice('');
+              }}
+            >
+              Clear
+            </button>
           )}
-        </AdminCard>
+        </section>
+
+        {loading ? (
+          <StateBlock>Loading advisors…</StateBlock>
+        ) : (
+          <>
+            <Table
+              columns={advisorColumns}
+              data={filteredAdvisors}
+              keyField="_id"
+              className="coordinator-advisors__table"
+              onRowClick={(row) => setSelectedAdvisor(row.advisor)}
+            />
+
+            <section className="coordinator-staff-card" aria-label="Registered staff">
+              <header className="coordinator-staff-card__header">
+                <h3>Registered Staff</h3>
+                <p>Available university staff who can be added as advisors.</p>
+              </header>
+              {filteredRegisteredStaff.length === 0 ? (
+                <p className="coordinator-staff-card__empty">
+                  {query.trim()
+                    ? 'No registered staff match this search.'
+                    : 'All registered staff are currently active advisors.'}
+                </p>
+              ) : (
+                <Table
+                  columns={staffColumns}
+                  data={filteredRegisteredStaff}
+                  keyField="_id"
+                  className="coordinator-advisors__table coordinator-advisors__table--embedded"
+                />
+              )}
+            </section>
+          </>
+        )}
       </div>
 
       <AdvisorDetails

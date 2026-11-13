@@ -8,6 +8,8 @@
   // Req. 30 — Assign/reassign a normal student to a standard schedule group
 
   const DraftSchedule = require('../models/DraftSchedule');
+  const AcademicTerm = require('../models/AcademicTerm');
+  const advisingReminderService = require('../services/advisingReminderService');
 
   // Controller: Schedule retrieval, generation, and validation
   exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
@@ -88,13 +90,18 @@
 
       // 2. If no processed schedule exists, check the Draft Schedule model
       if (!schedule) {
-        schedule = await DraftSchedule
+        const draft = await DraftSchedule
           .findOne({ student: student._id })
           .sort({ updatedAt: -1 });
-        
-        if (schedule) {
-          schedule = schedule.toObject(); // Convert to plain object so we can add the status
-          schedule.scheduleStatus = 'Draft'; 
+
+        const hasDraftContent =
+          (draft?.courses?.length || 0) > 0 || (draft?.slots?.length || 0) > 0;
+        const workflowNotStarted =
+          !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+
+        if (draft && (hasDraftContent || !workflowNotStarted)) {
+          schedule = draft.toObject(); // Convert to plain object so we can add the status
+          schedule.scheduleStatus = 'Draft';
           isDraft = true;
         }
       }
@@ -109,19 +116,29 @@
             return errorResponse(res, 'Schedule not yet available', 403);
           }
         }
-        // Advising Student: only Ready for Student Review or Processed
+        // Advising Student: Ready for Student Review, Ready to Process, or Processed
         if (student.studentType === 'ADVISING') {
           // ADDED: If it's a draft, students cannot see it (Req 31)
-          if (isDraft || !['Ready for Student Review','Processed'].includes(schedule.scheduleStatus)) {
+          if (isDraft || !['Ready for Student Review', 'Ready to Process', 'Processed'].includes(schedule.scheduleStatus)) {
             return errorResponse(res, 'Schedule not yet available for review', 403);
           }
         }
       }
-      //fix end
-      return successResponse(res, schedule, 'Fetched weekly schedule');
+          //fix end
+      
+      // 👇 NEW: Fetch the term and attach the deadlines
+      const termData = await AcademicTerm.findOne({ name: schedule.term });
+      
+      // Convert to object to inject the fields
+      const responseData = schedule.toObject ? schedule.toObject() : schedule;
+      
+      return successResponse(res, {
+        ...responseData,
+        scheduleSwapDeadline: termData?.scheduleSwapDeadline,
+        advisingDeadline: termData?.advisingDeadline
+      }, 'Fetched weekly schedule');
     } catch (e) { next(e); }
   };
-
   // ====================
   // Req. 32 — registered courses + credit hours
   // ====================
@@ -337,4 +354,91 @@
         `Successfully assigned ${students.length} students to Group ${studyGroup}`
       );
     } catch (e) { next(e); }
+  };
+
+  // ====================
+  // Advising Student Accepts Schedule Review -> Transitions to Ready to Process (Reqs 80, 81)
+  // ====================
+  exports.acceptAdvisingSchedule = async (req, res, next) => {
+    try {
+      const SlotChangeRequest = require('../models/SlotChangeRequest');
+      const student = await Student.findOne({ studentId: req.params.studentId });
+      if (!student) return errorResponse(res, 'Student not found', 404);
+
+      const isOwner = req.user.id && req.user.id.toString() === student.user.toString();
+      if (!isOwner) return errorResponse(res, 'Forbidden', 403);
+
+      const pendingCount = await SlotChangeRequest.countDocuments({
+        student: student._id,
+        status: 'Pending',
+      });
+      if (pendingCount > 0) {
+        return errorResponse(
+          res,
+          'Cannot accept schedule while you have pending slot-change requests. Please wait for a decision or withdraw your pending request first.',
+          400
+        );
+      }
+
+      const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
+      if (!schedule || schedule.scheduleStatus !== 'Ready for Student Review') {
+        return errorResponse(res, 'Schedule is not currently awaiting student review', 400);
+      }
+
+      schedule.scheduleStatus = 'Ready to Process';
+      await schedule.save();
+
+      student.workflowStatus = 'Ready to Process';
+      student.blockingStep = 'Ready for advisor/coordinator processing';
+      await student.save();
+
+      return successResponse(
+        res,
+        { schedule, workflowStatus: student.workflowStatus },
+        'Schedule accepted and marked Ready to Process'
+      );
+    } catch (e) {
+      next(e);
+    }
+  };
+
+  // ====================
+  // Req. 121 — advising deadline reminders (mail + notification)
+  // ====================
+  // Reminds the assigned advisor / coordinators before the advising deadline for
+  // assigned schedules that remain open. The scheduler calls the service directly;
+  // these routes expose manual re-runs for coordinators / administrators.
+  exports.evaluateAdvisingReminders = async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const dryRun = body.dryRun === true || body.dryRun === 'true';
+      const now = new Date();
+
+      let summary;
+      if (body.termId || body.term) {
+        const resolved = await advisingReminderService.resolveTerm({
+          termId: body.termId,
+          termName: body.term,
+        });
+        if (resolved.badRequest) return errorResponse(res, resolved.badRequest, 400);
+        if (!resolved.term) {
+          return errorResponse(res, 'Academic term not found. Create it first or pass a valid term/termId.', 404);
+        }
+        summary = await advisingReminderService.evaluateTerm({
+          term: resolved.term,
+          dryRun,
+          now,
+        });
+      } else {
+        summary = await advisingReminderService.runDueReminders({ now, dryRun });
+      }
+
+      return successResponse(
+        res,
+        summary,
+        dryRun ? 'Advising deadline reminder evaluation dry-run completed' : 'Advising deadline reminders evaluated'
+      );
+    } catch (e) {
+      next(e);
+    }
   };

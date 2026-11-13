@@ -5,6 +5,9 @@ const Course = require('../models/Course');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const AcademicRecord = require('../models/AcademicRecord');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Req. 117 — graduation-plan decision notification (see decidePlan below)
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Get graduation plans
 exports.getAll = async (req, res, next) => {
@@ -275,7 +278,69 @@ exports.submitPlan = async (req, res, next) => {
     plan.submittedAt = new Date();
     await plan.save();
 
+    // Req. 120 — every submitted plan is coordinator work. Notification
+    // failures must never roll back the submission.
+    try {
+      const planAdvisor = await Advisor.findById(plan.advisor).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorGraduationPlanSubmitted({
+          studentId: student.studentId,
+          advisorName: planAdvisor?.user?.fullName || null,
+          termCount: plan.plannedTerms?.length || 0,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator plan dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, plan, 'Graduation plan submitted successfully. It is now read-only awaiting coordinator review.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Req. 117 — graduation-plan decisions (ACCEPTED / REJECTED).
+ *
+ * ⚠️ HANDOFF — owned by the graduation-plan developer, not the notifications
+ * work. This endpoint is declared so the route, contract and notification are
+ * fixed; the decision logic itself is still to be written.
+ *
+ * Contract to implement:
+ *   1. Load the plan: GraduationPlan.findById(req.params.id)
+ *        → 404 when missing.
+ *   2. Require plan.status === 'SUBMITTED'
+ *        → 400 otherwise (already decided / still a draft).
+ *   3. Validate req.body.status ∈ { 'ACCEPTED', 'REJECTED' }
+ *        → 400 otherwise.
+ *   4. A rejection requires a non-empty req.body.coordinatorResponse
+ *        → 400 otherwise.
+ *   5. plan.status = status; plan.coordinatorResponse = note; await plan.save();
+ *   6. Uncomment the notification call below (it is complete and tested).
+ *
+ * The notification must stay AFTER the successful save so a failed write never
+ * tells the student about a decision that did not happen.
+ */
+exports.decidePlan = async (req, res, next) => {
+  try {
+    // TODO(graduation-plan owner): implement the contract above, then remove
+    // the 501 below and uncomment the notification call.
+
+    // ── Req. 117 notification (ready to enable) ────────────────────────────
+    // await notificationService.notifyStudent(
+    //   plan.student,
+    //   notificationTemplates.graduationPlanDecision({
+    //     status: plan.status,
+    //     note: plan.coordinatorResponse,
+    //   })
+    // );
+    // ───────────────────────────────────────────────────────────────────────
+
+    return errorResponse(
+      res,
+      'Graduation plan decisions are not implemented yet. The notification hook is already in place for the graduation-plan developer.',
+      501
+    );
   } catch (err) {
     next(err);
   }

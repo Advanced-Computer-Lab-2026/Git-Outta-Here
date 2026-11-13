@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { scheduleService } from '../../services/scheduleService';
+import { formatAcademicStanding } from '../../utils/formatUtils';
+import { useToast } from '../../context/ToastContext';
+import './scheduleGroup.css';
 
 const UI = {
   ink: '#171717',
@@ -42,6 +45,7 @@ const buttonPrimary = {
 };
 
 export default function ScheduleGroup() {
+  const { showSuccess } = useToast();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -66,7 +70,7 @@ export default function ScheduleGroup() {
     setMsg({ type: '', text: '' });
     try {
       const res = await scheduleService.bulkAssignGroup(bulkForm);
-      setMsg({ type: 'success', text: res.message || `Assigned ${bulkForm.limit} students to Group ${bulkForm.studyGroup}` });
+      showSuccess(res.message || `Assigned ${bulkForm.limit} students to Group ${bulkForm.studyGroup}`);
       loadStudents();
     } catch (err) {
       setMsg({ type: 'error', text: err.response?.data?.message || 'Error bulk assigning' });
@@ -98,7 +102,7 @@ export default function ScheduleGroup() {
         studyGroup: assignForm.studyGroup,
         term: assignForm.term
       });
-      setMsg({ type: 'success', text: `Assigned ${selectedStudent.fullName} to Group ${assignForm.studyGroup}` });
+      showSuccess(`Assigned ${selectedStudent.fullName} to Group ${assignForm.studyGroup}`);
       setSelectedStudent(null);
       loadStudents();
     } catch (err) {
@@ -113,7 +117,7 @@ export default function ScheduleGroup() {
         <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           Academic
         </p>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em' }}>
+        <h1 style={{ margin: 0, fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 }}>
           Assign Students to Groups
         </h1>
       </div>
@@ -143,7 +147,7 @@ export default function ScheduleGroup() {
 
       {/* Main Table Card */}
       <div style={{ background: UI.paper, borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+        <table className="schedule-group-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
           <thead>
             <tr>
               <th style={{ padding: '16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 11 }}>Student ID</th>
@@ -173,7 +177,7 @@ export default function ScheduleGroup() {
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{s.gpa || '-'}</td>
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
                     <span style={{ color: s.standing === 'PROBATION' ? '#991B1B' : 'inherit' }}>
-                      {s.standing === 'GOOD_ACADEMIC_STANDING' ? 'Good' : (s.standing || '-')}
+                      {s.standing ? formatAcademicStanding(s.standing) : '-'}
                     </span>
                   </td>
                   <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{s.advisor || '-'}</td>

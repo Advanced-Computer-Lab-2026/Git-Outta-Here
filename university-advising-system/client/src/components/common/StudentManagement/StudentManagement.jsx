@@ -8,7 +8,14 @@ import Filter from '../Filter/Filter';
 import Modal from '../Modal/Modal';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import searchIcon from '../../../assets/icons/Search.png';
+import {
+  formatAcademicStanding,
+  formatPreferredSlotLabel,
+  formatStudentType,
+} from '../../../utils/formatUtils';
 import './StudentManagement.css';
+import { useToast } from '../../../context/ToastContext';
+import '../../../pages/administrator/adminStudents.css';
 
 const isActiveAdvisor = (advisor) =>
   advisor.status === 'ACTIVE' && advisor.user?.status === 'ACTIVE' && Boolean(advisor.user?.registeredStaff);
@@ -21,6 +28,66 @@ const TRANSCRIPT_TERMS = [
   { key: 'secondMakeup', label: 'Second Makeup Exam' },
 ];
 
+const OPTIONAL_FILTER_KEYS = [
+  'assignedAdvisor',
+  'currentSemester',
+  'workflowStatus',
+  'academicStanding',
+  'blockingStep',
+  'accountStatus',
+];
+
+const INITIAL_OPTIONAL_FILTERS = {
+  assignedAdvisor: [],
+  currentSemester: [],
+  workflowStatus: [],
+  academicStanding: [],
+  blockingStep: [],
+  accountStatus: [],
+};
+
+const INITIAL_FILTERS = {
+  studentType: '',
+  major: '',
+  ...INITIAL_OPTIONAL_FILTERS,
+};
+
+const DEFAULT_WORKFLOW_STATUSES = [
+  'Not Assigned',
+  'Schedule Assigned',
+  'Not Started',
+  'Not Opened',
+  'Draft',
+  'Ready for Student Review',
+  'Change Request Pending',
+  'Pending Approval',
+  'Awaiting Payment Choice',
+  'Deferred to Next Installment',
+  'Ready to Process',
+  'Processed',
+  'Reopened',
+  'Swap Request Open',
+  'Swap Completed',
+  'Swap Withdrawn',
+  'Swap Expired',
+];
+
+const DEFAULT_BLOCKING_STEPS = [
+  'None',
+  'Draft not created by advisor',
+  'Draft under revision by advisor',
+  'Waiting on student review',
+  'Ready for advisor/coordinator processing',
+  'Awaiting swap partner or approval',
+  'Slot-change request awaiting advisor or coordinator decision',
+];
+
+const hasActiveServerFilters = (filterParams) =>
+  Boolean(filterParams) &&
+  Object.values(filterParams).some((value) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value)
+  );
+
 export default function StudentManagement({ role }) {
   const navigate = useNavigate();
 
@@ -29,19 +96,13 @@ export default function StudentManagement({ role }) {
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState({
-    studentType: '',
-    assignedAdvisor: '',
-    major: '',
-    currentSemester: '',
-    workflowStatus: '',
-    academicStanding: '',
-    blockingStep: '',
-    accountStatus: '',
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [modalFilters, setModalFilters] = useState(INITIAL_OPTIONAL_FILTERS);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [observedOptions, setObservedOptions] = useState({
+    workflowStatus: [],
+    blockingStep: [],
   });
-  const [adminActiveFilters, setAdminActiveFilters] = useState([]);
-  const [adminFilterDraft, setAdminFilterDraft] = useState([]);
-  const [isAdminFilterModalOpen, setIsAdminFilterModalOpen] = useState(false);
 
   // Academic History Modal State (Req 54 / Req 5)
   const [academicHistory, setAcademicHistory] = useState(null);
@@ -58,23 +119,17 @@ export default function StudentManagement({ role }) {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   // Advisor Modal State
+  const { showSuccess } = useToast();
   const [advisorModalStudent, setAdvisorModalStudent] = useState(null);
   const [advisorSearch, setAdvisorSearch] = useState('');
   const [advisorAssignmentBusyId, setAdvisorAssignmentBusyId] = useState('');
   const [advisorAssignmentError, setAdvisorAssignmentError] = useState('');
-  const [advisorAssignmentNotice, setAdvisorAssignmentNotice] = useState('');
   const [advisorLoadError, setAdvisorLoadError] = useState('');
 
   const closeHistoryModal = () => {
   setAcademicHistory(null);
   setHistoryError(null);
   };
-
-  useEffect(() => {
-    if (!advisorAssignmentNotice) return undefined;
-    const timeout = window.setTimeout(() => setAdvisorAssignmentNotice(''), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [advisorAssignmentNotice]);
 
   // Scheduling Preferences Modal State (Req 58 / Coordinator)
   const [preferenceData, setPreferenceData] = useState(null);
@@ -89,19 +144,19 @@ export default function StudentManagement({ role }) {
   const [activeMandatoryStudentId, setActiveMandatoryStudentId] = useState(null);
   const [activeMandatoryTab, setActiveMandatoryTab] = useState('failed');
 
-  const loadStudents = useCallback(async (query = null, filterParams = null) => {
+  const loadStudents = useCallback(async (filterParams = null) => {
     setLoading(true);
     setListError('');
     try {
-      let data;
-      if (query) {
-        data = await studentService.search(query);
-      } else if (filterParams && Object.values(filterParams).some((v) => v !== '')) {
-        data = await studentService.filter(filterParams);
-      } else {
-        data = await studentService.getAll();
-      }
+      const data = hasActiveServerFilters(filterParams)
+        ? await studentService.filter(filterParams)
+        : await studentService.getAll();
       setStudents(data);
+      if (!hasActiveServerFilters(filterParams) && Array.isArray(data)) {
+        const statuses = [...new Set(data.map((s) => s.workflowStatus).filter(Boolean))];
+        const blocking = [...new Set(data.map((s) => s.blockingStep).filter(Boolean))];
+        setObservedOptions({ workflowStatus: statuses, blockingStep: blocking });
+      }
     } catch (err) {
       console.error('Error loading students:', err);
       setListError(err.response?.data?.message || 'Could not load students. Please try again.');
@@ -113,7 +168,7 @@ export default function StudentManagement({ role }) {
   useEffect(() => {
     const initData = async () => {
       try {
-        const [studentData, advisorData] = await Promise.all([
+        const [, advisorData] = await Promise.all([
           loadStudents(),
           studentService.getAllAdvisors(),
         ]);
@@ -129,43 +184,59 @@ export default function StudentManagement({ role }) {
     initData();
   }, [loadStudents]);
 
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-    if (role !== 'administrator') loadStudents(query);
+  const handleMainFilterChange = (key, value) => {
+    const nextFilters = { ...filters, [key]: value };
+    setFilters(nextFilters);
+    loadStudents(nextFilters);
   };
 
-  const handleFilterChange = (key, value) => {
-    const newFilters = { ...filters, [key]: value };
-    setFilters(newFilters);
-    loadStudents(null, newFilters);
+  const toggleModalMultiSelect = (key, value) => {
+    setModalFilters((prev) => {
+      const current = prev[key] || [];
+      return {
+        ...prev,
+        [key]: current.includes(value)
+          ? current.filter((item) => item !== value)
+          : [...current, value],
+      };
+    });
+  };
+
+  const handleApplyModalFilters = () => {
+    const nextFilters = {
+      ...filters,
+      ...modalFilters,
+    };
+    setFilters(nextFilters);
+    setIsFilterModalOpen(false);
+    loadStudents(nextFilters);
+  };
+
+  const handleClearModalDraft = () => {
+    setModalFilters({ ...INITIAL_OPTIONAL_FILTERS });
+  };
+
+  const handleRemoveSingleFilter = (key, valueToRemove = null) => {
+    if (key === 'searchQuery') {
+      setSearchQuery('');
+      return;
+    }
+    const nextFilters = { ...filters };
+    if (OPTIONAL_FILTER_KEYS.includes(key)) {
+      nextFilters[key] = (filters[key] || []).filter((item) => item !== valueToRemove);
+      setModalFilters((prev) => ({ ...prev, [key]: nextFilters[key] }));
+    } else {
+      nextFilters[key] = '';
+    }
+    setFilters(nextFilters);
+    loadStudents(nextFilters);
   };
 
   const handleClearFilters = () => {
-    const clearedFilters = {
-      studentType: '',
-      assignedAdvisor: '',
-      major: '',
-      currentSemester: '',
-      workflowStatus: '',
-      academicStanding: '',
-      blockingStep: '',
-      accountStatus: '',
-    };
-    setFilters(clearedFilters);
+    setFilters({ ...INITIAL_FILTERS });
+    setModalFilters({ ...INITIAL_OPTIONAL_FILTERS });
     setSearchQuery('');
-    if (role === 'administrator') setAdminActiveFilters([]);
-    loadStudents();
-  };
-
-  const applyAdminFilters = () => {
-    const nextFilters = { ...filters };
-    Object.keys(nextFilters).forEach((key) => {
-      if (!['studentType', 'major'].includes(key) && !adminFilterDraft.includes(key)) nextFilters[key] = '';
-    });
-    setFilters(nextFilters);
-    setAdminActiveFilters(adminFilterDraft);
-    setIsAdminFilterModalOpen(false);
-    loadStudents(null, nextFilters);
+    loadStudents(INITIAL_FILTERS);
   };
 
   // View Academic History Handler
@@ -241,14 +312,12 @@ export default function StudentManagement({ role }) {
     setAdvisorModalStudent(student);
     setAdvisorSearch('');
     setAdvisorAssignmentError('');
-    setAdvisorAssignmentNotice('');
   };
 
   const handleAssignAdvisor = async (advisor) => {
     if (!advisorModalStudent) return;
     setAdvisorAssignmentBusyId(advisor._id);
     setAdvisorAssignmentError('');
-    setAdvisorAssignmentNotice('');
     try {
       await studentService.assignAdvisor(advisorModalStudent._id, advisor._id);
       const advisorName = advisor.user?.fullName || 'Advisor';
@@ -264,7 +333,7 @@ export default function StudentManagement({ role }) {
           ? { ...currentStudent, advisor: advisorName, advisorId: advisor._id }
           : currentStudent
       );
-      setAdvisorAssignmentNotice(`${advisorName} is now assigned to this student.`);
+      showSuccess(`${advisorName} is now assigned to this student.`);
     } catch (error) {
       setAdvisorAssignmentError(
         error.response?.data?.message || error.message || 'Could not assign this advisor.'
@@ -377,13 +446,13 @@ export default function StudentManagement({ role }) {
     { key: 'fullName', title: 'Full Name', render: (val) => <span style={{ fontWeight: '500' }}>{val}</span> },
     { key: 'gucEmail', title: 'Email' },
     { key: 'studentId', title: 'Student ID' },
-    { key: 'studentType', title: 'Student Type' },
+    { key: 'studentType', title: 'Student Type', render: (val) => formatStudentType(val) },
     { key: 'major', title: 'Major' },
     { key: 'currentSemester', title: 'Current Semester' },
     { key: 'advisor', title: 'Assigned Advisor', render: (val) => val || 'Not Assigned' },
     { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val} /> },
     { key: 'blockingStep', title: 'Blocking Step' },
-    { key: 'academicStanding', title: 'Academic Standing' },
+    { key: 'academicStanding', title: 'Academic Standing', render: (val) => formatAcademicStanding(val) },
     { key: 'updatedAt', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },
     {
       key: 'actions',
@@ -409,7 +478,7 @@ export default function StudentManagement({ role }) {
           textDecoration: 'none',
           display: 'inline-flex',
           alignItems: 'center',
-          justify: 'center',
+          justifyContent: 'center',
           cursor: 'pointer',
         });
 
@@ -486,135 +555,103 @@ export default function StudentManagement({ role }) {
   ];
 
   const visibleStudents = useMemo(() => {
-    if (role !== 'administrator' || !searchQuery.trim()) return students;
+    if (!searchQuery.trim()) return students;
     const query = searchQuery.trim().toLowerCase();
     return students.filter((student) =>
       [student.fullName, student.gucEmail, student.studentId]
         .some((value) => String(value || '').toLowerCase().includes(query))
     );
-  }, [role, searchQuery, students]);
-  const displayedColumns = role === 'administrator' ? columns.slice(0, 4) : columns;
-  const optionalFilterDefinitions = [
-    {
-      key: 'assignedAdvisor',
-      label: 'Advisor',
-      options: [
-        { label: 'All', value: '' },
-        ...advisors.map((advisor) => ({
+  }, [searchQuery, students]);
+  const displayedColumns = columns.slice(0, 4);
+
+  const optionalFilterDefinitions = useMemo(() => {
+    const workflowValues = [
+      ...new Set([...DEFAULT_WORKFLOW_STATUSES, ...observedOptions.workflowStatus]),
+    ];
+    const blockingValues = [
+      ...new Set([...DEFAULT_BLOCKING_STEPS, ...observedOptions.blockingStep]),
+    ];
+
+    return [
+      {
+        key: 'assignedAdvisor',
+        label: 'Advisor',
+        options: advisors.map((advisor) => ({
           label: advisor.user?.fullName || 'Unknown Advisor',
-          value: advisor._id,
+          value: String(advisor._id),
         })),
-      ],
-    },
-    {
-      key: 'currentSemester',
-      label: 'Current Semester',
-      options: [
-        { label: 'All', value: '' },
-        ...[1, 3, 5, 7, 9].map((semester) => ({
+      },
+      {
+        key: 'currentSemester',
+        label: 'Current Semester',
+        options: [1, 3, 5, 7, 9].map((semester) => ({
           label: `Semester ${semester}`,
           value: String(semester),
         })),
-      ],
-    },
-    {
-      key: 'workflowStatus',
-      label: 'Status',
-      options: [
-        { label: 'All', value: '' },
-        { label: 'Not Assigned', value: 'Not Assigned' },
-        { label: 'Schedule Assigned', value: 'Schedule Assigned' },
-        { label: 'Pending Approval', value: 'Pending Approval' },
-        { label: 'Swap Completed', value: 'Swap Completed' },
-      ],
-    },
-    {
-      key: 'academicStanding',
-      label: 'Standing',
-      options: [
-        { label: 'All', value: '' },
-        { label: 'Good Standing', value: 'GOOD_ACADEMIC_STANDING' },
-        { label: 'Warning', value: 'WARNING' },
-        { label: 'Probation', value: 'PROBATION' },
-      ],
-    },
-    {
-      key: 'blockingStep',
-      label: 'Blocking Step',
-      options: [
-        { label: 'All', value: '' },
-        { label: 'None', value: 'NONE' },
-        { label: 'Advisor Approval', value: 'ADVISOR_APPROVAL' },
-        { label: 'Payment', value: 'PAYMENT' },
-      ],
-    },
-    {
-      key: 'accountStatus',
-      label: 'Account',
-      options: [
-        { label: 'All', value: '' },
-        { label: 'Active', value: 'ACTIVE' },
-        { label: 'Inactive', value: 'INACTIVE' },
-      ],
-    },
-  ];
-  const renderOptionalFilter = ({ key, label, options }) => (
-    <Filter
-      key={key}
-      label={label}
-      options={options}
-      selected={filters[key]}
-      onChange={(value) => handleFilterChange(key, value)}
-    />
+      },
+      {
+        key: 'workflowStatus',
+        label: 'Status',
+        options: workflowValues.map((status) => ({ label: status, value: status })),
+      },
+      {
+        key: 'academicStanding',
+        label: 'Standing',
+        options: [
+          { label: 'Good Standing', value: 'GOOD_ACADEMIC_STANDING' },
+          { label: 'Warning', value: 'WARNING' },
+          { label: 'Probation', value: 'PROBATION' },
+        ],
+      },
+      {
+        key: 'blockingStep',
+        label: 'Blocking Step',
+        options: blockingValues.map((step) => ({ label: step, value: step })),
+      },
+      {
+        key: 'accountStatus',
+        label: 'Account',
+        options: [
+          { label: 'Active', value: 'ACTIVE' },
+          { label: 'Inactive', value: 'INACTIVE' },
+        ],
+      },
+    ];
+  }, [advisors, observedOptions]);
+
+  const activeModalFiltersCount = OPTIONAL_FILTER_KEYS.reduce(
+    (sum, key) => sum + (filters[key]?.length || 0),
+    0
+  );
+  const hasAnyActiveFilter = Boolean(
+    searchQuery.trim() ||
+    filters.studentType ||
+    filters.major ||
+    activeModalFiltersCount > 0
   );
 
+  const getOptionLabel = (key, value) => {
+    const def = optionalFilterDefinitions.find((item) => item.key === key);
+    return def?.options.find((opt) => opt.value === value)?.label || value;
+  };
+
   return (
-    <div
-      className={role === 'administrator' ? 'admin-students' : undefined}
-      style={{
-        padding: role === 'administrator' ? 0 : '2rem',
-        maxWidth: role === 'coordinator' || role === 'administrator' ? 'none' : '1200px',
-        margin: '0 auto',
-        background: role === 'coordinator' ? '#FFFFFF' : undefined,
-      }}
-    >
-      <header className={role === 'administrator' ? 'admin-students__heading' : undefined}>
-        {role === 'administrator' ? (
-          <>
-            <p>People</p>
-            <h2>Students</h2>
-          </>
-        ) : (
-          <h2 style={{ color: '#1e3a8a', marginBottom: '1.5rem' }}>GUC Student Directory</h2>
-        )}
+    <div className="admin-students">
+      <header className="admin-students__heading">
+        <h2>Students</h2>
       </header>
-      <div
-        className={role === 'administrator' ? 'admin-students__filters' : undefined}
-        style={{
-          display: role === 'administrator' ? 'grid' : 'flex',
-          gridTemplateColumns: role === 'administrator' ? 'repeat(3, minmax(0, 1fr))' : undefined,
-          flexWrap: 'wrap',
-          gap: role === 'administrator' ? '1rem' : '1rem',
-          marginBottom: '1.5rem',
-          alignItems: 'center',
-          background: role === 'administrator' ? '#FFFFFF' : '#f8fafc',
-          padding: role === 'administrator' ? '1.5rem' : '1rem',
-          borderRadius: role === 'administrator' ? '16px' : '8px',
-          border: role === 'administrator' ? '1px solid #e8e6e0' : '1px solid #e2e8f0',
-          boxShadow: role === 'administrator' ? '0 8px 28px rgba(24, 24, 24, 0.045)' : undefined,
-        }}
-      >
-        <div className={role === 'administrator' ? 'admin-students__search' : undefined}>
-          {role === 'administrator' && <label htmlFor="admin-student-search">Search Students</label>}
+      <div className="admin-students__filters admin-students__filters--students">
+        <div className="admin-students__search">
+          <label htmlFor="student-directory-search">Search Students</label>
           <SearchBar
-            id={role === 'administrator' ? 'admin-student-search' : undefined}
+            id="student-directory-search"
             value={searchQuery}
-            onChange={handleSearch}
+            onChange={setSearchQuery}
             placeholder="Search ID, name, or email"
           />
         </div>
         <Filter
-          className={role === 'administrator' ? 'admin-students__type-filter' : ''}
+          className="admin-students__type-filter"
           label="Type"
           options={[
             { label: 'All', value: '' },
@@ -622,111 +659,160 @@ export default function StudentManagement({ role }) {
             { label: 'Advising', value: 'ADVISING' },
           ]}
           selected={filters.studentType}
-          onChange={(val) => handleFilterChange('studentType', val)}
+          onChange={(val) => handleMainFilterChange('studentType', val)}
         />
-        {role === 'administrator' && (
-          <Filter
-            className="admin-students__major-filter"
-            label="Major"
-            options={[
-              { label: 'All', value: '' },
-              { label: 'CS', value: 'CS' },
-              { label: 'DMET', value: 'DMET' },
-            ]}
-            selected={filters.major}
-            onChange={(value) => handleFilterChange('major', value)}
-          />
-        )}
-        {role === 'administrator' ? (
-          <div className="admin-students__optional-filters">
-            {optionalFilterDefinitions
-              .filter(({ key }) => adminActiveFilters.includes(key))
-              .map(renderOptionalFilter)}
-          </div>
-        ) : (
-          optionalFilterDefinitions.map(renderOptionalFilter)
-        )}
-        {role === 'administrator' ? (
-          <div className="admin-students__filter-actions">
-            <button
-              type="button"
-              className="admin-students__add-filters"
-              onClick={() => {
-                setAdminFilterDraft(adminActiveFilters);
-                setIsAdminFilterModalOpen(true);
-              }}
-            >
-              Add Filters
-            </button>
-            <button type="button" className="admin-students__clear" onClick={handleClearFilters}>
-              Clear Filters
-            </button>
-          </div>
-        ) : null}
+        <Filter
+          className="admin-students__major-filter"
+          label="Major"
+          options={[
+            { label: 'All', value: '' },
+            { label: 'CS', value: 'CS' },
+            { label: 'DMET', value: 'DMET' },
+          ]}
+          selected={filters.major}
+          onChange={(value) => handleMainFilterChange('major', value)}
+        />
+        <div className="admin-students__filter-actions">
+          <button
+            type="button"
+            className="admin-students__add-filters"
+            onClick={() => {
+              setModalFilters({
+                assignedAdvisor: [...filters.assignedAdvisor],
+                currentSemester: [...filters.currentSemester],
+                workflowStatus: [...filters.workflowStatus],
+                academicStanding: [...filters.academicStanding],
+                blockingStep: [...filters.blockingStep],
+                accountStatus: [...filters.accountStatus],
+              });
+              setIsFilterModalOpen(true);
+            }}
+          >
+            <span>Add Filters</span>
+            {activeModalFiltersCount > 0 && (
+              <span className="admin-students__filter-badge">{activeModalFiltersCount}</span>
+            )}
+          </button>
+          <button type="button" className="admin-students__clear" onClick={handleClearFilters}>
+            Clear Filters
+          </button>
+        </div>
       </div>
 
-      {role === 'administrator' && (
-        <Modal
-          isOpen={isAdminFilterModalOpen}
-          onClose={() => setIsAdminFilterModalOpen(false)}
-          title="Choose Student Filters"
-          className="admin-students__filter-modal"
-        >
-          <div className="admin-students__filter-options">
-            {[
-              ['assignedAdvisor', 'Advisor'],
-              ['currentSemester', 'Current Semester'],
-              ['workflowStatus', 'Status'],
-              ['academicStanding', 'Standing'],
-              ['blockingStep', 'Blocking Step'],
-              ['accountStatus', 'Account'],
-            ].map(([key, label]) => (
-            <label
-              key={key}
-              className={adminFilterDraft.includes(key) ? 'is-selected' : ''}
-            >
-                <input
-                  type="checkbox"
-                  checked={adminFilterDraft.includes(key)}
-                  onChange={(event) => {
-                    setAdminFilterDraft((current) => event.target.checked
-                      ? [...current, key]
-                      : current.filter((item) => item !== key));
-                  }}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-          <div className="admin-students__filter-modal-actions">
-            <button
-              type="button"
-              className="is-clear"
-              onClick={() => setAdminFilterDraft([])}
-            >
-              Clear All
-            </button>
-            <button
-              type="button"
-              className="is-select-all"
-              onClick={() => setAdminFilterDraft(optionalFilterDefinitions.map(({ key }) => key))}
-            >
-              Select All
-            </button>
-            <button type="button" onClick={applyAdminFilters}>Apply Filters</button>
-          </div>
-        </Modal>
+      {hasAnyActiveFilter && (
+        <div className="admin-students__active-filters">
+          <span className="admin-students__active-filters-label">Active Filters:</span>
+          {searchQuery.trim() && (
+            <span className="admin-students__filter-chip">
+              Search: {searchQuery.trim()}
+              <button
+                type="button"
+                aria-label="Remove search filter"
+                onClick={() => handleRemoveSingleFilter('searchQuery')}
+              >
+                ×
+              </button>
+            </span>
+          )}
+          {filters.studentType && (
+            <span className="admin-students__filter-chip">
+              Type: {formatStudentType(filters.studentType)}
+              <button
+                type="button"
+                aria-label="Remove type filter"
+                onClick={() => handleRemoveSingleFilter('studentType')}
+              >
+                ×
+              </button>
+            </span>
+          )}
+          {filters.major && (
+            <span className="admin-students__filter-chip">
+              Major: {filters.major}
+              <button
+                type="button"
+                aria-label="Remove major filter"
+                onClick={() => handleRemoveSingleFilter('major')}
+              >
+                ×
+              </button>
+            </span>
+          )}
+          {optionalFilterDefinitions.flatMap(({ key, label }) =>
+            (filters[key] || []).map((val) => (
+              <span key={`${key}-${val}`} className="admin-students__filter-chip">
+                {label}: {getOptionLabel(key, val)}
+                <button
+                  type="button"
+                  aria-label={`Remove ${label} filter ${getOptionLabel(key, val)}`}
+                  onClick={() => handleRemoveSingleFilter(key, val)}
+                >
+                  ×
+                </button>
+              </span>
+            ))
+          )}
+          <button type="button" className="admin-students__clear-all-chips" onClick={handleClearFilters}>
+            Clear All
+          </button>
+        </div>
       )}
+
+      <Modal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        title="Filter Students"
+        className="admin-students__filter-modal"
+      >
+        <div className="admin-students__filter-grid">
+          {optionalFilterDefinitions.map(({ key, label, options }) => (
+            <div key={key} className="admin-students__filter-section">
+              <span className="admin-students__filter-heading">{label} (Select any)</span>
+              <div className="admin-students__filter-checklist">
+                {options.length === 0 ? (
+                  <span className="admin-students__filter-empty">No options available</span>
+                ) : (
+                  options.map((opt) => {
+                    const isChecked = (modalFilters[key] || []).includes(opt.value);
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`admin-students__filter-option${isChecked ? ' is-selected' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleModalMultiSelect(key, opt.value)}
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="admin-students__filter-modal-actions">
+          <button
+            type="button"
+            className="is-clear"
+            onClick={handleClearModalDraft}
+          >
+            Clear All
+          </button>
+          <button type="button" className="is-apply" onClick={handleApplyModalFilters}>
+            Apply Filters
+          </button>
+        </div>
+      </Modal>
 
       {listError ? (
         <div className="admin-students__error" role="alert">
           {listError}
         </div>
       ) : loading ? (
-        <div
-          className={role === 'administrator' ? 'admin-students__loading' : undefined}
-          style={role === 'administrator' ? undefined : { textAlign: 'center', padding: '2rem', color: '#64748b' }}
-        >
+        <div className="admin-students__loading">
           Loading students...
         </div>
       ) : (
@@ -734,9 +820,8 @@ export default function StudentManagement({ role }) {
           columns={displayedColumns}
           data={visibleStudents}
           keyField="studentId"
-          minWidth={role === 'coordinator' ? 1700 : undefined}
-          className={role === 'administrator' ? 'admin-students__table' : undefined}
-          onRowClick={role === 'administrator' ? (row) => navigate(`/admin/students/${row._id}`) : undefined}
+          className="admin-students__table"
+          onRowClick={(row) => navigate(`/${role === 'administrator' ? 'admin' : role}/students/${row._id}`)}
         />
       )}
 
@@ -822,7 +907,6 @@ export default function StudentManagement({ role }) {
               />
             </div>
             {advisorAssignmentError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorAssignmentError}</p>}
-            {advisorAssignmentNotice && <p role="status" style={{ margin: '0 0 12px', color: '#15803D' }}>{advisorAssignmentNotice}</p>}
             {advisorLoadError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorLoadError}</p>}
             <div style={{ overflowY: 'auto', display: 'grid', gap: 12, padding: '4px 6px 8px 2px' }}>
               {!advisorLoadError &&
@@ -1443,7 +1527,7 @@ export default function StudentManagement({ role }) {
                       <strong style={{ display: 'block', fontSize: '0.85rem', color: '#334155' }}>Preferred Time Slots:</strong>
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
                         {preferenceData.preferences.preferredTimeSlots.length > 0 ? (
-                          preferenceData.preferences.preferredTimeSlots.map((slot, idx) => (
+                          [...new Set(preferenceData.preferences.preferredTimeSlots.map(formatPreferredSlotLabel).filter(Boolean))].map((slot, idx) => (
                             <span key={idx} style={{ padding: '0.2rem 0.5rem', background: '#e2e8f0', borderRadius: '4px', fontSize: '0.8rem' }}>
                               {slot}
                             </span>

@@ -4,6 +4,7 @@ import Filter from '../../components/common/Filter/Filter';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Table from '../../components/common/Table/Table';
 import { studentService } from '../../services/studentService';
+import { formatStudentType } from '../../utils/formatUtils';
 import '../administrator/adminStudents.css'; 
 import './ExtraHoursFinancialsPage.css'; 
 
@@ -61,7 +62,7 @@ export default function PendingWorkDashboard() {
       let key = 'Unknown';
       
       if (groupBy === 'studentType') {
-        key = studentObj?.studentType || 'ADVISING'; 
+        key = formatStudentType(studentObj?.studentType || 'ADVISING');
       }
       if (groupBy === 'requestType') {
         key = req._requestType;

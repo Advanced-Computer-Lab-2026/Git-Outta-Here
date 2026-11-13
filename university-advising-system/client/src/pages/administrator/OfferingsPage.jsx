@@ -7,10 +7,12 @@ import Loading from '../../components/common/Loading/Loading';
 import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
 
 export default function OfferingsPage() {
   const { user } = useContext(AuthContext);
+  const { showSuccess } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const { id: offeringId } = useParams();
@@ -28,7 +30,6 @@ export default function OfferingsPage() {
   const [offeringToDelete, setOfferingToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -178,7 +179,7 @@ export default function OfferingsPage() {
       setDeleteError('');
       await offeringService.delete(offeringToDelete._id);
       setOfferings((previous) => previous.filter((offering) => offering._id !== offeringToDelete._id));
-      setNotice('Course offering deleted.');
+      showSuccess('Course offering deleted.');
       setOfferingToDelete(null);
     } catch (err) {
       const details = err.response?.data?.details;
@@ -258,7 +259,6 @@ export default function OfferingsPage() {
             className="admin-offerings__small-button is-danger"
             onClick={() => {
               setDeleteError('');
-              setNotice('');
               setOfferingToDelete(offering);
             }}
           >
@@ -291,7 +291,6 @@ export default function OfferingsPage() {
           {error}
         </div>
       )}
-      {notice && <div className="admin-offerings__notice" role="status">{notice}</div>}
 
       {!isFormPage && (
         <section className="admin-offerings__filters" aria-label="Course offering filters">

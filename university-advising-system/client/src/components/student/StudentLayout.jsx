@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { formatSidebarName } from '../../utils/formatUtils';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import gucLogo from '../../assets/images/guc.png';
 import '../administrator/ui/adminUI.css';
@@ -12,13 +13,13 @@ const normalNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
-      { to: '/student/notifications', label: 'Notifications' },
     ],
   },
   {
     key: 'academics',
     label: 'Academics & Schedule',
     items: [
+        { to: '/student/registered-courses', label: 'Registered Courses' }, 
       { to: '/student/courses', label: 'Courses & History' },
       { to: '/student/schedule', label: 'Weekly Schedule' },
       { to: '/student/transcript', label: 'Transcript' },
@@ -28,43 +29,7 @@ const normalNavigationGroups = [
     key: 'swaps',
     label: 'Schedule Swaps',
     items: [
-      { to: '/student/requests', label: 'Whole-Schedule Swaps' },
-    ],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    items: [
-      { to: '/student/calendar', label: 'Calendar Sync' },
-    ],
-  },
-];
-
-const advisingNavigationGroups = [
-  {
-    key: 'overview',
-    label: 'Overview',
-    items: [
-      { to: '/student/dashboard', label: 'Dashboard' },
-      { to: '/student/notifications', label: 'Notifications' },
-    ],
-  },
-  {
-    key: 'advising',
-    label: 'Academic Advising',
-    items: [
-      { to: '/student/courses', label: 'Courses & History' },
-      { to: '/student/schedule', label: 'Weekly Schedule' },
-      { to: '/student/graduation', label: 'Graduation Plan' },
-      { to: '/student/preferences', label: 'Preferences' },
-    ],
-  },
-  {
-    key: 'requests',
-    label: 'Requests & Petitions',
-    items: [
-      { to: '/student/requests', label: 'Slot Changes & Requests' },
-      { to: '/student/extra-hours', label: 'Extra Hours & Fees' }, // Added here
+       { to: '/student/swaps', label: 'Swap Center' },
     ],
   },
   {
@@ -83,9 +48,47 @@ const advisingNavigationGroups = [
   },
 ];
 
+const advisingNavigationGroups = [
+  {
+    key: 'overview',
+    label: 'Overview',
+    items: [
+      { to: '/student/dashboard', label: 'Dashboard' },
+    ],
+  },
+  {
+    key: 'advising',
+    label: 'Academic Advising',
+    items: [
+      { to: '/student/courses', label: 'Courses & History' },
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/graduation', label: 'Graduation Plan' },
+      { to: '/student/preferences', label: 'Preferences' },
+    ],
+  },
+  {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/student/wallet', label: 'Wallet & Receipts' },
+      { to: '/student/extra-hours', label: 'Extra-Hour Requests' },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    items: [
+      { to: '/student/calendar', label: 'Calendar Sync' },
+    ],
+  },
+];
+
 function isItemActive(pathname, item) {
   if (item.to === '/student/dashboard') {
     return pathname === '/student/dashboard';
+  }
+  if (item.to === '/student/wallet') {
+    return pathname === '/student/wallet' || pathname === '/student/finances';
   }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
@@ -138,6 +141,7 @@ export default function StudentLayout({ children }) {
 
   const isDashboard = pathname === '/student/dashboard';
   const displayName = user?.name || user?.fullName || user?.email || 'Student';
+  const sidebarName = formatSidebarName(displayName);
 
   // Determine navigation sidebar based on advising status (Advising Student vs Normal Student)
   const isAdvising = user?.studentType === 'ADVISING';
@@ -210,8 +214,7 @@ export default function StudentLayout({ children }) {
             {displayName.trim().charAt(0).toUpperCase()}
           </div>
           <div className="student-sidebar__identity-copy">
-            <strong title={displayName}>{displayName}</strong>
-            <span>{isAdvising ? 'Advising Student' : 'Normal Student'}</span>
+            <strong title={displayName}>{sidebarName}</strong>
           </div>
         </NavLink>
       </aside>

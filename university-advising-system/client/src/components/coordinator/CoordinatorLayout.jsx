@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { formatSidebarName } from '../../utils/formatUtils';
 import NotificationBell from '../common/NotificationBell/NotificationBell';
 import gucLogo from '../../assets/images/guc.png';
 import '../administrator/ui/adminUI.css';
@@ -14,7 +15,6 @@ const navigationGroups = [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
       { to: '/coordinator/activity', label: 'Activity History' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
-      { to: '/coordinator/notifications', label: 'Notifications' },
     ],
   },
   {
@@ -44,7 +44,7 @@ const navigationGroups = [
       { to: '/coordinator/requests', label: 'All Requests' },
       { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
       { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/mandatory-removals', label: 'Mandatory Course Removals' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removals' },
       { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
     ],
   },
@@ -96,12 +96,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 }
 
 function getPageTitle(pathname) {
-  if (pathname.startsWith('/coordinator/requests/slot-changes')) return 'Slot Change Requests';
-  return isDashboardValue(pathname) ? 'Dashboard' : 'Coordinator';
-}
-
-function isDashboardValue(pathname) {
-  return pathname === '/coordinator/dashboard';
+  return pathname === '/coordinator/dashboard' ? 'Dashboard' : 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
@@ -129,6 +124,7 @@ export default function CoordinatorLayout({ children }) {
   const profileMenuRef = useRef(null);
   const isDashboard = pathname === '/coordinator/dashboard';
   const displayName = user?.name || user?.fullName || user?.email || 'Coordinator';
+  const sidebarName = formatSidebarName(displayName);
 
   // Find initial open group based on current pathname
   const initialActiveGroup = navigationGroups.find((group) =>
@@ -198,8 +194,7 @@ export default function CoordinatorLayout({ children }) {
             {displayName.trim().charAt(0).toUpperCase()}
           </div>
           <div className="coordinator-sidebar__identity-copy">
-            <strong title={displayName}>{displayName}</strong>
-            <span>Coordinator</span>
+            <strong title={displayName}>{sidebarName}</strong>
           </div>
         </NavLink>
       </aside>

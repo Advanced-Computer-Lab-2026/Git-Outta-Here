@@ -26,68 +26,94 @@ export default function WalletPage() {
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+  }, [studentId]);
 
-  if (loading) return <div style={{ padding: '2rem' }}>Loading wallet...</div>;
-  if (error) return <div style={{ padding: '2rem', color: 'red' }}>Error: {error}</div>;
+  if (loading) {
+    return (
+      <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '0.9rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        Loading wallet...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{ padding: '2rem', color: '#991B1B', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        Error: {error}
+      </div>
+    );
+  }
 
   return (
-    <div className="page-container" style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto' }}>
-      <h2 style={{ marginBottom: '1.5rem', color: '#1e3a8a' }}>Student Account Wallet & Payments</h2>
+    <div className="page-container" style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+      <h2 style={{ marginBottom: '1.5rem', color: '#171717', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, letterSpacing: '-0.04em', lineHeight: 1.15 }}>
+        Student Account Wallet & Payments
+      </h2>
       
       {/* Balance Card */}
       <div style={{
-        background: 'linear-gradient(to right, #1e3a8a, #3b82f6)',
-        color: 'white',
-        padding: '2rem',
-        borderRadius: '12px',
+        background: '#FFFFFF',
+        border: '1px solid #e8e6e0',
+        borderRadius: 16,
+        padding: '1.75rem 2rem',
         marginBottom: '2rem',
-        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
+        boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)'
       }}>
-        <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 'normal', opacity: 0.9 }}>Current Balance</h3>
-        <div style={{ fontSize: '2.5rem', fontWeight: 'bold' }}>
-          EGP {walletData?.balance?.toLocaleString()}
+        <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 600, fontSize: '13px', color: '#737373', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+          Current Balance
+        </h3>
+        <div style={{ fontSize: '2.5rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.03em' }}>
+          EGP {walletData?.balance?.toLocaleString() || 0}
         </div>
       </div>
 
       {/* Transaction History Table */}
-      <h3 style={{ marginBottom: '1rem', color: '#334155' }}>Transaction History</h3>
+      <h3 style={{ marginBottom: '1rem', color: '#171717', fontSize: '1.15rem', fontWeight: 650, letterSpacing: '-0.02em' }}>
+        Transaction History
+      </h3>
       
       {walletData?.transactions?.length > 0 ? (
-        <div style={{ overflowX: 'auto', background: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+        <div style={{
+          overflowX: 'auto',
+          background: '#FFFFFF',
+          borderRadius: 16,
+          border: '1px solid #e8e6e0',
+          boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)'
+        }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                <th style={{ padding: '1rem', color: '#475569', fontWeight: '600' }}>Date</th>
-                <th style={{ padding: '1rem', color: '#475569', fontWeight: '600' }}>Type</th>
-                <th style={{ padding: '1rem', color: '#475569', fontWeight: '600' }}>Description</th>
-                <th style={{ padding: '1rem', color: '#475569', fontWeight: '600' }}>Amount</th>
-                <th style={{ padding: '1rem', color: '#475569', fontWeight: '600' }}>Resulting Balance</th>
+              <tr style={{ background: '#faf9f5', borderBottom: '1px solid #e8e6e0' }}>
+                <th style={{ padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Date</th>
+                <th style={{ padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Type</th>
+                <th style={{ padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Description</th>
+                <th style={{ padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Amount</th>
+                <th style={{ padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Resulting Balance</th>
               </tr>
             </thead>
             <tbody>
               {walletData.transactions.map((tx) => (
-                <tr key={tx._id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                  <td style={{ padding: '1rem', color: '#334155' }}>
+                <tr key={tx._id} style={{ borderBottom: '1px solid #f0efeb' }}>
+                  <td style={{ padding: '14px 16px', color: '#171717', fontSize: '13px' }}>
                     {new Date(tx.createdAt).toLocaleDateString()}
                   </td>
-                  <td style={{ padding: '1rem' }}>
+                  <td style={{ padding: '14px 16px' }}>
                     <span style={{
-                      padding: '0.25rem 0.75rem',
+                      padding: '3px 10px',
                       borderRadius: '9999px',
-                      fontSize: '0.875rem',
-                      fontWeight: '500',
+                      fontSize: '12px',
+                      fontWeight: 600,
                       backgroundColor: tx.type === 'refund' || tx.type === 'payment' ? '#dcfce7' : '#fee2e2',
-                      color: tx.type === 'refund' || tx.type === 'payment' ? '#166534' : '#991b1b'
+                      color: tx.type === 'refund' || tx.type === 'payment' ? '#166534' : '#991b1b',
+                      border: `1px solid ${tx.type === 'refund' || tx.type === 'payment' ? '#bbf7d0' : '#fecaca'}`
                     }}>
                       {tx.type.charAt(0).toUpperCase() + tx.type.slice(1)}
                     </span>
                   </td>
-                  <td style={{ padding: '1rem', color: '#334155' }}>{tx.relatedRequest || '-'}</td>
-                  <td style={{ padding: '1rem', fontWeight: '500', color: tx.type === 'debit' ? '#ef4444' : '#22c55e' }}>
+                  <td style={{ padding: '14px 16px', color: '#171717', fontSize: '13px' }}>{tx.relatedRequest || '-'}</td>
+                  <td style={{ padding: '14px 16px', fontWeight: 600, fontSize: '13px', color: tx.type === 'debit' ? '#ef4444' : '#166534' }}>
                     {tx.type === 'debit' ? '-' : '+'} EGP {tx.amount.toLocaleString()}
                   </td>
-                  <td style={{ padding: '1rem', color: '#334155', fontWeight: '500' }}>
+                  <td style={{ padding: '14px 16px', color: '#171717', fontWeight: 600, fontSize: '13px' }}>
                     EGP {tx.resultingBalance.toLocaleString()}
                   </td>
                 </tr>
@@ -96,7 +122,16 @@ export default function WalletPage() {
           </table>
         </div>
       ) : (
-        <div style={{ padding: '2rem', textAlign: 'center', background: '#f8fafc', borderRadius: '8px', color: '#64748b' }}>
+        <div style={{
+          padding: '3rem 2rem',
+          textAlign: 'center',
+          background: '#FFFFFF',
+          borderRadius: 16,
+          border: '1px solid #e8e6e0',
+          boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+          color: '#737373',
+          fontSize: '0.9rem'
+        }}>
           No transactions found.
         </div>
       )}

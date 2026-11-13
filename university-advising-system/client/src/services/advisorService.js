@@ -151,7 +151,7 @@ export const advisorService = {
 
   // Requirement 75: Select a chosen course and view its available lecture, tutorial and lab slots with capacities
   getCourseAvailableSlots: async (studentId, courseId, term) =>
-    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/draft/courses/${encodeURIComponent(courseId)}/available-slots`, {
+    (await api.get(`/advisors/courses/${encodeURIComponent(courseId)}/available-slots`, {
       params: term ? { term } : {},
     })).data,
 

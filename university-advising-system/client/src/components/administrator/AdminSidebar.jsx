@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { formatSidebarName } from '../../utils/formatUtils';
 import gucLogo from '../../assets/images/guc.png';
 
 const navigationGroups = [
@@ -26,7 +27,6 @@ const navigationGroups = [
       { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
       { to: '/admin/courses', label: 'Course Catalog' },
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
-      { to: '/admin/import', label: 'Bulk Course Import' },
     ],
   },
 ];
@@ -79,6 +79,7 @@ export default function AdminSidebar() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const displayName = user?.name || user?.fullName || user?.email || 'Administrator';
+  const sidebarName = formatSidebarName(displayName);
   const [scrollPosition, setScrollPosition] = useState(0);
 
   useEffect(() => {
@@ -132,8 +133,7 @@ export default function AdminSidebar() {
           {displayName.trim().charAt(0).toUpperCase()}
         </div>
         <div className="admin-sidebar__identity-copy">
-          <strong title={displayName}>{displayName}</strong>
-          <span>Administrator</span>
+          <strong title={displayName}>{sidebarName}</strong>
         </div>
       </NavLink>
     </aside>

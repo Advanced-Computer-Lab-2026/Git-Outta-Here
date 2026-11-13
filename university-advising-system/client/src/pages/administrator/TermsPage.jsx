@@ -4,6 +4,7 @@ import { offeringService } from '../../services/offeringService';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
 import { AuthContext } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import './adminTerms.css';
 
 const emptyForm = {
@@ -85,8 +86,8 @@ export default function TermsPage() {
   const { user, loading: authLoading } = useContext(AuthContext);
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { showSuccess } = useToast();
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState('create');
   const [selectedTerm, setSelectedTerm] = useState(null);
@@ -113,12 +114,6 @@ export default function TermsPage() {
   useEffect(() => {
     loadTerms();
   }, [loadTerms]);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timeoutId = window.setTimeout(() => setNotice(''), 10000);
-    return () => window.clearTimeout(timeoutId);
-  }, [notice]);
 
   const openCreateModal = () => {
     setSelectedTerm(null);
@@ -170,9 +165,9 @@ export default function TermsPage() {
     setSaving(true);
     setFormError('');
     try {
-      const match = selectedTerm.name.match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+      const match = selectedTerm?.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
       if (!match) {
-        throw new Error('Invalid source term name format.');
+        throw new Error(`Invalid source term name format "${selectedTerm?.name}". Expected format: Season YYYY (e.g. Winter 2026).`);
       }
 
       const result = await offeringService.duplicate({
@@ -183,10 +178,10 @@ export default function TermsPage() {
 
       setDuplicateResults(result.data || result);
       setModalType('results');
-      setNotice('Duplication process completed.');
+      showSuccess('Duplication process completed.');
     } catch (err) {
       console.error('Duplicate error:', err);
-      setFormError(err.response?.data?.message || 'Could not duplicate offerings. Please try again.');
+      setFormError(err.response?.data?.message || err.message || 'Could not duplicate offerings. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -217,7 +212,6 @@ export default function TermsPage() {
 
     setSaving(true);
     setFormError('');
-    setNotice('');
     const submittedForm = { ...formData, name: normalizedName };
     try {
       if (modalType === 'create') {
@@ -228,7 +222,7 @@ export default function TermsPage() {
       const response = await termService.getAll();
       setTerms(Array.isArray(response) ? response : (response?.data || []));
       setIsModalOpen(false);
-      setNotice(modalType === 'create' ? 'Academic term created successfully.' : 'Academic term updated successfully.');
+      showSuccess(modalType === 'create' ? 'Academic term created successfully.' : 'Academic term updated successfully.');
     } catch (err) {
       console.error('Submit error:', err);
       setFormError(err.response?.data?.message || 'Could not save the academic term. Please try again.');
@@ -283,7 +277,6 @@ export default function TermsPage() {
     <div className="admin-terms">
       <header className="admin-terms__heading">
         <div>
-          <p>Academic</p>
           <h2>Academic Terms</h2>
         </div>
         {user?.role === 'administrator' && (
@@ -292,8 +285,6 @@ export default function TermsPage() {
           </button>
         )}
       </header>
-
-      {notice && <div className="admin-terms__notice is-success" role="status">{notice}</div>}
       {error ? (
         <div className="admin-terms__notice is-error" role="alert">
           <span>{error}</span>
@@ -317,7 +308,7 @@ export default function TermsPage() {
         isOpen={isModalOpen}
         onClose={closeModal}
         title={modalTitle}
-        className="admin-terms__modal"
+        className={`admin-terms__modal${modalType === 'view' ? ' admin-terms__modal--details' : ''}`}
       >
         {modalType === 'view' && selectedTerm ? (
           <div className="admin-terms__view">
@@ -331,7 +322,7 @@ export default function TermsPage() {
               <TermField label="Advising Deadline" value={formatDate(selectedTerm.advisingDeadline)} />
               <TermField label="Schedule Swap Deadline" value={formatDate(selectedTerm.scheduleSwapDeadline)} />
             </dl>
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2rem' }}>
+            <div className="admin-terms__details-actions">
               <button
                 type="button"
                 className="admin-terms__submit"

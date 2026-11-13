@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
@@ -18,22 +19,105 @@ function formatRelativeTime(dateStr) {
   return date.toLocaleDateString();
 }
 
+// Req. 117 — notification types map to the page where the student can act on them.
+const STUDENT_ROUTES = {
+  SWAP_REQUEST: '/student/requests',
+  SLOT_CHANGE: '/student/requests',
+  SCHEDULE: '/student/schedule',
+  EXTRA_HOURS: '/student/extra-hours',
+  PAYMENT: '/student/finances',
+  DEFERRED_CHARGE: '/student/finances',
+  REFUND: '/student/finances',
+  GRADUATION_PLAN: '/student/graduation',
+  EXIT_EXAM: '/student/graduation',
+  PROBATION_WARNING: '/student/profile',
+};
+
+// Req. 119 — advisor notifications about assignments and advisee requests.
+// Req. 121 — advising-deadline reminders for assigned schedules that remain open
+// deep-link back to the advisor roster / action queue.
+const ADVISOR_ROUTES = {
+  ADVISOR_ASSIGNED: '/advisor/students',
+  SLOT_CHANGE: '/advisor/requests/slot-changes',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/advisor/students',
+};
+
+// Req. 120 — coordinator notifications open the exact review queue.
+const COORDINATOR_ROUTES = {
+  GRADUATION_PLAN: '/coordinator/graduation-plans',
+  EXIT_EXAM: '/coordinator/requests/exit-exams',
+  MANDATORY_REMOVAL: '/coordinator/requests/mandatory-removal',
+  EXTRA_HOURS: '/coordinator/requests/extra-hours',
+  REFUND: '/coordinator/extra-hours-financials',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/coordinator/pending-work',
+};
+
+const ROUTES_BY_ROLE = {
+  student: STUDENT_ROUTES,
+  advisor: ADVISOR_ROUTES,
+  coordinator: COORDINATOR_ROUTES,
+};
+
+const TYPE_LABELS = {
+  SWAP_REQUEST: 'Schedule swap',
+  SLOT_CHANGE: 'Slot change',
+  SCHEDULE: 'Schedule',
+  EXTRA_HOURS: 'Extra hours',
+  PAYMENT: 'Payment',
+  DEFERRED_CHARGE: 'Deferred charge',
+  REFUND: 'Refund',
+  GRADUATION_PLAN: 'Graduation plan',
+  EXIT_EXAM: 'Exit exam',
+  MANDATORY_REMOVAL: 'Mandatory removal',
+  ADVISOR_ASSIGNED: 'Advisor assignment',
+  ADVISOR_DEADLINE_REMINDER: 'Advising deadline',
+  PROBATION_WARNING: 'Academic probation',
+};
+
+const humanizeType = (type) =>
+  TYPE_LABELS[type]
+  || String(type || 'Update')
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+
 export default function NotificationsPage() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const { user } = useAuth();
-  const isAdministrator = user?.role === 'administrator';
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState('all');
+
+  const role = String(user?.role || '').toLowerCase();
+
+  // Only offer filters for types that actually occur, so no chip is ever empty.
+  const presentTypes = useMemo(
+    () => [...new Set(notifications.map((notification) => notification.type).filter(Boolean))].sort(),
+    [notifications]
+  );
+
+  const visibleNotifications = useMemo(() => {
+    if (filter === 'all') return notifications;
+    if (filter === 'unread') return notifications.filter((notification) => !notification.isRead);
+    return notifications.filter((notification) => notification.type === filter);
+  }, [filter, notifications]);
+
+  const openNotification = (notification) => {
+    if (!notification.isRead) markAsRead(notification._id);
+
+    const path = ROUTES_BY_ROLE[role]?.[notification.type];
+    if (path) navigate(path);
+  };
 
   return (
     <section className="notifications-page">
       <header className="notifications-page__heading">
         <div>
-          <p className="notifications-page__eyebrow">Updates</p>
           <h2>Notifications</h2>
-          {!isAdministrator && (
-            <p className="notifications-page__description">
-              Stay up to date with the latest activity and announcements.
-            </p>
-          )}
+          <p className="notifications-page__description">
+            Stay up to date with the latest activity and announcements.
+          </p>
         </div>
         {unreadCount > 0 && (
           <button
@@ -46,16 +130,30 @@ export default function NotificationsPage() {
         )}
       </header>
 
-      <div className="notifications-page__summary" aria-live="polite">
-        {!isAdministrator && (
-          <span>{notifications.length} {notifications.length === 1 ? 'notification' : 'notifications'}</span>
-        )}
-        <span className="notifications-page__unread-count">
-          {unreadCount} unread
-        </span>
-      </div>
+      {notifications.length > 0 && (
+        <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
+          {['all', 'unread', ...presentTypes].map((value) => {
+            const label = value === 'all'
+              ? 'All'
+              : value === 'unread'
+                ? 'Unread'
+                : humanizeType(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {notifications.length === 0 ? (
+      {visibleNotifications.length === 0 ? (
         <div className="notifications-page__empty">
           <span className="notifications-page__empty-icon" aria-hidden="true">✓</span>
           <h3>You’re all caught up</h3>
@@ -63,14 +161,12 @@ export default function NotificationsPage() {
         </div>
       ) : (
         <ul className="notifications-page__list">
-          {notifications.map((notification) => (
+          {visibleNotifications.map((notification) => (
             <li key={notification._id}>
               <button
                 type="button"
                 className={`notifications-page__item${notification.isRead ? '' : ' is-unread'}`}
-                onClick={() => {
-                  if (!notification.isRead) markAsRead(notification._id);
-                }}
+                onClick={() => openNotification(notification)}
                 aria-label={`${notification.isRead ? 'Read' : 'Unread'} notification: ${notification.title}`}
               >
                 <span className="notifications-page__status" aria-hidden="true" />
@@ -79,6 +175,7 @@ export default function NotificationsPage() {
                   <span className="notifications-page__message">{notification.message}</span>
                 </span>
                 <span className="notifications-page__meta">
+                  <span className="notifications-page__type">{humanizeType(notification.type)}</span>
                   <time dateTime={notification.createdAt || undefined}>
                     {formatRelativeTime(notification.createdAt)}
                   </time>

@@ -5,9 +5,9 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --tls-max-v1.2 server.js",
     "dev": "nodemon server.js",
-    "seed": "node seed/seed.js",
+    "seed": "node --tls-max-v1.2 seed/seed.js",
     "test:extraHours": "jest tests/extraHours.test.js --detectOpenHandles --forceExit",
     "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit"
   },
@@ -23,7 +23,8 @@
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.13",
     "pdfkit": "^0.15.0",
-    "resend": "^6.32.0"
+    "resend": "^6.32.0",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "jest": "^30.5.2",

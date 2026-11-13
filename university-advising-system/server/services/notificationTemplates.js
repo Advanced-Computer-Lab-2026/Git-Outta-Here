@@ -1,0 +1,381 @@
+/**
+ * Reqs 117 / 119 / 120 / 121 — notification copy.
+ *
+ * Every builder is a pure function returning
+ *   { type, title, message, metadata: { event, ... } }
+ * so the wording can be unit-tested without a database, and senders never
+ * hand-roll strings (which is how notifications drift apart).
+ *
+ * Privacy rule: messages may mention groups, course codes and amounts, but
+ * never another student's name or student id.
+ */
+
+const { TYPE, EVENT } = require('../utils/notificationEvents');
+
+const money = (amount) => `EGP ${Number(amount || 0).toLocaleString('en-US')}`;
+
+const pluralHours = (hours) => `${hours} extra credit ${Number(hours) === 1 ? 'hour' : 'hours'}`;
+
+const formatGroups = (groups = []) => {
+  const list = (Array.isArray(groups) ? groups : [groups]).filter(Boolean);
+  if (!list.length) return 'another group';
+  if (list.length === 1) return `group ${list[0]}`;
+  return `groups ${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}`;
+};
+
+const ORDINALS = Object.freeze([
+  '', 'first', 'second', 'third', 'fourth', 'fifth',
+  'sixth', 'seventh', 'eighth', 'ninth', 'tenth',
+]);
+const ordinalWord = (n) => ORDINALS[n] || `${n}th`;
+
+function build(type, event, title, message, metadata = {}) {
+  return { type, event, title, message, metadata: { ...metadata, event } };
+}
+
+// ── Group-based schedule swaps (normal students) ──────────────────────────────
+
+const swapRequestOpened = ({ requesterGroup, desiredGroups, term }) =>
+  build(
+    TYPE.SWAP_REQUEST,
+    EVENT.OPEN,
+    'Your group swap request is open',
+    `Your request to move from group ${requesterGroup} to ${formatGroups(desiredGroups)} in ${term} is now visible to students with a matching schedule.`,
+    { requesterGroup, desiredGroups, term }
+  );
+
+const swapRequestAvailable = ({ requesterGroup, desiredGroups, term }) =>
+  build(
+    TYPE.SWAP_REQUEST,
+    EVENT.OPEN,
+    'A group swap matches your open request',
+    `A student in group ${requesterGroup} is looking to move to ${formatGroups(desiredGroups)} in ${term}, which matches your open swap request.`,
+    { requesterGroup, desiredGroups, term }
+  );
+
+const swapCompleted = ({ newGroup, previousGroup, term }) =>
+  build(
+    TYPE.SWAP_REQUEST,
+    EVENT.COMPLETED,
+    'Your schedule swap is complete',
+    `Your whole-group swap for ${term} is complete. You moved from group ${previousGroup} to group ${newGroup}.`,
+    { newGroup, previousGroup, term }
+  );
+
+// ── Advising schedule lifecycle (advising students) ──────────────────────────
+
+const scheduleReadyForReview = ({ term }) =>
+  build(
+    TYPE.SCHEDULE,
+    EVENT.READY_FOR_REVIEW,
+    'Your advising schedule is ready for review',
+    `Your ${term} schedule has been marked Ready for Student Review. Review it and submit any slot-change requests before it is processed.`,
+    { term }
+  );
+
+const scheduleProcessed = ({ term }) =>
+  build(
+    TYPE.SCHEDULE,
+    EVENT.PROCESSED,
+    'Your advising schedule has been processed',
+    `Your ${term} schedule is finalized and your registration is complete. Open your schedule to see the final timetable.`,
+    { term }
+  );
+
+const scheduleReopened = ({ term, reason }) =>
+  build(
+    TYPE.SCHEDULE,
+    EVENT.REOPENED,
+    'Your advising schedule was reopened',
+    `Your ${term} schedule was reopened for adjustments. Reason: ${reason}. It will be hidden until it is validated and marked ready for review again.`,
+    { term, reason }
+  );
+
+// ── Slot-change decisions (advising students) ────────────────────────────────
+
+const slotChangeApproved = ({ courseCode, componentType, slot }) => {
+  const when = slot
+    ? ` New slot: ${slot.day} ${slot.startTime}-${slot.endTime}${slot.room ? `, room ${slot.room}` : ''}.`
+    : '';
+  return build(
+    TYPE.SLOT_CHANGE,
+    EVENT.APPROVED,
+    'Slot-change request approved',
+    `Your ${String(componentType).toLowerCase()} slot change for ${courseCode} was approved.${when}`,
+    { courseCode, componentType }
+  );
+};
+
+const slotChangeRejected = ({ courseCode, componentType, note }) =>
+  build(
+    TYPE.SLOT_CHANGE,
+    EVENT.REJECTED,
+    'Slot-change request rejected',
+    `Your ${String(componentType).toLowerCase()} slot change for ${courseCode} was rejected.${note ? ` Note: ${note}` : ''}`,
+    { courseCode, componentType }
+  );
+
+// ── Advisor-facing events (Req. 119) ─────────────────────────────────────────
+
+const advisorAssignedStudent = ({ studentId }) =>
+  build(
+    TYPE.ADVISOR_ASSIGNED,
+    EVENT.ASSIGNED,
+    'New advising student assigned',
+    `Student ${studentId || 'unknown'} has been assigned to you as an advising student.`,
+    { studentId: studentId || null }
+  );
+
+const advisorSlotChangeSubmitted = ({ studentId, courseCode, componentType, currentGroup }) =>
+  build(
+    TYPE.SLOT_CHANGE,
+    EVENT.SUBMITTED,
+    'New slot-change request from your advisee',
+    `Student ${studentId || 'unknown'} submitted a ${String(componentType).toLowerCase()} slot-change request for ${courseCode} (current group ${currentGroup}).`,
+    { studentId: studentId || null, courseCode, componentType, currentGroup }
+  );
+
+const advisorSlotChangeWithdrawn = ({ studentId, courseCode, componentType, currentGroup }) =>
+  build(
+    TYPE.SLOT_CHANGE,
+    EVENT.WITHDRAWN,
+    'Slot-change request withdrawn by your advisee',
+    `Student ${studentId || 'unknown'} withdrew the ${String(componentType).toLowerCase()} slot-change request for ${courseCode} (current group ${currentGroup}).`,
+    { studentId: studentId || null, courseCode, componentType, currentGroup }
+  );
+
+// ── Coordinator-facing action requests (Req. 120) ────────────────────────────
+
+const coordinatorGraduationPlanSubmitted = ({ studentId, advisorName, termCount }) =>
+  build(
+    TYPE.GRADUATION_PLAN,
+    EVENT.SUBMITTED,
+    'Graduation plan awaiting review',
+    `Student ${studentId || 'unknown'} submitted a graduation plan` +
+      (termCount ? ` covering ${termCount} ${Number(termCount) === 1 ? 'term' : 'terms'}` : '') +
+      (advisorName ? ` prepared by advisor ${advisorName}` : '') +
+      '. Review it and accept or reject the plan.',
+    { studentId: studentId || null, advisorName: advisorName || null, termCount: termCount || null }
+  );
+
+const coordinatorExitExamSubmitted = ({ studentId, advisorName, courseCode }) =>
+  build(
+    TYPE.EXIT_EXAM,
+    EVENT.SUBMITTED,
+    'Exit-exam request awaiting review',
+    `Student ${studentId || 'unknown'} requested an exit exam for ${courseCode}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the reason and approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, courseCode }
+  );
+
+const coordinatorMandatoryRemovalSubmitted = ({ studentId, advisorName, courseCode }) =>
+  build(
+    TYPE.MANDATORY_REMOVAL,
+    EVENT.SUBMITTED,
+    'Mandatory-course removal awaiting review',
+    `Student ${studentId || 'unknown'} requested removal of mandatory course ${courseCode}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the request and approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, courseCode }
+  );
+
+const coordinatorExtraHoursSubmitted = ({ studentId, advisorName, hours }) =>
+  build(
+    TYPE.EXTRA_HOURS,
+    EVENT.SUBMITTED,
+    'Extra-hours request awaiting review',
+    `Student ${studentId || 'unknown'} requested ${pluralHours(hours)}` +
+      (advisorName ? ` through advisor ${advisorName}` : '') +
+      '. Review the eligibility checks and itemized cost, then approve or reject it.',
+    { studentId: studentId || null, advisorName: advisorName || null, hours }
+  );
+
+const coordinatorRefundReversalRequested = ({ studentId, amount, settlementStatus }) => {
+  const deferred = String(settlementStatus).toUpperCase() === 'DEFERRED';
+  return build(
+    TYPE.REFUND,
+    EVENT.REVERSAL_REQUESTED,
+    'Financial reversal requires action',
+    `Student ${studentId || 'unknown'} cancelled a settled extra-hours request of ${money(amount)}. ` +
+      (deferred
+        ? 'Cancel the unpaid deferred charge from the extra-hours financial records.'
+        : 'Refund the paid amount to the student wallet from the extra-hours financial records.'),
+    { studentId: studentId || null, amount, settlementStatus }
+  );
+};
+
+// ── Advisor / coordinator deadline reminders (Req. 121) ──────────────────────
+
+/**
+ * Req. 121 — reminder for an assigned advising schedule that remains open before
+ * the term's advising deadline. Sent to the assigned advisor (or, when the
+ * advising student has no advisor, fanned out to the active coordinators) as a
+ * mail + in-app notification pair.
+ */
+const advisorDeadlineReminder = ({ studentId, term, advisorName, daysBefore }) =>
+  build(
+    TYPE.ADVISOR_DEADLINE_REMINDER,
+    EVENT.REMINDER,
+    'Advising deadline approaching',
+    `Student ${studentId || 'unknown'} still has an open advising schedule for ${term || 'the current term'}. ` +
+      `The advising deadline is approaching${daysBefore ? ` in ${daysBefore} day(s)` : ''} — please review and finalize the schedule before it passes.`,
+    { studentId: studentId || null, term: term || null, advisorName: advisorName || null, daysBefore: daysBefore || null }
+  );
+
+// ── Extra hours (advising students) ──────────────────────────────────────────
+
+const extraHoursApproved = ({ hours }) =>
+  build(
+    TYPE.EXTRA_HOURS,
+    EVENT.APPROVED,
+    'Extra-hours request approved',
+    `Your request for ${pluralHours(hours)} was approved. Choose a settlement option to activate the hours.`,
+    { hours }
+  );
+
+const extraHoursRejected = ({ hours, note }) =>
+  build(
+    TYPE.EXTRA_HOURS,
+    EVENT.REJECTED,
+    'Extra-hours request rejected',
+    `Your request for ${pluralHours(hours)} was rejected.${note ? ` Note: ${note}` : ''}`,
+    { hours }
+  );
+
+// ── Money (either student type) ──────────────────────────────────────────────
+
+const paymentCompleted = ({ amount, method, last4 }) => {
+  const via = String(method).toUpperCase() === 'WALLET'
+    ? 'your wallet'
+    : `card ending ${last4 || '****'}`;
+  return build(
+    TYPE.PAYMENT,
+    EVENT.PAID,
+    'Payment received',
+    `Your extra-hours payment of ${money(amount)} was successful via ${via}. Your approved hours are now active.`,
+    { amount, method, last4: last4 || null }
+  );
+};
+
+const deferredChargeCreated = ({ amount, reference }) =>
+  build(
+    TYPE.DEFERRED_CHARGE,
+    EVENT.DEFERRED,
+    'Extra-hours fee deferred',
+    `Your extra-hours fee of ${money(amount)} has been deferred to your next university installment${reference ? ` (reference ${reference})` : ''}. Your approved hours are now active.`,
+    { amount, reference: reference || null }
+  );
+
+const refundProcessed = ({ amount, mode }) => {
+  const cancelled = String(mode).toUpperCase() === 'DEFERRED_CANCEL';
+  return build(
+    TYPE.REFUND,
+    cancelled ? EVENT.CANCELLED : EVENT.REFUNDED,
+    cancelled ? 'Deferred charge cancelled' : 'Refund processed',
+    cancelled
+      ? `Your deferred extra-hours charge of ${money(amount)} was cancelled and the related courses were removed from your schedule.`
+      : `A refund of ${money(amount)} was credited to your wallet and the related courses were removed from your schedule.`,
+    { amount, mode }
+  );
+};
+
+// ── Graduation plans and exit exams (advising students) ──────────────────────
+
+const graduationPlanAccepted = ({ note }) =>
+  build(
+    TYPE.GRADUATION_PLAN,
+    EVENT.ACCEPTED,
+    'Graduation plan accepted',
+    `Your graduation plan was accepted by the coordinator.${note ? ` Note: ${note}` : ''}`,
+    { note: note || null }
+  );
+
+const graduationPlanRejected = ({ note }) =>
+  build(
+    TYPE.GRADUATION_PLAN,
+    EVENT.REJECTED,
+    'Graduation plan rejected',
+    `Your graduation plan was rejected.${note ? ` Reason: ${note}` : ' Contact your advisor to revise it.'}`,
+    { note: note || null }
+  );
+
+const exitExamApproved = ({ courseCode }) =>
+  build(
+    TYPE.EXIT_EXAM,
+    EVENT.APPROVED,
+    'Exit-exam request approved',
+    `Your exit-exam request for ${courseCode} was approved.`,
+    { courseCode }
+  );
+
+const exitExamRejected = ({ courseCode, note }) =>
+  build(
+    TYPE.EXIT_EXAM,
+    EVENT.REJECTED,
+    'Exit-exam request rejected',
+    `Your exit-exam request for ${courseCode} was rejected.${note ? ` Note: ${note}` : ''}`,
+    { courseCode }
+  );
+
+// ── Academic probation (advising students, Req. 118) ─────────────────────────
+
+/**
+ * Req. 118 (interpretation B): fires on the 2nd consecutive probation term
+ * and on every consecutive probation term after that, until the student
+ * returns to good standing. `streak` is the length of the current streak
+ * (defaults to 2 so existing callers keep working).
+ */
+const probationWarning = ({ term, nextTerm, gpa, advisorName, streak = 2 }) =>
+  build(
+    TYPE.PROBATION_WARNING,
+    EVENT.WARNING,
+    `You have been on academic probation for ${streak} consecutive semesters`,
+    `You remained on academic probation in ${term}, your ${ordinalWord(streak)} consecutive semester on probation. ` +
+      `If you do not return to good academic standing during ${nextTerm}, you may be exposed to ` +
+      `termination from the university.` +
+      (advisorName
+        ? ` Contact your advisor ${advisorName} to plan how to recover.`
+        : ' Contact your advisor to plan how to recover.'),
+    { term, nextTerm, gpa, streak, advisorName: advisorName || null }
+  );
+
+/**
+ * Dispatcher used by the graduation-plan decision endpoint.
+ * Kept as one entry point so the endpoint owner only wires a single call.
+ */
+const graduationPlanDecision = ({ status, note }) =>
+  String(status).toUpperCase() === 'ACCEPTED'
+    ? graduationPlanAccepted({ note })
+    : graduationPlanRejected({ note });
+
+module.exports = {
+  swapRequestOpened,
+  swapRequestAvailable,
+  swapCompleted,
+  scheduleReadyForReview,
+  scheduleProcessed,
+  scheduleReopened,
+  slotChangeApproved,
+  slotChangeRejected,
+  advisorAssignedStudent,
+  advisorSlotChangeSubmitted,
+  advisorSlotChangeWithdrawn,
+  coordinatorGraduationPlanSubmitted,
+  coordinatorExitExamSubmitted,
+  coordinatorMandatoryRemovalSubmitted,
+  coordinatorExtraHoursSubmitted,
+  coordinatorRefundReversalRequested,
+  advisorDeadlineReminder,
+  extraHoursApproved,
+  extraHoursRejected,
+  paymentCompleted,
+  deferredChargeCreated,
+  refundProcessed,
+  graduationPlanAccepted,
+  graduationPlanRejected,
+  graduationPlanDecision,
+  exitExamApproved,
+  exitExamRejected,
+  probationWarning,
+};

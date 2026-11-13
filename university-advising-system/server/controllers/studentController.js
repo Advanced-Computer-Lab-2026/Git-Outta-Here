@@ -10,6 +10,9 @@ const { buildTranscriptData } = require('../utils/transcriptHelper');
 const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+// Req. 119 — the newly assigned advisor is notified of the assignment.
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Student academic profiles and records
 exports.getAll = async (req, res, next) => {
@@ -103,6 +106,7 @@ exports.getAll = async (req, res, next) => {
             ]
           },
           statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
+          accountStatus: '$userData.status',
           updatedAt: 1
         }
       }
@@ -211,6 +215,7 @@ exports.search = async (req, res, next) => {
             ]
           },
           statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
+          accountStatus: '$userData.status',
           updatedAt: 1
         }
       }
@@ -292,6 +297,7 @@ exports.getById = async (req, res, next) => {
       blockingStep: student.blockingStep || (student.studentType === 'NORMAL' ? 'None' : 'Draft not created by advisor'),
       statusUpdatedAt: student.statusUpdatedAt || student.updatedAt,
       advisor: advisorDetails,
+      currentAdvisorAssignedAt: student.currentAdvisorAssignedAt || (student.advisor ? student.createdAt : null),
       advisorHistory: student.advisorHistory
         .filter((assignment) => assignment.removedAt)
         .map((assignment) => ({
@@ -311,79 +317,113 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+const parseFilterList = (raw) =>
+  String(raw || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 exports.filter = async (req, res, next) => {
   try {
     const query = req.query;
-    let filters = {};
+    const filters = {};
+
+    const matchStringOrList = (field, raw) => {
+      const list = parseFilterList(raw);
+      if (list.length === 1) {
+        filters[field] = list[0];
+      } else if (list.length > 1) {
+        filters[field] = { $in: list };
+      }
+    };
+
+    const matchIntOrList = (field, raw) => {
+      const nums = parseFilterList(raw)
+        .map((s) => parseInt(s, 10))
+        .filter((n) => !Number.isNaN(n));
+      if (nums.length === 1) {
+        filters[field] = nums[0];
+      } else if (nums.length > 1) {
+        filters[field] = { $in: nums };
+      }
+    };
 
     if (query.studentType) {
-      filters.studentType = query.studentType;
+      matchStringOrList('studentType', query.studentType);
     }
 
     if (query.assignedAdvisor) {
-  filters.advisor = new mongoose.Types.ObjectId(query.assignedAdvisor);
-}
+      const advisorIds = parseFilterList(query.assignedAdvisor)
+        .filter((id) => mongoose.Types.ObjectId.isValid(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+      if (advisorIds.length === 1) {
+        filters.advisor = advisorIds[0];
+      } else if (advisorIds.length > 1) {
+        filters.advisor = { $in: advisorIds };
+      }
+    }
 
     if (query.major) {
-      filters.major = query.major;
+      matchStringOrList('major', query.major);
     }
 
     if (query.currentSemester) {
-      filters.currentSemester = parseInt(query.currentSemester, 10);
+      matchIntOrList('currentSemester', query.currentSemester);
     }
 
     if (query.studyGroup) {
-      filters.studyGroup = parseInt(query.studyGroup, 10);
+      matchIntOrList('studyGroup', query.studyGroup);
     }
 
     if (query.academicStanding) {
-      filters.academicStanding = query.academicStanding;
+      matchStringOrList('academicStanding', query.academicStanding);
     }
 
     if (query.workflowStatus) {
-      filters.workflowStatus = query.workflowStatus;
+      matchStringOrList('computedWorkflowStatus', query.workflowStatus);
     }
 
     if (query.blockingStep) {
-      filters.blockingStep = query.blockingStep;
+      matchStringOrList('computedBlockingStep', query.blockingStep);
     }
 
     if (query.accountStatus) {
-       filters['userData.status'] = query.accountStatus;
+      matchStringOrList('userData.status', query.accountStatus);
     }
 
     const students = await Student.aggregate([
       {
-
         $lookup: {
-          from: "advisors", // The collection to join with
-          localField: "advisor", // Field from the Student collection
-          foreignField: "_id", // Field from the Advisor collection
-          as: "advisorData", // Alias for the joined data
+          from: "advisors",
+          localField: "advisor",
+          foreignField: "_id",
+          as: "advisorData",
         },
       },
       {
-        $unwind:{path: "$advisorData", preserveNullAndEmptyArrays: true}  // Unwind the advisorData array to get a single object
-      },{
-       $lookup: {
-          from: "users", // The collection to join with
-          localField: "user", // Field from the Student collection
-          foreignField: "_id", // Field from the Advisor collection
-          as: "userData", // Alias for the joined data
+        $unwind: { path: "$advisorData", preserveNullAndEmptyArrays: true }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "user",
+          foreignField: "_id",
+          as: "userData",
         },
       },
       {
-        $unwind:{path: "$userData", preserveNullAndEmptyArrays: true}, // Unwind the userData array to get a single object
-      },{
-       $lookup: {
-          from: "users", // The collection to join with
-          localField: "advisorData.user", // Field from the Student collection
-          foreignField: "_id", // Field from the Advisor collection
-          as: "advisorUserData", // Alias for the joined data
+        $unwind: { path: "$userData", preserveNullAndEmptyArrays: true },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "advisorData.user",
+          foreignField: "_id",
+          as: "advisorUserData",
         },
       },
       {
-        $unwind:{path: "$advisorUserData", preserveNullAndEmptyArrays: true}, // Unwind the advisorUserData array to get a single object
+        $unwind: { path: "$advisorUserData", preserveNullAndEmptyArrays: true },
       },
       {
         $lookup: {
@@ -395,22 +435,8 @@ exports.filter = async (req, res, next) => {
       },
       { $unwind: { path: '$scheduleData', preserveNullAndEmptyArrays: true } },
       {
-        $match: filters,
-      },
-      {
-        $project: {
-          _id: 1,
-          fullName: '$userData.fullName',
-          gucEmail: '$userData.email',
-          studentId: 1,
-          studentType: 1,
-          academicStanding:1,
-          major: 1,
-           currentSemester: 1,
-           advisorId: '$advisorData._id',
-           advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
-          studyGroup: 1,
-          workflowStatus: {
+        $addFields: {
+          computedWorkflowStatus: {
             $cond: {
               if: { $eq: ['$studentType', 'NORMAL'] },
               then: {
@@ -428,7 +454,7 @@ exports.filter = async (req, res, next) => {
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
             }
           },
-          blockingStep: {
+          computedBlockingStep: {
             $ifNull: [
               '$blockingStep',
               {
@@ -439,7 +465,28 @@ exports.filter = async (req, res, next) => {
                 }
               }
             ]
-          },
+          }
+        }
+      },
+      {
+        $match: filters,
+      },
+      {
+        $project: {
+          _id: 1,
+          fullName: '$userData.fullName',
+          gucEmail: '$userData.email',
+          studentId: 1,
+          studentType: 1,
+          academicStanding: 1,
+          major: 1,
+          currentSemester: 1,
+          advisorId: '$advisorData._id',
+          advisor: { $ifNull: ['$advisorUserData.fullName', 'Not Assigned'] },
+          studyGroup: 1,
+          workflowStatus: '$computedWorkflowStatus',
+          blockingStep: '$computedBlockingStep',
+          accountStatus: '$userData.status',
           statusUpdatedAt: { $ifNull: ['$statusUpdatedAt', '$updatedAt'] },
           updatedAt: 1
         },
@@ -564,6 +611,12 @@ exports.assignAdvisor = async (req, res, next) => {
         changedBy: req.user._id // Assuming authMiddleware populates req.user
       }
     });
+
+    // 5. Req. 119 — the newly assigned advisor receives an in-app notification.
+    await notificationService.notifyAdvisor(
+      advisor,
+      notificationTemplates.advisorAssignedStudent({ studentId: student.studentId })
+    );
 
     return successResponse(res, {
       studentId: id,

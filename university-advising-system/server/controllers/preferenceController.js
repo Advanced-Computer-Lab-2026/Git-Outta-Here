@@ -32,7 +32,9 @@ exports.submitPreferences = async (req, res, next) => {
       termId,
       preferredDaysOff,
       preferredDaysToAttend,
+      avoidedDays,
       preferredTimeSlots,
+      avoidedTimeRanges,
       preferredGroups,
       priorityOrder,
       notes
@@ -49,7 +51,9 @@ exports.submitPreferences = async (req, res, next) => {
       // 2. If it exists, UPDATE it
       preference.preferredDaysOff = preferredDaysOff || [];
       preference.preferredDaysToAttend = preferredDaysToAttend || [];
+      preference.avoidedDays = avoidedDays || [];
       preference.preferredTimeSlots = preferredTimeSlots || [];
+      preference.avoidedTimeRanges = avoidedTimeRanges || [];
       preference.preferredGroups = preferredGroups || [];
       preference.priorityOrder = priorityOrder || [];
       preference.notes = notes || '';
@@ -62,11 +66,13 @@ exports.submitPreferences = async (req, res, next) => {
       // 3. If it doesn't exist, CREATE a new one
       preference = new SchedulingPreference({
         student: studentId,
-        term: termId,
+        term: termId && termId !== '000000000000000000000000' ? termId : null,
         status: 'SUBMITTED',
         preferredDaysOff: preferredDaysOff || [],
         preferredDaysToAttend: preferredDaysToAttend || [],
+        avoidedDays: avoidedDays || [],
         preferredTimeSlots: preferredTimeSlots || [],
+        avoidedTimeRanges: avoidedTimeRanges || [],
         preferredGroups: preferredGroups || [],
         priorityOrder: priorityOrder || [],
         notes: notes || ''

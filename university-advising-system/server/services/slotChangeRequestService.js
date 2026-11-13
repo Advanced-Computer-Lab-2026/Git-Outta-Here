@@ -21,6 +21,9 @@ const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
 const { doSlotsOverlap } = require('./advisingService');
+// Req. 117 — slot-change decisions notify the requesting student.
+const notificationService = require('./notificationService');
+const notificationTemplates = require('./notificationTemplates');
 
 /** Shape a request the way the shared details view expects. */
 async function formatRequest(request, student) {
@@ -219,6 +222,30 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
     request.status = 'Rejected';
     request.advisorResponse = responseNote || '';
     await request.save();
+
+    const pendingLeftAfterReject = await SlotChangeRequest.countDocuments({
+      student: request.student,
+      status: 'Pending',
+    });
+    if (pendingLeftAfterReject === 0) {
+      const studentDoc = await Student.findById(request.student);
+      if (studentDoc && studentDoc.workflowStatus === 'Change Request Pending') {
+        studentDoc.workflowStatus = 'Ready for Student Review';
+        studentDoc.blockingStep = 'Waiting on student review';
+        await studentDoc.save();
+      }
+    }
+
+    // Req. 117 — the requesting student learns the outcome.
+    await notificationService.notifyStudent(
+      request.student,
+      notificationTemplates.slotChangeRejected({
+        courseCode: request.courseCode,
+        componentType: request.componentType,
+        note: request.advisorResponse,
+      })
+    );
+
     return formatRequest(request.toObject());
   }
 
@@ -335,13 +362,40 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
     status: 'Pending',
   });
   if (pendingLeft === 0) {
-    // All requests resolved — schedule can be processed downstream; keep the
-    // review status recorded so the processing step can pick it up.
+    // All requests resolved — schedule can be reviewed/accepted by student and processed downstream.
     if (scheduleKind === 'draft') {
       scheduleDoc.status = 'READY_FOR_REVIEW';
       await scheduleDoc.save();
     }
+    if (student && student.workflowStatus === 'Change Request Pending') {
+      student.workflowStatus = 'Ready for Student Review';
+      student.blockingStep = 'Waiting on student review';
+      await student.save();
+    }
   }
+
+  // Keep ProcessedSchedule and DraftSchedule slots synchronized when a slot change is approved
+  if (scheduleKind === 'draft') {
+    await ProcessedSchedule.findOneAndUpdate(
+      { student: request.student, term: scheduleDoc.term },
+      { $set: { slots: scheduleDoc.slots, scheduleStatus: 'Ready for Student Review' } }
+    );
+  } else if (scheduleKind === 'processed') {
+    await DraftSchedule.findOneAndUpdate(
+      { student: request.student, term: scheduleDoc.term },
+      { $set: { slots: scheduleDoc.slots } }
+    );
+  }
+
+  // Req. 117 — the requesting student learns the outcome and the new slot.
+  await notificationService.notifyStudent(
+    request.student,
+    notificationTemplates.slotChangeApproved({
+      courseCode: request.courseCode,
+      componentType: request.componentType,
+      slot: scheduleDoc.slots[slotIndex],
+    })
+  );
 
   return {
     ...(await formatRequest(request.toObject())),

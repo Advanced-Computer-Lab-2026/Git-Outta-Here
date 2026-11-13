@@ -3,7 +3,7 @@
 Handles the assignment, retrieval, and modification of student schedules.
 
 ## General Information
-- **Base URL**: `/api/schedule`
+- **Base URL**: `/api/schedules`
 - **Auth Header**: Required (JWT)
 
 ---
@@ -59,5 +59,49 @@ Identifies other study groups in the same term that have the exact same course s
 - **Auth**: `NORMAL` students only.
 - **Response**: `200 OK` with an array of eligible groups and their schedules.
 
-### 6. Generic CRUD
+### 6. `POST /slots/request`
+Submits a slot-change request for an advising student's review-ready schedule.
+- **Auth**: `STUDENT` (advising student).
+- **Request Body**:
+  ```json
+  {
+    "courseCode": "CSEN 101",
+    "componentType": "lecture",
+    "currentGroup": "3",
+    "preferenceNote": "Prefer a morning slot"
+  }
+  ```
+- **Logic**: Requires a `ProcessedSchedule` with `scheduleStatus = "Ready for Student Review"` and a term whose `advisingDeadline` has not passed. Creates a `Pending` `SlotChangeRequest`, sets the student's workflow to `Change Request Pending`, and sends the assigned advisor a `SLOT_CHANGE / SUBMITTED` notification (Req. 119).
+- **Response**: `201 Created` with the request document. A student with no assigned advisor still gets a successful request; only the advisor notification is skipped.
+- **Error Codes**: `400` outside the review phase or after the advising deadline; `404` if the student record is missing.
+
+### 7. `PATCH /slots/:id/withdraw`
+Withdraws the student's own pending slot-change request.
+- **Auth**: `STUDENT` (advising student).
+- **Logic**: Only a `Pending` request may be withdrawn. Sets the status to `Withdrawn`, restores the student's workflow to `Ready for Student Review`, and sends the assigned advisor a `SLOT_CHANGE / WITHDRAWN` notification (Req. 119).
+- **Response**: `200 OK` with an empty data object.
+- **Error Codes**: `400` when the request is missing or not `Pending`.
+
+### 8. `POST /reminders/evaluate`
+Sends advising-deadline reminders (Req. 121) for assigned schedules that remain open before the advising deadline. Delegates to the advising reminder service (mail + in-app notification pair).
+
+- **Auth**: `COORDINATOR` or `ADMINISTRATOR`.
+- **Request Body** (all fields optional):
+  ```json
+  {
+    "termId": "6abf8000c872370a0ea11700",
+    "term": "Winter 2026",
+    "dryRun": true
+  }
+  ```
+- **Logic**:
+  1. With a `termId` / `term` selector, resolves the term and evaluates it; otherwise sweeps every term whose advising deadline is within the reminder lead window.
+  2. For every active advising student with an assigned schedule that remains open, checks whether the advising deadline is due (within the lead window and still ahead).
+  3. Delivers the reminder per channel: email (`ADVISOR_DEADLINE_REMINDER` template via `emailService`) to the assigned advisor's GUC address, and in-app notification (`ADVISOR_DEADLINE_REMINDER` / `REMINDER`) via `notificationService.notifyAdvisor` (or `notifyCoordinators` when no advisor is assigned).
+  4. Advances the per-term, per-channel pointers only after a successful send.
+
+- **Response**: `200 OK` with the evaluation summary (`term`, `dryRun`, `evaluated`, `remindersDue`, `remindersSent`, `notificationsCreated`, `retryableFailures`, `permanentFailures`, `failures`, `students[]`).
+- **Error Codes**: `400` for an invalid `termId`; `401` without a JWT; `403` for a role without coordinator/administrator rights; `404` when no term matches the selector.
+
+### 9. Generic CRUD
 - `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).

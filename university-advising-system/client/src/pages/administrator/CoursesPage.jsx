@@ -4,6 +4,8 @@ import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
 import { AuthContext } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { ImportCoursesPanel } from './ImportCoursesPage';
 import './adminCourses.css';
 
 const emptyCourse = {
@@ -159,9 +161,11 @@ export default function CoursesPage() {
   const [prerequisiteSearch, setPrerequisiteSearch] = useState('');
   const [formError, setFormError] = useState('');
   const [actionError, setActionError] = useState('');
-  const [notice, setNotice] = useState('');
+  const { showSuccess } = useToast();
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const loadCourses = useCallback(async () => {
     setLoading(true);
@@ -179,12 +183,6 @@ export default function CoursesPage() {
   useEffect(() => {
     loadCourses();
   }, [loadCourses]);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timeoutId = window.setTimeout(() => setNotice(''), 10000);
-    return () => window.clearTimeout(timeoutId);
-  }, [notice]);
 
   useEffect(() => {
     if (isCreatePage) {
@@ -363,7 +361,6 @@ export default function CoursesPage() {
     setSaving(true);
     setFormError('');
     setActionError('');
-    setNotice('');
     try {
       const submittedForm = {
         ...formData,
@@ -379,11 +376,11 @@ export default function CoursesPage() {
       }
       await loadCourses();
       if (isFormPage) {
-        setNotice(modalType === 'create' ? 'Course created successfully.' : 'Course updated successfully.');
+        showSuccess(modalType === 'create' ? 'Course created successfully.' : 'Course updated successfully.');
         navigate('/admin/courses', { replace: true });
       } else {
         setIsModalOpen(false);
-        setNotice('Course updated successfully.');
+        showSuccess('Course updated successfully.');
       }
     } catch (err) {
       console.error('Course save error:', err);
@@ -397,11 +394,10 @@ export default function CoursesPage() {
     if (!courseToDelete) return;
     setDeleting(true);
     setActionError('');
-    setNotice('');
     try {
       await courseService.deleteCourse(courseToDelete._id);
       await loadCourses();
-      setNotice(`${courseToDelete.courseCode} was removed from the course catalog.`);
+      showSuccess(`${courseToDelete.courseCode} was removed from the course catalog.`);
       setCourseToDelete(null);
     } catch (err) {
       console.error('Course delete error:', err);
@@ -422,7 +418,7 @@ export default function CoursesPage() {
       title: 'Course Name',
       render: (value) => <span className="admin-courses__name">{value || '—'}</span>,
     },
-    { key: 'creditHours', title: 'Credits', align: 'center' },
+    { key: 'creditHours', title: 'Credits' },
     {
       key: 'courseType',
       title: 'Type',
@@ -446,7 +442,6 @@ export default function CoursesPage() {
                 className="admin-courses__small-button is-danger"
                 onClick={() => {
                   setActionError('');
-                  setNotice('');
                   setCourseToDelete(course);
                 }}
               >
@@ -660,13 +655,24 @@ export default function CoursesPage() {
     <div className="admin-courses">
       <header className="admin-courses__heading">
         <div>
-          <p>Academic</p>
-          <h2>{isCreatePage ? 'Add Course' : isEditPage ? 'Edit Course' : 'Course Catalog'}</h2>
+          <h2>{isCreatePage ? 'Create New Course' : isEditPage ? 'Edit Course' : 'Course Catalog'}</h2>
         </div>
         {!isFormPage && user?.role === 'administrator' ? (
-          <button type="button" className="admin-courses__create" onClick={openCreatePage}>
-            Add Course
-          </button>
+          <div className="admin-courses__heading-actions">
+            <button
+              type="button"
+              className="admin-courses__import"
+              onClick={() => {
+                setActionError('');
+                setIsImportModalOpen(true);
+              }}
+            >
+              Import Courses
+            </button>
+            <button type="button" className="admin-courses__create" onClick={openCreatePage}>
+              Create New Course
+            </button>
+          </div>
         ) : null}
       </header>
 
@@ -690,7 +696,7 @@ export default function CoursesPage() {
             type="search"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search by course code or name"
+            placeholder="Search course code or name"
           />
         </label>
         <label className="admin-courses__filter-field" htmlFor="course-type-filter">
@@ -714,7 +720,6 @@ export default function CoursesPage() {
         </button>
       </section>
 
-      {notice && <div className="admin-courses__notice is-success" role="status">{notice}</div>}
       {actionError && !courseToDelete && (
         <div className="admin-courses__notice is-error" role="alert">{actionError}</div>
       )}
@@ -743,7 +748,7 @@ export default function CoursesPage() {
         isOpen={isModalOpen && !isFormPage}
         onClose={closeModal}
         title={modalTitle}
-        className="admin-courses__modal"
+        className={`admin-courses__modal${modalType === 'view' ? ' admin-courses__modal--details' : ''}`}
       >
         {modalType === 'view' && selectedCourse ? (
           <div className="admin-courses__view">
@@ -770,6 +775,25 @@ export default function CoursesPage() {
             </section>
           </div>
         ) : courseForm}
+      </Modal>
+
+      <Modal
+        isOpen={isImportModalOpen && !isFormPage}
+        onClose={() => {
+          if (!importing) setIsImportModalOpen(false);
+        }}
+        title="Import Courses"
+        className="admin-courses__modal admin-courses__modal--details admin-courses__modal--import"
+      >
+        <ImportCoursesPanel
+          embedded
+          onUploadingChange={setImporting}
+          onSuccess={async (message) => {
+            await loadCourses();
+            showSuccess(message || 'Courses imported successfully.');
+            setIsImportModalOpen(false);
+          }}
+        />
       </Modal>
 
       {courseToDelete && (
