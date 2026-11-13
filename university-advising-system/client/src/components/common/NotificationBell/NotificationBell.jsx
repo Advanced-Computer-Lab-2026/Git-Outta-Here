@@ -18,25 +18,49 @@ const OVERLAY_Z_INDEX = 60;
 
 let audioContext = null;
 
+function getAudioContext() {
+  if (!audioContext) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioContext = new Ctx();
+  }
+  return audioContext;
+}
+
+// Prime the AudioContext on the first real user gesture. Chrome/Safari start
+// the context in 'suspended' on a fresh page with no prior gesture, which
+// means every scheduled oscillator never actually plays. Awaiting `resume()`
+// after the user has touched the page guarantees the chime is audible.
+if (typeof document !== 'undefined') {
+  const unlock = () => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'running') {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+    }
+  };
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
+}
+
 /**
  * Best-effort two-tone bell chime played when a live notification arrives.
  * The Web Audio context is created lazily and reused; audio failures never
  * break the notification flow.
  */
-function playBellSound() {
+async function playBellSound() {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    if (!audioContext) audioContext = new AudioContext();
-    const context = audioContext;
-    if (context.state === 'suspended') {
-      context.resume().catch(() => {});
-    }
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') await ctx.resume();
+    if (ctx.state !== 'running') return;
 
-    const now = context.currentTime;
+    const now = ctx.currentTime;
     [880, 660, 880].forEach((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
       oscillator.type = 'sine';
       oscillator.frequency.value = frequency;
       const startAt = now + index * 0.12;
@@ -44,7 +68,7 @@ function playBellSound() {
       gain.gain.exponentialRampToValueAtTime(0.22, startAt + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.9);
       oscillator.connect(gain);
-      gain.connect(context.destination);
+      gain.connect(ctx.destination);
       oscillator.start(startAt);
       oscillator.stop(startAt + 0.95);
     });
@@ -198,7 +222,7 @@ const transientDismissStyle = {
 };
 
 export default function NotificationBell() {
-  const { notifications, unreadCount, markAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, lastArrival, clearLastArrival } = useNotifications();
   const { user } = useAuth();
   const navigate = useNavigate();
   const path = PATHS[user?.role] || '/student/notifications';
@@ -207,10 +231,14 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [transient, setTransient] = useState(null);
   const containerRef = useRef(null);
-  const lastSeenIdRef = useRef(null);
   const transientTimerRef = useRef(null);
 
-  const latest = notifications[0] || null;
+  // `open` is captured here so the arrival effect reads its current value at
+  // the instant a notification lands, without `open` being in the effect's
+  // dependency array. Otherwise closing the panel re-runs the effect with a
+  // stale "already handled" state and the toast is lost.
+  const openRef = useRef(open);
+  useEffect(() => { openRef.current = open; }, [open]);
 
   const closeOverlay = useCallback(() => setOpen(false), []);
 
@@ -226,26 +254,18 @@ export default function NotificationBell() {
     [markAsRead, navigate, role]
   );
 
-  // Detect genuinely new arrivals (the context prepends new notifications, so
-  // the latest entry is the one that changed).
+  // Req. 117 — react to live socket arrivals. `lastArrival` is set ONLY by
+  // NotificationContext.handleNew, so historical notifications restored by
+  // the initial REST load never chime, and the first live arrival on a fresh
+  // page is never swallowed.
   useEffect(() => {
-    const latestNotification = notifications[0];
-    if (!latestNotification) return undefined;
-
-    const latestId = latestNotification._id;
-    if (lastSeenIdRef.current === null) {
-      lastSeenIdRef.current = latestId;
-      return undefined;
-    }
-    if (lastSeenIdRef.current === latestId) return undefined;
-
-    lastSeenIdRef.current = latestId;
+    if (!lastArrival) return;
     playBellSound();
-    if (!open) {
-      setTransient(latestNotification);
+    if (!openRef.current) {
+      setTransient(lastArrival);
     }
-    return undefined;
-  }, [notifications, open]);
+    clearLastArrival();
+  }, [lastArrival, clearLastArrival]);
 
   // Auto-dismiss the transient arrival overlay.
   useEffect(() => {
@@ -275,12 +295,13 @@ export default function NotificationBell() {
     };
   }, [open]);
 
+  // Clicking the transient toast opens the underlying notification (marks read
+  // and deep-links), matching the bell overlay's behaviour.
   const handleTransientOpen = () => {
     if (!transient) return;
-    if (!transient.isRead) {
-      markAsRead(transient._id);
-    }
+    const target = transient;
     setTransient(null);
+    openNotification(target);
   };
 
   const latestNotifications = notifications.slice(0, LATEST_COUNT);
