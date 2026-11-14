@@ -27,20 +27,17 @@ exports.create = async (req, res, next) => {
       return errorResponse(res, 'Missing required fields: studentId, termId, and requestedCourses', 400);
     }
 
-    // 1. Identify Advisor from logged in user
     const advisor = await Advisor.findOne({ user: req.user.id });
     if (!advisor) return errorResponse(res, 'Advisor profile not found for authenticated user', 403);
 
-    // 2. Identify Student
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    // Rule Check: Probation students cannot receive extra hours
+    // Rule 1: Probation students cannot receive extra hours (Req. 83)
     if (student.academicStanding === 'PROBATION') {
       return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
     }
 
-    // 3. Calculate requested credit hours and itemized costs
     let totalRequestedHours = 0;
     const itemizedSubtotals = [];
 
@@ -48,10 +45,10 @@ exports.create = async (req, res, next) => {
       const course = await Course.findById(item.courseId);
       if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
 
-      const ch = course.creditHours;
+      const ch = course.creditHours || 4;
       totalRequestedHours += ch;
 
-      // Pricing Rule: Repeated courses cost EGP 1,000 each; new courses cost EGP 800 each per credit hour
+      // Pricing Rule: Repeated courses cost EGP 1,000 each; new courses cost EGP 800 each per credit hour (Req. 83)
       const pricePerHour = item.isRepeated ? 1000 : 800;
       const subtotal = ch * pricePerHour;
 
@@ -63,10 +60,25 @@ exports.create = async (req, res, next) => {
       });
     }
 
-    // Rule Check: Total hours may not exceed 34 total hours
-    // (Standard allowance is ~18-21; absolute ceiling is 34)
-    if (totalRequestedHours > 34) {
-      return errorResponse(res, 'Requested extra hours exceed the absolute 34-hour ceiling.', 400);
+    // Rule 2: Absolute 34-hour ceiling & graduating within one year rules (Req. 83)
+    const sem = student.currentSemester || 5;
+    let standardAllowance = 30;
+    if (sem <= 4) standardAllowance = 34;
+    else if (sem <= 6) standardAllowance = 30;
+    else if (sem === 7) standardAllowance = 28;
+    else standardAllowance = 24;
+
+    const isGraduatingWithinOneYear = sem >= 7 || student.advisingReason === 'Graduation';
+    const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
+
+    if (totalRequestedHours > maxAllowedHours) {
+      return errorResponse(
+        res,
+        isGraduatingWithinOneYear
+          ? `Students graduating within one year cannot exceed the absolute 34 total credit hours limit (requested: ${totalRequestedHours}).`
+          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (maximum allowed: ${standardAllowance + 3} hours, requested: ${totalRequestedHours}).`,
+        400
+      );
     }
 
     const totalCost = itemizedSubtotals.reduce((sum, item) => sum + item.subtotal, 0);
@@ -78,7 +90,7 @@ exports.create = async (req, res, next) => {
       courses: itemizedSubtotals.map((sub, idx) => ({
         course: requestedCourses[idx].courseId,
         courseCode: sub.courseCode,
-        courseName: sub.courseCode, // fallback or populate
+        courseName: sub.courseCode,
         creditHours: sub.creditHours,
         isRepeated: requestedCourses[idx].isRepeated
       })),
@@ -91,8 +103,6 @@ exports.create = async (req, res, next) => {
       status: 'PENDING'
     });
 
-    // Req. 120 — a pending extra-hours petition is coordinator work.
-    // Notification failures must never roll back the petition.
     try {
       const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
       await notificationService.notifyCoordinators(
@@ -111,7 +121,6 @@ exports.create = async (req, res, next) => {
     next(err);
   }
 };
-
 // ==========================================
 // Req. 84, 85, 86 — View, search, and filter extra-hours requests (Coordinator)
 // ==========================================
