@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
+import { courseService } from '../../services/courseService';
 import adminService from '../../services/adminService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
-import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Modal from '../../components/common/Modal/Modal';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
+import './adminCourses.css';
 
 export default function OfferingsPage() {
   const { user } = useContext(AuthContext);
@@ -49,6 +50,19 @@ export default function OfferingsPage() {
     loadInitialData();
   }, []);
 
+  // When navigating to /edit route, ensure offering details are loaded
+  useEffect(() => {
+    if (isEditPage && offeringId && (!editingOffering || String(editingOffering._id || editingOffering.id) !== String(offeringId))) {
+      offeringService.getById(offeringId)
+        .then((res) => {
+          setEditingOffering(res?.data || res);
+        })
+        .catch((err) => {
+          setError(err.message || 'Failed to load course offering details.');
+        });
+    }
+  }, [isEditPage, offeringId, editingOffering]);
+
   // React to URL ?termId= changes
   useEffect(() => {
     if (terms.length > 0 && !isFormPage) {
@@ -68,16 +82,21 @@ export default function OfferingsPage() {
     try {
       setLoading(true);
       setError(null);
-      const [termsData, coursesData, activeTerm, offeringData] = await Promise.all([
+      const [termsData, coursesRes, activeTerm, offeringData] = await Promise.all([
         adminService.getTerms(),
-        adminService.getCourses(),
+        courseService.getAll({ includeInactive: true }),
         adminService.getCurrentTerm(),
         isEditPage ? offeringService.getById(offeringId) : Promise.resolve(null),
       ]);
 
       const loadedTerms = Array.isArray(termsData) ? termsData : [];
       setTerms(loadedTerms);
-      setCourses(coursesData || []);
+
+      let loadedCourses = [];
+      if (Array.isArray(coursesRes?.data)) loadedCourses = coursesRes.data;
+      else if (Array.isArray(coursesRes)) loadedCourses = coursesRes;
+      else if (Array.isArray(coursesRes?.courses)) loadedCourses = coursesRes.courses;
+      setCourses(loadedCourses);
 
       // Check URL query param for termId first!
       const queryParams = new URLSearchParams(location.search);
@@ -298,7 +317,8 @@ export default function OfferingsPage() {
       };
 
       await offeringService.update(offeringId, payload);
-      navigate(`/admin/offerings/${offeringId}`, { replace: true });
+      showSuccess('Course offering updated successfully.');
+      navigate(`/admin/offerings/${offeringId}`);
     } catch (err) {
       const details = err.response?.data?.details;
       const message = err.response?.data?.message || err.message || 'Failed to update offering.';
@@ -357,60 +377,30 @@ export default function OfferingsPage() {
     );
   });
 
-  // Table columns
+  // Table columns: code, name, status, and action buttons
   const columns = [
     {
       title: 'Course Code',
-      key: 'course',
-      render: (val) => val?.courseCode || val?.code || 'N/A'
+      key: 'courseCode',
+      render: (_, off) => <span className="admin-offerings__course-code">{off.course?.courseCode || off.course?.code || '—'}</span>
     },
     {
       title: 'Course Name',
-      key: 'course',
-      render: (val) => val?.courseName || val?.name || 'N/A'
-    },
-    {
-      title: 'Instructors',
-      key: 'instructors',
-      render: (val) => (Array.isArray(val) && val.length > 0 ? val.join(', ') : 'None assigned')
-    },
-    {
-      title: 'Slots & Groups',
-      key: 'summary',
-      render: (val) => {
-        const counts = val?.slotCounts || {};
-        const totalSlots = (counts.lecture || 0) + (counts.tutorial || 0) + (counts.lab || 0);
-        if (totalSlots === 0) {
-          return <span className="admin-offerings__badge is-empty">0 Slots</span>;
-        }
-        return (
-          <span className="admin-offerings__slots-summary">
-            {counts.lecture > 0 && <span>{counts.lecture} Lec</span>}
-            {counts.tutorial > 0 && <span>{counts.tutorial} Tut</span>}
-            {counts.lab > 0 && <span>{counts.lab} Lab</span>}
-          </span>
-        );
-      }
-    },
-    {
-      title: 'Capacity',
-      key: 'summary',
-      render: (val) => {
-        const total = val?.totalCapacity || 0;
-        const assigned = val?.totalAssigned || 0;
-        const remaining = val?.totalRemaining !== undefined ? val.totalRemaining : (total - assigned);
-        if (total === 0) return <span>—</span>;
-        return (
-          <span className="admin-offerings__capacity-pill" title={`${assigned} assigned, ${remaining} remaining`}>
-            {assigned} / {total} ({remaining} left)
-          </span>
-        );
-      }
+      key: 'courseName',
+      render: (_, off) => <span className="admin-offerings__course-name">{off.course?.courseName || off.course?.name || '—'}</span>
     },
     {
       title: 'Status',
       key: 'publicationStatus',
-      render: (val) => <StatusBadge status={val} />
+      render: (_, off) => {
+        const isPublished = off.publicationStatus === 'published';
+        return (
+          <span className={`admin-offerings__status-text ${isPublished ? 'is-published' : 'is-draft'}`}>
+            <span className="admin-offerings__status-dot" aria-hidden="true" />
+            {isPublished ? 'Published' : 'Draft'}
+          </span>
+        );
+      }
     },
     {
       title: 'Actions',
@@ -421,7 +411,7 @@ export default function OfferingsPage() {
         <div className="admin-offerings__row-actions">
           <button
             type="button"
-            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-secondary' : 'is-publish'}`}
+            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
             onClick={(e) => {
               e.stopPropagation();
               handleQuickToggleStatus(offering);
@@ -429,27 +419,6 @@ export default function OfferingsPage() {
             disabled={statusTogglingId === offering._id}
           >
             {statusTogglingId === offering._id ? '…' : (offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish')}
-          </button>
-          <button
-            type="button"
-            className="admin-offerings__small-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/admin/offerings/${offering._id}/edit`);
-            }}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            className="admin-offerings__small-button is-danger"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeleteError('');
-              setOfferingToDelete(offering);
-            }}
-          >
-            Delete
           </button>
         </div>
       ) : null
@@ -482,22 +451,12 @@ export default function OfferingsPage() {
             >
               Duplicate Offerings
             </button>
-            {offerings.some((o) => (o.publicationStatus || 'draft') === 'draft') && (
-              <button
-                type="button"
-                className="admin-offerings__publish-all"
-                onClick={handlePublishAllDrafts}
-                disabled={publishingAll}
-              >
-                {publishingAll ? 'Publishing…' : 'Publish All Drafts'}
-              </button>
-            )}
             <button
               type="button"
               className="admin-offerings__create"
               onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
             >
-              Create Course Offering
+              Create Offering
             </button>
           </div>
         )}
@@ -574,19 +533,46 @@ export default function OfferingsPage() {
       )}
 
       {isFormPage && (
-        <OfferingFormModal
-          isOpen
-          presentation="page"
-          onClose={() => navigate(isEditPage ? `/admin/offerings/${offeringId}` : '/admin/offerings')}
-          onSubmit={isEditPage ? handleUpdateOffering : handleCreateOffering}
-          courses={courses}
-          terms={terms}
-          currentTerm={currentTerm}
-          instructorsList={availableInstructors}
-          initialData={isEditPage
-            ? editingOffering || {}
-            : currentTerm ? { term: currentTerm._id, termId: currentTerm._id } : {}}
-        />
+        isEditPage && !editingOffering ? (
+          <div className="admin-offerings__state" style={{ minHeight: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Loading message="Loading offering details…" />
+          </div>
+        ) : (
+          <OfferingFormModal
+            isOpen
+            presentation="page"
+            isEditing={isEditPage}
+            onClose={() => {
+              if (isEditPage && offeringId) {
+                navigate(`/admin/offerings/${offeringId}`);
+              } else {
+                const queryParams = new URLSearchParams(location.search);
+                if (queryParams.get('from') === 'courses') {
+                  navigate('/admin/courses');
+                } else if (currentTerm?._id) {
+                  navigate(`/admin/offerings?termId=${currentTerm._id}`);
+                } else {
+                  navigate('/admin/offerings');
+                }
+              }
+            }}
+            onSubmit={isEditPage ? handleUpdateOffering : handleCreateOffering}
+            courses={courses}
+            terms={terms}
+            currentTerm={currentTerm}
+            instructorsList={availableInstructors}
+            initialData={isEditPage
+              ? editingOffering || {}
+              : {
+                  term: currentTerm?._id,
+                  termId: currentTerm?._id,
+                  ...(new URLSearchParams(location.search).get('courseId') ? {
+                    course: new URLSearchParams(location.search).get('courseId'),
+                    courseId: new URLSearchParams(location.search).get('courseId'),
+                  } : {})
+                }}
+          />
+        )
       )}
 
       {!isFormPage && loading && offerings.length === 0 ? (

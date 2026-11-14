@@ -250,10 +250,8 @@ async function listOfferings({ termId, termName, major, semester, status } = {})
     throw new ServiceError(404, 'Academic term not found.');
   }
 
-  const activeCourses = await Course.find({ status: 'ACTIVE' }).select('_id').lean();
   const filter = {
     ...(resolvedTermId && { term: resolvedTermId }),
-    course: { $in: activeCourses.map((course) => course._id) },
     ...(status && { publicationStatus: status }),
   };
 
