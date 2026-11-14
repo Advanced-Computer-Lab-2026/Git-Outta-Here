@@ -35,6 +35,7 @@ import AdvisorLayout from '../components/advisor/AdvisorLayout';
 import AdvisorStudentsPage from '../pages/advisor/StudentsPage';
 import AdvisorStudentDetailsPage from '../pages/advisor/StudentDetailsPage';
 import AdvisorStudentAcademicRecordsPage from '../pages/advisor/StudentAcademicRecordsPage';
+import StudentAcademicRecordsView from '../pages/advisor/StudentAcademicRecordsPage';
 import ScheduleBuilderPage from '../pages/advisor/ScheduleBuilderPage';
 import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
 import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPage';
@@ -94,6 +95,7 @@ export default function AppRoutes() {
           <Route path="/student/dashboard" element={<StudentLayout><StudentDashboard /></StudentLayout>} />
           <Route path="/student/profile" element={<StudentLayout><ProfilePage /></StudentLayout>} />
           <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
+          <Route path="/student/academic-records" element={<StudentLayout><StudentAcademicRecordsView studentId="me" /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
 <Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />
@@ -134,6 +136,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/dashboard" element={<CoordinatorDashboard />} />
           <Route path="/coordinator/students" element={<CoordinatorLayout><CoordinatorStudentsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/students/:id" element={<CoordinatorLayout><CoordinatorStudentDetailsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/students/:id/academic-records" element={<CoordinatorLayout><AdvisorStudentAcademicRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
           <Route path="/coordinator/requests" element={<CoordinatorLayout><CoordinatorRequestsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/mandatory-removal" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
