@@ -11,7 +11,8 @@ Handles payments for extra hours and the student's virtual wallet balance.
 ## Wallet Endpoints (`/api/wallet`)
 
 ### 1. `GET /history/:studentId`
-Fetches the wallet balance and a chronological ledger of all transactions.
+Fetches the wallet balance and a chronological ledger of all transactions (newest first). Each entry has `amount`, `type` (`payment`, `debit` or `refund`), `createdAt`, `relatedRequest` and `resultingBalance`.
+- **Auth**: Required. A student can only request their own student ID (`403` otherwise); a Coordinator or Administrator can look up any student; other roles get `403`.
 - **Response**:
   ```json
   {
@@ -19,7 +20,7 @@ Fetches the wallet balance and a chronological ledger of all transactions.
     "data": {
       "balance": 150.00,
       "transactions": [
-        { "_id": "...", "amount": 50, "type": "credit", "createdAt": "..." },
+        { "_id": "...", "amount": 50, "type": "refund", "relatedRequest": "...", "resultingBalance": 200, "createdAt": "..." },
         ...
       ]
     },

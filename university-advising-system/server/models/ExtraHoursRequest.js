@@ -94,7 +94,36 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   // runs the reversal, which is what makes it appear as pending financial work.
   cancellationReason: { type: String, trim: true },
   cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  cancelledAt: { type: Date }
+  cancelledAt: { type: Date },
+  decisionHistory: [{
+    action: {
+      type: String,
+      enum: [
+        'SUBMITTED',
+        'COORDINATOR_APPROVED',
+        'COORDINATOR_REJECTED',
+        'AWAITING_PAYMENT_CHOICE',
+        'PAID_WALLET',
+        'PAID_GATEWAY',
+        'DEFERRED_TO_INSTALLMENT',
+        'HOURS_ACTIVATED',
+        'PAYMENT_FAILED',
+        'WITHDRAWN',
+        'CANCELLED',
+        'REFUNDED'
+      ],
+      required: true
+    },
+    status: { type: String, required: true },
+    actor: {
+      user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      role: { type: String },
+      name: { type: String }
+    },
+    timestamp: { type: Date, default: Date.now },
+    note: { type: String },
+    metadata: { type: mongoose.Schema.Types.Mixed }
+  }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);

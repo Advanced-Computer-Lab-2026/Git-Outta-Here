@@ -7,10 +7,12 @@
   "scripts": {
     "start": "node --tls-max-v1.2 server.js",
     "dev": "nodemon server.js",
-    "seed": "node --tls-max-v1.2 seed/seed.js",
+    "seed": "node seed/seed.js",
     "seed:activity-history": "node --tls-max-v1.2 seed/seedScheduleActivityHistory.js",
     "test:extraHours": "jest tests/extraHours.test.js --detectOpenHandles --forceExit",
-    "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit"
+    "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit",
+    "test:req89-97:unit": "jest tests/req89_97_unit.test.js --forceExit",
+    "test:req89-97": "jest tests/req89_97_unit.test.js tests/req89_97_integration.test.js --detectOpenHandles --forceExit"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

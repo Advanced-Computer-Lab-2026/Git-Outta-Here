@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { getAuthToken } from '../../services/authStorage';
+import extraHoursService from '../../services/extraHoursService';
+import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
+import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import '../../components/common/ExtraHours/extraHours.css';
 
 export default function StudentExtraHoursRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeReceiptDoc, setActiveReceiptDoc] = useState(null);
 
   // Selected request for itemized details modal
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -68,9 +72,18 @@ export default function StudentExtraHoursRequestsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="6" className="text-center">Loading your approved requests...</td></tr>
+              <tr><td colSpan="6" className="text-center" style={{ padding: '2rem' }}>Loading your approved requests...</td></tr>
             ) : requests.length === 0 ? (
-              <tr><td colSpan="6" className="text-center">No coordinator-approved extra-hours requests found.</td></tr>
+              <tr>
+                <td colSpan="6" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontSize: '15px', fontWeight: 650, color: '#0F172A' }}>No Approved Extra-Hours Petitions</div>
+                    <div style={{ fontSize: '13px', color: '#64748B', maxWidth: 460, lineHeight: 1.5 }}>
+                      When your academic advisor petitions for overload credit hours and they receive coordinator approval, they will appear here with full pricing breakdowns and settlement options.
+                    </div>
+                  </div>
+                </td>
+              </tr>
             ) : (
               requests.map((req) => (
                 <tr 
@@ -98,10 +111,46 @@ export default function StudentExtraHoursRequestsPage() {
                     </span>
                   </td>
                   <td>
-                    <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
-                      {req.settlementStatus || 'UNSETTLED'}
-                    </span>
-                    <span className="sub-text">Option: {req.settlementOption || 'PENDING'}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
+                        {req.settlementStatus || 'UNSETTLED'}
+                      </span>
+                      <span className="sub-text">Option: {req.settlementOption || 'PENDING'}</span>
+                      {['PAID', 'DEFERRED'].includes(req.settlementStatus) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveReceiptDoc({
+                              type: req.settlementStatus,
+                              isDeferred: req.settlementStatus === 'DEFERRED',
+                              reference: req.settlementStatus === 'PAID'
+                                ? (req.paymentDetails?.transactionReference || `PAY-${req._id.slice(-6).toUpperCase()}`)
+                                : (req.deferredDetails?.installmentReference || `DEF-INST-${req._id.slice(-6).toUpperCase()}`),
+                              amount: req.itemizedCost?.totalCost || 0,
+                              term: req.term?.name || 'Winter 2026',
+                              hours: req.requestedCreditHours,
+                              courses: req.courses || [],
+                              requestId: req._id,
+                              method: req.settlementOption === 'WALLET' ? 'Student Digital Wallet' : req.settlementStatus === 'DEFERRED' ? 'Next University Installment' : 'Payment Gateway (Sandbox)'
+                            });
+                          }}
+                          style={{
+                            marginTop: 4,
+                            padding: '3px 8px',
+                            background: '#FFFFFF',
+                            border: '1px solid #CBD5E1',
+                            borderRadius: 6,
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            color: req.settlementStatus === 'PAID' ? '#166534' : '#334155'
+                          }}
+                        >
+                          {req.settlementStatus === 'PAID' ? 'View Receipt' : 'View Confirmation'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -110,93 +159,40 @@ export default function StudentExtraHoursRequestsPage() {
         </table>
       </div>
 
-      {/* Detailed Itemized View Modal (Read-Only) */}
+      {/* Detailed Status & Decision History Modal (Req. 95) */}
       {selectedRequest && (
-        <div className="admin-modal-backdrop" onClick={() => setSelectedRequest(null)}>
-          <div className="admin-modal-card review-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <div>
-                <h3>Approved Extra Hours Details</h3>
-                <span className="sub-text">Request ID: {selectedRequest._id}</span>
-              </div>
-              <button type="button" className="close-modal-x" onClick={() => setSelectedRequest(null)}>×</button>
-            </div>
+        <ExtraHoursDecisionHistory
+          isModal={true}
+          requestId={selectedRequest._id}
+          request={selectedRequest}
+          onClose={() => setSelectedRequest(null)}
+          userRole="STUDENT"
+          onDownloadDocument={(r) => {
+            const isDef = r.settlementStatus === 'DEFERRED';
+            setActiveReceiptDoc({
+              type: r.settlementStatus,
+              isDeferred: isDef,
+              reference: r.settlementStatus === 'PAID'
+                ? (r.paymentDetails?.transactionReference || `PAY-${r._id.slice(-6).toUpperCase()}`)
+                : (r.deferredDetails?.installmentReference || `DEF-INST-${r._id.slice(-6).toUpperCase()}`),
+              amount: r.itemizedCost?.totalCost || 0,
+              term: r.term?.name || 'Winter 2026',
+              hours: r.requestedCreditHours,
+              courses: r.courses || [],
+              requestId: r._id,
+              method: r.settlementOption === 'WALLET' ? 'Student Digital Wallet' : isDef ? 'Next University Installment' : 'Payment Gateway (Sandbox)'
+            });
+            setSelectedRequest(null);
+          }}
+        />
+      )}
 
-            <div className="review-modal-body">
-              <div className="review-meta-grid">
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Decision Status</span>
-                  <span className="status-badge status-approved">
-                    APPROVED
-                  </span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Total Hours</span>
-                  <span className="review-meta-value highlight-hours">{selectedRequest.requestedCreditHours} Hours</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Settlement Status</span>
-                  <span className="review-meta-value">{selectedRequest.settlementStatus || 'UNSETTLED'}</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Selected Option</span>
-                  <span className="review-meta-value">{selectedRequest.settlementOption || 'PENDING'}</span>
-                </div>
-              </div>
-
-              <div className="review-section-block">
-                <span className="review-section-title">Itemized Course Pricing Breakdown</span>
-                <div className="review-courses-table-wrapper">
-                  <table className="review-courses-table">
-                    <thead>
-                      <tr>
-                        <th>Course Code</th>
-                        <th>Credits</th>
-                        <th>Rate / Hr</th>
-                        <th className="text-right">Subtotal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedRequest.itemizedCost?.subtotals?.map((sub, idx) => (
-                        <tr key={idx}>
-                          <td><strong>{sub.courseCode}</strong></td>
-                          <td>{sub.creditHours} hrs</td>
-                          <td>EGP {sub.pricePerHour}</td>
-                          <td className="text-right"><strong>EGP {sub.subtotal}</strong></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td colSpan="3" className="text-right"><strong>Total Cost:</strong></td>
-                        <td className="text-right total-cost-val"><strong>EGP {selectedRequest.itemizedCost?.totalCost}</strong></td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
-
-              {selectedRequest.coordinatorResponse && (
-                <div className="review-section-block">
-                  <span className="review-section-title">Coordinator Feedback</span>
-                  <div className="modal-courses-list" style={{ background: 'var(--admin-surface)', border: '1px solid var(--admin-border)' }}>
-                    <p style={{ margin: 0, color: 'var(--admin-ink)', fontSize: '13px' }}>{selectedRequest.coordinatorResponse}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="admin-modal-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setSelectedRequest(null)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Official Document Viewer Modal (Req. 94) */}
+      {activeReceiptDoc && (
+        <PaymentReceipt
+          document={activeReceiptDoc}
+          onClose={() => setActiveReceiptDoc(null)}
+        />
       )}
     </div>
   );
