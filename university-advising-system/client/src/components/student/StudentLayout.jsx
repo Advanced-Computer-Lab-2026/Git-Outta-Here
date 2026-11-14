@@ -21,7 +21,7 @@ const normalNavigationGroups = [
     items: [
         { to: '/student/registered-courses', label: 'Registered Courses' }, 
       { to: '/student/courses', label: 'Courses & History' },
-      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/schedule', label: 'My Weekly Schedule' },
       { to: '/student/transcript', label: 'Transcript' },
     ],
   },
@@ -61,7 +61,7 @@ const advisingNavigationGroups = [
     label: 'Academic Advising',
     items: [
       { to: '/student/courses', label: 'Courses & History' },
-      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/schedule', label: 'My Weekly Schedule' },
       { to: '/student/graduation', label: 'Graduation Plan' },
       { to: '/student/preferences', label: 'Preferences' },
     ],
