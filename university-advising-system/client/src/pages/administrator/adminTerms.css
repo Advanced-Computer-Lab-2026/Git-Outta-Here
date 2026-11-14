@@ -119,6 +119,21 @@
   transform: translateY(-1px);
 }
 
+.admin-terms__small-button.is-accent {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
+  font-size: 13px;
+}
+
+.admin-terms__small-button.is-accent:hover {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
 .admin-terms__create:disabled,
 .admin-terms__submit:disabled,
 .admin-terms__secondary:disabled {
@@ -156,7 +171,9 @@
 
 .admin-terms__table th:last-child,
 .admin-terms__table td:last-child {
-  text-align: left !important;
+  text-align: center !important;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .admin-terms__table td {
@@ -224,7 +241,9 @@
 .admin-terms__row-actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .admin-terms__loading,

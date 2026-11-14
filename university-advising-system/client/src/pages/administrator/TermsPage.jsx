@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { termService } from '../../services/termService';
 import { offeringService } from '../../services/offeringService';
 import Table from '../../components/common/Table/Table';
@@ -75,6 +76,7 @@ function validateTerm(form) {
 }
 
 export default function TermsPage() {
+  const navigate = useNavigate();
   const { user, loading: authLoading } = useContext(AuthContext);
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -277,9 +279,27 @@ export default function TermsPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
+      align: 'center',
       render: (_, term) => (
         <div className="admin-terms__row-actions">
-          <button type="button" className="admin-terms__small-button is-primary" onClick={() => openEditModal(term)}>
+          <button
+            type="button"
+            className="admin-terms__small-button is-accent"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/admin/offerings?termId=${term._id}`);
+            }}
+          >
+            Offerings
+          </button>
+          <button
+            type="button"
+            className="admin-terms__small-button is-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditModal(term);
+            }}
+          >
             Edit
           </button>
         </div>
@@ -393,12 +413,10 @@ export default function TermsPage() {
                 type="button"
                 className="admin-terms__secondary"
                 onClick={() => {
-                  setModalType('duplicate');
-                  setFormError('');
-                  setTargetTermId('');
+                  navigate(`/admin/offerings?termId=${selectedTerm._id}`);
                 }}
               >
-                Duplicate Offerings
+                View Offerings
               </button>
               {user?.role === 'administrator' && (
                 <button
