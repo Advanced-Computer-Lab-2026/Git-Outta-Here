@@ -41,7 +41,6 @@ export default function OfferingsPage() {
   // Duplication Modal State
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [sourceTermId, setSourceTermId] = useState('');
-  const [targetTerm, setTargetTerm] = useState(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState('');
   const [duplicateResults, setDuplicateResults] = useState(null);
@@ -112,7 +111,6 @@ export default function OfferingsPage() {
       }
 
       setCurrentTerm(resolvedTerm);
-      setTargetTerm(resolvedTerm);
       setEditingOffering(offeringData?.data || offeringData);
 
       if (resolvedTerm?._id) {
@@ -131,7 +129,6 @@ export default function OfferingsPage() {
     const found = terms.find((t) => String(t._id || t.id) === String(termId));
     if (found) {
       setCurrentTerm(found);
-      setTargetTerm(found);
       navigate(`/admin/offerings?termId=${found._id}`, { replace: true });
       fetchOfferings(found._id);
     }
@@ -190,14 +187,13 @@ export default function OfferingsPage() {
 
   const handleDuplicateSubmit = async (e) => {
     e.preventDefault();
-    const resolvedTarget = targetTerm || currentTerm;
-    if (!resolvedTarget?._id) {
+    if (!currentTerm?._id) {
       setDuplicateError('Target term is required.');
       return;
     }
     const source = terms.find((t) => t._id === sourceTermId);
     if (!source) {
-      setDuplicateError('Please select a valid source term.');
+      setDuplicateError('Please select a source term.');
       return;
     }
     const match = source.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
@@ -212,14 +208,16 @@ export default function OfferingsPage() {
       const result = await offeringService.duplicate({
         sourceSeason: match[1],
         sourceYear: match[2],
-        targetTermId: resolvedTarget._id,
+        targetTermId: currentTerm._id,
       });
       const data = result?.data || result;
-      setDuplicateResults(data);
-      showSuccess('Duplication process completed.');
-      if (resolvedTarget._id === currentTerm?._id) {
-        await fetchOfferings(resolvedTarget._id);
+      if (!data.created?.length && !data.skipped?.length) {
+        setDuplicateError(data.message || `No offerings found in ${source.name}.`);
+        return;
       }
+      setDuplicateResults(data);
+      showSuccess('Duplication completed.');
+      await fetchOfferings(currentTerm._id);
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Could not duplicate offerings.';
       setDuplicateError(msg);
@@ -445,7 +443,6 @@ export default function OfferingsPage() {
                 setDuplicateError('');
                 setDuplicateResults(null);
                 setSourceTermId('');
-                setTargetTerm(currentTerm);
                 setIsDuplicateModalOpen(true);
               }}
             >
@@ -613,31 +610,40 @@ export default function OfferingsPage() {
               setDuplicateError('');
             }
           }}
-          title={duplicateResults ? 'Duplication Results' : `Duplicate Offerings into ${targetTerm?.name || currentTerm?.name || 'Target Term'}`}
+          title={duplicateResults ? 'Duplication Results' : `Duplicate into ${currentTerm?.name || 'Term'}`}
           className="admin-offerings__duplicate-modal"
         >
           {duplicateResults ? (
             <div className="admin-offerings__dup-results">
-              <div className="admin-offerings__dup-section">
-                <h4 className="admin-offerings__dup-title is-success">
-                  Created Draft Offerings ({duplicateResults.created?.length || 0})
-                </h4>
-                <div className="admin-offerings__dup-list">
-                  {duplicateResults.created?.length > 0 ? (
-                    duplicateResults.created.map((c, i) => (
-                      <span key={i} className="admin-offerings__dup-chip is-success">{c}</span>
-                    ))
-                  ) : (
-                    <p className="admin-offerings__dup-empty">No new offerings created.</p>
-                  )}
+              <div className="admin-offerings__dup-summary">
+                <div className="admin-offerings__dup-stat is-success">
+                  <strong>{duplicateResults.created?.length || 0}</strong>
+                  <span>Created</span>
+                </div>
+                <div className="admin-offerings__dup-stat is-neutral">
+                  <strong>{duplicateResults.skipped?.length || 0}</strong>
+                  <span>Skipped</span>
+                </div>
+                <div className={`admin-offerings__dup-stat ${duplicateResults.conflicts?.length > 0 ? 'is-danger' : 'is-neutral'}`}>
+                  <strong>{Array.from(new Set(duplicateResults.conflicts || [])).length}</strong>
+                  <span>Warnings</span>
                 </div>
               </div>
 
+              {duplicateResults.created?.length > 0 && (
+                <div className="admin-offerings__dup-section">
+                  <h4 className="admin-offerings__dup-title">Created Drafts</h4>
+                  <div className="admin-offerings__dup-list">
+                    {duplicateResults.created.map((c, i) => (
+                      <span key={i} className="admin-offerings__dup-chip is-success">{c}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {duplicateResults.skipped?.length > 0 && (
                 <div className="admin-offerings__dup-section">
-                  <h4 className="admin-offerings__dup-title is-warning">
-                    Skipped (Already Offered) ({duplicateResults.skipped.length})
-                  </h4>
+                  <h4 className="admin-offerings__dup-title">Skipped (Already Exist)</h4>
                   <div className="admin-offerings__dup-list">
                     {duplicateResults.skipped.map((c, i) => (
                       <span key={i} className="admin-offerings__dup-chip is-warning">{c}</span>
@@ -649,13 +655,24 @@ export default function OfferingsPage() {
               {duplicateResults.conflicts?.length > 0 && (
                 <div className="admin-offerings__dup-section">
                   <h4 className="admin-offerings__dup-title is-danger">
-                    Flagged Conflicts ({duplicateResults.conflicts.length})
+                    Schedule Warnings ({Array.from(new Set(duplicateResults.conflicts)).length})
                   </h4>
-                  <ul className="admin-offerings__dup-conflicts">
-                    {duplicateResults.conflicts.map((conf, i) => (
-                      <li key={i}>{conf}</li>
-                    ))}
-                  </ul>
+                  <div className="admin-offerings__dup-conflicts">
+                    {Array.from(new Set(duplicateResults.conflicts)).map((conf, i) => {
+                      const instMatch = String(conf).match(/^Instructor\s+(.+?)\s+is double-booked on\s+(\w+)\s+([\d:-]+)\s+between\s+(.+?)\s+and\s+(.+?)\.$/i);
+                      const roomMatch = String(conf).match(/^Room\s+(\S+)\s+on\s+(\w+)\s+([\d:-]+)\s+overlaps with\s+(.+?)\s+\((.+?)\)\.$/i);
+                      const formatted = instMatch
+                        ? `${instMatch[4]} & ${instMatch[5]} · ${instMatch[1]} (${instMatch[2].slice(0, 3)} ${instMatch[3]})`
+                        : roomMatch
+                          ? `${roomMatch[4]} · Room ${roomMatch[1]} (${roomMatch[2].slice(0, 3)} ${roomMatch[3]})`
+                          : conf;
+                      return (
+                        <div key={i} className="admin-offerings__dup-conflict-item">
+                          {formatted}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -666,59 +683,33 @@ export default function OfferingsPage() {
                   onClick={() => {
                     setIsDuplicateModalOpen(false);
                     setDuplicateResults(null);
-                    if (targetTerm?._id) {
-                      setCurrentTerm(targetTerm);
-                      navigate(`/admin/offerings?termId=${targetTerm._id}`, { replace: true });
-                      fetchOfferings(targetTerm._id);
-                    }
                   }}
                 >
-                  Review Offerings in {targetTerm?.name || 'Target Term'}
+                  Done
                 </button>
               </div>
             </div>
           ) : (
             <form onSubmit={handleDuplicateSubmit} className="admin-offerings__dup-form">
               <p className="admin-offerings__dup-desc">
-                Copies all offered courses, instructors, eligible groups, and lecture/tutorial/lab slots from a previous term as <strong>unpublished drafts</strong> into the target term. Existing offerings in the target term will be skipped.
+                Copy offerings from another term as drafts. Existing offerings will be skipped.
               </p>
 
-              <div className="admin-offerings__dup-fields">
-                <div className="admin-offerings__filter-field">
-                  <label htmlFor="dup-source-term">Source Academic Term</label>
-                  <select
-                    id="dup-source-term"
-                    value={sourceTermId}
-                    onChange={(e) => setSourceTermId(e.target.value)}
-                    required
-                  >
-                    <option value="">Select a previous term...</option>
-                    {terms
-                      .filter((t) => t._id !== (targetTerm?._id || currentTerm?._id))
-                      .map((t) => (
-                        <option key={t._id} value={t._id}>{t.name}</option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="admin-offerings__filter-field">
-                  <label htmlFor="dup-target-term">Target Academic Term</label>
-                  <select
-                    id="dup-target-term"
-                    value={targetTerm?._id || currentTerm?._id || ''}
-                    onChange={(e) => {
-                      const t = terms.find((term) => term._id === e.target.value);
-                      if (t) setTargetTerm(t);
-                    }}
-                    required
-                  >
-                    {terms.map((t) => (
-                      <option key={t._id} value={t._id}>
-                        {t.name} {t.status === 'ACTIVE' ? '(Active)' : ''}
-                      </option>
+              <div className="admin-offerings__filter-field">
+                <label htmlFor="dup-source-term">Copy From Term</label>
+                <select
+                  id="dup-source-term"
+                  value={sourceTermId}
+                  onChange={(e) => setSourceTermId(e.target.value)}
+                  required
+                >
+                  <option value="">Select a term...</option>
+                  {terms
+                    .filter((t) => t._id !== currentTerm?._id)
+                    .map((t) => (
+                      <option key={t._id} value={t._id}>{t.name}</option>
                     ))}
-                  </select>
-                </div>
+                </select>
               </div>
 
               {duplicateError && (
@@ -741,7 +732,7 @@ export default function OfferingsPage() {
                   className="admin-offerings__create"
                   disabled={duplicating || !sourceTermId}
                 >
-                  {duplicating ? 'Duplicating…' : 'Confirm Duplicate'}
+                  {duplicating ? 'Duplicating…' : 'Duplicate'}
                 </button>
               </div>
             </form>

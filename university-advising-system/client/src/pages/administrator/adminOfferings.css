@@ -673,6 +673,7 @@
 
 .admin-offering-details__header,
 .admin-offering-details__summary,
+.admin-offering-details__groups,
 .admin-offering-details__slots,
 .admin-offering-details__fallback-card {
   border: 1px solid #e8e6e0;
@@ -860,15 +861,16 @@
 
 .admin-offering-details__section-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 24px;
 }
 
-.admin-offering-details__section-heading > div {
+.admin-offering-details__section-heading > div:first-child {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .admin-offering-details__section-heading h2 {
@@ -1082,15 +1084,24 @@
 }
 
 .admin-offerings__duplicate-modal .modal-dialog {
-  width: min(100%, 640px) !important;
-  max-width: 640px !important;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  max-height: min(85vh, 600px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-offerings__duplicate-modal .modal-body {
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .admin-offerings__dup-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 8px 0;
+  gap: 16px;
+  padding: 4px 0;
 }
 
 .admin-offerings__dup-desc {
@@ -1100,56 +1111,94 @@
   line-height: 1.5;
 }
 
-.admin-offerings__dup-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
 .admin-offerings__dup-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid #e8e6e0;
+  gap: 10px;
+  padding-top: 12px;
 }
 
 .admin-offerings__dup-results {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 8px 0;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.admin-offerings__dup-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.admin-offerings__dup-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 8px;
+  border-radius: 8px;
+  border: 1px solid #e8e6e0;
+  background: #fafaf9;
+}
+
+.admin-offerings__dup-stat strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #171717;
+}
+
+.admin-offerings__dup-stat span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #62615c;
+}
+
+.admin-offerings__dup-stat.is-success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.admin-offerings__dup-stat.is-success strong {
+  color: #15803d;
+}
+
+.admin-offerings__dup-stat.is-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.admin-offerings__dup-stat.is-danger strong {
+  color: #b91c1c;
 }
 
 .admin-offerings__dup-section h4 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 650;
-}
-
-.admin-offerings__dup-title.is-success {
-  color: #16a34a;
-}
-
-.admin-offerings__dup-title.is-warning {
-  color: #d97706;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #525252;
 }
 
 .admin-offerings__dup-title.is-danger {
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .admin-offerings__dup-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  max-height: 88px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .admin-offerings__dup-chip {
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .admin-offerings__dup-chip.is-success {
@@ -1165,11 +1214,26 @@
 }
 
 .admin-offerings__dup-conflicts {
-  margin: 0;
-  padding-left: 20px;
-  color: #b91c1c;
-  font-size: 13px;
-  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff8f8;
+}
+
+.admin-offerings__dup-conflict-item {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #fee2e2;
+  color: #991b1b;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .admin-offering-details__state,
@@ -2917,3 +2981,108 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* ==========================================================================
+   Group Count & Slot Reminder inside Course Slots & Timetable Card
+   ========================================================================== */
+
+.admin-offering-groups__controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.admin-offering-groups__label {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-offering-groups__stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d9d6ce;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.admin-offering-groups__stepper-btn {
+  width: 30px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-offering-groups__stepper-btn:hover:not(:disabled) {
+  background: #f4e7a1;
+}
+
+.admin-offering-groups__stepper-btn:disabled {
+  color: #b8b6ae;
+  cursor: not-allowed;
+}
+
+.admin-offering-groups__stepper-input {
+  width: 40px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-left: 1px solid #efeee9;
+  border-right: 1px solid #efeee9;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.admin-offering-groups__stepper-input::-webkit-outer-spin-button,
+.admin-offering-groups__stepper-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.admin-offering-groups__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.admin-offering-groups__reminder-line {
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #f1caca;
+  border-radius: 8px;
+  background: #fff8f8;
+  color: #a12c2c;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.admin-offering-groups__all-good {
+  margin: 0;
+  color: #265936;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+

@@ -35,6 +35,63 @@ function formatCourseTypeSubtitle(courseType, creditHours) {
   return typeStr || hoursStr;
 }
 
+function getContactHourSplit(creditHours) {
+  const ch = Number(creditHours) || 0;
+  if (ch === 6) return { lectureHours: 2, tutorialHours: 2, labHours: 2 };
+  if (ch === 4) return { lectureHours: 2, tutorialHours: 2, labHours: 0 };
+  if (ch === 8) return { lectureHours: 4, tutorialHours: 4, labHours: 0 };
+  if (ch === 5) return { lectureHours: 3, tutorialHours: 2, labHours: 0 };
+  if (ch === 3) return { lectureHours: 1, tutorialHours: 2, labHours: 0 };
+  if (ch === 2) return { lectureHours: 2, tutorialHours: 0, labHours: 0 };
+  if (ch === 7) return { lectureHours: 3, tutorialHours: 2, labHours: 2 };
+  if (ch === 1) return { lectureHours: 1, tutorialHours: 0, labHours: 0 };
+  const lectureHours = Math.ceil(ch / 2);
+  const tutorialHours = Math.max(0, ch - lectureHours);
+  return { lectureHours, tutorialHours, labHours: 0 };
+}
+
+function getCourseHourBreakdown(course) {
+  const creditHours = Number(course?.creditHours) || 0;
+  const rawLec = Number(course?.lectureHours) || 0;
+  const rawTut = Number(course?.tutorialHours) || 0;
+  const rawLab = Number(course?.labHours) || 0;
+  const hasExplicitSplit = rawLec > 0 || rawTut > 0 || rawLab > 0;
+  const split = hasExplicitSplit
+    ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
+    : getContactHourSplit(creditHours);
+
+  const components = [
+    {
+      type: 'lecture',
+      label: 'Lecture',
+      shortLabel: 'LEC',
+      hours: split.lectureHours,
+      required: split.lectureHours > 0
+    },
+    {
+      type: 'tutorial',
+      label: 'Tutorial',
+      shortLabel: 'TUT',
+      hours: split.tutorialHours,
+      required: split.tutorialHours > 0
+    },
+    {
+      type: 'lab',
+      label: 'Lab',
+      shortLabel: 'LAB',
+      hours: split.labHours,
+      required: split.labHours > 0
+    }
+  ];
+
+  return {
+    creditHours,
+    ...split,
+    components,
+    requiredComponents: components.filter((c) => c.required)
+  };
+}
+
 function getGroupedTargetList(groups) {
   if (!Array.isArray(groups) || groups.length === 0) return ['All students'];
 
@@ -76,6 +133,7 @@ export default function OfferingDetailsPage() {
   const [isEditOfferingModalOpen, setIsEditOfferingModalOpen] = useState(false);
   const [actionError, setActionError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
+  const [targetGroupCount, setTargetGroupCount] = useState(1);
 
   useEffect(() => {
     if (id) {
@@ -108,8 +166,27 @@ export default function OfferingDetailsPage() {
         throw new Error('Course offering not found.');
       }
 
+      const offeringSlots = Array.isArray(offeringData.slots) ? offeringData.slots : [];
+      const maxExistingGroup = offeringSlots.reduce(
+        (max, s) => Math.max(max, Number(s.groupNumber || s.group || 0)),
+        0
+      );
+
+      let savedCount = 0;
+      try {
+        savedCount = Number(localStorage.getItem(`offering_target_groups_${id}`)) || 0;
+      } catch {
+        savedCount = 0;
+      }
+      const resolvedGroupCount = Math.max(
+        savedCount > 0 ? savedCount : 0,
+        maxExistingGroup,
+        1
+      );
+
       setOffering(offeringData);
-      setSlots(Array.isArray(offeringData.slots) ? offeringData.slots : []);
+      setSlots(offeringSlots);
+      setTargetGroupCount(resolvedGroupCount);
       setTerms(Array.isArray(termsData) ? termsData : []);
       setCourses(Array.isArray(coursesData) ? coursesData : []);
     } catch (err) {
@@ -118,6 +195,18 @@ export default function OfferingDetailsPage() {
       setError(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const updateTargetGroupCount = (nextVal) => {
+    const parsed = Math.max(1, Math.min(30, Math.floor(Number(nextVal) || 1)));
+    setTargetGroupCount(parsed);
+    if (id) {
+      try {
+        localStorage.setItem(`offering_target_groups_${id}`, String(parsed));
+      } catch {
+        // Ignore storage errors
+      }
     }
   };
 
@@ -248,9 +337,32 @@ export default function OfferingDetailsPage() {
     }
   };
 
+  const getNextMissingSlotTarget = () => {
+    const breakdown = getCourseHourBreakdown(offering?.course);
+    for (let g = 1; g <= targetGroupCount; g += 1) {
+      for (const comp of breakdown.requiredComponents) {
+        const exists = slots.some(
+          (s) =>
+            Number(s.groupNumber || s.group) === g &&
+            String(s.type || s.componentType || '').toLowerCase() === comp.type
+        );
+        if (!exists) {
+          return { type: comp.type, groupNumber: g };
+        }
+      }
+    }
+    return {
+      type: breakdown.requiredComponents[0]?.type || 'lecture',
+      groupNumber: 1
+    };
+  };
+
   const handleOpenAddSlot = (day, slotInfo) => {
     setActionError('');
+    const nextTarget = getNextMissingSlotTarget();
     setSlotEditingData({
+      type: nextTarget.type,
+      groupNumber: nextTarget.groupNumber,
       day: day || 'Sunday',
       startTime: slotInfo?.startTime || '08:15',
       endTime: slotInfo?.endTime || '09:45'
@@ -304,6 +416,36 @@ export default function OfferingDetailsPage() {
   const faculty = offering.course?.faculty || 'MET';
   const instructors = Array.isArray(offering.instructors) ? offering.instructors : [];
   const eligibleGroups = Array.isArray(offering.eligibleGroups) ? offering.eligibleGroups : [];
+
+  const courseBreakdown = getCourseHourBreakdown(offering.course);
+  const plannedGroupNums = Array.from({ length: Math.max(1, targetGroupCount) }, (_, idx) => idx + 1);
+
+  const missingMessages = courseBreakdown.requiredComponents
+    .map((comp) => {
+      const nums = plannedGroupNums.filter(
+        (groupNum) =>
+          !slots.some(
+            (s) =>
+              Number(s.groupNumber || s.group) === groupNum &&
+              String(s.type || s.componentType || '').toLowerCase() === comp.type
+          )
+      );
+      if (nums.length === 0) return null;
+
+      let groupLabel = '';
+      if (nums.length === 1) {
+        groupLabel = `Group ${nums[0]}`;
+      } else if (nums.length === 2) {
+        groupLabel = `Groups ${nums[0]} and ${nums[1]}`;
+      } else {
+        const isConsecutive = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
+        groupLabel = isConsecutive
+          ? `Groups ${nums[0]}–${nums[nums.length - 1]}`
+          : `Groups ${nums.join(', ')}`;
+      }
+      return `Add ${comp.label.toLowerCase()} for ${groupLabel}`;
+    })
+    .filter(Boolean);
 
   return (
     <div className="profile-page admin-offering-details">
@@ -412,12 +554,59 @@ export default function OfferingDetailsPage() {
 
       {actionError && <div className="admin-offerings__error" role="alert">{actionError}</div>}
 
-      {/* 3. Schedule & Timetable (Kept as is) */}
+      {/* Schedule & Timetable (Merged with Group Count & Slot Reminder) */}
       <section className="admin-offering-details__slots">
         <div className="admin-offering-details__section-heading">
-          <div>
-            <p className="admin-offerings__eyebrow">Scheduling</p>
+          <div className="admin-offering-details__slots-title-block">
             <h2>Course Slots &amp; Timetable</h2>
+            <div className="admin-offering-groups__list">
+              {missingMessages.length > 0 ? (
+                missingMessages.map((msg) => (
+                  <p key={msg} className="admin-offering-groups__reminder-line">
+                    {msg}
+                  </p>
+                ))
+              ) : (
+                <p className="admin-offering-groups__all-good">
+                  All required slots are added for {targetGroupCount === 1 ? 'Group 1' : `all ${targetGroupCount} groups`}.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="admin-offering-groups__controls">
+            <label htmlFor="target-group-count-input" className="admin-offering-groups__label">
+              Number of groups
+            </label>
+            <div className="admin-offering-groups__stepper" role="group" aria-label="Number of groups">
+              <button
+                type="button"
+                className="admin-offering-groups__stepper-btn"
+                onClick={() => updateTargetGroupCount(targetGroupCount - 1)}
+                disabled={targetGroupCount <= 1}
+                aria-label="Decrease group count"
+              >
+                &minus;
+              </button>
+              <input
+                id="target-group-count-input"
+                type="number"
+                min="1"
+                max="30"
+                value={targetGroupCount}
+                onChange={(e) => updateTargetGroupCount(e.target.value)}
+                className="admin-offering-groups__stepper-input"
+              />
+              <button
+                type="button"
+                className="admin-offering-groups__stepper-btn"
+                onClick={() => updateTargetGroupCount(targetGroupCount + 1)}
+                disabled={targetGroupCount >= 30}
+                aria-label="Increase group count"
+              >
+                +
+              </button>
+            </div>
           </div>
         </div>
 
