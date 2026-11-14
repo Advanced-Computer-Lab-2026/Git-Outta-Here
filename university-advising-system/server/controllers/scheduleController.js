@@ -279,12 +279,20 @@
   };
   exports.getAvailableGroups = async (req, res, next) => {
     try {
-      const { term } = req.query;
-      const templates = await ScheduleTemplate.find({ term });
+      const { term, major, semester } = req.query;
+      const query = {};
+      if (term) query.term = term;
+      if (major) query.major = major;
+      if (semester) query.semester = Number(semester);
+      const templates = await ScheduleTemplate.find(query).lean();
       const groups = templates.map(t => ({
         _id: t._id,
         studyGroup: t.studyGroup,
-        label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${t.slots.map(s => s.courseCode).join(', ')}`
+        major: t.major,
+        semester: t.semester,
+        term: t.term,
+        slots: Array.isArray(t.slots) ? t.slots : [],
+        label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${(t.slots || []).map(s => s.courseCode).filter(Boolean).join(', ')}`
       }));
       return successResponse(res, groups, 'Fetched groups');
     } catch (e) { next(e); }

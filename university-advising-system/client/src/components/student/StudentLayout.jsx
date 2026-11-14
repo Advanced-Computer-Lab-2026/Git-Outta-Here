@@ -63,7 +63,7 @@ const advisingNavigationGroups = [
       { to: '/student/academic-records', label: 'Academic Records' },
       { to: '/student/schedule', label: 'My Weekly Schedule' },
       { to: '/student/graduation', label: 'Graduation Plan' },
-      { to: '/student/preferences', label: 'Preferences' },
+      { to: '/student/preferences', label: 'Scheduling Preferences' },
     ],
   },
   {
