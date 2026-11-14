@@ -7,12 +7,13 @@ const CourseSchema = new mongoose.Schema({
   courseType:          { type: String, enum: ['core','elective','huma'], required: true },
   faculty:             { type: String, default: 'MET' },
   major:               { type: String, enum: ['CS','DMET','BOTH'], default: 'BOTH' },
-  recommendedSemester:{type: [Number],required: true, validate: {
+  recommendedSemester:{type: [Number], validate: {
     validator: (semesters) =>
-      semesters.every((semester) => Number.isInteger(semester) && semester >= 1 && semester <= 10),
+      !semesters || semesters.every((semester) => Number.isInteger(semester) && semester >= 1 && semester <= 10),
     message: "Semesters must be whole numbers between 1 and 10",
   },
 },
+  recommendedSemesters:{type: [Number]},
   offeringSeason:      { type: [String], enum: ['Winter','Spring','Summer'] },
   prerequisites:       { type: [String], default: [], validate: [(values) => values.length <= 3, 'No more than three prerequisites may be selected.'] },
   lectureHours:        { type: Number, default: 0, min: 0 },
@@ -22,6 +23,13 @@ const CourseSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 CourseSchema.pre('validate', function validateCourseConstraints(next) {
+  if ((!this.recommendedSemester || this.recommendedSemester.length === 0) && Array.isArray(this.recommendedSemesters) && this.recommendedSemesters.length > 0) {
+    this.recommendedSemester = this.recommendedSemesters;
+  }
+  if ((!this.recommendedSemesters || this.recommendedSemesters.length === 0) && Array.isArray(this.recommendedSemester) && this.recommendedSemester.length > 0) {
+    this.recommendedSemesters = this.recommendedSemester;
+  }
+
   const totalContactHours = this.lectureHours + this.tutorialHours + this.labHours;
   if (totalContactHours > this.creditHours) {
     this.invalidate('lectureHours', 'Lecture, tutorial, and lab hours cannot exceed credit hours in total.');

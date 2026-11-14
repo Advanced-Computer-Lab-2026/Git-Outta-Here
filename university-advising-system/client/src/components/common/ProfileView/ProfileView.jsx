@@ -5,19 +5,19 @@ import './ProfileView.css';
 
 const STAFF_ROLE_CONFIG = {
   advisor: {
-    title: 'Advisor Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Details',
     roleLabel: 'Advisor',
     accessScope: 'Student Academic Advising',
   },
   coordinator: {
-    title: 'Coordinator Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Details',
     roleLabel: 'Coordinator',
     accessScope: 'Advising & Schedule Coordination',
   },
   administrator: {
-    title: 'Administrator Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Overview',
     roleLabel: 'Administrator',
     accessScope: 'System & Catalog Administration',
@@ -274,7 +274,6 @@ export function StaffProfileView({ roleKey }) {
           ? {
               name: profile.name || config.roleLabel,
               email: profile.email,
-              chips: [{ label: roleDisplay, tone: 'accent' }],
             }
           : null
       }

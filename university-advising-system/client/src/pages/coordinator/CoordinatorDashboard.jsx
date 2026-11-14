@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import coordinatorService from '../../services/coordinatorService';
+import adminService from '../../services/adminService';
 import { AdminCard, PageHeading, Notice, StateBlock } from '../../components/administrator/ui';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
 import './coordinatorDashboard.css';
@@ -63,6 +64,7 @@ export default function CoordinatorDashboard() {
   const navigate = useNavigate();
   const [advisors, setAdvisors] = useState([]);
   const [students, setStudents] = useState([]);
+  const [term, setTerm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -75,17 +77,19 @@ export default function CoordinatorDashboard() {
       const results = await Promise.allSettled([
         coordinatorService.getStudents(),
         coordinatorService.getAdvisors(),
+        adminService.getCurrentTerm(),
       ]);
 
       if (cancelled) return;
 
-      const [studentResult, advisorResult] = results;
+      const [studentResult, advisorResult, termResult] = results;
       const failures = [];
 
       if (studentResult.status === 'fulfilled') setStudents(studentResult.value);
       else failures.push('students');
       if (advisorResult.status === 'fulfilled') setAdvisors(advisorResult.value);
       else failures.push('advisors');
+      if (termResult.status === 'fulfilled') setTerm(termResult.value);
 
       if (failures.length) setError(`Could not load ${failures.join(', ')}.`);
       setLoading(false);
@@ -109,7 +113,7 @@ export default function CoordinatorDashboard() {
         ) : (
           <div className="admin-dashboard__content">
             <SummaryCard
-              term={null}
+              term={term}
               onManage={() => navigate('/coordinator/requests')}
               students={students}
               advisors={advisors}
