@@ -34,6 +34,7 @@ import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
 import AdvisorLayout from '../components/advisor/AdvisorLayout';
 import AdvisorStudentsPage from '../pages/advisor/StudentsPage';
 import AdvisorStudentDetailsPage from '../pages/advisor/StudentDetailsPage';
+import AdvisorStudentAcademicRecordsPage from '../pages/advisor/StudentAcademicRecordsPage';
 import ScheduleBuilderPage from '../pages/advisor/ScheduleBuilderPage';
 import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
 import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPage';
@@ -115,6 +116,7 @@ export default function AppRoutes() {
           <Route path="/advisor/dashboard" element={<AdvisorLayout><AdvisorDashboard /></AdvisorLayout>} />
           <Route path="/advisor/students" element={<AdvisorLayout><AdvisorStudentsPage /></AdvisorLayout>} />
           <Route path="/advisor/students/:id" element={<AdvisorLayout><AdvisorStudentDetailsPage /></AdvisorLayout>} />
+          <Route path="/advisor/students/:id/academic-records" element={<AdvisorLayout><AdvisorStudentAcademicRecordsPage /></AdvisorLayout>} />
           <Route path="/advisor/schedule-builder" element={<AdvisorLayout><ScheduleBuilderPage /></AdvisorLayout>} />
           <Route path="/advisor/schedule/:studentId" element={<AdvisorLayout><WeeklySchedule /></AdvisorLayout>} />
           <Route path="/advisor/requests" element={<AdvisorLayout><AdvisorRequestsPage /></AdvisorLayout>} />

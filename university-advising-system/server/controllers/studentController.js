@@ -690,88 +690,241 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       });
     }
 
-    // 3. Fetch All Academic Records for this student
-    const records = await AcademicRecord.find({ student: student._id })
-      .populate('course')
-      .lean();
+      // 3. Fetch All Academic Records for this student
+      const records = await AcademicRecord.find({ student: student._id })
+        .populate('course')
+        .lean();
 
-    const completedCourses = [];
-    const currentCourses = [];
-    const completedCourseIds = new Set();
-    let completedHours = 0;
+      const completedCourses = [];
+      const completedCourseIds = new Set();
+      let completedHours = 0;
 
-    records.forEach((rec) => {
-      if (!rec.course) return;
-
-      const courseData = {
-        courseCode: rec.course.courseCode,
-        courseName: rec.course.courseName,
-        creditHours: rec.course.creditHours,
-        courseType: rec.course.courseType,
-      };
-
-      if (rec.status === 'COMPLETED') {
+      records.forEach((rec) => {
+        if (!rec.course || rec.status !== 'COMPLETED') return;
+        const courseData = {
+          courseCode: rec.course.courseCode,
+          courseName: rec.course.courseName,
+          creditHours: rec.course.creditHours || 0,
+          courseType: rec.course.courseType,
+        };
         completedCourses.push({
           ...courseData,
           grade: rec.grade || 'P',
           semesterTaken: rec.semester,
+          academicYear: rec.academicYear,
+          termSeason: rec.termSeason,
         });
-
-        // Add to completed hours and set of completed courses if not failed
         if (rec.grade !== 'F' && rec.grade !== 'FF') {
           completedCourseIds.add(rec.course._id.toString());
           completedHours += rec.course.creditHours || 0;
         }
-      } else if (rec.status === 'CURRENT') {
-        currentCourses.push({
-          ...courseData,
-          semester: rec.semester || student.currentSemester,
+      });
+
+      // 4. Current courses: from latest processed/completed schedule (grades "-")
+      let currentCourses = [];
+      const latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .lean();
+      if (latestProcessed && Array.isArray(latestProcessed.slots) && latestProcessed.slots.length > 0) {
+        const seen = new Set();
+        latestProcessed.slots.forEach((slot) => {
+          const code = slot && slot.courseCode;
+          if (!code || seen.has(code)) return;
+          seen.add(code);
+          currentCourses.push({
+            courseCode: code,
+            courseName: slot.courseName || code,
+            creditHours: 0,
+            grade: '-',
+            semester: student.currentSemester || null,
+          });
         });
+        const codes = currentCourses.map((x) => x.courseCode);
+        if (codes.length) {
+          const currentCourseDocs = await Course.find({ courseCode: { $in: codes } })
+            .select('courseCode courseName creditHours courseType')
+            .lean();
+          const byCode = new Map(currentCourseDocs.map((x) => [x.courseCode, x]));
+          currentCourses = currentCourses.map((x) => {
+            const doc = byCode.get(x.courseCode);
+            return doc
+              ? { ...x, courseName: doc.courseName || x.courseName, creditHours: doc.creditHours || 0, courseType: doc.courseType }
+              : x;
+          });
+        }
+      } else {
+        currentCourses = records
+          .filter((rec) => rec.status === 'CURRENT' && rec.course)
+          .map((rec) => ({
+            courseCode: rec.course.courseCode,
+            courseName: rec.course.courseName,
+            creditHours: rec.course.creditHours || 0,
+            courseType: rec.course.courseType,
+            grade: '-',
+            semester: rec.semester || student.currentSemester || null,
+            academicYear: rec.academicYear,
+            termSeason: rec.termSeason,
+          }));
       }
-    });
 
-    // 4. Fetch Remaining Courses matching student's faculty & major
-    const eligibleCourses = await Course.find({
-      status: 'ACTIVE',
-      faculty: student.faculty,
-      major: { $in: [student.major, 'BOTH'] },
-    }).lean();
+      // 5. Remaining courses: due-but-not-taken/failed, respecting progression
+      const eligibleCourses = await Course.find({
+        status: 'ACTIVE',
+        faculty: student.faculty,
+        major: { $in: [student.major, 'BOTH'] },
+      }).lean();
 
-    const remainingCourses = eligibleCourses
-      .filter((c) => !completedCourseIds.has(c._id.toString()))
-      .map((c) => ({
-        courseCode: c.courseCode,
-        courseName: c.courseName,
-        creditHours: c.creditHours || 0,
-        prerequisites: c.prerequisites || [], // Contains array of prerequisite course code strings
-        offeringSeason: c.offeringSeason || [],
-        recommendedSemester: c.recommendedSemester || [],
-      }));
+      const currentSem = student.currentSemester || 1;
+      const progressionCutoff = Math.max(0, currentSem - 1);
+      const passedSet = completedCourseIds;
+      const seasonForSemester = (sem) => (Number(sem) % 2 === 1 ? 'Winter' : 'Spring');
+      const isDueByProgression = (course) => {
+        const recSems = Array.isArray(course.recommendedSemester) && course.recommendedSemester.length
+          ? course.recommendedSemester
+          : (Array.isArray(course.recommendedSemesters) ? course.recommendedSemesters : []);
+        if (recSems.length === 0) return false;
+        return recSems.some((sem) => {
+          const n = Number(sem);
+          if (!Number.isFinite(n) || n > progressionCutoff) return false;
+          const seasons = Array.isArray(course.offeringSeason) ? course.offeringSeason : [];
+          if (seasons.length === 0) return true;
+          if (seasons.length === 1 && seasons[0] === 'Summer') return false;
+          const expected = seasonForSemester(n);
+          return seasons.includes(expected) || (seasons.includes('Winter') && seasons.includes('Spring'));
+        });
+      };
 
-    // 5. Structure Output
-    const advisorName =
-      student.advisor && student.advisor.user && student.advisor.user.fullName
-        ? student.advisor.user.fullName
-        : 'Unassigned';
+      const failedCourseCodeSet = new Set(
+        records
+          .filter((rec) => rec.status === 'COMPLETED' && (rec.grade === 'F' || rec.grade === 'FF') && rec.course)
+          .map((rec) => rec.course.courseCode)
+      );
 
-    return res.status(200).json({
-      success: true,
-      data: {
-        summary: {
-          studentId: student.studentId,
-          studentName: student.user ? student.user.fullName : 'N/A',
-          gucEmail: student.user ? student.user.email : 'N/A',
-          major: student.major,
-          advisor: advisorName,
-          gpa: student.gpa || 0,
-          completedHours: completedHours,
-          currentSemester: student.currentSemester || 1,
+      const remainingCourses = eligibleCourses
+        .filter((c) => {
+          const id = c._id.toString();
+          if (passedSet.has(id)) return false;
+          const due = isDueByProgression(c);
+          const failed = failedCourseCodeSet.has(c.courseCode);
+          return due || failed;
+        })
+        .map((c) => ({
+          courseCode: c.courseCode,
+          courseName: c.courseName,
+          creditHours: c.creditHours || 0,
+          prerequisites: c.prerequisites || [],
+          offeringSeason: c.offeringSeason || [],
+          recommendedSemester: c.recommendedSemester || [],
+        }));
+
+      // 6. Group completed courses by academic year and transcript slots for UI
+      const normYear = (y) => String(y || '').replace(/\//g, '-');
+      const yearParts = (y) => {
+        const n = normYear(y);
+        const m = n.match(/^(\d{4})-(\d{4})$/);
+        return m ? { start: m[1], end: m[2] } : { start: n, end: n };
+      };
+      const transcriptLabels = (y) => {
+        const { start, end } = yearParts(y);
+        return [
+          { key: 'winter', label: `Winter ${start}` },
+          { key: 'springMakeup', label: `Spring ${end} Makeup` },
+          { key: 'spring', label: `Spring ${end}` },
+          { key: 'summerRound1', label: `Summer ${end} Round 1` },
+          { key: 'summerRound2', label: `Summer ${end} Round 2` },
+          { key: 'summerSeptemberMakeup', label: `Summer ${end} September Makeup` },
+        ];
+      };
+      const slotForRecord = (rec) => {
+        const v = String(rec.termSeason || '').toUpperCase();
+        if (v === 'WINTER') return 'winter';
+        if (v === 'SPRING') return 'spring';
+        if (v === 'FIRST_MAKEUP') return 'springMakeup';
+        if (v === 'SECOND_MAKEUP') return 'summerSeptemberMakeup';
+        if (v === 'SUMMER') return 'summerRound1';
+        return 'winter';
+      };
+      const gradePoints = { 'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3, 'C+': 2.7, C: 3.0, 'C-': 3.3, 'D+': 3.7, D: 4.0, F: 5.0, FF: 5.0 };
+      const completedByYearMap = new Map();
+      completedCourses.forEach((x) => {
+        const year = normYear(x.academicYear) || 'Unknown';
+        if (!completedByYearMap.has(year)) {
+          const slots = {};
+          transcriptLabels(year).forEach((s) => { slots[s.key] = { label: s.label, courses: [] }; });
+          completedByYearMap.set(year, { academicYear: year, slots });
+        }
+        const bucket = completedByYearMap.get(year);
+        const key = slotForRecord(x);
+        if (!bucket.slots[key]) bucket.slots[key] = { label: key, courses: [] };
+        bucket.slots[key].courses.push(x);
+      });
+      const calcTotals = (courses) => {
+        let attempted = 0, earned = 0, qp = 0, graded = 0;
+        (courses || []).forEach((c) => {
+          const hrs = Number(c.creditHours) || 0;
+          attempted += hrs;
+          if (c.grade !== 'F' && c.grade !== 'FF') earned += hrs;
+          const gp = gradePoints[c.grade];
+          if (gp !== undefined) { qp += gp * hrs; graded += hrs; }
+        });
+        return {
+          totalCreditsAttempted: attempted,
+          totalCreditsEarned: earned,
+          gpa: graded > 0 ? Number((qp / graded).toFixed(2)) : 0,
+        };
+      };
+
+      const completedByYear = Array.from(completedByYearMap.values())
+        .sort((a, b) => String(b.academicYear).localeCompare(String(a.academicYear)))
+        .map((y) => ({
+          academicYear: y.academicYear,
+          transcripts: transcriptLabels(y.academicYear).map((s) => {
+            const slot = y.slots[s.key] || { label: s.label, courses: [] };
+            return { ...slot, key: s.key, label: s.label, totals: calcTotals(slot.courses || []) };
+          }),
+        }));
+
+      let totalCreditsAttempted = 0;
+      let totalCreditsEarned = 0;
+      let qualityPoints = 0;
+      let gradedCredits = 0;
+      completedCourses.forEach((c) => {
+        const hrs = Number(c.creditHours) || 0;
+        totalCreditsAttempted += hrs;
+        if (c.grade !== 'F' && c.grade !== 'FF') totalCreditsEarned += hrs;
+        const gp = gradePoints[c.grade];
+        if (gp !== undefined) { qualityPoints += gp * hrs; gradedCredits += hrs; }
+      });
+      const calculatedGPA = gradedCredits > 0 ? Number((qualityPoints / gradedCredits).toFixed(2)) : (student.gpa || 0);
+
+      // 7. Structure Output
+      const advisorName =
+        student.advisor && student.advisor.user && student.advisor.user.fullName
+          ? student.advisor.user.fullName
+          : 'Unassigned';
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          summary: {
+            studentId: student.studentId,
+            studentName: student.user ? student.user.fullName : 'N/A',
+            gucEmail: student.user ? student.user.email : 'N/A',
+            major: student.major,
+            advisor: advisorName,
+            gpa: student.gpa || 0,
+            cumulativeGPA: calculatedGPA,
+            completedHours: completedHours,
+            totalCreditsAttempted,
+            totalCreditsEarned,
+            currentSemester: student.currentSemester || 1,
+          },
+          completedCourses,
+          completedByYear,
+          currentCourses,
+          remainingCourses,
         },
-        completedCourses,
-        currentCourses,
-        remainingCourses,
-      },
-    });
+      });
   } catch (error) {
     next(error);
   }
