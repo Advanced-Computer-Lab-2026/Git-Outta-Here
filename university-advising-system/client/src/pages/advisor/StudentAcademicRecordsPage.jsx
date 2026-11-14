@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
 import '../../components/common/ProfileView/ProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
@@ -126,8 +127,13 @@ function CoursesTable({ courses, mode, totals, emptyText }) {
   );
 }
 
-export default function StudentAcademicRecordsPage() {
-  const { id } = useParams();
+export default function StudentAcademicRecordsPage({ studentId: studentIdProp }) {
+  const { id: idParam } = useParams();
+  const { user } = useAuth();
+  const id = studentIdProp || idParam;
+  const isStudentViewer = String(user?.role || '').toUpperCase() === 'STUDENT';
+  const apiBase = isStudentViewer ? '/api/students' : '/api/advisors';
+  const effectiveId = isStudentViewer ? 'me' : id;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [academicData, setAcademicData] = useState(null);
@@ -136,12 +142,13 @@ export default function StudentAcademicRecordsPage() {
 
   useEffect(() => {
     const load = async () => {
+      if (!effectiveId) return;
       setLoading(true);
       setError('');
       try {
         const token = getAuthToken();
         const headers = { Authorization: `Bearer ${token}` };
-        const res = await fetch(`/api/advisors/academic-history/${encodeURIComponent(id)}`, { headers });
+        const res = await fetch(`${apiBase}/academic-history/${encodeURIComponent(effectiveId)}`, { headers });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.message || 'Failed to load academic history');
         const payload = json?.data ?? json ?? {};
@@ -161,8 +168,8 @@ export default function StudentAcademicRecordsPage() {
         setLoading(false);
       }
     };
-    if (id) load();
-  }, [id]);
+    load();
+  }, [effectiveId, apiBase]);
 
   const years = useMemo(() => (academicData?.completedByYear || []).map((y) => y.academicYear), [academicData]);
   const effectiveYear = selectedYear && years.includes(selectedYear) ? selectedYear : (years[0] || '');
@@ -170,10 +177,10 @@ export default function StudentAcademicRecordsPage() {
 
   const handleDownloadPDF = async () => {
     const year = toYearKey(effectiveYear);
-    if (!year || historyTab !== 'completed') return;
+    if (!year || historyTab !== 'completed' || !effectiveId) return;
     try {
       const token = getAuthToken();
-      const res = await fetch(`/api/advisors/transcript/${encodeURIComponent(id)}/${encodeURIComponent(year)}/pdf`, {
+      const res = await fetch(`${apiBase}/transcript/${encodeURIComponent(effectiveId)}/${encodeURIComponent(year)}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('Failed to download transcript');
@@ -181,7 +188,7 @@ export default function StudentAcademicRecordsPage() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Transcript_${id}_${year}.pdf`);
+      link.setAttribute('download', `Transcript_${effectiveId}_${year}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
@@ -226,7 +233,7 @@ export default function StudentAcademicRecordsPage() {
                     <div className="profile-dossier__avatar" aria-hidden="true">{getInitials(summary.studentName)}</div>
                     <div className="profile-dossier__identity-copy">
                       <h3 className="profile-dossier__name">{summary.studentName || 'Student'}</h3>
-                      <p className="profile-dossier__email">{summary.gucEmail || summary.studentId || id}</p>
+                      <p className="profile-dossier__email">{summary.gucEmail || summary.studentId || id || '—'}</p>
                     </div>
                   </div>
                 </div>
