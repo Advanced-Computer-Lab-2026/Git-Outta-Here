@@ -119,6 +119,21 @@
   transform: translateY(-1px);
 }
 
+.admin-terms__small-button.is-accent {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  color: #171717;
+  font-size: 13px;
+}
+
+.admin-terms__small-button.is-accent:hover {
+  border-color: #d6bd4c;
+  background: #efdc7d;
+  transform: translateY(-1px);
+}
+
 .admin-terms__create:disabled,
 .admin-terms__submit:disabled,
 .admin-terms__secondary:disabled {
@@ -156,7 +171,9 @@
 
 .admin-terms__table th:last-child,
 .admin-terms__table td:last-child {
-  text-align: left !important;
+  text-align: center !important;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .admin-terms__table td {
@@ -224,7 +241,9 @@
 .admin-terms__row-actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .admin-terms__loading,
@@ -300,6 +319,76 @@
 
 .admin-terms__modal .modal-header button:hover {
   background: #f7f6f1 !important;
+}
+
+.admin-terms__modal--calendar .modal-dialog {
+  width: min(94vw, 920px) !important;
+  max-width: 920px !important;
+  max-height: 90vh;
+  border-radius: 14px !important;
+  padding: 18px 22px !important;
+}
+
+.admin-terms__modal-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.admin-terms__active-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: #f4fbf5;
+  border: 1px solid #cce3d2;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.admin-terms__modal--calendar .modal-header {
+  margin-bottom: 12px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #e8e6e0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.admin-terms__modal--calendar .modal-header h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.admin-terms__modal-header-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.admin-terms__modal-header-title {
+  flex: 0 0 auto;
+  font-size: 18px;
+  font-weight: 700;
+  color: #171717;
+  letter-spacing: -0.02em;
+}
+
+.admin-terms__modal-header-row .term-cal__steps-container {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0 16px;
 }
 
 .admin-terms__modal--details .modal-dialog {

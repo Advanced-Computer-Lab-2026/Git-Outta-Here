@@ -559,6 +559,14 @@
   grid-column: 1 / -1;
 }
 
+.admin-courses__field.is-span-2 {
+  grid-column: span 2;
+}
+
+.admin-courses__form-grid > .admin-courses__field.is-span-2 > input {
+  width: 100%;
+}
+
 .admin-courses__field input,
 .admin-courses__field select {
   font-size: 14px;
@@ -733,32 +741,264 @@
 }
 
 .admin-courses__prerequisite-options .admin-courses__prerequisite-empty {
-  display: block;
-  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 10px;
   color: #737373;
   font-size: 13px;
   font-weight: 400;
 }
 
-.admin-courses__hours {
-  box-sizing: border-box;
-  width: calc(3 * var(--course-control-width) + 2 * 14px);
+.admin-courses__prerequisite-options--prereqs {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  right: 0;
+  left: auto;
+  width: 460px;
+  max-width: min(460px, calc(100vw - 32px));
+  max-height: 380px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border: 1px solid #c5ad43;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: #fff;
+  box-shadow: 0 16px 32px rgba(24, 24, 24, 0.16);
+}
+
+.admin-courses__prerequisite-options--prereqs input.admin-courses__prerequisite-search {
+  margin: 0 0 8px;
+}
+
+.admin-courses__prereq-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0efeb;
+}
+
+.admin-courses__filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #e1dfd8;
+  border-radius: 20px;
+  background: #f7f6f1;
+  color: #555;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-courses__filter-pill:hover {
+  background: #edece6;
+  color: #171717;
+}
+
+.admin-courses__filter-pill.is-active {
+  background: #f4e7a1;
+  border-color: #d1be55;
+  color: #171717;
+  font-weight: 600;
+}
+
+.admin-courses__filter-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #8b7822;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-courses__filter-link:hover {
+  color: #6a5a14;
+}
+
+.admin-courses__prereq-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: #737373;
+}
+
+.admin-courses__prereq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.admin-courses__prereq-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+
+.admin-courses__prereq-option:hover {
+  background: #f7f6f1;
+}
+
+.admin-courses__prereq-option.is-selected {
+  background: rgba(244, 231, 161, 0.28);
+  border-color: rgba(209, 190, 85, 0.4);
+}
+
+.admin-courses__prereq-option-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.admin-courses__prereq-option-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-courses__prereq-code-badge {
+  font-weight: 700;
+  font-size: 13px;
+  color: #171717;
+}
+
+.admin-courses__prereq-meta {
+  font-size: 11px;
+  color: #737373;
+  font-weight: 500;
+}
+
+.admin-courses__prereq-option-name {
+  font-size: 12px;
+  color: #555;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-courses__selected-prereqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.admin-courses__prereq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   max-width: 100%;
-  margin: 20px auto 0;
-  padding: 20px;
-  border: 1px solid #efeee9;
-  border-radius: 14px;
-  background: #fcfbf8;
+  padding: 4px 8px 4px 10px;
+  border-radius: 16px;
+  background: #f7f6f1;
+  border: 1px solid #e1dfd8;
+  font-size: 12px;
+  color: #171717;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.admin-courses__hours h3 {
-  margin: 0 0 16px;
-  color: #292929;
-  font-size: 14px;
+.admin-courses__prereq-chip-code {
+  font-weight: 700;
+  color: #171717;
+}
+
+.admin-courses__prereq-chip-name {
+  color: #62615c;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-courses__prereq-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #888;
+  font-size: 15px;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-courses__prereq-chip-remove:hover {
+  background: #e8e6e0;
+  color: #171717;
+}
+
+.admin-courses__section {
+  width: 100%;
+  max-width: calc(3 * var(--course-control-width) + 2 * 14px);
+  margin: 24px auto 0;
+  padding-top: 20px;
+  border-top: 1px solid #eeece6;
+}
+
+.admin-courses__section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-courses__section-header h3 {
+  margin: 0;
+  color: #171717;
+  font-size: 15px;
   font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-.admin-courses__hours-grid,
+.admin-courses__section-hint {
+  display: block;
+  margin-top: 3px;
+  color: #737373;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.admin-courses__prereq-counter-text {
+  font-size: 13px;
+  font-weight: 550;
+  color: #62615c;
+  white-space: nowrap;
+}
+
+.admin-courses__hours-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .admin-courses__hours dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -768,6 +1008,133 @@
 .admin-courses__hours-grid .admin-courses__field {
   align-items: flex-start;
   text-align: left;
+}
+
+.admin-courses__prereq-search-row {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.admin-courses__prereq-search-row input.admin-courses__prerequisite-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #e1dfd8;
+  border-radius: 8px;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-courses__prereq-search-row input.admin-courses__prerequisite-search:focus {
+  border-color: #c5ad43;
+  outline: 3px solid rgba(244, 231, 161, 0.45);
+}
+
+.admin-courses__search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #888;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-courses__search-clear:hover {
+  color: #171717;
+}
+
+.admin-courses__prereq-table {
+  border: 1px solid #e1dfd8;
+  border-radius: 8px;
+  background: #fff;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.admin-courses__prereq-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2f0eb;
+  font-size: 13px;
+  color: #292929;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.admin-courses__prereq-row:last-child {
+  border-bottom: none;
+}
+
+.admin-courses__prereq-row:hover {
+  background: #faf9f5;
+}
+
+.admin-courses__prereq-row.is-selected {
+  background: #fbf7dc;
+  font-weight: 500;
+}
+
+.admin-courses__prereq-row.is-selected:hover {
+  background: #f7f2cf;
+}
+
+.admin-courses__prereq-row.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #f7f6f2;
+}
+
+.admin-courses__prereq-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  accent-color: #171717;
+  cursor: pointer;
+}
+
+.admin-courses__prereq-cell-code {
+  font-weight: 700;
+  width: 95px;
+  flex-shrink: 0;
+  color: #171717;
+}
+
+.admin-courses__prereq-cell-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-courses__prereq-cell-meta {
+  font-size: 12px;
+  color: #737373;
+  flex-shrink: 0;
+}
+
+.admin-courses__prereq-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: #737373;
+  font-size: 13px;
 }
 
 .admin-courses__detail {

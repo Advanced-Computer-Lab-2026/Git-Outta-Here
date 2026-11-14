@@ -35,8 +35,8 @@ export const adminService = {
   getCurrentTerm: async () => {
     const { data } = await api.get('/terms');
     const terms = Array.isArray(data?.data) ? data.data : [];
-    // Pick the first term whose status is 'ACTIVE'; fall back to null.
-    return terms.find((t) => t.status === 'ACTIVE') ?? null;
+    // Pick the first term whose status is 'ACTIVE'; fall back to first term or null.
+    return terms.find((t) => String(t.status).toUpperCase() === 'ACTIVE') ?? terms[0] ?? null;
   },
 };
 
