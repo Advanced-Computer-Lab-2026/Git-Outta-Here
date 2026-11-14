@@ -72,7 +72,7 @@
   flex-direction: column;
   gap: 0;
   margin: 0;
-  padding: 8px 20px;
+  padding: 8px 0;
   list-style: none;
   border: 1px solid #e8e6e0;
   border-radius: 16px;
@@ -84,7 +84,7 @@
   border-top: 1px solid #f0eee8;
 }
 
-/* Req. 117 — category filters */
+/* Req. 117 — category filters (pill chips, as originally designed) */
 .notifications-page__filters {
   display: flex;
   flex-wrap: wrap;
@@ -116,25 +116,27 @@
   color: #fff;
 }
 
+/* Type label inside each row: plain muted text, no pill chrome. */
 .notifications-page__type {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #f4f2ec;
-  color: #5e5223;
+  color: #8a8983;
   font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 /* List rows: clean typography rows, no card chrome (design token: no boxes
-   for related items on a single screen). */
+   for related items on a single screen). The row keeps the card's 20px side
+   inset so the text block is balanced on both sides. */
 .notifications-page__item {
   width: 100%;
   min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  padding: 16px 0;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  overflow: hidden;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -155,8 +157,9 @@
 
 .notifications-page__mark-read {
   flex: 0 0 auto;
-  align-self: center;
+  align-self: baseline;
   min-height: 28px;
+  margin-left: auto;
   padding: 0 12px;
   border: 1px solid #e1dfd8;
   border-radius: 10px;
@@ -197,7 +200,20 @@
 
 .notifications-page__copy {
   flex: 1;
+  min-width: 0;
+  /* Right inset mirrors the 20px the row keeps on the left, so the wrapped
+     text stops at the same distance from both card edges. */
+  padding-right: 20px;
+  box-sizing: border-box;
   gap: 6px;
+}
+
+.notifications-page__title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
 }
 
 .notifications-page__title {
@@ -207,11 +223,23 @@
   line-height: 1.4;
 }
 
+/* Time sits right after the title instead of in the right-hand meta column. */
+.notifications-page__time {
+  color: #8a8983;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .notifications-page__message {
+  display: block;
+  width: 100%;
   color: #737373;
   font-size: 14px;
   line-height: 1.55;
+  text-align: left;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .notifications-page__meta {
@@ -222,14 +250,7 @@
   white-space: nowrap;
 }
 
-.notifications-page__new {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #f4e7a1;
-  color: #5e5223;
-  font-size: 11px;
-  font-weight: 650;
-}
+
 
 .notifications-page__empty {
   display: flex;
@@ -285,7 +306,7 @@
 
   .notifications-page__item {
     gap: 12px;
-    padding: 12px 0;
+    padding: 12px 20px;
   }
 }
 
@@ -299,6 +320,5 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-left: 22px;
   }
 }
