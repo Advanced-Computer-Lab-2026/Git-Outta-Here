@@ -82,8 +82,9 @@ function formatAction(action) {
 }
 
 function ActionBadge({ action }) {
+  const isProcessed = action === 'PROCESSED';
   return (
-    <span className="admin-users__status is-active">
+    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-inactive'}`}>
       <span aria-hidden="true" />
       {formatAction(action)}
     </span>

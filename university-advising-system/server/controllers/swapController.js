@@ -139,6 +139,7 @@ exports.submitSlotChange = async (req, res, next) => {
       courseCode,
       componentType,
       currentGroup,
+      term: sched.term,
       preferenceNote,
       status: 'Pending' // Default
     });

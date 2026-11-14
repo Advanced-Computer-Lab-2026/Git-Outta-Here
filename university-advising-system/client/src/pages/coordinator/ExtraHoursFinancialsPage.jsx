@@ -149,7 +149,7 @@ export default function ExtraHoursFinancialsPage() {
     <div className="admin-students">
       <header className="admin-students__heading financials-heading">
         <div>
-          <p>Financials</p>
+          <p>People</p>
           <h2>Extra-Hours Financial Records</h2>
         </div>
         <button

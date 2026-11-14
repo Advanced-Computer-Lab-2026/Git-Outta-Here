@@ -1,0 +1,33 @@
+.slot-change-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #737373;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.slot-change-status > span {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.slot-change-status.is-pending {
+  color: #737373;
+}
+
+.slot-change-status.is-approved {
+  color: #39724b;
+}
+
+.slot-change-status.is-rejected {
+  color: #a12c2c;
+}
+
+.slot-change-status.is-withdrawn {
+  color: #8a7629;
+}

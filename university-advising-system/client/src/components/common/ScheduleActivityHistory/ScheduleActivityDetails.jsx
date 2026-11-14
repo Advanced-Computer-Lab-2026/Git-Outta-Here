@@ -33,8 +33,9 @@ const formatComponent = (component) => {
 };
 
 function ActionStatus({ action }) {
+  const isProcessed = action === 'PROCESSED';
   return (
-    <span className="admin-users__status is-active">
+    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-inactive'}`}>
       <span aria-hidden="true" />
       {formatAction(action)}
     </span>
@@ -225,7 +226,6 @@ export default function ScheduleActivityDetails() {
     { label: 'Staff Email', value: staff.email },
     { label: 'Role', value: formatRole(staff.role) },
     { label: 'Schedule Version', value: activity.scheduleVersion },
-    { label: 'Date', value: formatDate(activity.createdAt) },
     { label: 'Action Date', value: formatDate(activity.actionDate) },
   ];
 

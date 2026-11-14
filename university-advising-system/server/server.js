@@ -11,6 +11,7 @@ const config = require('./config/env');
 const errorHandler = require('./middleware/errorMiddleware');
 const { initRealtime } = require('./socket');
 const probationService = require('./services/probationService');
+const slotChangeRequestService = require('./services/slotChangeRequestService');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -103,6 +104,7 @@ if (config.NODE_ENV !== 'test') {
   // Req. 121 — remind assigned advisors / coordinators before the advising
   // deadline for schedules that remain open (mail + in-app notification).
   advisingReminderService.startScheduler();
+  slotChangeRequestService.startExpirationScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);
