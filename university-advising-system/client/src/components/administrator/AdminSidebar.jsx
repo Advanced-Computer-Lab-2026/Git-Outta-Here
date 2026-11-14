@@ -80,6 +80,7 @@ export default function AdminSidebar() {
   const activeGroupLabel = navigationGroups.find((group) =>
     group.items.some((item) => isItemActive(pathname, item))
   )?.label;
+  // Only one group is expanded at a time, like the coordinator / student sidebars.
   const [openGroup, setOpenGroup] = useState(activeGroupLabel || 'Overview');
 
   useEffect(() => {

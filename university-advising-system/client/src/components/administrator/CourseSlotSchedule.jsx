@@ -175,6 +175,11 @@ export default function CourseSlotSchedule({
                                   <span className="admin-slot-schedule__group-badge">
                                     Group {groupNum}
                                   </span>
+                                  {slot.historyLabel && (
+                                    <span className="slot-details__history-badge">
+                                      {slot.historyLabel}
+                                    </span>
+                                  )}
                                   {onSlotDelete && (
                                     <button
                                       type="button"

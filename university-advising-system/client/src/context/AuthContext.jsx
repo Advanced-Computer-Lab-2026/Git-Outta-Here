@@ -39,7 +39,7 @@ export function AuthProvider({ children }) {
         setUser(currentUser);
       })
       .catch((error) => {
-        if ([401, 403].includes(error.response?.status)) {
+        if ([401, 403, 404].includes(error.response?.status)) {
           clearAuthSession();
           setUser(null);
           return;

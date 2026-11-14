@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminCard, PageHeading, Notice, StateBlock } from '../../administrator/ui';
-import StatusBadge from '../../common/StatusBadge/StatusBadge';
+import SlotChangeStatus from './SlotChangeStatus';
 import './slotChangeRequests.css';
 
-const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
+const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
 
 function formatDate(value) {
   if (!value) return '—';
@@ -212,9 +212,7 @@ export default function SlotChangeRequestsPage({
                   <td data-label="Course">{request.courseCode}</td>
                   <td data-label="Submitted At">{formatDate(request.submittedAt)}</td>
                   <td data-label="Status">
-                    <span className="slot-requests__status-badge">
-                      <StatusBadge status={request.status} />
-                    </span>
+                    <SlotChangeStatus status={request.status} />
                   </td>
                 </tr>
               ))}

@@ -248,26 +248,6 @@
   max-width: 240px;
 }
 
-.slot-requests__status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.slot-requests__status-badge .status-badge,
-.slot-requests__status-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 92px;
-  min-height: 26px;
-}
-
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 
 @media (max-width: 1200px) {
