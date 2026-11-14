@@ -296,8 +296,87 @@
 
 .admin-courses__table th:last-child,
 .admin-courses__table td:last-child {
-  width: 24%;
-  text-align: left !important;
+  width: 90px;
+  text-align: center !important;
+  position: relative;
+  overflow: visible !important;
+}
+
+.admin-courses__table.data-table {
+  overflow: visible !important;
+}
+
+/* Professional Kebab Action Menu (matches Assigned Advisee Roster) */
+.kebab-menu-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.kebab-trigger-btn {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--admin-text-secondary, #64748b);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.2s, color 0.2s;
+  line-height: 1;
+}
+
+.kebab-trigger-btn:hover {
+  background: var(--admin-yellow, #cca204);
+  color: var(--admin-ink, #1e293b);
+}
+
+.kebab-dropdown-panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: #ffffff;
+  border: 1px solid var(--admin-border, #e2e8f0);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+  width: 220px;
+  text-align: left;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+
+.kebab-dropdown-item {
+  width: 100%;
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+  color: #1e293b;
+  display: block;
+  transition: background 0.15s, color 0.15s;
+  box-sizing: border-box;
+}
+
+.kebab-dropdown-item:hover {
+  background: var(--admin-yellow, #cca204);
+  color: var(--admin-ink, #1e293b);
+}
+
+.kebab-dropdown-item.is-danger {
+  color: #dc2626;
+}
+
+.kebab-dropdown-item.is-danger:hover {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+}
+
+.kebab-dropdown-divider {
+  height: 1px;
+  background: var(--admin-border, #e2e8f0);
+  margin: 4px 0;
 }
 
 .admin-courses__table td {

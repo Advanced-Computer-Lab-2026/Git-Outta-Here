@@ -152,7 +152,7 @@ async function hasMissingPrerequisite(prerequisites, courseCode) {
 // Controller: Course catalog management and CSV import
 exports.getAll = async (req, res, next) => {
   try {
-    const filter = req.query.includeInactive === 'true' ? {} : { status: 'ACTIVE' };
+    const filter = {};
     const rawCourses = await Course.find(filter).lean();
     const courses = rawCourses.map((course) => {
       const rawSem = course.recommendedSemester || course.recommendedSemesters || [];

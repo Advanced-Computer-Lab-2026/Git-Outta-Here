@@ -47,7 +47,16 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
         });
       }
     }
-  }, [isOpen, initialData?._id, initialData?.id, initialData?.day, initialData?.startTime, initialData?.endTime]);
+  }, [
+    isOpen,
+    initialData?._id,
+    initialData?.id,
+    initialData?.type,
+    initialData?.groupNumber,
+    initialData?.day,
+    initialData?.startTime,
+    initialData?.endTime
+  ]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -124,7 +133,6 @@ export default function SlotFormModal({ isOpen, onClose, onSubmit, initialData =
             style={{ padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
           />
         </div>
-
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>Room</label>

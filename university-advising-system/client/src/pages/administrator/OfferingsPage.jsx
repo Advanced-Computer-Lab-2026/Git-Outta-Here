@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
+import { courseService } from '../../services/courseService';
 import adminService from '../../services/adminService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
-import StatusBadge from '../../components/common/StatusBadge/StatusBadge';
 import Modal from '../../components/common/Modal/Modal';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
+import './adminCourses.css';
 
 export default function OfferingsPage() {
   const { user } = useContext(AuthContext);
@@ -40,7 +41,6 @@ export default function OfferingsPage() {
   // Duplication Modal State
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [sourceTermId, setSourceTermId] = useState('');
-  const [targetTerm, setTargetTerm] = useState(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState('');
   const [duplicateResults, setDuplicateResults] = useState(null);
@@ -48,6 +48,19 @@ export default function OfferingsPage() {
   useEffect(() => {
     loadInitialData();
   }, []);
+
+  // When navigating to /edit route, ensure offering details are loaded
+  useEffect(() => {
+    if (isEditPage && offeringId && (!editingOffering || String(editingOffering._id || editingOffering.id) !== String(offeringId))) {
+      offeringService.getById(offeringId)
+        .then((res) => {
+          setEditingOffering(res?.data || res);
+        })
+        .catch((err) => {
+          setError(err.message || 'Failed to load course offering details.');
+        });
+    }
+  }, [isEditPage, offeringId, editingOffering]);
 
   // React to URL ?termId= changes
   useEffect(() => {
@@ -68,16 +81,21 @@ export default function OfferingsPage() {
     try {
       setLoading(true);
       setError(null);
-      const [termsData, coursesData, activeTerm, offeringData] = await Promise.all([
+      const [termsData, coursesRes, activeTerm, offeringData] = await Promise.all([
         adminService.getTerms(),
-        adminService.getCourses(),
+        courseService.getAll({ includeInactive: true }),
         adminService.getCurrentTerm(),
         isEditPage ? offeringService.getById(offeringId) : Promise.resolve(null),
       ]);
 
       const loadedTerms = Array.isArray(termsData) ? termsData : [];
       setTerms(loadedTerms);
-      setCourses(coursesData || []);
+
+      let loadedCourses = [];
+      if (Array.isArray(coursesRes?.data)) loadedCourses = coursesRes.data;
+      else if (Array.isArray(coursesRes)) loadedCourses = coursesRes;
+      else if (Array.isArray(coursesRes?.courses)) loadedCourses = coursesRes.courses;
+      setCourses(loadedCourses);
 
       // Check URL query param for termId first!
       const queryParams = new URLSearchParams(location.search);
@@ -93,7 +111,6 @@ export default function OfferingsPage() {
       }
 
       setCurrentTerm(resolvedTerm);
-      setTargetTerm(resolvedTerm);
       setEditingOffering(offeringData?.data || offeringData);
 
       if (resolvedTerm?._id) {
@@ -112,7 +129,6 @@ export default function OfferingsPage() {
     const found = terms.find((t) => String(t._id || t.id) === String(termId));
     if (found) {
       setCurrentTerm(found);
-      setTargetTerm(found);
       navigate(`/admin/offerings?termId=${found._id}`, { replace: true });
       fetchOfferings(found._id);
     }
@@ -171,14 +187,13 @@ export default function OfferingsPage() {
 
   const handleDuplicateSubmit = async (e) => {
     e.preventDefault();
-    const resolvedTarget = targetTerm || currentTerm;
-    if (!resolvedTarget?._id) {
+    if (!currentTerm?._id) {
       setDuplicateError('Target term is required.');
       return;
     }
     const source = terms.find((t) => t._id === sourceTermId);
     if (!source) {
-      setDuplicateError('Please select a valid source term.');
+      setDuplicateError('Please select a source term.');
       return;
     }
     const match = source.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
@@ -193,14 +208,16 @@ export default function OfferingsPage() {
       const result = await offeringService.duplicate({
         sourceSeason: match[1],
         sourceYear: match[2],
-        targetTermId: resolvedTarget._id,
+        targetTermId: currentTerm._id,
       });
       const data = result?.data || result;
-      setDuplicateResults(data);
-      showSuccess('Duplication process completed.');
-      if (resolvedTarget._id === currentTerm?._id) {
-        await fetchOfferings(resolvedTarget._id);
+      if (!data.created?.length && !data.skipped?.length) {
+        setDuplicateError(data.message || `No offerings found in ${source.name}.`);
+        return;
       }
+      setDuplicateResults(data);
+      showSuccess('Duplication completed.');
+      await fetchOfferings(currentTerm._id);
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Could not duplicate offerings.';
       setDuplicateError(msg);
@@ -298,7 +315,8 @@ export default function OfferingsPage() {
       };
 
       await offeringService.update(offeringId, payload);
-      navigate(`/admin/offerings/${offeringId}`, { replace: true });
+      showSuccess('Course offering updated successfully.');
+      navigate(`/admin/offerings/${offeringId}`);
     } catch (err) {
       const details = err.response?.data?.details;
       const message = err.response?.data?.message || err.message || 'Failed to update offering.';
@@ -357,60 +375,30 @@ export default function OfferingsPage() {
     );
   });
 
-  // Table columns
+  // Table columns: code, name, status, and action buttons
   const columns = [
     {
       title: 'Course Code',
-      key: 'course',
-      render: (val) => val?.courseCode || val?.code || 'N/A'
+      key: 'courseCode',
+      render: (_, off) => <span className="admin-offerings__course-code">{off.course?.courseCode || off.course?.code || '—'}</span>
     },
     {
       title: 'Course Name',
-      key: 'course',
-      render: (val) => val?.courseName || val?.name || 'N/A'
-    },
-    {
-      title: 'Instructors',
-      key: 'instructors',
-      render: (val) => (Array.isArray(val) && val.length > 0 ? val.join(', ') : 'None assigned')
-    },
-    {
-      title: 'Slots & Groups',
-      key: 'summary',
-      render: (val) => {
-        const counts = val?.slotCounts || {};
-        const totalSlots = (counts.lecture || 0) + (counts.tutorial || 0) + (counts.lab || 0);
-        if (totalSlots === 0) {
-          return <span className="admin-offerings__badge is-empty">0 Slots</span>;
-        }
-        return (
-          <span className="admin-offerings__slots-summary">
-            {counts.lecture > 0 && <span>{counts.lecture} Lec</span>}
-            {counts.tutorial > 0 && <span>{counts.tutorial} Tut</span>}
-            {counts.lab > 0 && <span>{counts.lab} Lab</span>}
-          </span>
-        );
-      }
-    },
-    {
-      title: 'Capacity',
-      key: 'summary',
-      render: (val) => {
-        const total = val?.totalCapacity || 0;
-        const assigned = val?.totalAssigned || 0;
-        const remaining = val?.totalRemaining !== undefined ? val.totalRemaining : (total - assigned);
-        if (total === 0) return <span>—</span>;
-        return (
-          <span className="admin-offerings__capacity-pill" title={`${assigned} assigned, ${remaining} remaining`}>
-            {assigned} / {total} ({remaining} left)
-          </span>
-        );
-      }
+      key: 'courseName',
+      render: (_, off) => <span className="admin-offerings__course-name">{off.course?.courseName || off.course?.name || '—'}</span>
     },
     {
       title: 'Status',
       key: 'publicationStatus',
-      render: (val) => <StatusBadge status={val} />
+      render: (_, off) => {
+        const isPublished = off.publicationStatus === 'published';
+        return (
+          <span className={`admin-offerings__status-text ${isPublished ? 'is-published' : 'is-draft'}`}>
+            <span className="admin-offerings__status-dot" aria-hidden="true" />
+            {isPublished ? 'Published' : 'Draft'}
+          </span>
+        );
+      }
     },
     {
       title: 'Actions',
@@ -421,7 +409,7 @@ export default function OfferingsPage() {
         <div className="admin-offerings__row-actions">
           <button
             type="button"
-            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-secondary' : 'is-publish'}`}
+            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
             onClick={(e) => {
               e.stopPropagation();
               handleQuickToggleStatus(offering);
@@ -429,27 +417,6 @@ export default function OfferingsPage() {
             disabled={statusTogglingId === offering._id}
           >
             {statusTogglingId === offering._id ? '…' : (offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish')}
-          </button>
-          <button
-            type="button"
-            className="admin-offerings__small-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/admin/offerings/${offering._id}/edit`);
-            }}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            className="admin-offerings__small-button is-danger"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeleteError('');
-              setOfferingToDelete(offering);
-            }}
-          >
-            Delete
           </button>
         </div>
       ) : null
@@ -476,28 +443,17 @@ export default function OfferingsPage() {
                 setDuplicateError('');
                 setDuplicateResults(null);
                 setSourceTermId('');
-                setTargetTerm(currentTerm);
                 setIsDuplicateModalOpen(true);
               }}
             >
               Duplicate Offerings
             </button>
-            {offerings.some((o) => (o.publicationStatus || 'draft') === 'draft') && (
-              <button
-                type="button"
-                className="admin-offerings__publish-all"
-                onClick={handlePublishAllDrafts}
-                disabled={publishingAll}
-              >
-                {publishingAll ? 'Publishing…' : 'Publish All Drafts'}
-              </button>
-            )}
             <button
               type="button"
               className="admin-offerings__create"
               onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
             >
-              Create Course Offering
+              Create Offering
             </button>
           </div>
         )}
@@ -574,19 +530,46 @@ export default function OfferingsPage() {
       )}
 
       {isFormPage && (
-        <OfferingFormModal
-          isOpen
-          presentation="page"
-          onClose={() => navigate(isEditPage ? `/admin/offerings/${offeringId}` : '/admin/offerings')}
-          onSubmit={isEditPage ? handleUpdateOffering : handleCreateOffering}
-          courses={courses}
-          terms={terms}
-          currentTerm={currentTerm}
-          instructorsList={availableInstructors}
-          initialData={isEditPage
-            ? editingOffering || {}
-            : currentTerm ? { term: currentTerm._id, termId: currentTerm._id } : {}}
-        />
+        isEditPage && !editingOffering ? (
+          <div className="admin-offerings__state" style={{ minHeight: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Loading message="Loading offering details…" />
+          </div>
+        ) : (
+          <OfferingFormModal
+            isOpen
+            presentation="page"
+            isEditing={isEditPage}
+            onClose={() => {
+              if (isEditPage && offeringId) {
+                navigate(`/admin/offerings/${offeringId}`);
+              } else {
+                const queryParams = new URLSearchParams(location.search);
+                if (queryParams.get('from') === 'courses') {
+                  navigate('/admin/courses');
+                } else if (currentTerm?._id) {
+                  navigate(`/admin/offerings?termId=${currentTerm._id}`);
+                } else {
+                  navigate('/admin/offerings');
+                }
+              }
+            }}
+            onSubmit={isEditPage ? handleUpdateOffering : handleCreateOffering}
+            courses={courses}
+            terms={terms}
+            currentTerm={currentTerm}
+            instructorsList={availableInstructors}
+            initialData={isEditPage
+              ? editingOffering || {}
+              : {
+                  term: currentTerm?._id,
+                  termId: currentTerm?._id,
+                  ...(new URLSearchParams(location.search).get('courseId') ? {
+                    course: new URLSearchParams(location.search).get('courseId'),
+                    courseId: new URLSearchParams(location.search).get('courseId'),
+                  } : {})
+                }}
+          />
+        )
       )}
 
       {!isFormPage && loading && offerings.length === 0 ? (
@@ -627,31 +610,40 @@ export default function OfferingsPage() {
               setDuplicateError('');
             }
           }}
-          title={duplicateResults ? 'Duplication Results' : `Duplicate Offerings into ${targetTerm?.name || currentTerm?.name || 'Target Term'}`}
+          title={duplicateResults ? 'Duplication Results' : `Duplicate into ${currentTerm?.name || 'Term'}`}
           className="admin-offerings__duplicate-modal"
         >
           {duplicateResults ? (
             <div className="admin-offerings__dup-results">
-              <div className="admin-offerings__dup-section">
-                <h4 className="admin-offerings__dup-title is-success">
-                  Created Draft Offerings ({duplicateResults.created?.length || 0})
-                </h4>
-                <div className="admin-offerings__dup-list">
-                  {duplicateResults.created?.length > 0 ? (
-                    duplicateResults.created.map((c, i) => (
-                      <span key={i} className="admin-offerings__dup-chip is-success">{c}</span>
-                    ))
-                  ) : (
-                    <p className="admin-offerings__dup-empty">No new offerings created.</p>
-                  )}
+              <div className="admin-offerings__dup-summary">
+                <div className="admin-offerings__dup-stat is-success">
+                  <strong>{duplicateResults.created?.length || 0}</strong>
+                  <span>Created</span>
+                </div>
+                <div className="admin-offerings__dup-stat is-neutral">
+                  <strong>{duplicateResults.skipped?.length || 0}</strong>
+                  <span>Skipped</span>
+                </div>
+                <div className={`admin-offerings__dup-stat ${duplicateResults.conflicts?.length > 0 ? 'is-danger' : 'is-neutral'}`}>
+                  <strong>{Array.from(new Set(duplicateResults.conflicts || [])).length}</strong>
+                  <span>Warnings</span>
                 </div>
               </div>
 
+              {duplicateResults.created?.length > 0 && (
+                <div className="admin-offerings__dup-section">
+                  <h4 className="admin-offerings__dup-title">Created Drafts</h4>
+                  <div className="admin-offerings__dup-list">
+                    {duplicateResults.created.map((c, i) => (
+                      <span key={i} className="admin-offerings__dup-chip is-success">{c}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {duplicateResults.skipped?.length > 0 && (
                 <div className="admin-offerings__dup-section">
-                  <h4 className="admin-offerings__dup-title is-warning">
-                    Skipped (Already Offered) ({duplicateResults.skipped.length})
-                  </h4>
+                  <h4 className="admin-offerings__dup-title">Skipped (Already Exist)</h4>
                   <div className="admin-offerings__dup-list">
                     {duplicateResults.skipped.map((c, i) => (
                       <span key={i} className="admin-offerings__dup-chip is-warning">{c}</span>
@@ -663,13 +655,24 @@ export default function OfferingsPage() {
               {duplicateResults.conflicts?.length > 0 && (
                 <div className="admin-offerings__dup-section">
                   <h4 className="admin-offerings__dup-title is-danger">
-                    Flagged Conflicts ({duplicateResults.conflicts.length})
+                    Schedule Warnings ({Array.from(new Set(duplicateResults.conflicts)).length})
                   </h4>
-                  <ul className="admin-offerings__dup-conflicts">
-                    {duplicateResults.conflicts.map((conf, i) => (
-                      <li key={i}>{conf}</li>
-                    ))}
-                  </ul>
+                  <div className="admin-offerings__dup-conflicts">
+                    {Array.from(new Set(duplicateResults.conflicts)).map((conf, i) => {
+                      const instMatch = String(conf).match(/^Instructor\s+(.+?)\s+is double-booked on\s+(\w+)\s+([\d:-]+)\s+between\s+(.+?)\s+and\s+(.+?)\.$/i);
+                      const roomMatch = String(conf).match(/^Room\s+(\S+)\s+on\s+(\w+)\s+([\d:-]+)\s+overlaps with\s+(.+?)\s+\((.+?)\)\.$/i);
+                      const formatted = instMatch
+                        ? `${instMatch[4]} & ${instMatch[5]} · ${instMatch[1]} (${instMatch[2].slice(0, 3)} ${instMatch[3]})`
+                        : roomMatch
+                          ? `${roomMatch[4]} · Room ${roomMatch[1]} (${roomMatch[2].slice(0, 3)} ${roomMatch[3]})`
+                          : conf;
+                      return (
+                        <div key={i} className="admin-offerings__dup-conflict-item">
+                          {formatted}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -680,59 +683,33 @@ export default function OfferingsPage() {
                   onClick={() => {
                     setIsDuplicateModalOpen(false);
                     setDuplicateResults(null);
-                    if (targetTerm?._id) {
-                      setCurrentTerm(targetTerm);
-                      navigate(`/admin/offerings?termId=${targetTerm._id}`, { replace: true });
-                      fetchOfferings(targetTerm._id);
-                    }
                   }}
                 >
-                  Review Offerings in {targetTerm?.name || 'Target Term'}
+                  Done
                 </button>
               </div>
             </div>
           ) : (
             <form onSubmit={handleDuplicateSubmit} className="admin-offerings__dup-form">
               <p className="admin-offerings__dup-desc">
-                Copies all offered courses, instructors, eligible groups, and lecture/tutorial/lab slots from a previous term as <strong>unpublished drafts</strong> into the target term. Existing offerings in the target term will be skipped.
+                Copy offerings from another term as drafts. Existing offerings will be skipped.
               </p>
 
-              <div className="admin-offerings__dup-fields">
-                <div className="admin-offerings__filter-field">
-                  <label htmlFor="dup-source-term">Source Academic Term</label>
-                  <select
-                    id="dup-source-term"
-                    value={sourceTermId}
-                    onChange={(e) => setSourceTermId(e.target.value)}
-                    required
-                  >
-                    <option value="">Select a previous term...</option>
-                    {terms
-                      .filter((t) => t._id !== (targetTerm?._id || currentTerm?._id))
-                      .map((t) => (
-                        <option key={t._id} value={t._id}>{t.name}</option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="admin-offerings__filter-field">
-                  <label htmlFor="dup-target-term">Target Academic Term</label>
-                  <select
-                    id="dup-target-term"
-                    value={targetTerm?._id || currentTerm?._id || ''}
-                    onChange={(e) => {
-                      const t = terms.find((term) => term._id === e.target.value);
-                      if (t) setTargetTerm(t);
-                    }}
-                    required
-                  >
-                    {terms.map((t) => (
-                      <option key={t._id} value={t._id}>
-                        {t.name} {t.status === 'ACTIVE' ? '(Active)' : ''}
-                      </option>
+              <div className="admin-offerings__filter-field">
+                <label htmlFor="dup-source-term">Copy From Term</label>
+                <select
+                  id="dup-source-term"
+                  value={sourceTermId}
+                  onChange={(e) => setSourceTermId(e.target.value)}
+                  required
+                >
+                  <option value="">Select a term...</option>
+                  {terms
+                    .filter((t) => t._id !== currentTerm?._id)
+                    .map((t) => (
+                      <option key={t._id} value={t._id}>{t.name}</option>
                     ))}
-                  </select>
-                </div>
+                </select>
               </div>
 
               {duplicateError && (
@@ -755,7 +732,7 @@ export default function OfferingsPage() {
                   className="admin-offerings__create"
                   disabled={duplicating || !sourceTermId}
                 >
-                  {duplicating ? 'Duplicating…' : 'Confirm Duplicate'}
+                  {duplicating ? 'Duplicating…' : 'Duplicate'}
                 </button>
               </div>
             </form>
