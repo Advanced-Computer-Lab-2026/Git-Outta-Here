@@ -100,6 +100,11 @@ export default function AdvisorLayout({ children }) {
       navigate('/advisor/dashboard');
       return;
     }
+    const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
+    if (academicMatch) {
+      navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
+      return;
+    }
     if (pathname.includes('/students/')) {
       navigate('/advisor/students');
       return;

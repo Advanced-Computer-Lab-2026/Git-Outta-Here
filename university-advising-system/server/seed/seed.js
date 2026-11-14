@@ -264,169 +264,121 @@ async function seedNormalStudents() {
 
 /**
  * 6. Transcripts / Academic Records Seeding
+ * Deterministic, progression-correct completed history:
+ * - Completed per student for semesters < currentSemester with year+season taken
+ * - Winter (odd sem) / Spring (even sem); Summer reserved for retakes
+ * - Current courses are derived from processed schedules at read time (grades "-")
  */
 async function seedTranscripts() {
-  const allStudents = await Student.find({});
-  // const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  const allStudents = await Student.find({}).populate({ path: 'user', select: 'email' }).lean();
   const allCourses = await Course.find({}).lean();
-  const transcriptStudentEmails = new Set(transcriptData.map((transcript) => transcript.studentEmail));
-  const studentsByEmail = new Map(
-    (await User.find({ email: { $in: [...transcriptStudentEmails] } }).select('_id email'))
-      .map((user) => [user.email, user._id])
-  );
-  const studentIdsByUserId = new Map(allStudents.map((student) => [student.user.toString(), student]));
-  const transcriptUserIds = new Set([...studentsByEmail.values()].map((userId) => userId.toString()));
-  const coursesByCode = new Map(allCourses.map((course) => [course.courseCode, course]));
-
-  if (allCourses.length === 0) {
-    console.warn('No active courses found. Skipping transcript seeding.');
-    return;
-  }
-
-  const passingGrades = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
-  const recordsToInsert = transcriptData.flatMap(({ studentEmail, records }) => {
-    const userId = studentsByEmail.get(studentEmail);
-    if (!userId) {
-      throw new Error(`Transcript fixture user not found: ${studentEmail}`);
+  const coursesById = new Map(allCourses.map((c) => [c._id.toString(), c]));
+  const processed = await ProcessedSchedule.find({}).lean();
+  const processedByStudent = new Map();
+  processed.forEach((p) => {
+    const key = p.student.toString();
+    const prev = processedByStudent.get(key);
+    if (!prev || new Date(p.updatedAt || p.createdAt || 0) >= new Date(prev.updatedAt || prev.createdAt || 0)) {
+      processedByStudent.set(key, p);
     }
-    const student = studentIdsByUserId.get(userId.toString());
-    if (!student) {
-      throw new Error(`Transcript fixture student not found: ${studentEmail}`);
-    }
-
-    return records.map((record) => {
-      const course = coursesByCode.get(record.courseCode);
-      if (!course) {
-        throw new Error(`Transcript fixture course not found or inactive: ${record.courseCode}`);
-      }
-      if (course.major !== 'BOTH' && course.major !== student.major) {
-        throw new Error(`Transcript course ${record.courseCode} is not valid for ${studentEmail}`);
-      }
-
-      return {
-        student: student._id,
-        course: course._id,
-        semester: record.semester,
-        academicYear: record.academicYear,
-        termSeason: record.termSeason,
-        status: record.status,
-        grade: record.grade,
-      };
-    });
   });
 
-  for (const student of allStudents) {
-    if (transcriptUserIds.has(student.user.toString())) continue;
+  const passingGrades = ['A', 'A-', 'B+', 'B', 'B-', 'C+'];
+  const recordsToInsert = [];
 
-    const currentSem = student.currentSemester || 1;
-    // Map to track unique combinations of (courseId, academicYear, termSeason)
-    const registeredKeys = new Set();
-    // Track courses the student failed and needs to retake
-    const pendingFailedCourses = [];
+  const normMajor = (s) => (s && s.major) || 'CS';
+  const eligibleFor = (student, sem) => allCourses.filter((c) => {
+    if (c.status !== 'ACTIVE') return false;
+    if (!(c.major === 'BOTH' || c.major === normMajor(student))) return false;
+    if (student.faculty && c.faculty && c.faculty !== student.faculty) return false;
+    const rec = Array.isArray(c.recommendedSemester) && c.recommendedSemester.length ? c.recommendedSemester : (c.recommendedSemesters || []);
+    if (!rec.map(Number).includes(Number(sem))) return false;
+    const seasons = Array.isArray(c.offeringSeason) ? c.offeringSeason : [];
+    if (seasons.length === 1 && seasons[0] === 'Summer') return false;
+    const expected = Number(sem) % 2 === 1 ? 'Winter' : 'Spring';
+    return seasons.length === 0 || seasons.includes(expected) || (seasons.includes('Winter') && seasons.includes('Spring'));
+  }).sort((a, b) => String(a.courseCode).localeCompare(String(b.courseCode)));
 
-    const eligibleCourses = allCourses.filter(
-      (c) => c.major === 'BOTH' || c.major === student.major
-    );
+  const acadYearFor = (currentSem, sem) => {
+    const curIdx = Math.floor((Number(currentSem || 1) - 1) / 2);
+    const idx = Math.floor((Number(sem) - 1) / 2);
+    const start = 2026 - (curIdx - idx); // anchor so currentSem maps near 2026-2027
+    return `${start}-${start + 1}`;
+  };
 
-    // Higher fail rate for advising students / probation students
-    const isProbationOrAdvising = student.academicStanding === 'PROBATION' || student.gpa < 2.0;
+  allStudents.forEach((student) => {
+    const currentSem = Number(student.currentSemester || 1);
+    const passed = new Set();
+    const failedQueue = [];
+    const keyOf = (courseId, year, season) => `${courseId}_${year}_${season}`;
+    const seen = new Set();
 
-    // 1. Process Past Completed Semesters (sem < currentSem)
+    // Completed history for semesters before current
     for (let sem = 1; sem < currentSem; sem++) {
-      const yearOffset = Math.floor((sem - 1) / 2);
-      const startYear = 2023 - (Math.ceil(currentSem / 2) - yearOffset);
-      const academicYear = `${startYear}-${startYear + 1}`; // Using hyphens
-      const termSeason = sem % 2 === 1 ? 'WINTER' : 'SPRING';
+      const year = acadYearFor(currentSem, sem);
+      const season = sem % 2 === 1 ? 'WINTER' : 'SPRING';
+      const planned = eligibleFor(student, sem).slice(0, 5);
+      // include one retake from previous failures in Summer of same/next year when possible
+      const toTake = [...planned];
 
-      // Pick regular new courses for this semester
-      const semCourses = eligibleCourses.filter((c) => {
-        const recSems = Array.isArray(c.recommendedSemester)
-          ? c.recommendedSemester
-          : c.recommendedSemesters || [];
-        return recSems.includes(sem);
-      }).slice(0, 4);
+      // deterministic failure cases for consistent histories
+      const email = String((student.user && student.user.email) || student.email || '').toLowerCase();
+      let forceFailCode = null;
+      if (email === 'ahmed.ali@student.guc.edu.eg' && sem === 1) forceFailCode = 'EDPT 201';
+      else if (student.academicStanding === 'PROBATION' && sem === 1 && planned[0]) forceFailCode = planned[0].courseCode;
 
-      // Mix in any pending failed course retakes from earlier semesters
-      const retakeCourse = pendingFailedCourses.shift();
-      const coursesToAssign = retakeCourse ? [retakeCourse, ...semCourses] : semCourses;
+      toTake.forEach((course, idx) => {
+        const cKey = keyOf(course._id.toString(), year, season);
+        if (seen.has(cKey)) return;
+        seen.add(cKey);
+        const isFail = forceFailCode && course.courseCode === forceFailCode;
+        const grade = isFail ? 'F' : passingGrades[(idx + sem) % passingGrades.length];
+        recordsToInsert.push({
+          student: student._id,
+          course: course._id,
+          semester: sem,
+          academicYear: year,
+          termSeason: season,
+          status: 'COMPLETED',
+          grade,
+        });
+        if (isFail) failedQueue.push({ course, failedSem: sem });
+        else passed.add(course._id.toString());
+      });
 
-      for (const course of coursesToAssign) {
-        const courseId = course._id.toString();
-        const recordKey = `${courseId}_${academicYear}_${termSeason}`;
-
-        if (registeredKeys.has(recordKey)) continue;
-
-        // Decide whether this attempt is a Fail ('F') or Pass
-        // ~35% failure chance for probation/advising students, ~5% for normal students
-        const shouldFail = isProbationOrAdvising ? Math.random() < 0.35 : Math.random() < 0.05;
-
-        if (shouldFail) {
-          recordsToInsert.push({
-            student: student._id,
-            course: course._id,
-            semester: sem,
-            academicYear: academicYear,
-            termSeason: termSeason,
-            status: 'COMPLETED',
-            grade: 'F',
-          });
-          // Queue this course to be retaken in a later term
-          pendingFailedCourses.push(course);
-        } else {
-          recordsToInsert.push({
-            student: student._id,
-            course: course._id,
-            semester: sem,
-            academicYear: academicYear,
-            termSeason: termSeason,
-            status: 'COMPLETED',
-            grade: passingGrades[Math.floor(Math.random() * passingGrades.length)],
-          });
-        }
-
-        registeredKeys.add(recordKey);
+      // schedule Summer retakes for failed courses, except those retaken in current term
+      while (failedQueue.length) {
+        const item = failedQueue.shift();
+        const { course } = item;
+        if (passed.has(course._id.toString())) continue;
+        // Ahmed retakes failed EDPT 201 in current Winter 2026 (semester 3), not as a passed summer retake
+        if (email === 'ahmed.ali@student.guc.edu.eg' && course.courseCode === 'EDPT 201') continue;
+        const retakeYear = acadYearFor(currentSem, sem);
+        const cKey = keyOf(course._id.toString(), retakeYear, 'SUMMER');
+        if (seen.has(cKey)) continue;
+        seen.add(cKey);
+        recordsToInsert.push({
+          student: student._id,
+          course: course._id,
+          semester: sem,
+          academicYear: retakeYear,
+          termSeason: 'SUMMER',
+          status: 'COMPLETED',
+          grade: 'C',
+        });
+        passed.add(course._id.toString());
       }
     }
 
-    // 2. Process Current Semester (In-Progress / Retakes)
-    const currentYearOffset = Math.floor((currentSem - 1) / 2);
-    const currentStartYear = 2023 - (Math.ceil(currentSem / 2) - currentYearOffset);
-    const currentAcademicYear = `${currentStartYear}-${currentStartYear + 1}`;
-    const currentTermSeason = currentSem % 2 === 1 ? 'WINTER' : 'SPRING';
-
-    // Current fresh courses
-    const currentSemCourses = eligibleCourses.filter((c) => {
-      const recSems = Array.isArray(c.recommendedSemester)
-        ? c.recommendedSemester
-        : c.recommendedSemesters || [];
-      return recSems.includes(currentSem);
-    }).slice(0, 4);
-
-    // Combine remaining retakes with new courses
-    const currentCoursesToAssign = [...pendingFailedCourses, ...currentSemCourses];
-
-    for (const course of currentCoursesToAssign) {
-      const courseId = course._id.toString();
-      const recordKey = `${courseId}_${currentAcademicYear}_${currentTermSeason}`;
-
-      if (registeredKeys.has(recordKey)) continue;
-
-      recordsToInsert.push({
-        student: student._id,
-        course: course._id,
-        semester: currentSem,
-        academicYear: currentAcademicYear,
-        termSeason: currentTermSeason,
-        status: 'CURRENT',
-      });
-
-      registeredKeys.add(recordKey);
-    }
-  }
+    // Do not seed CURRENT records: "Current" is read from processed/completed schedule courses.
+    // (Processed schedules are seeded separately; API derives current list.)
+  });
 
   if (recordsToInsert.length > 0) {
     await AcademicRecord.insertMany(recordsToInsert);
-    console.log(`Inserted ${recordsToInsert.length} academic records across ${allStudents.length} students (including failed course records)`);
+    console.log(`Inserted ${recordsToInsert.length} deterministic academic records for ${allStudents.length} students`);
+  } else {
+    console.log('No academic records inserted');
   }
 }
 

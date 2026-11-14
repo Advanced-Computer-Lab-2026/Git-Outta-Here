@@ -10,14 +10,14 @@
     "faculty": "MET",
     "major": "CS",
     "studyGroup": 1,
-    "gpa": 3.2,
+    "gpa": 2.02,
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "currentSemester": 1,
+    "currentSemester": 3,
     "advisingReason": "Overload",
-    "workflowStatus": "Not Started",
-    "blockingStep": "Draft not created by advisor"
+    "workflowStatus": "Processed",
+    "blockingStep": "None"
   },
   {
     "fullName": "Sara Hassan Ibrahim",

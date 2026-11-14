@@ -589,11 +589,11 @@ export default function StudentManagement({ role }) {
           value: String(semester),
         })),
       },
-      {
-        key: 'workflowStatus',
-        label: 'Status',
-        options: workflowValues.map((status) => ({ label: status, value: status })),
-      },
+    {
+      key: 'workflowStatus',
+      label: 'Schedule Status',
+      options: workflowValues.map((status) => ({ label: status, value: status })),
+    },
       {
         key: 'academicStanding',
         label: 'Standing',
@@ -690,9 +690,6 @@ export default function StudentManagement({ role }) {
             }}
           >
             <span>Add Filters</span>
-            {activeModalFiltersCount > 0 && (
-              <span className="admin-students__filter-badge">{activeModalFiltersCount}</span>
-            )}
           </button>
           <button type="button" className="admin-students__clear" onClick={handleClearFilters}>
             Clear Filters
@@ -768,7 +765,7 @@ export default function StudentManagement({ role }) {
         <div className="admin-students__filter-grid">
           {optionalFilterDefinitions.map(({ key, label, options }) => (
             <div key={key} className="admin-students__filter-section">
-              <span className="admin-students__filter-heading">{label} (Select any)</span>
+              <span className="admin-students__filter-heading">{label}</span>
               <div className="admin-students__filter-checklist">
                 {options.length === 0 ? (
                   <span className="admin-students__filter-empty">No options available</span>
