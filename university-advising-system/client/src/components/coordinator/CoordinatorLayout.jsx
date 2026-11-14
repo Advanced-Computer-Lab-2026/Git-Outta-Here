@@ -104,12 +104,19 @@ export default function CoordinatorLayout({ children }) {
   const { pathname } = useLocation();
 
   const handleBack = () => {
+    const academicMatch = pathname.match(/^\/coordinator\/students\/([^/]+)\/academic-records$/);
+    if (academicMatch) {
+      navigate(`/coordinator/students/${academicMatch[1]}`);
+      return;
+    }
     navigate(
       /^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname)
         ? '/coordinator/requests/slot-changes'
         : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
           ? '/coordinator/activity'
-          : '/coordinator/dashboard'
+          : /^\/coordinator\/students\/[^/]+$/.test(pathname)
+            ? '/coordinator/students'
+            : '/coordinator/dashboard'
     );
   };
   const { logout, user } = useAuth();

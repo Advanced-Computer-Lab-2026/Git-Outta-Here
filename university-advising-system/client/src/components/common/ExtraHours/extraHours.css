@@ -375,18 +375,21 @@
 }
 
 .clear-all-filters {
-  background: none;
-  border: none;
-  color: var(--admin-danger);
+  background: #f4e7a1;
+  border: 1px solid #e5ce63;
+  color: #171717;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   margin-left: auto;
-  padding: 4px 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
 }
 
 .clear-all-filters:hover {
-  text-decoration: underline;
+  background: #efdc7d;
+  border-color: #d6bd4c;
+  text-decoration: none;
 }
 
 .filter-badge-count {
@@ -466,8 +469,8 @@
 
 .filter-checkbox-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
 }
 
 .filter-checkbox-item {
@@ -1177,8 +1180,8 @@
 
 .roster-filter-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 20px;
   max-height: 60vh;
   overflow-y: auto;
   padding: 4px 0;
@@ -1187,9 +1190,9 @@
 }
 
 .roster-checkbox-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
 }
 
 .roster-modal-actions {
@@ -1197,3 +1200,4 @@
   padding-top: 12px;
   border-top: 1px solid var(--admin-border);
 }
+.admin-table--static tr:hover td { background: #fff !important; cursor: default; }
