@@ -12,7 +12,7 @@ const PATHS = {
   administrator: '/admin/notifications',
 };
 
-const LATEST_COUNT = 5;
+const LATEST_COUNT = 1;
 const TRANSIENT_DURATION_MS = 6000;
 const OVERLAY_Z_INDEX = 60;
 
@@ -99,6 +99,8 @@ const overlayHeaderStyle = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 12,
+  // Keep the × optically on the title's center line.
+  lineHeight: 1.2,
 };
 
 const overlayTitleStyle = {
@@ -108,16 +110,22 @@ const overlayTitleStyle = {
   fontWeight: 650,
 };
 
+// Borderless × that sits on the same line as the overlay title.
 const overlayCloseStyle = {
-  minHeight: 32,
-  padding: '0 10px',
-  border: '1px solid #e1dfd8',
-  borderRadius: 10,
-  background: '#ffffff',
-  color: '#393939',
+  width: 24,
+  height: 24,
+  flex: '0 0 24px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 0,
+  border: 'none',
+  background: 'transparent',
+  color: '#737373',
   font: 'inherit',
-  fontSize: 12,
-  fontWeight: 600,
+  fontSize: 22,
+  fontWeight: 400,
+  lineHeight: 1,
   cursor: 'pointer',
 };
 
@@ -284,9 +292,15 @@ export default function NotificationBell() {
           />
           <section style={overlayStyle} aria-label="Latest notifications">
             <div style={overlayHeaderStyle}>
-              <h3 style={overlayTitleStyle}>Latest notifications</h3>
-              <button type="button" style={overlayCloseStyle} onClick={closeOverlay}>
-                Close
+              <h3 style={overlayTitleStyle}>Latest notification</h3>
+              <button
+                type="button"
+                style={overlayCloseStyle}
+                onClick={closeOverlay}
+                aria-label="Close notifications"
+                title="Close"
+              >
+                &times;
               </button>
             </div>
 
@@ -359,8 +373,14 @@ export default function NotificationBell() {
         <section style={overlayStyle} aria-label="New notification">
           <div style={overlayHeaderStyle}>
             <h3 style={overlayTitleStyle}>New notification</h3>
-            <button type="button" style={overlayCloseStyle} onClick={() => setTransient(null)}>
-              Close
+            <button
+              type="button"
+              style={overlayCloseStyle}
+              onClick={() => setTransient(null)}
+              aria-label="Close notification"
+              title="Close"
+            >
+              &times;
             </button>
           </div>
 

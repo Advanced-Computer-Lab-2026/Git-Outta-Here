@@ -177,30 +177,29 @@ export default function NotificationsPage() {
               >
                 <span className="notifications-page__status" aria-hidden="true" />
                 <span className="notifications-page__copy">
-                  <span className="notifications-page__title">{notification.title}</span>
+                  <span className="notifications-page__title-row">
+                    <span className="notifications-page__title">{notification.title}</span>
+                    <time
+                      className="notifications-page__time"
+                      dateTime={notification.createdAt || undefined}
+                    >
+                      {formatRelativeTime(notification.createdAt)}
+                    </time>
+                    {!notification.isRead && (
+                      <button
+                        type="button"
+                        className="notifications-page__mark-read"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          markAsRead(notification._id);
+                        }}
+                      >
+                        Mark as read
+                      </button>
+                    )}
+                  </span>
                   <span className="notifications-page__message">{notification.message}</span>
                 </span>
-                <span className="notifications-page__meta">
-                  <span className="notifications-page__type">{humanizeType(notification.type)}</span>
-                  <time dateTime={notification.createdAt || undefined}>
-                    {formatRelativeTime(notification.createdAt)}
-                  </time>
-                  {!notification.isRead && (
-                    <span className="notifications-page__new">New</span>
-                  )}
-                </span>
-                {!notification.isRead && (
-                  <button
-                    type="button"
-                    className="notifications-page__mark-read"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      markAsRead(notification._id);
-                    }}
-                  >
-                    Mark as read
-                  </button>
-                )}
               </div>
             </li>
           ))}

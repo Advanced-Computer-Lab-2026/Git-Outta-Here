@@ -105,9 +105,11 @@ export default function CoordinatorLayout({ children }) {
 
   const handleBack = () => {
     navigate(
-      /^\/coordinator\/activity\/[^/]+$/.test(pathname)
-        ? '/coordinator/activity'
-        : '/coordinator/dashboard'
+      /^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname)
+        ? '/coordinator/requests/slot-changes'
+        : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
+          ? '/coordinator/activity'
+          : '/coordinator/dashboard'
     );
   };
   const { logout, user } = useAuth();
@@ -192,31 +194,27 @@ export default function CoordinatorLayout({ children }) {
       </aside>
 
       <div className="coordinator-app__workspace">
-        {/* Only the slot-changes DETAILS route renders its own topbar (back to
-            the list + "Slot Change Request Details"); the list page keeps the
-            shell topbar like every other coordinator page. */}
-        {!/^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname) && (
-          <header className="coordinator-topbar">
-            <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
-              {!isDashboard && (
-                <>
-                  <button
-                    type="button"
-                    className="coordinator-back-button"
-                    onClick={handleBack}
-                    aria-label="Back to previous section"
-                  >
-                    <span aria-hidden="true">←</span>
-                    <span>Back</span>
-                  </button>
-                  <span className="coordinator-topbar__divider" aria-hidden="true" />
-                </>
-              )}
-              <h1>{getPageTitle(pathname)}</h1>
-            </div>
-            <div className="coordinator-topbar__actions">
-              <NotificationBell />
-              <div className="coordinator-profile-menu" ref={profileMenuRef}>
+        <header className="coordinator-topbar">
+          <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
+            {!isDashboard && (
+              <>
+                <button
+                  type="button"
+                  className="coordinator-back-button"
+                  onClick={handleBack}
+                  aria-label="Back to previous section"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>Back</span>
+                </button>
+                <span className="coordinator-topbar__divider" aria-hidden="true" />
+              </>
+            )}
+            <h1>{getPageTitle(pathname)}</h1>
+          </div>
+          <div className="coordinator-topbar__actions">
+            <NotificationBell />
+            <div className="coordinator-profile-menu" ref={profileMenuRef}>
               <button
                 type="button"
                 className="coordinator-profile-menu__trigger"
@@ -253,9 +251,8 @@ export default function CoordinatorLayout({ children }) {
                 </div>
               )}
             </div>
-            </div>
-          </header>
-        )}
+          </div>
+        </header>
         <main className="coordinator-page-content">{children}</main>
       </div>
       {showLogoutConfirmation && (

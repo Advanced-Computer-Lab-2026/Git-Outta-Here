@@ -22,9 +22,10 @@
 
 .hero {
   position: relative;
-  width: 59%;
+  width: calc(66.6667% - 100px);
   min-height: 100vh;
-  flex: 1 1 auto;
+  flex: 0 0 calc(66.6667% - 100px);
+  min-width: 0;
   background-image:
     linear-gradient(135deg, rgba(23, 23, 23, 0.08), rgba(23, 23, 23, 0.16)),
     url('../../assets/images/gucBG.png');
@@ -104,11 +105,15 @@
 .loginPanel {
   position: relative;
   z-index: 1;
-  width: min(520px, 43%);
+  /* White card widened 100px into the hero area; content remains centered. */
+  width: calc(33.3333% + 100px);
+  min-width: 380px;
   min-height: 100vh;
-  flex: 0 0 auto;
+  flex: 0 0 calc(33.3333% + 100px);
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
+  overflow: hidden;
   border-left: 1px solid var(--border);
   border-radius: 0;
   background: var(--paper);
@@ -116,9 +121,12 @@
 }
 
 .loginContent {
-  width: min(100% - 64px, 420px);
+  /* Centred both axes inside the card, never wider than the card itself. */
+  width: 100%;
+  max-width: 440px;
   margin: auto;
-  padding: 48px 0;
+  padding: 48px 40px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -290,7 +298,8 @@
 
 @media (max-width: 900px) {
   .hero {
-    width: 50%;
+    width: calc(58% - 100px);
+    flex-basis: calc(58% - 100px);
   }
 
   .gucBanner {
@@ -308,11 +317,14 @@
   }
 
   .loginPanel {
-    width: min(480px, 50%);
+    width: calc(42% + 100px);
+    min-width: 340px;
+    flex-basis: calc(42% + 100px);
   }
 
   .loginContent {
-    width: min(100% - 48px, 400px);
+    max-width: 400px;
+    padding: 48px 32px;
   }
 }
 
@@ -337,15 +349,17 @@
 
   .loginPanel {
     width: min(100%, 480px);
+    min-width: 0;
     min-height: 0;
+    flex: 0 1 auto;
     border: 1px solid var(--border);
     border-radius: 20px;
     box-shadow: none;
   }
 
   .loginContent {
-    width: min(100% - 40px, 400px);
-    padding: 32px 0;
+    max-width: 400px;
+    padding: 32px 28px;
   }
 
   .gucLogo {
@@ -364,8 +378,7 @@
   }
 
   .loginContent {
-    width: calc(100% - 32px);
-    padding: 24px 0;
+    padding: 24px 20px;
   }
 
   .gucLogo {

@@ -1,15 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { AdminCard, Notice, StateBlock, PillButton } from '../../administrator/ui';
+import { AdminCard, Notice, StateBlock, PillButton, PageHeading } from '../../administrator/ui';
 import CourseSlotSchedule from '../../administrator/CourseSlotSchedule';
+import SlotChangeStatus from './SlotChangeStatus';
+import '../ProfileView/ProfileView.css';
 import './slotChangeRequestDetails.css';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
-function DetailRow({ label, value }) {
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1
+    ? parts[0].charAt(0).toUpperCase()
+    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+function DetailField({ label, value, className = '' }) {
   return (
-    <div className="slot-details__row">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+    <div className={`profile-dossier__field ${className}`.trim()}>
+      <dt className="profile-dossier__label">{label}</dt>
+      <dd className="profile-dossier__value">{value || '—'}</dd>
     </div>
   );
 }
@@ -18,9 +28,9 @@ function DetailRow({ label, value }) {
  * Full details of one slot-change request + the timetable comparison of the
  * current slot vs alternatives, with approve/reject actions. Rendered as a
  * dedicated page (not a modal). The comparison uses the same timetable
- * component as the admin offering details page; the current slot is marked
- * blue, selectable alternatives highlight on hover, and the selected
- * replacement is highlighted dark.
+ * component as the admin offering details page; pending requests allow
+ * selecting an alternative, while approved requests show the previous and
+ * approved slots.
  *
  * Props:
  *  - requestId    the SlotChangeRequest _id
@@ -78,21 +88,30 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
   if (error) return <Notice variant="error">{error}</Notice>;
   if (!details) return <StateBlock as="p">Slot change request not found.</StateBlock>;
 
-  const { request, schedule, currentSlot, alternatives } = details;
+  const { request, currentSlot, alternatives } = details;
   const isPending = request.status === 'Pending';
+  const isApproved = request.status === 'Approved';
+  const isWithdrawn = request.status === 'Withdrawn';
+  const isExpired = request.status === 'Expired';
+  const comparisonAlternatives = isApproved
+    ? alternatives.filter((alternative) => (
+      String(alternative.slotId) === String(request.replacementSlotId)
+    ))
+    : alternatives;
 
   // All candidate slots rendered on the timetable (same course + component).
-  const timetableSlots = alternatives.map((alt) => ({
+  const timetableSlots = comparisonAlternatives.map((alt) => ({
     ...alt,
     type: request.componentType,
     _id: alt.slotId,
     isCurrent: false,
-    isSelected: selectedSlotId === String(alt.slotId),
-    isBlocked: !alt.isAvailable || alt.hasClash,
+    isSelected: isApproved || selectedSlotId === String(alt.slotId),
+    isBlocked: isExpired || (!isApproved && (!alt.isAvailable || alt.hasClash)),
     isSelectable: isPending && alt.isAvailable && !alt.hasClash,
+    historyLabel: isApproved ? 'Approved' : '',
   }));
 
-  // The current slot is shown on the grid, marked blue.
+  // The previous slot is shown on the grid, marked apart from replacements.
   const currentOnGrid = currentSlot
     ? [{
       ...currentSlot,
@@ -101,6 +120,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
       isCurrent: true,
       isSelectable: false,
       isBlocked: false,
+      historyLabel: isApproved ? 'Previous' : '',
     }]
     : [];
 
@@ -112,86 +132,82 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
   };
 
   return (
-    <div className="slot-details">
-      {/* ── Request details (mirrors SlotChangeRequest.js fields) ─────────── */}
-      <AdminCard className="slot-details__card">
-        <header className="slot-details__header">
-          <div>
-            <p className="slot-details__eyebrow">Slot Change Request Details</p>
-            <h2>
-              {request.studentName} . {request.courseCode} {COMPONENT_LABELS[request.componentType] || request.componentType}
-            </h2>
-          </div>
-          <span className={`slot-details__status is-${request.status.toLowerCase()}`}>
-            {request.status}
-          </span>
-        </header>
+    <div className="profile-page slot-details">
+      <PageHeading eyebrow="Manage Requests" title="Slot Change Requests Details" />
 
-        <dl className="slot-details__fields">
-          <div className="slot-details__field-row4">
-            <DetailRow label="ID" value={request.studentId} />
-            <DetailRow label="Group" value={request.currentGroup} />
-            <DetailRow label="Advisor" value={request.advisorName} />
-            <DetailRow label="Submitted At" value={request.submittedAt ? new Date(request.submittedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'} />
+      <article className="profile-dossier slot-details__profile">
+        <div className="profile-dossier__header">
+          <div className="profile-dossier__identity">
+            <div className="profile-dossier__avatar" aria-hidden="true">
+              {getInitials(request.studentName)}
+            </div>
+            <div className="profile-dossier__identity-copy">
+              <h3 className="profile-dossier__name">
+                {request.studentName || 'Unknown student'} . {request.courseCode} {COMPONENT_LABELS[request.componentType] || request.componentType}
+              </h3>
+              <p className="profile-dossier__email">
+                {request.studentEmail || 'Student email unavailable'}
+              </p>
+            </div>
           </div>
-          <div className="slot-details__field-full">
-            <DetailRow label="Preference Note" value={request.preferenceNote || '—'} />
+          <div className="profile-dossier__chips">
+            <SlotChangeStatus status={request.status} />
           </div>
-          <div className="slot-details__field-full">
-            <DetailRow label="Response Note" value={request.advisorResponse || '—'} />
-          </div>
-        </dl>
-      </AdminCard>
+        </div>
+        <div className="profile-dossier__section">
+          <dl className="profile-dossier__grid slot-details__fields">
+            <DetailField label="Student ID" value={request.studentId} />
+            <DetailField label="Current Group" value={request.currentGroup} />
+            <DetailField label="Advisor" value={request.advisorName} />
+            <DetailField
+              label="Submitted At"
+              value={request.submittedAt ? new Date(request.submittedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
+            />
+            <DetailField
+              label="Preference Note"
+              value={request.preferenceNote}
+              className="slot-details__note-field"
+            />
+            {!isPending && (
+              <DetailField
+                label="Response Note"
+                value={request.advisorResponse}
+                className="slot-details__note-field"
+              />
+            )}
+          </dl>
+        </div>
+      </article>
 
-      {/* ── Timetable comparison (admin offering-details style) ───────────── */}
-      <AdminCard className="slot-details__card">
-        <header className="slot-details__header">
-          <div>
-            <p className="slot-details__eyebrow">Slot Comparison</p>
-            <h2>Current slot and available alternatives</h2>
-          </div>
-        </header>
+      {!isWithdrawn && (
+        <AdminCard className="slot-details__card">
+          <header className="slot-details__header">
+            <div>
+              <p className="slot-details__eyebrow">Schedule</p>
+              <h2>{isApproved ? 'Previous and approved slots' : 'Weekly Schedule'}</h2>
+            </div>
+          </header>
 
-        {currentSlot ? (
-          alternatives.length === 0 ? (
-            <p className="slot-details__missing">
-              No alternative {COMPONENT_LABELS[request.componentType]?.toLowerCase()} slots exist for this course in the term.
-            </p>
-          ) : (
-            <>
+          {currentSlot ? (
+            comparisonAlternatives.length === 0 ? (
+              <p className="slot-details__missing">
+                {isApproved
+                  ? 'The approved replacement slot is no longer available to display.'
+                  : `No alternative ${COMPONENT_LABELS[request.componentType]?.toLowerCase()} slots exist for this course in the term.`}
+              </p>
+            ) : (
               <CourseSlotSchedule
                 slots={[...timetableSlots, ...currentOnGrid]}
-                onSlotClick={handleSlotClick}
+                onSlotClick={isPending ? handleSlotClick : undefined}
               />
-              <div className="slot-details__legend">
-                <span className="slot-details__legend-item">
-                  <span className="slot-details__swatch is-current" /> Current slot
-                </span>
-                <span className="slot-details__legend-item">
-                  <span className="slot-details__swatch is-open" /> Alternative (click to select)
-                </span>
-                <span className="slot-details__legend-item">
-                  <span className="slot-details__swatch is-selected" /> Selected replacement
-                </span>
-                <span className="slot-details__legend-item">
-                  <span className="slot-details__swatch is-blocked" /> Full / timetable clash
-                </span>
-              </div>
-              {isPending && (
-                <p className="slot-details__hint">
-                  {selectedSlotId
-                    ? `Approving will reassign the student to group ${alternatives.find((a) => String(a.slotId) === selectedSlotId)?.groupNumber ?? ''}, revalidating capacity and timetable clashes.`
-                    : 'Select an alternative slot on the timetable above to approve; rejecting keeps the student schedule as is.'}
-                </p>
-              )}
-            </>
-          )
-        ) : (
-          <p className="slot-details__missing">
-            The student has no matching slot in their current schedule, so no alternatives can be compared.
-          </p>
-        )}
-      </AdminCard>
+            )
+          ) : (
+            <p className="slot-details__missing">
+              The student has no matching slot in their current schedule, so no alternatives can be compared.
+            </p>
+          )}
+        </AdminCard>
+      )}
 
       {/* ── Decision (approve / reject with optional note) ────────────────── */}
       {isPending && (
