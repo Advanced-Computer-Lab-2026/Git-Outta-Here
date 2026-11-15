@@ -248,7 +248,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "currentSemester": 7,
+    "currentSemester": 9,
     "advisingReason": "Graduation",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
@@ -268,7 +268,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "currentSemester": 7,
+    "currentSemester": 9,
     "advisingReason": "Graduation",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
