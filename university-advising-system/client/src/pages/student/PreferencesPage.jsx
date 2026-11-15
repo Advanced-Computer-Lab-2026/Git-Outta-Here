@@ -80,59 +80,76 @@ export default function PreferencesPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [rankOpen, setRankOpen] = useState(false);
   const [rankDraft, setRankDraft] = useState(['', '', '', '', '', '']);
+  const [deadlinePassed, setDeadlinePassed] = useState(false);
   const hydrated = useRef(false);
 
   useEffect(() => {
     let alive = true;
     setFetching(true);
-    Promise.all([
-      api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
-      scheduleService.getAvailableGroups().catch(() => []),
-      api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
-    ]).then(([data, groupsRes, me]) => {
-      if (!alive) return;
-      const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
-      const major = me?.major || user?.major;
-      const sem = me?.currentSemester || user?.currentSemester;
-      const filtered = list.filter((g) => {
-        if (major && g.major && g.major !== major) return false;
-        if (sem && g.semester && Number(g.semester) !== Number(sem)) return false;
-        return true;
-      });
-      setGroups(filtered.length ? filtered : list);
+    (async () => {
+      try {
+        const [data, groupsRes, me] = await Promise.all([
+          api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
+          scheduleService.getAvailableGroups().catch(() => []),
+          api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
+        ]);
+        if (!alive) return;
+        const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
+        const major = me?.major || user?.major;
+        const sem = me?.currentSemester || user?.currentSemester;
+        const filtered = list.filter((g) => {
+          if (major && g.major && g.major !== major) return false;
+          if (sem && g.semester && Number(g.semester) !== Number(sem)) return false;
+          return true;
+        });
+        setGroups(filtered.length ? filtered : list);
 
-      // Start with all days/slots/groups unselected unless seeded
-      if (data) {
-        setPreferredDaysOff(data.preferredDaysOff || []);
-        setPreferredDaysToAttend(data.preferredDaysToAttend || []);
-        setAvoidedDays(data.avoidedDays || []);
-        setPreferredTimeSlots([...new Set((data.preferredTimeSlots || []).map(formatPreferredSlotLabel).filter(Boolean))]);
-        setAvoidedTimeRanges([...new Set((data.avoidedTimeRanges || []).map(formatPreferredSlotLabel).filter(Boolean))]);
-        setPreferredGroups(data.preferredGroups || []);
-        setNotes(data.notes || '');
-        const newOrder = ['', '', '', '', '', ''];
-        if (Array.isArray(data.priorityOrder) && data.priorityOrder.length > 0) {
-          data.priorityOrder.forEach((p, i) => { if (i < 6) newOrder[i] = p; });
+        // Advising deadline: disable preference submission after deadline
+        const studentId = me?.studentId || user?.studentId;
+        if (studentId) {
+          try {
+            const schedRes = await scheduleService.getWeeklySchedule(studentId);
+            const sched = schedRes?.data || schedRes;
+            if (sched?.advisingDeadline) {
+              setDeadlinePassed(new Date() > new Date(sched.advisingDeadline));
+            }
+          } catch (_) { /* ignore - deadline unknown */ }
         }
-        setPriorityOrder(newOrder);
-        setRankDraft(newOrder);
-        // mark touched if any preferences were seeded/saved
-        const hasSeeded =
-          (data.preferredDaysOff && data.preferredDaysOff.length) ||
-          (data.preferredDaysToAttend && data.preferredDaysToAttend.length) ||
-          (data.avoidedDays && data.avoidedDays.length) ||
-          (data.preferredTimeSlots && data.preferredTimeSlots.length) ||
-          (data.avoidedTimeRanges && data.avoidedTimeRanges.length) ||
-          (data.preferredGroups && data.preferredGroups.length);
-        if (hasSeeded) setGroupsTouched(true);
-      } else {
-        setPreferredDaysOff([]); setPreferredDaysToAttend([]); setAvoidedDays([]);
-        setPreferredTimeSlots([]); setAvoidedTimeRanges([]); setPreferredGroups([]);
-        setNotes(''); setPriorityOrder(['', '', '', '', '', '']); setRankDraft(['', '', '', '', '', '']);
-        setGroupsTouched(false);
+
+        // Start with all days/slots/groups unselected unless seeded
+        if (data) {
+          setPreferredDaysOff(data.preferredDaysOff || []);
+          setPreferredDaysToAttend(data.preferredDaysToAttend || []);
+          setAvoidedDays(data.avoidedDays || []);
+          setPreferredTimeSlots([...new Set((data.preferredTimeSlots || []).map(formatPreferredSlotLabel).filter(Boolean))]);
+          setAvoidedTimeRanges([...new Set((data.avoidedTimeRanges || []).map(formatPreferredSlotLabel).filter(Boolean))]);
+          setPreferredGroups(data.preferredGroups || []);
+          setNotes(data.notes || '');
+          const newOrder = ['', '', '', '', '', ''];
+          if (Array.isArray(data.priorityOrder) && data.priorityOrder.length > 0) {
+            data.priorityOrder.forEach((p, i) => { if (i < 6) newOrder[i] = p; });
+          }
+          setPriorityOrder(newOrder);
+          setRankDraft(newOrder);
+          const hasSeeded =
+            (data.preferredDaysOff && data.preferredDaysOff.length) ||
+            (data.preferredDaysToAttend && data.preferredDaysToAttend.length) ||
+            (data.avoidedDays && data.avoidedDays.length) ||
+            (data.preferredTimeSlots && data.preferredTimeSlots.length) ||
+            (data.avoidedTimeRanges && data.avoidedTimeRanges.length) ||
+            (data.preferredGroups && data.preferredGroups.length);
+          if (hasSeeded) setGroupsTouched(true);
+        } else {
+          setPreferredDaysOff([]); setPreferredDaysToAttend([]); setAvoidedDays([]);
+          setPreferredTimeSlots([]); setAvoidedTimeRanges([]); setPreferredGroups([]);
+          setNotes(''); setPriorityOrder(['', '', '', '', '', '']); setRankDraft(['', '', '', '', '', '']);
+          setGroupsTouched(false);
+        }
+        hydrated.current = true;
+      } finally {
+        if (alive) setFetching(false);
       }
-      hydrated.current = true;
-    }).finally(() => alive && setFetching(false));
+    })();
     return () => { alive = false; };
   }, []);
 
@@ -230,6 +247,7 @@ export default function PreferencesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (deadlinePassed) return;
     setLoading(true);
     setErrorMessage('');
     const payload = {
@@ -385,7 +403,7 @@ export default function PreferencesPage() {
             {errorMessage ? <div className="admin-students__error" role="alert">{errorMessage}</div> : null}
 
             <div className={styles.actions}>
-              <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Saving...' : 'Save Preferences'}</button>
+              <button type="submit" className="btn-primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
             </div>
           </form>
         )}

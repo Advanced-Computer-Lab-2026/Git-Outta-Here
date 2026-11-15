@@ -62,11 +62,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="advisor-nav-group__items">

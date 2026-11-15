@@ -22,7 +22,8 @@
 }
 
 .weekly-schedule-header__copy {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .weekly-schedule-header__meta {

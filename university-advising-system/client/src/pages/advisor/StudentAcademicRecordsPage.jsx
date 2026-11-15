@@ -209,14 +209,13 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
 
   return (
     <div className="admin-students">
-      <header className="admin-students__heading">
-        <p>People</p>
-        <h2>Academic Records</h2>
-      </header>
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" className="btn-secondary" style={{ fontSize: 12, height: 34 }} onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
-          Download PDF
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
+        <header className="admin-students__heading">
+          <p>People</p>
+          <h2>Academic Records</h2>
+        </header>
+        <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
+          Download as PDF
         </button>
       </div>
 
