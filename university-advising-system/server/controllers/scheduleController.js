@@ -204,7 +204,9 @@
         .sort({ updatedAt: -1 });
       if (!sched) return errorResponse(res, 'No schedule', 404);
 
-      const slots = sched.slots.filter(s => s.courseCode === req.params.courseCode);
+      const normalize = c => (c || '').replace(/\s+/g, '').toUpperCase();
+      const target = normalize(req.params.courseCode);
+      const slots = sched.slots.filter(s => normalize(s.courseCode) === target);
       return successResponse(res, { courseCode: req.params.courseCode, slots }, 'Fetched course slots');
     } catch (e) { next(e); }
   };
