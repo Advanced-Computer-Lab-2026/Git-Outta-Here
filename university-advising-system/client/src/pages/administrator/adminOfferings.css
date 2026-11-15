@@ -376,6 +376,23 @@
   color: #737373;
 }
 
+.admin-offerings__status-text.is-pending {
+  color: #b45309;
+}
+
+.admin-offerings__status-text.is-approved {
+  color: #2e6930;
+}
+
+.admin-offerings__status-text.is-rejected {
+  color: #a12c2c;
+}
+
+.admin-offerings__status-text.is-withdrawn,
+.admin-offerings__status-text.is-cancelled {
+  color: #737373;
+}
+
 .admin-offerings__state {
   display: flex;
   min-height: 120px;
