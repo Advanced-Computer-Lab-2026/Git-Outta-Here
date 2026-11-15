@@ -19,6 +19,8 @@ const RegisteredStaff = require('../models/RegisteredStaff');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const Payment = require('../models/Payment');
+const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
@@ -580,16 +582,29 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
-    console.log('MONGO_URI =', JSON.stringify(config.MONGO_URI));
-    console.log('Using:', config.MONGO_URI);
-    await mongoose.connect(config.MONGO_URI, {
-      family: 4,
-      serverSelectionTimeoutMS: 45000,
-      connectTimeoutMS: 45000,
-      maxPoolSize: 5,
-      minPoolSize: 0,
-      maxConnecting: 1,
-    });
+    console.log('Using:', String(config.MONGO_URI).replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@'));
+    // Home/ISP routes to Atlas can drop individual attempts; retry the connect
+    // (nothing has been wiped yet at this point, so retrying is safe).
+    const MAX_ATTEMPTS = 6;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await mongoose.connect(config.MONGO_URI, {
+          family: 4,
+          serverSelectionTimeoutMS: 20000,
+          connectTimeoutMS: 20000,
+          socketTimeoutMS: 60000,
+          maxPoolSize: 5,
+          minPoolSize: 0,
+          maxConnecting: 1,
+        });
+        break;
+      } catch (err) {
+        if (attempt >= MAX_ATTEMPTS) throw err;
+        console.log(`Connect attempt ${attempt}/${MAX_ATTEMPTS} failed (${err.code || err.name}); retrying...`);
+        await mongoose.disconnect().catch(() => {});
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
     console.log('Connected to MongoDB');
 
     // 0. Wipe existing data
@@ -712,34 +727,47 @@ async function seed() {
     }
     console.log('Inserted fake student schedules');
 
-    // 12. Wallet for Ahmed Ali
+    // 12. Wallet for Ahmed Ali (Req 89, 91, 94)
     const ahmedUser = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
     if (ahmedUser) {
       const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
       if (ahmedStudent) {
         const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
-       await WalletTransaction.insertMany([
-  { 
-    wallet: wallet._id, 
-    amount: 3000, 
-    type: 'payment', 
-    relatedRequest: 'Initial Tuition Payment', 
-    resultingBalance: 3000 
-  },
-  { 
-    wallet: wallet._id, 
-    amount: -500, 
-    type: 'debit', 
-    relatedRequest: 'Course Registration Fee - CSEN 102', 
-    resultingBalance: 2500 
-  },
-]);
+        await WalletTransaction.insertMany([
+          { 
+            wallet: wallet._id, 
+            amount: 6000, 
+            type: 'payment', 
+            relatedRequest: 'Initial Tuition Payment', 
+            resultingBalance: 6000,
+            createdAt: new Date(Date.now() - 86400000 * 10)
+          },
+          { 
+            wallet: wallet._id, 
+            amount: -500, 
+            type: 'debit', 
+            relatedRequest: 'Course Registration Fee - CSEN 102', 
+            resultingBalance: 5500,
+            createdAt: new Date(Date.now() - 86400000 * 5)
+          },
+          { 
+            wallet: wallet._id, 
+            amount: -3000, 
+            type: 'debit', 
+            relatedRequest: 'Extra Hours Tuition - Request #673c00000000000000000311 (MATH 301)', 
+            resultingBalance: 2500,
+            createdAt: new Date(Date.now() - 86400000 * 2)
+          },
+        ]);
       }
     }
-    console.log('Inserted test wallet for Ahmed Ali');
+    console.log('Inserted test wallet & transactions for Ahmed Ali');
 
-    // 13. Extra Hours Requests
+    // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
+    const paymentsToInsert = [];
+    const deferredChargesToInsert = [];
+
     for (const reqItem of extraHoursData2) {
       const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
       const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
@@ -764,8 +792,217 @@ async function seed() {
             }
           }
 
+          const reqId = reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : new mongoose.Types.ObjectId();
+          const totalCost = reqItem.itemizedCost?.totalCost || 0;
+
+          // Build decision history (Req 95)
+          const decisionHistory = [
+            {
+              action: 'SUBMITTED',
+              status: 'Submitted',
+              actor: {
+                user: advisorUser._id,
+                role: 'ADVISOR',
+                name: advisorUser.fullName || 'Academic Advisor'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 7),
+              note: `Advisor petitioned for extra credit hours across ${resolvedCourses.length} course(s).`,
+              metadata: {
+                requestedCreditHours: reqItem.requestedCreditHours,
+                totalCost
+              }
+            }
+          ];
+
+          if (reqItem.status === 'APPROVED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_APPROVED',
+              title: 'Coordinator Decision',
+              status: 'Approved',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: 'Approved overload for winter semester.',
+              metadata: { decision: 'APPROVED' }
+            });
+
+            if (reqItem.settlementStatus === 'PAID') {
+              const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
+              const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
+              decisionHistory.push({
+                action: pMethod === 'GATEWAY' ? 'PAID_GATEWAY' : 'PAID_WALLET',
+                title: 'Overload Fee Paid & Settled',
+                status: 'Paid',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 2),
+                note: `Payment completed via ${pMethod === 'GATEWAY' ? 'Payment Gateway (Card)' : 'Student Digital Wallet'}. Reference: ${pRef}.`,
+                metadata: {
+                  paymentMethod: pMethod,
+                  transactionReference: pRef
+                }
+              });
+
+              decisionHistory.push({
+                action: 'HOURS_ACTIVATED',
+                title: 'Hours Activated on Schedule',
+                status: 'Active',
+                actor: {
+                  role: 'SYSTEM',
+                  name: 'Academic System'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 2 + 1000),
+                note: 'The extra credit hours are active on student schedule.',
+                metadata: {
+                  activatedCreditHours: reqItem.requestedCreditHours
+                }
+              });
+
+              // Seed Payment document (Req 94)
+              paymentsToInsert.push({
+                student: studentDoc._id,
+                extraHoursRequest: reqId,
+                amount: totalCost,
+                currency: 'EGP',
+                paymentMethod: pMethod,
+                transactionReference: pRef,
+                status: 'COMPLETED',
+                paidAt: new Date(Date.now() - 86400000 * 2),
+                gatewayMetadata: pMethod === 'GATEWAY' ? {
+                  sandbox: true,
+                  cardLast4: '4242',
+                  cardBrand: 'Visa Sandbox',
+                  authorizedAt: new Date(Date.now() - 86400000 * 2)
+                } : undefined
+              });
+            } else if (reqItem.settlementStatus === 'DEFERRED') {
+              const defRef = `DEF-INST-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-5).toUpperCase()}`;
+              decisionHistory.push({
+                action: 'DEFERRED_TO_INSTALLMENT',
+                title: 'Fee Deferred to Next Installment',
+                status: 'Deferred to Next Installment',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 1),
+                note: `Settlement deferred to upcoming university installment. Deferral Reference: ${defRef}.`,
+                metadata: {
+                  installmentReference: defRef
+                }
+              });
+
+              decisionHistory.push({
+                action: 'HOURS_ACTIVATED',
+                title: 'Hours Activated on Schedule',
+                status: 'Active',
+                actor: {
+                  role: 'SYSTEM',
+                  name: 'Academic System'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 1 + 1000),
+                note: 'The extra credit hours are active on student schedule.',
+                metadata: {
+                  activatedCreditHours: reqItem.requestedCreditHours
+                }
+              });
+
+              // Seed DeferredCharge document (Req 94)
+              deferredChargesToInsert.push({
+                student: studentDoc._id,
+                extraHoursRequest: reqId,
+                request: reqId,
+                term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
+                amount: totalCost,
+                currency: 'EGP',
+                installmentReference: defRef,
+                status: 'OUTSTANDING',
+                confirmedAt: new Date(Date.now() - 86400000 * 1)
+              });
+            } else if (reqItem.settlementStatus === 'UNSETTLED') {
+              decisionHistory.push({
+                action: 'AWAITING_PAYMENT_CHOICE',
+                title: 'Awaiting Student Payment Choice',
+                status: 'Awaiting Payment Choice',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 4),
+                note: 'Student must choose to Pay Now (Wallet/Card) or Defer to Next Installment.',
+                metadata: {
+                  totalCost,
+                  availableOptions: ['WALLET', 'GATEWAY', 'INSTALLMENT']
+                }
+              });
+            }
+          } else if (reqItem.status === 'REJECTED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_REJECTED',
+              status: 'Rejected',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: reqItem.coordinatorResponse || 'Overload petition rejected by coordinator.',
+              metadata: { decision: 'REJECTED' }
+            });
+          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'REFUNDED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_APPROVED',
+              title: 'Coordinator Decision',
+              status: 'Approved',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: 'Approved overload for winter semester.',
+              metadata: { decision: 'APPROVED' }
+            });
+
+            decisionHistory.push({
+              action: 'PAID_WALLET',
+              title: 'Overload Fee Paid & Settled',
+              status: 'Paid',
+              actor: {
+                user: studentUser._id,
+                role: 'STUDENT',
+                name: studentUser.fullName || 'Student'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 3),
+              note: `Payment completed via Student Digital Wallet. Reference: PAY-WALLET-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}.`,
+              metadata: {
+                paymentMethod: 'WALLET'
+              }
+            });
+
+            decisionHistory.push({
+              action: 'REFUNDED',
+              title: 'Tuition Refunded & Overload Reversed',
+              status: 'Refunded',
+              actor: {
+                role: 'ADMINISTRATOR',
+                name: 'University Bursar'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 1),
+              note: 'Tuition refunded back to student wallet and overload schedule reversed.',
+              metadata: {
+                refundedAmount: totalCost
+              }
+            });
+          }
+
           extraHoursPayloads.push({
-            _id: reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : undefined,
+            _id: reqId,
             student: studentDoc._id,
             advisor: advisorDoc._id,
             term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
@@ -775,7 +1012,11 @@ async function seed() {
             status: reqItem.status || 'PENDING',
             coordinatorResponse: reqItem.coordinatorResponse || '',
             settlementOption: reqItem.settlementOption || 'PENDING',
-            settlementStatus: reqItem.settlementStatus || 'UNSETTLED'
+            settlementStatus: reqItem.settlementStatus || 'UNSETTLED',
+            isApplied: Boolean(reqItem.isApplied),
+            appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
+            refundHistory: reqItem.refundHistory || [],
+            decisionHistory
           });
         }
       }
@@ -786,6 +1027,60 @@ async function seed() {
       console.log(`Inserted ${extraHoursPayloads.length} extra-hours requests`);
     } else {
       console.warn('No extra-hours requests inserted (check student/advisor emails and terms)');
+    }
+
+    if (paymentsToInsert.length > 0) {
+      await Payment.insertMany(paymentsToInsert);
+      console.log(`Inserted ${paymentsToInsert.length} official payment receipts (Req 94)`);
+    }
+
+    if (deferredChargesToInsert.length > 0) {
+      await DeferredCharge.insertMany(deferredChargesToInsert);
+      console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
+    }
+
+    // Update Ahmed Ali's student status to reflect settled extra hours
+    const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
+    if (ahmedUserDoc) {
+      await Student.findOneAndUpdate(
+        { user: ahmedUserDoc._id },
+        {
+          $set: {
+            approvedExtraHours: 7, // 3 credits (Paid) + 4 credits (Deferred)
+            workflowStatus: 'Deferred to Next Installment',
+            blockingStep: 'None'
+          }
+        }
+      );
+      console.log('Updated Ahmed Ali student record: +7 approved extra hours, status: Deferred to Next Installment');
+    }
+
+    const saraUserDoc = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
+    if (saraUserDoc) {
+      await Student.findOneAndUpdate(
+        { user: saraUserDoc._id },
+        {
+          $set: {
+            approvedExtraHours: 3,
+            workflowStatus: 'Ready to Process',
+            blockingStep: 'None'
+          }
+        }
+      );
+    }
+
+    const nourUserDoc = await User.findOne({ email: 'nour.adel@student.guc.edu.eg' });
+    if (nourUserDoc) {
+      await Student.findOneAndUpdate(
+        { user: nourUserDoc._id },
+        {
+          $set: {
+            approvedExtraHours: 4,
+            workflowStatus: 'Deferred to Next Installment',
+            blockingStep: 'None'
+          }
+        }
+      );
     }
 
     // 14. Graduation Plans (Req 103-107)
@@ -828,7 +1123,8 @@ async function seed() {
             status: planItem.status || 'DRAFT',
             totalRemainingCredits: planItem.totalRemainingCredits,
             plannedTerms: resolvedTerms,
-            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined
+            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined,
+            coordinatorResponse: planItem.coordinatorResponse || undefined
           });
         }
       }

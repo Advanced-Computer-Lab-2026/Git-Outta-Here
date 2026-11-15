@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
+import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import '../../components/common/ExtraHours/extraHours.css';
 
 export default function AdvisorExtraHoursRequestsPage() {
@@ -10,6 +11,7 @@ export default function AdvisorExtraHoursRequestsPage() {
   const [studentRecords, setStudentRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedHistoryRequest, setSelectedHistoryRequest] = useState(null);
 
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +29,31 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   // Confirmation & Alert Popup Dialog State
   const [dialogState, setDialogState] = useState({ isOpen: false, title: '', message: '', type: 'alert', onConfirm: null });
+
+  // Req. 96: Advisor Withdraw Petition State
+  const [withdrawingRequest, setWithdrawingRequest] = useState(null);
+  const [withdrawReason, setWithdrawReason] = useState('');
+  const [withdrawLoading, setWithdrawLoading] = useState(false);
+
+  const handleOpenWithdrawModal = (req) => {
+    setWithdrawingRequest(req);
+    setWithdrawReason('');
+  };
+
+  const handleConfirmWithdraw = async () => {
+    if (!withdrawingRequest) return;
+    setWithdrawLoading(true);
+    try {
+      await advisorService.withdrawExtraHoursRequest(withdrawingRequest._id, withdrawReason);
+      showAlert('Petition Withdrawn', `Extra-hours request for ${withdrawingRequest.student?.user?.fullName || 'the student'} has been withdrawn successfully.`);
+      setWithdrawingRequest(null);
+      fetchRequests();
+    } catch (err) {
+      showAlert('Withdrawal Failed', err.response?.data?.message || err.message || 'Failed to withdraw extra-hours petition');
+    } finally {
+      setWithdrawLoading(false);
+    }
+  };
 
   const showAlert = (title, message) => {
     setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
@@ -443,14 +470,15 @@ export default function AdvisorExtraHoursRequestsPage() {
               <th>Itemized Cost</th>
               <th>Decision Status</th>
               <th>Coordinator Response</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="6" className="text-center">Loading requests...</td></tr>
+              <tr><td colSpan="7" className="text-center">Loading requests...</td></tr>
             ) : requests.length === 0 ? (
               <tr>
-                <td colSpan="6">
+                <td colSpan="7">
                   <div className="empty-state-box">
                     <p style={{ margin: '0 0 10px 0' }}>No extra-hours requests submitted matching your criteria.</p>
                     <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
@@ -482,7 +510,54 @@ export default function AdvisorExtraHoursRequestsPage() {
                         {req.status}
                       </span>
                     </td>
-                    <td>{req.coordinatorResponse || 'Pending review'}</td>
+                    <td>
+                      {req.coordinatorResponse || (
+                        req.status === 'WITHDRAWN' ? 'Withdrawn before review' :
+                        req.status === 'CANCELLED' ? 'Cancelled before review' :
+                        'Pending review'
+                      )}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedHistoryRequest(req)}
+                          style={{
+                            background: '#FFFFFF',
+                            color: '#334155',
+                            border: '1px solid #CBD5E1',
+                            borderRadius: 6,
+                            padding: '4px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          History
+                        </button>
+                        {isPending && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenWithdrawModal(req)}
+                            style={{
+                              background: '#FFFFFF',
+                              color: '#DC2626',
+                              border: '1px solid #FECACA',
+                              borderRadius: 6,
+                              padding: '4px 10px',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              transition: 'background 0.15s ease'
+                            }}
+                            onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
+                          >
+                            Withdraw
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })
@@ -557,6 +632,89 @@ export default function AdvisorExtraHoursRequestsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Requirement 96: Advisor Withdraw Confirmation Modal */}
+      {withdrawingRequest && (
+        <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
+          <div
+            className="admin-modal-card"
+            style={{ maxWidth: 480, borderRadius: 12, padding: '24px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: '#0F172A', fontWeight: 650 }}>
+              Withdraw Overload Petition?
+            </h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to withdraw this extra-hours petition for{' '}
+              <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong> (
+              +{withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0}
+              )? This will cancel the petition before coordinator evaluation and cannot be undone.
+            </p>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                Reason for Withdrawal (Optional)
+              </label>
+              <textarea
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder="e.g., Student revised schedule course selections..."
+                rows={3}
+                style={{
+                  width: '100%',
+                  borderRadius: 6,
+                  border: '1px solid #CBD5E1',
+                  padding: '8px 12px',
+                  fontSize: '13px',
+                  boxSizing: 'border-box',
+                  fontFamily: 'inherit'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={withdrawLoading}
+                onClick={() => setWithdrawingRequest(null)}
+                style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
+              >
+                Keep Petition
+              </button>
+              <button
+                type="button"
+                disabled={withdrawLoading}
+                onClick={handleConfirmWithdraw}
+                style={{
+                  background: '#DC2626',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '8px 18px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: withdrawLoading ? 'not-allowed' : 'pointer',
+                  opacity: withdrawLoading ? 0.75 : 1
+                }}
+              >
+                {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Requirement 95: Decision & Status History Modal for Academic Advisor */}
+      {selectedHistoryRequest && (
+        <ExtraHoursDecisionHistory
+          isModal={true}
+          requestId={selectedHistoryRequest._id}
+          request={selectedHistoryRequest}
+          onClose={() => setSelectedHistoryRequest(null)}
+          userRole="ADVISOR"
+        />
       )}
     </div>
   );

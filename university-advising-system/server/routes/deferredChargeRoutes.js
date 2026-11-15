@@ -7,6 +7,8 @@ const role = require('../middleware/roleMiddleware');
 // Student routes
 router.post('/', auth,  controller.createDeferredCharge);
 router.get('/my', auth, role(['STUDENT']), controller.getMyDeferredCharges);
+// Req. 94: Download deferred-payment confirmation PDF
+router.get('/:id/pdf', auth, controller.downloadConfirmationPDF);
 
 // Coordinator / Admin routes
 router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAllDeferredCharges);

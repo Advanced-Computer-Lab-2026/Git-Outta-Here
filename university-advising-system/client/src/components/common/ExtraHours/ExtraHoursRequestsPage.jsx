@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import ExtraHoursDecisionHistory from '../../extraHours/ExtraHoursDecisionHistory';
 import './extraHours.css';
 
 export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = true }) {
@@ -6,6 +7,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedHistoryRequest, setSelectedHistoryRequest] = useState(null);
 
   // Search & Filter states (applied)
   const [searchStudentId, setSearchStudentId] = useState('');
@@ -468,17 +470,39 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                     </span>
                     <span className="sub-text">Option: {req.settlementOption}</span>
                   </td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      className="btn-primary-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenReviewPage(req);
-                      }}
-                    >
-                      Review
-                    </button>
+                  <td className="text-right" style={{ whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn-secondary-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedHistoryRequest(req);
+                        }}
+                        style={{
+                          background: '#FFFFFF',
+                          color: '#334155',
+                          border: '1px solid #CBD5E1',
+                          borderRadius: 6,
+                          padding: '4px 10px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        History
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenReviewPage(req);
+                        }}
+                      >
+                        Review
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -599,6 +623,16 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
             </div>
           </div>
         </div>
+      )}
+      {/* Requirement 95: Decision & Status History Modal for Academic Coordinator */}
+      {selectedHistoryRequest && (
+        <ExtraHoursDecisionHistory
+          isModal={true}
+          requestId={selectedHistoryRequest._id}
+          request={selectedHistoryRequest}
+          onClose={() => setSelectedHistoryRequest(null)}
+          userRole="COORDINATOR"
+        />
       )}
     </div>
   );

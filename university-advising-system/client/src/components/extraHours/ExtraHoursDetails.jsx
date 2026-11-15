@@ -1,10 +1,11 @@
 import React from 'react';
+import ExtraHoursDecisionHistory from './ExtraHoursDecisionHistory';
 
-export default function ExtraHoursDetails() {
-  return (
-    <div className="extrahoursdetails-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-      <h3>Overload Credit Status and Policy</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for ExtraHoursDetails.</p>
-    </div>
-  );
+/**
+ * ExtraHoursDetails - Wraps and re-exports ExtraHoursDecisionHistory
+ * Ensures any existing or legacy components referencing ExtraHoursDetails
+ * render the complete status and decision history per Requirement 95.
+ */
+export default function ExtraHoursDetails(props) {
+  return <ExtraHoursDecisionHistory {...props} />;
 }

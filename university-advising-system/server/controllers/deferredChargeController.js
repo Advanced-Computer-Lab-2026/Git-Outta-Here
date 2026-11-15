@@ -1,6 +1,8 @@
 const DeferredCharge = require('../models/DeferredCharge');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
+const User = require('../models/User');
+const { createDeferredConfirmationPDF } = require('../utils/receiptPDF');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 // Req. 117 — deferral notification
 const notificationService = require('../services/notificationService');
@@ -84,6 +86,62 @@ exports.getAllDeferredCharges = async (req, res, next) => {
       .sort({ createdAt: -1 });
 
     return successResponse(res, charges, 'All deferred charges fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req. 94: Download official deferred-payment confirmation PDF (STRICTLY NOT A PAID RECEIPT)
+exports.downloadConfirmationPDF = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const charge = await DeferredCharge.findOne({
+      $or: [{ _id: id.match(/^[0-9a-fA-F]{24}$/) ? id : null }, { installmentReference: id }]
+    }).populate('student').populate('request');
+
+    if (!charge) {
+      return errorResponse(res, 'Deferred charge not found', 404);
+    }
+
+    if (req.user.role === 'STUDENT') {
+      const studentProfile = await Student.findOne({ user: req.user.id });
+      if (!studentProfile || charge.student._id.toString() !== studentProfile._id.toString()) {
+        return errorResponse(res, 'Forbidden: You do not own this deferred charge', 403);
+      }
+    }
+
+    const student = charge.student;
+    const userDoc = await User.findById(student.user).select('fullName email');
+    const extraHoursReq = charge.request || {};
+
+    const pdfData = {
+      student: {
+        studentName: userDoc ? userDoc.fullName : 'Student',
+        studentId: student.studentId || 'N/A',
+        email: userDoc ? userDoc.email : '',
+        major: student.major || 'Computer Science'
+      },
+      term: 'Winter 2026',
+      requestedCreditHours: extraHoursReq.requestedCreditHours || 4,
+      courses: extraHoursReq.courses || [],
+      itemizedCost: extraHoursReq.itemizedCost || {
+        totalHours: extraHoursReq.requestedCreditHours || 4,
+        totalCost: charge.amount
+      },
+      deferredCharge: {
+        installmentReference: charge.installmentReference || `DEF-INST-${student.studentId}`,
+        amount: charge.amount,
+        confirmedAt: charge.confirmedAt,
+        status: charge.status,
+        relatedInstallment: 'Next University Installment'
+      }
+    };
+
+    const filename = `Deferred_Confirmation_${charge.installmentReference || 'VOUCHER'}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    createDeferredConfirmationPDF(pdfData, res);
   } catch (err) {
     next(err);
   }

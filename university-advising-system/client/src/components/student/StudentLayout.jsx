@@ -132,7 +132,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 
 export default function StudentLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const { logout, user } = useAuth();
   
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
@@ -227,8 +227,8 @@ export default function StudentLayout({ children }) {
                 <button
                   type="button"
                   className="student-back-button"
-                  onClick={() => navigate('/student/dashboard')}
-                  aria-label="Back to student dashboard"
+                  onClick={() => (locationKey !== 'default' ? navigate(-1) : navigate('/student/dashboard'))}
+                  aria-label="Go back"
                 >
                   <span aria-hidden="true">←</span>
                   <span>Back</span>

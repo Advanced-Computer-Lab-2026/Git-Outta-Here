@@ -60,7 +60,15 @@ exports.getWalletByUserId = async (req, res, next) => {
 exports.getWalletHistory = async (req, res, next) => {
   try {
     const studentId = req.params.studentId || 'mock-student-id';
-    
+
+    // A student may only view their own wallet (Req. 89)
+    if (req.user.role === 'STUDENT') {
+      const own = await Student.findOne({ user: req.user.id });
+      if (!own || own.studentId !== studentId) {
+        return errorResponse(res, 'Forbidden: You can only view your own wallet', 403);
+      }
+    }
+
     // 1. Find the student in the DB by their string ID (e.g., '64-10002')
     const student = await Student.findOne({ studentId: studentId });
     if (!student) {
