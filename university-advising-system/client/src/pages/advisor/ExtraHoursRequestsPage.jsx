@@ -129,6 +129,24 @@ export default function AdvisorExtraHoursRequestsPage() {
     setRequestedCourses([]);
   }, [selectedStudentId]);
 
+  // Selected student profile lookup
+  const selectedStudentObj = students.find(st => st._id === selectedStudentId);
+
+  // Compute student-specific maximum allowed credit hours (matching backend controller logic)
+  const calculateStudentMaxAllowance = (student) => {
+    const sem = student?.currentSemester || 5;
+    let standardAllowance = 30;
+    if (sem <= 4) standardAllowance = 34;
+    else if (sem <= 6) standardAllowance = 30;
+    else if (sem === 7) standardAllowance = 28;
+    else standardAllowance = 24;
+
+    const isGraduatingWithinOneYear = sem >= 9;
+    const maxAllowed = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
+    return { standardAllowance, maxAllowed, isGraduatingWithinOneYear };
+  };
+
+  const studentAllowanceInfo = selectedStudentObj ? calculateStudentMaxAllowance(selectedStudentObj) : { standardAllowance: 30, maxAllowed: 34, isGraduatingWithinOneYear: false };
   // Set of attempted course codes for automatic repetition detection
   const attemptedCourseCodes = new Set(
     studentRecords.map(r => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null)).filter(Boolean)
@@ -152,12 +170,21 @@ export default function AdvisorExtraHoursRequestsPage() {
   };
 
   const handleAddCourse = (course) => {
+    if (!selectedStudentId) {
+      showAlert('Selection Required', 'Please select an advising student first before adding courses.');
+      return;
+    }
     if (requestedCourses.some(rc => rc.courseId === course._id)) return;
     const currentTotalHours = requestedCourses.reduce((sum, rc) => sum + rc.creditHours, 0);
     const addedHours = course.creditHours || 4;
 
-    if (currentTotalHours + addedHours > 34) {
-      showAlert('Absolute Ceiling Exceeded', 'Total requested extra hours cannot exceed the absolute 34-hour ceiling.');
+    if (currentTotalHours + addedHours > studentAllowanceInfo.maxAllowed) {
+      showAlert(
+        'Credit Limit Exceeded',
+        studentAllowanceInfo.isGraduatingWithinOneYear
+          ? `Students graduating within one year cannot exceed the absolute 34 total credit hours limit (requested total: ${currentTotalHours + addedHours} hrs).`
+          : `Semester ${selectedStudentObj?.currentSemester || 5} student has a standard allowance of ${studentAllowanceInfo.standardAllowance} hrs and may add at most 3 extra hours (maximum allowed: ${studentAllowanceInfo.maxAllowed} hrs, requested total: ${currentTotalHours + addedHours} hrs).`
+      );
       return;
     }
 
@@ -221,14 +248,17 @@ export default function AdvisorExtraHoursRequestsPage() {
     }
 
     const totalHours = requestedCourses.reduce((sum, rc) => sum + rc.creditHours, 0);
-    if (totalHours > 34) {
-      showAlert('Validation Error', 'Total requested hours exceed 34.');
+    if (totalHours > studentAllowanceInfo.maxAllowed) {
+      showAlert(
+        'Validation Error',
+        `Total requested hours (${totalHours} hrs) exceed the maximum allowed limit of ${studentAllowanceInfo.maxAllowed} hrs for this student.`
+      );
       return;
     }
 
     showConfirm(
       'Submit Extra Hours Petition',
-      `Are you sure you want to submit this extra credit hours petition for ${totalHours} total credit hours?`,
+      `Are you sure you want to submit this extra credit hours petition for ${totalHours} total credit hours (Max allowed: ${studentAllowanceInfo.maxAllowed} hrs)?`,
       executeSubmitRequest
     );
   };
@@ -242,11 +272,16 @@ export default function AdvisorExtraHoursRequestsPage() {
   const activeFiltersCount = selectedDecisions.length;
 
   // Course Catalog Filter: Show unattended or failed courses ONLY (exclude successfully passed courses)
+  // Course Catalog Filter: Exclude successfully passed courses AND any course currently added to requested courses
+  const requestedCourseIds = new Set(requestedCourses.map(rc => rc.courseId));
+  const requestedCourseCodes = new Set(requestedCourses.map(rc => rc.courseCode));
+
   const filteredCatalogCourses = courses.filter(c => {
     const matchesSearch = c.courseCode?.toLowerCase().includes(courseSearch.toLowerCase()) ||
                           c.courseName?.toLowerCase().includes(courseSearch.toLowerCase());
     const isPassed = passedCourseCodes.has(c.courseCode);
-    return matchesSearch && !isPassed;
+    const isAlreadyRequested = requestedCourseIds.has(c._id) || requestedCourseCodes.has(c.courseCode);
+    return matchesSearch && !isPassed && !isAlreadyRequested;
   });
 
   // CREATE WORKSPACE VIEW
@@ -256,7 +291,11 @@ export default function AdvisorExtraHoursRequestsPage() {
         <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
           <div>
             <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>Request Extra Credit Hours Workspace</h2>
-            <p style={{ fontSize: '12px', margin: 0 }}>Catalog lists unattended or failed courses only. New courses = EGP 800/hr | Repeated = EGP 1,000/hr.</p>
+            <p style={{ fontSize: '12px', margin: 0 }}>
+              {selectedStudentObj
+                ? `Student Semester: ${selectedStudentObj.currentSemester || 5} | Standard Allowance: ${studentAllowanceInfo.standardAllowance} hrs | Max Allowed: ${studentAllowanceInfo.maxAllowed} hrs`
+                : 'Select an advising student to view credit limits.'}
+            </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <button type="button" className="btn-secondary" onClick={() => setViewMode('LIST')}>Cancel / Back</button>
@@ -279,7 +318,7 @@ export default function AdvisorExtraHoursRequestsPage() {
               <option value="">-- Choose Advising Student --</option>
               {students.map((st) => (
                 <option key={st._id} value={st._id}>
-                  {st.user?.fullName || st.fullName} ({st.studentId})
+                  {st.user?.fullName || st.fullName} ({st.studentId}) — Sem {st.currentSemester || 5}
                 </option>
               ))}
             </select>
@@ -302,10 +341,10 @@ export default function AdvisorExtraHoursRequestsPage() {
           </div>
         </div>
 
-        <div className="active-term-bar">
+        <div className="active-term-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="active-term-label">Catalog filtered to unattended/failed courses for selected student.</span>
           <span className="badge-hours">
-            Total: {totalCalculatedHours} hrs | EGP {totalCalculatedCost.toLocaleString()}
+            Total: {totalCalculatedHours} / {studentAllowanceInfo.maxAllowed} hrs max | EGP {totalCalculatedCost.toLocaleString()}
           </span>
         </div>
 

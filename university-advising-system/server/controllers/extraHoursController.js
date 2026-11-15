@@ -70,7 +70,8 @@ exports.create = async (req, res, next) => {
     else if (sem === 7) standardAllowance = 28;
     else standardAllowance = 24;
 
-    const isGraduatingWithinOneYear = sem >= 7 || student.advisingReason === 'Graduation';
+    // Strictly semesters 9 and 10 are graduating within one year; semester 7 is capped at standardAllowance + 3 (31 hrs)
+    const isGraduatingWithinOneYear = sem >= 9;
     const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
 
     if (totalRequestedHours > maxAllowedHours) {
