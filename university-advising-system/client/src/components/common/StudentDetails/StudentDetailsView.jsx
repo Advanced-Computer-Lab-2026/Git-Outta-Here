@@ -896,6 +896,15 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         >
           Open Schedule Builder
         </button>
+        {student.studentType === 'ADVISING' && (
+          <button
+            type="button"
+            className="student-details__btn student-details__btn--ghost"
+            onClick={() => navigate(`/coordinator/students/${encodeURIComponent(student.studentId || id)}/academic-records`)}
+          >
+            Academic records
+          </button>
+        )}
         {student.studentType === 'ADVISING' && student.workflowStatus !== 'Draft' && (
           <button
             type="button"

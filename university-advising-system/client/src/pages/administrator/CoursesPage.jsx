@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
@@ -272,6 +272,27 @@ export default function CoursesPage() {
   const [deleting, setDeleting] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [activeMenuCourseId, setActiveMenuCourseId] = useState(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setActiveMenuCourseId(null);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setActiveMenuCourseId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const loadCourses = useCallback(async () => {
     setLoading(true);
@@ -557,27 +578,66 @@ export default function CoursesPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      render: (_, course) => (
-        <div className="admin-courses__row-actions">
-          {user?.role === 'administrator' && (
-            <>
-              <button type="button" className="admin-courses__small-button is-primary" onClick={() => openEditPage(course)}>
-                Edit
-              </button>
-              <button
-                type="button"
-                className="admin-courses__small-button is-danger"
-                onClick={() => {
-                  setActionError('');
-                  setCourseToDelete(course);
-                }}
-              >
-                Delete
-              </button>
-            </>
-          )}
-        </div>
-      ),
+      align: 'center',
+      render: (_, course) => {
+        const isMenuOpen = activeMenuCourseId === course._id;
+        return user?.role === 'administrator' ? (
+          <div className="kebab-menu-wrapper" ref={isMenuOpen ? menuRef : null} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="kebab-trigger-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveMenuCourseId(isMenuOpen ? null : course._id);
+              }}
+              title="Actions"
+              aria-label={`Actions for ${course.courseCode || course.courseName || 'course'}`}
+            >
+              ⋮
+            </button>
+            {isMenuOpen && (
+              <div className="kebab-dropdown-panel">
+                <button
+                  type="button"
+                  className="kebab-dropdown-item"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveMenuCourseId(null);
+                    navigate(`/admin/offerings/new?courseId=${course._id}&from=courses`);
+                  }}
+                >
+                  Offer Course
+                </button>
+                <button
+                  type="button"
+                  className="kebab-dropdown-item"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveMenuCourseId(null);
+                    openEditPage(course);
+                  }}
+                >
+                  Edit
+                </button>
+                <div className="kebab-dropdown-divider"></div>
+                <button
+                  type="button"
+                  className="kebab-dropdown-item is-danger"
+                  style={{ color: '#dc2626' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveMenuCourseId(null);
+                    setActionError('');
+                    setCourseToDelete(course);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null;
+      },
     },
   ];
 

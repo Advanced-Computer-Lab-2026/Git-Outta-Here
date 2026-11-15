@@ -3,10 +3,18 @@
     "_id": "6abfc001c872370a0ea11800",
     "courseCode": "MATH 301",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Ahmed Hassan"],
+    "instructors": [
+      "Dr. Ahmed Hassan"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -15,10 +23,18 @@
     "_id": "6abfc002c872370a0ea11801",
     "courseCode": "PHYSp 301",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -27,23 +43,38 @@
     "_id": "6abfc003c872370a0ea11802",
     "courseCode": "PHYSt 301",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
   },
-  
   {
     "_id": "6abfc005c872370a0ea11804",
     "courseCode": "CSEN 301",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nada El-Fishawy"],
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 3 },
-      { "major": "DMET", "semester": 3 }
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -52,10 +83,18 @@
     "_id": "6abfc006c872370a0ea11805",
     "courseCode": "MATH 501",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Ahmed Hassan"],
+    "instructors": [
+      "Dr. Ahmed Hassan"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 },
-      { "major": "DMET", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      },
+      {
+        "major": "DMET",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -64,10 +103,18 @@
     "_id": "6abfc007c872370a0ea11806",
     "courseCode": "DMET 501",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hossam El-Din Ahmed"],
+    "instructors": [
+      "Dr. Hossam El-Din Ahmed"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 },
-      { "major": "DMET", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      },
+      {
+        "major": "DMET",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -76,10 +123,18 @@
     "_id": "6abfc008c872370a0ea11807",
     "courseCode": "CSEN 501",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nada El-Fishawy"],
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 },
-      { "major": "DMET", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      },
+      {
+        "major": "DMET",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -88,10 +143,18 @@
     "_id": "6abfc009c872370a0ea11808",
     "courseCode": "CSEN 503",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Sherif El-Kassas"],
+    "instructors": [
+      "Dr. Sherif El-Kassas"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 },
-      { "major": "DMET", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      },
+      {
+        "major": "DMET",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -100,10 +163,18 @@
     "_id": "6abfc010c872370a0ea11809",
     "courseCode": "CSEN 605",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Omar Khalil"],
+    "instructors": [
+      "Dr. Omar Khalil"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 },
-      { "major": "DMET", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      },
+      {
+        "major": "DMET",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -112,9 +183,14 @@
     "_id": "6abfc011c872370a0ea1180a",
     "courseCode": "CSEN 502",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hossam El-Din Ahmed"],
+    "instructors": [
+      "Dr. Hossam El-Din Ahmed"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 5 }
+      {
+        "major": "CS",
+        "semester": 5
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -123,10 +199,18 @@
     "_id": "6abfc012c872370a0ea1180b",
     "courseCode": "DMET 502",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Amr Goneid"],
+    "instructors": [
+      "Dr. Amr Goneid"
+    ],
     "eligibleGroups": [
-      { "major": "DMET", "semester": 5 },
-      { "major": "CS", "semester": 7 }
+      {
+        "major": "DMET",
+        "semester": 5
+      },
+      {
+        "major": "CS",
+        "semester": 7
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -135,16 +219,42 @@
     "_id": "6abfc013c872370a0ea1180c",
     "courseCode": "AS 102",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nadia Soliman"],
+    "instructors": [
+      "Dr. Nadia Soliman"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -153,16 +263,42 @@
     "_id": "6abfc014c872370a0ea1180d",
     "courseCode": "SM 101",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nadia Soliman"],
+    "instructors": [
+      "Dr. Nadia Soliman"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -171,16 +307,42 @@
     "_id": "6abfc015c872370a0ea1180e",
     "courseCode": "CPS 402",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nadia Soliman"],
+    "instructors": [
+      "Dr. Nadia Soliman"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -189,16 +351,42 @@
     "_id": "6abfc016c872370a0ea1180f",
     "courseCode": "RPW 401",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nadia Soliman"],
+    "instructors": [
+      "Dr. Nadia Soliman"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -207,16 +395,42 @@
     "_id": "6abfc017c872370a0ea11810",
     "courseCode": "DE 101",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hanan Wagdi"],
+    "instructors": [
+      "Dr. Hanan Wagdi"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -225,16 +439,42 @@
     "_id": "6abfc018c872370a0ea11811",
     "courseCode": "DE 202",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hanan Wagdi"],
+    "instructors": [
+      "Dr. Hanan Wagdi"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -243,16 +483,42 @@
     "_id": "6abfc019c872370a0ea11812",
     "courseCode": "DE 303",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hanan Wagdi"],
+    "instructors": [
+      "Dr. Hanan Wagdi"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -261,16 +527,42 @@
     "_id": "6abfc020c872370a0ea11813",
     "courseCode": "DE 404",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hanan Wagdi"],
+    "instructors": [
+      "Dr. Hanan Wagdi"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "CS", "semester": 2 },
-      { "major": "CS", "semester": 3 },
-      { "major": "CS", "semester": 4 },
-      { "major": "DMET", "semester": 1 },
-      { "major": "DMET", "semester": 2 },
-      { "major": "DMET", "semester": 3 },
-      { "major": "DMET", "semester": 4 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "CS",
+        "semester": 3
+      },
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 3
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -279,12 +571,26 @@
     "_id": "6abfc021c872370a0ea11814",
     "courseCode": "CSEN 905",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Sherif El-Kassas"],
+    "instructors": [
+      "Dr. Sherif El-Kassas"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 },
-      { "major": "CS", "semester": 10 },
-      { "major": "DMET", "semester": 9 },
-      { "major": "DMET", "semester": 10 }
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -293,12 +599,26 @@
     "_id": "6abfc022c872370a0ea11815",
     "courseCode": "CSEN 907",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hossam El-Din Ahmed"],
+    "instructors": [
+      "Dr. Hossam El-Din Ahmed"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 },
-      { "major": "CS", "semester": 10 },
-      { "major": "DMET", "semester": 9 },
-      { "major": "DMET", "semester": 10 }
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -307,10 +627,18 @@
     "_id": "6abfc023c872370a0ea11816",
     "courseCode": "CSEN 909",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Amr Goneid"],
+    "instructors": [
+      "Dr. Amr Goneid"
+    ],
     "eligibleGroups": [
-      { "major": "DMET", "semester": 9 },
-      { "major": "DMET", "semester": 10 }
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -319,10 +647,18 @@
     "_id": "6abfc024c872370a0ea11817",
     "courseCode": "CSEN 911",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nada El-Fishawy"],
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 },
-      { "major": "CS", "semester": 10 }
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -331,12 +667,26 @@
     "_id": "6abfc025c872370a0ea11818",
     "courseCode": "CSEN 1005",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Amr Goneid"],
+    "instructors": [
+      "Dr. Amr Goneid"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 },
-      { "major": "CS", "semester": 10 },
-      { "major": "DMET", "semester": 9 },
-      { "major": "DMET", "semester": 10 }
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -345,12 +695,26 @@
     "_id": "6abfc026c872370a0ea11819",
     "courseCode": "CSEN 1016",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nada El-Fishawy"],
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 },
-      { "major": "CS", "semester": 10 },
-      { "major": "DMET", "semester": 9 },
-      { "major": "DMET", "semester": 10 }
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -359,9 +723,14 @@
     "_id": "6abfc027c872370a0ea1181a",
     "courseCode": "DMET 901",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Amr Goneid"],
+    "instructors": [
+      "Dr. Amr Goneid"
+    ],
     "eligibleGroups": [
-      { "major": "DMET", "semester": 9 }
+      {
+        "major": "DMET",
+        "semester": 9
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -370,9 +739,14 @@
     "_id": "6abfc028c872370a0ea1181b",
     "courseCode": "CSEN 901",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Hossam El-Din Ahmed"],
+    "instructors": [
+      "Dr. Hossam El-Din Ahmed"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 }
+      {
+        "major": "CS",
+        "semester": 9
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -381,9 +755,14 @@
     "_id": "6abfc029c872370a0ea1181c",
     "courseCode": "CSEN 903",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Sherif El-Kassas"],
+    "instructors": [
+      "Dr. Sherif El-Kassas"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 9 }
+      {
+        "major": "CS",
+        "semester": 9
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -392,9 +771,14 @@
     "_id": "6abfc030c872370a0ea1181d",
     "courseCode": "DMET 902",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Omar Khalil"],
+    "instructors": [
+      "Dr. Omar Khalil"
+    ],
     "eligibleGroups": [
-      { "major": "DMET", "semester": 9 }
+      {
+        "major": "DMET",
+        "semester": 9
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -403,9 +787,14 @@
     "_id": "6abfc031c872370a0ea1181e",
     "courseCode": "DMET 904",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Omar Khalil"],
+    "instructors": [
+      "Dr. Omar Khalil"
+    ],
     "eligibleGroups": [
-      { "major": "DMET", "semester": 9 }
+      {
+        "major": "DMET",
+        "semester": 9
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -414,10 +803,18 @@
     "_id": "6abfc032c872370a0ea1181f",
     "courseCode": "CSEN 102",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Nada El-Fishawy"],
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -426,10 +823,18 @@
     "_id": "6abfc033c872370a0ea11820",
     "courseCode": "MATH 103",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Ahmed Hassan"],
+    "instructors": [
+      "Dr. Ahmed Hassan"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -438,10 +843,18 @@
     "_id": "6abfc034c872370a0ea11821",
     "courseCode": "CHEMp 102",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -450,10 +863,18 @@
     "_id": "6abfc035c872370a0ea11822",
     "courseCode": "CHEMt 102",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -462,10 +883,18 @@
     "_id": "6abfc036c872370a0ea11823",
     "courseCode": "PHYS 101",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
@@ -474,12 +903,128 @@
     "_id": "6abfc037c872370a0ea11824",
     "courseCode": "EDPT 201",
     "termId": "6abf8000c872370a0ea11700",
-    "instructors": ["Dr. Laila Mostafa"],
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
     "eligibleGroups": [
-      { "major": "CS", "semester": 1 },
-      { "major": "DMET", "semester": 1 }
+      {
+        "major": "CS",
+        "semester": 1
+      },
+      {
+        "major": "DMET",
+        "semester": 1
+      }
     ],
     "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10001",
+    "courseCode": "CSEN 403",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Ahmed Hassan"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10002",
+    "courseCode": "CSEN 202",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Laila Mostafa"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 2
+      },
+      {
+        "major": "DMET",
+        "semester": 2
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10003",
+    "courseCode": "CSIS 402",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Sherif El-Kassas"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10004",
+    "courseCode": "CSEN 602",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Amr Goneid"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 6
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10005",
+    "courseCode": "DMET 602",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Omar Khalil"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "DMET",
+        "semester": 6
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10006",
+    "courseCode": "CSEN 1016",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Nada El-Fishawy"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 10
+      }
+    ],
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   }
 ]

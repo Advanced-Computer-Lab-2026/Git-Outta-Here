@@ -60,10 +60,10 @@ const advisingNavigationGroups = [
     key: 'advising',
     label: 'Academic Advising',
     items: [
-      { to: '/student/courses', label: 'Courses & History' },
+      { to: '/student/academic-records', label: 'Academic Records' },
       { to: '/student/schedule', label: 'My Weekly Schedule' },
       { to: '/student/graduation', label: 'Graduation Plan' },
-      { to: '/student/preferences', label: 'Preferences' },
+      { to: '/student/preferences', label: 'Scheduling Preferences' },
     ],
   },
   {

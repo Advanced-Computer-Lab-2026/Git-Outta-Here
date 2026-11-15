@@ -414,7 +414,7 @@ async function seedStaffUsers(staffMap) {
  * 8. Course Offerings
  */
 async function seedCourseOfferings(termMap, adminMap) {
-  const allCourses = await Course.find({ status: 'ACTIVE' }, 'courseCode _id').lean();
+  const allCourses = await Course.find({}, 'courseCode _id').lean();
   const courseCodeMap = {};
   allCourses.forEach((c) => {
     courseCodeMap[c.courseCode] = c._id;
