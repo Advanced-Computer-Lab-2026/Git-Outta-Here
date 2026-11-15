@@ -327,6 +327,13 @@ async function seedTranscripts() {
       if (email === 'ahmed.ali@student.guc.edu.eg' && sem === 1) forceFailCode = 'EDPT 201';
       else if (student.academicStanding === 'PROBATION' && sem === 1 && planned[0]) forceFailCode = planned[0].courseCode;
 
+      if (forceFailCode) {
+        const forcedCourse = eligibleFor(student, sem).find((c) => c.courseCode === forceFailCode);
+        if (forcedCourse && !toTake.some((c) => c.courseCode === forceFailCode)) {
+          toTake.push(forcedCourse);
+        }
+      }
+
       toTake.forEach((course, idx) => {
         const cKey = keyOf(course._id.toString(), year, season);
         if (seen.has(cKey)) return;
