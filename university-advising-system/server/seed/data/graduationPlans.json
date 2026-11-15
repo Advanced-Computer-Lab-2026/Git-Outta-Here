@@ -304,6 +304,14 @@
         ],
         "totalCredits": 4
       }
+    ],
+    "decidedAt": "2026-09-23T10:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Approved. The plan is complete and within the credit limits.",
+        "decidedAt": "2026-09-23T10:00:00.000Z"
+      }
     ]
   },
   {
@@ -405,6 +413,14 @@
           }
         ],
         "totalCredits": 4
+      }
+    ],
+    "decidedAt": "2026-10-11T10:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Approved for graduation.",
+        "decidedAt": "2026-10-11T10:00:00.000Z"
       }
     ]
   },
@@ -549,6 +565,14 @@
         ],
         "totalCredits": 8
       }
+    ],
+    "decidedAt": "2026-11-12T10:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Approved after the revision.",
+        "decidedAt": "2026-11-12T10:00:00.000Z"
+      }
     ]
   },
   {
@@ -593,6 +617,14 @@
           }
         ],
         "totalCredits": 6
+      }
+    ],
+    "decidedAt": "2026-08-31T10:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Approved. Exit exam noted for CSEN 301.",
+        "decidedAt": "2026-08-31T10:00:00.000Z"
       }
     ]
   },
@@ -700,6 +732,103 @@
           }
         ],
         "totalCredits": 4
+      }
+    ],
+    "decidedAt": "2026-10-24T10:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Approved for graduation.",
+        "decidedAt": "2026-10-24T10:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "studentEmail": "hassan.mahmoud@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "status": "DRAFT",
+    "totalRemainingCredits": 14,
+    "coordinatorResponse": "Summer 2027 exceeds the credit allowance. Move one course to Spring 2027 and resubmit.",
+    "decisionHistory": [
+      {
+        "decision": "REJECTED",
+        "note": "Summer 2027 exceeds the credit allowance. Move one course to Spring 2027 and resubmit.",
+        "decidedAt": "2026-10-30T10:00:00.000Z"
+      }
+    ],
+    "plannedTerms": [
+      {
+        "termName": "Winter 2026",
+        "termSeason": "WINTER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 601",
+            "creditHours": 6,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 6
+      },
+      {
+        "termName": "Summer 2027",
+        "termSeason": "SUMMER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 602",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 603",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 8
+      }
+    ]
+  },
+  {
+    "studentEmail": "mariam.hany@student.guc.edu.eg",
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "status": "DRAFT",
+    "totalRemainingCredits": 10,
+    "coordinatorResponse": "CSEN 603 is planned before its prerequisite. Re-order the terms.",
+    "decisionHistory": [
+      {
+        "decision": "REJECTED",
+        "note": "CSEN 603 is planned before its prerequisite. Re-order the terms.",
+        "decidedAt": "2026-11-05T10:00:00.000Z"
+      }
+    ],
+    "plannedTerms": [
+      {
+        "termName": "Winter 2026",
+        "termSeason": "WINTER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 603",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 4
+      },
+      {
+        "termName": "Spring 2027",
+        "termSeason": "SPRING",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 601",
+            "creditHours": 6,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 6
       }
     ]
   }

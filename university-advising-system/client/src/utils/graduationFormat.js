@@ -38,3 +38,18 @@ export function planSummary(plan) {
 
 export const studentName = (plan) => plan?.student?.user?.fullName || 'Unknown student';
 export const advisorName = (plan) => plan?.advisor?.user?.fullName || 'Former advisor';
+
+// A plan the Coordinator rejected comes back to its Advisor as a private draft that carries the Coordinator's note.
+export const isReturned = (plan) => plan?.status === 'DRAFT' && Boolean(plan?.coordinatorResponse);
+
+// Label and tone to show for a plan; a returned draft reads "Returned" rather than "Draft"
+export const displayStatus = (plan) =>
+  isReturned(plan)
+    ? { label: 'Returned', tone: 'rejected' }
+    : STATUS_META[plan?.status] || { label: plan?.status || 'Unknown', tone: 'draft' };
+
+export const EXIT_EXAM_META = {
+  PENDING: { label: 'Pending', tone: 'waiting' },
+  APPROVED: { label: 'Approved', tone: 'accepted' },
+  REJECTED: { label: 'Rejected', tone: 'rejected' }
+};

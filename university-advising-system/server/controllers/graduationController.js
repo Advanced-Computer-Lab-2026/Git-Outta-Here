@@ -359,6 +359,7 @@ exports.submitPlan = async (req, res, next) => {
 
     plan.status = 'SUBMITTED';
     plan.submittedAt = new Date();
+    plan.coordinatorResponse = undefined; // the previous decision stays in decisionHistory
     await plan.save();
 
     try {
@@ -380,9 +381,81 @@ exports.submitPlan = async (req, res, next) => {
   }
 };
 
+const MAX_NOTE_LENGTH = 1000;
+
+// Req. 113: the Coordinator accepts or rejects a SUBMITTED plan and must leave a response note.
+//  - ACCEPTED: the student can finish the remaining requirements within one year; the plan becomes visible to the student (Req. 114).
+//  - REJECTED: the plan goes back to its creating Advisor as a private DRAFT that can be corrected and resubmitted.
 exports.decidePlan = async (req, res, next) => {
   try {
-    return errorResponse(res, 'Graduation plan decisions are not implemented yet.', 501);
+    if (!mongoose.isValidObjectId(req.params.id)) return errorResponse(res, 'Graduation plan not found', 404);
+
+    const decision = String(req.body.decision || req.body.status || '').trim().toUpperCase();
+    if (!['ACCEPTED', 'REJECTED'].includes(decision)) {
+      return errorResponse(res, 'A decision of ACCEPTED or REJECTED is required.', 400);
+    }
+    const note = String(req.body.note ?? req.body.coordinatorResponse ?? '').trim();
+    if (!note) return errorResponse(res, 'A response note is required to accept or reject a graduation plan.', 400);
+    if (note.length > MAX_NOTE_LENGTH) {
+      return errorResponse(res, `The response note must be ${MAX_NOTE_LENGTH} characters or fewer.`, 400);
+    }
+
+    const plan = await GraduationPlan.findById(req.params.id);
+    // Private drafts are not the Coordinator's to see, so they are reported as missing
+    if (!plan || plan.status === 'DRAFT') return errorResponse(res, 'Graduation plan not found', 404);
+    if (plan.status !== 'SUBMITTED') {
+      return errorResponse(res, `This plan was already decided (${plan.status.toLowerCase()}).`, 409);
+    }
+
+    const decidedAt = new Date();
+    plan.coordinatorResponse = note;
+    plan.decidedAt = decidedAt;
+    plan.decisionHistory.push({ decision, note, decidedAt });
+    if (decision === 'ACCEPTED') {
+      plan.status = 'ACCEPTED';
+    } else {
+      plan.status = 'DRAFT';
+      plan.submittedAt = undefined;
+    }
+    await plan.save();
+
+    // Req. 117: tell the student. A failed notification must never undo the decision.
+    try {
+      await notificationService.notifyStudent(
+        plan.student,
+        notificationTemplates.graduationPlanDecision({ status: decision, note })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Graduation plan decision dispatch failed:', notificationError.message);
+    }
+
+    const saved = await GraduationPlan.findById(plan._id)
+      .populate(planQuery.PLAN_POPULATE)
+      .populate('plannedTerms.courses.course', 'courseCode courseName creditHours');
+    return successResponse(
+      res,
+      saved,
+      decision === 'ACCEPTED'
+        ? 'Graduation plan accepted.'
+        : 'Graduation plan rejected and returned to the advisor as a draft.'
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req. 114: the signed-in student's own accepted graduation plan, or null until the Coordinator accepts one.
+exports.getMyPlan = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id || req.user._id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+
+    const plan = await GraduationPlan.findOne({ student: student._id, status: 'ACCEPTED' })
+      .sort({ decidedAt: -1, updatedAt: -1 })
+      .select('-decisionHistory')
+      .populate({ path: 'advisor', select: 'user', populate: { path: 'user', select: 'fullName email' } })
+      .populate('plannedTerms.courses.course', 'courseCode courseName creditHours');
+    return successResponse(res, plan || null, plan ? 'Graduation plan fetched successfully' : 'No accepted graduation plan yet');
   } catch (err) {
     next(err);
   }

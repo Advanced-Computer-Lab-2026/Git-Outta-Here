@@ -1124,7 +1124,13 @@ async function seed() {
             totalRemainingCredits: planItem.totalRemainingCredits,
             plannedTerms: resolvedTerms,
             submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined,
-            coordinatorResponse: planItem.coordinatorResponse || undefined
+            coordinatorResponse: planItem.coordinatorResponse || undefined,
+            decidedAt: planItem.decidedAt ? new Date(planItem.decidedAt) : undefined,
+            decisionHistory: (planItem.decisionHistory || []).map((h) => ({
+              decision: h.decision,
+              note: h.note,
+              decidedAt: new Date(h.decidedAt)
+            }))
           });
         }
       }
@@ -1154,7 +1160,8 @@ async function seed() {
             courseCode: courseDoc.courseCode,
             reason: exitItem.reason,
             status: exitItem.status || 'PENDING',
-            coordinatorResponse: exitItem.coordinatorResponse || ''
+            coordinatorResponse: exitItem.coordinatorResponse || '',
+            ...(exitItem.createdAt ? { createdAt: new Date(exitItem.createdAt) } : {})
           });
         }
       }
