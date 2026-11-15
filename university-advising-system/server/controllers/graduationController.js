@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const GraduationPlan = require('../models/GraduationPlan');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
@@ -7,6 +8,7 @@ const AcademicRecord = require('../models/AcademicRecord');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const planQuery = require('../services/graduationPlanQueryService');
 
 function getCreditLimit(student) {
   const sem = student?.currentSemester ;
@@ -77,52 +79,75 @@ async function validatePlannedTerms(student, plannedTerms) {
   return true;
 }
 
+function handleQueryError(res, err, next) {
+  if (err instanceof planQuery.QueryError) return errorResponse(res, err.message, err.statusCode);
+  return next(err);
+}
+
+// Req. 110: the plans I may see.
+//  - Advisor: the plans they created, including their own private drafts (Req. 106).
+//  - Coordinator: every submitted plan; private drafts are never included.
+// Req. 111 / 112: optional ?status=&advisorId=&from=&to=&q= (see graduationPlanQueryService).
 exports.getAll = async (req, res, next) => {
   try {
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status.toUpperCase();
-    if (req.query.studentId) filter.student = req.query.studentId;
+    const { filter, empty } = await planQuery.buildListFilter(req.user, req.query, 'mine');
+    if (empty) return successResponse(res, [], 'Graduation plans fetched successfully');
 
-    const role = (req.user?.role || '').toUpperCase();
-    const userId = req.user?.id || req.user?._id;
-
-    if (role === 'ADVISOR') {
-      const advisor = await Advisor.findOne({ user: userId });
-      if (advisor) {
-        const advisingStudents = await Student.find({ advisor: advisor._id }).select('_id');
-        const studentIds = advisingStudents.map(s => s._id);
-
-        filter.$or = [
-          { advisor: advisor._id },
-          { advisor: userId },
-          { student: { $in: studentIds } },
-          { status: { $ne: 'DRAFT' } }
-        ];
-      } else {
-        filter.$or = [
-          { advisor: userId },
-          { status: { $ne: 'DRAFT' } }
-        ];
-      }
+    if (req.query.studentId && mongoose.isValidObjectId(req.query.studentId)) {
+      filter.$and.push({ student: new mongoose.Types.ObjectId(String(req.query.studentId)) });
     }
 
-    const plans = await GraduationPlan.find(filter)
-      .populate({ path: 'student', populate: { path: 'user', select: 'fullName email' } })
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
-      .sort({ updatedAt: -1 });
-
+    const plans = await planQuery.findPlans(filter);
     return successResponse(res, plans, 'Graduation plans fetched successfully');
   } catch (err) {
-    next(err);
+    return handleQueryError(res, err, next);
   }
 };
 
+// Req. 110 / 111 / 112: submitted plans (never drafts) with filters, search, status counts and paging.
+//  Advisor: the plans they submitted. Coordinator: all submitted plans, plus the Advisors to filter by.
+exports.getSubmitted = async (req, res, next) => {
+  try {
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 100);
+
+    const { viewer, filter, baseFilter, empty } = await planQuery.buildListFilter(req.user, req.query, 'submitted');
+
+    const [counts, total, items, advisors] = await Promise.all([
+      planQuery.countByStatus(baseFilter),
+      empty ? 0 : GraduationPlan.countDocuments(filter),
+      empty ? [] : planQuery.findPlans(filter, { skip: (page - 1) * limit, limit }),
+      viewer.role === 'COORDINATOR' ? planQuery.advisorsWithPlans() : []
+    ]);
+
+    return successResponse(res, {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(Math.ceil(total / limit), 1),
+      counts,
+      advisors
+    }, 'Submitted graduation plans fetched successfully');
+  } catch (err) {
+    return handleQueryError(res, err, next);
+  }
+};
+
+// One plan, with its courses. Private drafts are visible only to the Advisor who created them (Req. 106),
+// a Coordinator sees submitted plans only, and a student sees only their own accepted plan (Req. 114).
 exports.getById = async (req, res, next) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return errorResponse(res, 'Graduation plan not found', 404);
+
     const plan = await GraduationPlan.findById(req.params.id)
-      .populate({ path: 'student', populate: { path: 'user', select: 'fullName email' } })
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } });
+      .populate(planQuery.PLAN_POPULATE)
+      .populate('plannedTerms.courses.course', 'courseCode courseName creditHours');
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    const denied = await planQuery.denyPlanAccess(req.user, plan);
+    if (denied) return errorResponse(res, denied.message, denied.statusCode);
+
     return successResponse(res, plan, 'Graduation plan fetched successfully');
   } catch (err) {
     next(err);

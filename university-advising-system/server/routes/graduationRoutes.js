@@ -26,8 +26,11 @@ router.post('/:id/submit', auth, role(['ADVISOR']), controller.submitPlan);
 // Req. 117 — route + notification declared; decision logic is a handoff (501).
 router.put('/:id/decision', auth, role(['COORDINATOR']), controller.decidePlan);
 
-// General / Read endpoints (Advisor, Coordinator, Student as applicable)
-router.get('/', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
+// Req. 110 / 111 / 112: view, filter and search graduation plans.
+//  /submitted is declared before /:id so it is not read as a plan id.
+router.get('/submitted', auth, role(['ADVISOR', 'COORDINATOR']), controller.getSubmitted);
+router.get('/', auth, role(['ADVISOR', 'COORDINATOR']), controller.getAll);
+// Visibility (private drafts, own plans, accepted-only for students) is enforced inside the controller
 router.get('/:id', auth, controller.getById);
 
 module.exports = router;

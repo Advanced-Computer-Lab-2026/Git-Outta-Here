@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
+import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
 
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
@@ -29,6 +30,7 @@ export default function AdvisorGraduationPlansPage() {
   const [activeTermIndex, setActiveTermIndex] = useState(0);
   const [courseSearch, setCourseSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [submittedRefresh, setSubmittedRefresh] = useState(0);
 
   const [dialogState, setDialogState] = useState({ isOpen: false, title: '', message: '', type: 'alert', onConfirm: null });
 
@@ -311,6 +313,7 @@ export default function AdvisorGraduationPlansPage() {
 
           setViewMode('ROSTER');
           setActivePlan(null);
+          setSubmittedRefresh((n) => n + 1);
           fetchData();
         } catch (err) {
           showAlert('Submission Blocked', err.response?.data?.message || err.message || 'Failed to submit plan.');
@@ -390,33 +393,13 @@ export default function AdvisorGraduationPlansPage() {
       };
     });
 
-  let submittedRows = plans
-    .filter(p => p.status && p.status !== 'DRAFT')
-    .map(plan => {
-      const sObj = plan.student;
-      const sId = sObj?._id || sObj;
-      return {
-        planId: plan._id,
-        studentId: sId,
-        studentObj: typeof sObj === 'object' ? sObj : { _id: sId, studentId: plan.studentId },
-        studentName: sObj?.user?.fullName || sObj?.fullName || plan.studentName || 'Submitted Student',
-        studentCode: sObj?.studentId || plan.studentId || 'N/A',
-        major: sObj?.major || 'CS',
-        semester: sObj?.currentSemester,
-        plan: plan,
-        planStatus: plan.status
-      };
-    });
-
   if (searchQuery.trim()) {
     const q = searchQuery.trim().toLowerCase();
     adviseeRows = adviseeRows.filter(row => row.studentCode.toLowerCase().includes(q) || row.studentName.toLowerCase().includes(q));
-    submittedRows = submittedRows.filter(row => row.studentCode.toLowerCase().includes(q) || row.studentName.toLowerCase().includes(q));
   }
 
   if (selectedStatuses.length > 0) {
     adviseeRows = adviseeRows.filter(row => selectedStatuses.includes(row.planStatus));
-    submittedRows = submittedRows.filter(row => selectedStatuses.includes(row.planStatus));
   }
 
   const tableActionButtonStyle = { width: '110px', minWidth: '110px', textAlign: 'center', justifyContent: 'center' };
@@ -588,7 +571,7 @@ export default function AdvisorGraduationPlansPage() {
     <div className="extra-hours-container" style={{ gap: '14px' }}>
       <div className="extra-hours-header" style={{ marginBottom: '0' }}>
         <h2>Student Graduation Plans Dashboard</h2>
-        <p>Manage senior advising students eligible for graduation plans (Table 1) and view submitted institutional plans (Table 2).</p>
+        <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); fetchData(); }} className="extra-hours-toolbar">
@@ -676,55 +659,14 @@ export default function AdvisorGraduationPlansPage() {
         </div>
       </div>
 
-      {/* TABLE 2: Submitted Graduation Plans Across Institution */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: 0 }}>
-        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '650', color: 'var(--admin-ink)' }}>
-          All Submitted Graduation Plans ({submittedRows.length})
-        </h3>
-        <div className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Major & Semester</th>
-                <th>Plan Status</th>
-                <th>Remaining Credits</th>
-                <th className="text-right" style={{ width: '150px' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan="5" className="text-center">Loading submitted plans...</td></tr>
-              ) : submittedRows.length === 0 ? (
-                <tr>
-                  <td colSpan="5">
-                    <div className="empty-state-box">
-                      <p style={{ margin: 0 }}>No submitted graduation plans found.</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                submittedRows.map((row) => (
-                  <tr key={row.planId} className="clickable-row" onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)} title="View submitted plan">
-                    <td>
-                      <strong>{row.studentName}</strong>
-                      <span className="sub-text">ID: {row.studentCode}</span>
-                    </td>
-                    <td>{row.major} • Sem {row.semester}</td>
-                    <td><span className={`status-badge status-${row.planStatus.toLowerCase()}`}>{row.planStatus}</span></td>
-                    <td><span className="badge-hours">{row.plan ? `${row.plan.totalRemainingCredits} credits` : 'N/A'}</span></td>
-                    <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" className="btn-secondary" style={tableActionButtonStyle} onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
-                        View Plan
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* Req. 110: the plans I submitted, with the Coordinator's decision on each */}
+      <SubmittedPlansView
+        role="ADVISOR"
+        embedded
+        title="My submitted graduation plans"
+        subtitle="The graduation plans you submitted, and the Coordinator's decision on each."
+        refreshSignal={submittedRefresh}
+      />
 
       {/* Filters Modal */}
       {isFilterModalOpen && (
