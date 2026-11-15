@@ -829,13 +829,17 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     ? {
         name: student.fullName,
         email: student.gucEmail,
-        chips: [
-          ...(student.studentId ? [{ label: `ID · ${student.studentId}`, tone: 'id' }] : []),
-          ...(student.studentType
-            ? [{ label: `${formatStudentType(student.studentType)} Student`, tone: 'accent' }]
-            : []),
-          ...(student.enrollmentStatus ? [{ label: student.enrollmentStatus }] : []),
-        ],
+        status: student.enrollmentStatus
+          ? {
+              label:
+                String(student.enrollmentStatus).toUpperCase() === 'ACTIVE'
+                  ? 'Active'
+                  : String(student.enrollmentStatus).toUpperCase() === 'INACTIVE'
+                    ? 'Inactive'
+                    : student.enrollmentStatus,
+              isActive: String(student.enrollmentStatus).toUpperCase() === 'ACTIVE',
+            }
+          : null,
       }
     : null;
 

@@ -1301,6 +1301,9 @@ exports.addMandatoryCourses = async (req, res, next) => {
       });
 
       if (!slot) return errorResponse(res, `Course slot ${slotId} not found`, 404);
+      if (slot.offering?.publicationStatus !== 'published') {
+        return errorResponse(res, `Cannot add slot for ${slot.offering?.course?.courseCode || 'course'}: Course offering is not published`, 400);
+      }
       if (slot.assignedCount >= slot.maxCapacity) {
         return errorResponse(res, `Slot ${slot.groupNumber} for ${slot.offering.course.courseCode} is full`, 400);
       }

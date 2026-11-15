@@ -34,6 +34,136 @@ const summarize = (slots) =>
     { slotCounts: { lecture: 0, tutorial: 0, lab: 0 }, totalCapacity: 0, totalAssigned: 0, totalRemaining: 0 }
   );
 
+function getSlotInstructors(s) {
+  const result = [];
+  if (s.instructor && String(s.instructor).trim()) {
+    result.push(String(s.instructor).trim());
+  } else if (Array.isArray(s.offering?.instructors)) {
+    s.offering.instructors.forEach((ins) => {
+      if (ins && String(ins).trim()) result.push(String(ins).trim());
+    });
+  }
+  return result;
+}
+
+/**
+ * Detects schedule conflicts (room double-bookings and instructor overlaps) across slots.
+ * Returns a Map: offeringIdString -> Set of conflict message strings.
+ */
+function detectScheduleConflicts(slots = []) {
+  const conflictsByOffering = new Map();
+
+  for (let i = 0; i < slots.length; i++) {
+    const s1 = slots[i];
+    const off1 = s1.offering;
+    const off1Id = String(off1?._id || off1 || '');
+    const code1 = off1?.course?.courseCode || off1?.course?.code || 'Course';
+
+    if (off1Id && !conflictsByOffering.has(off1Id)) {
+      conflictsByOffering.set(off1Id, new Set());
+    }
+
+    for (let j = i + 1; j < slots.length; j++) {
+      const s2 = slots[j];
+      const off2 = s2.offering;
+      const off2Id = String(off2?._id || off2 || '');
+      const code2 = off2?.course?.courseCode || off2?.course?.code || 'Course';
+
+      if (off2Id && !conflictsByOffering.has(off2Id)) {
+        conflictsByOffering.set(off2Id, new Set());
+      }
+
+      // Check same term
+      const t1 = String(s1.term?._id || s1.term || '');
+      const t2 = String(s2.term?._id || s2.term || '');
+      if (t1 && t2 && t1 !== t2) continue;
+
+      // Check same day and time overlap
+      if (s1.day !== s2.day || !overlaps(s1, s2)) continue;
+
+      const time1 = `${s1.day} ${s1.startTime}–${s1.endTime}`;
+      const time2 = `${s2.day} ${s2.startTime}–${s2.endTime}`;
+
+      // 1. Room conflict
+      const r1 = String(s1.room || '').trim().toUpperCase();
+      const r2 = String(s2.room || '').trim().toUpperCase();
+      if (r1 && r2 && r1 === r2) {
+        if (off1Id && off2Id && off1Id !== off2Id) {
+          conflictsByOffering.get(off1Id)?.add(`Room Conflict: Room ${r1} double-booked between ${code1} & ${code2} (${time1})`);
+          conflictsByOffering.get(off2Id)?.add(`Room Conflict: Room ${r2} double-booked between ${code2} & ${code1} (${time2})`);
+        } else if (off1Id && String(s1._id) !== String(s2._id)) {
+          conflictsByOffering.get(off1Id)?.add(`Room Conflict: Room ${r1} double-booked in ${code1} (${time1})`);
+        }
+      }
+
+      // 2. Instructor conflict
+      const insts1 = getSlotInstructors(s1);
+      const insts2 = getSlotInstructors(s2);
+      const commonInsts = insts1.filter((i1) =>
+        insts2.some((i2) => i1.toLowerCase() === i2.toLowerCase())
+      );
+
+      commonInsts.forEach((ins) => {
+        if (off1Id && off2Id && off1Id !== off2Id) {
+          conflictsByOffering.get(off1Id)?.add(`Instructor Conflict: ${ins} double-booked between ${code1} & ${code2} (${time1})`);
+          conflictsByOffering.get(off2Id)?.add(`Instructor Conflict: ${ins} double-booked between ${code2} & ${code1} (${time2})`);
+        } else if (off1Id && String(s1._id) !== String(s2._id)) {
+          conflictsByOffering.get(off1Id)?.add(`Instructor Conflict: ${ins} double-booked in ${code1} (${time1})`);
+        }
+      });
+    }
+  }
+
+  return conflictsByOffering;
+}
+
+function getContactHourSplit(creditHours) {
+  const ch = Number(creditHours) || 0;
+  switch (ch) {
+    case 6:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 2 };
+    case 4:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 0 };
+    case 8:
+      return { lectureHours: 4, tutorialHours: 4, labHours: 0 };
+    case 5:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 0 };
+    case 3:
+      return { lectureHours: 1, tutorialHours: 2, labHours: 0 };
+    case 2:
+      return { lectureHours: 2, tutorialHours: 0, labHours: 0 };
+    case 7:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 2 };
+    case 1:
+      return { lectureHours: 1, tutorialHours: 0, labHours: 0 };
+    default: {
+      const lectureHours = Math.ceil(ch / 2);
+      return {
+        lectureHours,
+        tutorialHours: Math.max(0, ch - lectureHours),
+        labHours: 0,
+      };
+    }
+  }
+}
+
+function getApplicableSlotTypes(course) {
+  if (!course) return ['lecture', 'tutorial', 'lab'];
+  const rawLec = Number(course.lectureHours) || 0;
+  const rawTut = Number(course.tutorialHours) || 0;
+  const rawLab = Number(course.labHours) || 0;
+  const hasExplicit = rawLec > 0 || rawTut > 0 || rawLab > 0;
+  const split = hasExplicit
+    ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
+    : getContactHourSplit(Number(course.creditHours) || 0);
+
+  const allowed = [];
+  if (split.lectureHours > 0) allowed.push('lecture');
+  if (split.tutorialHours > 0) allowed.push('tutorial');
+  if (split.labHours > 0) allowed.push('lab');
+  return allowed.length > 0 ? allowed : ['lecture'];
+}
+
 /**
  * Derives eligible major/semester groups from Course details (major and recommendedSemester).
  * Major 'BOTH' expands to both CS and DMET groups.
@@ -107,6 +237,7 @@ function normalizePayload(body = {}) {
     startTime: String(s?.startTime ?? ''),
     endTime: String(s?.endTime ?? ''),
     room: String(s?.room ?? '').trim().toUpperCase(),
+    instructor: String(s?.instructor ?? '').trim() || (instructors[0] || ''),
     maxCapacity: Number(s?.maxCapacity ?? s?.capacity),
   }));
 
@@ -121,7 +252,7 @@ function normalizePayload(body = {}) {
     } else if (toMinutes(s.startTime) >= toMinutes(s.endTime)) {
       errors.push(`${label}: end time must be after start time.`);
     }
-    if (!s.room) errors.push(`${label}: room is required.`);
+    if (!s.room) errors.push(`${label}: location is required.`);
     if (!Number.isInteger(s.maxCapacity) || s.maxCapacity < 1) errors.push(`${label}: maximum capacity must be a positive whole number.`);
 
     const key = `${s.type}-${s.groupNumber}`;
@@ -129,7 +260,7 @@ function normalizePayload(body = {}) {
     seenSlotKeys.add(key);
   });
 
-  if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
+  if (errors.length) throw new ServiceError(400, errors.join(' '), errors);
 
   return { courseId, termId, instructors, eligibleGroups, slots };
 }
@@ -141,13 +272,30 @@ async function getOfferingDetails(id) {
   const offering = await CourseOffering.findById(id).populate('course').populate('term');
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
+  const defaultInstructor = Array.isArray(offering.instructors) && offering.instructors.length > 0
+    ? offering.instructors[0]
+    : '';
+
   const slots = (await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1 })).map((s) => {
     const slotJson = s.toJSON();
     slotJson.componentType = slotJson.type;
+    if (!slotJson.instructor && defaultInstructor) {
+      slotJson.instructor = defaultInstructor;
+    }
     return slotJson;
   });
 
-  return { ...offering.toJSON(), slots, summary: summarize(slots) };
+  const termId = offering.term?._id || offering.term;
+  let conflicts = [];
+  if (termId) {
+    const allTermSlots = await CourseSlot.find({ term: termId })
+      .populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode courseName code name' } })
+      .lean();
+    const conflictsByOffering = detectScheduleConflicts(allTermSlots);
+    conflicts = Array.from(conflictsByOffering.get(String(offering._id)) || []);
+  }
+
+  return { ...offering.toJSON(), slots, summary: summarize(slots), conflicts };
 }
 
 async function createOffering(body, userId) {
@@ -166,39 +314,72 @@ async function createOffering(body, userId) {
   }
 
   if (await CourseOffering.exists({ course: course._id, term: term._id })) {
-    throw new ServiceError(409, 'This course already has an offering in the selected term.');
+    throw new ServiceError(
+      409,
+      `Duplicate offering: "${course.courseCode} — ${course.courseName}" already has an offering in ${term.name}.`
+    );
   }
 
-  // Room clashes inside the submitted slots.
+  // Room and instructor clashes inside the submitted slots.
   const clashes = [];
+  const applicableTypes = getApplicableSlotTypes(course);
+  data.slots.forEach((s, i) => {
+    if (!applicableTypes.includes(s.type)) {
+      const prettyTypes = applicableTypes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' or ');
+      clashes.push(`Slot #${i + 1}: ${course.courseCode || 'Course'} does not include ${s.type} sections. Applicable section type(s): ${prettyTypes}.`);
+    }
+  });
+
   data.slots.forEach((a, i) => {
     data.slots.slice(i + 1).forEach((b) => {
-      if (a.day === b.day && a.room === b.room && overlaps(a, b)) {
-        clashes.push(`Room ${a.room} is double-booked: ${describe(a)} overlaps ${describe(b)}.`);
+      if (a.day === b.day && overlaps(a, b)) {
+        if (a.room === b.room) {
+          clashes.push(`Location ${a.room} is double-booked: ${describe(a)} overlaps ${describe(b)}.`);
+        }
+        if (a.instructor && b.instructor && a.instructor.toLowerCase() === b.instructor.toLowerCase()) {
+          clashes.push(`Instructor ${a.instructor} is double-booked: ${describe(a)} overlaps ${describe(b)}.`);
+        }
       }
     });
   });
 
-  // Room clashes against every existing slot in the same term.
-  const existing = await CourseSlot.find({
-    term: term._id,
-    day: { $in: [...new Set(data.slots.map((s) => s.day))] },
-    room: { $in: [...new Set(data.slots.map((s) => s.room))] },
-  })
-    .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'code' } })
-    .lean();
+  // Room and instructor clashes against every existing slot in the same term.
+  if (data.slots.length > 0) {
+    const existing = await CourseSlot.find({
+      term: term._id,
+      day: { $in: [...new Set(data.slots.map((s) => s.day))] },
+    })
+      .populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } })
+      .lean();
 
-  data.slots.forEach((s) => {
-    existing.forEach((e) => {
-      if (e.day === s.day && e.room === s.room && overlaps(s, e)) {
-        clashes.push(
-          `Room ${s.room} is already used on ${s.day} ${e.startTime}-${e.endTime} by ${e.offering?.course?.code ?? 'another course'} (${e.type} group ${e.groupNumber}).`
-        );
-      }
+    data.slots.forEach((s) => {
+      existing.forEach((e) => {
+        if (e.day === s.day && overlaps(s, e)) {
+          const otherCourseCode = e.offering?.course?.courseCode || e.offering?.course?.code || 'another course';
+          if (String(e.room || '').toUpperCase() === s.room) {
+            clashes.push(
+              `Location ${s.room} is already used on ${s.day} ${e.startTime}-${e.endTime} by ${otherCourseCode} (${e.type} group ${e.groupNumber}).`
+            );
+          }
+          if (s.instructor) {
+            const existingInstructors = e.instructor
+              ? [e.instructor]
+              : (Array.isArray(e.offering?.instructors) ? e.offering.instructors : []);
+            const hasInstConflict = existingInstructors.some(
+              (inst) => String(inst).trim().toLowerCase() === s.instructor.toLowerCase()
+            );
+            if (hasInstConflict) {
+              clashes.push(
+                `Instructor ${s.instructor} is already assigned on ${s.day} ${e.startTime}-${e.endTime} in ${otherCourseCode} (${e.type} group ${e.groupNumber}).`
+              );
+            }
+          }
+        }
+      });
     });
-  });
+  }
 
-  if (clashes.length) throw new ServiceError(409, 'Room conflict detected.', clashes);
+  if (clashes.length) throw new ServiceError(409, clashes[0], clashes);
 
   // Standalone MongoDB has no multi-document transactions, so clean up manually if the slot insert fails.
   let offering;
@@ -282,13 +463,28 @@ async function listOfferings({ termId, termName, major, semester, status } = {})
     slotsByOffering.get(key).push(slotJson);
   });
 
+  const termIds = [...new Set(offerings.map((o) => String(o.term?._id || o.term)).filter(Boolean))];
+  const allTermSlots = termIds.length > 0
+    ? await CourseSlot.find({ term: { $in: termIds } })
+        .populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode courseName code name' } })
+        .lean()
+    : [];
+
+  const conflictsByOffering = detectScheduleConflicts(allTermSlots);
+
   return offerings
     .map((o) => {
-      const offeringSlots = slotsByOffering.get(String(o._id)) ?? [];
+      const defaultInst = Array.isArray(o.instructors) && o.instructors.length > 0 ? o.instructors[0] : '';
+      const offeringSlots = (slotsByOffering.get(String(o._id)) ?? []).map((slotJson) => ({
+        ...slotJson,
+        instructor: slotJson.instructor || defaultInst,
+      }));
+      const conflicts = Array.from(conflictsByOffering.get(String(o._id)) || []);
       return {
         ...o.toJSON(),
         slots: offeringSlots,
         summary: summarize(offeringSlots),
+        conflicts,
       };
     })
     .sort((a, b) => (a.course?.courseCode ?? '').localeCompare(b.course?.courseCode ?? ''));
@@ -305,7 +501,7 @@ async function deleteOffering(id) {
   if (assignedSlots.length) {
     throw new ServiceError(
       409,
-      'This offering has assigned students. Move or remove those assignments before deleting it.',
+      'Cannot delete offering: Students are assigned to its slots. Unassign students first.',
       assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
     );
   }
@@ -333,7 +529,7 @@ async function deleteSlot(offeringId, slotId) {
 
   throw new ServiceError(
     409,
-    'This slot has assigned students. Move or remove those assignments before deleting it.',
+    'Cannot delete slot: Students are assigned to this slot. Unassign students first.',
     [`${describe(slot)} has ${slot.assignedCount} assigned student(s).`]
   );
 }
@@ -352,7 +548,7 @@ async function updatePublicationStatus(id, status) {
     if (assignedSlots.length) {
       throw new ServiceError(
         409,
-        'This offering cannot be unpublished because it has assigned students in active schedules.',
+        'Cannot unpublish: Students are assigned to slots. Unassign students first.',
         assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
       );
     }
@@ -399,6 +595,16 @@ async function updateOffering(id, updateData) {
     if (!CourseOffering.PUBLICATION_STATUSES.includes(publicationStatus)) {
       throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
     }
+    if (publicationStatus === 'draft' && offering.publicationStatus === 'published') {
+      const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
+      if (assignedSlots.length) {
+        throw new ServiceError(
+          409,
+          'Cannot unpublish: Students are assigned to slots. Unassign students first.',
+          assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
+        );
+      }
+    }
     offering.publicationStatus = publicationStatus;
   }
 
@@ -408,7 +614,7 @@ async function updateOffering(id, updateData) {
 
 async function createSlot(offeringId, slotData = {}) {
   if (!isId(offeringId)) throw new ServiceError(400, 'Invalid offering id.');
-  const offering = await CourseOffering.findById(offeringId);
+  const offering = await CourseOffering.findById(offeringId).populate('course');
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
   const type = String(slotData.type ?? '').toLowerCase();
@@ -418,9 +624,22 @@ async function createSlot(offeringId, slotData = {}) {
   const endTime = String(slotData.endTime ?? '');
   const room = String(slotData.room ?? '').trim().toUpperCase();
   const maxCapacity = Number(slotData.maxCapacity !== undefined ? slotData.maxCapacity : slotData.capacity);
+  const offeringInstructors = Array.isArray(offering.instructors)
+    ? offering.instructors.map((i) => String(i).trim()).filter(Boolean)
+    : [];
+  const rawInstructor = slotData.instructor !== undefined ? String(slotData.instructor ?? '').trim() : '';
+  const instructor = rawInstructor || (offeringInstructors[0] || '');
 
   const errors = [];
   if (!CourseSlot.SLOT_TYPES.includes(type)) errors.push('Type must be lecture, tutorial or lab.');
+
+  const applicableTypes = getApplicableSlotTypes(offering.course);
+  if (!applicableTypes.includes(type)) {
+    const courseCode = offering.course?.courseCode || 'This course';
+    const prettyTypes = applicableTypes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' or ');
+    errors.push(`${courseCode} does not include ${type} sections. Applicable section type(s): ${prettyTypes}.`);
+  }
+
   if (!Number.isInteger(groupNumber) || groupNumber < 1) errors.push('Group number must be a positive whole number.');
   if (!CourseSlot.DAYS.includes(day)) errors.push(`Day must be one of: ${CourseSlot.DAYS.join(', ')}.`);
   if (!CourseSlot.TIME_REGEX.test(startTime) || !CourseSlot.TIME_REGEX.test(endTime)) {
@@ -428,10 +647,13 @@ async function createSlot(offeringId, slotData = {}) {
   } else if (toMinutes(startTime) >= toMinutes(endTime)) {
     errors.push('End time must be after start time.');
   }
-  if (!room) errors.push('Room is required.');
+  if (!room) errors.push('Location is required.');
+  if (offeringInstructors.length > 0 && !instructor) {
+    errors.push('An instructor must be allocated to this slot.');
+  }
   if (!Number.isInteger(maxCapacity) || maxCapacity < 1) errors.push('Maximum capacity must be a positive whole number.');
 
-  if (errors.length) throw new ServiceError(400, 'Validation failed.', errors);
+  if (errors.length) throw new ServiceError(400, errors.join(' '), errors);
 
   // Group number uniqueness check within offering
   const duplicate = await CourseSlot.findOne({
@@ -439,24 +661,45 @@ async function createSlot(offeringId, slotData = {}) {
     type,
     groupNumber
   });
-  if (duplicate) throw new ServiceError(409, `Offering already has a ${type} group ${groupNumber}.`);
-
-  // Room conflict check in the term
-  const conflict = await CourseSlot.findOne({
-    term: offering.term,
-    day,
-    room,
-    $or: [
-      { startTime: { $lt: endTime }, endTime: { $gt: startTime } }
-    ]
-  }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode code' } });
-
-  if (conflict) {
-    const courseCode = conflict.offering?.course?.courseCode || conflict.offering?.course?.code || 'another course';
+  if (duplicate) {
     throw new ServiceError(
       409,
-      `Room conflict detected: ${room} on ${day} ${startTime}-${endTime} overlaps with ${courseCode} (${conflict.type} group ${conflict.groupNumber}) ${conflict.startTime}-${conflict.endTime}.`
+      `Duplicate section group: this offering already has a ${type} Group ${groupNumber} scheduled on ${duplicate.day} (${duplicate.startTime}–${duplicate.endTime}${duplicate.room ? ` in ${duplicate.room}` : ''}).`
     );
+  }
+
+  // Check overlapping slots in the same term and day for both Location (room) and Instructor conflicts
+  const overlappingSlots = await CourseSlot.find({
+    term: offering.term,
+    day,
+    startTime: { $lt: endTime },
+    endTime: { $gt: startTime }
+  }).populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } });
+
+  for (const existingSlot of overlappingSlots) {
+    const courseCode = existingSlot.offering?.course?.courseCode || existingSlot.offering?.course?.code || 'another course';
+
+    if (String(existingSlot.room || '').trim().toUpperCase() === room) {
+      throw new ServiceError(
+        409,
+        `Location conflict detected: ${room} on ${day} ${startTime}-${endTime} is already occupied by ${courseCode} (${existingSlot.type} group ${existingSlot.groupNumber}) ${existingSlot.startTime}-${existingSlot.endTime}.`
+      );
+    }
+
+    if (instructor) {
+      const existingInstructors = existingSlot.instructor
+        ? [existingSlot.instructor]
+        : (Array.isArray(existingSlot.offering?.instructors) ? existingSlot.offering.instructors : []);
+      const hasInstConflict = existingInstructors.some(
+        (inst) => String(inst).trim().toLowerCase() === instructor.toLowerCase()
+      );
+      if (hasInstConflict) {
+        throw new ServiceError(
+          409,
+          `Instructor conflict detected: ${instructor} is already assigned to ${courseCode} (${existingSlot.type} group ${existingSlot.groupNumber}) on ${day} ${existingSlot.startTime}-${existingSlot.endTime}.`
+        );
+      }
+    }
   }
 
   const slot = await CourseSlot.create({
@@ -468,6 +711,7 @@ async function createSlot(offeringId, slotData = {}) {
     startTime,
     endTime,
     room,
+    instructor,
     maxCapacity,
     assignedCount: 0
   });
@@ -477,15 +721,28 @@ async function createSlot(offeringId, slotData = {}) {
 
 async function updateSlot(offeringId, slotId, updateData = {}) {
   if (!isId(offeringId) || !isId(slotId)) throw new ServiceError(400, 'Invalid offering or slot id.');
-  const slot = await CourseSlot.findOne({ _id: slotId, offering: offeringId });
+  const [slot, offering] = await Promise.all([
+    CourseSlot.findOne({ _id: slotId, offering: offeringId }),
+    CourseOffering.findById(offeringId).populate('course')
+  ]);
   if (!slot) throw new ServiceError(404, 'Slot not found in this offering.');
 
-  const type = updateData.type;
+  const type = updateData.type ? String(updateData.type).toLowerCase() : undefined;
+  if (type) {
+    if (!CourseSlot.SLOT_TYPES.includes(type)) throw new ServiceError(400, 'Type must be lecture, tutorial or lab.');
+    const applicableTypes = getApplicableSlotTypes(offering?.course);
+    if (!applicableTypes.includes(type)) {
+      const courseCode = offering?.course?.courseCode || 'This course';
+      const prettyTypes = applicableTypes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' or ');
+      throw new ServiceError(400, `${courseCode} does not include ${type} sections. Applicable section type(s): ${prettyTypes}.`);
+    }
+  }
   const groupNumber = updateData.groupNumber !== undefined ? Number(updateData.groupNumber) : (updateData.group !== undefined ? Number(updateData.group) : undefined);
   const day = updateData.day;
   const startTime = updateData.startTime;
   const endTime = updateData.endTime;
   const room = updateData.room !== undefined ? String(updateData.room).trim().toUpperCase() : undefined;
+  const instructor = updateData.instructor !== undefined ? String(updateData.instructor ?? '').trim() : undefined;
   const maxCapacity = updateData.maxCapacity !== undefined ? Number(updateData.maxCapacity) : (updateData.capacity !== undefined ? Number(updateData.capacity) : undefined);
 
   // Capacity Check
@@ -496,13 +753,17 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
     }
   }
 
-  // Timetable Conflict Check
+  // Timetable Conflict Check (Location and Instructor)
   const updatedDay = day || slot.day;
   const updatedStart = startTime || slot.startTime;
   const updatedEnd = endTime || slot.endTime;
   const updatedRoom = room || slot.room;
+  const fallbackInstructor = Array.isArray(offering?.instructors) && offering.instructors.length > 0
+    ? offering.instructors[0]
+    : '';
+  const updatedInstructor = instructor !== undefined ? instructor : (slot.instructor || fallbackInstructor);
 
-  if (day || startTime || endTime || room) {
+  if (day || startTime || endTime || room || instructor !== undefined) {
     if (!CourseSlot.DAYS.includes(updatedDay)) throw new ServiceError(400, 'Invalid day.');
     if (!CourseSlot.TIME_REGEX.test(updatedStart) || !CourseSlot.TIME_REGEX.test(updatedEnd)) {
       throw new ServiceError(400, 'Start and end times must use the HH:mm format.');
@@ -511,21 +772,38 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
       throw new ServiceError(400, 'End time must be after start time.');
     }
 
-    const conflict = await CourseSlot.findOne({
+    const overlappingSlots = await CourseSlot.find({
       _id: { $ne: slotId },
       term: slot.term,
       day: updatedDay,
-      room: updatedRoom,
-      $or: [
-        { startTime: { $lt: updatedEnd }, endTime: { $gt: updatedStart } }
-      ]
-    }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'code' } });
+      startTime: { $lt: updatedEnd },
+      endTime: { $gt: updatedStart }
+    }).populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } });
 
-    if (conflict) {
-      throw new ServiceError(
-        409,
-        `Room conflict detected: ${updatedRoom} on ${updatedDay} ${updatedStart}-${updatedEnd} overlaps with ${conflict.offering?.course?.code ?? 'another course'} (${conflict.type} group ${conflict.groupNumber}) ${conflict.startTime}-${conflict.endTime}.`
-      );
+    for (const existingSlot of overlappingSlots) {
+      const courseCode = existingSlot.offering?.course?.courseCode || existingSlot.offering?.course?.code || 'another course';
+
+      if (String(existingSlot.room || '').trim().toUpperCase() === updatedRoom) {
+        throw new ServiceError(
+          409,
+          `Location conflict detected: ${updatedRoom} on ${updatedDay} ${updatedStart}-${updatedEnd} is already occupied by ${courseCode} (${existingSlot.type} group ${existingSlot.groupNumber}) ${existingSlot.startTime}-${existingSlot.endTime}.`
+        );
+      }
+
+      if (updatedInstructor) {
+        const existingInstructors = existingSlot.instructor
+          ? [existingSlot.instructor]
+          : (Array.isArray(existingSlot.offering?.instructors) ? existingSlot.offering.instructors : []);
+        const hasInstConflict = existingInstructors.some(
+          (inst) => String(inst).trim().toLowerCase() === updatedInstructor.toLowerCase()
+        );
+        if (hasInstConflict) {
+          throw new ServiceError(
+            409,
+            `Instructor conflict detected: ${updatedInstructor} is already assigned to ${courseCode} (${existingSlot.type} group ${existingSlot.groupNumber}) on ${updatedDay} ${existingSlot.startTime}-${existingSlot.endTime}.`
+          );
+        }
+      }
     }
   }
 
@@ -551,26 +829,41 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
   if (startTime) slot.startTime = startTime;
   if (endTime) slot.endTime = endTime;
   if (room) slot.room = room;
+  if (instructor !== undefined) slot.instructor = instructor;
   if (maxCapacity) slot.maxCapacity = maxCapacity;
 
   await slot.save();
   return { id: slot._id, ...slot.toJSON() };
 }
 
-async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, userId) {
+async function duplicateOfferings({ sourceYear, sourceSeason, sourceTermId, targetTermId }, userId) {
   if (!isId(targetTermId)) throw new ServiceError(400, 'A valid targetTermId is required.');
 
-  const normalizedSeason = sourceSeason.charAt(0).toUpperCase() + sourceSeason.slice(1).toLowerCase();
-  const sourceTermName = `${normalizedSeason} ${sourceYear}`;
-  const sourceTerm = await AcademicTerm.findOne({ name: new RegExp(`^${sourceTermName}$`, 'i') });
-  if (!sourceTerm) throw new ServiceError(404, `Source academic term '${sourceTermName}' not found.`);
+  let sourceTerm = null;
+  if (sourceTermId) {
+    if (!isId(sourceTermId)) throw new ServiceError(400, 'A valid sourceTermId is required.');
+    sourceTerm = await AcademicTerm.findById(sourceTermId);
+  } else if (sourceYear && sourceSeason) {
+    const normalizedSeason = sourceSeason.charAt(0).toUpperCase() + sourceSeason.slice(1).toLowerCase();
+    const sourceTermName = `${normalizedSeason} ${sourceYear}`;
+    sourceTerm = await AcademicTerm.findOne({ name: new RegExp(`^${sourceTermName}$`, 'i') });
+  }
+
+  if (!sourceTerm) {
+    const termLabel = sourceTermId || `${sourceSeason} ${sourceYear}`;
+    throw new ServiceError(404, `Source academic term '${termLabel}' not found.`);
+  }
 
   const targetTerm = await AcademicTerm.findById(targetTermId);
   if (!targetTerm) throw new ServiceError(404, 'Target academic term not found.');
 
+  if (sourceTerm._id.toString() === targetTerm._id.toString()) {
+    throw new ServiceError(400, 'Target term cannot be the same as the source term.');
+  }
+
   const sourceOfferings = await CourseOffering.find({ term: sourceTerm._id }).populate('course');
   if (!sourceOfferings.length) {
-    return { created: [], skipped: [], conflicts: [], message: 'No offerings found in the source term.' };
+    return { created: [], skipped: [], conflicts: [], message: `No offerings found in source term '${sourceTerm.name}'.` };
   }
 
   // Pre-load existing offerings in target term to prevent N separate queries
@@ -591,7 +884,7 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
 
   const created = [];
   const skipped = [];
-  const conflictSet = new Set();
+  const newOfferingIds = [];
 
   for (const srcOff of sourceOfferings) {
     if (!srcOff.course) continue;
@@ -625,6 +918,7 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
         startTime: s.startTime,
         endTime: s.endTime,
         room: s.room,
+        instructor: s.instructor || (srcOff.instructors?.[0] || ''),
         maxCapacity: s.maxCapacity,
         assignedCount: 0,
       }));
@@ -633,51 +927,7 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
         await CourseSlot.insertMany(newSlotsData);
       }
 
-      const targetSlots = await CourseSlot.find({
-        term: targetTerm._id,
-        day: { $in: newSlotsData.map((s) => s.day) },
-        room: { $in: newSlotsData.map((s) => s.room) },
-      }).populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode' } });
-
-      newSlotsData.forEach((ns) => {
-        targetSlots.forEach((ts) => {
-          const tsOfferingId = ts.offering?._id?.toString() || ts.offering?.toString();
-          if (tsOfferingId && tsOfferingId !== newOff._id.toString() && ts.day === ns.day && ts.room === ns.room && overlaps(ns, ts)) {
-            const otherCode = ts.offering?.course?.courseCode || 'Another course';
-            conflictSet.add(`${courseCode} & ${otherCode} · Room ${ns.room} (${ns.day} ${ns.startTime}–${ns.endTime})`);
-          }
-        });
-      });
-
-      const instructors = srcOff.instructors || [];
-      const newLectureSlots = newSlotsData.filter((s) => s.type === 'lecture');
-      if (instructors.length > 0 && newLectureSlots.length > 0) {
-        const instructorOfferings = await CourseOffering.find({
-          term: targetTerm._id,
-          instructors: { $in: instructors },
-          _id: { $ne: newOff._id },
-        }).populate('course');
-
-        const instructorSlots = await CourseSlot.find({
-          offering: { $in: instructorOfferings.map((o) => o._id) },
-          type: 'lecture',
-        }).populate('offering');
-
-        newLectureSlots.forEach((ns) => {
-          instructorSlots.forEach((is) => {
-            if (is.day === ns.day && overlaps(ns, is)) {
-              const offOfferingId = is.offering?._id?.toString() || is.offering?.toString();
-              const off = instructorOfferings.find((o) => o._id.toString() === offOfferingId);
-              const otherCode = off?.course?.courseCode || 'Another course';
-              const doubleBooked = instructors.filter((ins) => off?.instructors?.includes(ins));
-              doubleBooked.forEach((ins) => {
-                conflictSet.add(`${courseCode} & ${otherCode} · ${ins} (${ns.day} ${ns.startTime}–${ns.endTime})`);
-              });
-            }
-          });
-        });
-      }
-
+      newOfferingIds.push(newOff._id);
       created.push(courseCode);
     } catch (err) {
       if (newOff) {
@@ -688,6 +938,21 @@ async function duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, us
       throw err;
     }
   }
+
+  // Detect schedule conflicts for all newly created offerings against target term slots
+  const allTargetSlots = await CourseSlot.find({ term: targetTerm._id })
+    .populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode courseName code name' } })
+    .lean();
+
+  const conflictsByOffering = detectScheduleConflicts(allTargetSlots);
+
+  const conflictSet = new Set();
+  newOfferingIds.forEach((offId) => {
+    const list = conflictsByOffering.get(String(offId));
+    if (list) {
+      list.forEach((c) => conflictSet.add(c));
+    }
+  });
 
   return { created, skipped, conflicts: [...conflictSet] };
 }

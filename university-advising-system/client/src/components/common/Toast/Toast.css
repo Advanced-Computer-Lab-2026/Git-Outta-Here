@@ -42,9 +42,9 @@
 }
 
 .app-toast--error {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
+  background: #fff8f8;
+  color: #a12c2c;
+  border-color: #f1caca;
 }
 
 .app-toast__text {

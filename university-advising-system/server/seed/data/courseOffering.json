@@ -4,7 +4,8 @@
     "courseCode": "MATH 301",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Ahmed Hassan"
+      "Dr. Ahmed Hassan",
+      "Eng. Tarek Mansour"
     ],
     "eligibleGroups": [
       {
@@ -24,7 +25,8 @@
     "courseCode": "PHYSp 301",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Laila Mostafa",
+      "Eng. Youssef Adel"
     ],
     "eligibleGroups": [
       {
@@ -44,7 +46,8 @@
     "courseCode": "PHYSt 301",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Laila Mostafa",
+      "Eng. Youssef Adel"
     ],
     "eligibleGroups": [
       {
@@ -64,7 +67,8 @@
     "courseCode": "CSEN 301",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Nada El-Fishawy",
+      "Eng. Salma El-Masry"
     ],
     "eligibleGroups": [
       {
@@ -84,7 +88,8 @@
     "courseCode": "MATH 501",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Ahmed Hassan"
+      "Dr. Ahmed Hassan",
+      "Eng. Tarek Mansour"
     ],
     "eligibleGroups": [
       {
@@ -104,7 +109,8 @@
     "courseCode": "DMET 501",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hossam El-Din Ahmed"
+      "Dr. Hossam El-Din Ahmed",
+      "Eng. Mostafa Kamel"
     ],
     "eligibleGroups": [
       {
@@ -124,7 +130,8 @@
     "courseCode": "CSEN 501",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Nada El-Fishawy",
+      "Eng. Salma El-Masry"
     ],
     "eligibleGroups": [
       {
@@ -144,7 +151,8 @@
     "courseCode": "CSEN 503",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Sherif El-Kassas"
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
     ],
     "eligibleGroups": [
       {
@@ -164,7 +172,8 @@
     "courseCode": "CSEN 605",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Omar Khalil"
+      "Dr. Omar Khalil",
+      "Eng. Hassan Ibrahim"
     ],
     "eligibleGroups": [
       {
@@ -184,7 +193,8 @@
     "courseCode": "CSEN 502",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hossam El-Din Ahmed"
+      "Dr. Hossam El-Din Ahmed",
+      "Eng. Mostafa Kamel"
     ],
     "eligibleGroups": [
       {
@@ -200,7 +210,8 @@
     "courseCode": "DMET 502",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Amr Goneid"
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {
@@ -220,7 +231,8 @@
     "courseCode": "AS 102",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nadia Soliman"
+      "Dr. Nadia Soliman",
+      "Ms. Rania Shawky"
     ],
     "eligibleGroups": [
       {
@@ -264,7 +276,8 @@
     "courseCode": "SM 101",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nadia Soliman"
+      "Dr. Nadia Soliman",
+      "Ms. Rania Shawky"
     ],
     "eligibleGroups": [
       {
@@ -308,7 +321,8 @@
     "courseCode": "CPS 402",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nadia Soliman"
+      "Dr. Nadia Soliman",
+      "Ms. Rania Shawky"
     ],
     "eligibleGroups": [
       {
@@ -352,7 +366,8 @@
     "courseCode": "RPW 401",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nadia Soliman"
+      "Dr. Nadia Soliman",
+      "Ms. Rania Shawky"
     ],
     "eligibleGroups": [
       {
@@ -396,7 +411,8 @@
     "courseCode": "DE 101",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hanan Wagdi"
+      "Dr. Hanan Wagdi",
+      "Ms. Heidi Lotfy"
     ],
     "eligibleGroups": [
       {
@@ -440,7 +456,8 @@
     "courseCode": "DE 202",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hanan Wagdi"
+      "Dr. Hanan Wagdi",
+      "Ms. Heidi Lotfy"
     ],
     "eligibleGroups": [
       {
@@ -484,7 +501,8 @@
     "courseCode": "DE 303",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hanan Wagdi"
+      "Dr. Hanan Wagdi",
+      "Ms. Heidi Lotfy"
     ],
     "eligibleGroups": [
       {
@@ -528,7 +546,8 @@
     "courseCode": "DE 404",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hanan Wagdi"
+      "Dr. Hanan Wagdi",
+      "Ms. Heidi Lotfy"
     ],
     "eligibleGroups": [
       {
@@ -572,7 +591,8 @@
     "courseCode": "CSEN 905",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Sherif El-Kassas"
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
     ],
     "eligibleGroups": [
       {
@@ -600,7 +620,8 @@
     "courseCode": "CSEN 907",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hossam El-Din Ahmed"
+      "Dr. Hossam El-Din Ahmed",
+      "Eng. Mostafa Kamel"
     ],
     "eligibleGroups": [
       {
@@ -628,7 +649,8 @@
     "courseCode": "CSEN 909",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Amr Goneid"
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {
@@ -648,7 +670,8 @@
     "courseCode": "CSEN 911",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Karim Zaki",
+      "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
       {
@@ -668,7 +691,8 @@
     "courseCode": "CSEN 1005",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Amr Goneid"
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {
@@ -696,7 +720,8 @@
     "courseCode": "CSEN 1016",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Karim Zaki",
+      "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
       {
@@ -724,7 +749,8 @@
     "courseCode": "DMET 901",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Amr Goneid"
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {
@@ -740,7 +766,8 @@
     "courseCode": "CSEN 901",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Hossam El-Din Ahmed"
+      "Dr. Hossam El-Din Ahmed",
+      "Eng. Mostafa Kamel"
     ],
     "eligibleGroups": [
       {
@@ -756,7 +783,8 @@
     "courseCode": "CSEN 903",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Sherif El-Kassas"
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
     ],
     "eligibleGroups": [
       {
@@ -772,7 +800,8 @@
     "courseCode": "DMET 902",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Omar Khalil"
+      "Dr. Omar Khalil",
+      "Eng. Hassan Ibrahim"
     ],
     "eligibleGroups": [
       {
@@ -788,7 +817,8 @@
     "courseCode": "DMET 904",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Omar Khalil"
+      "Dr. Omar Khalil",
+      "Eng. Hassan Ibrahim"
     ],
     "eligibleGroups": [
       {
@@ -804,7 +834,8 @@
     "courseCode": "CSEN 102",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Karim Zaki",
+      "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
       {
@@ -824,7 +855,8 @@
     "courseCode": "MATH 103",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Ahmed Hassan"
+      "Dr. Ahmed Hassan",
+      "Eng. Tarek Mansour"
     ],
     "eligibleGroups": [
       {
@@ -844,7 +876,8 @@
     "courseCode": "CHEMp 102",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Maged El-Sisi",
+      "Eng. Mariam Nabil"
     ],
     "eligibleGroups": [
       {
@@ -864,7 +897,8 @@
     "courseCode": "CHEMt 102",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Maged El-Sisi",
+      "Eng. Mariam Nabil"
     ],
     "eligibleGroups": [
       {
@@ -884,7 +918,8 @@
     "courseCode": "PHYS 101",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Laila Mostafa",
+      "Eng. Youssef Adel"
     ],
     "eligibleGroups": [
       {
@@ -904,7 +939,8 @@
     "courseCode": "EDPT 201",
     "termId": "6abf8000c872370a0ea11700",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Maged El-Sisi",
+      "Eng. Mariam Nabil"
     ],
     "eligibleGroups": [
       {
@@ -924,7 +960,8 @@
     "courseCode": "CSEN 403",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Ahmed Hassan"
+      "Dr. Ahmed Hassan",
+      "Eng. Tarek Mansour"
     ],
     "eligibleGroups": [
       {
@@ -944,7 +981,8 @@
     "courseCode": "CSEN 202",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Laila Mostafa"
+      "Dr. Laila Mostafa",
+      "Eng. Youssef Adel"
     ],
     "eligibleGroups": [
       {
@@ -964,7 +1002,8 @@
     "courseCode": "CSIS 402",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Sherif El-Kassas"
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
     ],
     "eligibleGroups": [
       {
@@ -984,7 +1023,8 @@
     "courseCode": "CSEN 602",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Amr Goneid"
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {
@@ -1000,7 +1040,8 @@
     "courseCode": "DMET 602",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Omar Khalil"
+      "Dr. Omar Khalil",
+      "Eng. Hassan Ibrahim"
     ],
     "eligibleGroups": [
       {
@@ -1016,7 +1057,8 @@
     "courseCode": "CSEN 1016",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
-      "Dr. Nada El-Fishawy"
+      "Dr. Karim Zaki",
+      "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
       {

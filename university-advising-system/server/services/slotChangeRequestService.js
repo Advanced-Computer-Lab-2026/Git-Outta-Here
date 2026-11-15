@@ -64,6 +64,7 @@ async function findCurrentSlot(request, termDoc) {
   const offering = await CourseOffering.findOne({
     ...courseQuery ? { course: { $exists: true } } : {},
     term: termDoc?._id,
+    publicationStatus: 'published',
   }).populate('course').lean();
 
   if (!offering) return null;
@@ -253,8 +254,14 @@ exports.getRequestDetails = async (requestId) => {
       ? await CourseSlot.findById(currentSlotEntry.slotId).lean()
       : null;
   let offeringId = originalCourseSlot?.offering;
+  if (offeringId) {
+    const offeringDoc = await CourseOffering.findById(offeringId).lean();
+    if (!offeringDoc || offeringDoc.publicationStatus !== 'published') {
+      offeringId = null;
+    }
+  }
   if (!offeringId && termDoc?._id) {
-    const offerings = await CourseOffering.find({ term: termDoc._id })
+    const offerings = await CourseOffering.find({ term: termDoc._id, publicationStatus: 'published' })
       .populate('course', 'courseCode courseName')
       .lean();
     const offering = offerings.find(
@@ -455,6 +462,11 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
   if (!newSlot) {
     const error = new Error('Selected replacement slot not found');
     error.statusCode = 404;
+    throw error;
+  }
+  if (newSlot.offering?.publicationStatus !== 'published') {
+    const error = new Error('Selected replacement slot belongs to an unpublished course offering');
+    error.statusCode = 400;
     throw error;
   }
 

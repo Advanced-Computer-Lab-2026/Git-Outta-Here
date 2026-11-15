@@ -322,30 +322,40 @@ export default function OfferingFormModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!isEditing && existingOffering) {
-      setFormError(`This course is already offered in ${resolvedTerm?.name || 'the selected term'}. Duplicate offerings are not allowed.`);
-      return;
-    }
-    if (!formData.course && !formData.courseId) {
-      setFormError('Select a course before saving this offering.');
-      return;
-    }
+    const errors = [];
     const termId = formData.termId || formData.term || currentTermId;
-    if (!termId) {
-      setFormError('No active academic term found.');
-      return;
-    }
-    if (!formData.instructors || formData.instructors.length === 0) {
-      setFormError('Select at least one instructor before saving this offering.');
-      return;
-    }
     const courseId = formData.courseId || formData.course;
     const groupsToSend = (formData.eligibleGroups && formData.eligibleGroups.length > 0)
       ? formData.eligibleGroups
       : deriveEligibleGroupsFromCourse(selectedCourse);
 
-    if (!groupsToSend || groupsToSend.length === 0) {
-      setFormError('At least one eligible major/semester group is required.');
+    if (!termId) {
+      errors.push('Academic Term is required: Please select the academic term in which this course will be offered.');
+    }
+
+    if (!courseId) {
+      errors.push(`Course is required: Please select a course from the catalogue to offer in ${resolvedTerm?.name || 'the selected term'}.`);
+    } else if (!isEditing && existingOffering) {
+      const codeLabel = selectedCourse?.courseCode
+        ? `${selectedCourse.courseCode}${selectedCourse.courseName ? ` (${selectedCourse.courseName})` : ''}`
+        : 'This course';
+      errors.push(
+        `Duplicate Course Offering: ${codeLabel} is already offered in ${resolvedTerm?.name || 'the selected term'}. Each course can only be offered once per academic term.`
+      );
+    }
+
+    if (!formData.instructors || formData.instructors.length === 0) {
+      errors.push(
+        `Instructor assignment is required: Please select at least one instructor to assign to ${selectedCourse?.courseCode || 'this course offering'}.`
+      );
+    }
+
+    if (courseId && (!groupsToSend || groupsToSend.length === 0)) {
+      errors.push('Eligible student groups required: Please ensure at least one target major (CS, DMET) and semester (1–10) is specified for this offering.');
+    }
+
+    if (errors.length > 0) {
+      setFormError(errors.length === 1 ? errors[0] : `• ${errors.join('\n• ')}`);
       return;
     }
 
@@ -362,7 +372,7 @@ export default function OfferingFormModal({
     };
 
     Promise.resolve(onSubmit(payload)).catch((error) => {
-      setFormError(error.message || 'Could not save this course offering. Please try again.');
+      setFormError(error.message || 'Could not save this course offering. Please verify the selected course, term, and instructors and try again.');
     });
   };
 
@@ -534,7 +544,11 @@ export default function OfferingFormModal({
         </div>
       </section>
 
-      {formError && <div className="admin-courses__form-error" role="alert">{formError}</div>}
+      {formError && (
+        <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
+          {formError}
+        </div>
+      )}
 
       <div className="admin-courses__modal-actions">
         <button
@@ -547,9 +561,9 @@ export default function OfferingFormModal({
         <button
           type="submit"
           className="admin-courses__submit"
-          disabled={(!isEditing && Boolean(existingOffering)) || checkingExisting || !selectedCourseId || !formData.instructors || formData.instructors.length === 0}
+          disabled={checkingExisting}
         >
-          {isEditing ? 'Save Changes' : (existingOffering ? 'Course Already Offered' : 'Create Offering')}
+          {isEditing ? 'Save Changes' : 'Create Offering'}
         </button>
       </div>
     </form>
