@@ -510,7 +510,13 @@ export default function AdvisorExtraHoursRequestsPage() {
                         {req.status}
                       </span>
                     </td>
-                    <td>{req.coordinatorResponse || 'Pending review'}</td>
+                    <td>
+                      {req.coordinatorResponse || (
+                        req.status === 'WITHDRAWN' ? 'Withdrawn before review' :
+                        req.status === 'CANCELLED' ? 'Cancelled before review' :
+                        'Pending review'
+                      )}
+                    </td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <button

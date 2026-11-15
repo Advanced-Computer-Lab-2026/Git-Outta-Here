@@ -957,13 +957,43 @@ async function seed() {
             });
           } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'REFUNDED') {
             decisionHistory.push({
+              action: 'COORDINATOR_APPROVED',
+              title: 'Coordinator Decision',
+              status: 'Approved',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: 'Approved overload for winter semester.',
+              metadata: { decision: 'APPROVED' }
+            });
+
+            decisionHistory.push({
+              action: 'PAID_WALLET',
+              title: 'Overload Fee Paid & Settled',
+              status: 'Paid',
+              actor: {
+                user: studentUser._id,
+                role: 'STUDENT',
+                name: studentUser.fullName || 'Student'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 3),
+              note: `Payment completed via Student Digital Wallet. Reference: PAY-WALLET-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}.`,
+              metadata: {
+                paymentMethod: 'WALLET'
+              }
+            });
+
+            decisionHistory.push({
               action: 'REFUNDED',
+              title: 'Tuition Refunded & Overload Reversed',
               status: 'Refunded',
               actor: {
                 role: 'ADMINISTRATOR',
                 name: 'University Bursar'
               },
-              timestamp: new Date(),
+              timestamp: new Date(Date.now() - 86400000 * 1),
               note: 'Tuition refunded back to student wallet and overload schedule reversed.',
               metadata: {
                 refundedAmount: totalCost
@@ -1093,7 +1123,8 @@ async function seed() {
             status: planItem.status || 'DRAFT',
             totalRemainingCredits: planItem.totalRemainingCredits,
             plannedTerms: resolvedTerms,
-            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined
+            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined,
+            coordinatorResponse: planItem.coordinatorResponse || undefined
           });
         }
       }

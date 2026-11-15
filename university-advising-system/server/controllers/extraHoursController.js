@@ -1101,7 +1101,7 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   });
 
   // Milestone 2: Coordinator Review & Decision
-  if (request.status === 'APPROVED') {
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
     timeline.push({
       milestone: 'COORDINATOR_REVIEW',
       action: 'COORDINATOR_APPROVED',
@@ -1112,7 +1112,9 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
         name: 'Minerva McGonagall',
         role: 'COORDINATOR'
       },
-      note: 'Approved overload for winter semester.',
+      note: request.coordinatorResponse && !request.coordinatorResponse.toLowerCase().includes('reversed')
+        ? request.coordinatorResponse
+        : 'Approved overload for winter semester.',
       metadata: {
         decision: 'APPROVED',
         requestedCreditHours: request.requestedCreditHours
@@ -1148,6 +1150,20 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
       note: 'Extra-hours overload petition was withdrawn by the advisor before coordinator review.',
       metadata: {}
     });
+  } else if (request.status === 'CANCELLED') {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'CANCELLED',
+      title: 'Petition Cancelled',
+      status: 'Cancelled',
+      timestamp: request.updatedAt || new Date(tSubmission.getTime() + 60000),
+      actor: {
+        name: 'Minerva McGonagall',
+        role: 'COORDINATOR'
+      },
+      note: request.coordinatorResponse || 'Overload petition was cancelled.',
+      metadata: { decision: 'CANCELLED' }
+    });
   } else {
     timeline.push({
       milestone: 'COORDINATOR_REVIEW',
@@ -1166,11 +1182,11 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
     });
   }
 
-  // Milestone 3 & 4: Student Settlement & Extra Hours Activation (Only relevant if approved)
-  if (request.status === 'APPROVED') {
+  // Milestone 3 & 4: Student Settlement & Extra Hours Activation
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
     const studentName = request.student?.user?.fullName || 'Ahmed Mohamed Ali';
 
-    if (currentStatus === 'Paid') {
+    if (currentStatus === 'Paid' || currentStatus === 'Refunded') {
       const pMethod = payment?.paymentMethod || request.settlementOption || 'WALLET';
       const methodLabel = pMethod === 'WALLET' ? 'Student Digital Wallet' : 'Payment Gateway (Card)';
       const pRef = payment?.transactionReference || `PAY-${pMethod}-${request._id.toString().slice(-6).toUpperCase()}`;
@@ -1194,22 +1210,24 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
         }
       });
 
-      // Box 4: Extra Hours Activation
-      timeline.push({
-        milestone: 'ACTIVATION',
-        action: 'HOURS_ACTIVATED',
-        title: 'Hours Activated on Schedule',
-        status: 'Active',
-        timestamp: new Date(tPaid.getTime() + 1000),
-        actor: {
-          name: 'Academic System',
-          role: 'SYSTEM'
-        },
-        note: 'The extra credit hours are active on student schedule.',
-        metadata: {
-          activatedCreditHours: request.requestedCreditHours
-        }
-      });
+      // Box 4: Extra Hours Activation (Only for actively paid requests, not refunded ones)
+      if (currentStatus !== 'Refunded') {
+        timeline.push({
+          milestone: 'ACTIVATION',
+          action: 'HOURS_ACTIVATED',
+          title: 'Hours Activated on Schedule',
+          status: 'Active',
+          timestamp: new Date(tPaid.getTime() + 1000),
+          actor: {
+            name: 'Academic System',
+            role: 'SYSTEM'
+          },
+          note: 'The extra credit hours are active on student schedule.',
+          metadata: {
+            activatedCreditHours: request.requestedCreditHours
+          }
+        });
+      }
     } else if (currentStatus === 'Deferred to Next Installment') {
       const defRef = deferredCharge?.installmentReference || `DEF-INST-${request._id.toString().slice(-6).toUpperCase()}`;
       const tDef = tSettlement || new Date(tDecision.getTime() + 180000);
@@ -1285,12 +1303,20 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   // Milestone 4: Refund (if applicable)
   if (currentStatus === 'Refunded') {
     const refundInfo = request.refundHistory?.[0];
+    const tPaid = tSettlement || new Date(tDecision.getTime() + 180000);
+    let tRefund = (refundInfo && refundInfo.refundedAt)
+      ? new Date(refundInfo.refundedAt)
+      : null;
+    if (!tRefund || tRefund <= tPaid) {
+      tRefund = new Date(tPaid.getTime() + 180000);
+    }
+
     timeline.push({
       milestone: 'ADJUSTMENT',
       action: 'REFUNDED',
       title: 'Tuition Refunded & Overload Reversed',
       status: 'Refunded',
-      timestamp: refundInfo?.refundedAt || request.updatedAt,
+      timestamp: tRefund,
       actor: {
         name: 'Bursar Office',
         role: 'ADMINISTRATOR'
