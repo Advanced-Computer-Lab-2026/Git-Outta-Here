@@ -107,11 +107,12 @@ export default function ScheduleTemplate() {
   useEffect(() => {
     if (form.term) {
       import('../../services/api').then(({ default: api }) => {
-        Promise.all([api.get('/offerings'), api.get('/courses')]).then(([offeringsRes, coursesRes]) => {
+        Promise.all([api.get('/offerings', { params: { status: 'published' } }), api.get('/courses')]).then(([offeringsRes, coursesRes]) => {
           const offerings = offeringsRes.data.data || offeringsRes.data;
           const courses = coursesRes.data.data || coursesRes.data;
           const allSlots = [];
-          offerings.forEach(o => {
+          (Array.isArray(offerings) ? offerings : []).forEach(o => {
+            if (o.publicationStatus !== 'published') return;
             const isMatchingMajor = o.eligibleGroups?.some(eg => eg.major === form.major);
             const isMatchingSemester = o.eligibleGroups?.some(eg => eg.semester === Number(form.semester));
             if (form.semester && (!isMatchingMajor || !isMatchingSemester)) return;

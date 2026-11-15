@@ -457,6 +457,9 @@ async function seedCourseOfferings(termMap, adminMap) {
  * 9. Course Slots
  */
 async function seedCourseSlots(termMap, offeringMap) {
+  const allOfferings = await CourseOffering.find({}).lean();
+  const offeringById = new Map(allOfferings.map((o) => [String(o._id), o]));
+
   const slotPayloads = courseSlotData
     .map((s) => {
       const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
@@ -464,6 +467,12 @@ async function seedCourseSlots(termMap, offeringMap) {
         console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
         return null;
       }
+      const offDoc = offeringById.get(String(offeringId));
+      const offInstructors = Array.isArray(offDoc?.instructors) ? offDoc.instructors : [];
+      const fallbackInstructor = s.type === 'lecture'
+        ? (offInstructors[0] || '')
+        : (offInstructors[1] || offInstructors[0] || '');
+
       return {
         offering: offeringId,
         term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
@@ -473,6 +482,7 @@ async function seedCourseSlots(termMap, offeringMap) {
         startTime: s.startTime,
         endTime: s.endTime,
         room: s.room,
+        instructor: s.instructor || fallbackInstructor,
         maxCapacity: s.maxCapacity,
         assignedCount: s.assignedCount || 0,
       };
@@ -482,11 +492,27 @@ async function seedCourseSlots(termMap, offeringMap) {
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
 
-  // Ensure every published course offering has all required component slots seeded
+  // Track occupied (term, day, startTime, room) and (term, day, startTime, instructor)
+  const usedRooms = new Set();
+  const usedInstructors = new Set();
+  for (const sp of slotPayloads) {
+    const termKey = String(sp.term);
+    usedRooms.add(`${termKey}|${sp.day}|${sp.startTime}|${String(sp.room).toUpperCase()}`);
+    const offDoc = offeringById.get(String(sp.offering));
+    const instList = sp.instructor ? [sp.instructor] : (offDoc?.instructors || []);
+    for (const inst of instList) {
+      if (inst) {
+        usedInstructors.add(`${termKey}|${sp.day}|${sp.startTime}|${String(inst).toLowerCase()}`);
+      }
+    }
+  }
+
+  // Ensure every published course offering has all required component slots seeded without location or instructor overlaps
   const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
     .populate('course')
     .lean();
   const autoSlots = [];
+  const allDays = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
   const stdTimes = [
     { startTime: '08:15', endTime: '09:45' },
     { startTime: '10:00', endTime: '11:30' },
@@ -494,6 +520,50 @@ async function seedCourseSlots(termMap, offeringMap) {
     { startTime: '13:45', endTime: '15:15' },
     { startTime: '15:45', endTime: '17:15' },
   ];
+  const lecRooms = Array.from({ length: 20 }, (_, idx) => `H${idx + 1}`);
+  const tutRooms = Array.from({ length: 30 }, (_, idx) => `C5.${201 + idx}`);
+  const labRooms = Array.from({ length: 20 }, (_, idx) => `C7.${101 + idx} LAB`);
+
+  function pickConflictFreeSlot(off, type, groupNumber, preferredDayIdx, preferredTimeIdx, roomPool, maxCapacity) {
+    const termKey = String(off.term);
+    const offInsts = Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors : [''];
+    const orderedInsts = type === 'lecture'
+      ? offInsts
+      : [...offInsts.slice(1), offInsts[0]];
+
+    for (let tOffset = 0; tOffset < stdTimes.length; tOffset++) {
+      const tSlot = stdTimes[(preferredTimeIdx + tOffset) % stdTimes.length];
+      for (let dOffset = 0; dOffset < allDays.length; dOffset++) {
+        const day = allDays[(preferredDayIdx + dOffset) % allDays.length];
+        for (const inst of orderedInsts) {
+          const instKey = `${termKey}|${day}|${tSlot.startTime}|${String(inst).toLowerCase()}`;
+          if (inst && usedInstructors.has(instKey)) continue;
+
+          for (const room of roomPool) {
+            const roomKey = `${termKey}|${day}|${tSlot.startTime}|${String(room).toUpperCase()}`;
+            if (usedRooms.has(roomKey)) continue;
+
+            usedRooms.add(roomKey);
+            if (inst) usedInstructors.add(instKey);
+            return {
+              offering: off._id,
+              term: off.term,
+              type,
+              groupNumber,
+              day,
+              startTime: tSlot.startTime,
+              endTime: tSlot.endTime,
+              room,
+              instructor: inst || '',
+              maxCapacity,
+              assignedCount: 0,
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
 
   for (let i = 0; i < publishedOfferings.length; i++) {
     const off = publishedOfferings[i];
@@ -508,68 +578,22 @@ async function seedCourseSlots(termMap, offeringMap) {
     const needTut = (course.tutorialHours || 0) > 0;
     const needLab = (course.labHours || 0) > 0;
 
-    const tSlot = stdTimes[i % stdTimes.length];
-    const tutSlot = stdTimes[(i + 1) % stdTimes.length];
-    const labSlot = stdTimes[(i + 2) % stdTimes.length];
-
     if (needLec && !hasLec) {
-      autoSlots.push(
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 1,
-          day: 'Saturday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        },
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 2,
-          day: 'Monday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        }
-      );
+      const s1 = pickConflictFreeSlot(off, 'lecture', 1, 0, i % stdTimes.length, lecRooms, 250);
+      const s2 = pickConflictFreeSlot(off, 'lecture', 2, 2, i % stdTimes.length, lecRooms, 250);
+      if (s1) autoSlots.push(s1);
+      if (s2) autoSlots.push(s2);
     }
     if (needTut && !hasTut) {
-      ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'tutorial',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: tutSlot.startTime,
-          endTime: tutSlot.endTime,
-          room: `C5.${201 + ((i + gIdx) % 15)}`,
-          maxCapacity: 30,
-          assignedCount: 0,
-        });
+      [1, 3, 4].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx, (i + 1) % stdTimes.length, tutRooms, 30);
+        if (s) autoSlots.push(s);
       });
     }
     if (needLab && !hasLab) {
-      ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'lab',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: labSlot.startTime,
-          endTime: labSlot.endTime,
-          room: `C7.${101 + ((i + gIdx) % 10)} LAB`,
-          maxCapacity: 25,
-          assignedCount: 0,
-        });
+      [1, 3, 5].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx, (i + 2) % stdTimes.length, labRooms, 25);
+        if (s) autoSlots.push(s);
       });
     }
   }

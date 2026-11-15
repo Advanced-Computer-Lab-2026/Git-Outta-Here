@@ -29,3 +29,21 @@ body {
 button {
   cursor: pointer;
 }
+
+/* ── Unified Error / Alert Banners across folders ────────────────────────── */
+.admin-alert-error,
+.admin-alert--error,
+.state-message.error-message,
+.app-error-banner {
+  padding: 14px 18px;
+  border: 1px solid #f1caca;
+  border-radius: 12px;
+  background: #fff8f8;
+  color: #a12c2c;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+

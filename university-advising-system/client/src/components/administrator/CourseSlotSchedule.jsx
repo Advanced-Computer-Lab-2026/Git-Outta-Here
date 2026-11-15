@@ -51,7 +51,9 @@ export default function CourseSlotSchedule({
   onAddSlot,
   onSlotDelete,
 }) {
+  const [hoveredCell, setHoveredCell] = React.useState(null);
   const safeSlots = Array.isArray(slots) ? slots : [];
+  const canAdd = Boolean(onAddSlot);
 
   // Group slots by Day and Slot Number
   const slotMap = {};
@@ -78,8 +80,7 @@ export default function CourseSlotSchedule({
               </th>
               {SCHEDULE_SLOTS.map((s) => (
                 <th key={s.slotNum} scope="col" className="admin-slot-schedule__col-header">
-                  <div className="admin-slot-schedule__slot-title">{s.label}</div>
-                  <div className="admin-slot-schedule__slot-timing">{s.time}</div>
+                  {s.time}
                 </th>
               ))}
             </tr>
@@ -93,32 +94,43 @@ export default function CourseSlotSchedule({
                 {SCHEDULE_SLOTS.map((s) => {
                   const key = `${day}-${s.slotNum}`;
                   const cellSlots = slotMap[key] || [];
+                  const isHovered = canAdd && hoveredCell === key;
 
                   return (
                     <td
                       key={key}
-                      className={`admin-slot-schedule__cell ${cellSlots.length > 0 ? 'is-occupied' : 'is-empty'}`}
+                      className={`admin-slot-schedule__cell ${cellSlots.length > 0 ? 'is-occupied' : 'is-empty'}${isHovered ? ' is-hovered' : ''}${!canAdd && cellSlots.length === 0 ? ' is-disabled' : ''}`}
+                      title={!canAdd && cellSlots.length === 0 ? 'All required slots for all groups are already scheduled.' : undefined}
+                      onMouseEnter={() => canAdd && setHoveredCell(key)}
+                      onMouseLeave={() => canAdd && setHoveredCell((prev) => (prev === key ? null : prev))}
+                      onClick={() => {
+                        if (cellSlots.length === 0 && canAdd) {
+                          onAddSlot(day, s);
+                        }
+                      }}
                     >
                       {cellSlots.length === 0 ? (
                         <div
-                          className="admin-slot-schedule__empty-cell"
-                          onClick={() => onAddSlot && onAddSlot(day, s)}
-                          role={onAddSlot ? 'button' : undefined}
-                          tabIndex={onAddSlot ? 0 : undefined}
-                          title={onAddSlot ? `Hover & click + to add slot on ${day} (${s.time})` : undefined}
+                          className={`admin-slot-schedule__empty-cell${!canAdd ? ' is-disabled' : ''}`}
+                          role={canAdd ? 'button' : undefined}
+                          tabIndex={canAdd ? 0 : undefined}
                           onKeyDown={(e) => {
-                            if ((e.key === 'Enter' || e.key === ' ') && onAddSlot) {
+                            if ((e.key === 'Enter' || e.key === ' ') && canAdd) {
                               e.preventDefault();
                               onAddSlot(day, s);
                             }
                           }}
                         >
-                          <span className="admin-slot-schedule__dash" aria-hidden="true">—</span>
-                          {onAddSlot && (
+                          {canAdd && (
                             <button
                               type="button"
                               className="admin-slot-schedule__add-btn admin-slot-schedule__add-btn--empty"
                               aria-label={`Add slot on ${day} ${s.label}`}
+                              style={
+                                isHovered
+                                  ? { opacity: 1, pointerEvents: 'auto', visibility: 'visible' }
+                                  : undefined
+                              }
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onAddSlot(day, s);
@@ -134,6 +146,7 @@ export default function CourseSlotSchedule({
                           {cellSlots.map((slot, index) => {
                             const slotId = slot._id || slot.id || `slot-${day}-${s.slotNum}-${index}`;
                             const type = String(slot.type || 'lecture').toLowerCase();
+                            const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
                             const groupNum = slot.groupNumber !== undefined ? slot.groupNumber : (slot.group || 1);
                             const capacity = slot.maxCapacity !== undefined ? slot.maxCapacity : (slot.capacity || 0);
                             const assigned = slot.assignedCount || 0;
@@ -146,85 +159,87 @@ export default function CourseSlotSchedule({
                             ].filter(Boolean).join(' ');
 
                             return (
-                              <div
-                                key={slotId}
-                                className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}
-                                onClick={() => onSlotClick && onSlotClick(slot)}
-                                onKeyDown={(e) => {
-                                  if ((e.key === 'Enter' || e.key === ' ') && onSlotClick) {
-                                    e.preventDefault();
-                                    onSlotClick(slot);
+                              <React.Fragment key={slotId}>
+                                {index > 0 && (
+                                  <div className="admin-slot-schedule__divider" aria-hidden="true" />
+                                )}
+                                <div
+                                  className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}
+                                  onClick={() => onSlotClick && onSlotClick(slot)}
+                                  onKeyDown={(e) => {
+                                    if ((e.key === 'Enter' || e.key === ' ') && onSlotClick) {
+                                      e.preventDefault();
+                                      onSlotClick(slot);
+                                    }
+                                  }}
+                                  role="button"
+                                  tabIndex={0}
+                                  title={
+                                    slot.isCurrent
+                                      ? 'Currently assigned slot'
+                                      : slot.isBlocked
+                                        ? (slot.hasClash ? `Clashes with ${slot.clashWith}` : 'Full — no seats left')
+                                        : slot.isSelectable
+                                          ? `Click to select group ${groupNum} as the replacement slot`
+                                          : 'Click to edit this slot'
                                   }
-                                }}
-                                role="button"
-                                tabIndex={0}
-                                title={
-                                  slot.isCurrent
-                                    ? 'Currently assigned slot'
-                                    : slot.isBlocked
-                                      ? (slot.hasClash ? `Clashes with ${slot.clashWith}` : 'Full — no seats left')
-                                      : slot.isSelectable
-                                        ? `Click to select group ${groupNum} as the replacement slot`
-                                        : 'Click to edit this slot'
-                                }
-                              >
-                                <div className="admin-slot-schedule__card-header">
-                                  <span className={`admin-slot-schedule__type-badge is-${type}`}>
-                                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                                  </span>
-                                  <span className="admin-slot-schedule__group-badge">
+                                >
+                                  <div className="admin-slot-schedule__card-header">
+                                    <strong className="admin-slot-schedule__card-title">
+                                      {typeLabel}
+                                    </strong>
+                                    {slot.historyLabel && (
+                                      <span className="slot-details__history-badge">
+                                        {slot.historyLabel}
+                                      </span>
+                                    )}
+                                    {onSlotDelete && (
+                                      <button
+                                        type="button"
+                                        className={`admin-slot-schedule__card-delete${assigned > 0 ? ' is-blocked' : ''}`}
+                                        title={assigned > 0 ? `Cannot delete: ${assigned} student${assigned === 1 ? '' : 's'} assigned` : 'Delete slot'}
+                                        aria-label={assigned > 0 ? `Cannot delete ${typeLabel} group ${groupNum}: ${assigned} student${assigned === 1 ? '' : 's'} assigned` : `Delete ${typeLabel} group ${groupNum}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onSlotDelete(slotId);
+                                        }}
+                                      >
+                                        ×
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  <span className="admin-slot-schedule__meta">
                                     Group {groupNum}
                                   </span>
-                                  {slot.historyLabel && (
-                                    <span className="slot-details__history-badge">
-                                      {slot.historyLabel}
-                                    </span>
-                                  )}
-                                  {onSlotDelete && (
-                                    <button
-                                      type="button"
-                                      className="admin-slot-schedule__card-delete"
-                                      title="Delete slot"
-                                      aria-label={`Delete ${type} group ${groupNum}`}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        onSlotDelete(slotId);
-                                      }}
-                                    >
-                                      ×
-                                    </button>
-                                  )}
-                                </div>
 
-                                <div className="admin-slot-schedule__card-row admin-slot-schedule__card-row--location">
-                                  <span className="admin-slot-schedule__label">Location:</span>
-                                  <span className="admin-slot-schedule__value">{slot.room || 'TBD'}</span>
-                                </div>
+                                  <span className="admin-slot-schedule__meta">
+                                    {slot.room || 'TBD'}
+                                  </span>
 
-                                <div className="admin-slot-schedule__card-row admin-slot-schedule__card-row--capacity">
-                                  <span className="admin-slot-schedule__label">Capacity:</span>
-                                  <span className="admin-slot-schedule__value">
-                                    {assigned > 0 ? `${assigned} / ${capacity}` : capacity}
+                                  <span className="admin-slot-schedule__meta admin-slot-schedule__card-row--capacity">
+                                    Capacity: <span className="admin-slot-schedule__value">{assigned} / {capacity}</span>
                                   </span>
                                 </div>
-                              </div>
+                              </React.Fragment>
                             );
                           })}
 
-                          {onAddSlot && (
-                            <button
-                              type="button"
-                              className="admin-slot-schedule__add-btn admin-slot-schedule__add-btn--occupied"
-                              aria-label={`Add another slot on ${day} ${s.label}`}
-                              title={`Add another slot on ${day} (${s.time})`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onAddSlot(day, s);
-                              }}
-                            >
-                              <span className="admin-slot-schedule__plus-icon" aria-hidden="true">+</span>
-                              <span>Add Slot</span>
-                            </button>
+                          {onAddSlot && isHovered && (
+                            <div className="admin-slot-schedule__occupied-add">
+                              <button
+                                type="button"
+                                className="admin-slot-schedule__add-btn admin-slot-schedule__add-btn--occupied"
+                                aria-label={`Add another slot on ${day} ${s.label}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onAddSlot(day, s);
+                                }}
+                              >
+                                <span className="admin-slot-schedule__plus-icon" aria-hidden="true">+</span>
+                                <span>Add Slot</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       )}

@@ -193,7 +193,19 @@ export function ProfileView({
                     {getInitials(header.name)}
                   </div>
                   <div className="profile-dossier__identity-copy">
-                    <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                    <div className="profile-dossier__title-row">
+                      <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                      {header.status && (
+                        <span
+                          className={`profile-dossier__status-text ${
+                            header.status.isActive ? 'is-active' : 'is-inactive'
+                          }`}
+                        >
+                          <span className="profile-dossier__status-dot" aria-hidden="true" />
+                          {header.status.label}
+                        </span>
+                      )}
+                    </div>
                     <p className="profile-dossier__email">{header.email || '—'}</p>
                   </div>
                 </div>
