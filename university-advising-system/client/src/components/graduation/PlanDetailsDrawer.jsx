@@ -112,7 +112,7 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
                 </div>
               )}
               <div className="gp-row">
-                <dt>Submitted</dt>
+                <dt>{shown.status === 'DRAFT' ? 'Last updated' : 'Submitted'}</dt>
                 <dd>{formatDate(shown.submittedOn || shown.submittedAt || shown.updatedAt)}</dd>
               </div>
               <div className="gp-row">

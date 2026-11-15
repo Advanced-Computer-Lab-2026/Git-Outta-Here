@@ -104,14 +104,18 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
-// Req. 110 / 111 / 112: submitted plans (never drafts) with filters, search, status counts and paging.
-//  Advisor: the plans they submitted. Coordinator: all submitted plans, plus the Advisors to filter by.
+// Req. 110 / 111 / 112: submitted plans with filters, search, status counts and paging.
+//  Advisor: the plans they created (drafts included when viewing advisor plans or filtering by DRAFT).
+//  Coordinator: all submitted plans (never drafts), plus the Advisors to filter by.
 exports.getSubmitted = async (req, res, next) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 100);
 
-    const { viewer, filter, baseFilter, empty } = await planQuery.buildListFilter(req.user, req.query, 'submitted');
+    const allowDrafts = req.user?.role === 'ADVISOR' && (req.query.includeDrafts === 'true' || req.query.scope === 'mine' || req.query.status === 'DRAFT');
+    const scope = allowDrafts ? 'mine' : 'submitted';
+
+    const { viewer, filter, baseFilter, empty } = await planQuery.buildListFilter(req.user, req.query, scope);
 
     const [counts, total, items, advisors] = await Promise.all([
       planQuery.countByStatus(baseFilter),

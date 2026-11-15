@@ -5,8 +5,15 @@ import PlanDetailsDrawer from './PlanDetailsDrawer';
 import './graduationPlans.css';
 
 const PAGE_SIZE = 20;
-const TABS = [
+const COORDINATOR_TABS = [
   { key: 'ALL', label: 'All' },
+  { key: 'SUBMITTED', label: 'Submitted' },
+  { key: 'ACCEPTED', label: 'Accepted' },
+  { key: 'REJECTED', label: 'Rejected' }
+];
+const ADVISOR_TABS = [
+  { key: 'ALL', label: 'All' },
+  { key: 'DRAFT', label: 'Draft' },
   { key: 'SUBMITTED', label: 'Submitted' },
   { key: 'ACCEPTED', label: 'Accepted' },
   { key: 'REJECTED', label: 'Rejected' }
@@ -16,10 +23,12 @@ const TABS = [
  * Submitted graduation plans (Req. 110 / 111 / 112).
  *  role="COORDINATOR": every submitted plan, searchable by student ID or Advisor name / GUC email, filterable by
  *                      status, Advisor and submission date. Private drafts are never listed.
- *  role="ADVISOR":     the plans this Advisor submitted, with the same status tabs, date filter and search.
+ *  role="ADVISOR":     the plans this Advisor created and submitted (including their private drafts),
+ *                      with status tabs, date filter and search.
  */
 export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtitle, embedded = false, refreshSignal = 0 }) {
   const isCoordinator = role === 'COORDINATOR';
+  const tabs = isCoordinator ? COORDINATOR_TABS : ADVISOR_TABS;
   const listId = useId();
 
   const [searchInput, setSearchInput] = useState('');
@@ -59,6 +68,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
     if (dateError) return undefined;
     const controller = new AbortController();
     const params = { page, limit: PAGE_SIZE };
+    if (!isCoordinator) params.includeDrafts = true;
     if (q) params.q = q;
     if (status !== 'ALL') params.status = status;
     if (advisorId) params.advisorId = advisorId;
@@ -154,12 +164,21 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   return (
     <div className={`gp-page${embedded ? ' gp-page--embedded' : ''}`}>
       <header className="gp-header">
-        <h1 className="gp-title">{heading}</h1>
-        <p className="gp-subtitle">{intro}</p>
+        {embedded ? (
+          <>
+            <h3 className="gp-section-title">{heading}</h3>
+            <p className="gp-section-sub">{intro}</p>
+          </>
+        ) : (
+          <>
+            <h1 className="gp-title">{heading}</h1>
+            <p className="gp-subtitle">{intro}</p>
+          </>
+        )}
       </header>
 
       <div className="gp-tabs" role="tablist" aria-label="Plan status">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -327,8 +346,8 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
               </>
             ) : (
               <>
-                <h2>You haven&apos;t submitted a graduation plan yet</h2>
-                <p>Plans you submit, and the Coordinator&apos;s decision on them, appear here.</p>
+                <h2>You haven&apos;t created or submitted a graduation plan yet</h2>
+                <p>Plans you create, submit, and the Coordinator&apos;s decision on them, appear here.</p>
               </>
             )}
           </div>
@@ -339,7 +358,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                 <th scope="col">Student</th>
                 {isCoordinator && <th scope="col">Advisor</th>}
                 <th scope="col">Plan</th>
-                <th scope="col" className="gp-col-date">Submitted</th>
+                <th scope="col" className="gp-col-date">{isCoordinator ? 'Submitted' : 'Date'}</th>
                 <th scope="col" className="gp-col-status">Status</th>
                 <th scope="col" className="gp-col-action"><span className="gp-sr">Action</span></th>
               </tr>
@@ -375,7 +394,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                           <span>{summary.headline}</span>
                           <span className="gp-sub gp-ellipsis" title={summary.termNames}>{summary.termNames}</span>
                         </td>
-                        <td data-label="Submitted" className="gp-col-date">
+                        <td data-label={plan.status === 'DRAFT' ? 'Updated' : 'Submitted'} className="gp-col-date">
                           {formatDate(plan.submittedOn || plan.submittedAt || plan.updatedAt)}
                         </td>
                         <td data-label="Status" className="gp-col-status">
@@ -383,18 +402,21 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                           {plan.status === 'SUBMITTED' && (
                             <span className="gp-sub">{isCoordinator ? 'Awaiting your decision' : 'Awaiting Coordinator'}</span>
                           )}
+                          {plan.status === 'DRAFT' && (
+                            <span className="gp-sub">In progress</span>
+                          )}
                         </td>
                         <td data-label="Action" className="gp-col-action">
                           <button
                             type="button"
                             className="gp-btn gp-btn--block"
-                            aria-label={`View graduation plan for ${studentName(plan)}`}
+                            aria-label={`${plan.status === 'DRAFT' ? 'View draft' : 'View graduation plan'} for ${studentName(plan)}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               openPlan(plan, e.currentTarget);
                             }}
                           >
-                            View plan
+                            {plan.status === 'DRAFT' ? 'View draft' : 'View plan'}
                           </button>
                         </td>
                       </tr>

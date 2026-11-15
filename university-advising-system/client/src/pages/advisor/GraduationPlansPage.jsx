@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
+import { STATUS_META, statusLabel } from '../../utils/graduationFormat';
 
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
@@ -591,7 +592,7 @@ export default function AdvisorGraduationPlansPage() {
           <span className="active-filters-label">Active Filters:</span>
           {searchQuery && <span className="filter-chip">Search: {searchQuery}<button type="button" onClick={() => setSearchQuery('')}>×</button></span>}
           {selectedStatuses.map((status) => (
-            <span key={status} className="filter-chip">Status: {status}<button type="button" onClick={() => setSelectedStatuses(selectedStatuses.filter(s => s !== status))}>×</button></span>
+            <span key={status} className="filter-chip">Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}<button type="button" onClick={() => setSelectedStatuses(selectedStatuses.filter(s => s !== status))}>×</button></span>
           ))}
           <button type="button" className="clear-all-filters" onClick={() => { setSearchQuery(''); setSelectedStatuses([]); }}>Clear All</button>
         </div>
@@ -600,18 +601,19 @@ export default function AdvisorGraduationPlansPage() {
       {error && <div className="admin-alert-error">{error}</div>}
 
       {/* TABLE 1: Eligible Advising Students Roster */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: 0 }}>
-        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: '650', color: 'var(--admin-ink)' }}>
-          Eligible Senior Advising Students Roster ({adviseeRows.length})
-        </h3>
+      <div className="gp-section">
+        <div className="gp-section-head">
+          <h3 className="gp-section-title">Eligible senior advising students ({adviseeRows.length})</h3>
+          <p className="gp-section-sub">Start a graduation plan, or continue one that is still a draft.</p>
+        </div>
         <div className="admin-table-wrapper">
           <table className="admin-table">
             <thead>
               <tr>
                 <th>Student</th>
-                <th>Major & Semester</th>
-                <th>Plan Status</th>
-                <th>Remaining Credits</th>
+                <th>Major and semester</th>
+                <th>Plan status</th>
+                <th>Remaining credits</th>
                 <th className="text-right" style={{ width: '150px' }}>Action</th>
               </tr>
             </thead>
@@ -643,8 +645,12 @@ export default function AdvisorGraduationPlansPage() {
                         <span className="sub-text">ID: {row.studentCode}</span>
                       </td>
                       <td>{row.major} • Sem {row.semester}</td>
-                      <td><span className={`status-badge status-${planStatus.toLowerCase()}`}>{planStatus}</span></td>
-                      <td><span className="badge-hours">{row.plan ? `${row.plan.totalRemainingCredits} credits` : 'Unassigned'}</span></td>
+                      <td>
+                        {planStatus === 'NO_PLAN'
+                          ? <span className="gp-status gp-status--draft">No plan yet</span>
+                          : <span className={`gp-status gp-status--${(STATUS_META[planStatus] || {}).tone || 'draft'}`}>{statusLabel(planStatus)}</span>}
+                      </td>
+                      <td>{row.plan ? `${row.plan.totalRemainingCredits} credits` : '—'}</td>
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
                         <button type="button" className={actionClassName} style={tableActionButtonStyle} onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
                           {actionLabel}
@@ -673,12 +679,12 @@ export default function AdvisorGraduationPlansPage() {
         <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
           <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
             <div className="filter-modal-header">
-              <h3>Filter Graduation Plans</h3>
+              <h3>Filter graduation plans</h3>
               <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
             </div>
             <div className="filter-checklist-container">
               <div className="filter-section-block">
-                <span className="filter-section-heading">Plan Status</span>
+                <span className="filter-section-heading">Plan status</span>
                 <div className="filter-checkbox-list">
                   {['NO_PLAN', 'DRAFT', 'SUBMITTED', 'REJECTED', 'ACCEPTED'].map((status) => (
                     <label key={status} className="filter-checkbox-item">
@@ -686,7 +692,7 @@ export default function AdvisorGraduationPlansPage() {
                         if (modalStatuses.includes(status)) setModalStatuses(modalStatuses.filter(s => s !== status));
                         else setModalStatuses([...modalStatuses, status]);
                       }} />
-                      <span>{status}</span>
+                      <span>{status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}</span>
                     </label>
                   ))}
                 </div>
