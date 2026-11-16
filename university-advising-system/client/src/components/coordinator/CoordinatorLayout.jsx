@@ -101,9 +101,14 @@ function getPageTitle(pathname) {
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const handleBack = () => {
+    // Extra hours request details -> back to the extra hours requests list.
+    if (pathname === '/coordinator/requests/extra-hours' && search && search.includes('request=')) {
+      navigate('/coordinator/requests/extra-hours');
+      return;
+    }
     const academicMatch = pathname.match(/^\/coordinator\/students\/([^/]+)\/academic-records$/);
     if (academicMatch) {
       navigate(`/coordinator/students/${academicMatch[1]}`);

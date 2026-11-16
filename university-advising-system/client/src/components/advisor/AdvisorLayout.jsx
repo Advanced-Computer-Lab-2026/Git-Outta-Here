@@ -90,6 +90,11 @@ export default function AdvisorLayout({ children }) {
   const { pathname, search } = useLocation();
 
   const handleBack = () => {
+    // Extra hours request workspace -> back to the extra hours requests list.
+    if (pathname === '/advisor/requests/extra-hours' && search && search.includes('view=create')) {
+      navigate('/advisor/requests/extra-hours');
+      return;
+    }
     if (pathname.includes('/schedule-builder')) {
       if (search && search.includes('studentId')) {
         navigate('/advisor/schedule-builder');
