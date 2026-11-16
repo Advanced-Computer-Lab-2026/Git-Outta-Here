@@ -21,7 +21,11 @@ export default function ExtraHoursDecisionHistory({
   isModal = true,
   userRole = 'STUDENT',
   onProceedToPayment,
-  onDownloadDocument
+  onDownloadDocument,
+  // Opt-in presentation tweaks (defaults keep the original behaviour):
+  hideHeading = false,   // inline mode: omit the built-in "Decision & Status History" heading
+  newestFirst = false,   // list the most recent event first
+  actorInTitle = false   // show "Title . Actor name" on one line
 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(Boolean(requestId));
@@ -103,7 +107,8 @@ export default function ExtraHoursDecisionHistory({
     responseNote: request?.coordinatorResponse || 'Decision pending coordinator review.',
     decidedAt: request?.updatedAt
   };
-  const timeline = data?.timeline || [];
+  const chronologicalTimeline = data?.timeline || [];
+  const timeline = newestFirst ? [...chronologicalTimeline].reverse() : chronologicalTimeline;
 
   const handleDownloadPDF = async () => {
     if (onDownloadDocument) {
@@ -199,7 +204,7 @@ export default function ExtraHoursDecisionHistory({
           </div>
 
         </div>
-      ) : (
+      ) : hideHeading ? null : (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <h3 style={{ fontSize: '12px', fontWeight: 700, color: '#171717', textTransform: 'uppercase', letterSpacing: '0.04em', margin: 0 }}>
             Decision & Status History
@@ -248,7 +253,7 @@ export default function ExtraHoursDecisionHistory({
                 <div style={{ position: 'absolute', left: 7, top: 8, bottom: 8, width: 2, background: '#e8e6e0' }} />
 
                 {timeline.map((event, idx) => {
-                  const isCurrent = idx === timeline.length - 1;
+                  const isCurrent = newestFirst ? idx === 0 : idx === timeline.length - 1;
                   const actorName = event.actor?.name === 'Academic Coordinator'
                     ? 'Minerva McGonagall'
                     : (event.actor?.name || '');
@@ -281,6 +286,7 @@ export default function ExtraHoursDecisionHistory({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                           <span style={{ fontWeight: 650, fontSize: '14px', color: '#171717' }}>
                             {event.title?.startsWith('Coordinator Decision') ? 'Coordinator Decision' : (event.title || event.status)}
+                            {actorInTitle && actorName ? ` . ${actorName}` : ''}
                           </span>
                           <span style={{ fontSize: '13px', color: '#737373' }}>
                             {event.timestamp ? new Date(event.timestamp).toLocaleDateString('en-US', {
@@ -293,7 +299,7 @@ export default function ExtraHoursDecisionHistory({
                           </span>
                         </div>
 
-                        {actorName && (
+                        {actorName && !actorInTitle && (
                           <div style={{ fontSize: '13px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>
                             {actorName}
                           </div>
