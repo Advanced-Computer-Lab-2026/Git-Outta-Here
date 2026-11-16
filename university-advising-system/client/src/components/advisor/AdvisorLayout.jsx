@@ -62,11 +62,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="advisor-nav-group__items">
@@ -92,6 +90,11 @@ export default function AdvisorLayout({ children }) {
   const { pathname, search } = useLocation();
 
   const handleBack = () => {
+    // Extra hours request workspace -> back to the extra hours requests list.
+    if (pathname === '/advisor/requests/extra-hours' && search && search.includes('view=create')) {
+      navigate('/advisor/requests/extra-hours');
+      return;
+    }
     if (pathname.includes('/schedule-builder')) {
       if (search && search.includes('studentId')) {
         navigate('/advisor/schedule-builder');

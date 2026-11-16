@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
@@ -6,6 +7,77 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import '../../components/common/ExtraHours/extraHours.css';
 import '../../pages/administrator/adminOfferings.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
+import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
+import './extraHoursRequestsPage.css';
+
+/** Sort key: course code alphabetically by prefix, then numerically by number. */
+function courseCodeKey(code) {
+  const match = String(code || '').match(/^([A-Za-z]+)\s*(\d+)(.*)$/);
+  return match
+    ? `${match[1].toUpperCase()} ${String(Number(match[2])).padStart(6, '0')}${match[3].toUpperCase()}`
+    : String(code || '').toUpperCase();
+}
+
+/**
+ * The current academic term: the one whose teaching period contains today;
+ * otherwise the next one to start; otherwise the most recently ended.
+ */
+function findCurrentTermId(terms, now = Date.now()) {
+  const dated = terms
+    .map((term) => ({
+      id: term._id,
+      start: new Date(term.teachingStart).getTime(),
+      end: new Date(term.teachingEnd).getTime(),
+    }))
+    .filter((term) => !Number.isNaN(term.start) && !Number.isNaN(term.end));
+
+  const running = dated.find((term) => term.start <= now && now <= term.end);
+  if (running) return running.id;
+
+  const upcoming = dated.filter((term) => term.start > now).sort((a, b) => a.start - b.start)[0];
+  if (upcoming) return upcoming.id;
+
+  const latest = dated.sort((a, b) => b.end - a.end)[0];
+  return latest?.id || terms[0]?._id || '';
+}
+
+function byCourseCode(a, b) {
+  return courseCodeKey(a.courseCode).localeCompare(courseCodeKey(b.courseCode));
+}
+
+// Decision-status dropdown options (label shown to the advisor -> stored status value).
+const DECISION_STATUS_OPTIONS = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'APPROVED', label: 'Accepted' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'WITHDRAWN', label: 'Withdrawn' },
+  { value: 'EXPIRED', label: 'Expired' },
+];
+
+// Status label + tone, mirroring the slot change requests table.
+const STATUS_DISPLAY = {
+  PENDING: { label: 'Pending', tone: 'pending' },
+  APPROVED: { label: 'Accepted', tone: 'approved' },
+  REJECTED: { label: 'Rejected', tone: 'rejected' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'withdrawn' },
+  EXPIRED: { label: 'Expired', tone: 'pending' },
+};
+
+/**
+ * Status shown to the advisor. There is no separate "cancelled" state here — a
+ * cancelled request reads as Withdrawn — and a request still pending after its
+ * term's advising deadline reads as Expired (same rule as slot change requests).
+ */
+function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
+  if (req.status === 'CANCELLED') return 'WITHDRAWN';
+  if (req.status === 'PENDING') {
+    const termId = String(req.term?._id || req.term || '');
+    const deadline = deadlineByTermId.get(termId);
+    if (deadline && deadline <= now) return 'EXPIRED';
+  }
+  return req.status;
+}
 
 export default function AdvisorExtraHoursRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -19,16 +91,24 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDecisions, setSelectedDecisions] = useState([]);
+  const [selectedDecision, setSelectedDecision] = useState('');
 
   // Workspace View Mode: 'LIST' | 'CREATE'
   const [viewMode, setViewMode] = useState('LIST');
+  // The workspace is flagged in the URL (?view=create) so the shell's Back
+  // button (and the browser's) returns to the requests list.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isCreateInUrl = searchParams.get('view') === 'create';
+
+  useEffect(() => {
+    if (!isCreateInUrl) setViewMode((mode) => (mode === 'CREATE' ? 'LIST' : mode));
+  }, [isCreateInUrl]);
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedTermId, setSelectedTermId] = useState('');
   const [requestedCourses, setRequestedCourses] = useState([]);
-  const [courseSearch, setCourseSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
-  const [draggingCourseId, setDraggingCourseId] = useState(null);
+  // Which list a course card is being dragged from: 'catalog' | 'requested' | null
+  const [dragSource, setDragSource] = useState(null);
 
   // Confirmation & Alert Popup Dialog State
   const [dialogState, setDialogState] = useState({ isOpen: false, title: '', message: '', type: 'alert', onConfirm: null });
@@ -86,7 +166,16 @@ export default function AdvisorExtraHoursRequestsPage() {
       let dataList = Array.isArray(res) ? res : (res?.data || []);
       setStudents(Array.isArray(studentsRes) ? studentsRes : (studentsRes?.data || []));
       setCourses(Array.isArray(coursesRes) ? coursesRes : (coursesRes?.data || []));
-      setAcademicTerms(Array.isArray(termsRes) ? termsRes : (termsRes?.data || []));
+      const termsList = Array.isArray(termsRes) ? termsRes : (termsRes?.data || []);
+      setAcademicTerms(termsList);
+
+      // Resolve the status the advisor sees (Expired / Withdrawn) before filtering.
+      const deadlineByTermId = new Map();
+      termsList.forEach((term) => {
+        const time = term?.advisingDeadline ? new Date(term.advisingDeadline).getTime() : NaN;
+        if (!Number.isNaN(time)) deadlineByTermId.set(String(term._id), time);
+      });
+      dataList = dataList.map((req) => ({ ...req, displayStatus: getDisplayStatus(req, deadlineByTermId) }));
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
@@ -97,13 +186,13 @@ export default function AdvisorExtraHoursRequestsPage() {
         );
       }
 
-      if (selectedDecisions.length > 0) {
-        dataList = dataList.filter((req) => selectedDecisions.includes(req.status));
+      if (selectedDecision) {
+        dataList = dataList.filter((req) => req.displayStatus === selectedDecision);
       }
 
       dataList.sort((a, b) => {
-        if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
-        if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
+        if (a.displayStatus === 'PENDING' && b.displayStatus !== 'PENDING') return -1;
+        if (a.displayStatus !== 'PENDING' && b.displayStatus === 'PENDING') return 1;
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
 
@@ -114,7 +203,7 @@ export default function AdvisorExtraHoursRequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedDecisions]);
+  }, [searchQuery, selectedDecision]);
 
   useEffect(() => {
     fetchRequests();
@@ -171,11 +260,11 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   const handleOpenCreateWorkspace = () => {
     setSelectedStudentId('');
-    setSelectedTermId(academicTerms[0]?._id || '');
+    setSelectedTermId(findCurrentTermId(academicTerms));
     setRequestedCourses([]);
     setStudentRecords([]);
-    setCourseSearch('');
     setViewMode('CREATE');
+    setSearchParams({ view: 'create' });
   };
 
   const handleOpenDetailsView = (req) => {
@@ -246,6 +335,7 @@ export default function AdvisorExtraHoursRequestsPage() {
       }
 
       setViewMode('LIST');
+      setSearchParams({}, { replace: true });
       fetchRequests();
     } catch (err) {
       showAlert('Error', err.response?.data?.message || err.message || 'Failed to submit extra hours request');
@@ -287,25 +377,47 @@ export default function AdvisorExtraHoursRequestsPage() {
   const requestedCourseIds = new Set(requestedCourses.map((rc) => rc.courseId));
   const requestedCourseCodes = new Set(requestedCourses.map((rc) => rc.courseCode));
 
-  const filteredCatalogCourses = courses.filter((c) => {
-    const matchesSearch =
-      c.courseCode?.toLowerCase().includes(courseSearch.toLowerCase()) ||
-      c.courseName?.toLowerCase().includes(courseSearch.toLowerCase());
-    const isPassed = passedCourseCodes.has(c.courseCode);
-    const isAlreadyRequested = requestedCourseIds.has(c._id) || requestedCourseCodes.has(c.courseCode);
-    return matchesSearch && !isPassed && !isAlreadyRequested;
-  });
+  // Both lists are ordered alphabetically then numerically by course code.
+  const filteredCatalogCourses = courses
+    .filter((c) => {
+      const isPassed = passedCourseCodes.has(c.courseCode);
+      const isAlreadyRequested = requestedCourseIds.has(c._id) || requestedCourseCodes.has(c.courseCode);
+      return !isPassed && !isAlreadyRequested;
+    })
+    .sort(byCourseCode);
+
+  const sortedRequestedCourses = [...requestedCourses].sort(byCourseCode);
+
+  // Drag and drop: catalog -> requested adds a course, requested -> catalog removes it.
+  const handleCourseDragStart = (event, source, courseId) => {
+    event.dataTransfer.setData('text/plain', `${source}:${courseId}`);
+    event.dataTransfer.effectAllowed = 'move';
+    setDragSource(source);
+  };
+
+  const handleCourseDrop = (event, target) => {
+    event.preventDefault();
+    setDragSource(null);
+    const [source, courseId] = event.dataTransfer.getData('text/plain').split(':');
+    if (!courseId || source === target) return;
+    if (target === 'requested') {
+      const droppedCourse = courses.find((c) => String(c._id) === String(courseId));
+      if (droppedCourse) handleAddCourse(droppedCourse);
+    } else {
+      handleRemoveCourse(courseId);
+    }
+  };
 
   const clearFilters = () => {
     setSearchQuery('');
-    setSelectedDecisions([]);
+    setSelectedDecision('');
   };
 
   const columns = [
     {
-      title: 'Student Name',
+      title: 'Student',
       key: 'studentName',
-      render: (_, req) => <strong>{req.student?.user?.fullName || 'N/A'}</strong>,
+      render: (_, req) => <span className="slot-requests__name">{req.student?.user?.fullName || 'N/A'}</span>,
     },
     {
       title: 'Student ID',
@@ -313,29 +425,28 @@ export default function AdvisorExtraHoursRequestsPage() {
       render: (_, req) => <span>{req.student?.studentId}</span>,
     },
     {
-      title: 'Term',
-      key: 'term',
-      render: (_, req) => <>{req.term?.name || 'Current Term'}</>,
-    },
-    {
       title: 'Requested Hours',
       key: 'requestedCreditHours',
-      render: (_, req) => <>{req.requestedCreditHours} hrs</>,
+      render: (_, req) => <>{req.requestedCreditHours} {Number(req.requestedCreditHours) === 1 ? 'Hour' : 'Hours'}</>,
     },
     {
       title: 'Course Count',
       key: 'courseCount',
-      render: (_, req) => <>{req.itemizedCost?.subtotals?.length || 0} courses</>,
+      render: (_, req) => {
+        const count = req.itemizedCost?.subtotals?.length || 0;
+        return <>{count} {count === 1 ? 'Course' : 'Courses'}</>;
+      },
     },
     {
       title: 'Status',
       key: 'status',
       render: (_, req) => {
-        const statusKey = String(req.status || '').toLowerCase();
+        const statusKey = req.displayStatus || req.status;
+        const display = STATUS_DISPLAY[statusKey] || { label: statusKey || 'Pending', tone: 'pending' };
         return (
-          <span className={`admin-offerings__status-text ${statusKey ? `is-${statusKey}` : 'is-draft'}`}>
-            <span className="admin-offerings__status-dot" aria-hidden="true" />
-            {req.status}
+          <span className={`slot-change-status is-${display.tone}`}>
+            <span aria-hidden="true" />
+            {display.label}
           </span>
         );
       },
@@ -346,10 +457,7 @@ export default function AdvisorExtraHoursRequestsPage() {
       align: 'center',
       render: (_, req) => (
         <div className="admin-offerings__row-actions">
-          <button type="button" className="admin-offerings__small-button is-primary" onClick={() => handleOpenDetailsView(req)}>
-            Details
-          </button>
-          {req.status === 'PENDING' && (
+          {(req.displayStatus || req.status) === 'PENDING' && (
             <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(req)}>
               Withdraw
             </button>
@@ -363,49 +471,44 @@ export default function AdvisorExtraHoursRequestsPage() {
   if (viewMode === 'CREATE') {
     return (
       <div className="admin-offerings">
-        <header className="admin-offerings__heading">
+        <header className="admin-offerings__heading eh-request__heading">
           <div>
             <p className="admin-offerings__eyebrow">Academic</p>
-            <h2>Request Extra Credit Hours Workspace</h2>
+            <h2>Request Extra Credit Hours</h2>
           </div>
           <div className="admin-offerings__heading-actions">
-            <button type="button" className="admin-offerings__secondary-action" onClick={() => setViewMode('LIST')}>
-              Cancel / Back
-            </button>
             <button type="button" className="admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
               {actionLoading ? 'Submitting...' : 'Submit Petition'}
             </button>
           </div>
         </header>
 
-        <div className="admin-offerings__create-card">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '8px' }}>
-          <div className="form-group grad-field-group" style={{ margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Advising Student</label>
+        {/* Card 1: request options */}
+        <section className="admin-offerings__filters" aria-label="Extra credit hours request options">
+          <div className="admin-offerings__filter-field eh-request__filter-field">
+            <label htmlFor="extra-hours-request-student">Advising Student:</label>
             <select
-              className="grad-select-control"
+              id="extra-hours-request-student"
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
               required
-              style={{ padding: '8px 10px', fontSize: '12px' }}
             >
               <option value="">-- Choose Advising Student --</option>
               {students.map((st) => (
                 <option key={st._id} value={st._id}>
-                  {st.user?.fullName || st.fullName} ({st.studentId})
+                  {st.user?.fullName || st.fullName} ({st.studentId}) • Semester {st.currentSemester || 5}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="form-group grad-field-group" style={{ margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Academic Term</label>
+          <div className="admin-offerings__filter-field eh-request__filter-field">
+            <label htmlFor="extra-hours-request-term">Academic Term:</label>
             <select
-              className="grad-select-control"
+              id="extra-hours-request-term"
               value={selectedTermId}
               onChange={(e) => setSelectedTermId(e.target.value)}
               required
-              style={{ padding: '8px 10px', fontSize: '12px' }}
             >
               <option value="">-- Choose Term --</option>
               {academicTerms.map((t) => (
@@ -413,140 +516,162 @@ export default function AdvisorExtraHoursRequestsPage() {
               ))}
             </select>
           </div>
-        </div>
+        </section>
 
-        {selectedStudentId && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--admin-ink)' }}>
-              {selectedStudentObj?.user?.fullName || selectedStudentObj?.fullName} — ID: {selectedStudentObj?.studentId} — Sem {selectedStudentObj?.currentSemester || 5}
-            </span>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <span className="active-term-label">Catalog filtered to unattended/failed courses for selected student.</span>
-          <span style={{ fontSize: '12px', fontWeight: 650, color: 'var(--admin-ink)' }}>
-            Total: {totalCalculatedHours} / {studentAllowanceInfo.maxAllowed} hrs max | EGP {totalCalculatedCost.toLocaleString()}
-          </span>
-        </div>
-
-        <div className="grad-modal-split-grid" style={{ minHeight: '320px' }}>
-          <div className="course-bank-panel" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}>
-            <h4>Unattended / Failed Courses Catalog</h4>
-            <input
-              type="text"
-              className="grad-search-input"
-              placeholder="Search catalog..."
-              value={courseSearch}
-              onChange={(e) => setCourseSearch(e.target.value)}
-            />
-            <div className="course-list-scroll" style={{ maxHeight: '240px' }}>
-              {!selectedStudentId ? (
-                <p className="bank-placeholder" style={{ marginTop: '40px' }}>Select an advising student above first.</p>
-              ) : filteredCatalogCourses.length === 0 ? (
-                <p className="bank-placeholder" style={{ marginTop: '40px' }}>No unattended or failed courses found.</p>
-              ) : (
-                filteredCatalogCourses.map((c) => (
-                  <div
-                    key={c._id}
-                    className="catalog-course-card"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', c._id);
-                      e.dataTransfer.effectAllowed = 'copy';
-                      setDraggingCourseId(c._id);
-                    }}
-                    onDragEnd={() => setDraggingCourseId(null)}
-                  >
-                    <div>
-                      <strong>{c.courseCode}</strong>
-                      <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr</span>
-                    </div>
-                    <button type="button" className="admin-offerings__small-button is-primary" onClick={() => handleAddCourse(c)}>
-                      + Add
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mapped-term-panel" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}>
-            <h4>Requested Courses ({requestedCourses.length})</h4>
-            <div
-              className="course-list-scroll"
-              style={{ maxHeight: '260px' }}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const courseId = e.dataTransfer.getData('text/plain');
-                const droppedCourse = courses.find((c) => String(c._id) === String(courseId));
-                if (droppedCourse) handleAddCourse(droppedCourse);
-              }}
-            >
-              {requestedCourses.length === 0 ? (
-                <div className="mapped-empty-box" style={{ padding: '30px 16px', marginTop: '10px' }}>
-                  Click <strong>+ Add</strong> from the catalog.
-                </div>
-              ) : (
-                requestedCourses.map((rc) => {
-                  const rate = rc.isRepeated ? 1000 : 800;
-                  return (
+        {/* Card 2: course selection (drag and drop between the two lists) */}
+        <section className="admin-offerings__create-card" aria-label="Requested courses">
+          <div className="eh-request__columns">
+            <div className="eh-request__column">
+              <div className="eh-request__column-head">
+                <h3>Unattended / Failed Courses Catalog</h3>
+              </div>
+              <div
+                className={`eh-request__list ${dragSource === 'requested' ? 'is-drop-target' : ''}`}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => handleCourseDrop(e, 'catalog')}
+              >
+                {!selectedStudentId ? (
+                  <p className="eh-request__placeholder">Select an advising student above first.</p>
+                ) : filteredCatalogCourses.length === 0 ? (
+                  <p className="eh-request__placeholder">No unattended or failed courses found.</p>
+                ) : (
+                  filteredCatalogCourses.map((c) => (
                     <div
-                      key={rc.courseId}
-                      className="mapped-course-card"
-                      style={{ padding: '8px 12px', background: '#fff', border: '1px solid var(--admin-border)', borderRadius: '6px', marginBottom: '6px' }}
+                      key={c._id}
+                      className="eh-request__card"
+                      title={c.courseName}
+                      draggable
+                      onDragStart={(e) => handleCourseDragStart(e, 'catalog', c._id)}
+                      onDragEnd={() => setDragSource(null)}
                     >
-                      <div className="mapped-course-header">
-                        <div>
-                        <strong>{rc.courseName}</strong>
-                        <strong style={{ display: 'block', fontSize: '12px', margin: '4px 0' }}>{rc.creditHours} cr</strong>
-                        </div>
-                        <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleRemoveCourse(rc.courseId)}>
-                          Remove
-                        </button>
+                      <div className="eh-request__card-top">
+                        <span className="eh-request__code">{c.courseCode}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '11px' }}>
-                        <span className={`status-badge ${rc.isRepeated ? 'status-rejected' : 'status-accepted'}`} style={{ fontSize: '10px', padding: '2px 6px' }}>
-                          {rc.isRepeated ? 'Repeated Course (EGP 1,000/hr)' : 'New Course (EGP 800/hr)'}
-                        </span>
-                        <strong style={{ color: 'var(--admin-ink)' }}>EGP {rc.creditHours * rate}</strong>
-                      </div>
+                      <span className="eh-request__card-sub">
+                        {c.courseName ? `${c.courseName} • ` : ''}{c.creditHours || 4} Credit Hours
+                      </span>
                     </div>
-                  );
-                })
-              )}
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="eh-request__column">
+              <div className="eh-request__column-head">
+                <h3>Requested Courses ({requestedCourses.length})</h3>
+                <span className="eh-request__total">
+                  Total: {totalCalculatedHours} / {studentAllowanceInfo.maxAllowed} hrs max | EGP {totalCalculatedCost.toLocaleString()}
+                </span>
+              </div>
+              <div
+                className={`eh-request__list ${dragSource === 'catalog' ? 'is-drop-target' : ''}`}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => handleCourseDrop(e, 'requested')}
+              >
+                {sortedRequestedCourses.length === 0 ? (
+                  <p className="eh-request__placeholder">Drag courses here from the catalog.</p>
+                ) : (
+                  sortedRequestedCourses.map((rc) => {
+                    const rate = rc.isRepeated ? 1000 : 800;
+                    return (
+                      <div
+                        key={rc.courseId}
+                        className="eh-request__card"
+                        title={rc.courseName}
+                        draggable
+                        onDragStart={(e) => handleCourseDragStart(e, 'requested', rc.courseId)}
+                        onDragEnd={() => setDragSource(null)}
+                      >
+                        <div className="eh-request__card-top">
+                          <span className="eh-request__code">{rc.courseCode}</span>
+                          <span className={`eh-request__tag ${rc.isRepeated ? 'is-repeated' : ''}`}>
+                            {rc.isRepeated ? 'Repeated Course (EGP 1,000/hr)' : 'New Course (EGP 800/hr)'}
+                          </span>
+                        </div>
+                        <span className="eh-request__card-sub">Total: EGP {(rc.creditHours * rate).toLocaleString()}</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {dialogState.isOpen && (
-          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-            <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-              <h3>{dialogState.title}</h3>
-              <p>{dialogState.message}</p>
-              <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
-                {dialogState.type === 'confirm' && (
-                  <button type="button" className="btn-secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-                    Cancel
-                  </button>
-                )}
+        {/* Submit confirmation — same design as the logout confirmation dialog */}
+        {dialogState.isOpen && dialogState.type === 'confirm' && (
+          <div
+            className="admin-logout-confirm-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
+            }}
+          >
+            <section
+              className="admin-logout-confirm-card"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="extra-hours-submit-title"
+              aria-describedby="extra-hours-submit-description"
+            >
+              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <h2 id="extra-hours-submit-title">Submit petition?</h2>
+              <p id="extra-hours-submit-description">{dialogState.message}</p>
+              <div className="admin-logout-confirm-actions">
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="admin-logout-confirm-cancel"
+                  onClick={() => setDialogState({ ...dialogState, isOpen: false })}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="admin-logout-confirm-submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });
                     if (cb) cb();
                   }}
                 >
+                  Submit Petition
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* Alerts (validation / errors) — same design as the logout confirmation dialog */}
+        {dialogState.isOpen && dialogState.type !== 'confirm' && (
+          <div
+            className="admin-logout-confirm-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
+            }}
+          >
+            <section
+              className="admin-logout-confirm-card"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="extra-hours-alert-title"
+              aria-describedby="extra-hours-alert-description"
+            >
+              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <h2 id="extra-hours-alert-title">{dialogState.title}</h2>
+              <p id="extra-hours-alert-description">{dialogState.message}</p>
+              <div className="admin-logout-confirm-actions">
+                <button
+                  type="button"
+                  className="admin-logout-confirm-submit"
+                  onClick={() => setDialogState({ ...dialogState, isOpen: false })}
+                >
                   OK
                 </button>
               </div>
-            </div>
+            </section>
           </div>
         )}
-        </div>
       </div>
     );
   }
@@ -622,14 +747,14 @@ export default function AdvisorExtraHoursRequestsPage() {
   // LIST VIEW
   return (
     <div className="admin-offerings">
-      <header className="admin-offerings__heading">
+      <header className="admin-offerings__heading eh-request__heading">
         <div>
           <p className="admin-offerings__eyebrow">Academic</p>
           <h2>Extra Credit Hours Requests</h2>
         </div>
         <div className="admin-offerings__heading-actions">
           <button type="button" className="admin-offerings__create" onClick={handleOpenCreateWorkspace}>
-            + Request Extra Hours
+            Request Extra Hours
           </button>
         </div>
       </header>
@@ -651,29 +776,18 @@ export default function AdvisorExtraHoursRequestsPage() {
           />
         </div>
 
-        <div className="admin-offerings__filter-field">
-          <span className="admin-offerings__filter-label">Decision Status:</span>
-          <div className="admin-offerings__status-btn-group" role="group" aria-label="Filter by decision status">
-            <button
-              type="button"
-              className={`admin-offerings__status-btn ${selectedDecisions.length === 0 ? 'is-active' : ''}`}
-              onClick={() => setSelectedDecisions([])}
-            >
-              All
-            </button>
-            {['PENDING', 'APPROVED', 'REJECTED'].map((dec) => (
-              <button
-                key={dec}
-                type="button"
-                className={`admin-offerings__status-btn ${selectedDecisions.includes(dec) ? 'is-active' : ''}`}
-                onClick={() =>
-                  setSelectedDecisions(selectedDecisions.includes(dec) ? selectedDecisions.filter((d) => d !== dec) : [...selectedDecisions, dec])
-                }
-              >
-                {dec}
-              </button>
+        <div className="admin-offerings__filter-field admin-offerings__filter-field--term">
+          <label htmlFor="extra-hours-requests-status">Decision Status:</label>
+          <select
+            id="extra-hours-requests-status"
+            value={selectedDecision}
+            onChange={(event) => setSelectedDecision(event.target.value)}
+          >
+            <option value="">All Statuses</option>
+            {DECISION_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
             ))}
-          </div>
+          </select>
         </div>
 
         <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
@@ -689,7 +803,7 @@ export default function AdvisorExtraHoursRequestsPage() {
         <div className="admin-offerings__empty-state">
           <h3>No Extra Credit Hours Requests Found</h3>
           <p>
-            {searchQuery || selectedDecisions.length > 0
+            {searchQuery || selectedDecision
               ? 'No extra-hours requests match your filter criteria.'
               : 'There are no extra credit hours requests yet.'}
           </p>

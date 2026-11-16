@@ -1,0 +1,149 @@
+/* Advisor extra credit hours requests — page-scoped additions on top of the
+   shared admin-offerings layout (adminOfferings.css). */
+
+/* Heading action button sits on the title line rather than centred against
+   the eyebrow + title block. */
+.admin-offerings__heading.eh-request__heading {
+  align-items: flex-end;
+}
+
+/* ── Request workspace: filter card ──────────────────────────────────────── */
+
+.eh-request__filter-field {
+  flex: 1 1 0;
+}
+
+/* ── Request workspace: courses card ─────────────────────────────────────── */
+
+.eh-request__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.eh-request__column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Heading row: title on the left, running total on the right (requested side). */
+.eh-request__column-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 20px;
+}
+
+.eh-request__total {
+  color: #171717;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.eh-request__column h3 {
+  margin: 0;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+/* Both lists are drop zones with identical metrics so the two columns and
+   their cards line up. */
+.eh-request__list {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 360px;
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px dashed #e1dfd8;
+  border-radius: 12px;
+  background: #fbfaf7;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.eh-request__list.is-drop-target {
+  border-color: #c5ad43;
+  background: #fcf9ec;
+}
+
+.eh-request__card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #e8e6e0;
+  border-radius: 10px;
+  background: #fff;
+  cursor: grab;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.eh-request__card:hover {
+  border-color: #d6bd4c;
+  box-shadow: 0 4px 14px rgba(24, 24, 24, 0.06);
+}
+
+.eh-request__card:active {
+  cursor: grabbing;
+}
+
+.eh-request__card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+}
+
+.eh-request__code {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+.eh-request__tag {
+  color: #39724b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.eh-request__tag.is-repeated {
+  color: #a12c2c;
+}
+
+.eh-request__card-sub {
+  overflow: hidden;
+  color: #737373;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eh-request__placeholder {
+  margin: auto;
+  color: #737373;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .eh-request__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eh-request__list {
+    height: 280px;
+  }
+}

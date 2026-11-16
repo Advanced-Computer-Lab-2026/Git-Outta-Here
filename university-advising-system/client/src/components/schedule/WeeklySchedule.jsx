@@ -46,6 +46,13 @@ const buttonPrimary = {
   fontSize: 14,
   fontFamily: UI.font,
 };
+
+const downloadButtonStyle = {
+  fontSize: 13,
+  minHeight: 40,
+  padding: '0 16px',
+  fontFamily: UI.font,
+};
 const buttonGhost = {
   background: '#fff',
   color: '#393939',
@@ -246,7 +253,12 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
   const scheduleCard = (
     <section className="admin-schedule__calendar-card weekly-schedule-print-target">
-      {!embedded && <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>}
+      {!embedded && (
+        <>
+          <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
+          <p className="admin-schedule__subtitle" style={{ margin: '-12px 0 20px' }}>{subtitle}</p>
+        </>
+      )}
       <div className="admin-schedule__table-scroll">
         <table className="admin-schedule__table" aria-label="Weekly schedule">
           <thead>
@@ -321,19 +333,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   return (
     <div className={`admin-schedule weekly-schedule-page${embedded ? ' is-embedded' : ''}`} style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
       {!embedded && (
-        <header className="admin-schedule__heading weekly-schedule-header no-print">
-          <div className="weekly-schedule-header__copy">
+        <header className="admin-schedule__heading weekly-schedule-header no-print" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div className="weekly-schedule-header__copy" style={{ width: 'auto', flex: 1, minWidth: 0 }}>
             <p className="admin-schedule__eyebrow">{adminView ? 'Student Schedule' : 'Academic'}</p>
             <h1 className="admin-schedule__title">My Weekly Schedule</h1>
-            <div className="weekly-schedule-header__meta">
-              <p className="admin-schedule__subtitle">{subtitle}</p>
-              {showDownload && (
-                <button type="button" onClick={handlePrint} style={buttonPrimary}>
-                  Download as PDF
-                </button>
-              )}
-            </div>
           </div>
+          {showDownload && (
+            <button type="button" className="btn-secondary" onClick={handlePrint} style={downloadButtonStyle}>
+              Download as PDF
+            </button>
+          )}
         </header>
       )}
 

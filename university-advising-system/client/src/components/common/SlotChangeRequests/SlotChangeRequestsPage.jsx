@@ -203,16 +203,16 @@ export default function SlotChangeRequestsPage({
         </div>
       </AdminCard>
 
-      <AdminCard className="slot-requests__results">
-        {loading ? (
-          <StateBlock>Loading slot change requests…</StateBlock>
-        ) : requests.length === 0 ? (
-          <StateBlock as="p">
-            {hasFilters
-              ? 'No slot change request match the current filters'
-              : 'No advising-student slot change requests found.'}
-          </StateBlock>
-        ) : (
+      {loading ? (
+        <StateBlock>Loading slot change requests…</StateBlock>
+      ) : requests.length === 0 ? (
+        <StateBlock as="p">
+          {hasFilters
+            ? 'No slot change request match the current filters'
+            : 'No advising student slot change requests found.'}
+        </StateBlock>
+      ) : (
+        <div className="slot-requests__table-wrap">
           <table className="slot-requests__table">
             <thead>
               <tr>
@@ -254,8 +254,8 @@ export default function SlotChangeRequestsPage({
               ))}
             </tbody>
           </table>
-        )}
-      </AdminCard>
+        </div>
+      )}
     </div>
   );
 }
