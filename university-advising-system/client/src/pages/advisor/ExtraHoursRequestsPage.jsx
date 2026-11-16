@@ -5,6 +5,10 @@ import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
+import { AdminCard } from '../../components/administrator/ui';
+import '../../components/common/ProfileView/ProfileView.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
+import '../../components/common/ExtraHours/extraHoursRequestDetails.css';
 import '../../components/common/ExtraHours/extraHours.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
@@ -79,6 +83,23 @@ function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
   return req.status;
 }
 
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1
+    ? parts[0].charAt(0).toUpperCase()
+    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+function DetailField({ label, value, className = '' }) {
+  return (
+    <div className={`profile-dossier__field ${className}`.trim()}>
+      <dt className="profile-dossier__label">{label}</dt>
+      <dd className="profile-dossier__value">{value || '—'}</dd>
+    </div>
+  );
+}
+
 export default function AdvisorExtraHoursRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [students, setStudents] = useState([]);
@@ -99,10 +120,15 @@ export default function AdvisorExtraHoursRequestsPage() {
   // button (and the browser's) returns to the requests list.
   const [searchParams, setSearchParams] = useSearchParams();
   const isCreateInUrl = searchParams.get('view') === 'create';
+  const isDetailsInUrl = Boolean(searchParams.get('request'));
 
   useEffect(() => {
     if (!isCreateInUrl) setViewMode((mode) => (mode === 'CREATE' ? 'LIST' : mode));
   }, [isCreateInUrl]);
+
+  useEffect(() => {
+    if (!isDetailsInUrl) setViewMode((mode) => (mode === 'DETAILS' ? 'LIST' : mode));
+  }, [isDetailsInUrl]);
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedTermId, setSelectedTermId] = useState('');
   const [requestedCourses, setRequestedCourses] = useState([]);
@@ -270,6 +296,7 @@ export default function AdvisorExtraHoursRequestsPage() {
   const handleOpenDetailsView = (req) => {
     setSelectedDetailsRequest(req);
     setViewMode('DETAILS');
+    setSearchParams({ request: req._id });
   };
 
   const handleAddCourse = (course) => {
@@ -466,6 +493,102 @@ export default function AdvisorExtraHoursRequestsPage() {
       ),
     },
   ];
+
+  // Req. 96: withdraw confirmation, shared by the list and the details view
+  const withdrawModal = withdrawingRequest && (
+        <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
+          <div className="admin-modal-card" style={{ maxWidth: 480, borderRadius: 12, padding: 24 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: '#0F172A', fontWeight: 650 }}>
+              Withdraw Overload Petition?
+            </h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+              Are you sure you want to withdraw this extra-hours petition for{' '}
+              <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
+              ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0})
+              ? This will cancel the petition before coordinator evaluation and cannot be undone.
+            </p>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                Reason for Withdrawal (Optional)
+              </label>
+              <textarea
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder="e.g., Student revised schedule course selections..."
+                rows={3}
+                style={{
+                  width: '100%',
+                  borderRadius: 6,
+                  border: '1px solid #CBD5E1',
+                  padding: '8px 12px',
+                  fontSize: '13px',
+                  boxSizing: 'border-box',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={withdrawLoading}
+                onClick={() => setWithdrawingRequest(null)}
+                style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
+              >
+                Keep Petition
+              </button>
+              <button
+                type="button"
+                disabled={withdrawLoading}
+                onClick={handleConfirmWithdraw}
+                style={{
+                  background: '#DC2626',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '8px 18px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: withdrawLoading ? 'not-allowed' : 'pointer',
+                  opacity: withdrawLoading ? 0.75 : 1,
+                }}
+              >
+                {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+
+  // Confirmation & alert popup, shared by the list and the details view
+  const alertDialog = dialogState.isOpen && (
+        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>{dialogState.title}</h3>
+            <p>{dialogState.message}</p>
+            <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+              {dialogState.type === 'confirm' && (
+                <button type="button" className="btn-secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+                  Cancel
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  const cb = dialogState.onConfirm;
+                  setDialogState({ ...dialogState, isOpen: false });
+                  if (cb) cb();
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      );
 
   // CREATE WORKSPACE VIEW
   if (viewMode === 'CREATE') {
@@ -677,69 +800,89 @@ export default function AdvisorExtraHoursRequestsPage() {
   }
 
   // DETAILS VIEW
-  if (viewMode === 'DETAILS') {
+  if (viewMode === 'DETAILS' && selectedDetailsRequest) {
+    const request = requests.find((r) => r._id === selectedDetailsRequest._id) || selectedDetailsRequest;
+    const studentName = request.student?.user?.fullName || 'Unknown student';
+    const statusKey = request.displayStatus || request.status;
+    const statusDisplay = STATUS_DISPLAY[statusKey] || { label: statusKey || 'Pending', tone: 'pending' };
+    const hours = Number(request.requestedCreditHours) || 0;
+    const courseCount = request.itemizedCost?.subtotals?.length || 0;
+
     return (
-      <div className="admin-offerings">
-        <header className="admin-offerings__heading">
+      <div className="profile-page slot-details">
+        <header className="admin-offerings__heading eh-request__heading">
           <div>
             <p className="admin-offerings__eyebrow">Academic</p>
             <h2>Extra Credit Hours Request Details</h2>
           </div>
-          <div className="admin-offerings__heading-actions">
-            {selectedDetailsRequest?.status === 'PENDING' && (
-              <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(selectedDetailsRequest)}>
+          {statusKey === 'PENDING' && (
+            <div className="admin-offerings__heading-actions">
+              <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(request)}>
                 Withdraw
               </button>
-            )}
-            <button type="button" className="admin-offerings__secondary-action" onClick={() => setViewMode('LIST')}>
-              Back to Requests
-            </button>
-          </div>
+            </div>
+          )}
         </header>
 
-        {/* Request information that does not fit in the table */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px', marginBottom: 16 }}>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Student</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>{selectedDetailsRequest.student?.user?.fullName || 'N/A'}</span>
+        <article className="profile-dossier slot-details__profile">
+          <div className="profile-dossier__header">
+            <div className="profile-dossier__identity">
+              <div className="profile-dossier__avatar" aria-hidden="true">
+                {getInitials(studentName)}
+              </div>
+              <div className="profile-dossier__identity-copy">
+                <h3 className="profile-dossier__name">{studentName}</h3>
+                <p className="profile-dossier__email">
+                  {request.student?.user?.email || request.student?.studentId || 'Student email unavailable'}
+                </p>
+              </div>
+            </div>
+            <div className="profile-dossier__chips">
+              <span className={`slot-change-status is-${statusDisplay.tone}`}>
+                <span aria-hidden="true" />
+                {statusDisplay.label}
+              </span>
+            </div>
           </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Student ID</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>{selectedDetailsRequest.student?.studentId}</span>
+          <div className="profile-dossier__section">
+            <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
+              <DetailField label="Student ID" value={request.student?.studentId} />
+              <DetailField label="Term" value={request.term?.name || 'Current Term'} />
+              <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
+              <DetailField label="Course Count" value={`${courseCount} ${courseCount === 1 ? 'Course' : 'Courses'}`} />
+              <DetailField label="Itemized Cost" value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
+              <DetailField
+                label="Coordinator Response"
+                value={request.coordinatorResponse ||
+                  (statusKey === 'WITHDRAWN' ? 'Withdrawn before review' : statusKey === 'EXPIRED' ? 'Expired before review' : 'Pending review')}
+              />
+            </dl>
           </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Term</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>{selectedDetailsRequest.term?.name || 'Current Term'}</span>
-          </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Requested Hours</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>{selectedDetailsRequest.requestedCreditHours} hrs</span>
-          </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Course Count</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>{selectedDetailsRequest.itemizedCost?.subtotals?.length || 0} courses</span>
-          </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Itemized Cost</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>EGP {(selectedDetailsRequest.itemizedCost?.totalCost || 0).toLocaleString()}</span>
-          </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#737373', letterSpacing: '0.04em', marginBottom: 2 }}>Coordinator Response</span>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>
-              {selectedDetailsRequest.coordinatorResponse ||
-                (selectedDetailsRequest.status === 'WITHDRAWN' ? 'Withdrawn before review' : selectedDetailsRequest.status === 'CANCELLED' ? 'Cancelled before review' : 'Pending review')}
-            </span>
-          </div>
-        </div>
+        </article>
 
-        {/* Decision history */}
-        <ExtraHoursDecisionHistory
-          isModal={false}
-          requestId={selectedDetailsRequest._id}
-          request={selectedDetailsRequest}
-          onClose={() => setViewMode('LIST')}
-          userRole="ADVISOR"
-        />
+        {/* ── Decision & status history (most recent first) ─────────────────── */}
+        <AdminCard className="slot-details__card">
+          <header className="slot-details__header">
+            <div>
+              <p className="slot-details__eyebrow">History</p>
+              <h2>Decision and status history</h2>
+            </div>
+          </header>
+          <div className="eh-details__history">
+            <ExtraHoursDecisionHistory
+              isModal={false}
+              requestId={request._id}
+              request={request}
+              userRole="ADVISOR"
+              hideHeading
+              newestFirst
+              actorInTitle
+            />
+          </div>
+        </AdminCard>
+
+        {withdrawModal}
+        {alertDialog}
       </div>
     );
   }
@@ -818,101 +961,8 @@ export default function AdvisorExtraHoursRequestsPage() {
         />
       )}
 
-      {/* Req. 96: Advisor Withdraw Petition Confirmation Modal */}
-      {withdrawingRequest && (
-        <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
-          <div className="admin-modal-card" style={{ maxWidth: 480, borderRadius: 12, padding: 24 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: '#0F172A', fontWeight: 650 }}>
-              Withdraw Overload Petition?
-            </h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
-              Are you sure you want to withdraw this extra-hours petition for{' '}
-              <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
-              ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0})
-              ? This will cancel the petition before coordinator evaluation and cannot be undone.
-            </p>
-
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                Reason for Withdrawal (Optional)
-              </label>
-              <textarea
-                value={withdrawReason}
-                onChange={(e) => setWithdrawReason(e.target.value)}
-                placeholder="e.g., Student revised schedule course selections..."
-                rows={3}
-                style={{
-                  width: '100%',
-                  borderRadius: 6,
-                  border: '1px solid #CBD5E1',
-                  padding: '8px 12px',
-                  fontSize: '13px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={withdrawLoading}
-                onClick={() => setWithdrawingRequest(null)}
-                style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
-              >
-                Keep Petition
-              </button>
-              <button
-                type="button"
-                disabled={withdrawLoading}
-                onClick={handleConfirmWithdraw}
-                style={{
-                  background: '#DC2626',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '8px 18px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: withdrawLoading ? 'not-allowed' : 'pointer',
-                  opacity: withdrawLoading ? 0.75 : 1,
-                }}
-              >
-                {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation & Alert Popup Dialog */}
-      {dialogState.isOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>{dialogState.title}</h3>
-            <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
-              {dialogState.type === 'confirm' && (
-                <button type="button" className="btn-secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-                  Cancel
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  const cb = dialogState.onConfirm;
-                  setDialogState({ ...dialogState, isOpen: false });
-                  if (cb) cb();
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {withdrawModal}
+      {alertDialog}
     </div>
   );
 }

@@ -109,6 +109,11 @@ export default function CoordinatorLayout({ children }) {
       navigate('/coordinator/requests/extra-hours');
       return;
     }
+    // Extra hours financial record details -> back to the financial records list.
+    if (pathname === '/coordinator/extra-hours-financials' && search && search.includes('record=')) {
+      navigate('/coordinator/extra-hours-financials');
+      return;
+    }
     const academicMatch = pathname.match(/^\/coordinator\/students\/([^/]+)\/academic-records$/);
     if (academicMatch) {
       navigate(`/coordinator/students/${academicMatch[1]}`);

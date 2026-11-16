@@ -2787,8 +2787,38 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               const daysOff = prefObj?.preferredDaysOff || rawMeta?.preferredDaysOff || [];
               const daysAttend = prefObj?.preferredDaysToAttend || rawMeta?.preferredDaysToAttend || [];
               const avoidedDays = prefObj?.avoidedDays || rawMeta?.avoidedDays || [];
-              const timeSlots = [...new Set((prefObj?.preferredTimeSlots || rawMeta?.preferredTimeSlots || []).map(formatSlotLabel))];
-              const avoidedTimeSlots = [...new Set((prefObj?.avoidedTimeRanges || rawMeta?.avoidedTimeRanges || []).map(formatSlotLabel))];
+              // Slot preferences are either a plain slot name ("First Slot" = every day)
+              // or day-specific ("Wednesday - First Slot"), as saved by the student's
+              // Scheduling Preferences page.
+              const PREF_DAY_NAMES = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+              const parseSlotPref = (val) => {
+                const raw = String(val || '').trim();
+                const day = PREF_DAY_NAMES.find((d) => raw.toLowerCase().startsWith(`${d.toLowerCase()} - `));
+                return day
+                  ? { day, label: formatSlotLabel(raw.slice(day.length + 3)) }
+                  : { day: null, label: formatSlotLabel(raw) };
+              };
+              const parsedPrefSlots = (prefObj?.preferredTimeSlots || rawMeta?.preferredTimeSlots || []).map(parseSlotPref);
+              const parsedAvoidSlots = (prefObj?.avoidedTimeRanges || rawMeta?.avoidedTimeRanges || []).map(parseSlotPref);
+
+              // Whole-week slots (used for the slot column headings).
+              const timeSlots = [...new Set(parsedPrefSlots.filter((x) => !x.day).map((x) => x.label))];
+              const avoidedTimeSlots = [...new Set(parsedAvoidSlots.filter((x) => !x.day).map((x) => x.label))];
+
+              // Day-specific slots, keyed "<Day>|Slot N".
+              const prefSlotCells = new Set(parsedPrefSlots.filter((x) => x.day).map((x) => `${x.day}|${x.label}`));
+              const avoidSlotCells = new Set(parsedAvoidSlots.filter((x) => x.day).map((x) => `${x.day}|${x.label}`));
+              const isPrefSlotAt = (day, slotNum) =>
+                timeSlots.includes(`Slot ${slotNum}`) || prefSlotCells.has(`${day}|Slot ${slotNum}`);
+              const isAvoidSlotAt = (day, slotNum) =>
+                avoidedTimeSlots.includes(`Slot ${slotNum}`) || avoidSlotCells.has(`${day}|Slot ${slotNum}`);
+
+              // Labels listed in the preferences panel, e.g. "First Slot" or "Wed First Slot".
+              const slotPrefValues = (parsed) => [...new Set(parsed.map((x) => (
+                x.day ? `${x.day.slice(0, 3)} ${formatPreferredSlotLabel(x.label)}` : formatPreferredSlotLabel(x.label)
+              )))];
+              const timeSlotValues = slotPrefValues(parsedPrefSlots);
+              const avoidedTimeSlotValues = slotPrefValues(parsedAvoidSlots);
               const groups = prefObj?.preferredGroups || rawMeta?.preferredGroups || [];
               const preferredGroupNums = new Set(groups.map(parseGroupNum).filter(Boolean));
               const rawPriorities = prefObj?.priorityOrder || rawMeta?.priorityOrder || [];
@@ -2824,7 +2854,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
               const evalTimeSlots = () => {
                 if (totalPlaced === 0) return { state: 'neutral', text: '0 assigned' };
-                const matching = draftSlots.filter((s) => timeSlots.includes(`Slot ${getSlotNumber(s)}`)).length;
+                const matching = draftSlots.filter((s) => isPrefSlotAt(s.day, getSlotNumber(s))).length;
                 return {
                   state: matching === totalPlaced ? 'ok' : 'warn',
                   text: `${matching === totalPlaced ? '✓' : '•'} ${matching}/${totalPlaced} in pref slots`,
@@ -2832,7 +2862,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               };
 
               const evalAvoidedTimeSlots = () => {
-                const violating = draftSlots.filter((s) => avoidedTimeSlots.includes(`Slot ${getSlotNumber(s)}`));
+                const violating = draftSlots.filter((s) => isAvoidSlotAt(s.day, getSlotNumber(s)));
                 if (violating.length === 0) return { state: 'ok', text: '✓ Avoided' };
                 const badSlots = [...new Set(violating.map((s) => `Slot ${getSlotNumber(s)}`))].join(', ');
                 return { state: 'warn', text: `⚠ ${violating.length} in ${badSlots}` };
@@ -2872,14 +2902,14 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 {
                   key: 'timeSlots',
                   label: 'Preferred Time Slots',
-                  values: timeSlots.map(formatPreferredSlotLabel),
+                  values: timeSlotValues,
                   match: (p) => /preferred.*(time|slot)|morning|afternoon/i.test(p) && !/avoid/i.test(p),
                   status: evalTimeSlots(),
                 },
                 {
                   key: 'avoidedTimeSlots',
                   label: 'Avoided Time Slots',
-                  values: avoidedTimeSlots.map(formatPreferredSlotLabel),
+                  values: avoidedTimeSlotValues,
                   match: (p) => /avoid.*(time|slot|range)/i.test(p),
                   status: evalAvoidedTimeSlots(),
                 },
@@ -2904,9 +2934,9 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 const slotLabel = `Slot ${slotNum}`;
                 const isDayOff = daysOff.includes(slot.day);
                 const isAvoidDay = avoidedDays.includes(slot.day);
-                const isAvoidTime = avoidedTimeSlots.includes(slotLabel);
+                const isAvoidTime = isAvoidSlotAt(slot.day, slotNum);
                 const isPrefDay = daysAttend.includes(slot.day);
-                const isPrefTime = timeSlots.includes(slotLabel);
+                const isPrefTime = isPrefSlotAt(slot.day, slotNum);
                 const isPrefGroup = preferredGroupNums.has(Number(slot.groupNumber));
 
                 const hasViolation = isDayOff || isAvoidDay || isAvoidTime;
