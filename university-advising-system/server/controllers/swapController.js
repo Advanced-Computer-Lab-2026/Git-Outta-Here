@@ -2,6 +2,7 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 const Student = require('../models/Student');
 const SwapRequest = require('../models/SwapRequest');
 const AcademicTerm = require('../models/AcademicTerm');
+const Course = require('../models/Course');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
@@ -167,8 +168,28 @@ exports.getMySlotRequests = async (req, res, next) => {
     const student = await Student.findOne({ user: req.user.id });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const requests = await SlotChangeRequest.find({ student: student._id }).sort({ createdAt: -1 });
-    return successResponse(res, requests, 'My slot requests fetched');
+    const requests = await SlotChangeRequest.find({ student: student._id })
+      .populate('replacementSlot')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const allCourses = await Course.find({}).select('courseCode courseName').lean();
+    const courseMap = new Map();
+    allCourses.forEach((c) => {
+      if (c.courseCode) {
+        courseMap.set(c.courseCode.replace(/\s+/g, '').toUpperCase(), c.courseName);
+      }
+    });
+
+    const enriched = requests.map((r) => {
+      const codeKey = (r.courseCode || '').replace(/\s+/g, '').toUpperCase();
+      return {
+        ...r,
+        courseName: courseMap.get(codeKey) || r.courseCode,
+      };
+    });
+
+    return successResponse(res, enriched, 'My slot requests fetched');
   } catch (e) { next(e); }
 };
 // ==========================================

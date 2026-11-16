@@ -13,13 +13,24 @@ function formatDate(value) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** Course Code — Course Name, ordered alphabetically then numerically by code. */
+/** Course Code — Course Name, ordered alphabetically then numerically by code. Unique by course code. */
 function sortCourses(list) {
   const codeKey = (code) => {
     const match = String(code).match(/^([A-Za-z]+)\s*(\d+)$/);
     return match ? `${match[1].toUpperCase()} ${String(Number(match[2])).padStart(4, '0')}` : String(code).toUpperCase();
   };
-  return [...list].sort((a, b) => {
+  const seen = new Set();
+  const unique = [];
+  for (const c of (list || [])) {
+    const code = (c?.courseCode || '').trim();
+    if (!code) continue;
+    const key = code.toUpperCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(c);
+    }
+  }
+  return unique.sort((a, b) => {
     const ka = codeKey(a.courseCode);
     const kb = codeKey(b.courseCode);
     if (ka !== kb) return ka.localeCompare(kb);
@@ -94,7 +105,32 @@ export default function SlotChangeRequestsPage({
     [advisors]
   );
 
-  const courseOptions = useMemo(() => sortCourses(courses), [courses]);
+  const [loadedCourses, setLoadedCourses] = useState(courses);
+
+  useEffect(() => {
+    setLoadedCourses(courses);
+  }, [courses]);
+
+  useEffect(() => {
+    if (!courses || courses.length === 0) {
+      let cancelled = false;
+      const loader = service?.getSlotChangeCourses
+        ? service.getSlotChangeCourses()
+        : null;
+      if (loader) {
+        Promise.resolve(loader)
+          .then((data) => {
+            if (!cancelled && Array.isArray(data) && data.length > 0) {
+              setLoadedCourses(data);
+            }
+          })
+          .catch(() => {});
+      }
+      return () => { cancelled = true; };
+    }
+  }, [courses, service]);
+
+  const courseOptions = useMemo(() => sortCourses(loadedCourses), [loadedCourses]);
 
   const clearFilters = () => {
     setSearch('');

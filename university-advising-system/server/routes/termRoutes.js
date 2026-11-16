@@ -4,6 +4,7 @@ const controller = require('../controllers/termController');
 const auth = require('../middleware/authMiddleware');
 
 router.get('/', auth, controller.getAll);
+router.get('/active', auth, controller.getActive);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);

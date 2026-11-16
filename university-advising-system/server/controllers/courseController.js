@@ -173,6 +173,41 @@ async function hasMissingPrerequisite(prerequisites, courseCode) {
 exports.getAll = async (req, res, next) => {
   try {
     const filter = {};
+
+    if (req.query.publishedInActiveTerm === 'true' || req.query.activeTermOnly === 'true') {
+      const AcademicTerm = require('../models/AcademicTerm');
+      const CourseOffering = require('../models/CourseOffering');
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const terms = await AcademicTerm.find().lean();
+      const activeTerms = terms.filter((t) => {
+        const isStatusActive = String(t.status).toUpperCase() === 'ACTIVE';
+        let isDateActive = false;
+        if (t.termStart && t.termEnd) {
+          const start = new Date(t.termStart);
+          start.setHours(0, 0, 0, 0);
+          const end = new Date(t.termEnd);
+          end.setHours(23, 59, 59, 999);
+          isDateActive = today >= start && today <= end;
+        }
+        return isStatusActive || isDateActive;
+      });
+
+      const targetTermIds = activeTerms.length > 0
+        ? activeTerms.map((t) => t._id)
+        : (terms.length > 0 ? [terms[0]._id] : []);
+
+      const offerings = await CourseOffering.find({
+        term: { $in: targetTermIds },
+        publicationStatus: 'published',
+      }).select('course').lean();
+
+      const courseIds = offerings.map((o) => o.course).filter(Boolean);
+      filter._id = { $in: courseIds };
+    }
+
     const rawCourses = await Course.find(filter).lean();
     const courses = rawCourses.map((course) => {
       const rawSem = course.recommendedSemester || course.recommendedSemesters || [];

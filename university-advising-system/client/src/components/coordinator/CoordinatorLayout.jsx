@@ -112,11 +112,13 @@ export default function CoordinatorLayout({ children }) {
     navigate(
       /^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname)
         ? '/coordinator/requests/slot-changes'
-        : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
-          ? '/coordinator/activity'
-          : /^\/coordinator\/students\/[^/]+$/.test(pathname)
-            ? '/coordinator/students'
-            : '/coordinator/dashboard'
+        : /^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)
+          ? '/coordinator/requests/mandatory-removal'
+          : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
+            ? '/coordinator/activity'
+            : /^\/coordinator\/students\/[^/]+$/.test(pathname)
+              ? '/coordinator/students'
+              : '/coordinator/dashboard'
     );
   };
   const { logout, user } = useAuth();
