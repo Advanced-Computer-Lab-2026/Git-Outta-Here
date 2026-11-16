@@ -17,7 +17,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await SwapRequest.find({ status: 'Open' })
       .populate({
         path: 'requester', // <--- This is what the SwapRequest model uses
-        select: 'studentId user',
+        select: 'studentId user studentType',
         populate: { path: 'user', select: 'fullName email' }
       });
     return successResponse(res, requests, 'Fetched successfully');

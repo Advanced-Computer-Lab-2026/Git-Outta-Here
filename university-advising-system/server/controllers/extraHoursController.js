@@ -164,7 +164,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await ExtraHoursRequest.find(query)
       .populate({
         path: 'student',
-        select: 'studentId major currentSemester',
+        select: 'studentId major currentSemester studentType',
         populate: { path: 'user', select: 'fullName email' }
       })
       .populate({
