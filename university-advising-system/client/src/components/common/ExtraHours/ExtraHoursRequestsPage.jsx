@@ -75,7 +75,7 @@ function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
 }
 
 function getInitials(name) {
-  const parts = String(name || '').trim().split(/s+/).filter(Boolean);
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   return parts.length === 1
     ? parts[0].charAt(0).toUpperCase()

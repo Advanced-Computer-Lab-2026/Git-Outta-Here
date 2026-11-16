@@ -22,9 +22,9 @@
 
 .hero {
   position: relative;
-  width: calc(66.6667% - 100px);
+  width: calc(66.6667% - 150px);
   min-height: 100vh;
-  flex: 0 0 calc(66.6667% - 100px);
+  flex: 0 0 calc(66.6667% - 150px);
   min-width: 0;
   background-image:
     linear-gradient(135deg, rgba(23, 23, 23, 0.08), rgba(23, 23, 23, 0.16)),
@@ -105,11 +105,11 @@
 .loginPanel {
   position: relative;
   z-index: 1;
-  /* White card widened 100px into the hero area; content remains centered. */
-  width: calc(33.3333% + 100px);
+  /* White card widened 150px into the hero area; content remains centered. */
+  width: calc(33.3333% + 150px);
   min-width: 380px;
   min-height: 100vh;
-  flex: 0 0 calc(33.3333% + 100px);
+  flex: 0 0 calc(33.3333% + 150px);
   box-sizing: border-box;
   display: flex;
   justify-content: center;
@@ -298,8 +298,8 @@
 
 @media (max-width: 900px) {
   .hero {
-    width: calc(58% - 100px);
-    flex-basis: calc(58% - 100px);
+    width: calc(58% - 150px);
+    flex-basis: calc(58% - 150px);
   }
 
   .gucBanner {
@@ -317,9 +317,9 @@
   }
 
   .loginPanel {
-    width: calc(42% + 100px);
+    width: calc(42% + 150px);
     min-width: 340px;
-    flex-basis: calc(42% + 100px);
+    flex-basis: calc(42% + 150px);
   }
 
   .loginContent {
