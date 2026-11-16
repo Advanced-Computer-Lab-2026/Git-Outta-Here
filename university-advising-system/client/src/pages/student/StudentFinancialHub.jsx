@@ -1,12 +1,51 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { requestRef, formatDate, courseLines, topStripeStyle } from '../../utils/extraHoursFormat';
+import { requestRef, formatDate, courseLines } from '../../utils/extraHoursFormat';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import extraHoursService from '../../services/extraHoursService';
 import Payment from '../../components/extraHours/Payment';
 import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
+import { AdminCard, StateBlock } from '../../components/administrator/ui';
+import '../administrator/adminStudents.css';
+import '../../components/common/ExtraHours/extraHours.css';
+import '../../components/common/ProfileView/ProfileView.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
+import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
+import '../../components/common/ExtraHours/extraHoursRequestDetails.css';
+import './studentExtraHours.css';
+
+// Coordinator decision label + tone (same wording as the advisor / coordinator pages).
+const DECISION_DISPLAY = {
+  PENDING: { label: 'Pending', tone: 'pending' },
+  APPROVED: { label: 'Accepted', tone: 'approved' },
+  REJECTED: { label: 'Rejected', tone: 'rejected' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'withdrawn' },
+  CANCELLED: { label: 'Withdrawn', tone: 'withdrawn' },
+};
+
+const SETTLEMENT_TONES = {
+  PAID: 'approved',
+  DEFERRED: 'rejected',
+  REFUNDED: 'withdrawn',
+};
+
+function titleCase(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function DetailField({ label, value, className = '' }) {
+  return (
+    <div className={`profile-dossier__field ${className}`.trim()}>
+      <dt className="profile-dossier__label">{label}</dt>
+      <dd className="profile-dossier__value">{value || '—'}</dd>
+    </div>
+  );
+}
 
 export default function StudentFinancialHub({ mode }) {
   const location = useLocation();
@@ -32,7 +71,8 @@ export default function StudentFinancialHub({ mode }) {
     cvv: '',
     selectedMethod: null
   });
-  const [selectedTimelineReqId, setSelectedTimelineReqId] = useState(null);
+  const [downloadingDetailsPdf, setDownloadingDetailsPdf] = useState(false);
+  const [detailsPdfError, setDetailsPdfError] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
   const [downloadingDocModal, setDownloadingDocModal] = useState(false);
   const [docModalError, setDocModalError] = useState(null);
@@ -134,6 +174,31 @@ export default function StudentFinancialHub({ mode }) {
     if (location.state?.fromList) navigate(-1);
     else navigate(location.pathname, { replace: true });
   };
+  // The request details page is also a real history entry (?request=<request id>), so Back returns to the list.
+  const detailsId = searchParams.get('request');
+  const detailsRequest = detailsId ? requests.find((r) => r._id === detailsId) || null : null;
+  const openDetails = (req) => {
+    setDetailsPdfError(null);
+    navigate(`${location.pathname}?request=${req._id}`);
+  };
+
+  // Receipt (paid / refunded) or deferral confirmation as a PDF, from the details page.
+  const handleDownloadRequestPdf = async (req) => {
+    setDownloadingDetailsPdf(true);
+    setDetailsPdfError(null);
+    try {
+      const ref = requestRef(req._id);
+      const fallbackName = req.settlementStatus === 'DEFERRED'
+        ? `Deferred_Confirmation_${ref}.pdf`
+        : `Payment_Receipt_${ref}.pdf`;
+      await extraHoursService.downloadSettlementDocumentPDF(req._id, fallbackName);
+    } catch (err) {
+      setDetailsPdfError(err.message || 'Failed to download the PDF document.');
+    } finally {
+      setDownloadingDetailsPdf(false);
+    }
+  };
+
   const pendingRequests = requests.filter(
     (r) => r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED'
   );
@@ -245,6 +310,18 @@ export default function StudentFinancialHub({ mode }) {
     return { label: raw.charAt(0) + raw.slice(1).toLowerCase(), color: '#171717' };
   };
 
+  // Status shown on the list rows and the details header (dot + label, like the other request pages).
+  const getRequestDisplay = (req) => {
+    if (req.settlementStatus === 'PAID') return { label: 'Paid', tone: 'approved' };
+    if (req.settlementStatus === 'DEFERRED') return { label: 'Deferred', tone: 'rejected' };
+    if (req.settlementStatus === 'REFUNDED') return { label: 'Refunded', tone: 'withdrawn' };
+    if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', tone: 'pending' };
+    if (req.status === 'PENDING') return { label: 'Under Review', tone: 'pending' };
+    if (req.status === 'REJECTED') return { label: 'Rejected', tone: 'rejected' };
+    if (req.status === 'WITHDRAWN' || req.status === 'CANCELLED') return { label: 'Withdrawn', tone: 'withdrawn' };
+    return { label: titleCase(req.status) || 'Pending', tone: 'pending' };
+  };
+
   const sortedExtraHoursRequests = [...filteredExtraHoursRequests].sort(
     (a, b) =>
       Number(isAwaitingPayment(b)) - Number(isAwaitingPayment(a)) ||
@@ -259,28 +336,265 @@ export default function StudentFinancialHub({ mode }) {
 
   const emptyState =
     extraHoursFilter === 'PENDING'
-      ? { title: 'No requests need action.', body: 'You have no pending extra-hours payments.' }
+      ? { title: 'No extra hours requests need action.', body: 'You have no pending extra hours payments.' }
       : extraHoursFilter === 'SETTLED'
-      ? { title: 'No settled requests yet.', body: 'Paid and deferred requests appear here once you settle one.' }
-      : { title: 'No extra-hour requests yet.', body: 'When your advisor requests extra hours for you, they appear here.' };
+      ? { title: 'No settled extra hours requests found.', body: 'Paid and deferred requests appear here once you settle one.' }
+      : { title: 'No extra hours requests found.', body: 'When your advisor requests extra hours for you, they appear here.' };
 
-  const actionButtonStyle = {
-    width: 160,
-    maxWidth: '100%',
-    boxSizing: 'border-box',
-    background: '#FFFFFF',
-    color: '#171717',
-    border: '1px solid #e8e6e0',
-    borderRadius: 8,
-    padding: '8px 14px',
-    fontSize: '14px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    textAlign: 'center'
-  };
-  const primaryButtonStyle = { ...actionButtonStyle, background: '#f4e7a1', fontWeight: 650 };
-  const cardButtonStyle = { ...actionButtonStyle, width: 132 };
-  const cardPrimaryStyle = { ...primaryButtonStyle, width: 132 };
+  // =========================================================
+  // EXTRA HOURS REQUESTS: list + details (the Pay or Defer page
+  // below still renders through the shared layout).
+  // =========================================================
+  if (isExtraHours && !activeRequestToSettle) {
+    const statusChip = (req) => {
+      const status = getRequestDisplay(req);
+      return (
+        <span className={`slot-change-status is-${status.tone}`}>
+          <span aria-hidden="true" />
+          {status.label}
+        </span>
+      );
+    };
+
+    const receiptModal = activeDocumentModal && (
+      <PaymentReceipt
+        document={activeDocumentModal}
+        isModal
+        onClose={() => {
+          setActiveDocumentModal(null);
+          setDocModalError(null);
+        }}
+      />
+    );
+
+    // ---------- Details view (?request=<id>) ----------
+    if (detailsId) {
+      if (!detailsRequest) {
+        return (
+          <div className="admin-students">
+            <header className="admin-students__heading">
+              <p>Financials &amp; Fees</p>
+              <h2>Extra Hours Requests Details</h2>
+            </header>
+            <StateBlock as="p">
+              {loading ? 'Loading extra hours request…' : 'Extra hours request not found.'}
+            </StateBlock>
+          </div>
+        );
+      }
+
+      const req = detailsRequest;
+      const termName = req.term?.name || 'Current Term';
+      const hours = Number(req.requestedCreditHours) || 0;
+      const lines = courseLines(req);
+      const decision = DECISION_DISPLAY[req.status] || { label: titleCase(req.status) || 'Pending', tone: 'pending' };
+      const settlementTone = SETTLEMENT_TONES[req.settlementStatus] || 'pending';
+      const awaiting = isAwaitingPayment(req);
+      // Refunded requests have no receipt to download, so the button is hidden.
+      const canDownload = ['PAID', 'DEFERRED'].includes(req.settlementStatus);
+
+      return (
+        <div className="admin-students student-eh__details">
+          <div className="student-eh__heading-row">
+            <header className="admin-students__heading">
+              <p>Financials &amp; Fees</p>
+              <h2>Extra Hours Requests Details</h2>
+            </header>
+            {canDownload && (
+              <button
+                type="button"
+                className="btn-secondary student-eh__action"
+                onClick={() => handleDownloadRequestPdf(req)}
+                disabled={downloadingDetailsPdf}
+              >
+                {downloadingDetailsPdf ? 'Preparing PDF…' : 'Download as PDF'}
+              </button>
+            )}
+            {awaiting && (
+              <button type="button" className="btn-primary student-eh__action" onClick={() => openPayment(req)}>
+                Pay / Defer
+              </button>
+            )}
+          </div>
+
+          {detailsPdfError && <div className="admin-students__error" role="alert">{detailsPdfError}</div>}
+
+          <AdminCard className="slot-details__card">
+            <div className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">Extra Hours Request</p>
+                <h2>{termName} Overload</h2>
+              </div>
+              <div className="profile-dossier__chips">{statusChip(req)}</div>
+            </div>
+            <div className="profile-dossier__section">
+              <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
+                <DetailField label="Reference Number" value={requestRef(req._id)} />
+                <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
+                <DetailField label="Submitted At" value={formatDate(req.createdAt, true)} />
+                <DetailField
+                  label="Coordinator Decision"
+                  value={(
+                    <span className={`slot-change-status is-${decision.tone}`}>
+                      <span aria-hidden="true" />
+                      {decision.label}
+                    </span>
+                  )}
+                />
+                <DetailField
+                  label="Settlement Status"
+                  value={(
+                    <span className={`slot-change-status is-${settlementTone}`}>
+                      <span aria-hidden="true" />
+                      {titleCase(req.settlementStatus) || 'Unsettled'}
+                    </span>
+                  )}
+                />
+                <DetailField label="Settlement Option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')} />
+                {req.status !== 'PENDING' && req.coordinatorResponse && (
+                  <DetailField
+                    label="Response Note"
+                    value={req.coordinatorResponse}
+                    className="slot-details__note-field"
+                  />
+                )}
+              </dl>
+            </div>
+          </AdminCard>
+
+          <AdminCard className="slot-details__card">
+            <header className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">Payment</p>
+                <h2>Requested courses</h2>
+              </div>
+            </header>
+            <div className="eh-details__receipt">
+              {lines.length === 0 ? (
+                <p className="slot-details__missing">No requested courses recorded.</p>
+              ) : (
+                lines.map((line) => (
+                  <div key={line.code} className="eh-details__receipt-row">
+                    <div className="eh-details__receipt-item">
+                      <strong>{line.code}</strong>
+                      {line.name && <span>{line.name}</span>}
+                      <span>
+                        {line.isRepeated ? 'Repeated course' : 'New course'} • {line.hours} {line.hours === 1 ? 'Hour' : 'Hours'} × EGP {Number(line.rate).toLocaleString()}
+                      </span>
+                    </div>
+                    <span className="eh-details__receipt-amount">EGP {Number(line.subtotal).toLocaleString()}</span>
+                  </div>
+                ))
+              )}
+              <div className="eh-details__receipt-row eh-details__receipt-total">
+                <span>Total ({hours} {hours === 1 ? 'Hour' : 'Hours'})</span>
+                <span className="eh-details__receipt-amount">EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</span>
+              </div>
+            </div>
+          </AdminCard>
+
+          <AdminCard className="slot-details__card">
+            <header className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">History</p>
+                <h2>Decision and status history</h2>
+              </div>
+            </header>
+            <div className="eh-details__history">
+              <ExtraHoursDecisionHistory
+                isModal={false}
+                requestId={req._id}
+                request={req}
+                userRole="STUDENT"
+                hideHeading
+                newestFirst
+                actorInTitle
+              />
+            </div>
+          </AdminCard>
+
+          {receiptModal}
+        </div>
+      );
+    }
+
+    // ---------- List view ----------
+    return (
+      <div className="admin-students">
+        <header className="admin-students__heading">
+          <p>Financials &amp; Fees</p>
+          <h2>Extra Hours Requests</h2>
+        </header>
+
+        {(error || loadError) && (
+          <div className="admin-students__error" role="alert">{error || loadError}</div>
+        )}
+
+        <div className="content-section-box" style={{ marginTop: 0 }}>
+          <div className="student-eh__filters">
+            {[
+              { key: 'ALL', label: 'All' },
+              { key: 'PENDING', label: 'Action Required' },
+              { key: 'SETTLED', label: 'Settled' }
+            ].map((filterOption) => (
+              <button
+                key={filterOption.key}
+                type="button"
+                className={`btn-secondary view-section-btn ${extraHoursFilter === filterOption.key ? 'active' : ''}`}
+                style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
+                onClick={() => setExtraHoursFilter(filterOption.key)}
+              >
+                {loading ? filterOption.label : `${filterOption.label} (${extraHoursCounts[filterOption.key]})`}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="admin-students__loading">Loading extra hours requests...</div>
+          ) : sortedExtraHoursRequests.length === 0 ? (
+            <div className="admin-students__empty">
+              {failed.requests ? "Couldn't load your requests." : emptyState.title}
+            </div>
+          ) : (
+            <div className="student-eh__list">
+              {sortedExtraHoursRequests.map((req) => {
+                const lines = courseLines(req);
+                const hours = Number(req.requestedCreditHours) || 0;
+                const courseSummary = lines.length
+                  ? lines.map((line) => line.code).join(' • ')
+                  : 'No courses recorded';
+                return (
+                  <button
+                    key={req._id}
+                    type="button"
+                    className="student-eh__row"
+                    onClick={() => openDetails(req)}
+                    aria-label={`Open details for ${req.term?.name || 'Current Term'} overload request ${requestRef(req._id)}`}
+                  >
+                    <div className="student-eh__row-line">
+                      <span className="student-eh__row-title">
+                        {req.term?.name || 'Current Term'} Overload . {requestRef(req._id)}
+                        {statusChip(req)}
+                      </span>
+                      <span className="student-eh__row-date">{formatDate(req.createdAt)}</span>
+                    </div>
+                    <div className="student-eh__row-line student-eh__row-line--body">
+                      <span className="student-eh__row-meta">
+                        {courseSummary} • {hours} {hours === 1 ? 'Hour' : 'Hours'}
+                      </span>
+                      <span className="student-eh__amount">EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {receiptModal}
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -353,15 +667,8 @@ export default function StudentFinancialHub({ mode }) {
       }}>
         <div>
           <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.035em', lineHeight: 1.15 }}>
-            {isExtraHours ? 'Extra-Hour Requests' : 'Wallet Balance'}
+            {isExtraHours ? 'Extra Hours Requests' : 'Wallet Balance'}
           </h1>
-          {isExtraHours && !activeRequestToSettle && extraHoursCounts.PENDING > 0 && (
-            <div style={{ marginTop: 8, fontSize: '14px', color: '#737373' }}>
-              Wallet balance: <strong style={{ color: '#171717' }}>EGP {walletBalance.toLocaleString()}</strong>
-              {' · '}
-              <Link to="/student/wallet" style={{ color: '#171717', fontWeight: 600 }}>View wallet</Link>
-            </div>
-          )}
           {!isExtraHours && (
             <div style={{ marginTop: 8 }}>
               <div style={{ fontSize: 'clamp(36px, 4.5vw, 48px)', fontWeight: 650, color: '#171717', letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
@@ -371,34 +678,6 @@ export default function StudentFinancialHub({ mode }) {
           )}
         </div>
 
-        {isExtraHours && !activeRequestToSettle && (
-          <div style={{ display: 'flex', gap: 6, background: '#f7f7f4', padding: 4, borderRadius: 10 }}>
-            {[
-              { key: 'ALL', label: 'All' },
-              { key: 'PENDING', label: 'Action Required' },
-              { key: 'SETTLED', label: 'Settled' }
-            ].map((filterOption) => (
-              <button
-                key={filterOption.key}
-                type="button"
-                onClick={() => setExtraHoursFilter(filterOption.key)}
-                style={{
-                  background: extraHoursFilter === filterOption.key ? '#FFFFFF' : 'transparent',
-                  border: 'none',
-                  borderRadius: 8,
-                  padding: '6px 14px',
-                  fontSize: '14px',
-                  fontWeight: extraHoursFilter === filterOption.key ? 650 : 500,
-                  color: extraHoursFilter === filterOption.key ? '#171717' : '#737373',
-                  cursor: 'pointer',
-                  boxShadow: extraHoursFilter === filterOption.key ? '0 2px 6px rgba(24, 24, 24, 0.05)' : 'none'
-                }}
-              >
-                {loading ? filterOption.label : `${filterOption.label} (${extraHoursCounts[filterOption.key]})`}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Error state: what failed and how to recover */}
@@ -693,194 +972,7 @@ export default function StudentFinancialHub({ mode }) {
               setDocModalError(null);
             }}
           />
-        ) : (
-          <div>
-            {loading ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '14px' }}>
-                Loading extra-hour requests...
-              </div>
-            ) : sortedExtraHoursRequests.length === 0 ? (
-              <div style={{
-                background: '#FFFFFF',
-                border: '1px solid #e8e6e0',
-                borderRadius: 14,
-                padding: '3rem 2rem',
-                textAlign: 'center',
-                width: '100%',
-                boxSizing: 'border-box'
-              }}>
-                <div style={{ fontSize: '16px', fontWeight: 650, color: '#171717', marginBottom: 4 }}>
-                  {failed.requests ? "Couldn't load your requests." : emptyState.title}
-                </div>
-                <p style={{ margin: '0 0 16px 0', fontSize: '14px', color: '#737373' }}>
-                  {failed.requests ? 'Check your connection and try again.' : emptyState.body}
-                </p>
-                {failed.requests && (
-                  <button type="button" onClick={fetchData} style={actionButtonStyle}>
-                    Try again
-                  </button>
-                )}
-                {!failed.requests && extraHoursFilter !== 'ALL' && (
-                  <button type="button" onClick={() => setExtraHoursFilter('ALL')} style={actionButtonStyle}>
-                    Show all requests
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
-                {sortedExtraHoursRequests.map((req) => {
-                  const awaiting = isAwaitingPayment(req);
-                  const isTimelineOpen = selectedTimelineReqId === req._id;
-                  const termName = req.term?.name || 'Winter 2026';
-                  const totalCost = req.itemizedCost?.totalCost || 0;
-                  const isPaid = req.settlementStatus === 'PAID';
-                  const isDeferred = req.settlementStatus === 'DEFERRED';
-                  const status = getRequestStatus(req);
-                  const lines = courseLines(req);
-
-                  const openDocument = () => {
-                    setActiveDocumentModal({
-                      type: req.settlementStatus,
-                      reference: isPaid
-                        ? (req.paymentDetails?.transactionReference || 'PAY-0042')
-                        : (req.deferredDetails?.installmentReference || 'DEF-INST-0017'),
-                      amount: totalCost,
-                      term: termName,
-                      hours: req.requestedCreditHours || 4,
-                      requestId: req._id,
-                      method: req.settlementOption === 'WALLET'
-                        ? 'Student Digital Wallet'
-                        : (isDeferred
-                            ? 'Next University Installment'
-                            : (req.paymentDetails?.cardBrand ? `${req.paymentDetails.cardBrand} Gateway` : 'Credit / Debit Card')),
-                      date: req.paymentDetails?.paidAt
-                        ? new Date(req.paymentDetails.paidAt).toLocaleDateString()
-                        : (req.deferredDetails?.deferredAt
-                            ? new Date(req.deferredDetails.deferredAt).toLocaleDateString()
-                            : new Date().toLocaleDateString()),
-                      courses: req.courses || []
-                    });
-                    setDocModalError(null);
-                  };
-
-                  const actionGroup = (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 16, flexWrap: 'wrap', marginLeft: 'auto' }}>
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                        {awaiting && (
-                          <button
-                            type="button"
-                            onClick={() => openPayment(req)}
-                            style={cardPrimaryStyle}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
-                          >
-                            Pay or defer
-                          </button>
-                        )}
-                        {(isPaid || isDeferred) && (
-                          <button type="button" onClick={openDocument} style={cardButtonStyle}>
-                            {isPaid ? 'View receipt' : 'View voucher'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setSelectedTimelineReqId(isTimelineOpen ? null : req._id)}
-                          style={cardButtonStyle}
-                        >
-                          {isTimelineOpen ? 'Hide history' : 'View history'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                  const singleCourse = lines.length === 1;
-
-                  return (
-                    <div
-                      key={req._id}
-                      className="eh-card"
-                      style={{
-                        position: 'relative',
-                        background: '#FFFFFF',
-                        border: '1px solid #e8e6e0',
-                        borderRadius: 14,
-                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
-                        overflow: 'hidden',
-                        width: '100%',
-                        boxSizing: 'border-box'
-                      }}
-                    >
-                      <div style={topStripeStyle(14)} />
-                      <div style={{ padding: '20px 26px', display: 'grid', gap: 14 }}>
-                        {/* Row 1: title, reference and date on one line; status on the right */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'baseline', columnGap: 12, rowGap: 2, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em' }}>
-                              {termName} Overload
-                            </span>
-                            <span style={{ fontSize: '14px', color: '#737373' }}>
-                              {requestRef(req._id)} · Submitted {formatDate(req.createdAt)}
-                            </span>
-                          </div>
-                          {/* Amount to be paid sits next to the status */}
-                          <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-                            <span aria-label="Total" style={{ fontSize: '1.25rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                              EGP {totalCost.toLocaleString()}
-                            </span>
-                            <span style={{ fontSize: '14px', fontWeight: 600, color: status.color, whiteSpace: 'nowrap' }}>{status.label}</span>
-                          </div>
-                        </div>
-
-                        {/* Row 2: course line items (Req 88). One course: its row also holds the total and actions */}
-                        <div style={{ borderTop: '1px solid #f0efeb', paddingTop: 14, display: 'grid', gap: 14 }}>
-                          {lines.map((l, idx) => (
-                            <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                              <div>
-                                <div style={{ fontSize: '14px', color: '#171717' }}>
-                                  <span style={{ fontWeight: 650 }}>{l.code}</span> {l.name}
-                                </div>
-                                <div style={{ fontSize: '14px', color: '#737373', marginTop: 2 }}>
-                                  {l.isRepeated ? 'Repeated course' : 'New course'} · {l.hours} hrs at EGP {l.rate.toLocaleString()} per hour
-                                </div>
-                              </div>
-                              {singleCourse ? actionGroup : (
-                                <span style={{ fontSize: '14px', fontWeight: 650, color: '#171717', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                                  EGP {l.subtotal.toLocaleString()}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                          {!singleCourse && (
-                            <div style={{ borderTop: '1px solid #f0efeb', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                              {lines.length === 0 && (
-                                <span style={{ fontSize: '14px', color: '#737373' }}>
-                                  {req.requestedCreditHours || 0} extra credit hours requested
-                                </span>
-                              )}
-                              {actionGroup}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Expandable Lifecycle Timeline (Req. 95) */}
-                      {isTimelineOpen && (
-                        <div style={{ borderTop: '1px solid #f0efeb', background: '#faf9f5', padding: '16px 26px' }}>
-                          <ExtraHoursDecisionHistory
-                            requestId={req._id}
-                            request={req}
-                            isModal={false}
-                            userRole="STUDENT"
-                            onProceedToPayment={(r) => openPayment(r)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+        ) : null}
       </div>
     )}
 
