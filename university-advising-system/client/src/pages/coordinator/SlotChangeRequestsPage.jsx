@@ -7,6 +7,7 @@ import { coordinatorService } from '../../services/coordinatorService';
  * Req: view / search / filter advising-student slot change requests.
  * Coordinators see requests from ALL advising students, and get the advisor
  * filter (populated from the advisors directory) and course filter.
+ * Course filter only lists courses that have published offerings in the current or active term.
  */
 export default function CoordinatorSlotChangeRequestsPage() {
   const [advisors, setAdvisors] = useState([]);
@@ -14,9 +15,13 @@ export default function CoordinatorSlotChangeRequestsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const fetchCourses = coordinatorService.getSlotChangeCourses
+      ? coordinatorService.getSlotChangeCourses()
+      : (coordinatorService.getCourses ? coordinatorService.getCourses({ publishedInActiveTerm: 'true' }) : Promise.resolve([]));
+
     Promise.allSettled([
       coordinatorService.getAdvisors(),
-      coordinatorService.getCourses ? coordinatorService.getCourses() : Promise.resolve([]),
+      fetchCourses,
     ]).then(([advisorResult, courseResult]) => {
       if (!cancelled) {
         setAdvisors(Array.isArray(advisorResult.value) ? advisorResult.value : []);

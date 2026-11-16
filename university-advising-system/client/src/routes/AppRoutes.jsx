@@ -143,6 +143,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
           <Route path="/coordinator/requests" element={<CoordinatorLayout><CoordinatorRequestsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/mandatory-removal" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
+          <Route path="/coordinator/requests/mandatory-removal/:requestId" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
           <Route path="/coordinator/requests/slot-changes/:requestId" element={<CoordinatorSlotChangeRequestDetailsPage />} />
           <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />

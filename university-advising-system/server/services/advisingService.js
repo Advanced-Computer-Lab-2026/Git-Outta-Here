@@ -351,26 +351,32 @@ const calculateScheduleStatus = async (student) => {
 // };
 
 
-const processRemovalRequest = async (requestId, status, note) => {
+const processRemovalRequest = async (requestId, status, note, respondedById) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
   if (!request) throw new Error('Request not found');
 
   request.status = status;
   request.responseNote = note;
+  request.respondedAt = new Date();
+  if (respondedById) request.respondedBy = respondedById;
   await request.save();
 
   if (status === 'APPROVED') {
     const course = await Course.findById(request.course);
     if (!course) throw new Error('Course not found');
 
+    const targetCode = (course.courseCode || '').trim().toUpperCase();
+    const targetIdStr = course._id ? String(course._id) : '';
+
     // 1. Find ALL active drafts for this student (there can be more than one term)
     const drafts = await DraftSchedule.find({ student: request.student });
 
     for (const draft of drafts) {
-      // 1a. Identify slots to release (match by courseCode)
-      const slotsToRelease = (draft.slots || []).filter(
-        (s) => s.courseCode === course.courseCode && s.slotId
-      );
+      // 1a. Identify slots to release (match by courseCode case-insensitively)
+      const slotsToRelease = (draft.slots || []).filter((s) => {
+        const sCode = (s.courseCode || '').trim().toUpperCase();
+        return targetCode && sCode === targetCode && s.slotId;
+      });
 
       // 1b. Decrement seat counts atomically, guarding against going below zero
       for (const slot of slotsToRelease) {
@@ -384,14 +390,22 @@ const processRemovalRequest = async (requestId, status, note) => {
       const beforeCourses = (draft.courses || []).length;
       const beforeSlots = (draft.slots || []).length;
 
-      draft.courses = (draft.courses || []).filter(
-        (c) => c.courseCode !== course.courseCode
-      );
-      draft.slots = (draft.slots || []).filter(
-        (s) => s.courseCode !== course.courseCode
-      );
+      draft.courses = (draft.courses || []).filter((c) => {
+        const cCode = (c.courseCode || c.course?.courseCode || '').trim().toUpperCase();
+        const cId = String(c.course?._id || c.course || '');
+        if (targetCode && cCode === targetCode) return false;
+        if (targetIdStr && cId === targetIdStr) return false;
+        return true;
+      });
+
+      draft.slots = (draft.slots || []).filter((s) => {
+        const sCode = (s.courseCode || '').trim().toUpperCase();
+        return !targetCode || sCode !== targetCode;
+      });
 
       if (draft.courses.length !== beforeCourses || draft.slots.length !== beforeSlots) {
+        draft.markModified('courses');
+        draft.markModified('slots');
         await draft.save();
       }
     }
