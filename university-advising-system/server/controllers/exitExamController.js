@@ -17,7 +17,7 @@ exports.getAllExitExamRequests = async (req, res, next) => {
     }
 
     const requests = await ExitExamRequest.find(filter)
-      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
       .sort({ createdAt: -1 });
     return successResponse(res, requests, 'Exit exam requests fetched successfully');
@@ -147,7 +147,7 @@ exports.updateExitExamDecision = async (req, res, next) => {
 exports.getAllExitExamRequests = async (req, res, next) => {
   try {
     const requests = await ExitExamRequest.find()
-      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
       .sort({ createdAt: -1 });
     return successResponse(res, requests, 'Exit exam requests fetched successfully');

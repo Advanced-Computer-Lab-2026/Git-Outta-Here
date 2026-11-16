@@ -8,6 +8,7 @@ export default function Table({
   className = '',
   onRowClick,
   rowClassName,
+  emptyMessage = 'No records found.',
 }) {
   return (
     <div className={`data-table ${className}`} style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#FFFFFF' }}>
@@ -34,7 +35,7 @@ export default function Table({
         <tbody>
           {data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>No records found.</td>
+              <td colSpan={columns.length} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>{emptyMessage}</td>
             </tr>
           ) : (
             data.map(row => {

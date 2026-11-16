@@ -412,8 +412,18 @@ async function listOfferings({ termId, termName, major, semester, status } = {})
   let resolvedTermId = termId;
 
   if (termName && !resolvedTermId) {
-    if (termName.toLowerCase() === 'current') {
-      const activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' });
+    if (['current', 'active'].includes(termName.toLowerCase())) {
+      let activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' });
+      if (!activeTerm) {
+        const today = new Date();
+        activeTerm = await AcademicTerm.findOne({
+          termStart: { $lte: today },
+          termEnd: { $gte: today },
+        });
+      }
+      if (!activeTerm) {
+        activeTerm = await AcademicTerm.findOne().sort({ termStart: -1 });
+      }
       if (activeTerm) resolvedTermId = activeTerm._id;
     } else {
       const termDoc = await AcademicTerm.findOne({ name: new RegExp(`^${termName.trim()}$`, 'i') });
