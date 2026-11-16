@@ -596,8 +596,8 @@ export default function AdvisorExtraHoursRequestsPage() {
       <div className="admin-offerings">
         <header className="admin-offerings__heading eh-request__heading">
           <div>
-            <p className="admin-offerings__eyebrow">Academic</p>
-            <h2>Request Extra Credit Hours</h2>
+            <p className="admin-offerings__eyebrow">Manage Requests</p>
+            <h2>Request Extra Hours</h2>
           </div>
           <div className="admin-offerings__heading-actions">
             <button type="button" className="admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
@@ -812,8 +812,8 @@ export default function AdvisorExtraHoursRequestsPage() {
       <div className="profile-page slot-details">
         <header className="admin-offerings__heading eh-request__heading">
           <div>
-            <p className="admin-offerings__eyebrow">Academic</p>
-            <h2>Extra Credit Hours Request Details</h2>
+            <p className="admin-offerings__eyebrow">Manage Requests</p>
+            <h2>Extra Hours Request Details</h2>
           </div>
           {statusKey === 'PENDING' && (
             <div className="admin-offerings__heading-actions">
@@ -892,8 +892,8 @@ export default function AdvisorExtraHoursRequestsPage() {
     <div className="admin-offerings">
       <header className="admin-offerings__heading eh-request__heading">
         <div>
-          <p className="admin-offerings__eyebrow">Academic</p>
-          <h2>Extra Credit Hours Requests</h2>
+          <p className="admin-offerings__eyebrow">Manage Requests</p>
+          <h2>Extra Hours Requests</h2>
         </div>
         <div className="admin-offerings__heading-actions">
           <button type="button" className="admin-offerings__create" onClick={handleOpenCreateWorkspace}>

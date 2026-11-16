@@ -89,8 +89,8 @@ export default function StudentSwaps() {
   return (
     <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
       <div style={{ marginBottom: 24 }}>
-        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Academic</p>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Swap Center</h1>
+        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Manage Requests</p>
+        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Schedule Swap Requests</h1>
       </div>
 
       {/* Req 34: Eligible Groups */}

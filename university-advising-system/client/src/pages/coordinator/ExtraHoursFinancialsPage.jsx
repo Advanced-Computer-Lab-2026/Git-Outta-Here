@@ -6,5 +6,5 @@ import ExtraHoursFinancialsView from '../../components/common/ExtraHours/ExtraHo
  * open a record's details page, and refund / cancel a settled charge.
  */
 export default function ExtraHoursFinancialsPage() {
-  return <ExtraHoursFinancialsView eyebrow="People" userRole="COORDINATOR" />;
+  return <ExtraHoursFinancialsView eyebrow="Financials & Fees" userRole="COORDINATOR" />;
 }

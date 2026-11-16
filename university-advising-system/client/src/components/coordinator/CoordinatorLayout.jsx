@@ -13,47 +13,38 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
-      { to: '/coordinator/activity', label: 'Activity History' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/activity', label: 'Activity History' },
     ],
   },
   {
     key: 'people',
     label: 'People',
     items: [
+      { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/students', label: 'Students' },
-      { to: '/coordinator/advisors', label: 'Manage Advisors' },
-      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
   {
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
-      { to: '/coordinator/financials', label: 'Financial Records' },
-      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-      { to: '/coordinator/assign-groups', label: 'Assign Groups' },
       { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
+      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
+      { to: '/coordinator/assign-groups', label: 'Group Assignments' },
+      { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
     ],
   },
   {
-    key: 'requests',
-    label: 'Manage Requests',
+    key: 'financials',
+    label: 'Financials & Fees',
     items: [
-      { to: '/coordinator/requests', label: 'All Requests' },
-      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
-      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removals' },
-      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
 ];
 
 function isItemActive(pathname, item) {
-  if (item.to === '/coordinator/requests') {
-    return pathname === '/coordinator/requests';
-  }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
@@ -70,11 +61,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="coordinator-nav-group__items">

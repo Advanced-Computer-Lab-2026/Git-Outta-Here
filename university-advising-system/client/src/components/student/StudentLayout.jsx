@@ -13,37 +13,29 @@ const normalNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/calendar', label: 'Calendar Sync' },
     ],
   },
   {
-    key: 'academics',
-    label: 'Academics & Schedule',
+    key: 'academic',
+    label: 'Academic',
     items: [
-        { to: '/student/registered-courses', label: 'Registered Courses' }, 
-      { to: '/student/courses', label: 'Courses & History' },
-      { to: '/student/schedule', label: 'My Weekly Schedule' },
-      { to: '/student/transcript', label: 'Transcript' },
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
     ],
   },
   {
-    key: 'swaps',
-    label: 'Schedule Swaps',
+    key: 'requests',
+    label: 'Manage Requests',
     items: [
-       { to: '/student/swaps', label: 'Swap Center' },
+      { to: '/student/swaps', label: 'Schedule Swap Requests' },
     ],
   },
   {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
-      { to: '/student/wallet', label: 'Wallet & Transactions' },
-    ],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    items: [
-      { to: '/student/calendar', label: 'Calendar Sync' },
+      { to: '/student/wallet', label: 'Wallet & Receipts' },
     ],
   },
 ];
@@ -54,31 +46,25 @@ const advisingNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/calendar', label: 'Calendar Sync' },
     ],
   },
   {
-    key: 'advising',
-    label: 'Academic Advising',
+    key: 'academic',
+    label: 'Academic',
     items: [
-      { to: '/student/academic-records', label: 'Academic Records' },
-      { to: '/student/schedule', label: 'My Weekly Schedule' },
-      { to: '/student/graduation', label: 'Graduation Plan' },
+      { to: '/student/schedule', label: 'Weekly Schedule' },
       { to: '/student/preferences', label: 'Scheduling Preferences' },
+      { to: '/student/graduation', label: 'Graduation Plan' },
+      { to: '/student/academic-records', label: 'Academic Records' },
     ],
   },
   {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
+      { to: '/student/extra-hours', label: 'Extra Hours Financials' },
       { to: '/student/wallet', label: 'Wallet & Receipts' },
-      { to: '/student/extra-hours', label: 'Extra Hours Requests' },
-    ],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    items: [
-      { to: '/student/calendar', label: 'Calendar Sync' },
     ],
   },
 ];
@@ -105,11 +91,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`student-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`student-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="student-nav-group__items">

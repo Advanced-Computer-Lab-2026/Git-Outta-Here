@@ -132,7 +132,7 @@ function DetailField({ label, value, className = '' }) {
  *  - hiddenColumns  table column keys to leave out (e.g. ['request', 'reference'])
  *  - userRole  role passed to the decision history ('COORDINATOR' | 'ADMINISTRATOR')
  */
-export default function ExtraHoursFinancialsView({ eyebrow = 'People', userRole = 'COORDINATOR', hiddenColumns = [] }) {
+export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees', title, userRole = 'COORDINATOR', hiddenColumns = [] }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -469,7 +469,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'People', userRole 
       <header className="admin-offerings__heading eh-financials__heading">
         <div>
           <p className="admin-offerings__eyebrow">{eyebrow}</p>
-          <h2>Extra Hours Financials</h2>
+          <h2>{title || 'Extra Hours Financials'}</h2>
         </div>
         <div className="admin-offerings__heading-actions">
           <button

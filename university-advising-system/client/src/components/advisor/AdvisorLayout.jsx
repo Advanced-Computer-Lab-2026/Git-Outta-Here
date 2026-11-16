@@ -23,23 +23,22 @@ const navigationGroups = [
     ],
   },
   {
-  key: 'academic',
-  label: 'Academic',
-  items: [
-    { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
-    { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
-  ],
-},
-{
-  key: 'requests',
-  label: 'Manage Requests',
-  items: [
-    { to: '/advisor/requests', label: 'All Requests' },
-    { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
-    { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
-    { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
-  ],
-},
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
+      { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
+      { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
+    ],
+  },
 ];
 
 function isItemActive(pathname, item) {

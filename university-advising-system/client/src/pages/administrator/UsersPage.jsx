@@ -136,7 +136,7 @@ export default function UsersPage() {
     <div className="admin-users">
       <header className="admin-users__heading">
         <p>People</p>
-        <h2>User Accounts</h2>
+        <h2>Users</h2>
       </header>
 
       {actionError && !userToDeactivate && (

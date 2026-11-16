@@ -523,7 +523,7 @@ export default function StudentFinancialHub({ mode }) {
       <div className="admin-students">
         <header className="admin-students__heading">
           <p>Financials &amp; Fees</p>
-          <h2>Extra Hours Requests</h2>
+          <h2>Extra Hours Financials</h2>
         </header>
 
         {(error || loadError) && (
@@ -666,8 +666,9 @@ export default function StudentFinancialHub({ mode }) {
         gap: 16
       }}>
         <div>
+          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Financials &amp; Fees</p>
           <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.035em', lineHeight: 1.15 }}>
-            {isExtraHours ? 'Extra Hours Requests' : 'Wallet Balance'}
+            {isExtraHours ? 'Extra Hours Financials' : 'Wallet & Receipts'}
           </h1>
           {!isExtraHours && (
             <div style={{ marginTop: 8 }}>

@@ -211,7 +211,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
     <div className="admin-students">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
         <header className="admin-students__heading">
-          <p>People</p>
+          <p>{isStudentViewer ? 'Academic' : 'People'}</p>
           <h2>Academic Records</h2>
         </header>
         <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
