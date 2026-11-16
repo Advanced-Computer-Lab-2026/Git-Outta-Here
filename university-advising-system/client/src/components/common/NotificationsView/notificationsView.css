@@ -84,12 +84,22 @@
   border-top: 1px solid #f0eee8;
 }
 
+/* Filters and the "Mark all as read" action share one row. */
+.notifications-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
 /* Req. 117 — category filters (pill chips, as originally designed) */
 .notifications-page__filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 4px;
+  min-width: 0;
 }
 
 .notifications-page__filter {

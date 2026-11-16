@@ -119,37 +119,41 @@ export default function NotificationsPage() {
             Stay up to date with the latest activity and announcements.
           </p>
         </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            className="notifications-page__mark-all"
-            onClick={markAllAsRead}
-          >
-            Mark all as read
-          </button>
-        )}
       </header>
 
-      {notifications.length > 0 && (
-        <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
-          {['all', 'unread', ...presentTypes].map((value) => {
-            const label = value === 'all'
-              ? 'All'
-              : value === 'unread'
-                ? 'Unread'
-                : humanizeType(value);
-            return (
-              <button
-                key={value}
-                type="button"
-                className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            );
-          })}
+      {(notifications.length > 0 || unreadCount > 0) && (
+        <div className="notifications-page__toolbar">
+          {notifications.length > 0 && (
+            <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
+              {['all', 'unread', ...presentTypes].map((value) => {
+                const label = value === 'all'
+                  ? 'All'
+                  : value === 'unread'
+                    ? 'Unread'
+                    : humanizeType(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="notifications-page__mark-all"
+              onClick={markAllAsRead}
+            >
+              Mark all as read
+            </button>
+          )}
         </div>
       )}
 
