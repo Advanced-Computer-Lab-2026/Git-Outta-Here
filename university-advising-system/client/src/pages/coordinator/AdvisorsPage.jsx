@@ -305,7 +305,7 @@ export default function AdvisorsPage() {
       <div className="coordinator-advisors">
         <header className="coordinator-advisors__heading">
           <p className="coordinator-advisors__eyebrow">People</p>
-          <h2>Manage Advisors</h2>
+          <h2>Advisors</h2>
         </header>
 
         {error && <Notice variant="error">{error}</Notice>}

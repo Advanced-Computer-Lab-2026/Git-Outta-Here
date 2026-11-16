@@ -326,7 +326,7 @@ export default function PreferencesPage() {
     <div className="admin-students">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
         <header className="admin-students__heading">
-          <p>Academic Advising</p>
+          <p>Academic</p>
           <h2>Scheduling Preferences</h2>
         </header>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

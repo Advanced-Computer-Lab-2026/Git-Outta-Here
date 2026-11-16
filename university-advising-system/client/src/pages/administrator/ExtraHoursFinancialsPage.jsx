@@ -8,7 +8,8 @@ import ExtraHoursFinancialsView from '../../components/common/ExtraHours/ExtraHo
 export default function ExtraHoursFinancialsPage() {
   return (
     <ExtraHoursFinancialsView
-      eyebrow="People"
+      eyebrow="Financials & Fees"
+      title="Extra Hours Financial"
       userRole="ADMINISTRATOR"
       hiddenColumns={['request', 'settlementOption', 'reference']}
     />

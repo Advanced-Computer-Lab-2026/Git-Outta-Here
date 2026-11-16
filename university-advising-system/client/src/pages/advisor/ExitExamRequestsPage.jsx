@@ -289,8 +289,9 @@ export default function AdvisorExitExamRequestsPage() {
     <div className="extra-hours-container" style={{ gap: '14px' }}>
       <div className="extra-hours-header" style={{ marginBottom: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <h2>Senior Exit Exam Requests</h2>
-          <p>Showing exit exam petitions for students with an active graduation plan created or being created.</p>
+          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Manage Requests</p>
+          <h2 style={{ margin: 0 }}>Exit Exam Requests</h2>
+          <p style={{ margin: '4px 0 0', color: '#64748b' }}>Showing exit exam petitions for students with an active graduation plan created or being created.</p>
         </div>
         <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
           + Request Exit Exam
