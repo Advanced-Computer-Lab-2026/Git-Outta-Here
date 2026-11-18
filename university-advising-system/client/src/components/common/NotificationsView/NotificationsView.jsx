@@ -51,7 +51,7 @@ export const COORDINATOR_ROUTES = {
   EXTRA_HOURS: '/coordinator/requests/extra-hours',
   REFUND: '/coordinator/extra-hours-financials',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
-  ADVISOR_DEADLINE_REMINDER: '/coordinator/pending-work',
+  ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
 };
 
 export const ROUTES_BY_ROLE = {

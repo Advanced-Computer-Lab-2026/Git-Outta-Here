@@ -1167,7 +1167,8 @@ async function seed() {
       console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
     }
 
-    // Update Ahmed Ali's student status to reflect settled extra hours
+    // Update Ahmed Ali's student record: settled extra hours, and a schedule status that matches his processed schedule.
+    // The deferred fee lives on the extra-hours request and deferred charge, not on the schedule status.
     const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
     if (ahmedUserDoc) {
       await Student.findOneAndUpdate(
