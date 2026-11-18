@@ -26,9 +26,9 @@
   margin: 0 !important;
   padding: 16px 24px !important;
   background: var(--sf-canvas) !important;
-  border: 1px solid #e8e6e0 !important;
+  border: 1px solid #cdc6b4 !important;
   border-radius: 8px !important;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045) !important;
+  box-shadow: none !important;
   font-family: var(--sf-font);
   color: var(--sf-ink);
 }
@@ -260,9 +260,9 @@
 }
 
 .admin-students__table.sf-table {
-  border: 1px solid #e8e6e0 !important;
+  border: 1px solid #cdc6b4 !important;
   border-radius: 8px !important;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045) !important;
+  box-shadow: none !important;
   overflow-x: auto !important;
 }
 
