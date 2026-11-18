@@ -3,7 +3,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 24px;
-  color: #171717;
+  color: #1e1b13;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -28,7 +28,7 @@
 }
 
 .notifications-page__heading h2 {
-  color: #171717;
+  color: #1e1b13;
   font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
   font-weight: 650;
   letter-spacing: -0.04em;
@@ -36,7 +36,7 @@
 }
 
 .notifications-page__description {
-  color: #737373;
+  color: #7c7767;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -44,21 +44,20 @@
 .notifications-page__mark-all {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
+  transition: background 150ms ease;
 }
 
 .notifications-page__mark-all:hover {
-  background: #393939;
-  transform: translateY(-1px);
+  background: #faf3e5;
 }
 
 .notifications-page__mark-all:focus-visible,
@@ -74,14 +73,14 @@
   margin: 0;
   padding: 8px 0;
   list-style: none;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
   background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+  box-shadow: none;
 }
 
 .notifications-page__list > li + li {
-  border-top: 1px solid #f0eee8;
+  border-top: 1px solid #e6dfcc;
 }
 
 /* Filters and the "Mark all as read" action share one row. */
@@ -121,14 +120,14 @@
 }
 
 .notifications-page__filter.is-active {
-  border-color: #171717;
-  background: #171717;
+  border-color: #1e1b13;
+  background: #1e1b13;
   color: #fff;
 }
 
 /* Type label inside each row: plain muted text, no pill chrome. */
 .notifications-page__type {
-  color: #8a8983;
+  color: #7c7767;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -171,10 +170,10 @@
   min-height: 28px;
   margin-left: auto;
   padding: 0 12px;
-  border: 1px solid #e1dfd8;
-  border-radius: 10px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
   background: #ffffff;
-  color: #737373;
+  color: #7c7767;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -183,7 +182,7 @@
 }
 
 .notifications-page__mark-read:hover {
-  background: #f7f6f1;
+  background: #faf3e5;
 }
 
 .notifications-page__status {
@@ -191,14 +190,14 @@
   height: 10px;
   flex: 0 0 10px;
   margin-top: 5px;
-  border: 1px solid #c9c7c0;
+  border: 1px solid #cdc6b4;
   border-radius: 50%;
   background: #fff;
 }
 
 .notifications-page__item.is-unread .notifications-page__status {
-  border-color: #b89e2f;
-  background: #f4e7a1;
+  border-color: #6d5e0f;
+  background: #f8e287;
 }
 
 .notifications-page__copy,
@@ -227,7 +226,7 @@
 }
 
 .notifications-page__title {
-  color: #292929;
+  color: #1e1b13;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
@@ -235,7 +234,7 @@
 
 /* Time sits right after the title instead of in the right-hand meta column. */
 .notifications-page__time {
-  color: #8a8983;
+  color: #7c7767;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -244,7 +243,7 @@
 .notifications-page__message {
   display: block;
   width: 100%;
-  color: #737373;
+  color: #7c7767;
   font-size: 14px;
   line-height: 1.55;
   text-align: left;
@@ -255,7 +254,7 @@
 .notifications-page__meta {
   align-items: flex-end;
   gap: 8px;
-  color: #8a8983;
+  color: #7c7767;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -269,11 +268,11 @@
   align-items: center;
   justify-content: center;
   padding: 44px 36px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
   background: #fff;
   text-align: center;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
+  box-shadow: none;
 }
 
 .notifications-page__empty-icon {
@@ -283,8 +282,8 @@
   place-items: center;
   margin-bottom: 20px;
   border-radius: 50%;
-  background: #f4e7a1;
-  color: #5e5223;
+  background: #f8e287;
+  color: #534600;
   font-size: 26px;
   font-weight: 700;
 }
@@ -295,7 +294,7 @@
 }
 
 .notifications-page__empty h3 {
-  color: #292929;
+  color: #1e1b13;
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -303,7 +302,7 @@
 
 .notifications-page__empty p {
   margin-top: 10px;
-  color: #737373;
+  color: #7c7767;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -331,4 +330,133 @@
     align-items: center;
     justify-content: space-between;
   }
+}
+
+/* Filter dropdown in the shared filter bar. */
+.notifications-page__filter-field {
+  flex: 0 0 220px;
+}
+
+/* The toolbar holds only the filter and one action, so it sizes to its contents instead of spanning the page. */
+.notifications-page__toolbar {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Filters are bubbles like the active-filter tags on the list pages, with no filter bar around them. */
+.notifications-page__toolbar {
+  width: 100%;
+  max-width: 100%;
+  justify-content: space-between;
+}
+
+.notifications-page__filters {
+  gap: 8px;
+}
+
+.notifications-page__filter {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #4b4739;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.notifications-page__filter:hover {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+}
+
+.notifications-page__filter.is-active {
+  border-color: #6d5e0f;
+  background: #f8e287;
+  color: #534600;
+  font-weight: 600;
+}
+
+/* Mark all as read: black pill, same shape as the filter bubbles. */
+.notifications-page__mark-all {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid #171717;
+  border-radius: 9999px;
+  background: #171717;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notifications-page__mark-all:hover {
+  border-color: #393939;
+  background: #393939;
+}
+
+/* Per-row mark as read: a small outlined check button. */
+.notifications-page__mark-read {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #1e1b13;
+  cursor: pointer;
+}
+
+.notifications-page__mark-read:hover {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+}
+
+/* Mark all as read: original rectangular button, in black. */
+.notifications-page__mark-all {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notifications-page__mark-all:hover {
+  border-color: #393939;
+  background: #393939;
+}
+
+/* Selected filter bubble: black. Unselected bubbles keep their shape and outline. */
+.notifications-page__filter.is-active {
+  border-color: #171717;
+  background: #171717;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Title line: the unread dot and the check mark are centred on the title. */
+.notifications-page__title-row {
+  align-items: center;
+  min-height: 28px;
+}
+
+.notifications-page__status {
+  margin-top: 9px;
+}
+
+/* Clickable notification rows get the same hover as the table rows. */
+.notifications-page__item:hover,
+.notifications-page__item:focus-visible {
+  background: #faf3e5;
+}
+
+.notifications-page__item:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: -2px;
 }

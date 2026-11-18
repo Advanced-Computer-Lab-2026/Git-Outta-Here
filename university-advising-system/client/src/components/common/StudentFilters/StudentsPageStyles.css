@@ -207,7 +207,7 @@ div:has(> .sf-toolbar + .sf-active) {
 /* ---------- Table: same header, row and border styling as the profile tables ---------- */
 
 /* The table is outside the filter bar, so it defines the same tokens for itself. */
-.sf-table {
+.data-table.sf-table {
   --sf-canvas: #ffffff;
   --sf-ink: #1e1b13;
   --sf-body: #4b4739;
@@ -222,14 +222,14 @@ div:has(> .sf-toolbar + .sf-active) {
   overflow-x: auto !important;
 }
 
-.sf-table .data-table__table {
+.data-table.sf-table .data-table__table {
   border-collapse: separate !important;
   border-spacing: 0 !important;
   font-family: var(--sf-font);
   color: var(--sf-body);
 }
 
-.sf-table th {
+.data-table.sf-table th {
   padding: 12px 16px !important;
   background: #f7f6f1 !important;
   color: #62615c !important;
@@ -244,7 +244,7 @@ div:has(> .sf-toolbar + .sf-active) {
   white-space: nowrap;
 }
 
-.sf-table td {
+.data-table.sf-table td {
   padding: 12px 16px !important;
   background: var(--sf-canvas) !important;
   border-bottom: 1px solid #e6dfcc !important;
@@ -255,30 +255,57 @@ div:has(> .sf-toolbar + .sf-active) {
   vertical-align: middle !important;
 }
 
-.sf-table td:first-child {
+.data-table.sf-table td:first-child {
   color: var(--sf-ink) !important;
   font-weight: 600 !important;
 }
 
 /* Names are sometimes wrapped in a span with its own weight; keep the first column bold. */
-.sf-table td:first-child > span {
+.data-table.sf-table td:first-child > span {
   color: var(--sf-ink) !important;
   font-weight: 600 !important;
 }
 
-.sf-table .data-table__row:last-child td {
+.data-table.sf-table .data-table__row:last-child td {
   border-bottom: 0 !important;
 }
 
-.sf-table .data-table__row.is-clickable {
+.data-table.sf-table .data-table__row.is-clickable {
   cursor: pointer;
 }
 
-.sf-table .data-table__row:hover td,
-.sf-table .data-table__row.is-clickable:focus-visible td {
+.data-table.sf-table .data-table__row:hover td,
+.data-table.sf-table .data-table__row.is-clickable:focus-visible td {
   background: var(--sf-hover) !important;
 }
 
-.sf-table .data-table__row:focus {
+.data-table.sf-table .data-table__row:focus {
   outline: none;
+}
+
+/* Clear All: olive text, underlined on hover, like the Forgot Password link. */
+.sf-active .admin-students__clear-all-chips,
+.sf-active .sf-clear-all {
+  height: auto;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #6d5e0f !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.sf-active .admin-students__clear-all-chips:hover,
+.sf-active .sf-clear-all:hover {
+  text-decoration: underline;
+}
+
+/* Long emails may wrap inside their cell, so the table fits the page instead of pushing the actions out. */
+.data-table.sf-table td {
+  overflow-wrap: anywhere;
 }
