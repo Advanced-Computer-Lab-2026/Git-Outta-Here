@@ -194,6 +194,18 @@ exports.lookup = async (req, res, next) => {
 };
 
 // Requirement 50 - view a list of advising students
+// Workflow status for advising students. Uses the same calculation as the student details page
+// (advisingService.calculateScheduleStatus), so the list and the details page always agree.
+async function resolveWorkflowMap(students) {
+  const entries = await Promise.all(
+    students.map(async (student) => [
+      student._id.toString(),
+      await advisingService.calculateScheduleStatus(student),
+    ])
+  );
+  return new Map(entries);
+}
+
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING'})
@@ -205,6 +217,7 @@ exports.getAllAdvising = async (req, res, next) => {
         path: 'user',
         select: 'fullName'
       }}).lean();
+    const workflowMap = await resolveWorkflowMap(allAdvising);
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -216,7 +229,7 @@ exports.getAllAdvising = async (req, res, next) => {
         gucEmail: student.user ? student.user.email: 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: student.scheduleStatus,
+        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
         blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt
       };
@@ -276,6 +289,8 @@ exports.searchAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
+    const workflowMap = await resolveWorkflowMap(matchingStudents);
+
     // Format response payload using the populated User documents
     const data = matchingStudents.map((student) => {
       let advisorName = 'Unassigned';
@@ -293,7 +308,7 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         gucEmail: student.user ? student.user.email : 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: student.scheduleStatus || 'N/A',
+        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
         blocking:
           student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt,
@@ -387,17 +402,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       .lean();
 
     // Fetch corresponding active ProcessedSchedule records to resolve workflow status for each student
-    const studentIds = filteredStudents.map((s) => s._id);
-    const schedules = await ProcessedSchedule.find({
-      student: { $in: studentIds },
-      status: 'ACTIVE',
-    }).lean();
-
-    // Map schedule status by student ID string
-    const scheduleMap = new Map();
-    schedules.forEach((sch) => {
-      scheduleMap.set(sch.student.toString(), sch.scheduleStatus);
-    });
+    const scheduleMap = await resolveWorkflowMap(filteredStudents);
     // Map response output
     const data = filteredStudents.map((student) => {
       let advisorName = 'Unassigned';

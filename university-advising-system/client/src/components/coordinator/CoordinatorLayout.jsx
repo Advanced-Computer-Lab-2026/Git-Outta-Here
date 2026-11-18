@@ -13,7 +13,6 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
-      { to: '/coordinator/pending-work', label: 'Pending Work' },
       { to: '/coordinator/activity', label: 'Activity History' },
     ],
   },
@@ -85,7 +84,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 }
 
 function getPageTitle(pathname) {
-  return pathname === '/coordinator/dashboard' ? 'Dashboard' : 'Coordinator Portal';
+  if (pathname === '/coordinator/dashboard') return 'Dashboard';
+  if (pathname === '/coordinator/profile') return 'My Profile';
+  return 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
