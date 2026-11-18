@@ -195,7 +195,7 @@ export default function StudentLayout({ children }) {
           aria-label={`Student details for ${displayName}`}
         >
           <div className="student-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="student-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
@@ -233,7 +233,7 @@ export default function StudentLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="student-profile-menu__card">
