@@ -86,6 +86,8 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 function getPageTitle(pathname) {
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
   if (pathname === '/coordinator/profile') return 'My Profile';
+  if (pathname === '/coordinator/students') return 'Students';
+  if (pathname === '/coordinator/advisors') return 'Advisors';
   return 'Coordinator Portal';
 }
 
@@ -198,6 +200,7 @@ export default function CoordinatorLayout({ children }) {
           </div>
           <div className="coordinator-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Coordinator</span>
           </div>
         </NavLink>
       </aside>

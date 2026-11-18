@@ -6,6 +6,7 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import Modal from '../Modal/Modal';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../StudentFilters/StudentFilterDrawer';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import searchIcon from '../../../assets/icons/Search.png';
 import {
@@ -98,7 +99,7 @@ export default function StudentManagement({ role }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [modalFilters, setModalFilters] = useState(INITIAL_OPTIONAL_FILTERS);
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [observedOptions, setObservedOptions] = useState({
     workflowStatus: [],
     blockingStep: [],
@@ -208,12 +209,23 @@ export default function StudentManagement({ role }) {
       ...modalFilters,
     };
     setFilters(nextFilters);
-    setIsFilterModalOpen(false);
+    setIsFilterPanelOpen(false);
     loadStudents(nextFilters);
   };
 
   const handleClearModalDraft = () => {
     setModalFilters({ ...INITIAL_OPTIONAL_FILTERS });
+  };
+
+  // Closing without applying discards the draft and goes back to the applied filters.
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setModalFilters(
+      OPTIONAL_FILTER_KEYS.reduce(
+        (acc, key) => ({ ...acc, [key]: [...(filters[key] || [])] }),
+        {}
+      )
+    );
   };
 
   const handleRemoveSingleFilter = (key, valueToRemove = null) => {
@@ -637,12 +649,8 @@ export default function StudentManagement({ role }) {
 
   return (
     <div className="admin-students">
-      <header className="admin-students__heading">
-        <p>People</p>
-        <h2>Students</h2>
-      </header>
-      <div className="admin-students__filters admin-students__filters--students">
-        <div className="admin-students__search">
+      <div className="admin-students__filters admin-students__filters--students sf-toolbar">
+        <div className="admin-students__search sf-field sf-field--grow">
           <label htmlFor="student-directory-search">Search Students</label>
           <SearchBar
             id="student-directory-search"
@@ -652,7 +660,7 @@ export default function StudentManagement({ role }) {
           />
         </div>
         <Filter
-          className="admin-students__type-filter"
+          className="admin-students__type-filter sf-field sf-field--fixed"
           label="Type"
           options={[
             { label: 'All', value: '' },
@@ -663,7 +671,7 @@ export default function StudentManagement({ role }) {
           onChange={(val) => handleMainFilterChange('studentType', val)}
         />
         <Filter
-          className="admin-students__major-filter"
+          className="admin-students__major-filter sf-field sf-field--fixed"
           label="Major"
           options={[
             { label: 'All', value: '' },
@@ -673,35 +681,18 @@ export default function StudentManagement({ role }) {
           selected={filters.major}
           onChange={(value) => handleMainFilterChange('major', value)}
         />
-        <div className="admin-students__filter-actions">
-          <button
-            type="button"
-            className="admin-students__add-filters"
-            onClick={() => {
-              setModalFilters({
-                assignedAdvisor: [...filters.assignedAdvisor],
-                currentSemester: [...filters.currentSemester],
-                workflowStatus: [...filters.workflowStatus],
-                academicStanding: [...filters.academicStanding],
-                blockingStep: [...filters.blockingStep],
-                accountStatus: [...filters.accountStatus],
-              });
-              setIsFilterModalOpen(true);
-            }}
-          >
-            <span>Add Filters</span>
-          </button>
-          <button type="button" className="admin-students__clear" onClick={handleClearFilters}>
-            Clear Filters
-          </button>
+        <div className="admin-students__filter-actions sf-actions">
+          <StudentFilterTrigger
+            count={activeModalFiltersCount}
+            onClick={() => setIsFilterPanelOpen(true)}
+          />
         </div>
       </div>
 
       {hasAnyActiveFilter && (
-        <div className="admin-students__active-filters">
-          <span className="admin-students__active-filters-label">Active Filters:</span>
+        <div className="admin-students__active-filters sf-active">
           {searchQuery.trim() && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Search: {searchQuery.trim()}
               <button
                 type="button"
@@ -713,7 +704,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.studentType && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Type: {formatStudentType(filters.studentType)}
               <button
                 type="button"
@@ -725,7 +716,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.major && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Major: {filters.major}
               <button
                 type="button"
@@ -738,7 +729,7 @@ export default function StudentManagement({ role }) {
           )}
           {optionalFilterDefinitions.flatMap(({ key, label }) =>
             (filters[key] || []).map((val) => (
-              <span key={`${key}-${val}`} className="admin-students__filter-chip">
+              <span key={`${key}-${val}`} className="admin-students__filter-chip sf-chip">
                 {label}: {getOptionLabel(key, val)}
                 <button
                   type="button"
@@ -750,60 +741,26 @@ export default function StudentManagement({ role }) {
               </span>
             ))
           )}
-          <button type="button" className="admin-students__clear-all-chips" onClick={handleClearFilters}>
+          <button type="button" className="admin-students__clear-all-chips sf-clear-all" onClick={handleClearFilters}>
             Clear All
           </button>
         </div>
       )}
 
-      <Modal
-        isOpen={isFilterModalOpen}
-        onClose={() => setIsFilterModalOpen(false)}
-        title="Filter Students"
-        className="admin-students__filter-modal"
-      >
-        <div className="admin-students__filter-grid">
-          {optionalFilterDefinitions.map(({ key, label, options }) => (
-            <div key={key} className="admin-students__filter-section">
-              <span className="admin-students__filter-heading">{label}</span>
-              <div className="admin-students__filter-checklist">
-                {options.length === 0 ? (
-                  <span className="admin-students__filter-empty">No options available</span>
-                ) : (
-                  options.map((opt) => {
-                    const isChecked = (modalFilters[key] || []).includes(opt.value);
-                    return (
-                      <label
-                        key={opt.value}
-                        className={`admin-students__filter-option${isChecked ? ' is-selected' : ''}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleModalMultiSelect(key, opt.value)}
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="admin-students__filter-modal-actions">
-          <button
-            type="button"
-            className="is-clear"
-            onClick={handleClearModalDraft}
-          >
-            Clear All
-          </button>
-          <button type="button" className="is-apply" onClick={handleApplyModalFilters}>
-            Apply Filters
-          </button>
-        </div>
-      </Modal>
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={optionalFilterDefinitions}
+        selected={modalFilters}
+        onToggle={toggleModalMultiSelect}
+        onApply={handleApplyModalFilters}
+        onClear={handleClearModalDraft}
+        canApply={OPTIONAL_FILTER_KEYS.some(
+          (key) =>
+            JSON.stringify([...(modalFilters[key] || [])].sort()) !==
+            JSON.stringify([...(filters[key] || [])].sort())
+        )}
+      />
 
       {listError ? (
         <div className="admin-students__error" role="alert">
@@ -818,7 +775,7 @@ export default function StudentManagement({ role }) {
           columns={displayedColumns}
           data={visibleStudents}
           keyField="studentId"
-          className="admin-students__table"
+          className="admin-students__table sf-table"
           onRowClick={(row) => navigate(`/${role === 'administrator' ? 'admin' : role}/students/${row._id}`)}
         />
       )}

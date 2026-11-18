@@ -248,7 +248,7 @@
 
 .coordinator-advisor__action {
   box-sizing: border-box;
-  min-width: 112px;
+  min-width: 120px;
   min-height: 40px;
   padding: 0 16px;
   display: inline-flex;
@@ -475,4 +475,39 @@
   .coordinator-dialog__details dt {
     margin-top: 8px;
   }
+}
+/* ── Theme colors on the Advisors page: statuses and red buttons ───────── */
+
+.coordinator-advisors .coordinator-advisors__status.is-active {
+  color: #43664e;
+}
+
+.coordinator-advisors .coordinator-advisors__status.is-inactive {
+  color: #7c7767;
+}
+
+.coordinator-advisors .coordinator-advisor__action--remove {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.coordinator-advisors .coordinator-advisor__action--remove:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+/* ── Theme colors on the Advisors page: error and success messages ─────── */
+
+.coordinator-advisors .admin-ui-notice--error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.coordinator-advisors .admin-ui-notice--success {
+  border-color: #a9d0b3;
+  background: #c5ecce;
+  color: #2c4e38;
 }

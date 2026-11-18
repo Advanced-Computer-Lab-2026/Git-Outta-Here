@@ -121,6 +121,7 @@ export default function AdminSidebar() {
         </div>
         <div className="admin-sidebar__identity-copy">
           <strong title={displayName}>{sidebarName}</strong>
+          <span>Administrator</span>
         </div>
       </NavLink>
     </aside>

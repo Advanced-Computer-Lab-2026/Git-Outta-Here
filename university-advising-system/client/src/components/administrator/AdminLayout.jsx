@@ -87,7 +87,7 @@ export default function AdminLayout({ children }) {
                 <span className="admin-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : 'Administrator Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : 'Administrator Portal'}</h1>
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />
