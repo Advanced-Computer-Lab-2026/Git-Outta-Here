@@ -23,10 +23,7 @@
       "Slot 4",
       "Slot 5"
     ],
-    "preferredGroups": [
-      "Group 1",
-      "Group 2"
-    ],
+    "preferredGroups": null,
     "priorityOrder": [
       "Ideal Days Off",
       "Preferred Time Slots",
@@ -82,9 +79,7 @@
     "avoidedTimeRanges": [
       "Slot 1"
     ],
-    "preferredGroups": [
-      "Group 5"
-    ],
+    "preferredGroups": null,
     "priorityOrder": [
       "Preferred Time Slots",
       "Avoided Time Slots",

@@ -2170,7 +2170,7 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
         $set: {
           student: student._id,
           term: draft.term,
-          studyGroup: String(student.studyGroup || '1'),
+          studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
           slots: (draft.slots || []).map((s) => ({
             courseCode: s.courseCode,
             courseName: s.courseName,
@@ -2312,7 +2312,7 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
       $set: {
         student: student._id,
         term: draft.term,
-        studyGroup: String(student.studyGroup || '1'),
+        studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
         slots: (draft.slots || []).map((s) => ({
           courseCode: s.courseCode,
           courseName: s.courseName,
@@ -2442,7 +2442,7 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     actionDate: new Date(),
     scheduleSnapshot: createScheduleSnapshot(processed || {
       term: draft.term,
-      studyGroup: String(student.studyGroup || '1'),
+      studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
       slots: draft.slots || [],
     }),
   });

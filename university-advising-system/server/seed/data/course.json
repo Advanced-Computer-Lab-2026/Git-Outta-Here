@@ -142,8 +142,8 @@
       "Winter"
     ],
     "prerequisites": [
-      "Math 103",
-      "Math 203"
+      "MATH 103",
+      "MATH 203"
     ],
     "lectureHours": 4,
     "tutorialHours": 4,
@@ -1193,7 +1193,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 602"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1218,7 +1220,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 403"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1243,7 +1247,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 301"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1268,7 +1274,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 202"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1293,7 +1301,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 602"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1318,7 +1328,10 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 503",
+      "MATH 401"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1343,7 +1356,10 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "COMM 401",
+      "DMET 501"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1368,7 +1384,9 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "MATH 301"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1393,7 +1411,10 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 301",
+      "MATH 401"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
@@ -1418,7 +1439,10 @@
       "Winter",
       "Spring"
     ],
-    "prerequisites": [],
+    "prerequisites": [
+      "CSEN 503",
+      "MATH 401"
+    ],
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,

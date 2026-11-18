@@ -3224,6 +3224,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                             const isPrefOff = !isProcessedLocked && daysOff.includes(day);
                             const isAvoidDay = !isProcessedLocked && avoidedDays.includes(day);
                             const isPrefAttend = !isProcessedLocked && daysAttend.includes(day);
+                            const dayHasSlots = (draftSchedule?.slots || []).some((s) => s.day === day);
                             return (
                               <React.Fragment key={day}>
                                 <div
@@ -3241,52 +3242,58 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                   ) : null}
                                 </div>
 
-                          {SLOTS.map((slotObj) => {
-                            const placedSlots = (draftSchedule?.slots || []).filter(
-                              (s) => s.day === day && getSlotNumber(s) === slotObj.num
-                            );
+                          {!dayHasSlots ? (
+                            <div className="asb-grid-day-off">
+                              <span>Free</span>
+                            </div>
+                          ) : (
+                            SLOTS.map((slotObj) => {
+                              const placedSlots = (draftSchedule?.slots || []).filter(
+                                (s) => s.day === day && getSlotNumber(s) === slotObj.num
+                              );
 
-                            return (
-                              <div
-                                key={`${day}-${slotObj.num}`}
-                                className={`asb-grid-slot-cell ${placedSlots.length > 0 ? 'occupied' : ''}`}
-                              >
-                                {placedSlots.map((s, idx) => {
-                                  const fullTypeLabel = getFullComponentLabel(s.componentType || s.type || s.slotType);
+                              return (
+                                <div
+                                  key={`${day}-${slotObj.num}`}
+                                  className={`asb-grid-slot-cell ${placedSlots.length > 0 ? 'occupied' : ''} ${slotObj.num === 5 ? 'is-last-col' : ''}`}
+                                >
+                                  {placedSlots.map((s, idx) => {
+                                    const fullTypeLabel = getFullComponentLabel(s.componentType || s.type || s.slotType);
 
-                                  return (
-                                    <button
-                                      key={s._id || s.slotId || idx}
-                                      type="button"
-                                      className={`asb-slot-strip-card ${isProcessedLocked ? 'is-readonly' : 'is-draft-slot'}`}
-                                      onClick={() => {
-                                        if (!isProcessedLocked) {
-                                          promptRemoveSlot(s.slotId || s._id, s.courseCode, s);
+                                    return (
+                                      <button
+                                        key={s._id || s.slotId || idx}
+                                        type="button"
+                                        className={`asb-slot-strip-card ${isProcessedLocked ? 'is-readonly' : 'is-draft-slot'}`}
+                                        onClick={() => {
+                                          if (!isProcessedLocked) {
+                                            promptRemoveSlot(s.slotId || s._id, s.courseCode, s);
+                                          }
+                                        }}
+                                        title={
+                                          isProcessedLocked
+                                            ? undefined
+                                            : `Click to remove ${s.courseCode} (${fullTypeLabel} G${s.groupNumber || '1'}) from draft`
                                         }
-                                      }}
-                                      title={
-                                        isProcessedLocked
-                                          ? undefined
-                                          : `Click to remove ${s.courseCode} (${fullTypeLabel} G${s.groupNumber || '1'}) from draft`
-                                      }
-                                    >
-                                      <div className="asb-slot-col-left">
-                                        <span>{student?.studyGroup || student?.major || 'GRP'}</span>
-                                        <span>G{s.groupNumber || '1'}</span>
-                                      </div>
-                                      <div className="asb-slot-col-mid">
-                                        {s.room || s.location || 'TBA'}
-                                      </div>
-                                      <div className="asb-slot-col-right">
-                                        <span>{s.courseCode}</span>
-                                        <span>{fullTypeLabel}</span>
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            );
-                          })}
+                                      >
+                                        <div className="asb-slot-col-left">
+                                          <span>{student?.studyGroup || student?.major || 'GRP'}</span>
+                                          <span>G{s.groupNumber || '1'}</span>
+                                        </div>
+                                        <div className="asb-slot-col-mid">
+                                          {s.room || s.location || 'TBA'}
+                                        </div>
+                                        <div className="asb-slot-col-right">
+                                          <span>{s.courseCode}</span>
+                                          <span>{fullTypeLabel}</span>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })
+                          )}
                         </React.Fragment>
                       );
                     })}

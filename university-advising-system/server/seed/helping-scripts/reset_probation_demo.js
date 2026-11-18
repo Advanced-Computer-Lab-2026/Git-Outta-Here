@@ -24,7 +24,7 @@ const config = require('../../config/env');
 
 const DEFAULTS = {
   term: 'Winter 2026',
-  email: 'sara.hassan@student.guc.edu.eg',
+  email: 'salma.elghroury@student.guc.edu.eg',
 };
 
 function readArg(flag) {

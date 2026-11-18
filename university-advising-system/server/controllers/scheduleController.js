@@ -61,6 +61,25 @@
         );
       }
     }
+
+      // Requirement 123 — Automatically record schedule processing in ActivityLog
+      const staffUserId = req.user?.id || req.user?._id;
+      if (staffUserId) {
+        const ActivityLog = require('../models/ActivityLog');
+        await ActivityLog.create({
+          studentId: student._id,
+          action: 'PROCESSED',
+          scheduleVersion: 1,
+          userId: staffUserId,
+          actionDate: new Date(),
+          scheduleSnapshot: {
+            term,
+            studyGroup: String(studyGroup),
+            slots: tpl.slots || [],
+          },
+        });
+      }
+
       return successResponse(
         res,
         { student: { id: student._id, studyGroup }, schedule },
@@ -355,6 +374,24 @@
               { $inc: { assignedCount: 1 } }
             );
           }
+        }
+
+        // Requirement 123 — Automatically record schedule processing in ActivityLog
+        const staffUserId = req.user?.id || req.user?._id;
+        if (staffUserId) {
+          const ActivityLog = require('../models/ActivityLog');
+          await ActivityLog.create({
+            studentId: student._id,
+            action: 'PROCESSED',
+            scheduleVersion: 1,
+            userId: staffUserId,
+            actionDate: new Date(),
+            scheduleSnapshot: {
+              term,
+              studyGroup: String(studyGroup),
+              slots: tpl.slots || [],
+            },
+          });
         }
       } // 👈 Closes the `for (const student of students)` loop
 
