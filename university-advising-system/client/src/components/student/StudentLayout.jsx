@@ -221,7 +221,7 @@ export default function StudentLayout({ children }) {
                 <span className="student-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/student/profile' ? 'My Profile' : 'Student Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/student/profile' ? 'My Profile' : pathname === '/student/notifications' ? 'Notifications' : 'Student Portal'}</h1>
           </div>
           <div className="student-topbar__actions">
             <NotificationBell />

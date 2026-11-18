@@ -282,3 +282,25 @@ div:has(> .sf-toolbar + .sf-active) {
 .sf-table .data-table__row:focus {
   outline: none;
 }
+
+/* Clear All: olive text, underlined on hover, like the Forgot Password link. */
+.sf-active .admin-students__clear-all-chips,
+.sf-active .sf-clear-all {
+  height: auto;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #6d5e0f !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.sf-active .admin-students__clear-all-chips:hover,
+.sf-active .sf-clear-all:hover {
+  text-decoration: underline;
+}

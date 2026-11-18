@@ -215,7 +215,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/advisor/profile' ? 'My Profile' : pathname === '/advisor/students' ? 'Students' : 'Advisor Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/advisor/profile' ? 'My Profile' : pathname === '/advisor/students' ? 'Students' : pathname === '/advisor/notifications' ? 'Notifications' : 'Advisor Portal'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />
