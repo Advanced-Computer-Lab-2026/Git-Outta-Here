@@ -1,0 +1,40 @@
+/* Template builder: only what the shared list/offerings styles do not already cover. */
+
+/* An available slot is clickable; the card look comes from admin-slot-schedule__card. */
+.template-builder__slot:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.7);
+  outline-offset: 2px;
+}
+
+.template-builder__slot.is-selected {
+  border-color: #e5ce63;
+  background: #f4e7a1;
+  cursor: default;
+  opacity: 0.7;
+}
+
+.template-builder__save-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.template-builder__save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Everything in the list is centred, including the Actions header and its buttons. */
+.coordinator-advisors .template-list__table th,
+.coordinator-advisors .template-list__table td,
+.coordinator-advisors .template-list__table td:first-child {
+  text-align: center !important;
+}
+
+.template-list__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}

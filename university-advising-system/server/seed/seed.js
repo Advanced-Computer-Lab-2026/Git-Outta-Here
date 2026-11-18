@@ -798,7 +798,7 @@ async function seed() {
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
-                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
               ],
