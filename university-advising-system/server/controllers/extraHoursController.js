@@ -595,8 +595,8 @@ exports.chooseSettlement = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Update student workflow status and activate approved extra hours
-      student.workflowStatus = 'Deferred to Next Installment';
+      // Activate approved extra hours. The fee status is tracked on the request and deferred charge,
+      // not on the student's schedule workflow status.
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -710,8 +710,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -780,8 +779,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();

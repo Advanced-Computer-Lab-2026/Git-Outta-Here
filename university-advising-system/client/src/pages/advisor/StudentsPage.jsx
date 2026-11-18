@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuthToken } from '../../services/authStorage';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
@@ -29,6 +29,9 @@ function getStudentId(student) {
 
 export default function AdvisorStudentsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // "View all" from the advisor profile passes ?advisor=<id>; a plain sidebar visit has no parameter.
+  const advisorParam = searchParams.get('advisor') || '';
 
   const [students, setStudents] = useState([]);
   const [advisors, setAdvisors] = useState([]);
@@ -98,10 +101,6 @@ export default function AdvisorStudentsPage() {
     }
   }, [normalizeStudents]);
 
-  useEffect(() => {
-    loadBaseData();
-  }, [loadBaseData]);
-
   const hasServerFilters = useMemo(
     () =>
       Boolean(filters.advisor) ||
@@ -143,6 +142,23 @@ export default function AdvisorStudentsPage() {
     },
     [normalizeStudents, searchQuery]
   );
+
+  // The advisor dropdown needs its options even when the page opens already filtered from the URL.
+  useEffect(() => {
+    fetchJson('/api/advisors')
+      .then((data) => setAdvisors(normalizeAdvisorList(data)))
+      .catch(() => setAdvisors([]));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keeps the advisor filter in step with the URL: set when ?advisor is present, cleared otherwise.
+  useEffect(() => {
+    setFilters({ major: '', advisor: advisorParam });
+    if (advisorParam) {
+      loadFiltered({ major: '', advisor: advisorParam }, initialModalFilters, '');
+    } else {
+      loadBaseData();
+    }
+  }, [advisorParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearchSubmit = async (e) => {
     e?.preventDefault?.();
@@ -251,7 +267,7 @@ export default function AdvisorStudentsPage() {
     { key: 'gucEmail', title: 'Email' },
     { key: 'studentID', title: 'Student ID' },
     { key: 'major', title: 'Major', render: (val) => val || 'N/A' },
-    { key: 'advisor', title: 'Advisor', render: (val) => val || 'Not Assigned' },
+    { key: 'workflow', title: 'Workflow Status', render: (val) => val || 'Not Started' },
   ];
 
   return (

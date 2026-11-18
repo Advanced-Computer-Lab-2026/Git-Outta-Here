@@ -1070,7 +1070,8 @@ async function seed() {
       console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
     }
 
-    // Update Ahmed Ali's student status to reflect settled extra hours
+    // Update Ahmed Ali's student record: settled extra hours, and a schedule status that matches his processed schedule.
+    // The deferred fee lives on the extra-hours request and deferred charge, not on the schedule status.
     const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
     if (ahmedUserDoc) {
       await Student.findOneAndUpdate(
@@ -1078,12 +1079,12 @@ async function seed() {
         {
           $set: {
             approvedExtraHours: 7, // 3 credits (Paid) + 4 credits (Deferred)
-            workflowStatus: 'Deferred to Next Installment',
+            workflowStatus: 'Processed',
             blockingStep: 'None'
           }
         }
       );
-      console.log('Updated Ahmed Ali student record: +7 approved extra hours, status: Deferred to Next Installment');
+      console.log('Updated Ahmed Ali student record: +7 approved extra hours, schedule status: Processed');
     }
 
     const saraUserDoc = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });

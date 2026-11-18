@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { AdminCard, PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
@@ -66,7 +66,15 @@ export default function MandatoryRemovalRequestsPage({
 
   // Filters — search + status + advisor + submission date
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  // A status in the URL (for example ?status=pending from the coordinator profile) pre-selects the filter.
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get('status') || '';
+  const matchStatus = (value) =>
+    STATUSES.find((s) => s.value.toLowerCase() === value.toLowerCase())?.value || '';
+  const [status, setStatus] = useState(() => matchStatus(statusParam));
+  useEffect(() => {
+    setStatus(matchStatus(statusParam));
+  }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const [advisor, setAdvisor] = useState('');
   const [date, setDate] = useState('');
 
