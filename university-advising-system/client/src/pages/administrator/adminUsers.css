@@ -445,3 +445,46 @@
     width: 100%;
   }
 }
+
+/* ── Theme colors on the Users page: statuses and red buttons ───────────── */
+
+.admin-users .admin-users__status.is-active {
+  color: #43664e;
+}
+
+.admin-users .admin-users__status.is-inactive {
+  color: #7c7767;
+}
+
+.admin-users .admin-users__action--danger,
+.admin-users .admin-users__confirm {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.admin-users .admin-users__action--danger:hover:not(:disabled),
+.admin-users .admin-users__confirm:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+/* ── Theme colors on the Users page: error and success messages ─────────── */
+
+.admin-users .admin-users__notice.is-error,
+.admin-users .admin-users__load-error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.admin-users .admin-users__notice.is-success {
+  border-color: #a9d0b3;
+  background: #c5ecce;
+  color: #2c4e38;
+}
+
+.admin-users .admin-users__dialog-error {
+  color: #93000a;
+}

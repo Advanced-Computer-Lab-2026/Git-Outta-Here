@@ -200,6 +200,7 @@ export default function CoordinatorLayout({ children }) {
           </div>
           <div className="coordinator-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Coordinator</span>
           </div>
         </NavLink>
       </aside>
