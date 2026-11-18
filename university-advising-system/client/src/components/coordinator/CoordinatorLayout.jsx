@@ -35,6 +35,16 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removal Requests' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
+      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+    ],
+  },
+  {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
@@ -70,7 +80,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/coordinator/dashboard' || item.to === '/coordinator/requests'}
+              end={item.to === '/coordinator/dashboard'}
               className={() => `coordinator-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
             >
               <span className="coordinator-nav-link__marker" aria-hidden="true" />
@@ -88,6 +98,7 @@ function getPageTitle(pathname) {
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';
   if (pathname === '/coordinator/advisors') return 'Advisors';
+  if (pathname === '/coordinator/notifications') return 'Notifications';
   return 'Coordinator Portal';
 }
 
@@ -196,7 +207,7 @@ export default function CoordinatorLayout({ children }) {
           aria-label={`Coordinator details for ${displayName}`}
         >
           <div className="coordinator-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="coordinator-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
@@ -234,7 +245,7 @@ export default function CoordinatorLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="coordinator-profile-menu__card">

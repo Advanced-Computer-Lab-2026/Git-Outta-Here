@@ -87,7 +87,7 @@ export default function AdminLayout({ children }) {
                 <span className="admin-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : 'Administrator Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : pathname === '/admin/notifications' ? 'Notifications' : 'Administrator Portal'}</h1>
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />
@@ -99,7 +99,7 @@ export default function AdminLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="admin-profile-menu__card">

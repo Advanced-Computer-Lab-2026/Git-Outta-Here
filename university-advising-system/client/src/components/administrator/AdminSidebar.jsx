@@ -117,7 +117,7 @@ export default function AdminSidebar() {
         aria-label={`Administrator details for ${displayName}`}
       >
         <div className="admin-sidebar__avatar" aria-hidden="true">
-          {displayName.trim().charAt(0).toUpperCase()}
+          {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
         </div>
         <div className="admin-sidebar__identity-copy">
           <strong title={displayName}>{sidebarName}</strong>

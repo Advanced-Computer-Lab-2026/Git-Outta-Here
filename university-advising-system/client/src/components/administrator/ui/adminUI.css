@@ -716,3 +716,113 @@ button.coordinator-profile-menu__trigger {
 .coordinator-sidebar__avatar {
   border: 1px solid #cdc6b4;
 }
+
+/* ── Theme: role sidebars (card, labels, links, active item) — all four portals ── */
+
+.admin-sidebar,
+.student-sidebar,
+.advisor-sidebar,
+.coordinator-sidebar {
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-sidebar__brand,
+.student-sidebar__brand,
+.advisor-sidebar__brand,
+.coordinator-sidebar__brand {
+  border-bottom: 1px solid #e6dfcc;
+  color: #1e1b13;
+}
+
+.admin-nav-group__toggle,
+.student-nav-group__toggle,
+.advisor-nav-group__toggle,
+.coordinator-nav-group__toggle {
+  color: #7c7767;
+}
+
+.admin-nav-link,
+.student-nav-link,
+.advisor-nav-link,
+.coordinator-nav-link {
+  min-height: 40px;
+  border-radius: 6px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-nav-link:hover,
+.student-nav-link:hover,
+.advisor-nav-link:hover,
+.coordinator-nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.admin-nav-link.is-active,
+.student-nav-link.is-active,
+.advisor-nav-link.is-active,
+.coordinator-nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.admin-nav-link.is-active .admin-nav-link__marker,
+.student-nav-link.is-active .student-nav-link__marker,
+.advisor-nav-link.is-active .advisor-nav-link__marker,
+.coordinator-nav-link.is-active .coordinator-nav-link__marker {
+  border-color: #1e1b13;
+  background: #1e1b13;
+}
+
+/* Sidebar overrides scoped to the sidebar, so they win over the per-role layout stylesheets. */
+.admin-sidebar .admin-nav-link.is-active,
+.student-sidebar .student-nav-link.is-active,
+.advisor-sidebar .advisor-nav-link.is-active,
+.coordinator-sidebar .coordinator-nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.admin-sidebar .admin-nav-link:hover,
+.student-sidebar .student-nav-link:hover,
+.advisor-sidebar .advisor-nav-link:hover,
+.coordinator-sidebar .coordinator-nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.admin-sidebar .admin-nav-link,
+.student-sidebar .student-nav-link,
+.advisor-sidebar .advisor-nav-link,
+.coordinator-sidebar .coordinator-nav-link {
+  color: #4b4739;
+}
+
+/* Profile icons (sidebar avatars and the top-right profile button) use the same soft beige as their surroundings. */
+.admin-sidebar__avatar,
+.student-sidebar__avatar,
+.advisor-sidebar__avatar,
+.coordinator-sidebar__avatar,
+button.admin-profile-menu__trigger,
+button.student-profile-menu__trigger,
+button.advisor-profile-menu__trigger,
+button.coordinator-profile-menu__trigger {
+  background: #f4eddf;
+  color: #1e1b13;
+}
+
+button.admin-profile-menu__trigger:hover,
+button.student-profile-menu__trigger:hover,
+button.advisor-profile-menu__trigger:hover,
+button.coordinator-profile-menu__trigger:hover {
+  background: #e6dfcc;
+}

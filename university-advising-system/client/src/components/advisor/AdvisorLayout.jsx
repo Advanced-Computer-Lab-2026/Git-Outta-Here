@@ -185,7 +185,7 @@ export default function AdvisorLayout({ children }) {
           aria-label={`Advisor details for ${displayName}`}
         >
           <div className="advisor-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="advisor-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
@@ -215,7 +215,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/advisor/profile' ? 'My Profile' : pathname === '/advisor/students' ? 'Students' : 'Advisor Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/advisor/profile' ? 'My Profile' : pathname === '/advisor/students' ? 'Students' : pathname === '/advisor/notifications' ? 'Notifications' : 'Advisor Portal'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />
@@ -227,7 +227,7 @@ export default function AdvisorLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="advisor-profile-menu__card">

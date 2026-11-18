@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import '../StudentFilters/StudentsPageStyles.css';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
@@ -112,15 +113,6 @@ export default function NotificationsPage() {
 
   return (
     <section className="notifications-page">
-      <header className="notifications-page__heading">
-        <div>
-          <h2>Notifications</h2>
-          <p className="notifications-page__description">
-            Stay up to date with the latest activity and announcements.
-          </p>
-        </div>
-      </header>
-
       {(notifications.length > 0 || unreadCount > 0) && (
         <div className="notifications-page__toolbar">
           {notifications.length > 0 && (
@@ -193,12 +185,16 @@ export default function NotificationsPage() {
                       <button
                         type="button"
                         className="notifications-page__mark-read"
+                        aria-label="Mark as read"
+                        title="Mark as read"
                         onClick={(event) => {
                           event.stopPropagation();
                           markAsRead(notification._id);
                         }}
                       >
-                        Mark as read
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
                       </button>
                     )}
                   </span>
