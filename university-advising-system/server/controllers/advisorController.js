@@ -585,7 +585,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
     let completedHours = 0;
 
     records.forEach((rec) => {
-      if (!rec.course || rec.status !== 'COMPLETED') return;
+      if (!rec.course || !['COMPLETED', 'FAILED', 'UNATTENDED'].includes(rec.status)) return;
       const courseData = {
         courseCode: rec.course.courseCode,
         courseName: rec.course.courseName,
@@ -594,12 +594,12 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       };
       completedCourses.push({
         ...courseData,
-        grade: rec.grade || 'P',
+        grade: rec.grade || (rec.status === 'FAILED' ? 'F' : rec.status === 'UNATTENDED' ? 'FA' : 'P'),
         semesterTaken: rec.semester,
         academicYear: rec.academicYear,
         termSeason: rec.termSeason,
       });
-      if (rec.grade !== 'F' && rec.grade !== 'FF') {
+      if (rec.status === 'COMPLETED' && !['F', 'FF', 'FA'].includes(rec.grade)) {
         completedCourseIds.add(rec.course._id.toString());
         completedHours += rec.course.creditHours || 0;
       }
@@ -652,49 +652,24 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
         }));
     }
 
-    // 5. Remaining courses: due-but-not-taken/failed, respecting progression
+    // 5. Remaining courses: every course in the student's entire curriculum
+    // (faculty + major, or BOTH) that has not been passed yet. Failed/unattended
+    // courses are included automatically because they are not in completedCourseIds.
+    // Courses the student is currently enrolled in are excluded.
     const eligibleCourses = await Course.find({
-      status: 'ACTIVE',
       faculty: student.faculty,
       major: { $in: [student.major, 'BOTH'] },
     }).lean();
 
-    const currentSem = student.currentSemester || 1;
-    // Treat only semesters before the current one as "should have been taken".
-    // (e.g. in Winter/current odd sem, Spring of the same year is not yet due.)
-    const progressionCutoff = Math.max(0, currentSem - 1);
-    const passedSet = completedCourseIds;
-    const seasonForSemester = (sem) => (Number(sem) % 2 === 1 ? 'Winter' : 'Spring');
-    const isDueByProgression = (course) => {
-      const recSems = Array.isArray(course.recommendedSemester) && course.recommendedSemester.length
-        ? course.recommendedSemester
-        : (Array.isArray(course.recommendedSemesters) ? course.recommendedSemesters : []);
-      if (recSems.length === 0) return false;
-      return recSems.some((sem) => {
-        const n = Number(sem);
-        if (!Number.isFinite(n) || n > progressionCutoff) return false;
-        const seasons = Array.isArray(course.offeringSeason) ? course.offeringSeason : [];
-        if (seasons.length === 0) return true;
-        if (seasons.length === 1 && seasons[0] === 'Summer') return false;
-        const expected = seasonForSemester(n);
-        return seasons.includes(expected) || (seasons.includes('Winter') && seasons.includes('Spring'));
-      });
+    const currentCourseCodeSet = new Set(currentCourses.map((c) => c.courseCode));
+    const firstRecommendedSemester = (c) => {
+      const sems = (Array.isArray(c.recommendedSemester) ? c.recommendedSemester : []).map(Number).filter(Number.isFinite);
+      return sems.length ? Math.min(...sems) : 99;
     };
 
-    const failedCourseCodeSet = new Set(
-      records
-        .filter((rec) => rec.status === 'COMPLETED' && (rec.grade === 'F' || rec.grade === 'FF') && rec.course)
-        .map((rec) => rec.course.courseCode)
-    );
-
     const remainingCourses = eligibleCourses
-      .filter((c) => {
-        const id = c._id.toString();
-        if (passedSet.has(id)) return false;
-        const due = isDueByProgression(c);
-        const failed = failedCourseCodeSet.has(c.courseCode);
-        return due || failed;
-      })
+      .filter((c) => !completedCourseIds.has(c._id.toString()) && !currentCourseCodeSet.has(c.courseCode))
+      .sort((x, y) => firstRecommendedSemester(x) - firstRecommendedSemester(y) || String(x.courseCode).localeCompare(String(y.courseCode)))
       .map((c) => ({
         courseCode: c.courseCode,
         courseName: c.courseName,
@@ -731,7 +706,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       if (v === 'SUMMER') return 'summerRound1';
       return 'winter';
     };
-    const gradePoints = { 'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3, 'C+': 2.7, C: 3.0, 'C-': 3.3, 'D+': 3.7, D: 4.0, F: 5.0, FF: 5.0 };
+    const gradePoints = { 'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3, 'C+': 2.7, C: 3.0, 'C-': 3.3, 'D+': 3.7, D: 4.0, F: 5.0, FF: 5.0, FA: 5.0 };
     const completedByYearMap = new Map();
     completedCourses.forEach((x) => {
       const year = normYear(x.academicYear) || 'Unknown';
@@ -750,7 +725,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       (courses || []).forEach((c) => {
         const hrs = Number(c.creditHours) || 0;
         attempted += hrs;
-        if (c.grade !== 'F' && c.grade !== 'FF') earned += hrs;
+        if (c.grade !== 'F' && c.grade !== 'FF' && c.grade !== 'FA') earned += hrs;
         const gp = gradePoints[c.grade];
         if (gp !== undefined) { qp += gp * hrs; graded += hrs; }
       });

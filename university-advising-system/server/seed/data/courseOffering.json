@@ -958,7 +958,7 @@
   {
     "_id": "6abfc002c872370a0ea10001",
     "courseCode": "CSEN 403",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "instructors": [
       "Dr. Ahmed Hassan",
       "Eng. Tarek Mansour"
@@ -973,13 +973,13 @@
         "semester": 4
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
     "_id": "6abfc002c872370a0ea10002",
     "courseCode": "CSEN 202",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "instructors": [
       "Dr. Laila Mostafa",
       "Eng. Youssef Adel"
@@ -994,11 +994,155 @@
         "semester": 2
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
     "_id": "6abfc002c872370a0ea10003",
+    "courseCode": "CSIS 402",
+    "termId": "6abf8000c872370a0ea11702",
+    "instructors": [
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 4
+      },
+      {
+        "major": "DMET",
+        "semester": 4
+      }
+    ],
+    "publicationStatus": "draft",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10004",
+    "courseCode": "CSEN 602",
+    "termId": "6abf8000c872370a0ea11702",
+    "instructors": [
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 6
+      }
+    ],
+    "publicationStatus": "draft",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10005",
+    "courseCode": "DMET 602",
+    "termId": "6abf8000c872370a0ea11702",
+    "instructors": [
+      "Dr. Omar Khalil",
+      "Eng. Hassan Ibrahim"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "DMET",
+        "semester": 6
+      }
+    ],
+    "publicationStatus": "draft",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc002c872370a0ea10006",
+    "courseCode": "CSEN 1016",
+    "termId": "6abf8000c872370a0ea11702",
+    "instructors": [
+      "Dr. Karim Zaki",
+      "Eng. Nourhan Saleh"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 10
+      }
+    ],
+    "publicationStatus": "draft",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc038c872370a0ea11825",
+    "courseCode": "CSEN 701",
+    "termId": "6abf8000c872370a0ea11700",
+    "instructors": [
+      "Dr. Sherif Abdelhamid",
+      "Eng. Ahmed Zaki"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 7
+      },
+      {
+        "major": "DMET",
+        "semester": 7
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc039c872370a0ea11826",
+    "courseCode": "CSEN 702",
+    "termId": "6abf8000c872370a0ea11700",
+    "instructors": [
+      "Dr. Hany Mostafa",
+      "Eng. Amr Khaled"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 7
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc040c872370a0ea11827",
+    "courseCode": "CSEN 703",
+    "termId": "6abf8000c872370a0ea11700",
+    "instructors": [
+      "Dr. Mahmoud Khalil",
+      "Eng. Omar Fathy"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 7
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc041c872370a0ea11828",
+    "courseCode": "CSEN 704",
+    "termId": "6abf8000c872370a0ea11700",
+    "instructors": [
+      "Dr. Sherif Abdelhamid",
+      "Eng. Mohamed Nour"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 7
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc003c872370a0ea10001",
     "courseCode": "CSIS 402",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
@@ -1019,7 +1163,7 @@
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
-    "_id": "6abfc002c872370a0ea10004",
+    "_id": "6abfc003c872370a0ea10002",
     "courseCode": "CSEN 602",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
@@ -1030,20 +1174,7 @@
       {
         "major": "CS",
         "semester": 6
-      }
-    ],
-    "publicationStatus": "published",
-    "createdBy": "6abf8001c872370a0ea11701"
-  },
-  {
-    "_id": "6abfc002c872370a0ea10005",
-    "courseCode": "DMET 602",
-    "termId": "6abf8000c872370a0ea11701",
-    "instructors": [
-      "Dr. Omar Khalil",
-      "Eng. Hassan Ibrahim"
-    ],
-    "eligibleGroups": [
+      },
       {
         "major": "DMET",
         "semester": 6
@@ -1053,8 +1184,25 @@
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
-    "_id": "6abfc002c872370a0ea10006",
-    "courseCode": "CSEN 1016",
+    "_id": "6abfc003c872370a0ea10003",
+    "courseCode": "CSEN 604",
+    "termId": "6abf8000c872370a0ea11701",
+    "instructors": [
+      "Dr. Nada El-Fishawy",
+      "Eng. Salma El-Masry"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 6
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc003c872370a0ea10004",
+    "courseCode": "CSEN 906",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
       "Dr. Karim Zaki",
@@ -1063,10 +1211,22 @@
     "eligibleGroups": [
       {
         "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
         "semester": 10
       }
     ],
-    "publicationStatus": "draft",
+    "publicationStatus": "published",
     "createdBy": "6abf8001c872370a0ea11701"
   }
 ]

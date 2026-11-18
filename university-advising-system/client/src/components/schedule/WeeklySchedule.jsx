@@ -150,7 +150,9 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const dayHasSlots = useMemo(() => {
     const map = {};
     DAYS.forEach((day) => {
-      map[day] = (schedule?.slots || []).some((s) => s.day === day);
+      map[day] = SLOTS.some((row) =>
+        (schedule?.slots || []).some((s) => s.day === day && s.startTime === row.start && s.endTime === row.end)
+      );
     });
     return map;
   }, [schedule]);

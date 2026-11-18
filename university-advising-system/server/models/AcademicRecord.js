@@ -18,7 +18,7 @@ const AcademicRecordSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['COMPLETED', 'CURRENT', 'FAILED'],
+    enum: ['COMPLETED', 'CURRENT', 'FAILED', 'UNATTENDED'],
     required: true
   },
   semester: {

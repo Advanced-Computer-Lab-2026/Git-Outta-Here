@@ -17,6 +17,8 @@ const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const DraftSchedule = require('../models/DraftSchedule');
+const ActivityLog = require('../models/ActivityLog');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Payment = require('../models/Payment');
@@ -39,13 +41,12 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
-const extraHoursData2 = require('./data/extraHours2.json');
-const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
+const walletsData = require('./data/wallets.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -306,7 +307,33 @@ async function seedTranscripts() {
     return `${start}-${start + 1}`;
   };
 
+  const transcriptMap = new Map();
+  (transcriptData || []).forEach((t) => {
+    transcriptMap.set(String(t.studentEmail || '').toLowerCase(), t.records);
+  });
+  const coursesByCode = new Map(allCourses.map((c) => [c.courseCode.trim().toUpperCase(), c]));
+
   allStudents.forEach((student) => {
+    const email = String((student.user && student.user.email) || student.email || '').toLowerCase();
+    if (transcriptMap.has(email)) {
+      const records = transcriptMap.get(email) || [];
+      records.forEach((r) => {
+        const course = coursesByCode.get(String(r.courseCode).trim().toUpperCase());
+        if (course) {
+          recordsToInsert.push({
+            student: student._id,
+            course: course._id,
+            semester: r.semester,
+            academicYear: r.academicYear,
+            termSeason: r.termSeason,
+            status: r.status,
+            grade: r.grade,
+          });
+        }
+      });
+      return;
+    }
+
     const currentSem = Number(student.currentSemester || 1);
     const passed = new Set();
     const failedQueue = [];
@@ -667,41 +694,7 @@ async function seed() {
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
 
-    // await ExtraHoursRequest.insertMany(extraHoursData);
-    // for (const swap of swapData) {
-    //   const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
-    //   const u = await User.findOne({ email });
-    //   if (u) {
-    //     const student = await Student.findOne({ user: u._id });
-    //     if (student) {
-    //       await SwapRequest.create({
-    //         requester: student._id,
-    //         requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
-    //         desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
-    //         term: swap.term || 'Winter 2027',
-    //         status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
-    //         createdAt: swap.createdAt || new Date()
-    //       });
-    //     }
-    //   }
-    // }
-    // console.log('Inserted swap requests');
-
-    // 9. Extra CSV Courses
-    const csvCourses = [
-    //   { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemester: [1, 2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
-    //   { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemester: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
-    ];
-
-    for (const c of csvCourses) {
-      await Course.findOneAndUpdate({ courseCode: c.courseCode }, c, { upsert: true });
-    }
-    console.log('Inserted extra CSV test courses');
-
-    // 10. Scheduling Preferences
+    // 9. Scheduling Preferences
     for (const pref of schedulingPreferencesData) {
       const u = await User.findOne({ email: pref.studentEmail });
       if (u) {
@@ -727,7 +720,10 @@ async function seed() {
     }
     console.log('Inserted scheduling preferences');
 
-    // 11. Fake Student Schedules
+    // 11. Processed Student Schedules
+    const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
+    const activityLogsToInsert = [];
+
     for (const s of studentSchedulesData) {
       const u = await User.findOne({ email: s.studentEmail.toLowerCase() });
       if (u) {
@@ -738,8 +734,8 @@ async function seed() {
             {
               $set: {
                 student: student._id,
-                term: s.term || 'Winter 2027',
-                studyGroup: String(student.studyGroup || '1'),
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
                 slots: s.slots,
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
@@ -753,53 +749,154 @@ async function seed() {
             student.statusUpdatedAt = new Date();
             await student.save();
           }
+
+          // Requirements 123-126: Record schedule processing history (normal students only have PROCESSED)
+          if (coordinatorUser && s.scheduleStatus === 'Processed') {
+            activityLogsToInsert.push({
+              studentId: student._id,
+              action: 'PROCESSED',
+              scheduleVersion: 1,
+              userId: coordinatorUser._id,
+              actionDate: new Date('2026-09-01T10:00:00.000Z'),
+              scheduleSnapshot: {
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+                slots: s.slots || [],
+              },
+            });
+          }
         }
       }
     }
-    console.log('Inserted fake student schedules');
+    if (activityLogsToInsert.length > 0) {
+      await ActivityLog.insertMany(activityLogsToInsert);
+      console.log(`Inserted ${activityLogsToInsert.length} schedule activity logs for processed students (Reqs 123-126)`);
+    }
+    console.log(`Inserted ${studentSchedulesData.length} processed student schedules`);
 
-    // 12. Wallet for Ahmed Ali (Req 89, 91, 94)
-    const ahmedUser = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
-    if (ahmedUser) {
-      const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
-      if (ahmedStudent) {
-        const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
-        await WalletTransaction.insertMany([
-          { 
-            wallet: wallet._id, 
-            amount: 6000, 
-            type: 'payment', 
-            relatedRequest: 'Initial Tuition Payment', 
-            resultingBalance: 6000,
-            createdAt: new Date(Date.now() - 86400000 * 10)
+    // Seed draft schedule for Sara Hassan (Req 71, 74)
+    const saraUser = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
+    if (saraUser) {
+      const saraStudent = await Student.findOne({ user: saraUser._id });
+      if (saraStudent) {
+        const edpt201Course = await Course.findOne({ courseCode: 'EDPT 201' });
+        const chemt102Course = await Course.findOne({ courseCode: 'CHEMt 102' });
+        const math301Course = await Course.findOne({ courseCode: 'MATH 301' });
+
+        await DraftSchedule.findOneAndUpdate(
+          { student: saraStudent._id, term: 'Winter 2026' },
+          {
+            $set: {
+              student: saraStudent._id,
+              term: 'Winter 2026',
+              courses: [
+                { course: edpt201Course._id, courseCode: 'EDPT 201', courseName: edpt201Course.courseName, creditHours: 3, isMandatory: true },
+                { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
+                { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
+              ],
+              slots: [
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
+              ],
+              status: 'ACTIVE',
+              version: 1
+            }
           },
-          { 
-            wallet: wallet._id, 
-            amount: -500, 
-            type: 'debit', 
-            relatedRequest: 'Course Registration Fee - CSEN 102', 
-            resultingBalance: 5500,
-            createdAt: new Date(Date.now() - 86400000 * 5)
-          },
-          { 
-            wallet: wallet._id, 
-            amount: -3000, 
-            type: 'debit', 
-            relatedRequest: 'Extra Hours Tuition - Request #673c00000000000000000311 (MATH 301)', 
-            resultingBalance: 2500,
-            createdAt: new Date(Date.now() - 86400000 * 2)
-          },
-        ]);
+          { upsert: true, new: true }
+        );
+        console.log('Inserted draft schedule for Sara Hassan');
       }
     }
-    console.log('Inserted test wallet & transactions for Ahmed Ali');
+
+    // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
+    const templatesToSeed = [
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'nadia.hassan@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '2',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'mona.sherif@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '3',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'kareem.hany@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 7,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'omar.reda@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'DMET',
+        semester: 3,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'ali.youssef@student.guc.edu.eg')?.slots || []
+      }
+    ];
+
+    for (const tpl of templatesToSeed) {
+      if (tpl.slots && tpl.slots.length > 0) {
+        await ScheduleTemplate.findOneAndUpdate(
+          { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
+          { $set: tpl },
+          { upsert: true, new: true }
+        );
+      }
+    }
+    console.log('Inserted standard schedule templates');
+
+    // 12. Student Wallets & Transactions (Req 89, 91, 94, 102)
+    let walletsCreated = 0;
+    let walletTxCreated = 0;
+    for (const wItem of walletsData) {
+      const studentUser = await User.findOne({ email: wItem.studentEmail.toLowerCase() });
+      if (studentUser) {
+        const wallet = await Wallet.create({
+          student: studentUser._id,
+          balance: wItem.balance ?? 0,
+          status: wItem.status || 'ACTIVE'
+        });
+        walletsCreated++;
+
+        if (Array.isArray(wItem.transactions) && wItem.transactions.length > 0) {
+          const txPayloads = wItem.transactions.map((tx) => ({
+            wallet: wallet._id,
+            amount: tx.amount,
+            type: tx.type,
+            relatedRequest: tx.relatedRequest,
+            resultingBalance: tx.resultingBalance,
+            createdAt: new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+          }));
+          await WalletTransaction.insertMany(txPayloads);
+          walletTxCreated += txPayloads.length;
+        }
+      }
+    }
+    console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
 
     // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
     const paymentsToInsert = [];
     const deferredChargesToInsert = [];
 
-    for (const reqItem of extraHoursData2) {
+    for (const reqItem of extraHoursData) {
       const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
       const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
       const termDoc = await AcademicTerm.findOne({ name: reqItem.termName });
@@ -1078,41 +1175,13 @@ async function seed() {
         { user: ahmedUserDoc._id },
         {
           $set: {
-            approvedExtraHours: 7, // 3 credits (Paid) + 4 credits (Deferred)
-            workflowStatus: 'Processed',
-            blockingStep: 'None'
-          }
-        }
-      );
-      console.log('Updated Ahmed Ali student record: +7 approved extra hours, schedule status: Processed');
-    }
-
-    const saraUserDoc = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
-    if (saraUserDoc) {
-      await Student.findOneAndUpdate(
-        { user: saraUserDoc._id },
-        {
-          $set: {
-            approvedExtraHours: 3,
-            workflowStatus: 'Ready to Process',
-            blockingStep: 'None'
-          }
-        }
-      );
-    }
-
-    const nourUserDoc = await User.findOne({ email: 'nour.adel@student.guc.edu.eg' });
-    if (nourUserDoc) {
-      await Student.findOneAndUpdate(
-        { user: nourUserDoc._id },
-        {
-          $set: {
-            approvedExtraHours: 4,
+            approvedExtraHours: 4, // 4 credits (Deferred)
             workflowStatus: 'Deferred to Next Installment',
             blockingStep: 'None'
           }
         }
       );
+      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Deferred to Next Installment');
     }
 
     // 14. Graduation Plans (Req 103-107)

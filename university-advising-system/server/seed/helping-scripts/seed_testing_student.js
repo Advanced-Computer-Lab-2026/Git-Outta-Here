@@ -35,7 +35,7 @@ async function seed() {
           faculty: 'MET',
           major: 'CS',
           currentSemester: 7,
-          studyGroup: 5,
+          studyGroup: 1,
           academicStanding: 'GOOD_ACADEMIC_STANDING',
           advisor: null,
           enrollmentStatus: 'ACTIVE',
