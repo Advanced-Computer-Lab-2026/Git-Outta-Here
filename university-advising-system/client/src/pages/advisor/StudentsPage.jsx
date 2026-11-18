@@ -314,7 +314,7 @@ export default function AdvisorStudentsPage() {
     <div className="admin-students">
 
       <form className="admin-students__filters admin-students__filters--students sf-toolbar" onSubmit={handleSearchSubmit}>
-        <div className="admin-students__search">
+        <div className="admin-students__search sf-field sf-field--grow">
           <label htmlFor="advisor-student-search">Search Students</label>
           <SearchBar
             id="advisor-student-search"
@@ -325,7 +325,7 @@ export default function AdvisorStudentsPage() {
         </div>
 
         <Filter
-          className="admin-students__major-filter"
+          className="admin-students__major-filter sf-field sf-field--fixed"
           label="Major"
           options={[
             { label: 'All', value: '' },
@@ -337,14 +337,14 @@ export default function AdvisorStudentsPage() {
         />
 
         <Filter
-          className="admin-students__type-filter"
+          className="admin-students__type-filter sf-field sf-field--fixed"
           label="Advisor"
           options={advisorOptions}
           selected={filters.advisor}
           onChange={(value) => handleMainFilterChange('advisor', value)}
         />
 
-        <div className="admin-students__filter-actions">
+        <div className="admin-students__filter-actions sf-actions">
           <StudentFilterTrigger count={advisorFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </form>
@@ -352,14 +352,14 @@ export default function AdvisorStudentsPage() {
       {activeFilters.length > 0 && (
         <div className="admin-students__active-filters sf-active">
           {activeFilters.map((f) => (
-            <span key={`${f.type}-${f.value || f.label}`} className="admin-students__filter-chip">
+            <span key={`${f.type}-${f.value || f.label}`} className="admin-students__filter-chip sf-chip">
               {f.label}
               <button type="button" aria-label={`Remove ${f.label}`} onClick={() => removeSingle(f.type, f.value)}>
                 ×
               </button>
             </span>
           ))}
-          <button type="button" className="admin-students__clear-all-chips" onClick={clearAll}>
+          <button type="button" className="admin-students__clear-all-chips sf-clear-all" onClick={clearAll}>
             Clear All
           </button>
         </div>

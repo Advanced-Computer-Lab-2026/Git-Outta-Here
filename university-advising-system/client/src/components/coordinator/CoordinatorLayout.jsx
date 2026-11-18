@@ -87,6 +87,7 @@ function getPageTitle(pathname) {
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';
+  if (pathname === '/coordinator/advisors') return 'Advisors';
   return 'Coordinator Portal';
 }
 

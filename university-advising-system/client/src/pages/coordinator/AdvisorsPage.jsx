@@ -303,11 +303,6 @@ export default function AdvisorsPage() {
   return (
     <CoordinatorLayout>
       <div className="coordinator-advisors">
-        <header className="coordinator-advisors__heading">
-          <p className="coordinator-advisors__eyebrow">People</p>
-          <h2>Advisors</h2>
-        </header>
-
         {error && <Notice variant="error">{error}</Notice>}
         {notice && (
           <Notice variant={noticeTone === 'removed' ? 'error' : noticeTone === 'added' ? 'success' : 'warning'}>
@@ -315,8 +310,8 @@ export default function AdvisorsPage() {
           </Notice>
         )}
 
-        <section className="coordinator-advisors__filters" aria-label="Advisor filters">
-          <div className="coordinator-advisors__filter-field">
+        <section className="coordinator-advisors__filters sf-toolbar" aria-label="Advisor filters">
+          <div className="sf-field sf-field--grow">
             <label htmlFor="advisor-search">Search advisors</label>
             <input
               id="advisor-search"
@@ -326,30 +321,43 @@ export default function AdvisorsPage() {
               placeholder="Search name or email"
             />
           </div>
-          <div className="coordinator-advisors__filter-field">
-            <span className="coordinator-advisors__filter-label">Status:</span>
-            <div className="coordinator-advisors__status-filter" role="group" aria-label="Filter advisors by status">
-              {[
-                { label: 'All', value: '' },
-                { label: 'Active', value: 'ACTIVE' },
-                { label: 'Inactive', value: 'INACTIVE' },
-              ].map(({ label, value }) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={statusFilter === value ? 'is-selected' : ''}
-                  aria-pressed={statusFilter === value}
-                  onClick={() => setStatusFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="sf-field sf-field--fixed">
+            <label htmlFor="advisor-status-filter">Status:</label>
+            <select
+              id="advisor-status-filter"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">All</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
           </div>
-          <button type="button" className="coordinator-advisors__clear" onClick={clearFilters}>
-            Clear Filters
-          </button>
         </section>
+
+        {(query.trim() || statusFilter) && (
+          <div className="sf-active">
+            {statusFilter && (
+              <span className="sf-chip">
+                Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
+                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
+                  ×
+                </button>
+              </span>
+            )}
+            {query.trim() && (
+              <span className="sf-chip">
+                Search: {query.trim()}
+                <button type="button" aria-label="Remove search" onClick={() => setQuery('')}>
+                  ×
+                </button>
+              </span>
+            )}
+            <button type="button" className="sf-clear-all" onClick={clearFilters}>
+              Clear All
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <StateBlock>Loading advisors…</StateBlock>
@@ -358,7 +366,7 @@ export default function AdvisorsPage() {
             columns={columns}
             data={filteredDirectory}
             keyField="_id"
-            className="coordinator-advisors__table"
+            className="coordinator-advisors__table sf-table"
             onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
           />
         )}

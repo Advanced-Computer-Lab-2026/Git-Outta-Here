@@ -650,7 +650,7 @@ export default function StudentManagement({ role }) {
   return (
     <div className="admin-students">
       <div className="admin-students__filters admin-students__filters--students sf-toolbar">
-        <div className="admin-students__search">
+        <div className="admin-students__search sf-field sf-field--grow">
           <label htmlFor="student-directory-search">Search Students</label>
           <SearchBar
             id="student-directory-search"
@@ -660,7 +660,7 @@ export default function StudentManagement({ role }) {
           />
         </div>
         <Filter
-          className="admin-students__type-filter"
+          className="admin-students__type-filter sf-field sf-field--fixed"
           label="Type"
           options={[
             { label: 'All', value: '' },
@@ -671,7 +671,7 @@ export default function StudentManagement({ role }) {
           onChange={(val) => handleMainFilterChange('studentType', val)}
         />
         <Filter
-          className="admin-students__major-filter"
+          className="admin-students__major-filter sf-field sf-field--fixed"
           label="Major"
           options={[
             { label: 'All', value: '' },
@@ -681,7 +681,7 @@ export default function StudentManagement({ role }) {
           selected={filters.major}
           onChange={(value) => handleMainFilterChange('major', value)}
         />
-        <div className="admin-students__filter-actions">
+        <div className="admin-students__filter-actions sf-actions">
           <StudentFilterTrigger
             count={activeModalFiltersCount}
             onClick={() => setIsFilterPanelOpen(true)}
@@ -692,7 +692,7 @@ export default function StudentManagement({ role }) {
       {hasAnyActiveFilter && (
         <div className="admin-students__active-filters sf-active">
           {searchQuery.trim() && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Search: {searchQuery.trim()}
               <button
                 type="button"
@@ -704,7 +704,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.studentType && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Type: {formatStudentType(filters.studentType)}
               <button
                 type="button"
@@ -716,7 +716,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.major && (
-            <span className="admin-students__filter-chip">
+            <span className="admin-students__filter-chip sf-chip">
               Major: {filters.major}
               <button
                 type="button"
@@ -729,7 +729,7 @@ export default function StudentManagement({ role }) {
           )}
           {optionalFilterDefinitions.flatMap(({ key, label }) =>
             (filters[key] || []).map((val) => (
-              <span key={`${key}-${val}`} className="admin-students__filter-chip">
+              <span key={`${key}-${val}`} className="admin-students__filter-chip sf-chip">
                 {label}: {getOptionLabel(key, val)}
                 <button
                   type="button"
@@ -741,7 +741,7 @@ export default function StudentManagement({ role }) {
               </span>
             ))
           )}
-          <button type="button" className="admin-students__clear-all-chips" onClick={handleClearFilters}>
+          <button type="button" className="admin-students__clear-all-chips sf-clear-all" onClick={handleClearFilters}>
             Clear All
           </button>
         </div>

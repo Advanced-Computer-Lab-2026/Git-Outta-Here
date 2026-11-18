@@ -248,7 +248,7 @@
 
 .coordinator-advisor__action {
   box-sizing: border-box;
-  min-width: 112px;
+  min-width: 120px;
   min-height: 40px;
   padding: 0 16px;
   display: inline-flex;
