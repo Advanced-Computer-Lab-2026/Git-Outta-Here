@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
-import SearchBar from '../../components/common/SearchBar/SearchBar';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import { AdminCard } from '../../components/administrator/ui';
 import '../../components/common/ProfileView/ProfileView.css';
@@ -13,6 +12,9 @@ import '../../components/common/ExtraHours/extraHours.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import './extraHoursRequestsPage.css';
 
 /** Sort key: course code alphabetically by prefix, then numerically by number. */
@@ -113,6 +115,8 @@ export default function AdvisorExtraHoursRequestsPage() {
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDecision, setSelectedDecision] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ decisionStatus: [] });
 
   // Workspace View Mode: 'LIST' | 'CREATE'
   const [viewMode, setViewMode] = useState('LIST');
@@ -438,7 +442,44 @@ export default function AdvisorExtraHoursRequestsPage() {
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedDecision('');
+    setDraftFilters({ decisionStatus: [] });
   };
+
+  const decisionStatusFilterGroups = [
+    {
+      key: 'decisionStatus',
+      label: 'Decision Status',
+      options: DECISION_STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+  ];
+
+  const selectedFilters = {
+    decisionStatus: selectedDecision ? [selectedDecision] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.decisionStatus].sort()) !== JSON.stringify((selectedDecision ? [selectedDecision] : []).slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const decisionStatus = draftFilters.decisionStatus?.[0];
+    setSelectedDecision(decisionStatus || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({ decisionStatus: selectedDecision ? [selectedDecision] : [] });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ decisionStatus: [] });
 
   const columns = [
     {
@@ -908,35 +949,53 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
       )}
 
-      <section className="admin-offerings__filters" aria-label="Extra credit hours request filters">
-        <div className="admin-offerings__search">
-          <label htmlFor="extra-hours-requests-search">Search Requests</label>
-          <SearchBar
+      <section className="admin-offerings__filters sf-toolbar" aria-label="Extra credit hours request filters">
+        <div className="sf-field sf-field--grow">
+          <label htmlFor="extra-hours-requests-search">Search</label>
+          <input
             id="extra-hours-requests-search"
+            type="search"
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search by student ID or name"
           />
         </div>
 
-        <div className="admin-offerings__filter-field admin-offerings__filter-field--term">
-          <label htmlFor="extra-hours-requests-status">Decision Status:</label>
-          <select
-            id="extra-hours-requests-status"
-            value={selectedDecision}
-            onChange={(event) => setSelectedDecision(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {DECISION_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+        <div className="sf-actions">
+          <StudentFilterTrigger count={selectedDecision ? 1 : 0} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
-
-        <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
-          Clear Filters
-        </button>
       </section>
+
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={decisionStatusFilterGroups}
+        selected={selectedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
+
+      {(searchQuery.trim() || selectedDecision) && (
+        <div className="sf-active" aria-label="Active filters">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
+          {selectedDecision && (
+            <span className="sf-chip">
+              Status: {DECISION_STATUS_OPTIONS.find((option) => option.value === selectedDecision)?.label || selectedDecision}
+              <button type="button" aria-label="Remove decision status filter" onClick={() => setSelectedDecision('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            Clear All
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="admin-offerings__state">

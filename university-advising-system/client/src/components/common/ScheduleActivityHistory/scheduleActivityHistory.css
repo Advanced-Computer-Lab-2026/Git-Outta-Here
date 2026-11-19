@@ -49,26 +49,6 @@
   transform: none;
 }
 
-.admin-activity-history__filters.admin-users__filters {
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr)) auto;
-  align-items: end;
-}
-
-.admin-activity-history__filter-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.admin-activity-history__filter-actions .admin-users__clear {
-  justify-self: auto;
-}
-
-.admin-activity-history__filter-actions .admin-users__clear:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
 .admin-activity-history__table .data-table__row.is-clickable {
   cursor: pointer;
   transition: background 140ms ease, box-shadow 140ms ease;
@@ -292,21 +272,6 @@
   font-size: 14px;
 }
 
-@media (max-width: 1100px) {
-  .admin-activity-history__filters.admin-users__filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-activity-history__search {
-    grid-column: 1 / -1;
-  }
-
-  .admin-activity-history__filter-actions {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-}
-
 @media (max-width: 700px) {
   .admin-activity-history__heading {
     align-items: flex-start;
@@ -317,22 +282,5 @@
 @media (max-width: 600px) {
   .admin-activity-details__reason {
     grid-column: auto;
-  }
-
-  .admin-activity-history__filters.admin-users__filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-activity-history__search,
-  .admin-activity-history__filter-actions {
-    grid-column: auto;
-  }
-
-  .admin-activity-history__filter-actions {
-    justify-self: stretch;
-  }
-
-  .admin-activity-history__filter-actions .admin-users__clear {
-    flex: 1;
   }
 }

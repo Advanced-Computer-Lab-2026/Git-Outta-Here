@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { coordinatorService } from '../../services/coordinatorService';
 import '../../components/common/ExtraHours/extraHours.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function CoordinatorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -10,8 +13,8 @@ export default function CoordinatorExitExamRequestsPage() {
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDecisions, setSelectedDecisions] = useState([]);
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [modalDecisions, setModalDecisions] = useState([]);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftDecisions, setDraftDecisions] = useState([]);
 
   // Review Modal State (Req. 109)
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -83,7 +86,44 @@ export default function CoordinatorExitExamRequestsPage() {
     }
   };
 
-  const activeFiltersCount = selectedDecisions.length;
+  const DECISION_STATUS_LABELS = { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected' };
+
+  const decisionFilterGroups = [
+    {
+      key: 'decisionStatus',
+      label: 'Decision Status',
+      options: [
+        { label: 'Pending', value: 'PENDING' },
+        { label: 'Approved', value: 'APPROVED' },
+        { label: 'Rejected', value: 'REJECTED' },
+      ],
+    },
+  ];
+
+  const handleDrawerToggle = (key, value) => {
+    if (key !== 'decisionStatus') return;
+    setDraftDecisions((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  };
+
+  const handleApplyDecisions = () => {
+    setSelectedDecisions(draftDecisions);
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftDecisions([...selectedDecisions]);
+  };
+
+  const handleClearDecisionsDraft = () => setDraftDecisions([]);
+
+  const canApplyDecisions =
+    JSON.stringify([...draftDecisions].sort()) !== JSON.stringify([...selectedDecisions].sort());
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedDecisions([]);
+  };
 
   return (
     <div className="extra-hours-container">
@@ -94,44 +134,38 @@ export default function CoordinatorExitExamRequestsPage() {
         </div>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); fetchRequests(); }} className="extra-hours-toolbar">
-        <div className="search-input-group">
+      <section className="extra-hours-toolbar sf-toolbar" aria-label="Exit exam filters">
+        <div className="sf-field sf-field--grow">
+          <label htmlFor="exit-exam-search">Search</label>
           <input
-            type="text"
+            id="exit-exam-search"
+            type="search"
             placeholder="Search by student ID, name, or course code..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(event) => setSearchQuery(event.target.value)}
           />
-          <button type="submit" className="btn-secondary">Search</button>
         </div>
 
-        <div className="filter-group">
-          <button type="button" className="btn-secondary all-filters-btn" onClick={() => setIsFilterModalOpen(true)}>
-            All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
-          </button>
+        <div className="sf-actions">
+          <StudentFilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
-      </form>
+      </section>
 
-      {(searchQuery || selectedDecisions.length > 0) && (
-        <div className="active-filters-bar">
-          <span className="active-filters-label">Active Filters:</span>
-          {searchQuery && (
-            <span className="filter-chip">
-              Search: {searchQuery}
-              <button type="button" onClick={() => { setSearchQuery(''); fetchRequests(); }}>×</button>
+      {(searchQuery.trim() || selectedDecisions.length > 0) && (
+        <div className="sf-active">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {selectedDecisions.map((dec) => (
-            <span key={dec} className="filter-chip">
-              Status: {dec}
-              <button type="button" onClick={() => setSelectedDecisions(selectedDecisions.filter(d => d !== dec))}>×</button>
+            <span key={dec} className="sf-chip">
+              Status: {DECISION_STATUS_LABELS[dec] || dec}
+              <button type="button" aria-label={`Remove status filter ${DECISION_STATUS_LABELS[dec] || dec}`} onClick={() => setSelectedDecisions(selectedDecisions.filter((item) => item !== dec))}>×</button>
             </span>
           ))}
-          <button
-            type="button"
-            className="clear-all-filters"
-            onClick={() => { setSearchQuery(''); setSelectedDecisions([]); }}
-          >
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
             Clear All
           </button>
         </div>
@@ -196,43 +230,17 @@ export default function CoordinatorExitExamRequestsPage() {
         </table>
       </div>
 
-      {/* Filter Modal */}
-      {isFilterModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Filter Exit Exam Petitions</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
-            </div>
-
-            <div className="filter-checklist-container">
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Decision Status</span>
-                <div className="filter-checkbox-list">
-                  {['PENDING', 'APPROVED', 'REJECTED'].map((dec) => (
-                    <label key={dec} className="filter-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={modalDecisions.includes(dec)}
-                        onChange={() => {
-                          if (modalDecisions.includes(dec)) setModalDecisions(modalDecisions.filter(d => d !== dec));
-                          else setModalDecisions([...modalDecisions, dec]);
-                        }}
-                      />
-                      <span>{dec}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setModalDecisions([])}>Clear All</button>
-              <button type="button" className="btn-primary" onClick={() => { setSelectedDecisions(modalDecisions); setIsFilterModalOpen(false); }}>Apply Filters</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Add Filter Side Panel */}
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={decisionFilterGroups}
+        selected={{ decisionStatus: draftDecisions }}
+        onToggle={handleDrawerToggle}
+        onApply={handleApplyDecisions}
+        onClear={handleClearDecisionsDraft}
+        canApply={canApplyDecisions}
+      />
 
       {/* Coordinator Review Modal (Req. 109) */}
       {selectedRequest && (

@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
 import { STATUS_META, statusLabel } from '../../utils/graduationFormat';
 
@@ -17,8 +20,8 @@ export default function AdvisorGraduationPlansPage() {
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatuses, setSelectedStatuses] = useState([]);
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [modalStatuses, setModalStatuses] = useState([]);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftStatuses, setDraftStatuses] = useState([]);
 
   // Workspace View Mode: 'ROSTER' vs 'BUILDER'
   const [viewMode, setViewMode] = useState('ROSTER'); // 'ROSTER' | 'BUILDER'
@@ -373,7 +376,42 @@ export default function AdvisorGraduationPlansPage() {
 
   const activeTerm = plannedTerms[activeTermIndex] || plannedTerms[0];
   const activeTermTotalCredits = activeTerm.courses.reduce((sum, c) => sum + (c.creditHours || 4), 0);
-  const activeFiltersCount = selectedStatuses.length;
+  const PLAN_STATUS_FILTER_OPTIONS = [
+    { label: 'No plan yet', value: 'NO_PLAN' },
+    { label: 'Draft', value: 'DRAFT' },
+    { label: 'Submitted', value: 'SUBMITTED' },
+    { label: 'Rejected', value: 'REJECTED' },
+    { label: 'Accepted', value: 'ACCEPTED' },
+  ];
+
+  const planStatusFilterGroups = [
+    { key: 'planStatus', label: 'Plan Status', options: PLAN_STATUS_FILTER_OPTIONS },
+  ];
+
+  const handleDrawerToggle = (key, value) => {
+    if (key !== 'planStatus') return;
+    setDraftStatuses((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  };
+
+  const handleApplyStatuses = () => {
+    setSelectedStatuses(draftStatuses);
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftStatuses([...selectedStatuses]);
+  };
+
+  const handleClearStatusesDraft = () => setDraftStatuses([]);
+
+  const canApplyStatuses =
+    JSON.stringify([...draftStatuses].sort()) !== JSON.stringify([...selectedStatuses].sort());
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedStatuses([]);
+  };
 
   let adviseeRows = students
     .filter(student => (student.currentSemester) >= 9 || student.advisingReason === 'Graduation')
@@ -575,26 +613,40 @@ export default function AdvisorGraduationPlansPage() {
         <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); fetchData(); }} className="extra-hours-toolbar">
-        <div className="search-input-group">
-          <input type="text" placeholder="Search by student ID or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <button type="submit" className="btn-secondary">Search</button>
+      <section className="extra-hours-toolbar sf-toolbar" aria-label="Graduation plan filters">
+        <div className="sf-field sf-field--grow">
+          <label htmlFor="graduation-plan-search">Search</label>
+          <input
+            id="graduation-plan-search"
+            type="search"
+            placeholder="Search by student ID or name..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
         </div>
-        <div className="filter-group">
-          <button type="button" className="btn-secondary all-filters-btn" onClick={() => { setModalStatuses([...selectedStatuses]); setIsFilterModalOpen(true); }}>
-            All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
-          </button>
-        </div>
-      </form>
 
-      {(searchQuery || selectedStatuses.length > 0) && (
-        <div className="active-filters-bar">
-          <span className="active-filters-label">Active Filters:</span>
-          {searchQuery && <span className="filter-chip">Search: {searchQuery}<button type="button" onClick={() => setSearchQuery('')}>×</button></span>}
+        <div className="sf-actions">
+          <StudentFilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)} />
+        </div>
+      </section>
+
+      {(searchQuery.trim() || selectedStatuses.length > 0) && (
+        <div className="sf-active">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
           {selectedStatuses.map((status) => (
-            <span key={status} className="filter-chip">Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}<button type="button" onClick={() => setSelectedStatuses(selectedStatuses.filter(s => s !== status))}>×</button></span>
+            <span key={status} className="sf-chip">
+              Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}
+              <button type="button" aria-label={`Remove status filter ${status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}`} onClick={() => setSelectedStatuses(selectedStatuses.filter((item) => item !== status))}>×</button>
+            </span>
           ))}
-          <button type="button" className="clear-all-filters" onClick={() => { setSearchQuery(''); setSelectedStatuses([]); }}>Clear All</button>
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            Clear All
+          </button>
         </div>
       )}
 
@@ -674,37 +726,17 @@ export default function AdvisorGraduationPlansPage() {
         refreshSignal={submittedRefresh}
       />
 
-      {/* Filters Modal */}
-      {isFilterModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Filter graduation plans</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
-            </div>
-            <div className="filter-checklist-container">
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Plan status</span>
-                <div className="filter-checkbox-list">
-                  {['NO_PLAN', 'DRAFT', 'SUBMITTED', 'REJECTED', 'ACCEPTED'].map((status) => (
-                    <label key={status} className="filter-checkbox-item">
-                      <input type="checkbox" checked={modalStatuses.includes(status)} onChange={() => {
-                        if (modalStatuses.includes(status)) setModalStatuses(modalStatuses.filter(s => s !== status));
-                        else setModalStatuses([...modalStatuses, status]);
-                      }} />
-                      <span>{status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="admin-modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setModalStatuses([])}>Clear All</button>
-              <button type="button" className="btn-primary" onClick={() => { setSelectedStatuses(modalStatuses); setIsFilterModalOpen(false); }}>Apply Filters</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Add Filter Side Panel */}
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={planStatusFilterGroups}
+        selected={{ planStatus: draftStatuses }}
+        onToggle={handleDrawerToggle}
+        onApply={handleApplyStatuses}
+        onClear={handleClearStatusesDraft}
+        canApply={canApplyStatuses}
+      />
 
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>

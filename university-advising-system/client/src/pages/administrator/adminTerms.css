@@ -524,13 +524,6 @@
   outline-offset: 2px;
 }
 
-.admin-terms__field-hint {
-  color: #737373;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
 .admin-terms__field input:focus,
 .admin-terms__field select:focus {
   border-color: #c5ad43;
@@ -557,27 +550,6 @@
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid #f0efeb;
-}
-
-.admin-terms__detail {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.admin-terms__detail dt {
-  color: #737373;
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.admin-terms__detail dd {
-  margin: 0;
-  color: #292929;
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 700px) {

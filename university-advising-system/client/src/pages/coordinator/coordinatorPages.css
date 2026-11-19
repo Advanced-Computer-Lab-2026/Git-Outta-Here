@@ -9,33 +9,6 @@
   font-family: var(--admin-font);
 }
 
-.coordinator-advisors__heading {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px 4px 0;
-}
-
-.coordinator-advisors__heading h2 {
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.coordinator-advisors__heading p,
-.coordinator-advisors__eyebrow {
-  margin: 0;
-  color: var(--admin-muted);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* ── Search card ─────────────────────────────────────────────────────────── */
 
 .coordinator-advisors__filters {
@@ -126,34 +99,6 @@
 .coordinator-advisors__filter-field input:focus {
   border-color: var(--admin-yellow-strong);
   outline: 3px solid rgba(244, 231, 161, 0.45);
-}
-
-.coordinator-advisors__clear {
-  box-sizing: border-box;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 16px;
-  justify-self: start;
-  border: 1px solid var(--admin-ink);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-ink);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
-}
-
-.coordinator-advisors__clear:hover {
-  background: #393939;
-  transform: translateY(-1px);
-}
-
-.coordinator-advisors__clear:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.45);
-  outline-offset: 2px;
 }
 
 /* ── Shared list table (matches adminStudents / adminUsers) ──────────────── */
@@ -327,14 +272,6 @@
   font-size: 13px;
 }
 
-.coordinator-staff-card__empty {
-  margin: 0;
-  padding: 24px 20px;
-  color: var(--admin-muted);
-  font-size: 14px;
-  text-align: center;
-}
-
 .coordinator-advisors__table--embedded {
   border: 0 !important;
   border-radius: 0 !important;
@@ -452,10 +389,6 @@
 @media (max-width: 700px) {
   .coordinator-advisors__filters {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .coordinator-advisors__clear {
-    width: 100%;
   }
 
   .coordinator-advisors__table th,

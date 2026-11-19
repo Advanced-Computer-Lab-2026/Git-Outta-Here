@@ -442,17 +442,6 @@
   color: var(--admin-ink);
 }
 
-.filter-checklist-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 6px 0;
-  border-top: 1px solid var(--admin-border);
-  border-bottom: 1px solid var(--admin-border);
-}
-
 .filter-section-block {
   display: flex;
   flex-direction: column;
@@ -563,38 +552,8 @@
   background: var(--admin-surface);
 }
 
-.review-courses-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  text-align: left;
-}
-
-.review-courses-table th,
-.review-courses-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--admin-border);
-}
-
-.review-courses-table th {
-  background: var(--admin-surface-tint);
-  font-weight: 650;
-  color: var(--admin-ink);
-}
-
-.review-courses-table tfoot td {
-  background: var(--admin-surface-tint);
-  border-bottom: none;
-  font-size: 13px;
-}
-
 .text-right {
   text-align: right;
-}
-
-.total-cost-val {
-  color: var(--admin-success);
-  font-size: 14px;
 }
 
 .review-modal-body textarea {
@@ -614,13 +573,6 @@
 
 .review-modal-body textarea:focus {
   border-color: var(--admin-yellow-strong);
-}
-
-.review-modal-actions-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0;
 }
 
 .review-decision-buttons {
@@ -712,16 +664,6 @@
 }
 
 /* Professional Streamlined Form Controls & Panels */
-.action-hub-toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
-  background: #fff;
-  padding: 16px;
-  border-radius: 8px;
-  border: 1px solid var(--admin-border, #e2e8f0);
-}
-
 .content-section-box {
   background: #fff;
   padding: 24px;
@@ -776,15 +718,6 @@
 }
 
 /* Professional Tab / Section Navigation Bar */
-.advisor-tabs-container {
-  display: flex;
-  gap: 24px;
-  border-bottom: 2px solid var(--admin-border);
-  margin-bottom: 24px;
-  background: transparent;
-  padding: 0;
-}
-
 .advisor-tab-item {
   background: transparent;
   border: none;
@@ -1032,16 +965,6 @@
   padding: 0;
 }
 
-.exit-exam-checkbox {
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  color: var(--admin-muted);
-  user-select: none;
-}
-
 .empty-state-box {
   padding: 36px 20px;
   text-align: center;
@@ -1074,20 +997,6 @@
 
 /* ── Exit Exam Requests Dedicated Enhancements ────────────────────── */
 
-.exit-modal-compact {
-  width: 760px !important;
-  max-width: 95vw !important;
-  padding: 20px !important;
-}
-
-.exit-grid-compact {
-  min-height: 200px !important;
-}
-
-.exit-scroll-area {
-  max-height: 150px !important;
-}
-
 /* ── Spacious Exit Exam Modal Layout ──────────────────────────────── */
 
 .grad-textarea-control {
@@ -1117,13 +1026,6 @@
   box-sizing: border-box;
 }
 
-.flex-center-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-
 /* ── Student Details & Roster Enhancements ────────────────────────── */
 
 .student-overview-grid {
@@ -1152,24 +1054,6 @@
 .student-info-value {
   font-size: 0.95rem;
   color: var(--admin-ink);
-}
-
-.removal-reason-btn {
-  text-align: left;
-  padding: 10px 14px;
-  border-radius: var(--admin-radius-sm);
-  border: 1px solid var(--admin-border);
-  background: var(--admin-surface);
-  color: var(--admin-ink);
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.removal-reason-btn.selected {
-  border: 1.5px solid var(--admin-yellow-strong);
-  background: var(--admin-surface-tint);
 }
 
 .roster-filter-card {

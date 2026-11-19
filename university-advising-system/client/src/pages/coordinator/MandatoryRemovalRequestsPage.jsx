@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { AdminCard, PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
+import { PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
 import MandatoryRemovalStatus from '../../components/common/MandatoryRemoval/MandatoryRemovalStatus';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../pages/administrator/adminStudents.css';
@@ -77,6 +80,8 @@ export default function MandatoryRemovalRequestsPage({
   }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const [advisor, setAdvisor] = useState('');
   const [date, setDate] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ advisor: [], status: [], date: [] });
 
   // Modal state for viewing details & making decisions
   const [activeModalRequest, setActiveModalRequest] = useState(null);
@@ -214,6 +219,8 @@ export default function MandatoryRemovalRequestsPage({
 
   const hasFilters = Boolean(search || status || advisor || date);
 
+  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(advisor) ? 1 : 0) + (Boolean(date) ? 1 : 0);
+
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({
       value: a._id,
@@ -227,7 +234,85 @@ export default function MandatoryRemovalRequestsPage({
     setStatus('');
     setAdvisor('');
     setDate('');
+    setDraftFilters({ advisor: [], status: [], date: [] });
   };
+
+  const dateOptions = useMemo(() => {
+    const seen = new Set();
+    const options = [{ label: 'Any submission date', value: '' }];
+    (requests || []).forEach((req) => {
+      const raw = req.submittedAt || req.createdAt;
+      if (!raw) return;
+      const value = String(raw).slice(0, 10);
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        options.push({ label: formatDate(value), value });
+      }
+    });
+    return options;
+  }, [requests]);
+
+  const filterGroups = [
+    ...(advisorOptions.length
+      ? [
+          {
+            key: 'advisor',
+            label: 'Advisor',
+            options: advisorOptions.map((a) => ({ label: a.label, value: a.value })),
+          },
+        ]
+      : []),
+    {
+      key: 'status',
+      label: 'Status',
+      options: STATUSES.map((s) => ({ label: s.label, value: s.value })),
+    },
+    {
+      key: 'date',
+      label: 'Submission Date',
+      options: dateOptions,
+    },
+  ];
+
+  const appliedFilters = {
+    advisor: advisor ? [advisor] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(appliedFilters.advisor.slice().sort()) ||
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort()) ||
+    JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const advisorValue = draftFilters.advisor?.[0];
+    const statusValue = draftFilters.status?.[0];
+    const dateValue = draftFilters.date?.[0];
+    setAdvisor(advisorValue || '');
+    setStatus(statusValue || '');
+    setDate(dateValue || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      advisor: advisor ? [advisor] : [],
+      status: status ? [status] : [],
+      date: date ? [date] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], status: [], date: [] });
 
   const isModalPending = activeModalRequest && (activeModalRequest.status === 'PENDING' || activeModalRequest.status === 'Pending');
   const modalReasonInfo = activeModalRequest
@@ -276,9 +361,8 @@ export default function MandatoryRemovalRequestsPage({
 
       {error && <Notice variant="error">{error}</Notice>}
 
-      {/* Row 1: Search + Advisor · Row 2: Status + Date + Clear Filters */}
-      <AdminCard className="slot-requests__filters" aria-label="Mandatory course removal request filters">
-        <div className="slot-requests__filter-field slot-requests__filter-field--search">
+      <section className="slot-requests__filters sf-toolbar" aria-label="Mandatory course removal request filters">
+        <div className="sf-field sf-field--grow">
           <label htmlFor="mandatory-search">Search</label>
           <input
             id="mandatory-search"
@@ -289,55 +373,53 @@ export default function MandatoryRemovalRequestsPage({
           />
         </div>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-advisor">Advisor</label>
-          <select
-            id="mandatory-advisor"
-            value={advisor}
-            onChange={(event) => setAdvisor(event.target.value)}
-          >
-            <option value="">All Advisors</option>
-            {advisorOptions.map((a) => (
-              <option key={a.value} value={a.value}>{a.label}</option>
-            ))}
-          </select>
+        <div className="sf-actions">
+          <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
+      </section>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-status">Status</label>
-          <select
-            id="mandatory-status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </div>
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={appliedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-date">Submission Date</label>
-          <input
-            id="mandatory-date"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </div>
-
-        <div className="slot-requests__filter-actions">
-          <button
-            type="button"
-            className="slot-requests__clear"
-            onClick={clearFilters}
-            disabled={!hasFilters}
-          >
-            Clear Filters
+      {hasFilters && (
+        <div className="sf-active" aria-label="Active filters">
+          {search.trim() && (
+            <span className="sf-chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {advisor && (
+            <span className="sf-chip">
+              Advisor: {advisorOptions.find((a) => a.value === advisor)?.label || advisor}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
+            </span>
+          )}
+          {status && (
+            <span className="sf-chip">
+              Status: {STATUSES.find((s) => s.value === status)?.label || status}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
+            </span>
+          )}
+          {date && (
+            <span className="sf-chip">
+              Date: {formatDate(date)}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </AdminCard>
+      )}
 
       {/* Results Table (matching Students List — rendered directly with admin-students__table, not on a card) */}
       {loading ? (

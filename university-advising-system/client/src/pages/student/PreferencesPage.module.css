@@ -147,7 +147,6 @@
 }
 
 .dayBtn,
-.slotHeadBtn,
 .cellBtn {
   width: 100%;
   height: 100%;
@@ -181,7 +180,6 @@
 .dayOff { background: #fcf9ec; }
 .dayAvoid { background: #fdf3f3; }
 
-.slotPrefer { background: #eef7ea; color: #2f5e2a; }
 .slotAvoid { background: #fdecec; color: #8b2e2e; }
 
 .cell {

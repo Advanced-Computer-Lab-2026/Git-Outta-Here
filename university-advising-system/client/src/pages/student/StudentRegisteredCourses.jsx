@@ -93,8 +93,8 @@ export default function StudentRegisteredCourses() {
       </header>
 
       {/* Search & Filters */}
-      <div className="admin-students__filters admin-students__filters--students">
-        <div className="admin-students__search">
+      <div className="admin-students__filters admin-students__filters--students sf-toolbar">
+        <div className="admin-students__search sf-field sf-field--grow">
           <label htmlFor="course-search">Search Registered Courses</label>
           <SearchBar
             id="course-search"
@@ -103,24 +103,12 @@ export default function StudentRegisteredCourses() {
             placeholder="Search by course code or course name"
           />
         </div>
-        {searchQuery.trim() && (
-          <div className="admin-students__filter-actions">
-            <button
-              type="button"
-              className="admin-students__clear"
-              onClick={() => setSearchQuery('')}
-            >
-              Clear Search
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Active Filter Chips */}
       {searchQuery.trim() && (
-        <div className="admin-students__active-filters">
-          <span className="admin-students__active-filters-label">Active Filter:</span>
-          <span className="admin-students__filter-chip">
+        <div className="admin-students__active-filters sf-active">
+          <span className="admin-students__filter-chip sf-chip">
             Search: {searchQuery.trim()}
             <button
               type="button"
@@ -132,7 +120,7 @@ export default function StudentRegisteredCourses() {
           </span>
           <button
             type="button"
-            className="admin-students__clear-all-chips"
+            className="admin-students__clear-all-chips sf-clear-all"
             onClick={() => setSearchQuery('')}
           >
             Clear All

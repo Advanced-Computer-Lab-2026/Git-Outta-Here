@@ -287,15 +287,6 @@
   cursor: wait;
 }
 
-.requiredFieldText {
-  position: absolute;
-  top: 18px;
-  left: 16px;
-  color: var(--danger);
-  font-size: 14px;
-  pointer-events: none;
-}
-
 @media (max-width: 900px) {
   .hero {
     width: calc(58% - 150px);

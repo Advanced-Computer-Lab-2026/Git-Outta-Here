@@ -88,6 +88,26 @@ This document lists all the available pages in the University Advising System an
 | Notifications | `/admin/notifications` | Administrator |
 | Student Schedule | `/admin/schedule/:studentId` | Administrator |
 
+## 🧩 Shared List Experience (Unified Search & Filters)
+
+Every list page migrated onto the finished design shares one filter implementation, so the search bar, top card, add-filter side panel, and active-filter chips read as a single system:
+
+- **Top card** — the filter bar is a section with the `sf-toolbar` class: a labeled `type="search` input (`sf-field sf-field--grow`) plus the `StudentFilterTrigger` in the `sf-actions` area.
+- **Add-filter panel** — the `StudentFilterDrawer` (right-side side panel) receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** (the button is disabled until `canApply`); closing the panel without applying discards drafts.
+- **Active filters** — an `sf-active` row renders one `sf-chip` per applied filter (search, status, advisor, course, date) with a per-chip remove control, followed by an `sf-clear-all` button.
+- **Clear all** — resets the search query and every applied filter, and reseeds the drawer drafts.
+
+Pages currently running this unified pattern:
+
+| Portal | Pages |
+| :--- | :--- |
+| Student | Registered Courses (`/student/registered-courses`) — search-only toolbar with an active-filter chip. |
+| Advisor | Exit Exam Requests, Graduation Plans (roster + submitted plans), Extra Hours Requests, Slot Change Requests, Student Registered Courses. |
+| Coordinator | Senior Exit Exam Petitions Oversight, Global Requests (slot change), Mandatory Course Removal, Extra Credit Hours Requests, Extra Hours Financials, Schedule Activity History, Graduation Oversight (`SubmittedPlansView`). |
+
+Out of scope for the unified pattern (kept their existing design): notifications filters, course catalog/offerings filters, auth screens, and detail modals.
+
+
 ### Administrator Navigation and Layout
 
 Administrator pages share one application shell with a persistent sidebar, in-app back navigation, notifications, and logout in the top bar. The sidebar groups routes into **Overview**, **People** (students and user accounts), and **Academic** (terms, course catalog, offerings, and bulk import). The signed-in person's name and Administrator role appear at the bottom of the sidebar.

@@ -187,16 +187,6 @@
   border: 1px solid var(--asb-success-border);
 }
 
-.asb-meta-chip {
-  background: var(--asb-surface-tint);
-  border: 1px solid var(--asb-border);
-  color: var(--asb-faint);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 8px;
-}
-
 .asb-header-actions {
   display: flex;
   align-items: center;
@@ -404,20 +394,6 @@
   transform: none;
 }
 
-.asb-pill-in-draft {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid var(--asb-success-border);
-  border-radius: 8px;
-  background: var(--asb-success-bg);
-  color: var(--asb-success);
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 .asb-btn-danger-outline {
   display: inline-flex;
   align-items: center;
@@ -489,10 +465,6 @@
   white-space: nowrap;
 }
 
-.asb-hud-card.healthy .asb-hud-card-val {
-  color: var(--asb-success);
-}
-
 .asb-hud-card.warning {
   background: var(--asb-warning-bg);
   border-color: var(--asb-warning-border);
@@ -522,63 +494,13 @@
 /* ==========================================================================
    4. ASSIGNED ADVISEES LIST (Vertical, prominent names, bold major)
    ========================================================================== */
-.asb-advisees-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.asb-advisee-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border: 1px solid var(--asb-border);
-  border-radius: var(--asb-radius-sm);
-  background: var(--asb-surface);
-  transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
-  cursor: pointer;
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.asb-advisee-row:hover {
-  background: var(--asb-surface-tint);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(24, 24, 24, 0.04);
-}
-
 .asb-advisee-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.asb-advisee-name {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--asb-ink);
-}
-
-.asb-advisee-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--asb-muted);
-}
-
 .asb-advisee-id {
-  color: var(--asb-body);
-}
-
-.asb-meta-dot {
-  color: #c5c3bc;
-}
-
-.asb-advisee-major {
   color: var(--asb-body);
 }
 
@@ -658,19 +580,6 @@
 }
 
 /* Compact Inline Gating Notice */
-.asb-gate-inline-notice {
-  padding: 10px 14px;
-  border-radius: var(--asb-radius-sm);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.asb-gate-inline-notice.locked {
-  background: var(--asb-danger-bg);
-  color: var(--asb-danger);
-  border: 1px solid var(--asb-danger-border);
-}
-
 /* Clean Admin Table */
 .asb-clean-table {
   width: 100%;
@@ -731,18 +640,6 @@
 }
 
 /* Badges */
-.asb-badge-core,
-.asb-course-badge-core {
-  background: #e0f2fe;
-  color: #0369a1;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 6px;
-  display: inline-block;
-  white-space: nowrap;
-}
-
 .asb-badge-failed {
   background: var(--asb-danger-bg);
   color: var(--asb-danger);
@@ -755,42 +652,7 @@
   white-space: nowrap;
 }
 
-.asb-badge-elective,
-.asb-course-badge-elective {
-  background: var(--asb-warning-bg);
-  color: var(--asb-warning);
-  border: 1px solid var(--asb-warning-border);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 6px;
-  display: inline-block;
-  white-space: nowrap;
-}
-
 /* Smart Gating Banners */
-.asb-gate-banner {
-  border-radius: var(--asb-radius-sm);
-  padding: 12px 16px;
-  font-size: 13px;
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.asb-gate-banner.locked {
-  background: var(--asb-danger-bg);
-  border: 1px solid var(--asb-danger-border);
-  color: var(--asb-danger);
-}
-
-.asb-gate-banner.unlocked {
-  background: var(--asb-success-bg);
-  border: 1px solid var(--asb-success-border);
-  color: var(--asb-success);
-}
-
 /* Search input matching coordinator filter fields */
 .asb-search-input {
   width: 100%;
@@ -1108,36 +970,12 @@
 }
 
 /* Priority-Ranked Live Preferences Bar & Grid Cues */
-.asb-prefs-live-bar {
-  background: #ffffff;
-  border: 1px solid var(--asb-border);
-  border-radius: var(--asb-radius);
-  padding: 12px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-shadow: var(--asb-shadow-card);
-}
-
 .asb-prefs-live-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.asb-prefs-live-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--asb-muted);
-}
-
-.asb-prefs-live-rule-note {
-  font-size: 11px;
-  color: var(--asb-faint);
 }
 
 .asb-prefs-live-items {
@@ -1153,34 +991,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.asb-pref-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.asb-pref-status-pill.is-ok {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.asb-pref-status-pill.is-warn {
-  background: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fde68a;
-}
-
-.asb-pref-status-pill.is-neutral {
-  background: #f5f5f4;
-  color: #78716c;
-  border: 1px solid #e7e5e4;
 }
 
 .asb-slot-head-top {
@@ -1612,31 +1422,6 @@
 /* ==========================================================================
    Design System Top-Right Soft Card Toast Notification
    ========================================================================== */
-.asb-toast-container {
-  position: fixed;
-  top: 24px;
-  right: 24px;
-  z-index: 10001;
-  pointer-events: none;
-}
-
-.asb-toast {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-radius: 12px;
-  font-family: var(--asb-font);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  animation: asbToastSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: 440px;
-  border: 1px solid transparent;
-}
-
 @keyframes asbToastSlideIn {
   from {
     opacity: 0;
@@ -1648,24 +1433,6 @@
   }
 }
 
-.asb-toast.success {
-  background: #ecfdf5;
-  color: #166534;
-  border-color: #bbf7d0;
-}
-
-.asb-toast.error {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
-}
-
-.asb-toast.info {
-  background: #f8fafc;
-  color: #1e293b;
-  border-color: #e2e8f0;
-}
-
 .asb-toast-icon {
   font-size: 16px;
   line-height: 1;
@@ -1674,29 +1441,3 @@
   flex-shrink: 0;
 }
 
-.asb-toast-text {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.asb-toast-close {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  padding: 2px 6px;
-  border-radius: 6px;
-  opacity: 0.6;
-  margin-left: 4px;
-  transition: opacity 150ms ease, background 150ms ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.asb-toast-close:hover {
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.05);
-}

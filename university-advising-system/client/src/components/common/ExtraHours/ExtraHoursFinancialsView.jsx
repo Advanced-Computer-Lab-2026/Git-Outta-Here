@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminCard } from '../../administrator/ui';
-import SearchBar from '../SearchBar/SearchBar';
 import Table from '../Table/Table';
 import Loading from '../Loading/Loading';
 import Modal from '../Modal/Modal';
@@ -16,6 +15,9 @@ import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
 import './extraHoursFinancials.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 const SETTLEMENT_OPTION_OPTIONS = [
   { value: 'WALLET', label: 'Wallet' },
@@ -141,6 +143,8 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
   const [settlementOption, setSettlementOption] = useState('');
   const [status, setStatus] = useState('');
   const [dateRange, setDateRange] = useState('all');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ settlementOption: [], status: [], dateRange: [] });
 
   // Details page: flagged in the URL (?record=<id>) so the shell's Back
   // button (and the browser's) returns to the records list.
@@ -171,12 +175,77 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
 
   const hasFilters = Boolean(searchQuery || settlementOption || status || dateRange !== 'all');
 
+  const activeFilterCount =
+    (Boolean(searchQuery.trim()) ? 1 : 0) +
+    (Boolean(settlementOption) ? 1 : 0) +
+    (Boolean(status) ? 1 : 0) +
+    (Boolean(dateRange && dateRange !== 'all') ? 1 : 0);
+
   const clearFilters = () => {
     setSearchQuery('');
     setSettlementOption('');
     setStatus('');
     setDateRange('all');
+    setDraftFilters({ settlementOption: [], status: [], dateRange: [] });
   };
+
+  const filterGroups = [
+    {
+      key: 'settlementOption',
+      label: 'Settlement Option',
+      options: SETTLEMENT_OPTION_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      options: STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+    {
+      key: 'dateRange',
+      label: 'Date',
+      options: DATE_RANGE_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+  ];
+
+  const selectedFilters = {
+    settlementOption: settlementOption ? [settlementOption] : [],
+    status: status ? [status] : [],
+    dateRange: dateRange && dateRange !== 'all' ? [dateRange] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.settlementOption].sort()) !== JSON.stringify(selectedFilters.settlementOption.slice().sort()) ||
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(selectedFilters.status.slice().sort()) ||
+    JSON.stringify([...draftFilters.dateRange].sort()) !== JSON.stringify(selectedFilters.dateRange.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const settlementOptionValue = draftFilters.settlementOption?.[0];
+    const statusValue = draftFilters.status?.[0];
+    const dateRangeValue = draftFilters.dateRange?.[0];
+    setSettlementOption(settlementOptionValue || '');
+    setStatus(statusValue || '');
+    setDateRange(dateRangeValue || 'all');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      settlementOption: settlementOption ? [settlementOption] : [],
+      status: status ? [status] : [],
+      dateRange: dateRange && dateRange !== 'all' ? [dateRange] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ settlementOption: [], status: [], dateRange: [] });
 
   const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -490,62 +559,65 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         </div>
       )}
 
-      <section className="admin-offerings__filters eh-financials__filters" aria-label="Extra hours financial record filters">
-        <div className="admin-offerings__search">
-          <label htmlFor="extra-hours-financials-search">Search Records</label>
-          <SearchBar
+      <section className="admin-offerings__filters eh-financials__filters sf-toolbar" aria-label="Extra hours financial record filters">
+        <div className="sf-field sf-field--grow">
+          <label htmlFor="extra-hours-financials-search">Search</label>
+          <input
             id="extra-hours-financials-search"
+            type="search"
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search by student ID, request ID or reference"
           />
         </div>
 
-        <div className="admin-offerings__filter-field eh-financials__filter-field">
-          <label htmlFor="extra-hours-financials-date">Date:</label>
-          <select
-            id="extra-hours-financials-date"
-            value={dateRange}
-            onChange={(event) => setDateRange(event.target.value)}
-          >
-            {DATE_RANGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+        <div className="sf-actions">
+          <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
-
-        <div className="admin-offerings__filter-field eh-financials__filter-field">
-          <label htmlFor="extra-hours-financials-option">Settlement Option:</label>
-          <select
-            id="extra-hours-financials-option"
-            value={settlementOption}
-            onChange={(event) => setSettlementOption(event.target.value)}
-          >
-            <option value="">All Options</option>
-            {SETTLEMENT_OPTION_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="admin-offerings__filter-field eh-financials__filter-field">
-          <label htmlFor="extra-hours-financials-status">Status:</label>
-          <select
-            id="extra-hours-financials-status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
-          Clear Filters
-        </button>
       </section>
+
+      <StudentFilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={selectedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
+
+      {hasFilters && (
+        <div className="sf-active" aria-label="Active filters">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
+          {settlementOption && (
+            <span className="sf-chip">
+              Settlement Option: {SETTLEMENT_OPTION_OPTIONS.find((option) => option.value === settlementOption)?.label || settlementOption}
+              <button type="button" aria-label="Remove settlement option filter" onClick={() => setSettlementOption('')}>×</button>
+            </span>
+          )}
+          {status && (
+            <span className="sf-chip">
+              Status: {STATUS_OPTIONS.find((option) => option.value === status)?.label || status}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
+            </span>
+          )}
+          {dateRange && dateRange !== 'all' && (
+            <span className="sf-chip">
+              Date: {DATE_RANGE_OPTIONS.find((option) => option.value === dateRange)?.label || dateRange}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDateRange('all')}>×</button>
+            </span>
+          )}
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            Clear All
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="admin-offerings__state">
