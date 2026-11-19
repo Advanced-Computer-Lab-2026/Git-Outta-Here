@@ -26,6 +26,7 @@ import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import StudentFinancialHub from '../pages/student/StudentFinancialHub';
 import StudentLayout from '../components/student/StudentLayout';
 import StudentSwaps from '../pages/student/StudentSwaps';
+import StudentRequestSwap from '../pages/student/StudentRequestSwap';
 import StudentRegisteredCourses from '../pages/student/StudentRegisteredCourses';
 import StudentRegisteredCourseSlots from '../pages/student/StudentRegisteredCourseSlots';
 
@@ -99,6 +100,7 @@ export default function AppRoutes() {
           <Route path="/student/academic-records" element={<StudentLayout><StudentAcademicRecordsView studentId="me" /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
+          <Route path="/student/swaps/request" element={<StudentLayout><StudentRequestSwap /></StudentLayout>} />
           <Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode" element={<StudentLayout><StudentRegisteredCourseSlots /></StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode/slots" element={<StudentLayout><StudentRegisteredCourseSlots /></StudentLayout>} />
@@ -169,6 +171,8 @@ export default function AppRoutes() {
           <Route path="/admin/students/:id" element={<AdminLayout><AdminStudentDetailsPage /></AdminLayout>} />
           <Route path="/admin/users" element={<AdminLayout><UsersPage /></AdminLayout>} />
           <Route path="/admin/user-accounts" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/terms/new" element={<AdminLayout><TermsPage /></AdminLayout>} />
+          <Route path="/admin/terms/:id/edit" element={<AdminLayout><TermsPage /></AdminLayout>} />
           <Route path="/admin/terms" element={<AdminLayout><TermsPage /></AdminLayout>} />
           <Route path="/admin/academic-terms" element={<Navigate to="/admin/terms" replace />} />
           <Route path="/admin/courses/new" element={<AdminLayout><AdminCoursesPage /></AdminLayout>} />

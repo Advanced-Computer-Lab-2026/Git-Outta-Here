@@ -481,6 +481,7 @@ export default function OfferingFormModal({
               className="admin-courses__search-clear"
               onClick={() => setInstructorSearch('')}
               aria-label="Clear search"
+              title="Clear search"
             >
               ×
             </button>

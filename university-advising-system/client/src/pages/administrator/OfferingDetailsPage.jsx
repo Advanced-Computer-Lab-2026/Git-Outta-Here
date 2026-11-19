@@ -756,6 +756,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount - 1)}
                 disabled={targetGroupCount <= 1}
                 aria-label="Decrease group count"
+                title="One group fewer"
               >
                 &minus;
               </button>
@@ -774,6 +775,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount + 1)}
                 disabled={targetGroupCount >= 30}
                 aria-label="Increase group count"
+                title="One more group"
               >
                 +
               </button>

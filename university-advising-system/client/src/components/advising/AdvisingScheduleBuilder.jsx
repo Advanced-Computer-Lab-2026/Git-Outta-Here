@@ -3365,7 +3365,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
           <div className="asb-modal-box" style={{ width: 520 }}>
             <div className="asb-modal-head">
               <h3>Swap Slot for {slotToChange.courseCode}</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setChangeModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setChangeModalOpen(false)}>
                 &times;
               </button>
             </div>
@@ -3476,7 +3476,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             <div className="asb-modal-box" style={{ width: 540 }}>
               <div className="asb-modal-head" style={{ padding: '14px 18px' }}>
                 <h3 style={{ fontSize: 16.5 }}>{validationData?.title || 'Validation Issues'}</h3>
-                <button type="button" className="asb-modal-close" onClick={() => setValidationModalOpen(false)}>
+                <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setValidationModalOpen(false)}>
                   &times;
                 </button>
               </div>
@@ -3644,7 +3644,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
           <div className="asb-modal-box" style={{ width: 800 }}>
             <div className="asb-modal-head">
               <h3>Schedule Version & Processing 📋 History (Req 123)</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setHistoryModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setHistoryModalOpen(false)}>
                 &times;
               </button>
             </div>

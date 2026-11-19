@@ -358,23 +358,27 @@
   right: 20px;
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .weekly-schedule__icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: none;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  color: #b8b8b8;
+  color: #7c7767;
+  line-height: 1;
   cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .weekly-schedule__icon-btn:hover {
-  background: transparent;
-  color: #8f8f8f;
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .weekly-schedule__icon-btn:focus-visible {

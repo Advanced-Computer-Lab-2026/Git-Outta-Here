@@ -926,6 +926,7 @@ export default function CoursesPage() {
               className="admin-courses__search-clear"
               onClick={() => setPrerequisiteSearch('')}
               aria-label="Clear search"
+              title="Clear search"
             >
               ×
             </button>
@@ -987,29 +988,23 @@ export default function CoursesPage() {
 
   return (
     <div className="admin-courses">
-      <header className="admin-courses__heading">
-        <div>
-          <p>Academic</p>
-          <h2>{isCreatePage ? 'Create New Course' : isEditPage ? 'Edit Course' : 'Course Catalog'}</h2>
+      {!isFormPage && user?.role === 'administrator' ? (
+        <div className="admin-courses__toolbar">
+          <button
+            type="button"
+            className="admin-courses__import"
+            onClick={() => {
+              setActionError('');
+              setIsImportModalOpen(true);
+            }}
+          >
+            Import Courses
+          </button>
+          <button type="button" className="admin-courses__create" onClick={openCreatePage}>
+            Create Course
+          </button>
         </div>
-        {!isFormPage && user?.role === 'administrator' ? (
-          <div className="admin-courses__heading-actions">
-            <button
-              type="button"
-              className="admin-courses__import"
-              onClick={() => {
-                setActionError('');
-                setIsImportModalOpen(true);
-              }}
-            >
-              Import Courses
-            </button>
-            <button type="button" className="admin-courses__create" onClick={openCreatePage}>
-              Create New Course
-            </button>
-          </div>
-        ) : null}
-      </header>
+      ) : null}
 
       {isFormPage ? (
         <section className="admin-courses__create-page-card" aria-label={isCreatePage ? 'New course details' : 'Edit course details'}>

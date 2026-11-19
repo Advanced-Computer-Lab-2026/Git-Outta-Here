@@ -1,0 +1,297 @@
+/*
+ * Create / edit academic term form.
+ * One flat layout inside the page card (no nested cards). Uses the same tokens as the
+ * revised list pages: white canvas, #cdc6b4 borders, #faf3e5 hover, olive #6d5e0f, 8px radius.
+ */
+
+.term-form {
+  --tf-ink: #1e1b13;
+  --tf-body: #4b4739;
+  --tf-muted: #7c7767;
+  --tf-border: #cdc6b4;
+  --tf-divider: #e6dfcc;
+  --tf-hover: #faf3e5;
+  --tf-primary: #6d5e0f;
+  --tf-danger: #93000a;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--tf-body);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* ---------- Season, year, summary, Suggest Dates ---------- */
+
+.term-form__term-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--tf-divider);
+}
+
+.term-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.term-form__field--year {
+  width: 140px;
+}
+
+/* Year stepper lines up with the 36px season control. */
+.term-form__field--year .term-form__stepper {
+  height: 36px;
+}
+
+.term-form__label {
+  color: var(--tf-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.term-form__segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--tf-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.term-form__segment {
+  min-height: 28px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tf-body);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.term-form__segment:hover {
+  background: var(--tf-hover);
+}
+
+.term-form__segment.is-selected {
+  background: #171717;
+  color: #fff;
+}
+
+.term-form__summary {
+  flex: 1 1 220px;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  color: var(--tf-muted);
+  font-size: 13px;
+}
+
+/* Error messages sit between the year and Suggest Dates. */
+.term-form__errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tf-danger);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.term-form__suggest {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.term-form__suggest:hover {
+  border-color: #393939;
+  background: #393939;
+}
+
+/* ---------- Dates: three columns across the page ---------- */
+
+.term-form__groups {
+  display: grid;
+  /* Three columns when there is room; fewer when a date would get cut off. */
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 24px 32px;
+}
+
+.term-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.term-form__group-title {
+  margin: 0;
+  color: var(--tf-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.term-form__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.term-form__stepper {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--tf-border);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.term-form__stepper.is-invalid {
+  border-color: var(--tf-danger);
+}
+
+.term-form__step-btn {
+  flex: 0 0 40px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7c7767;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.term-form__step-btn:first-child {
+  border-right: 1px solid var(--tf-divider);
+}
+
+.term-form__step-btn:last-child {
+  border-left: 1px solid var(--tf-divider);
+}
+
+.term-form__step-btn:hover:not(:disabled) {
+  background: var(--tf-hover);
+  color: #1e1b13;
+}
+
+.term-form__step-btn:disabled {
+  color: #cdc6b4;
+  cursor: not-allowed;
+}
+
+.term-form__step-value {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--tf-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.term-form__hint {
+  margin: -8px 0 0;
+  color: var(--tf-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------- Focus ---------- */
+
+.term-form__segment:focus-visible,
+.term-form__suggest:focus-visible,
+.term-form__submit:focus-visible {
+  outline: 2px solid var(--tf-primary);
+  outline-offset: 2px;
+}
+
+.term-form__step-value:focus-visible {
+  outline: 2px solid var(--tf-primary);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* ---------- Footer ---------- */
+
+.term-form__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tf-divider);
+}
+
+.term-form__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.term-form__actions .admin-terms__secondary {
+  border-color: #171717;
+}
+
+.term-form__submit {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.term-form__submit:hover:not(:disabled) {
+  border-color: #393939;
+  background: #393939;
+}
+
+.term-form__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .term-form__footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .term-form__actions > * {
+    flex: 1;
+  }
+}
