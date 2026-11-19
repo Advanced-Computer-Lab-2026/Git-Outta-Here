@@ -22,9 +22,18 @@ function ActionButton({ active, disabled, onClick }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`coordinator-advisor__action${active ? ' coordinator-advisor__action--remove' : ''}`}
+      aria-label={active ? 'Remove advisor' : 'Add advisor'}
+      title={active ? 'Remove advisor' : 'Add advisor'}
+      className={`coordinator-advisor__action coordinator-advisor__action--icon${active ? ' coordinator-advisor__action--remove' : ''}`}
     >
-      {disabled ? 'Please wait' : active ? 'Remove' : 'Add'}
+      {disabled ? (
+        '…'
+      ) : (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          {!active && <line x1="12" y1="5" x2="12" y2="19" />}
+        </svg>
+      )}
     </button>
   );
 }
@@ -303,11 +312,6 @@ export default function AdvisorsPage() {
   return (
     <CoordinatorLayout>
       <div className="coordinator-advisors">
-        <header className="coordinator-advisors__heading">
-          <p className="coordinator-advisors__eyebrow">People</p>
-          <h2>Manage Advisors</h2>
-        </header>
-
         {error && <Notice variant="error">{error}</Notice>}
         {notice && (
           <Notice variant={noticeTone === 'removed' ? 'error' : noticeTone === 'added' ? 'success' : 'warning'}>
@@ -315,8 +319,8 @@ export default function AdvisorsPage() {
           </Notice>
         )}
 
-        <section className="coordinator-advisors__filters" aria-label="Advisor filters">
-          <div className="coordinator-advisors__filter-field">
+        <section className="coordinator-advisors__filters sf-toolbar" aria-label="Advisor filters">
+          <div className="sf-field sf-field--grow">
             <label htmlFor="advisor-search">Search advisors</label>
             <input
               id="advisor-search"
@@ -326,30 +330,43 @@ export default function AdvisorsPage() {
               placeholder="Search name or email"
             />
           </div>
-          <div className="coordinator-advisors__filter-field">
-            <span className="coordinator-advisors__filter-label">Status:</span>
-            <div className="coordinator-advisors__status-filter" role="group" aria-label="Filter advisors by status">
-              {[
-                { label: 'All', value: '' },
-                { label: 'Active', value: 'ACTIVE' },
-                { label: 'Inactive', value: 'INACTIVE' },
-              ].map(({ label, value }) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={statusFilter === value ? 'is-selected' : ''}
-                  aria-pressed={statusFilter === value}
-                  onClick={() => setStatusFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="sf-field sf-field--fixed">
+            <label htmlFor="advisor-status-filter">Status:</label>
+            <select
+              id="advisor-status-filter"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">All</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
           </div>
-          <button type="button" className="coordinator-advisors__clear" onClick={clearFilters}>
-            Clear Filters
-          </button>
         </section>
+
+        {(query.trim() || statusFilter) && (
+          <div className="sf-active">
+            {statusFilter && (
+              <span className="sf-chip">
+                Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
+                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
+                  ×
+                </button>
+              </span>
+            )}
+            {query.trim() && (
+              <span className="sf-chip">
+                Search: {query.trim()}
+                <button type="button" aria-label="Remove search" onClick={() => setQuery('')}>
+                  ×
+                </button>
+              </span>
+            )}
+            <button type="button" className="sf-clear-all" onClick={clearFilters}>
+              Clear All
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <StateBlock>Loading advisors…</StateBlock>
@@ -358,7 +375,7 @@ export default function AdvisorsPage() {
             columns={columns}
             data={filteredDirectory}
             keyField="_id"
-            className="coordinator-advisors__table"
+            className="coordinator-advisors__table sf-table"
             onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
           />
         )}

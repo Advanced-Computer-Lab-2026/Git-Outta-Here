@@ -105,47 +105,43 @@ export default function UsersPage() {
       key: 'actions',
       title: 'Action',
       nowrap: true,
-      render: (_, user) => (
-        user.status === 'ACTIVE' ? (
+      render: (_, user) => {
+        const isActive = user.status === 'ACTIVE';
+        return (
           <button
             type="button"
-            className="admin-users__action admin-users__action--danger"
+            role="switch"
+            aria-checked={isActive}
+            aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${user.fullName || 'account'}`}
+            title={isActive ? 'Deactivate account' : 'Activate account'}
+            className={`admin-users__toggle${isActive ? ' is-on' : ''}`}
+            disabled={Boolean(updatingUserId)}
             onClick={() => {
-              setActionError('');
-              setUserToDeactivate(user);
+              if (isActive) {
+                setActionError('');
+                setUserToDeactivate(user);
+              } else {
+                updateStatus(user, 'ACTIVE');
+              }
             }}
-            disabled={Boolean(updatingUserId)}
           >
-            Deactivate
+            <span className="admin-users__toggle-knob" aria-hidden="true" />
           </button>
-        ) : (
-          <button
-            type="button"
-            className="admin-users__action admin-users__action--secondary"
-            onClick={() => updateStatus(user, 'ACTIVE')}
-            disabled={Boolean(updatingUserId)}
-          >
-            {updatingUserId === user._id ? 'Updating…' : 'Activate'}
-          </button>
-        )
-      ),
+        );
+      },
     },
   ];
 
   return (
     <div className="admin-users">
-      <header className="admin-users__heading">
-        <p>People</p>
-        <h2>User Accounts</h2>
-      </header>
 
       {actionError && !userToDeactivate && (
         <div className="admin-users__notice is-error" role="alert">
           {actionError}
         </div>
       )}
-      <section className="admin-users__filters" aria-label="User account filters">
-        <div className="admin-users__filter-field admin-users__filter-search">
+      <section className="admin-users__filters sf-toolbar" aria-label="User account filters">
+        <div className="sf-field sf-field--grow">
           <label htmlFor="user-account-search">Search users</label>
           <input
             id="user-account-search"
@@ -155,43 +151,64 @@ export default function UsersPage() {
             placeholder="Search ID, name, or email"
           />
         </div>
-        <div className="admin-users__filter-field">
+        <div className="sf-field sf-field--fixed">
           <label htmlFor="user-role-filter">Role:</label>
           <select
             id="user-role-filter"
             value={roleFilter}
             onChange={(event) => setRoleFilter(event.target.value)}
           >
-            <option value="">All Roles</option>
+            <option value="">All</option>
             {roles.map((role) => (
               <option key={role} value={role}>{formatRole(role)}</option>
             ))}
           </select>
         </div>
-        <div className="admin-users__filter-field">
-          <span className="admin-users__filter-label">Status:</span>
-          <div className="admin-users__status-filter" role="group" aria-label="Filter users by status">
-            {[
-              { label: 'All', value: '' },
-              { label: 'Active', value: 'ACTIVE' },
-              { label: 'Inactive', value: 'INACTIVE' },
-            ].map(({ label, value }) => (
-              <button
-                key={label}
-                type="button"
-                className={statusFilter === value ? 'is-selected' : ''}
-                aria-pressed={statusFilter === value}
-                onClick={() => setStatusFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="sf-field sf-field--fixed">
+          <label htmlFor="user-status-filter">Status:</label>
+          <select
+            id="user-status-filter"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+          >
+            <option value="">All</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
         </div>
-        <button type="button" className="admin-users__clear" onClick={clearFilters}>
-          Clear Filters
-        </button>
       </section>
+
+      {(searchQuery.trim() || roleFilter || statusFilter) && (
+        <div className="sf-active">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search" onClick={() => setSearchQuery('')}>
+                ×
+              </button>
+            </span>
+          )}
+          {roleFilter && (
+            <span className="sf-chip">
+              Role: {formatRole(roleFilter)}
+              <button type="button" aria-label={`Remove role filter ${formatRole(roleFilter)}`} onClick={() => setRoleFilter('')}>
+                ×
+              </button>
+            </span>
+          )}
+          {statusFilter && (
+            <span className="sf-chip">
+              Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
+                ×
+              </button>
+            </span>
+          )}
+          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            Clear All
+          </button>
+        </div>
+      )}
       {loadError ? (
         <div className="admin-users__load-error" role="alert">
           <p>{loadError}</p>
@@ -204,7 +221,7 @@ export default function UsersPage() {
           columns={columns}
           data={filteredUsers}
           keyField="_id"
-          className="admin-users__table"
+          className="admin-users__table sf-table"
         />
       )}
 

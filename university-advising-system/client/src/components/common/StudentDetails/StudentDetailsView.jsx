@@ -312,7 +312,7 @@ function buildDossierSections({
   bachelorSectionProps,
   advisorAction,
 }) {
-  const isAdvising = student.studentType === 'ADVISING';
+  const isAdvising = String(student.studentType || '').trim().toUpperCase() === 'ADVISING';
   const advisor =
     typeof student.advisor === 'object' && student.advisor !== null
       ? student.advisor
@@ -440,6 +440,7 @@ function buildDossierSections({
 
   if (
     isCoordinator &&
+    isAdvising &&
     (draftPreferences || (student.workflowStatus && student.workflowStatus !== 'Not Started'))
   ) {
     sections.push({
@@ -679,6 +680,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         setStudent(data);
         if (data.studentType === 'ADVISING') {
           fetchAdvisingStatus(id);
+          fetchPreferences(id);
         }
       } catch (err) {
         console.error('Error loading student details:', err);
@@ -691,7 +693,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     };
 
     fetchDetails();
-    fetchPreferences(id);
     loadBachelorContext();
 
     return () => {
@@ -829,13 +830,17 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     ? {
         name: student.fullName,
         email: student.gucEmail,
-        chips: [
-          ...(student.studentId ? [{ label: `ID · ${student.studentId}`, tone: 'id' }] : []),
-          ...(student.studentType
-            ? [{ label: `${formatStudentType(student.studentType)} Student`, tone: 'accent' }]
-            : []),
-          ...(student.enrollmentStatus ? [{ label: student.enrollmentStatus }] : []),
-        ],
+        status: student.enrollmentStatus
+          ? {
+              label:
+                String(student.enrollmentStatus).toUpperCase() === 'ACTIVE'
+                  ? 'Active'
+                  : String(student.enrollmentStatus).toUpperCase() === 'INACTIVE'
+                    ? 'Inactive'
+                    : student.enrollmentStatus,
+              isActive: String(student.enrollmentStatus).toUpperCase() === 'ACTIVE',
+            }
+          : null,
       }
     : null;
 

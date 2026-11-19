@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import '../StudentFilters/StudentsPageStyles.css';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
@@ -51,7 +52,7 @@ export const COORDINATOR_ROUTES = {
   EXTRA_HOURS: '/coordinator/requests/extra-hours',
   REFUND: '/coordinator/extra-hours-financials',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
-  ADVISOR_DEADLINE_REMINDER: '/coordinator/pending-work',
+  ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
 };
 
 export const ROUTES_BY_ROLE = {
@@ -112,44 +113,39 @@ export default function NotificationsPage() {
 
   return (
     <section className="notifications-page">
-      <header className="notifications-page__heading">
-        <div>
-          <h2>Notifications</h2>
-          <p className="notifications-page__description">
-            Stay up to date with the latest activity and announcements.
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            className="notifications-page__mark-all"
-            onClick={markAllAsRead}
-          >
-            Mark all as read
-          </button>
-        )}
-      </header>
-
-      {notifications.length > 0 && (
-        <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
-          {['all', 'unread', ...presentTypes].map((value) => {
-            const label = value === 'all'
-              ? 'All'
-              : value === 'unread'
-                ? 'Unread'
-                : humanizeType(value);
-            return (
-              <button
-                key={value}
-                type="button"
-                className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            );
-          })}
+      {(notifications.length > 0 || unreadCount > 0) && (
+        <div className="notifications-page__toolbar">
+          {notifications.length > 0 && (
+            <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
+              {['all', 'unread', ...presentTypes].map((value) => {
+                const label = value === 'all'
+                  ? 'All'
+                  : value === 'unread'
+                    ? 'Unread'
+                    : humanizeType(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="notifications-page__mark-all"
+              onClick={markAllAsRead}
+            >
+              Mark all as read
+            </button>
+          )}
         </div>
       )}
 
@@ -189,12 +185,16 @@ export default function NotificationsPage() {
                       <button
                         type="button"
                         className="notifications-page__mark-read"
+                        aria-label="Mark as read"
+                        title="Mark as read"
                         onClick={(event) => {
                           event.stopPropagation();
                           markAsRead(notification._id);
                         }}
                       >
-                        Mark as read
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
                       </button>
                     )}
                   </span>

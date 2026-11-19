@@ -344,7 +344,7 @@ export default function CalendarSyncPage() {
     <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
       {/* Page heading */}
       <div style={{ marginBottom: 24 }}>
-        <p style={eyebrowStyle}>Settings</p>
+        <p style={eyebrowStyle}>Overview</p>
         <h1 style={pageTitleStyle}>Calendar Sync</h1>
         <p style={subtitleStyle}>
           Connect your Google Calendar and mirror your processed schedule as weekly recurring events for the

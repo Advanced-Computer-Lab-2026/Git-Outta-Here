@@ -1,0 +1,51 @@
+/* Extra hours financial records (coordinator + administrator) — additions on
+   top of the shared admin-offerings layout used by the advisor Extra Credit
+   Hours Requests page. */
+
+/* Export button sits on the title line. */
+.admin-offerings__heading.eh-financials__heading {
+  align-items: flex-end;
+}
+
+.eh-financials__filter-field {
+  flex: 0 0 170px;
+}
+
+/* The last column here is Status, not an actions column: keep it left-aligned
+   like the other cells (the shared table style centres the last column). */
+.admin-offerings__table.eh-financials__table th:last-child,
+.admin-offerings__table.eh-financials__table td:last-child {
+  width: auto;
+  text-align: left !important;
+}
+
+/* Short values (ID, request, amount, date, status) stay on one line; only the
+   student name may wrap. */
+.admin-offerings__table.eh-financials__table td {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.admin-offerings__table.eh-financials__table td:first-child {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Long transaction / deferred-charge references wrap inside their cell. */
+.eh-financials__wrap {
+  display: inline-block;
+  max-width: 150px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.eh-financials__confirm {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+@media (max-width: 1100px) {
+  .admin-offerings__filters.eh-financials__filters {
+    flex-wrap: wrap;
+  }
+}

@@ -22,7 +22,8 @@
 }
 
 .weekly-schedule-header__copy {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .weekly-schedule-header__meta {
@@ -192,7 +193,26 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 12mm;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  .student-app,
+  .student-app__workspace,
+  .student-page-content,
+  .weekly-schedule-page {
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .student-sidebar,
+  .student-topbar,
+  .no-print {
+    display: none !important;
   }
 
   body * {
@@ -212,15 +232,49 @@
     top: 0;
     width: 100%;
     margin: 0 !important;
+    padding: 16px !important;
     box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__calendar-title {
+    margin: 0 0 16px !important;
+    font-size: 18px !important;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__subtitle {
+    margin: -10px 0 12px !important;
+    font-size: 13px !important;
   }
 
   .weekly-schedule-print-target .admin-schedule__table-scroll {
     overflow: visible !important;
   }
 
-  .no-print {
-    display: none !important;
+  .weekly-schedule-print-target .admin-schedule__table {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__table th,
+  .weekly-schedule-print-target .admin-schedule__table td {
+    min-width: 0 !important;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__table th {
+    padding: 10px 12px !important;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__table td,
+  .weekly-schedule-print-target .admin-schedule__table td.is-day-off {
+    height: 64px !important;
+    padding: 8px 10px !important;
+  }
+
+  .weekly-schedule-print-target .admin-schedule__table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }
 

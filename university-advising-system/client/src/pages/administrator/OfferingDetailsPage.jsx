@@ -1,13 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import adminService from '../../services/adminService';
+import { useToast } from '../../context/ToastContext';
 import Loading from '../../components/common/Loading/Loading';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedule';
 import '../../components/common/ProfileView/ProfileView.css';
 import './adminOfferings.css';
+
+function parseWarning(warningStr) {
+  if (typeof warningStr !== 'string') return { type: 'Conflict', details: String(warningStr) };
+  if (warningStr.startsWith('Room Conflict:')) {
+    return { type: 'Room Conflict', details: warningStr.replace(/^Room Conflict:\s*/, '') };
+  }
+  if (warningStr.startsWith('Instructor Conflict:')) {
+    return { type: 'Instructor Conflict', details: warningStr.replace(/^Instructor Conflict:\s*/, '') };
+  }
+  return { type: 'Warning', details: warningStr };
+}
 
 function formatCourseTypeSubtitle(courseType, creditHours) {
   let typeStr = 'Course';
@@ -123,6 +135,7 @@ export default function OfferingDetailsPage() {
   const navigate = useNavigate();
   const [offering, setOffering] = useState(null);
   const [slots, setSlots] = useState([]);
+  const [termSlots, setTermSlots] = useState([]);
   const [courses, setCourses] = useState([]);
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -134,6 +147,24 @@ export default function OfferingDetailsPage() {
   const [actionError, setActionError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [targetGroupCount, setTargetGroupCount] = useState(1);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const { showSuccess, showError } = useToast();
+
+  const notifyError = (msg) => {
+    setActionError(msg || '');
+    if (msg) showError(msg);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setIsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (id) {
@@ -189,6 +220,29 @@ export default function OfferingDetailsPage() {
       setTargetGroupCount(resolvedGroupCount);
       setTerms(Array.isArray(termsData) ? termsData : []);
       setCourses(Array.isArray(coursesData) ? coursesData : []);
+
+      const resolvedTermId = offeringData.term?._id || offeringData.term?.id || offeringData.term;
+      if (resolvedTermId) {
+        offeringService
+          .getAll({ termId: resolvedTermId })
+          .then((termOffs) => {
+            const list = Array.isArray(termOffs) ? termOffs : [];
+            const flattened = [];
+            list.forEach((offItem) => {
+              const cCode = offItem.course?.courseCode || offItem.course?.code || '';
+              const offInsts = Array.isArray(offItem.instructors) ? offItem.instructors : [];
+              (offItem.slots || []).forEach((s) => {
+                flattened.push({
+                  ...s,
+                  courseCode: cCode,
+                  offeringInstructors: offInsts
+                });
+              });
+            });
+            setTermSlots(flattened);
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       console.error('Failed to load offering details:', err);
       const msg = err.response?.data?.message || err.message || 'Failed to load course offering details.';
@@ -198,14 +252,56 @@ export default function OfferingDetailsPage() {
     }
   };
 
-  const updateTargetGroupCount = (nextVal) => {
+  const updateTargetGroupCount = async (nextVal) => {
     const parsed = Math.max(1, Math.min(30, Math.floor(Number(nextVal) || 1)));
+    const slotsToRemove = slots.filter(
+      (s) => Number(s.groupNumber || s.group || 1) > parsed
+    );
+
+    const blockedSlots = slotsToRemove.filter((s) => Number(s.assignedCount || 0) > 0);
+    if (blockedSlots.length > 0) {
+      const totalStudents = blockedSlots.reduce((sum, s) => sum + Number(s.assignedCount || 0), 0);
+      notifyError(
+        `Cannot reduce to ${parsed} group${parsed === 1 ? '' : 's'}: Removed slots have ${totalStudents} assigned student${totalStudents === 1 ? '' : 's'}. Unassign students first.`
+      );
+      return;
+    }
+
     setTargetGroupCount(parsed);
     if (id) {
       try {
         localStorage.setItem(`offering_target_groups_${id}`, String(parsed));
       } catch {
         // Ignore storage errors
+      }
+    }
+
+    if (slotsToRemove.length > 0) {
+      setActionError('');
+      setSlots((prev) =>
+        prev.filter((s) => Number(s.groupNumber || s.group || 1) <= parsed)
+      );
+      try {
+        for (const slot of slotsToRemove) {
+          const slotId = slot._id || slot.id;
+          if (slotId) {
+            await offeringService.deleteSlot(id, slotId);
+          }
+        }
+        await loadData();
+      } catch (err) {
+        console.error('Failed to remove slots for decreased groups:', err);
+        const details = err.response?.data?.details;
+        const message =
+          err.response?.data?.message ||
+          err.message ||
+          'Could not remove slots for the removed group(s).';
+        const fullMsg =
+          Array.isArray(details) && details.length > 0
+            ? `${message}\n• ${details.join('\n• ')}`
+            : message;
+        notifyError(fullMsg);
+        await loadData();
       }
     }
   };
@@ -215,6 +311,7 @@ export default function OfferingDetailsPage() {
     const targetStatus = offering.publicationStatus === 'draft' ? 'published' : 'draft';
     try {
       await offeringService.toggleStatus(id, targetStatus);
+      showSuccess(`Offering marked as ${targetStatus}.`);
       await loadData();
     } catch (err) {
       console.error('Failed to toggle status:', err);
@@ -223,7 +320,7 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
     }
   };
 
@@ -238,6 +335,7 @@ export default function OfferingDetailsPage() {
         publicationStatus: formData.publicationStatus || offering?.publicationStatus || 'draft',
       };
       await offeringService.update(id, payload);
+      showSuccess('Course offering updated successfully.');
       setIsEditOfferingModalOpen(false);
       await loadData();
     } catch (err) {
@@ -247,7 +345,7 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
       throw new Error(fullMsg);
     }
   };
@@ -255,6 +353,7 @@ export default function OfferingDetailsPage() {
   const handleDeleteOffering = async () => {
     try {
       await offeringService.delete(id);
+      showSuccess('Course offering deleted.');
       navigate(offering?.term?._id ? `/admin/offerings?termId=${offering.term._id}` : '/admin/offerings');
     } catch (err) {
       console.error('Failed to delete offering:', err);
@@ -263,13 +362,15 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
+      throw err;
     }
   };
 
   const handleAddSlot = async (slotData) => {
     try {
       await offeringService.createSlot(id, slotData);
+      showSuccess('Course slot created successfully.');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -279,7 +380,7 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
       throw new Error(fullMsg);
     }
   };
@@ -288,6 +389,7 @@ export default function OfferingDetailsPage() {
     const slotId = slotEditingData._id || slotEditingData.id;
     try {
       await offeringService.updateSlot(id, slotId, slotData);
+      showSuccess('Course slot updated successfully.');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -297,7 +399,7 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
       throw new Error(fullMsg);
     }
   };
@@ -305,6 +407,7 @@ export default function OfferingDetailsPage() {
   const handleDeleteSlot = async (slotId) => {
     try {
       await offeringService.deleteSlot(id, slotId);
+      showSuccess('Course slot deleted.');
       await loadData();
     } catch (err) {
       console.error('Failed to delete slot:', err);
@@ -313,27 +416,68 @@ export default function OfferingDetailsPage() {
       const fullMsg = Array.isArray(details) && details.length > 0
         ? `${message}\n• ${details.join('\n• ')}`
         : message;
-      setActionError(fullMsg);
+      notifyError(fullMsg);
+      throw err;
     }
   };
 
   const requestConfirmation = (type, slotId) => {
     setActionError('');
+
+    if (type === 'delete-slot') {
+      const targetSlot = slots.find((s) => String(s._id || s.id) === String(slotId));
+      const assignedCount = Number(targetSlot?.assignedCount || 0);
+      if (assignedCount > 0) {
+        const rawType = targetSlot?.type || targetSlot?.componentType || 'slot';
+        const typeLabel = rawType.charAt(0).toUpperCase() + rawType.slice(1).toLowerCase();
+        const groupLabel = `Group ${targetSlot?.groupNumber || targetSlot?.group || 1}`;
+        notifyError(
+          `Cannot delete ${typeLabel} (${groupLabel}): ${assignedCount} student${assignedCount === 1 ? ' is' : 's are'} assigned. Unassign students first.`
+        );
+        return;
+      }
+    }
+
+    if (type === 'delete-offering') {
+      const assignedSlots = slots.filter((s) => Number(s.assignedCount || 0) > 0);
+      if (assignedSlots.length > 0) {
+        const totalStudents = assignedSlots.reduce((sum, s) => sum + Number(s.assignedCount || 0), 0);
+        notifyError(
+          `Cannot delete offering: ${totalStudents} student${totalStudents === 1 ? ' is' : 's are'} assigned. Unassign students first.`
+        );
+        return;
+      }
+    }
+
+    if (type === 'status' && offering?.publicationStatus === 'published') {
+      const assignedSlots = slots.filter((s) => Number(s.assignedCount || 0) > 0);
+      if (assignedSlots.length > 0) {
+        notifyError(
+          'Cannot unpublish: Students are assigned to slots. Unassign students first.'
+        );
+        return;
+      }
+    }
+
     setConfirmation({ type, slotId });
   };
 
   const handleConfirmAction = async () => {
     const action = confirmation;
-    setConfirmation(null);
-    setActionError('');
     if (!action) return;
+    setActionError('');
 
-    if (action.type === 'status') {
-      await handleToggleStatus();
-    } else if (action.type === 'delete-slot') {
-      await handleDeleteSlot(action.slotId);
-    } else if (action.type === 'delete-offering') {
-      await handleDeleteOffering();
+    try {
+      if (action.type === 'status') {
+        await handleToggleStatus();
+      } else if (action.type === 'delete-slot') {
+        await handleDeleteSlot(action.slotId);
+      } else if (action.type === 'delete-offering') {
+        await handleDeleteOffering();
+      }
+      setConfirmation(null);
+    } catch {
+      // actionError is already set by the specific handler and displays in dialog/page
     }
   };
 
@@ -351,15 +495,13 @@ export default function OfferingDetailsPage() {
         }
       }
     }
-    return {
-      type: breakdown.requiredComponents[0]?.type || 'lecture',
-      groupNumber: 1
-    };
+    return null;
   };
 
   const handleOpenAddSlot = (day, slotInfo) => {
     setActionError('');
     const nextTarget = getNextMissingSlotTarget();
+    if (!nextTarget) return;
     setSlotEditingData({
       type: nextTarget.type,
       groupNumber: nextTarget.groupNumber,
@@ -447,6 +589,8 @@ export default function OfferingDetailsPage() {
     })
     .filter(Boolean);
 
+  const allSlotsCompleted = missingMessages.length === 0;
+
   return (
     <div className="profile-page admin-offering-details">
       <header className="admin-offerings__heading">
@@ -455,53 +599,82 @@ export default function OfferingDetailsPage() {
           <h2>Course Offering &amp; Slots</h2>
 
           <div className="admin-offerings__heading-actions">
-            <button
-              type="button"
-              className="admin-offerings__secondary"
-              onClick={() => navigate(`/admin/offerings/${id}/edit`)}
-            >
-              Edit Offering Info
-            </button>
-
-            <button
-              type="button"
-              className={offering.publicationStatus === 'published' ? 'admin-offerings__secondary' : 'admin-offerings__primary'}
-              onClick={() => requestConfirmation('status')}
-            >
-              {offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish'}
-            </button>
-
-            <button
-              type="button"
-              className="admin-offerings__danger"
-              onClick={() => requestConfirmation('delete-offering')}
-            >
-              Delete Offering
-            </button>
+            <div className="kebab-menu-wrapper" ref={menuRef}>
+              <button
+                type="button"
+                className="kebab-trigger-btn"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                title="Actions"
+                aria-label="Actions for course offering"
+                aria-expanded={isMenuOpen}
+                aria-haspopup="menu"
+              >
+                ⋮
+              </button>
+              {isMenuOpen && (
+                <div className="kebab-dropdown-panel" role="menu">
+                  <button
+                    type="button"
+                    className="kebab-dropdown-item"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      navigate(`/admin/offerings/${id}/edit`);
+                    }}
+                  >
+                    Edit Offering Info
+                  </button>
+                  <button
+                    type="button"
+                    className="kebab-dropdown-item"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      requestConfirmation('status');
+                    }}
+                  >
+                    {offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish'}
+                  </button>
+                  <div className="kebab-dropdown-divider" />
+                  <button
+                    type="button"
+                    className="kebab-dropdown-item is-danger"
+                    style={{ color: '#dc2626' }}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      requestConfirmation('delete-offering');
+                    }}
+                  >
+                    Delete Offering
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Course Offering Dossier Card */}
+      {/* Course Offering Card */}
       <article className="profile-dossier admin-offering-dossier">
-        <div className="profile-dossier__stripe" aria-hidden="true" />
-
         <div className="profile-dossier__header">
           <div className="profile-dossier__identity-copy">
-            <h1 className="profile-dossier__name">{courseCode} &mdash; {courseName}</h1>
+            <div className="admin-offering-dossier__title-row">
+              <h1 className="profile-dossier__name">{courseCode} &mdash; {courseName}</h1>
+
+              <div className="profile-dossier__chips admin-offering-dossier__meta">
+                <span className="admin-offering-dossier__term">
+                  {termName}
+                </span>
+                <span className={`admin-offerings__status-text ${offering.publicationStatus === 'published' ? 'is-published' : 'is-draft'} ${Array.isArray(offering.conflicts) && offering.conflicts.length > 0 ? 'is-conflict' : ''}`}>
+                  <span className="admin-offerings__status-dot" aria-hidden="true" />
+                  {Array.isArray(offering.conflicts) && offering.conflicts.length > 0
+                    ? 'Conflict'
+                    : (offering.publicationStatus === 'published' ? 'Published' : 'Draft')}
+                </span>
+              </div>
+            </div>
+
             <p className="profile-dossier__email admin-offering-dossier__subtitle">
               {formatCourseTypeSubtitle(courseType, creditHours)}
             </p>
-          </div>
-
-          <div className="profile-dossier__chips">
-            <span className="profile-chip">
-              {termName}
-            </span>
-            <span className={`profile-chip ${offering.publicationStatus === 'published' ? 'profile-chip--accent' : ''}`}>
-              <span className="admin-offerings__status-dot" aria-hidden="true" />
-              {offering.publicationStatus === 'published' ? 'Published' : 'Draft'}
-            </span>
           </div>
         </div>
 
@@ -551,8 +724,6 @@ export default function OfferingDetailsPage() {
           </div>
         </div>
       </article>
-
-      {actionError && <div className="admin-offerings__error" role="alert">{actionError}</div>}
 
       {/* Schedule & Timetable (Merged with Group Count & Slot Reminder) */}
       <section className="admin-offering-details__slots">
@@ -610,6 +781,20 @@ export default function OfferingDetailsPage() {
           </div>
         </div>
 
+        {Array.isArray(offering.conflicts) && offering.conflicts.length > 0 && (
+          <div className="admin-offerings__dup-conflicts" style={{ margin: '0 0 16px 0' }}>
+            {offering.conflicts.map((warning, idx) => {
+              const { type, details } = parseWarning(warning);
+              return (
+                <div key={idx} className="admin-offerings__dup-conflict-item">
+                  <span className="admin-offerings__dup-conflict-badge">{type}</span>
+                  <span className="admin-offerings__dup-conflict-text">{details}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <CourseSlotSchedule
           slots={slots}
           onSlotClick={(slot) => {
@@ -617,17 +802,22 @@ export default function OfferingDetailsPage() {
             setSlotEditingData(slot);
             setIsSlotModalOpen(true);
           }}
-          onAddSlot={handleOpenAddSlot}
+          onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
           onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
         />
       </section>
 
-      {/* Add / Edit Slot Modal (Kept as is) */}
+      {/* Add / Edit Slot Modal */}
       <SlotFormModal
         isOpen={isSlotModalOpen}
         onClose={() => setIsSlotModalOpen(false)}
         onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
         initialData={slotEditingData}
+        allowedTypes={courseBreakdown.requiredComponents.map((c) => c.type)}
+        allowedGroupCount={targetGroupCount}
+        instructors={instructors}
+        existingSlots={slots}
+        termSlots={termSlots}
       />
 
       {/* Edit Offering Info Modal (Unified Modal for Instructors & Groups) */}
@@ -677,11 +867,34 @@ export default function OfferingDetailsPage() {
             </h2>
             <p id="offering-confirm-description">
               {confirmation.type === 'delete-offering'
-                ? 'All associated timetable slots will also be removed. Offerings with enrolled students cannot be deleted.'
+                ? 'All associated timetable slots will also be removed. This action cannot be undone.'
                 : confirmation.type === 'delete-slot'
-                ? 'Slots with assigned students cannot be deleted.'
+                ? 'Are you sure you want to remove this course slot from the timetable? This action cannot be undone.'
                 : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
             </p>
+            {confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 && (
+              <div className="admin-offerings__guard-body" style={{ marginTop: '12px', textAlign: 'left' }}>
+                <div className="admin-offerings__guard-alert">
+                  <div>
+                    <strong className="admin-offerings__guard-alert-title">Schedule Conflicts Detected</strong>
+                    <p className="admin-offerings__guard-alert-desc">
+                      This offering has {offering.conflicts.length} timetable {offering.conflicts.length === 1 ? 'clash' : 'clashes'}. Publishing it will expose conflicting slots to students.
+                    </p>
+                  </div>
+                </div>
+                <div className="admin-offerings__dup-conflicts" style={{ maxHeight: '180px', margin: '10px 0' }}>
+                  {offering.conflicts.map((warning, idx) => {
+                    const { type, details } = parseWarning(warning);
+                    return (
+                      <div key={idx} className="admin-offerings__dup-conflict-item">
+                        <span className="admin-offerings__dup-conflict-badge">{type}</span>
+                        <span className="admin-offerings__dup-conflict-text">{details}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {actionError && <p className="admin-offering-confirm__error" role="alert">{actionError}</p>}
             <div className="admin-offering-confirm__actions">
               <button
@@ -693,10 +906,10 @@ export default function OfferingDetailsPage() {
               </button>
               <button
                 type="button"
-                className={confirmation.type.startsWith('delete') ? 'admin-offerings__danger' : 'admin-offerings__primary'}
+                className={confirmation.type.startsWith('delete') ? 'admin-offerings__danger' : (confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 ? 'admin-offerings__danger' : 'admin-offerings__primary')}
                 onClick={handleConfirmAction}
               >
-                {confirmation.type.startsWith('delete') ? 'Delete' : 'Confirm'}
+                {confirmation.type.startsWith('delete') ? 'Delete' : (confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 ? 'Publish Anyway' : 'Confirm')}
               </button>
             </div>
           </section>

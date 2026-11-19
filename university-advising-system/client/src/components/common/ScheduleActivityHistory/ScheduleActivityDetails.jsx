@@ -89,39 +89,46 @@ function ScheduleCalendar({ slots }) {
                 ) ? index : -1)
                 .filter((index) => index >= 0);
               const lastOccupied = occupied.length ? occupied[occupied.length - 1] : -1;
+              const hasSlots = occupied.length > 0;
 
               return (
                 <tr key={day}>
                   <th scope="row" className="admin-activity-details__day">{day}</th>
-                  {periods.map((period, index) => {
-                    const periodSlots = slots.filter((slot) =>
-                      slot.day === day
-                      && slot.startTime === period.start
-                      && slot.endTime === period.end
-                    );
-                    const isGap = periodSlots.length === 0 && index < lastOccupied;
-                    return (
-                      <td
-                        key={`${period.start}-${period.end}`}
-                        className={periodSlots.length ? 'is-booked' : isGap ? 'is-gap' : ''}
-                      >
-                        {periodSlots.length ? (
-                          periodSlots.map((slot, slotIndex) => (
-                            <div
-                              className="admin-activity-details__slot"
-                              key={`${slot.courseCode || 'slot'}-${slot.groupNumber || ''}-${slotIndex}`}
-                            >
-                              <strong>{slot.courseCode || '—'}</strong>
-                              <span>{formatComponent(slot.componentType)}</span>
-                              {slot.groupNumber && <span>Group {slot.groupNumber}</span>}
-                              {slot.room && <span>{slot.room}</span>}
-                              {slot.instructor && <span>{slot.instructor}</span>}
-                            </div>
-                          ))
-                        ) : isGap ? 'Free' : null}
-                      </td>
-                    );
-                  })}
+                  {!hasSlots ? (
+                    <td className="is-day-off" colSpan={periods.length}>
+                      <span className="admin-activity-details__day-off-label">Free</span>
+                    </td>
+                  ) : (
+                    periods.map((period, index) => {
+                      const periodSlots = slots.filter((slot) =>
+                        slot.day === day
+                        && slot.startTime === period.start
+                        && slot.endTime === period.end
+                      );
+                      const isGap = periodSlots.length === 0 && index < lastOccupied;
+                      return (
+                        <td
+                          key={`${period.start}-${period.end}`}
+                          className={periodSlots.length ? 'is-booked' : isGap ? 'is-gap' : ''}
+                        >
+                          {periodSlots.length ? (
+                            periodSlots.map((slot, slotIndex) => (
+                              <div
+                                className="admin-activity-details__slot"
+                                key={`${slot.courseCode || 'slot'}-${slot.groupNumber || ''}-${slotIndex}`}
+                              >
+                                <strong>{slot.courseCode || '—'}</strong>
+                                <span>{formatComponent(slot.componentType)}</span>
+                                {slot.groupNumber && <span>Group {slot.groupNumber}</span>}
+                                {slot.room && <span>{slot.room}</span>}
+                                {slot.instructor && <span>{slot.instructor}</span>}
+                              </div>
+                            ))
+                          ) : null}
+                        </td>
+                      );
+                    })
+                  )}
                 </tr>
               );
             })}

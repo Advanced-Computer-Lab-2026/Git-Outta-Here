@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminCard, PageHeading, Notice, StateBlock } from '../../administrator/ui';
 import SlotChangeStatus from './SlotChangeStatus';
 import './slotChangeRequests.css';
@@ -13,13 +13,24 @@ function formatDate(value) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/** Course Code — Course Name, ordered alphabetically then numerically by code. */
+/** Course Code — Course Name, ordered alphabetically then numerically by code. Unique by course code. */
 function sortCourses(list) {
   const codeKey = (code) => {
     const match = String(code).match(/^([A-Za-z]+)\s*(\d+)$/);
     return match ? `${match[1].toUpperCase()} ${String(Number(match[2])).padStart(4, '0')}` : String(code).toUpperCase();
   };
-  return [...list].sort((a, b) => {
+  const seen = new Set();
+  const unique = [];
+  for (const c of (list || [])) {
+    const code = (c?.courseCode || '').trim();
+    if (!code) continue;
+    const key = code.toUpperCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(c);
+    }
+  }
+  return unique.sort((a, b) => {
     const ka = codeKey(a.courseCode);
     const kb = codeKey(b.courseCode);
     if (ka !== kb) return ka.localeCompare(kb);
@@ -53,7 +64,14 @@ export default function SlotChangeRequestsPage({
   // Filters — search + status + advisor + course + submission date all
   // narrow the same request list together.
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  // A status in the URL (for example ?status=pending from the coordinator profile) pre-selects the filter.
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get('status') || '';
+  const matchStatus = (value) => STATUSES.find((s) => s.toLowerCase() === value.toLowerCase()) || '';
+  const [status, setStatus] = useState(() => matchStatus(statusParam));
+  useEffect(() => {
+    setStatus(matchStatus(statusParam));
+  }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const [advisor, setAdvisor] = useState('');
   const [course, setCourse] = useState('');
   const [date, setDate] = useState('');
@@ -94,7 +112,32 @@ export default function SlotChangeRequestsPage({
     [advisors]
   );
 
-  const courseOptions = useMemo(() => sortCourses(courses), [courses]);
+  const [loadedCourses, setLoadedCourses] = useState(courses);
+
+  useEffect(() => {
+    setLoadedCourses(courses);
+  }, [courses]);
+
+  useEffect(() => {
+    if (!courses || courses.length === 0) {
+      let cancelled = false;
+      const loader = service?.getSlotChangeCourses
+        ? service.getSlotChangeCourses()
+        : null;
+      if (loader) {
+        Promise.resolve(loader)
+          .then((data) => {
+            if (!cancelled && Array.isArray(data) && data.length > 0) {
+              setLoadedCourses(data);
+            }
+          })
+          .catch(() => {});
+      }
+      return () => { cancelled = true; };
+    }
+  }, [courses, service]);
+
+  const courseOptions = useMemo(() => sortCourses(loadedCourses), [loadedCourses]);
 
   const clearFilters = () => {
     setSearch('');
@@ -167,16 +210,16 @@ export default function SlotChangeRequestsPage({
         </div>
       </AdminCard>
 
-      <AdminCard className="slot-requests__results">
-        {loading ? (
-          <StateBlock>Loading slot change requests…</StateBlock>
-        ) : requests.length === 0 ? (
-          <StateBlock as="p">
-            {hasFilters
-              ? 'No slot change request match the current filters'
-              : 'No advising-student slot change requests found.'}
-          </StateBlock>
-        ) : (
+      {loading ? (
+        <StateBlock>Loading slot change requests…</StateBlock>
+      ) : requests.length === 0 ? (
+        <StateBlock as="p">
+          {hasFilters
+            ? 'No slot change request match the current filters'
+            : 'No advising student slot change requests found.'}
+        </StateBlock>
+      ) : (
+        <div className="slot-requests__table-wrap">
           <table className="slot-requests__table">
             <thead>
               <tr>
@@ -218,8 +261,8 @@ export default function SlotChangeRequestsPage({
               ))}
             </tbody>
           </table>
-        )}
-      </AdminCard>
+        </div>
+      )}
     </div>
   );
 }

@@ -17,6 +17,8 @@ const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const DraftSchedule = require('../models/DraftSchedule');
+const ActivityLog = require('../models/ActivityLog');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Payment = require('../models/Payment');
@@ -39,13 +41,12 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
-const extraHoursData2 = require('./data/extraHours2.json');
-const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
+const walletsData = require('./data/wallets.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -306,7 +307,33 @@ async function seedTranscripts() {
     return `${start}-${start + 1}`;
   };
 
+  const transcriptMap = new Map();
+  (transcriptData || []).forEach((t) => {
+    transcriptMap.set(String(t.studentEmail || '').toLowerCase(), t.records);
+  });
+  const coursesByCode = new Map(allCourses.map((c) => [c.courseCode.trim().toUpperCase(), c]));
+
   allStudents.forEach((student) => {
+    const email = String((student.user && student.user.email) || student.email || '').toLowerCase();
+    if (transcriptMap.has(email)) {
+      const records = transcriptMap.get(email) || [];
+      records.forEach((r) => {
+        const course = coursesByCode.get(String(r.courseCode).trim().toUpperCase());
+        if (course) {
+          recordsToInsert.push({
+            student: student._id,
+            course: course._id,
+            semester: r.semester,
+            academicYear: r.academicYear,
+            termSeason: r.termSeason,
+            status: r.status,
+            grade: r.grade,
+          });
+        }
+      });
+      return;
+    }
+
     const currentSem = Number(student.currentSemester || 1);
     const passed = new Set();
     const failedQueue = [];
@@ -326,6 +353,13 @@ async function seedTranscripts() {
       let forceFailCode = null;
       if (email === 'ahmed.ali@student.guc.edu.eg' && sem === 1) forceFailCode = 'EDPT 201';
       else if (student.academicStanding === 'PROBATION' && sem === 1 && planned[0]) forceFailCode = planned[0].courseCode;
+
+      if (forceFailCode) {
+        const forcedCourse = eligibleFor(student, sem).find((c) => c.courseCode === forceFailCode);
+        if (forcedCourse && !toTake.some((c) => c.courseCode === forceFailCode)) {
+          toTake.push(forcedCourse);
+        }
+      }
 
       toTake.forEach((course, idx) => {
         const cKey = keyOf(course._id.toString(), year, season);
@@ -457,6 +491,9 @@ async function seedCourseOfferings(termMap, adminMap) {
  * 9. Course Slots
  */
 async function seedCourseSlots(termMap, offeringMap) {
+  const allOfferings = await CourseOffering.find({}).lean();
+  const offeringById = new Map(allOfferings.map((o) => [String(o._id), o]));
+
   const slotPayloads = courseSlotData
     .map((s) => {
       const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
@@ -464,6 +501,12 @@ async function seedCourseSlots(termMap, offeringMap) {
         console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
         return null;
       }
+      const offDoc = offeringById.get(String(offeringId));
+      const offInstructors = Array.isArray(offDoc?.instructors) ? offDoc.instructors : [];
+      const fallbackInstructor = s.type === 'lecture'
+        ? (offInstructors[0] || '')
+        : (offInstructors[1] || offInstructors[0] || '');
+
       return {
         offering: offeringId,
         term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
@@ -473,6 +516,7 @@ async function seedCourseSlots(termMap, offeringMap) {
         startTime: s.startTime,
         endTime: s.endTime,
         room: s.room,
+        instructor: s.instructor || fallbackInstructor,
         maxCapacity: s.maxCapacity,
         assignedCount: s.assignedCount || 0,
       };
@@ -482,11 +526,27 @@ async function seedCourseSlots(termMap, offeringMap) {
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
 
-  // Ensure every published course offering has all required component slots seeded
+  // Track occupied (term, day, startTime, room) and (term, day, startTime, instructor)
+  const usedRooms = new Set();
+  const usedInstructors = new Set();
+  for (const sp of slotPayloads) {
+    const termKey = String(sp.term);
+    usedRooms.add(`${termKey}|${sp.day}|${sp.startTime}|${String(sp.room).toUpperCase()}`);
+    const offDoc = offeringById.get(String(sp.offering));
+    const instList = sp.instructor ? [sp.instructor] : (offDoc?.instructors || []);
+    for (const inst of instList) {
+      if (inst) {
+        usedInstructors.add(`${termKey}|${sp.day}|${sp.startTime}|${String(inst).toLowerCase()}`);
+      }
+    }
+  }
+
+  // Ensure every published course offering has all required component slots seeded without location or instructor overlaps
   const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
     .populate('course')
     .lean();
   const autoSlots = [];
+  const allDays = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
   const stdTimes = [
     { startTime: '08:15', endTime: '09:45' },
     { startTime: '10:00', endTime: '11:30' },
@@ -494,6 +554,50 @@ async function seedCourseSlots(termMap, offeringMap) {
     { startTime: '13:45', endTime: '15:15' },
     { startTime: '15:45', endTime: '17:15' },
   ];
+  const lecRooms = Array.from({ length: 20 }, (_, idx) => `H${idx + 1}`);
+  const tutRooms = Array.from({ length: 30 }, (_, idx) => `C5.${201 + idx}`);
+  const labRooms = Array.from({ length: 20 }, (_, idx) => `C7.${101 + idx} LAB`);
+
+  function pickConflictFreeSlot(off, type, groupNumber, preferredDayIdx, preferredTimeIdx, roomPool, maxCapacity) {
+    const termKey = String(off.term);
+    const offInsts = Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors : [''];
+    const orderedInsts = type === 'lecture'
+      ? offInsts
+      : [...offInsts.slice(1), offInsts[0]];
+
+    for (let tOffset = 0; tOffset < stdTimes.length; tOffset++) {
+      const tSlot = stdTimes[(preferredTimeIdx + tOffset) % stdTimes.length];
+      for (let dOffset = 0; dOffset < allDays.length; dOffset++) {
+        const day = allDays[(preferredDayIdx + dOffset) % allDays.length];
+        for (const inst of orderedInsts) {
+          const instKey = `${termKey}|${day}|${tSlot.startTime}|${String(inst).toLowerCase()}`;
+          if (inst && usedInstructors.has(instKey)) continue;
+
+          for (const room of roomPool) {
+            const roomKey = `${termKey}|${day}|${tSlot.startTime}|${String(room).toUpperCase()}`;
+            if (usedRooms.has(roomKey)) continue;
+
+            usedRooms.add(roomKey);
+            if (inst) usedInstructors.add(instKey);
+            return {
+              offering: off._id,
+              term: off.term,
+              type,
+              groupNumber,
+              day,
+              startTime: tSlot.startTime,
+              endTime: tSlot.endTime,
+              room,
+              instructor: inst || '',
+              maxCapacity,
+              assignedCount: 0,
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
 
   for (let i = 0; i < publishedOfferings.length; i++) {
     const off = publishedOfferings[i];
@@ -508,68 +612,22 @@ async function seedCourseSlots(termMap, offeringMap) {
     const needTut = (course.tutorialHours || 0) > 0;
     const needLab = (course.labHours || 0) > 0;
 
-    const tSlot = stdTimes[i % stdTimes.length];
-    const tutSlot = stdTimes[(i + 1) % stdTimes.length];
-    const labSlot = stdTimes[(i + 2) % stdTimes.length];
-
     if (needLec && !hasLec) {
-      autoSlots.push(
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 1,
-          day: 'Saturday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        },
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 2,
-          day: 'Monday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        }
-      );
+      const s1 = pickConflictFreeSlot(off, 'lecture', 1, 0, i % stdTimes.length, lecRooms, 250);
+      const s2 = pickConflictFreeSlot(off, 'lecture', 2, 2, i % stdTimes.length, lecRooms, 250);
+      if (s1) autoSlots.push(s1);
+      if (s2) autoSlots.push(s2);
     }
     if (needTut && !hasTut) {
-      ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'tutorial',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: tutSlot.startTime,
-          endTime: tutSlot.endTime,
-          room: `C5.${201 + ((i + gIdx) % 15)}`,
-          maxCapacity: 30,
-          assignedCount: 0,
-        });
+      [1, 3, 4].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx, (i + 1) % stdTimes.length, tutRooms, 30);
+        if (s) autoSlots.push(s);
       });
     }
     if (needLab && !hasLab) {
-      ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'lab',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: labSlot.startTime,
-          endTime: labSlot.endTime,
-          room: `C7.${101 + ((i + gIdx) % 10)} LAB`,
-          maxCapacity: 25,
-          assignedCount: 0,
-        });
+      [1, 3, 5].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx, (i + 2) % stdTimes.length, labRooms, 25);
+        if (s) autoSlots.push(s);
       });
     }
   }
@@ -636,41 +694,7 @@ async function seed() {
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
 
-    // await ExtraHoursRequest.insertMany(extraHoursData);
-    // for (const swap of swapData) {
-    //   const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
-    //   const u = await User.findOne({ email });
-    //   if (u) {
-    //     const student = await Student.findOne({ user: u._id });
-    //     if (student) {
-    //       await SwapRequest.create({
-    //         requester: student._id,
-    //         requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
-    //         desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
-    //         term: swap.term || 'Winter 2027',
-    //         status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
-    //         createdAt: swap.createdAt || new Date()
-    //       });
-    //     }
-    //   }
-    // }
-    // console.log('Inserted swap requests');
-
-    // 9. Extra CSV Courses
-    const csvCourses = [
-    //   { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemester: [1, 2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
-    //   { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemester: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
-    ];
-
-    for (const c of csvCourses) {
-      await Course.findOneAndUpdate({ courseCode: c.courseCode }, c, { upsert: true });
-    }
-    console.log('Inserted extra CSV test courses');
-
-    // 10. Scheduling Preferences
+    // 9. Scheduling Preferences
     for (const pref of schedulingPreferencesData) {
       const u = await User.findOne({ email: pref.studentEmail });
       if (u) {
@@ -696,7 +720,10 @@ async function seed() {
     }
     console.log('Inserted scheduling preferences');
 
-    // 11. Fake Student Schedules
+    // 11. Processed Student Schedules
+    const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
+    const activityLogsToInsert = [];
+
     for (const s of studentSchedulesData) {
       const u = await User.findOne({ email: s.studentEmail.toLowerCase() });
       if (u) {
@@ -707,8 +734,8 @@ async function seed() {
             {
               $set: {
                 student: student._id,
-                term: s.term || 'Winter 2027',
-                studyGroup: String(student.studyGroup || '1'),
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
                 slots: s.slots,
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
@@ -722,53 +749,154 @@ async function seed() {
             student.statusUpdatedAt = new Date();
             await student.save();
           }
+
+          // Requirements 123-126: Record schedule processing history (normal students only have PROCESSED)
+          if (coordinatorUser && s.scheduleStatus === 'Processed') {
+            activityLogsToInsert.push({
+              studentId: student._id,
+              action: 'PROCESSED',
+              scheduleVersion: 1,
+              userId: coordinatorUser._id,
+              actionDate: new Date('2026-09-01T10:00:00.000Z'),
+              scheduleSnapshot: {
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+                slots: s.slots || [],
+              },
+            });
+          }
         }
       }
     }
-    console.log('Inserted fake student schedules');
+    if (activityLogsToInsert.length > 0) {
+      await ActivityLog.insertMany(activityLogsToInsert);
+      console.log(`Inserted ${activityLogsToInsert.length} schedule activity logs for processed students (Reqs 123-126)`);
+    }
+    console.log(`Inserted ${studentSchedulesData.length} processed student schedules`);
 
-    // 12. Wallet for Ahmed Ali (Req 89, 91, 94)
-    const ahmedUser = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
-    if (ahmedUser) {
-      const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
-      if (ahmedStudent) {
-        const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
-        await WalletTransaction.insertMany([
-          { 
-            wallet: wallet._id, 
-            amount: 6000, 
-            type: 'payment', 
-            relatedRequest: 'Initial Tuition Payment', 
-            resultingBalance: 6000,
-            createdAt: new Date(Date.now() - 86400000 * 10)
+    // Seed draft schedule for Sara Hassan (Req 71, 74)
+    const saraUser = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
+    if (saraUser) {
+      const saraStudent = await Student.findOne({ user: saraUser._id });
+      if (saraStudent) {
+        const edpt201Course = await Course.findOne({ courseCode: 'EDPT 201' });
+        const chemt102Course = await Course.findOne({ courseCode: 'CHEMt 102' });
+        const math301Course = await Course.findOne({ courseCode: 'MATH 301' });
+
+        await DraftSchedule.findOneAndUpdate(
+          { student: saraStudent._id, term: 'Winter 2026' },
+          {
+            $set: {
+              student: saraStudent._id,
+              term: 'Winter 2026',
+              courses: [
+                { course: edpt201Course._id, courseCode: 'EDPT 201', courseName: edpt201Course.courseName, creditHours: 3, isMandatory: true },
+                { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
+                { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
+              ],
+              slots: [
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
+              ],
+              status: 'ACTIVE',
+              version: 1
+            }
           },
-          { 
-            wallet: wallet._id, 
-            amount: -500, 
-            type: 'debit', 
-            relatedRequest: 'Course Registration Fee - CSEN 102', 
-            resultingBalance: 5500,
-            createdAt: new Date(Date.now() - 86400000 * 5)
-          },
-          { 
-            wallet: wallet._id, 
-            amount: -3000, 
-            type: 'debit', 
-            relatedRequest: 'Extra Hours Tuition - Request #673c00000000000000000311 (MATH 301)', 
-            resultingBalance: 2500,
-            createdAt: new Date(Date.now() - 86400000 * 2)
-          },
-        ]);
+          { upsert: true, new: true }
+        );
+        console.log('Inserted draft schedule for Sara Hassan');
       }
     }
-    console.log('Inserted test wallet & transactions for Ahmed Ali');
+
+    // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
+    const templatesToSeed = [
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'nadia.hassan@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '2',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'mona.sherif@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '3',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'kareem.hany@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 7,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'omar.reda@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'DMET',
+        semester: 3,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'ali.youssef@student.guc.edu.eg')?.slots || []
+      }
+    ];
+
+    for (const tpl of templatesToSeed) {
+      if (tpl.slots && tpl.slots.length > 0) {
+        await ScheduleTemplate.findOneAndUpdate(
+          { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
+          { $set: tpl },
+          { upsert: true, new: true }
+        );
+      }
+    }
+    console.log('Inserted standard schedule templates');
+
+    // 12. Student Wallets & Transactions (Req 89, 91, 94, 102)
+    let walletsCreated = 0;
+    let walletTxCreated = 0;
+    for (const wItem of walletsData) {
+      const studentUser = await User.findOne({ email: wItem.studentEmail.toLowerCase() });
+      if (studentUser) {
+        const wallet = await Wallet.create({
+          student: studentUser._id,
+          balance: wItem.balance ?? 0,
+          status: wItem.status || 'ACTIVE'
+        });
+        walletsCreated++;
+
+        if (Array.isArray(wItem.transactions) && wItem.transactions.length > 0) {
+          const txPayloads = wItem.transactions.map((tx) => ({
+            wallet: wallet._id,
+            amount: tx.amount,
+            type: tx.type,
+            relatedRequest: tx.relatedRequest,
+            resultingBalance: tx.resultingBalance,
+            createdAt: new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+          }));
+          await WalletTransaction.insertMany(txPayloads);
+          walletTxCreated += txPayloads.length;
+        }
+      }
+    }
+    console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
 
     // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
     const paymentsToInsert = [];
     const deferredChargesToInsert = [];
 
-    for (const reqItem of extraHoursData2) {
+    for (const reqItem of extraHoursData) {
       const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
       const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
       const termDoc = await AcademicTerm.findOne({ name: reqItem.termName });
@@ -1039,48 +1167,21 @@ async function seed() {
       console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
     }
 
-    // Update Ahmed Ali's student status to reflect settled extra hours
+    // Update Ahmed Ali's student record: settled extra hours, and a schedule status that matches his processed schedule.
+    // The deferred fee lives on the extra-hours request and deferred charge, not on the schedule status.
     const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
     if (ahmedUserDoc) {
       await Student.findOneAndUpdate(
         { user: ahmedUserDoc._id },
         {
           $set: {
-            approvedExtraHours: 7, // 3 credits (Paid) + 4 credits (Deferred)
+            approvedExtraHours: 4, // 4 credits (Deferred)
             workflowStatus: 'Deferred to Next Installment',
             blockingStep: 'None'
           }
         }
       );
-      console.log('Updated Ahmed Ali student record: +7 approved extra hours, status: Deferred to Next Installment');
-    }
-
-    const saraUserDoc = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
-    if (saraUserDoc) {
-      await Student.findOneAndUpdate(
-        { user: saraUserDoc._id },
-        {
-          $set: {
-            approvedExtraHours: 3,
-            workflowStatus: 'Ready to Process',
-            blockingStep: 'None'
-          }
-        }
-      );
-    }
-
-    const nourUserDoc = await User.findOne({ email: 'nour.adel@student.guc.edu.eg' });
-    if (nourUserDoc) {
-      await Student.findOneAndUpdate(
-        { user: nourUserDoc._id },
-        {
-          $set: {
-            approvedExtraHours: 4,
-            workflowStatus: 'Deferred to Next Installment',
-            blockingStep: 'None'
-          }
-        }
-      );
+      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Deferred to Next Installment');
     }
 
     // 14. Graduation Plans (Req 103-107)

@@ -1,0 +1,144 @@
+/*
+ * "My students" card on the advisor profile.
+ * Table structure follows the students list (uppercase header band, 14px cells, visible links);
+ * colors and fonts follow the account profile theme (Material gold roles, white canvas).
+ */
+.adv-students {
+  --adv-canvas: #ffffff;
+  --adv-ink: #1e1b13;
+  --adv-body: #4b4739;
+  --adv-muted: #7c7767;
+  --adv-border: #cdc6b4;
+  --adv-row-line: #e6dfcc;
+  --adv-header-band: #f7f6f1;
+  --adv-header-text: #62615c;
+  --adv-hover: #faf3e5;
+  --adv-primary: #6d5e0f;
+  --adv-danger: #93000a;
+  --adv-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  background: var(--adv-canvas);
+  border: 1px solid var(--adv-border);
+  border-radius: 8px;
+  font-family: var(--adv-font);
+  color: var(--adv-ink);
+}
+
+.adv-students__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.adv-students__title {
+  margin: 0;
+  color: var(--adv-ink);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.adv-students__view-all {
+  color: var(--adv-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adv-students__view-all:hover {
+  text-decoration: underline;
+}
+
+.adv-students__view-all:focus-visible,
+.adv-students__name:focus-visible {
+  outline: 2px solid var(--adv-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.adv-students__state {
+  margin: 0;
+  color: var(--adv-muted);
+  font-size: 14px;
+}
+
+.adv-students__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--adv-border);
+  border-radius: 8px;
+}
+
+.adv-students__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--adv-font);
+  color: var(--adv-body);
+}
+
+.adv-students__table th {
+  padding: 12px 16px;
+  background: var(--adv-header-band);
+  color: var(--adv-header-text);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--adv-border);
+}
+
+.adv-students__table td {
+  padding: 12px 16px;
+  font-size: 14px;
+  background: var(--adv-canvas);
+  border-bottom: 1px solid var(--adv-row-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.adv-students__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adv-students__table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.adv-students__table tbody tr:hover td,
+.adv-students__table tbody tr.is-clickable:focus-visible td {
+  background: var(--adv-hover);
+}
+
+.adv-students__table tbody tr:focus {
+  outline: none;
+}
+
+.adv-students__table td.is-danger {
+  color: var(--adv-danger);
+  font-weight: 600;
+}
+
+.adv-students__name {
+  color: var(--adv-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adv-students__name:hover {
+  color: var(--adv-primary);
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .adv-students {
+    padding: 16px;
+  }
+}

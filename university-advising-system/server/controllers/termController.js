@@ -27,6 +27,39 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+exports.getActive = async (req, res, next) => {
+  try {
+    const terms = await AcademicTerm.find();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let activeTerm = terms.find((t) => {
+      if (!t.termStart || !t.termEnd) return false;
+      const start = new Date(t.termStart);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(t.termEnd);
+      end.setHours(23, 59, 59, 999);
+      return today >= start && today <= end;
+    });
+
+    if (!activeTerm) {
+      activeTerm = terms.find((t) => String(t.status).toUpperCase() === 'ACTIVE');
+    }
+
+    if (!activeTerm && terms.length > 0) {
+      activeTerm = terms[0];
+    }
+
+    if (!activeTerm) {
+      return errorResponse(res, 'Academic term not found', 404);
+    }
+
+    return successResponse(res, activeTerm, 'Active academic term fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.getById = async (req, res, next) => {
   try {
     const term = await AcademicTerm.findById(req.params.id);

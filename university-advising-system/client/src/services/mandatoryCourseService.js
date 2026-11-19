@@ -7,7 +7,10 @@ export const mandatoryCourseService = {
   // Coordinator: list/search/filter mandatory-course removal requests
   getMandatoryRemovalRequests: async (params = {}) => {
     const { data } = await api.get('/mandatory-courses/requests', { params });
-    return data?.data || { items: [], total: 0 };
+    const payload = data?.data;
+    if (Array.isArray(payload)) return { items: payload, total: payload.length };
+    if (payload?.items) return payload;
+    return { items: [], total: 0 };
   },
 
   // Coordinator: single request detail

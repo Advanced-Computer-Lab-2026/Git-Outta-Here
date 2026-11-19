@@ -458,51 +458,101 @@ export default function CoursesPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!formData.courseCode.trim() || !formData.courseName.trim()) {
-      setFormError('Enter both a course code and course name.');
-      return;
+    const errors = [];
+
+    const trimmedCode = String(formData.courseCode || '').trim();
+    const trimmedName = String(formData.courseName || '').trim();
+
+    if (!trimmedCode) {
+      errors.push('Course Code is required: Please enter a valid course code (e.g., CSEN 401, MATH 301).');
     }
-    const normalizedCode = formData.courseCode.trim().toLowerCase();
-    const normalizedName = formData.courseName.trim().toLowerCase();
-    const codeChanged = !selectedCourse
-      || selectedCourse.courseCode?.trim().toLowerCase() !== normalizedCode;
-    const nameChanged = !selectedCourse
-      || selectedCourse.courseName?.trim().toLowerCase() !== normalizedName;
-    const duplicateCourse = courses.find((course) =>
-      course._id !== selectedCourse?._id
-      && (
-        (codeChanged && course.courseCode?.trim().toLowerCase() === normalizedCode)
-        || (nameChanged && course.courseName?.trim().toLowerCase() === normalizedName)
-      )
-    );
-    if (duplicateCourse) {
-      setFormError('A course with this course code or name already exists.');
-      return;
+    if (!trimmedName) {
+      errors.push('Course Name is required: Please enter the full descriptive title of the course.');
     }
-    if (!Number.isInteger(Number(formData.creditHours)) || Number(formData.creditHours) < 1 || Number(formData.creditHours) > 8) {
-      setFormError('Credit hours must be a whole number from 1 to 8.');
-      return;
+
+    if (trimmedCode || trimmedName) {
+      const normalizedCode = trimmedCode.toLowerCase();
+      const normalizedName = trimmedName.toLowerCase();
+      const codeChanged = !selectedCourse
+        || selectedCourse.courseCode?.trim().toLowerCase() !== normalizedCode;
+      const nameChanged = !selectedCourse
+        || selectedCourse.courseName?.trim().toLowerCase() !== normalizedName;
+
+      if (trimmedCode && codeChanged) {
+        const duplicateByCode = courses.find(
+          (course) =>
+            course._id !== selectedCourse?._id &&
+            course.courseCode?.trim().toLowerCase() === normalizedCode
+        );
+        if (duplicateByCode) {
+          errors.push(
+            `Duplicate Course Code: The code "${trimmedCode}" is already assigned to "${duplicateByCode.courseCode} — ${duplicateByCode.courseName}".`
+          );
+        }
+      }
+
+      if (trimmedName && nameChanged) {
+        const duplicateByName = courses.find(
+          (course) =>
+            course._id !== selectedCourse?._id &&
+            course.courseName?.trim().toLowerCase() === normalizedName
+        );
+        if (duplicateByName) {
+          errors.push(
+            `Duplicate Course Name: The name "${trimmedName}" is already used by course "${duplicateByName.courseCode} — ${duplicateByName.courseName}".`
+          );
+        }
+      }
     }
-    const hourValues = ['lectureHours', 'tutorialHours', 'labHours'].map((field) => Number(formData[field] || 0));
+
+    const rawCredits = formData.creditHours;
+    const parsedCredits = Number(rawCredits);
+    if (rawCredits === '' || rawCredits === null || rawCredits === undefined) {
+      errors.push('Credit Hours is required: Please enter a whole number from 1 to 8.');
+    } else if (!Number.isInteger(parsedCredits) || parsedCredits < 1 || parsedCredits > 8) {
+      errors.push(`Invalid Credit Hours (${rawCredits}): Credit hours must be a whole number between 1 and 8.`);
+    }
+
+    const lecHours = Number(formData.lectureHours || 0);
+    const tutHours = Number(formData.tutorialHours || 0);
+    const labHours = Number(formData.labHours || 0);
+    const hourValues = [lecHours, tutHours, labHours];
+
     if (hourValues.some((hours) => !Number.isFinite(hours) || hours < 0)) {
-      setFormError('Lecture, tutorial, and lab hours cannot be negative.');
-      return;
+      errors.push('Invalid Contact Hours: Lecture, tutorial, and lab hours must be 0 or greater (cannot be negative).');
+    } else if (
+      Number.isInteger(parsedCredits) &&
+      parsedCredits >= 1 &&
+      hourValues.reduce((total, hours) => total + hours, 0) > parsedCredits
+    ) {
+      const totalContact = hourValues.reduce((total, hours) => total + hours, 0);
+      errors.push(
+        `Contact Hours Exceed Credit Hours: Lecture (${lecHours}h) + Tutorial (${tutHours}h) + Lab (${labHours}h) = ${totalContact}h, which exceeds the course's ${parsedCredits} credit hour(s).`
+      );
     }
-    if (hourValues.reduce((total, hours) => total + hours, 0) > Number(formData.creditHours)) {
-      setFormError('The total of lecture, tutorial, and lab hours cannot exceed credit hours.');
-      return;
+
+    if (!Array.isArray(formData.offeringSeason) || formData.offeringSeason.length === 0) {
+      errors.push('Offering Season is required: Please select at least one offering season (Winter, Spring, or Summer).');
+    } else {
+      const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
+      const invalidSemesters = (formData.recommendedSemester || []).filter(
+        (semester) => !allowedSemesters.includes(Number(semester))
+      );
+      if (invalidSemesters.length > 0) {
+        errors.push(
+          `Semester / Season Mismatch: Recommended semester(s) ${invalidSemesters.join(', ')} are not valid for ${formData.offeringSeason.join(', ')}. Winter-only courses can only use odd semesters (1, 3, 5, 7, 9) and Spring-only courses can only use even semesters (2, 4, 6, 8, 10).`
+        );
+      }
     }
-    if (formData.offeringSeason.length === 0) {
-      setFormError('Select at least one offering season.');
-      return;
+
+    if (Array.isArray(formData.prerequisites) && formData.prerequisites.length > 3) {
+      errors.push(
+        `Too Many Prerequisites: You selected ${formData.prerequisites.length} prerequisites (${formData.prerequisites.join(', ')}), but a maximum of 3 prerequisite courses is allowed.`
+      );
     }
-    const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
-    if (formData.recommendedSemester.some((semester) => !allowedSemesters.includes(Number(semester)))) {
-      setFormError('Winter courses can only use odd semesters, and Spring courses can only use even semesters.');
-      return;
-    }
-    if (formData.prerequisites.length > 3) {
-      setFormError('Select no more than three prerequisite courses.');
+
+    if (errors.length > 0) {
+      setFormError(errors.length === 1 ? errors[0] : `• ${errors.join('\n• ')}`);
       return;
     }
 
@@ -532,7 +582,9 @@ export default function CoursesPage() {
       }
     } catch (err) {
       console.error('Course save error:', err);
-      setFormError(err.response?.data?.message || 'Could not save this course. Please try again.');
+      const details = err.response?.data?.details;
+      const msg = err.response?.data?.message || err.message || 'Could not save this course. Please verify all course details and try again.';
+      setFormError(Array.isArray(details) && details.length > 0 ? `${msg}\n• ${details.join('\n• ')}` : msg);
     } finally {
       setSaving(false);
     }
@@ -913,7 +965,7 @@ export default function CoursesPage() {
           )}
         </div>
       </section>
-      {formError && <div className="admin-courses__form-error" role="alert">{formError}</div>}
+      {formError && <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>{formError}</div>}
       <div className="admin-courses__modal-actions">
         <button
           type="button"

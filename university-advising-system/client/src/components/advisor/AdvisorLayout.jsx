@@ -23,23 +23,22 @@ const navigationGroups = [
     ],
   },
   {
-  key: 'academic',
-  label: 'Academic',
-  items: [
-    { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
-    { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
-  ],
-},
-{
-  key: 'requests',
-  label: 'Manage Requests',
-  items: [
-    { to: '/advisor/requests', label: 'All Requests' },
-    { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
-    { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
-    { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
-  ],
-},
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
+      { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
+      { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
+    ],
+  },
 ];
 
 function isItemActive(pathname, item) {
@@ -62,11 +61,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`advisor-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="advisor-nav-group__items">
@@ -92,6 +89,11 @@ export default function AdvisorLayout({ children }) {
   const { pathname, search } = useLocation();
 
   const handleBack = () => {
+    // Extra hours request workspace / request details -> back to the extra hours requests list.
+    if (pathname === '/advisor/requests/extra-hours' && search && (search.includes('view=create') || search.includes('request='))) {
+      navigate('/advisor/requests/extra-hours');
+      return;
+    }
     if (pathname.includes('/schedule-builder')) {
       if (search && search.includes('studentId')) {
         navigate('/advisor/schedule-builder');
@@ -183,10 +185,11 @@ export default function AdvisorLayout({ children }) {
           aria-label={`Advisor details for ${displayName}`}
         >
           <div className="advisor-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="advisor-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Advisor</span>
           </div>
         </NavLink>
       </aside>
@@ -212,7 +215,7 @@ export default function AdvisorLayout({ children }) {
                 <span className="advisor-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : 'Advisor Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/advisor/profile' ? 'My Profile' : pathname === '/advisor/students' ? 'Students' : pathname === '/advisor/notifications' ? 'Notifications' : 'Advisor Portal'}</h1>
           </div>
           <div className="advisor-topbar__actions">
             <NotificationBell />
@@ -224,7 +227,7 @@ export default function AdvisorLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="advisor-profile-menu__card">

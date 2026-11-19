@@ -3,6 +3,10 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
+import Table from '../common/Table/Table';
+import SlotChangeStatus from '../common/SlotChangeRequests/SlotChangeStatus';
+import SlotRequestDetailsModal from '../common/SlotChangeRequests/SlotRequestDetailsModal';
+import '../../pages/administrator/adminStudents.css';
 import './adminSchedule.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -24,6 +28,13 @@ const UI = {
   font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 const buttonPrimary = {
   background: UI.yellow,
   color: UI.ink,
@@ -33,6 +44,13 @@ const buttonPrimary = {
   fontWeight: 650,
   cursor: 'pointer',
   fontSize: 14,
+  fontFamily: UI.font,
+};
+
+const downloadButtonStyle = {
+  fontSize: 13,
+  minHeight: 40,
+  padding: '0 16px',
   fontFamily: UI.font,
 };
 const buttonGhost = {
@@ -46,16 +64,35 @@ const buttonGhost = {
   fontSize: 14,
   fontFamily: UI.font,
 };
+const buttonSecondary = {
+  background: '#fff',
+  color: UI.ink,
+  border: '1px solid #d4d4d4',
+  padding: '6px 14px',
+  borderRadius: 8,
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontSize: 12,
+  fontFamily: UI.font,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'all 0.15s ease',
+};
 const buttonDangerPill = {
   background: '#FEE2E2',
   color: '#991B1B',
-  border: 'none',
-  padding: '6px 16px',
-  borderRadius: 10,
+  border: '1px solid #FECACA',
+  padding: '6px 14px',
+  borderRadius: 8,
   fontWeight: 650,
   cursor: 'pointer',
-  fontSize: 13,
+  fontSize: 12,
   fontFamily: UI.font,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'all 0.15s ease',
 };
 
 export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false }) {
@@ -69,6 +106,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [slotToChange, setSlotToChange] = useState(null);
   const [preferenceNote, setPreferenceNote] = useState('');
   const [slotToWithdraw, setSlotToWithdraw] = useState(null);
+  const [selectedDetailRequest, setSelectedDetailRequest] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [deadlinePassed, setDeadlinePassed] = useState(false);
@@ -112,10 +150,99 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const dayHasSlots = useMemo(() => {
     const map = {};
     DAYS.forEach((day) => {
-      map[day] = (schedule?.slots || []).some((s) => s.day === day);
+      map[day] = SLOTS.some((row) =>
+        (schedule?.slots || []).some((s) => s.day === day && s.startTime === row.start && s.endTime === row.end)
+      );
     });
     return map;
   }, [schedule]);
+
+  const courseNameMap = useMemo(() => {
+    const map = new Map();
+    (schedule?.courses || []).forEach((c) => {
+      if (c.courseCode && c.courseName) {
+        map.set(c.courseCode.replace(/\s+/g, '').toUpperCase(), c.courseName);
+      }
+    });
+    (schedule?.slots || []).forEach((s) => {
+      if (s.courseCode && s.courseName) {
+        map.set(s.courseCode.replace(/\s+/g, '').toUpperCase(), s.courseName);
+      }
+    });
+    return map;
+  }, [schedule]);
+
+  const slotRequestColumns = [
+    {
+      key: 'courseName',
+      title: 'Course Name',
+      minWidth: 160,
+      render: (val, row) => {
+        const name =
+          row.courseName ||
+          courseNameMap.get((row.courseCode || '').replace(/\s+/g, '').toUpperCase()) ||
+          row.courseCode;
+        const showSub = name && row.courseCode && name !== row.courseCode;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontWeight: 650, color: '#171717' }}>{name}</span>
+            {showSub && (
+              <span style={{ fontSize: '11.5px', color: '#737373', fontWeight: 500 }}>
+                {row.courseCode}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'componentType',
+      title: 'Component',
+      minWidth: 120,
+      render: (val) => (
+        <span style={{ textTransform: 'capitalize', color: '#171717', fontWeight: 500 }}>
+          {val || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: 'Status',
+      minWidth: 130,
+      render: (val) => <SlotChangeStatus status={val} />,
+    },
+    {
+      key: 'createdAt',
+      title: 'Date',
+      minWidth: 130,
+      render: (val, row) => (
+        <span style={{ color: '#525252', fontWeight: 500 }}>
+          {formatDate(val || row.submittedAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: 'Action',
+      minWidth: 120,
+      align: 'right',
+      render: (_, req) =>
+        req.status === 'Pending' ? (
+          <button
+            type="button"
+            className="coordinator-advisor__action coordinator-advisor__action--remove"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSlotToWithdraw(req);
+            }}
+          >
+            Withdraw
+          </button>
+        ) : (
+          <span style={{ color: '#a3a3a3' }}>—</span>
+        ),
+    },
+  ];
 
   if (loading) {
     return <div className="admin-schedule__state">{embedded ? 'Loading…' : 'Loading schedule…'}</div>;
@@ -128,7 +255,12 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
   const scheduleCard = (
     <section className="admin-schedule__calendar-card weekly-schedule-print-target">
-      {!embedded && <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>}
+      {!embedded && (
+        <>
+          <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
+          <p className="admin-schedule__subtitle" style={{ margin: '-12px 0 20px' }}>{subtitle}</p>
+        </>
+      )}
       <div className="admin-schedule__table-scroll">
         <table className="admin-schedule__table" aria-label="Weekly schedule">
           <thead>
@@ -167,24 +299,19 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                                 !deadlinePassed && (
                                   <button
                                     type="button"
-                                    className="no-print"
+                                    className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setSlotToChange(slot);
                                       setPreferenceNote('');
                                     }}
                                     style={{
-                                      marginTop: 6,
+                                      marginTop: 8,
                                       alignSelf: 'flex-start',
-                                      background: '#FEE2E2',
-                                      color: '#991B1B',
-                                      border: 'none',
-                                      padding: '4px 8px',
-                                      borderRadius: 6,
-                                      fontSize: 10,
-                                      cursor: 'pointer',
-                                      fontWeight: 650,
-                                      fontFamily: UI.font,
+                                      minHeight: 34,
+                                      minWidth: 'auto',
+                                      padding: '0 12px',
+                                      fontSize: 12,
                                     }}
                                   >
                                     Request Change
@@ -208,19 +335,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   return (
     <div className={`admin-schedule weekly-schedule-page${embedded ? ' is-embedded' : ''}`} style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
       {!embedded && (
-        <header className="admin-schedule__heading weekly-schedule-header no-print">
-          <div className="weekly-schedule-header__copy">
+        <header className="admin-schedule__heading weekly-schedule-header no-print" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div className="weekly-schedule-header__copy" style={{ width: 'auto', flex: 1, minWidth: 0 }}>
             <p className="admin-schedule__eyebrow">{adminView ? 'Student Schedule' : 'Academic'}</p>
             <h1 className="admin-schedule__title">My Weekly Schedule</h1>
-            <div className="weekly-schedule-header__meta">
-              <p className="admin-schedule__subtitle">{subtitle}</p>
-              {showDownload && (
-                <button type="button" onClick={handlePrint} style={buttonPrimary}>
-                  Download as PDF
-                </button>
-              )}
-            </div>
           </div>
+          {showDownload && (
+            <button type="button" className="btn-secondary" onClick={handlePrint} style={downloadButtonStyle}>
+              Download as PDF
+            </button>
+          )}
         </header>
       )}
 
@@ -262,34 +386,35 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
       {scheduleCard}
 
-      {isStudent && mySlots.length > 0 && (
-        <div className="no-print" style={{ background: '#fff', borderRadius: 20, boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)', border: `1px solid ${UI.border}`, padding: '24px', marginBottom: 24 }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>My Slot Change Requests</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {mySlots.map((req) => (
-              <div key={req._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: UI.canvas, border: `1px solid ${UI.border}`, borderRadius: 16, gap: 16 }}>
-                <div>
-                  <div style={{ fontWeight: 650, fontSize: 15 }}>
-                    {req.courseCode}{' '}
-                    <span style={{ fontWeight: 'normal', color: UI.muted, textTransform: 'capitalize' }}>({req.componentType})</span>
-                  </div>
-                  {req.advisorResponse && (
-                    <div style={{ fontSize: 13, color: UI.muted, marginTop: 4 }}>
-                      <strong>Advisor:</strong> {req.advisorResponse}
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <span style={{ padding: '6px 12px', borderRadius: 99, fontSize: 12, fontWeight: 650, background: req.status === 'Pending' ? '#fbf5d9' : req.status === 'Withdrawn' ? '#f3f2ee' : '#DCFCE7', color: req.status === 'Pending' ? UI.yellowDark : req.status === 'Withdrawn' ? '#4d4d4d' : '#166534' }}>{req.status}</span>
-                  {req.status === 'Pending' && (
-                    <button type="button" onClick={() => setSlotToWithdraw(req)} style={buttonDangerPill}>
-                      Withdraw
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+      {isStudent && (user?.studentType === 'ADVISING' || mySlots.length > 0) && (
+        <div className="admin-students no-print" style={{ marginTop: '2.5rem', paddingBottom: '1rem' }}>
+          <header className="admin-students__heading">
+            <p>Petitions</p>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+              <h2>My Slot Change Requests</h2>
+              {mySlots.length > 0 && (
+                <span style={{ color: '#737373', fontSize: '16px', fontWeight: 600 }}>
+                  · {mySlots.length} {mySlots.length === 1 ? 'Request' : 'Requests'}
+                </span>
+              )}
+            </div>
+          </header>
+          <Table
+            columns={slotRequestColumns}
+            data={mySlots}
+            keyField="_id"
+            className="admin-students__table"
+            onRowClick={(row) =>
+              setSelectedDetailRequest({
+                ...row,
+                courseName:
+                  row.courseName ||
+                  courseNameMap.get((row.courseCode || '').replace(/\s+/g, '').toUpperCase()) ||
+                  row.courseCode,
+              })
+            }
+            emptyMessage="No slot change requests submitted yet."
+          />
         </div>
       )}
 
@@ -367,6 +492,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
           </div>
         </div>
       )}
+
+      <SlotRequestDetailsModal
+        isOpen={Boolean(selectedDetailRequest)}
+        onClose={() => setSelectedDetailRequest(null)}
+        request={selectedDetailRequest}
+        onWithdraw={(req) => {
+          setSelectedDetailRequest(null);
+          setSlotToWithdraw(req);
+        }}
+      />
     </div>
   );
 }

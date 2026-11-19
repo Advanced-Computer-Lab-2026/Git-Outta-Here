@@ -74,30 +74,33 @@ function getRecommendedSemesters(courseCode, offeringSeasons = []) {
 function validateCourseConstraints(course) {
   const creditHours = Number(course.creditHours);
   if (!Number.isInteger(creditHours) || creditHours < 1 || creditHours > 8) {
-    return 'Credit hours must be a whole number from 1 to 8.';
+    return `Credit Hours must be a whole number between 1 and 8 (received: "${course.creditHours ?? ''}").`;
   }
 
-  const contactHours = ['lectureHours', 'tutorialHours', 'labHours'].map((field) =>
-    Number(course[field] ?? 0)
-  );
+  const lectureHours = Number(course.lectureHours ?? 0);
+  const tutorialHours = Number(course.tutorialHours ?? 0);
+  const labHours = Number(course.labHours ?? 0);
+  const contactHours = [lectureHours, tutorialHours, labHours];
+
   if (contactHours.some((hours) => !Number.isFinite(hours) || hours < 0)) {
-    return 'Lecture, tutorial, and lab hours cannot be negative.';
+    return 'Lecture, Tutorial, and Lab contact hours must be non-negative numbers.';
   }
-  if (contactHours.reduce((total, hours) => total + hours, 0) > creditHours) {
-    return 'The total of lecture, tutorial, and lab hours cannot exceed credit hours.';
+  const totalContactHours = lectureHours + tutorialHours + labHours;
+  if (totalContactHours > creditHours) {
+    return `Total contact hours (Lecture ${lectureHours}h + Tutorial ${tutorialHours}h + Lab ${labHours}h = ${totalContactHours}h) cannot exceed Credit Hours (${creditHours}h).`;
   }
 
   if (!Array.isArray(course.offeringSeason)
     || course.offeringSeason.length === 0
     || course.offeringSeason.some((season) => !allowedSeasons.includes(season))) {
-    return 'Select at least one valid offering season: Winter, Spring, or Summer.';
+    return 'Offering Season is required: select at least one valid season (Winter, Spring, or Summer).';
   }
 
   if (!Array.isArray(course.recommendedSemester)
     || course.recommendedSemester.some((semester) =>
       !Number.isInteger(semester) || semester < 1 || semester > 10
     )) {
-    return 'Recommended semesters must be whole numbers between 1 and 10.';
+    return 'Recommended Semester(s) must be whole numbers between 1 and 10.';
   }
 
   const allowedSemesterParity = course.offeringSeason.includes('Winter')
@@ -110,33 +113,50 @@ function validateCourseConstraints(course) {
   if (course.recommendedSemester.some((semester) =>
     allowedSemesterParity !== null && semester % 2 !== allowedSemesterParity
   )) {
-    return 'Winter courses can only use odd semesters, and Spring courses can only use even semesters.';
+    return allowedSemesterParity === 1
+      ? `Winter-only courses can only use odd semesters (1, 3, 5, 7, 9), but Semester(s) ${course.recommendedSemester.join(', ')} were provided.`
+      : `Spring-only courses can only use even semesters (2, 4, 6, 8, 10), but Semester(s) ${course.recommendedSemester.join(', ')} were provided.`;
   }
   if (course.offeringSeason.length === 1
     && course.offeringSeason[0] === 'Summer'
     && course.recommendedSemester.length > 0) {
-    return 'Summer courses do not require a semester number.';
+    return 'Summer-only courses cannot have a numbered recommended semester.';
   }
   if (!Array.isArray(course.prerequisites)
     || course.prerequisites.length > 3
     || course.prerequisites.some((code) => typeof code !== 'string' || !code.trim())) {
-    return 'Select no more than three prerequisite courses.';
+    return `Too many prerequisites selected (${Array.isArray(course.prerequisites) ? course.prerequisites.length : 'invalid'}): a course can have at most 3 prerequisites.`;
   }
   return '';
 }
 
-async function hasDuplicateCourse(courseCode, courseName, excludedId, existingCourse = null) {
-  const duplicateConditions = [];
+async function getDuplicateCourseMessage(courseCode, courseName, excludedId, existingCourse = null) {
+  const baseFilter = excludedId ? { _id: { $ne: excludedId } } : {};
+
   if (!existingCourse || existingCourse.courseCode.trim().toLowerCase() !== courseCode.trim().toLowerCase()) {
-    duplicateConditions.push({ courseCode: exactCaseInsensitive(courseCode) });
+    const codeDup = await Course.findOne({ ...baseFilter, courseCode: exactCaseInsensitive(courseCode) })
+      .select('courseCode courseName')
+      .lean();
+    if (codeDup) {
+      return `Course Code "${courseCode.trim()}" already exists (${codeDup.courseCode} — ${codeDup.courseName}).`;
+    }
   }
+
   if (!existingCourse || existingCourse.courseName.trim().toLowerCase() !== courseName.trim().toLowerCase()) {
-    duplicateConditions.push({ courseName: exactCaseInsensitive(courseName) });
+    const nameDup = await Course.findOne({ ...baseFilter, courseName: exactCaseInsensitive(courseName) })
+      .select('courseCode courseName')
+      .lean();
+    if (nameDup) {
+      return `Course Name "${courseName.trim()}" is already used by course ${nameDup.courseCode}.`;
+    }
   }
-  if (duplicateConditions.length === 0) return false;
-  const duplicateQuery = { $or: duplicateConditions };
-  if (excludedId) duplicateQuery._id = { $ne: excludedId };
-  return Course.exists(duplicateQuery);
+
+  return '';
+}
+
+async function hasDuplicateCourse(courseCode, courseName, excludedId, existingCourse = null) {
+  const msg = await getDuplicateCourseMessage(courseCode, courseName, excludedId, existingCourse);
+  return Boolean(msg);
 }
 
 async function hasMissingPrerequisite(prerequisites, courseCode) {
@@ -153,6 +173,41 @@ async function hasMissingPrerequisite(prerequisites, courseCode) {
 exports.getAll = async (req, res, next) => {
   try {
     const filter = {};
+
+    if (req.query.publishedInActiveTerm === 'true' || req.query.activeTermOnly === 'true') {
+      const AcademicTerm = require('../models/AcademicTerm');
+      const CourseOffering = require('../models/CourseOffering');
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const terms = await AcademicTerm.find().lean();
+      const activeTerms = terms.filter((t) => {
+        const isStatusActive = String(t.status).toUpperCase() === 'ACTIVE';
+        let isDateActive = false;
+        if (t.termStart && t.termEnd) {
+          const start = new Date(t.termStart);
+          start.setHours(0, 0, 0, 0);
+          const end = new Date(t.termEnd);
+          end.setHours(23, 59, 59, 999);
+          isDateActive = today >= start && today <= end;
+        }
+        return isStatusActive || isDateActive;
+      });
+
+      const targetTermIds = activeTerms.length > 0
+        ? activeTerms.map((t) => t._id)
+        : (terms.length > 0 ? [terms[0]._id] : []);
+
+      const offerings = await CourseOffering.find({
+        term: { $in: targetTermIds },
+        publicationStatus: 'published',
+      }).select('course').lean();
+
+      const courseIds = offerings.map((o) => o.course).filter(Boolean);
+      filter._id = { $in: courseIds };
+    }
+
     const rawCourses = await Course.find(filter).lean();
     const courses = rawCourses.map((course) => {
       const rawSem = course.recommendedSemester || course.recommendedSemesters || [];
@@ -211,10 +266,13 @@ exports.create = async (req, res, next) => {
   try {
     const { courseCode, courseName, creditHours, courseType } = req.body;
 
-    if (typeof courseCode !== 'string' || !courseCode.trim()
-      || typeof courseName !== 'string' || !courseName.trim()
-      || creditHours === undefined || !courseType) {
-      return errorResponse(res, 'Missing required fields: courseCode, courseName, creditHours, courseType', 400);
+    const missingFields = [];
+    if (typeof courseCode !== 'string' || !courseCode.trim()) missingFields.push('Course Code (e.g., CSEN 401)');
+    if (typeof courseName !== 'string' || !courseName.trim()) missingFields.push('Course Name');
+    if (creditHours === undefined || creditHours === '') missingFields.push('Credit Hours');
+    if (!courseType) missingFields.push('Course Type');
+    if (missingFields.length > 0) {
+      return errorResponse(res, `Missing required course fields: ${missingFields.join(', ')}.`, 400);
     }
 
     const payload = { ...req.body, prerequisites: req.body.prerequisites || [], faculty: 'MET' };
@@ -229,18 +287,19 @@ exports.create = async (req, res, next) => {
     }
     const validationError = validateCourseConstraints(payload);
     if (validationError) return errorResponse(res, validationError, 400);
-    if (await hasDuplicateCourse(courseCode, courseName)) {
-      return errorResponse(res, 'A course with this course code or name already exists.', 409);
+    const duplicateMessage = await getDuplicateCourseMessage(courseCode, courseName);
+    if (duplicateMessage) {
+      return errorResponse(res, duplicateMessage, 409);
     }
     if (await hasMissingPrerequisite(payload.prerequisites, courseCode)) {
-      return errorResponse(res, 'Prerequisites must be existing courses other than this course.', 400);
+      return errorResponse(res, 'All selected prerequisites must exist in the course catalog and cannot include the course itself.', 400);
     }
 
     const course = await Course.create(payload);
     return successResponse(res, course, 'Course created successfully', 201);
   } catch (err) {
     if (err.code === 11000) {
-      return errorResponse(res, 'A course with this course code or name already exists.', 409);
+      return errorResponse(res, 'A course with this Course Code or Course Name already exists in the catalog.', 409);
     }
     next(err);
   }
@@ -258,17 +317,20 @@ exports.update = async (req, res, next) => {
       prerequisites: req.body.prerequisites ?? course.prerequisites ?? [],
       faculty: 'MET',
     };
-    if (typeof payload.courseCode !== 'string' || !payload.courseCode.trim()
-      || typeof payload.courseName !== 'string' || !payload.courseName.trim()) {
-      return errorResponse(res, 'Enter both a course code and course name.', 400);
+    const missingFields = [];
+    if (typeof payload.courseCode !== 'string' || !payload.courseCode.trim()) missingFields.push('Course Code');
+    if (typeof payload.courseName !== 'string' || !payload.courseName.trim()) missingFields.push('Course Name');
+    if (missingFields.length > 0) {
+      return errorResponse(res, `Missing required course fields: ${missingFields.join(', ')}.`, 400);
     }
     const validationError = validateCourseConstraints(payload);
     if (validationError) return errorResponse(res, validationError, 400);
-    if (await hasDuplicateCourse(payload.courseCode, payload.courseName, id, course)) {
-      return errorResponse(res, 'A course with this course code or name already exists.', 409);
+    const duplicateMessage = await getDuplicateCourseMessage(payload.courseCode, payload.courseName, id, course);
+    if (duplicateMessage) {
+      return errorResponse(res, duplicateMessage, 409);
     }
     if (await hasMissingPrerequisite(payload.prerequisites, payload.courseCode)) {
-      return errorResponse(res, 'Prerequisites must be existing courses other than this course.', 400);
+      return errorResponse(res, 'All selected prerequisites must exist in the course catalog and cannot include the course itself.', 400);
     }
 
     course.set(payload);
@@ -276,7 +338,7 @@ exports.update = async (req, res, next) => {
     return successResponse(res, course, 'Updated successfully');
   } catch (err) {
     if (err.code === 11000) {
-      return errorResponse(res, 'A course with this course code or name already exists.', 409);
+      return errorResponse(res, 'A course with this Course Code or Course Name already exists in the catalog.', 409);
     }
     next(err);
   } 
