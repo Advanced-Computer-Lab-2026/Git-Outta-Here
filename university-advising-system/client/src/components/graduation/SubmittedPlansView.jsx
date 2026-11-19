@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { graduationService } from '../../services/graduationService';
-import { STATUS_META, advisorName, formatDate, planSummary, studentName } from '../../utils/graduationFormat';
+import { STATUS_META, advisorName, displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import PlanDetailsDrawer from './PlanDetailsDrawer';
 import './graduationPlans.css';
 
@@ -44,6 +44,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [notice, setNotice] = useState(null);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -176,6 +177,15 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
           </>
         )}
       </header>
+
+      {notice && (
+        <div className="gp-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" className="gp-btn" onClick={() => setNotice(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="gp-tabs" role="tablist" aria-label="Plan status">
         {tabs.map((tab) => (
@@ -376,7 +386,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                     </tr>
                   ))
                 : items.map((plan) => {
-                    const meta = STATUS_META[plan.status] || { label: plan.status, tone: 'draft' };
+                    const meta = displayStatus(plan);
                     const summary = planSummary(plan);
                     return (
                       <tr key={plan._id} onClick={(e) => openPlan(plan, e.currentTarget.querySelector('button'))}>
@@ -403,20 +413,20 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                             <span className="gp-sub">{isCoordinator ? 'Awaiting your decision' : 'Awaiting Coordinator'}</span>
                           )}
                           {plan.status === 'DRAFT' && (
-                            <span className="gp-sub">In progress</span>
+                            <span className="gp-sub">{isReturned(plan) ? 'Coordinator note attached' : 'In progress'}</span>
                           )}
                         </td>
                         <td data-label="Action" className="gp-col-action">
                           <button
                             type="button"
                             className="gp-btn gp-btn--block"
-                            aria-label={`${plan.status === 'DRAFT' ? 'View draft' : 'View graduation plan'} for ${studentName(plan)}`}
+                            aria-label={`${plan.status === 'DRAFT' ? 'View draft' : isCoordinator && plan.status === 'SUBMITTED' ? 'Review graduation plan' : 'View graduation plan'} for ${studentName(plan)}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               openPlan(plan, e.currentTarget);
                             }}
                           >
-                            {plan.status === 'DRAFT' ? 'View draft' : 'View plan'}
+                            {plan.status === 'DRAFT' ? 'View draft' : isCoordinator && plan.status === 'SUBMITTED' ? 'Review plan' : 'View plan'}
                           </button>
                         </td>
                       </tr>
@@ -441,7 +451,23 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
         )}
       </div>
 
-      {selected && <PlanDetailsDrawer planId={selected._id} preview={selected} role={role} onClose={closePlan} />}
+      {selected && (
+        <PlanDetailsDrawer
+          planId={selected._id}
+          preview={selected}
+          role={role}
+          onClose={closePlan}
+          onDecided={(decision, updated) => {
+            const who = studentName(updated) || 'the student';
+            setNotice(
+              decision === 'ACCEPTED'
+                ? `Plan accepted. ${who} can now see it.`
+                : `Plan rejected. It went back to ${advisorName(updated)} as a private draft.`
+            );
+            setReloadKey((n) => n + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

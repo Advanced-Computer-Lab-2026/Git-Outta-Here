@@ -70,6 +70,7 @@ import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHour
 import AdminDashboard from '../pages/administrator/AdminDashboard';
 import AdminStudentsPage from '../pages/administrator/StudentsPage';
 import AdminStudentDetailsPage from '../pages/administrator/StudentDetailsPage';
+import AdminStudentScheduleHistoryPage from '../pages/administrator/StudentScheduleHistoryPage';
 import CoordinatorStudentDetailsPage from '../pages/coordinator/StudentDetailsPage';
 import UsersPage from '../pages/administrator/UsersPage';
 import TermsPage from '../pages/administrator/TermsPage';
@@ -169,6 +170,7 @@ export default function AppRoutes() {
           <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
           <Route path="/admin/students" element={<AdminLayout><AdminStudentsPage /></AdminLayout>} />
           <Route path="/admin/students/:id" element={<AdminLayout><AdminStudentDetailsPage /></AdminLayout>} />
+          <Route path="/admin/students/:id/history" element={<AdminLayout><AdminStudentScheduleHistoryPage /></AdminLayout>} />
           <Route path="/admin/users" element={<AdminLayout><UsersPage /></AdminLayout>} />
           <Route path="/admin/user-accounts" element={<Navigate to="/admin/users" replace />} />
           <Route path="/admin/terms/new" element={<AdminLayout><TermsPage /></AdminLayout>} />

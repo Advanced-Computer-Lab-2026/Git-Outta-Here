@@ -47,7 +47,16 @@ const GraduationPlanSchema = new mongoose.Schema({
   plannedTerms: [PlannedTermSchema],
   totalRemainingCredits: { type: Number, required: true },
   coordinatorResponse: { type: String, trim: true },
-  submittedAt: { type: Date }
+  submittedAt: { type: Date },
+  decidedAt: { type: Date },
+  // Every Coordinator decision (Req. 113). A rejection returns the plan to its Advisor as a private
+  // DRAFT, so this keeps the record of what was decided and why.
+  decisionHistory: [{
+    _id: false,
+    decision: { type: String, enum: ['ACCEPTED', 'REJECTED'], required: true },
+    note: { type: String, trim: true },
+    decidedAt: { type: Date, default: Date.now }
+  }]
 }, { timestamps: true });
 
 // Ensure one active/draft plan per student per advisor or general uniqueness if needed
