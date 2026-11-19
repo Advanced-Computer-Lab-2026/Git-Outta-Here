@@ -1,0 +1,72 @@
+/*
+ * Admin student details page only. Uses the account-profile theme tokens
+ * (Material gold, 8px cards, 6px controls, 8px spacing).
+ */
+
+/* Name on the left, active status on the right, on the same line. */
+.admin-student-details__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.admin-student-details__identity-copy {
+  flex: 1 1 auto;
+}
+
+.admin-student-details__name-row .acct-identity__name {
+  min-width: 0;
+}
+
+.admin-student-details__name-row .acct-status {
+  flex: 0 0 auto;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* Schedule card title, with the history icon on the right inside the card. */
+.admin-student-details__schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.admin-student-details__schedule-head .admin-schedule__calendar-title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 650;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Grey icon, no border. Hover gets the soft tint used across the theme. */
+.admin-student-details__history-btn {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #7c7767;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.admin-student-details__history-btn:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.admin-student-details__history-btn:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
