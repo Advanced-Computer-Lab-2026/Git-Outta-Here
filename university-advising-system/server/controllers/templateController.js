@@ -157,8 +157,10 @@ exports.getStudents = async (req, res, next) => {
 // Assign the next N unassigned students.
 exports.assignStudents = async (req, res, next) => {
   try {
-    const count = Number(req.body.count);
-    if (!Number.isInteger(count) || count < 1) return errorResponse(res, 'count must be a positive whole number', 400);
+    const ids = Array.isArray(req.body.studentIds) ? req.body.studentIds.map(String) : null;
+    const count = ids ? ids.length : Number(req.body.count);
+    if (!Number.isInteger(count) || count < 1)
+      return errorResponse(res, ids ? 'studentIds must not be empty' : 'count must be a positive whole number', 400);
 
     const tpl = await ScheduleTemplate.findById(req.params.id);
     if (!tpl) return errorResponse(res, 'Template not found', 404);
@@ -167,10 +169,19 @@ exports.assignStudents = async (req, res, next) => {
     if (count > left) return errorResponse(res, `Only ${left} seat${left === 1 ? '' : 's'} left in this template`, 409);
 
     const pool = await assignment.unassignedStudents(tpl);
-    if (count > pool.length) return errorResponse(res, `Only ${pool.length} unassigned student${pool.length === 1 ? '' : 's'} available`, 409);
+    let chosen;
+    if (ids) {
+      // Specific students: each must still be unassigned and match this template's major/semester.
+      chosen = pool.filter((st) => ids.includes(String(st._id)));
+      if (chosen.length !== new Set(ids).size)
+        return errorResponse(res, 'Some students are no longer available to assign', 409);
+    } else {
+      if (count > pool.length) return errorResponse(res, `Only ${pool.length} unassigned student${pool.length === 1 ? '' : 's'} available`, 409);
+      chosen = pool.slice(0, count);
+    }
 
-    const assigned = await assignment.assignStudents(tpl, pool.slice(0, count), staffId(req));
-    if (assigned < count) return errorResponse(res, 'The template filled up while assigning. Nothing was assigned.', 409);
+    const assigned = await assignment.assignStudents(tpl, chosen, staffId(req));
+    if (assigned < chosen.length) return errorResponse(res, 'The template filled up while assigning. Nothing was assigned.', 409);
     return successResponse(res, { assigned }, `Assigned ${assigned} student${assigned === 1 ? '' : 's'}`);
   } catch (e) { next(e); }
 };

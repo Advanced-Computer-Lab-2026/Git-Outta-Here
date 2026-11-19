@@ -71,14 +71,35 @@ export default function TemplateStudents() {
     }, `Assigned ${n} student${n === 1 ? '' : 's'}.`);
   };
 
+  const noSeats = seatsLeft !== null && seatsLeft <= 0;
+
   const unassignedColumns = [
-    { key: 'studentId', title: 'Student ID' },
     { key: 'fullName', title: 'Name' },
+    { key: 'studentId', title: 'Student ID' },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, row) => (
+        <div className="template-list__actions">
+          <button
+            type="button"
+            className="coordinator-advisor__action"
+            disabled={busy || noSeats}
+            title={noSeats ? 'No seats left' : undefined}
+            aria-label={`Assign ${row.fullName} to this group`}
+            onClick={() => run(() => templateService.assignStudent(id, row._id), `${row.fullName} assigned.`)}
+          >
+            Assign
+          </button>
+        </div>
+      ),
+    },
   ];
 
   const assignedColumns = [
-    { key: 'studentId', title: 'Student ID' },
     { key: 'fullName', title: 'Name' },
+    { key: 'studentId', title: 'Student ID' },
     {
       key: 'actions',
       title: 'Actions',

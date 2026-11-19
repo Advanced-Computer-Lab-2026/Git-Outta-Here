@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatRoom } from '../../../utils/formatUtils';
 import { scheduleService } from '../../../services/scheduleService';
 import '../../schedule/adminSchedule.css';
 import './AccountProfileView.css';
@@ -82,7 +83,7 @@ export default function ProfileSchedule({ studentId }) {
                               <div className="admin-schedule__slot">
                                 <strong>{slot.courseCode}</strong>
                                 <span>{slot.componentType}</span>
-                                <span>{slot.room}</span>
+                                <span>{formatRoom(slot.room)}</span>
                               </div>
                             )}
                           </td>

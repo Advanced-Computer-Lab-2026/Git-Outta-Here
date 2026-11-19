@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatRoom } from '../../../utils/formatUtils';
 import Modal from '../Modal/Modal';
 import SlotChangeStatus from './SlotChangeStatus';
 import '../../../pages/administrator/adminStudents.css';
@@ -194,7 +195,7 @@ export default function SlotRequestDetailsModal({
               {request.replacementSlot.startTime &&
                 ` (${request.replacementSlot.startTime} - ${request.replacementSlot.endTime})`}
               {request.replacementSlot.room &&
-                ` · Room ${request.replacementSlot.room}`}
+                ` · Room ${formatRoom(request.replacementSlot.room)}`}
             </div>
           </div>
         )}

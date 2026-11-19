@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 
 export const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
@@ -214,7 +215,7 @@ export default function CourseSlotSchedule({
                                   </span>
 
                                   <span className="admin-slot-schedule__meta">
-                                    {slot.room || 'TBD'}
+                                    {formatRoom(slot.room) || 'TBD'}
                                   </span>
 
                                   <span className="admin-slot-schedule__meta admin-slot-schedule__card-row--capacity">

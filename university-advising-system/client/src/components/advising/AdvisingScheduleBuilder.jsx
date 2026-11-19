@@ -6,6 +6,7 @@
 // slot capacities (Req 75), assign/change/remove slots (Req 76-78), validation (Req 79), review/process/reopen (Req 80-82), and history audit (Req 123).
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { advisorService } from '../../services/advisorService';
@@ -3143,7 +3144,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                                 </span>
                                               </div>
                                               <div className="asb-slot-col-mid">
-                                                {slot.room || 'TBA'}
+                                                {formatRoom(slot.room) || 'TBA'}
                                               </div>
                                               <div className="asb-slot-col-right">
                                                 <span>{activeCourseCode}</span>
@@ -3281,7 +3282,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                           <span>G{s.groupNumber || '1'}</span>
                                         </div>
                                         <div className="asb-slot-col-mid">
-                                          {s.room || s.location || 'TBA'}
+                                          {formatRoom(s.room) || s.location || 'TBA'}
                                         </div>
                                         <div className="asb-slot-col-right">
                                           <span>{s.courseCode}</span>

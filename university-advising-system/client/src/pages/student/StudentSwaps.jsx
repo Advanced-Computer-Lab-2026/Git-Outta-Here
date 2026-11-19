@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
+import Table from '../../components/common/Table/Table';
+import '../../pages/administrator/adminStudents.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
@@ -21,6 +25,8 @@ const YELLOW_DARK = UI.yellowDark;
 const YELLOW_LIGHT = '#fbf5d9';
 const BORDER = UI.border;
 const CARD_SHADOW = UI.cardShadow;
+
+const cardStyle = { background: UI.paper, borderRadius: 8, border: '1px solid #cdc6b4', padding: '24px', marginBottom: 24 };
 
 const buttonPrimary = { background: UI.yellow, color: UI.ink, border: 'none', padding: '10px 20px', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontSize: 14, fontFamily: UI.font };
 const buttonGhost = { background: '#fff', color: '#393939', border: `1px solid #e1dfd8`, padding: '10px 20px', borderRadius: 10, fontWeight: 600, cursor: 'pointer', fontSize: 14, fontFamily: UI.font };
@@ -70,12 +76,7 @@ export default function StudentSwaps() {
   if (deadlinePassed) {
     return (
       <div style={{ fontFamily: UI.font, color: UI.ink }}>
-        <div style={{ marginBottom: 24 }}>
-          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Academic</p>
-          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Swap Center</h1>
-        </div>
-        
-        <div style={{ background: UI.paper, padding: '60px 40px', borderRadius: 20, textAlign: 'center', border: `1px solid ${BORDER}`, boxShadow: CARD_SHADOW }}>
+        <div style={{ background: UI.paper, padding: '60px 40px', borderRadius: 8, textAlign: 'center', border: '1px solid #cdc6b4' }}>
          
           <h2 style={{ fontSize: 24, fontWeight: 650, color: UI.ink, marginBottom: 12 }}>Swap Deadline Has Passed</h2>
           <p style={{ color: UI.muted, fontSize: 16, maxWidth: 400, margin: '0 auto', lineHeight: 1.6 }}>
@@ -86,19 +87,40 @@ export default function StudentSwaps() {
     );
   }
 
+  const swapColumns = [
+    { key: 'desiredGroups', title: 'Desired Groups', render: (val) => (val || []).join(', ') },
+    { key: 'createdAt', title: 'Date', render: (val) => new Date(val).toLocaleDateString() },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (val) => (
+        <span style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, fontWeight: 650, background: val === 'Completed' ? '#DCFCE7' : val === 'Open' ? '#fbf5d9' : '#f3f2ee', color: val === 'Completed' ? '#166534' : val === 'Open' ? YELLOW_DARK : '#4d4d4d' }}>{val}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: 'Actions',
+      render: (_, req) =>
+        req.status === 'Open' ? (
+          <button
+            type="button"
+            className="coordinator-advisor__action coordinator-advisor__action--remove"
+            onClick={() => setConfirmModal({ title: 'Withdraw Request', message: 'Are you sure you want to withdraw this swap request?', onConfirm: async () => { try { await scheduleService.withdrawSwapRequest(req._id); window.location.reload(); } catch (err) { showToast('error', 'Error'); } } })}
+          >
+            Withdraw
+          </button>
+        ) : null,
+    },
+  ];
+
   return (
     <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
-      <div style={{ marginBottom: 24 }}>
-        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Manage Requests</p>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Schedule Swap Requests</h1>
-      </div>
-
       {/* Req 34: Eligible Groups */}
       {eligibleGroups.length > 0 && (
-        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
+        <div style={cardStyle}>
           <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Eligible Groups for Whole-Schedule Swap</h3>
           {eligibleGroups.map(g => (
-            <div key={g.groupNumber} style={{ padding: 16, marginBottom: 16, border: `1px solid ${BORDER}`, borderRadius: 16, background: '#fff' }}>
+            <div key={g.groupNumber} style={{ padding: 16, marginBottom: 16, border: `1px solid ${BORDER}`, borderRadius: 8, background: '#fff' }}>
               <div style={{ fontWeight: 650, marginBottom: 12 }}>Group {g.groupNumber}</div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
@@ -130,12 +152,12 @@ export default function StudentSwaps() {
 
       {/* Req 36: View Eligible Open Swaps */}
       {eligibleSwaps.length > 0 && (
-        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
+        <div style={cardStyle}>
           <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Eligible Swaps for You</h3>
           <p style={{ margin: '0 0 16px', color: UI.muted, fontSize: 14 }}>These students want to swap into your group. Identities are hidden for privacy.</p>
           <div style={{ display: 'grid', gap: 16 }}>
             {eligibleSwaps.map(req => (
-              <div key={req._id} style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px', border: `1px solid ${BORDER}`, borderRadius: 16, background: UI.canvas }}>
+              <div key={req._id} style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px', border: `1px solid ${BORDER}`, borderRadius: 8, background: UI.canvas }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontWeight: 650, fontSize: 16 }}>Requester's Group: {req.requesterGroup}</div>
@@ -167,7 +189,7 @@ export default function StudentSwaps() {
                                   <>
                                     <div style={{ fontWeight: 650 }}>{slot.courseCode}</div>
                                     <div style={{ textTransform: 'capitalize', color: UI.muted, fontSize: 10 }}>{slot.componentType}</div>
-                                    <div style={{ color: UI.muted, fontSize: 10 }}>{slot.room}</div>
+                                    <div style={{ color: UI.muted, fontSize: 10 }}>{formatRoom(slot.room)}</div>
                                   </>
                                 )}
                               </td>
@@ -185,7 +207,7 @@ export default function StudentSwaps() {
       )}
 
       {/* Req 38: My Swap Requests (With Button in Header) */}
-      <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
+      <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ margin: 0, fontSize: 18, fontWeight: 650 }}>My Swap Requests</h3>
           
@@ -201,33 +223,13 @@ export default function StudentSwaps() {
             + Request Whole-Schedule Swap
           </button>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Desired Groups</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Date</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Status</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {mySwaps.map(req => (
-              <tr key={req._id}>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{req.desiredGroups.join(', ')}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{new Date(req.createdAt).toLocaleDateString()}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
-                  <span style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, fontWeight: 650, background: req.status === 'Completed' ? '#DCFCE7' : req.status === 'Open' ? '#fbf5d9' : '#f3f2ee', color: req.status === 'Completed' ? '#166534' : req.status === 'Open' ? YELLOW_DARK : '#4d4d4d' }}>{req.status}</span>
-                </td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
-                  {req.status === 'Open' && (
-                    <button onClick={() => setConfirmModal({ title: 'Withdraw Request', message: 'Are you sure you want to withdraw this swap request?', onConfirm: async () => { try { await scheduleService.withdrawSwapRequest(req._id); window.location.reload(); } catch (err) { showToast('error', 'Error'); } } })} style={{ color: '#991B1B', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 600, fontSize: 13 }}>Withdraw</button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {mySwaps.length === 0 && <tr><td colSpan="4" style={{ padding: 24, textAlign: 'center', color: UI.muted }}>No swap requests</td></tr>}
-          </tbody>
-        </table>
+        <Table
+          columns={swapColumns}
+          data={mySwaps}
+          keyField="_id"
+          className="admin-students__table sf-table"
+          emptyMessage="No swap requests"
+        />
       </div>
 
       {/* ===== Req. 35: Create Swap Modal ===== */}

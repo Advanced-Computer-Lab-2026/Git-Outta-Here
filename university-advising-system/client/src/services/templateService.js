@@ -16,6 +16,8 @@ export const templateService = {
   // Assign students to a template
   getStudents: async (id) => (await api.get(`/templates/${id}/students`)).data,
   assign: async (id, count) => (await api.post(`/templates/${id}/assign`, { count })).data,
+  assignStudent: async (id, studentId) =>
+    (await api.post(`/templates/${id}/assign`, { studentIds: [studentId] })).data,
   removeStudent: async (id, studentId) => (await api.delete(`/templates/${id}/students/${studentId}`)).data,
   moveStudent: async (id, studentId, toTemplateId) =>
     (await api.post(`/templates/${id}/move`, { studentId, toTemplateId })).data,

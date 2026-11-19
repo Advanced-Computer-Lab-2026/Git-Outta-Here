@@ -136,3 +136,8 @@ export function formatPreferredTimeSlots(slots, emptyFallback = 'None') {
   const normalized = [...new Set(slots.map(formatPreferredSlotLabel).filter(Boolean))];
   return normalized.length > 0 ? normalized.join(', ') : emptyFallback;
 }
+
+// Rooms are stored like "C7.101 LAB"; the word LAB is not shown to users.
+export function formatRoom(room) {
+  return String(room ?? '').replace(/\blab\b/gi, '').replace(/\s+/g, ' ').trim();
+}

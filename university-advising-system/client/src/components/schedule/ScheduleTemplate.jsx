@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 import { termService } from '../../services/termService';
@@ -331,7 +332,7 @@ export default function ScheduleTemplate() {
         </div>
         <span className="admin-slot-schedule__meta">{typeLabel(slot)}</span>
         <span className="admin-slot-schedule__meta">Group {slot.groupNumber}</span>
-        <span className="admin-slot-schedule__meta">{slot.room || 'TBD'}</span>
+        <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
       </div>
     );
   };
@@ -354,7 +355,7 @@ export default function ScheduleTemplate() {
       </div>
       <span className="admin-slot-schedule__meta">{typeLabel(slot)}</span>
       <span className="admin-slot-schedule__meta">Group {slot.groupNumber}</span>
-      <span className="admin-slot-schedule__meta">{slot.room || 'TBD'}</span>
+      <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
     </div>
   );
 
