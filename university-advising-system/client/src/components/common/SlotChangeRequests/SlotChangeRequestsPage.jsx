@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeading, Notice, StateBlock } from '../../administrator/ui';
 import SlotChangeStatus from './SlotChangeStatus';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
+import '../../common/StudentFilters/StudentFilterDrawer.css';
+import '../../common/StudentFilters/StudentsPageStyles.css';
 import './slotChangeRequests.css';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];

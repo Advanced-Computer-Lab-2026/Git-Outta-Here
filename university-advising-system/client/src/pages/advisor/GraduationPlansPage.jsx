@@ -613,7 +613,7 @@ export default function AdvisorGraduationPlansPage() {
         <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
 
-      <section className="extra-hours-toolbar sf-toolbar" aria-label="Graduation plan filters">
+      <section className="admin-students__filters admin-students__filters--students sf-toolbar" aria-label="Graduation plan filters">
         <div className="sf-field sf-field--grow">
           <label htmlFor="graduation-plan-search">Search</label>
           <input

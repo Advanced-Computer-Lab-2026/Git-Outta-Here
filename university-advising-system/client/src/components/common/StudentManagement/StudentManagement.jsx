@@ -6,7 +6,7 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import Modal from '../Modal/Modal';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../StudentFilters/StudentFilterDrawer';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import searchIcon from '../../../assets/icons/Search.png';
 import {

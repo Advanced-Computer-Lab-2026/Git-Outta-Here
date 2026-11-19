@@ -10,9 +10,9 @@ import '../SlotChangeRequests/slotChangeStatus.css';
 import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
+import '../../common/StudentFilters/StudentFilterDrawer.css';
+import '../../common/StudentFilters/StudentsPageStyles.css';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [

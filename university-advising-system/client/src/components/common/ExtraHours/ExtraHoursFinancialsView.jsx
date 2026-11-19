@@ -15,9 +15,9 @@ import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
 import './extraHoursFinancials.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
+import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
+import '../../common/StudentFilters/StudentFilterDrawer.css';
+import '../../common/StudentFilters/StudentsPageStyles.css';
 
 const SETTLEMENT_OPTION_OPTIONS = [
   { value: 'WALLET', label: 'Wallet' },

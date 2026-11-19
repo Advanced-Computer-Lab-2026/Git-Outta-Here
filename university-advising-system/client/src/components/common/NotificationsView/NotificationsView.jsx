@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import '../StudentFilters/StudentsPageStyles.css';
+import '../../common/StudentFilters/StudentsPageStyles.css';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
