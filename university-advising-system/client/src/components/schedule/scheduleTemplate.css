@@ -140,8 +140,8 @@
 /* ── Assign students page ── */
 
 /* Both tabs share one column layout, so Name and Student ID don't shift when switching tabs.
-   Actions is only as wide as Move + Remove (208px of buttons + 32px cell padding),
-   so there's no dead space after the buttons. Headers start where their data starts. */
+   Actions is just wide enough for its header and the icon buttons (32px each, Advisors-page
+   style), so there's no dead space at the row's end. Headers start where their data starts. */
 .coordinator-advisors .template-students__table .data-table__table {
   table-layout: fixed;
   width: 100%;
@@ -157,7 +157,7 @@
 }
 
 .coordinator-advisors .template-students__table th:last-child {
-  width: 240px;
+  width: 120px;
 }
 
 .template-students__identity .acct-identity__copy {
@@ -169,9 +169,13 @@
   flex-wrap: wrap;
 }
 
-/* Bulk assign sits on the title row, vertically centred with the group name. */
+/* Bulk assign sits on the title row, vertically centred with the group name (not the name +
+   summary block): top-aligned, then pulled up by half the gap between its 40px height and the
+   title's 27.5px line (22px × 1.25). */
 .template-students__bulk {
   flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: -6.25px;
   margin-left: auto;
 }
 
@@ -237,63 +241,70 @@
   cursor: not-allowed;
 }
 
-/* Move popup: one card per other group of the same major/semester. */
+/* Move popup: radio options in a compact grid, styled the same as the students filter drawer's options
+   (.sfd-group__options / .sfd-option): no box or dividers, 8px × 12px grid gap, 32px rows,
+   cream hover, olive radio, selected option in semibold dark ink. Full groups aren't listed. */
 .template-students__groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
+  /* As many "Group N" options per row as fit (about 4 in the popup), so even many groups stay
+     a few rows tall and the popup never needs to scroll. */
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px 12px;
   margin: 0 0 24px;
 }
 
 .template-students__group {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid #e1dfd8;
-  border-radius: 12px;
-  background: #fff;
-  color: #171717;
-  font: inherit;
-  text-align: left;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: #4b4739;
+  font-size: 14px;
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
 }
 
-.template-students__group:hover:not(:disabled) {
-  background: #f7f6f1;
+.template-students__group:hover {
+  background: #faf3e5;
 }
 
 .template-students__group.is-selected {
-  border-color: #e5ce63;
-  background: #fbf5d9;
+  color: #1e1b13;
+  font-weight: 600;
 }
 
-.template-students__group:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.55);
+.template-students__group input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #6d5e0f;
+  cursor: inherit;
+}
+
+.template-students__group input:focus-visible {
+  outline: 2px solid #6d5e0f;
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
-.template-students__group:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+/* Move / Assign confirm buttons: same olive as "Apply Filters" in the students filter drawer
+   (--sfd-primary #6d5e0f, white text). Unassign keeps the red danger style. */
+.admin-offerings__primary.template-students__confirm {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
 }
 
-.template-students__group-name {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.template-students__group-seats {
-  color: #62615c;
-  font-size: 12px;
-  font-weight: 500;
+.admin-offerings__primary.template-students__confirm:hover:not(:disabled) {
+  border-color: #5a4d0c;
+  background: #5a4d0c;
 }
 
 .template-students__move-confirm:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45; /* same as the filter drawer's disabled Apply */
 }
 
 .template-list__actions {

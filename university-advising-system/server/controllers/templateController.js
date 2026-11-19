@@ -5,33 +5,27 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 
 // Students are linked to a template implicitly (assignGroup copies its slots into their
 // ProcessedSchedule): same term + group, and the student's major/semester match.
-async function countAssignedStudents(tpl) {
-  const studentIds = await ProcessedSchedule.find({
-    term: tpl.term,
-    studyGroup: String(tpl.studyGroup),
-  }).distinct('student');
-  if (!studentIds.length) return 0;
-  return Student.countDocuments({
-    _id: { $in: studentIds },
-    major: tpl.major,
-    currentSemester: tpl.semester,
-  });
+// The database is remote (~300ms per round trip), so these read schedules and the students'
+// major/semester in ONE aggregate instead of a find per collection.
+function scheduleGroups(match) {
+  return ProcessedSchedule.aggregate([
+    { $match: match },
+    { $lookup: { from: Student.collection.name, localField: 'student', foreignField: '_id', as: 's' } },
+    { $project: {
+      term: 1,
+      studyGroup: 1,
+      major: { $arrayElemAt: ['$s.major', 0] },
+      semester: { $arrayElemAt: ['$s.currentSemester', 0] },
+    } },
+  ]);
 }
 
-// Same counts for a whole list in two queries instead of two per template.
-async function countAssignedFor(templates) {
-  const schedules = await ProcessedSchedule.find({ term: { $in: [...new Set(templates.map((t) => t.term))] } })
-    .select('student term studyGroup').lean();
-  const students = await Student.find({ _id: { $in: schedules.map((s) => s.student) } })
-    .select('major currentSemester').lean();
-  const byId = new Map(students.map((s) => [String(s._id), s]));
-  return templates.map((t) =>
-    schedules.filter((s) => {
-      const st = byId.get(String(s.student));
-      return s.term === t.term && s.studyGroup === String(t.studyGroup)
-        && st && st.major === t.major && st.currentSemester === t.semester;
-    }).length
-  );
+const countFor = (groups, t) =>
+  groups.filter((g) => g.term === t.term && g.studyGroup === String(t.studyGroup)
+    && g.major === t.major && g.semester === t.semester).length;
+
+async function countAssignedStudents(tpl) {
+  return countFor(await scheduleGroups({ term: tpl.term, studyGroup: String(tpl.studyGroup) }), tpl);
 }
 
 const lockedMessage = (n, action) =>
@@ -94,9 +88,12 @@ exports.update = async (req, res, next) => {
 // List (used by frontend table)
 exports.getAll = async (req, res, next) => {
   try {
-    const list = await ScheduleTemplate.find(req.query).sort({ createdAt: -1 });
-    const counts = await countAssignedFor(list);
-    const withCounts = list.map((t, i) => ({ ...t.toObject(), assignedCount: counts[i] }));
+    // Templates and the term's schedules load in parallel (one round trip instead of three).
+    const [list, groups] = await Promise.all([
+      ScheduleTemplate.find(req.query).sort({ createdAt: -1 }).lean(),
+      scheduleGroups(req.query.term ? { term: String(req.query.term) } : {}),
+    ]);
+    const withCounts = list.map((t) => ({ ...t, assignedCount: countFor(groups, t) }));
     return successResponse(res, withCounts, 'Fetched templates');
   } catch (e) { next(e); }
 };
@@ -122,25 +119,22 @@ exports.getStudents = async (req, res, next) => {
     const tpl = await ScheduleTemplate.findById(req.params.id);
     if (!tpl) return errorResponse(res, 'Template not found', 404);
 
-    const [assigned, unassigned, left, siblings] = await Promise.all([
-      assignment.assignedStudents(tpl),
-      assignment.unassignedStudents(tpl),
-      assignment.seatsLeft(tpl),
+    // Roster and sibling templates in parallel, then every template's seats in one query.
+    const [{ assigned, unassigned }, siblings] = await Promise.all([
+      assignment.roster(tpl),
       ScheduleTemplate.find({
         _id: { $ne: tpl._id },
         major: tpl.major,
         semester: tpl.semester,
         term: tpl.term,
-      }).sort({ studyGroup: 1 }),
+      }).sort({ studyGroup: 1 }).lean(),
     ]);
-
-    const moveTargets = await Promise.all(
-      siblings.map(async (t) => ({
-        _id: t._id,
-        studyGroup: t.studyGroup,
-        seatsLeft: finite(await assignment.seatsLeft(t)),
-      }))
-    );
+    const [left, ...siblingSeats] = await assignment.seatsLeftMany([tpl, ...siblings]);
+    const moveTargets = siblings.map((t, i) => ({
+      _id: t._id,
+      studyGroup: t.studyGroup,
+      seatsLeft: finite(siblingSeats[i]),
+    }));
 
     return successResponse(res, {
       template: { _id: tpl._id, major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
@@ -165,10 +159,9 @@ exports.assignStudents = async (req, res, next) => {
     const tpl = await ScheduleTemplate.findById(req.params.id);
     if (!tpl) return errorResponse(res, 'Template not found', 404);
 
-    const left = await assignment.seatsLeft(tpl);
+    const [left, { unassigned: pool }] = await Promise.all([assignment.seatsLeft(tpl), assignment.roster(tpl)]);
     if (count > left) return errorResponse(res, `Only ${left} seat${left === 1 ? '' : 's'} left in this template`, 409);
 
-    const pool = await assignment.unassignedStudents(tpl);
     let chosen;
     if (ids) {
       // Specific students: each must still be unassigned and match this template's major/semester.
@@ -196,15 +189,12 @@ exports.unassignStudents = async (req, res, next) => {
     const tpl = await ScheduleTemplate.findById(req.params.id);
     if (!tpl) return errorResponse(res, 'Template not found', 404);
 
-    const assigned = await assignment.assignedStudents(tpl);
+    const { assigned } = await assignment.roster(tpl);
     if (count > assigned.length)
       return errorResponse(res, `Only ${assigned.length} student${assigned.length === 1 ? ' is' : 's are'} assigned to this template`, 409);
 
-    // One at a time: each unassign releases that student's seats before the next.
-    let removed = 0;
-    for (const student of assigned.slice(0, count)) {
-      if (await assignment.unassign(student, tpl.term)) removed += 1;
-    }
+    // One batch for all of them, not one round of queries per student.
+    const removed = await assignment.unassignMany(tpl, assigned.slice(0, count).map((s) => s._id));
     return successResponse(res, { removed }, `Unassigned ${removed} student${removed === 1 ? '' : 's'}`);
   } catch (e) { next(e); }
 };
@@ -212,16 +202,12 @@ exports.unassignStudents = async (req, res, next) => {
 // Take a student off this template (frees the seat; student returns to the unassigned pool).
 exports.removeStudent = async (req, res, next) => {
   try {
-    const tpl = await ScheduleTemplate.findById(req.params.id);
+    const tpl = await ScheduleTemplate.findById(req.params.id).lean();
     if (!tpl) return errorResponse(res, 'Template not found', 404);
 
-    const student = await Student.findById(req.params.studentId);
-    const onTemplate = student && await ProcessedSchedule.exists({
-      student: student._id, term: tpl.term, studyGroup: String(tpl.studyGroup),
-    });
-    if (!onTemplate) return errorResponse(res, 'Student is not assigned to this template', 404);
-
-    await assignment.unassign(student, tpl.term);
+    // unassignMany only touches a schedule in this template's group, so it doubles as the check.
+    const removed = await assignment.unassignMany(tpl, [req.params.studentId]);
+    if (!removed) return errorResponse(res, 'Student is not assigned to this template', 404);
     return successResponse(res, null, 'Student removed from template');
   } catch (e) { next(e); }
 };
@@ -232,22 +218,22 @@ exports.moveStudent = async (req, res, next) => {
     const { studentId, toTemplateId } = req.body;
     if (!studentId || !toTemplateId) return errorResponse(res, 'studentId and toTemplateId are required', 400);
 
-    const [from, to, student] = await Promise.all([
-      ScheduleTemplate.findById(req.params.id),
-      ScheduleTemplate.findById(toTemplateId),
-      Student.findById(studentId),
+    const [from, to] = await Promise.all([
+      ScheduleTemplate.findById(req.params.id).lean(),
+      ScheduleTemplate.findById(toTemplateId).lean(),
     ]);
     if (!from || !to) return errorResponse(res, 'Template not found', 404);
     if (String(from._id) === String(to._id)) return errorResponse(res, 'Pick a different template', 400);
     if (from.major !== to.major || from.semester !== to.semester || from.term !== to.term)
       return errorResponse(res, 'Target must have the same major, semester and term', 400);
 
-    const onTemplate = student && await ProcessedSchedule.exists({
-      student: student._id, term: from.term, studyGroup: String(from.studyGroup),
-    });
-    if (!onTemplate) return errorResponse(res, 'Student is not assigned to this template', 404);
+    // The student's schedule in the source group: proves they're on it and says which seats to free.
+    const old = await ProcessedSchedule.findOne({
+      student: studentId, term: from.term, studyGroup: String(from.studyGroup),
+    }).select('slots').lean();
+    if (!old) return errorResponse(res, 'Student is not assigned to this template', 404);
 
-    const moved = await assignment.move(student, from, to, staffId(req));
+    const moved = await assignment.move(studentId, old, to, staffId(req));
     if (!moved) return errorResponse(res, `Group ${to.studyGroup} is full`, 409);
     return successResponse(res, null, `Student moved to Group ${to.studyGroup}`);
   } catch (e) { next(e); }

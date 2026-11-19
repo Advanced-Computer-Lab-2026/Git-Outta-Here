@@ -42,6 +42,7 @@ const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
+const { buildSlotIndex, linkSlots } = require('../utils/slotLinking');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
@@ -721,6 +722,12 @@ async function seed() {
     console.log('Inserted scheduling preferences');
 
     // 11. Processed Student Schedules
+    // The JSON slots are display copies; link each one to its real CourseSlot (slotId) so seats
+    // are counted, and assigning / moving / removing a student frees and takes the right seats.
+    const slotIndex = await buildSlotIndex([
+      ...new Set(['Winter 2026', ...studentSchedulesData.map((sch) => sch.term).filter(Boolean)]),
+    ]);
+    const linkedSlots = (sch) => linkSlots(sch?.slots || [], sch?.term || 'Winter 2026', slotIndex).slots;
     const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
     const activityLogsToInsert = [];
 
@@ -736,7 +743,7 @@ async function seed() {
                 student: student._id,
                 term: s.term || 'Winter 2026',
                 studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
-                slots: s.slots,
+                slots: linkedSlots(s),
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
               }
@@ -853,6 +860,8 @@ async function seed() {
 
     for (const tpl of templatesToSeed) {
       if (tpl.slots && tpl.slots.length > 0) {
+        // Same linking as the schedules above, so each template knows its seats.
+        tpl.slots = linkSlots(tpl.slots, tpl.term, slotIndex).slots;
         await ScheduleTemplate.findOneAndUpdate(
           { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
           { $set: tpl },

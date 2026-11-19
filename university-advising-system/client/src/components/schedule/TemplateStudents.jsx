@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 import { useToast } from '../../context/ToastContext';
@@ -10,7 +10,84 @@ import '../common/ProfileView/AccountProfileView.css';
 import '../../pages/administrator/adminOfferings.css';
 import './scheduleTemplate.css';
 
+// Row action icons, drawn like the Advisors page add/remove icons (16px, round strokes).
+const iconProps = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.25,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
+
+const PlusIcon = () => (
+  <svg {...iconProps}>
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <line x1="12" y1="5" x2="12" y2="19" />
+  </svg>
+);
+
+// Left arrow on top, right arrow below: "move to another group".
+const MoveIcon = () => (
+  <svg {...iconProps}>
+    <path d="M20 8H4" />
+    <path d="M8 4L4 8l4 4" />
+    <path d="M4 16h16" />
+    <path d="M16 12l4 4-4 4" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 6h18" />
+    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6" />
+    <path d="M14 11v6" />
+  </svg>
+);
+
 const errorMessage = (err, fallback) => err?.response?.data?.message || err?.message || fallback;
+
+// ── Local (optimistic) versions of each action, applied before the server answers ──
+// Same order as the server: both lists sorted by student ID; bulk actions take from the top.
+const byStudentId = (a, b) => String(a.studentId).localeCompare(String(b.studentId));
+const idSet = (rows) => new Set(rows.map((r) => String(r._id)));
+const addSeats = (left, n) => (left === null ? null : left + n);
+
+function assignLocally(d, rows) {
+  const ids = idSet(rows);
+  return {
+    ...d,
+    assigned: [...d.assigned, ...rows].sort(byStudentId),
+    unassigned: d.unassigned.filter((r) => !ids.has(String(r._id))),
+    seatsLeft: addSeats(d.seatsLeft, -rows.length),
+  };
+}
+
+function unassignLocally(d, rows) {
+  const ids = idSet(rows);
+  return {
+    ...d,
+    assigned: d.assigned.filter((r) => !ids.has(String(r._id))),
+    unassigned: [...d.unassigned, ...rows].sort(byStudentId),
+    seatsLeft: addSeats(d.seatsLeft, rows.length),
+  };
+}
+
+function moveLocally(d, row, targetId) {
+  return {
+    ...d,
+    assigned: d.assigned.filter((r) => String(r._id) !== String(row._id)),
+    seatsLeft: addSeats(d.seatsLeft, 1),
+    moveTargets: d.moveTargets.map((t) =>
+      String(t._id) === String(targetId) ? { ...t, seatsLeft: addSeats(t.seatsLeft, -1) } : t
+    ),
+  };
+}
 
 export default function TemplateStudents() {
   const { id } = useParams();
@@ -27,22 +104,44 @@ export default function TemplateStudents() {
   const [toMove, setToMove] = useState(null);
   const [moveTo, setMoveTo] = useState('');
 
+  // Bumped by every change; a reload that started before a newer change is thrown away so it
+  // can't briefly put back rows the user just moved.
+  const version = useRef(0);
+
   const load = useCallback(async () => {
+    const startedAt = version.current;
     try {
       const res = await templateService.getStudents(id);
+      if (startedAt !== version.current) return;
       setData(res.data);
       setError('');
     } catch (err) {
-      setError(errorMessage(err, 'Could not load this template.'));
+      if (startedAt === version.current) setError(errorMessage(err, 'Could not load this template.'));
     }
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
 
+  // Escape closes whichever popup is open (listening on the document, since focus usually
+  // isn't inside the popup when the key is pressed).
+  const popupOpen = bulkCount !== null || toMove !== null || toRemove !== null;
+  useEffect(() => {
+    if (!popupOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setBulkCount(null);
+      setToMove(null);
+      setMoveTo('');
+      setToRemove(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [popupOpen]);
+
   if (error && !data) return <div className="coordinator-advisors"><Notice variant="error">{error}</Notice></div>;
   if (!data) return <div className="coordinator-advisors"><p>Loading…</p></div>;
 
-  const { template, seatsLeft, assigned, unassigned, moveTargets } = data;
+  const { template, seatsLeft, capacity, assigned, unassigned, moveTargets } = data;
   const maxAssignable = Math.min(seatsLeft ?? Infinity, unassigned.length);
 
   // Why the Move button can't be used (shown on hover). Empty when it is usable.
@@ -52,17 +151,22 @@ export default function TemplateStudents() {
       ? 'All other groups are full'
       : '';
 
-  // Returns true on success so a popup can stay open when the action fails.
-  const run = async (action, successMessage) => {
+  // Optimistic update: the table, counts and seats change at once, the request runs after, and a
+  // silent reload syncs with the server. If the server refuses, the old state comes back with
+  // the error. Action buttons stay disabled while a request is in flight so two changes can't race.
+  const mutate = async (applyLocally, action, successMessage) => {
+    const before = data;
+    version.current += 1;
+    setData((d) => applyLocally(d));
     setBusy(true);
     try {
       await action();
-      if (successMessage) showSuccess(successMessage);
-      await load();
-      return true;
+      showSuccess(successMessage);
+      load();
     } catch (err) {
+      version.current += 1;
+      setData(before);
       showError(errorMessage(err, 'Something went wrong.'));
-      return false;
     } finally {
       setBusy(false);
     }
@@ -74,23 +178,20 @@ export default function TemplateStudents() {
   };
 
   const closeMove = () => {
-    if (busy) return;
     setToMove(null);
     setMoveTo('');
   };
 
-  const confirmMove = async () => {
+  const confirmMove = () => {
     const row = toMove;
     const target = moveTargets.find((t) => String(t._id) === String(moveTo));
     if (!row || !target) return;
-    const ok = await run(
+    closeMove();
+    mutate(
+      (d) => moveLocally(d, row, target._id),
       () => templateService.moveStudent(id, row._id, target._id),
       `${row.fullName} moved to Group ${target.studyGroup}.`
     );
-    if (ok) {
-      setToMove(null);
-      setMoveTo('');
-    }
   };
 
   // The header button follows the tab: Bulk assign on Unassigned, Bulk unassign on Assigned.
@@ -103,38 +204,39 @@ export default function TemplateStudents() {
     ? {
         button: 'Bulk unassign',
         title: 'Unassign students',
-        description: 'Choose how many assigned students to remove from this group.',
+        description: 'Choose how many students to remove from this group.',
         empty: 'There are no assigned students in this group.',
         confirm: 'Unassign',
-        busy: 'Unassigning…',
         confirmClass: 'admin-offerings__danger',
+        applyLocally: (d, n) => unassignLocally(d, d.assigned.slice(0, n)),
         action: (n) => templateService.unassign(id, n),
         success: (n) => `Unassigned ${plural(n)}.`,
       }
     : {
         button: 'Bulk assign',
         title: 'Assign students',
-        description: 'Choose how many unassigned students to add to this group.',
+        description: 'Choose how many students to add to this group.',
         empty: unassigned.length === 0
           ? 'There are no unassigned students left.'
           : 'This group has no seats left.',
         confirm: 'Assign',
-        busy: 'Assigning…',
-        confirmClass: 'admin-offerings__primary',
+        confirmClass: 'admin-offerings__primary template-students__confirm',
+        applyLocally: (d, n) => assignLocally(d, d.unassigned.slice(0, n)),
         action: (n) => templateService.assign(id, n),
         success: (n) => `Assigned ${plural(n)}.`,
       };
 
   const openBulk = () => setBulkCount(bulkMax > 0 ? 1 : 0);
-  const closeBulk = () => !busy && setBulkCount(null);
+  const closeBulk = () => setBulkCount(null);
   const stepBulk = (delta) =>
     setBulkCount((n) => Math.min(bulkMax, Math.max(1, n + delta)));
 
-  const confirmBulk = async () => {
+  const confirmBulk = () => {
     const n = bulkCount;
     if (!n || n > bulkMax) return;
-    const ok = await run(() => bulk.action(n), bulk.success(n));
-    if (ok) setBulkCount(null);
+    const { applyLocally, action, success } = bulk;
+    closeBulk();
+    mutate((d) => applyLocally(d, n), () => action(n), success(n));
   };
 
   const noSeats = seatsLeft !== null && seatsLeft <= 0;
@@ -150,13 +252,17 @@ export default function TemplateStudents() {
         <div className="template-list__actions">
           <button
             type="button"
-            className="coordinator-advisor__action"
+            className="coordinator-advisor__action coordinator-advisor__action--icon"
             disabled={busy || noSeats}
-            title={noSeats ? 'No seats left' : undefined}
+            title={noSeats ? 'No seats left' : 'Assign to this group'}
             aria-label={`Assign ${row.fullName} to this group`}
-            onClick={() => run(() => templateService.assignStudent(id, row._id), `${row.fullName} assigned.`)}
+            onClick={() => mutate(
+              (d) => assignLocally(d, [row]),
+              () => templateService.assignStudent(id, row._id),
+              `${row.fullName} assigned.`
+            )}
           >
-            Assign
+            <PlusIcon />
           </button>
         </div>
       ),
@@ -174,26 +280,27 @@ export default function TemplateStudents() {
         <div className="template-list__actions">
           <span
             className="template-students__move-wrap"
-            title={moveDisabledReason || undefined}
+            title={moveDisabledReason || 'Move to another group'}
           >
             <button
               type="button"
-              className="coordinator-advisor__action template-students__move"
+              className="coordinator-advisor__action coordinator-advisor__action--icon template-students__move"
               disabled={busy || !!moveDisabledReason}
               aria-label={`Move ${row.fullName} to another group`}
               onClick={() => openMove(row)}
             >
-              Move
+              <MoveIcon />
             </button>
           </span>
           <button
             type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--remove"
+            className="coordinator-advisor__action coordinator-advisor__action--icon coordinator-advisor__action--remove"
             disabled={busy}
+            title="Remove from this group"
             aria-label={`Remove ${row.fullName} from this group`}
             onClick={() => setToRemove(row)}
           >
-            Remove
+            <TrashIcon />
           </button>
         </div>
       ),
@@ -210,6 +317,11 @@ export default function TemplateStudents() {
             <h3 className="acct-identity__name">
               {template.major} · Semester {template.semester} · Group {template.studyGroup}
             </h3>
+            <p className="acct-identity__meta">
+              {capacity === null
+                ? `Assigned ${assigned.length} · No seat limit`
+                : `Assigned ${assigned.length}/${capacity} · ${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} left`}
+            </p>
           </div>
           <button
             type="button"
@@ -264,7 +376,6 @@ export default function TemplateStudents() {
         <div
           className="admin-offering-confirm__backdrop"
           onMouseDown={(e) => e.target === e.currentTarget && closeBulk()}
-          onKeyDown={(e) => e.key === 'Escape' && closeBulk()}
         >
           <section
             className="admin-offering-confirm"
@@ -316,7 +427,7 @@ export default function TemplateStudents() {
                 disabled={busy || bulkMax === 0}
                 onClick={confirmBulk}
               >
-                {busy ? bulk.busy : bulk.confirm}
+                {bulk.confirm}
               </button>
             </div>
           </section>
@@ -327,7 +438,6 @@ export default function TemplateStudents() {
         <div
           className="admin-offering-confirm__backdrop"
           onMouseDown={(e) => e.target === e.currentTarget && closeMove()}
-          onKeyDown={(e) => e.key === 'Escape' && closeMove()}
         >
           <section
             className="admin-offering-confirm"
@@ -339,32 +449,28 @@ export default function TemplateStudents() {
             <p className="admin-offering-confirm__eyebrow">Group {template.studyGroup}</p>
             <h2 id="move-student-title">Move {toMove.fullName}</h2>
             <p id="move-student-description">
-              Pick the group {toMove.fullName} ({toMove.studentId}) should move to. Their schedule switches to
-              that group's schedule.
+              Choose a group to move this student to.
             </p>
+            {/* Radio options two per row, styled like the students filter drawer's options. */}
             <div className="template-students__groups" role="radiogroup" aria-label="Target group">
-              {moveTargets.map((t) => {
-                const full = t.seatsLeft === 0;
+              {/* Full groups aren't offered at all (if every group is full, Move is disabled in the row). */}
+              {moveTargets.filter((t) => t.seatsLeft !== 0).map((t) => {
                 const selected = String(moveTo) === String(t._id);
-                const seatsText = full
-                  ? 'Full'
-                  : t.seatsLeft === null
-                    ? 'Seats available'
-                    : `${t.seatsLeft} seat${t.seatsLeft === 1 ? '' : 's'} left`;
                 return (
-                  <button
+                  <label
                     key={t._id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={`Group ${t.studyGroup}, ${seatsText}`}
-                    disabled={busy || full}
                     className={`template-students__group${selected ? ' is-selected' : ''}`}
-                    onClick={() => setMoveTo(t._id)}
                   >
+                    <input
+                      type="radio"
+                      name="move-target"
+                      value={t._id}
+                      checked={selected}
+                      disabled={busy}
+                      onChange={() => setMoveTo(t._id)}
+                    />
                     <span className="template-students__group-name">Group {t.studyGroup}</span>
-                    <span className="template-students__group-seats">{seatsText}</span>
-                  </button>
+                  </label>
                 );
               })}
             </div>
@@ -379,11 +485,11 @@ export default function TemplateStudents() {
               </button>
               <button
                 type="button"
-                className="admin-offerings__primary template-students__move-confirm"
+                className="admin-offerings__primary template-students__confirm template-students__move-confirm"
                 disabled={busy || !moveTo}
                 onClick={confirmMove}
               >
-                {busy ? 'Moving…' : 'Move'}
+                Move
               </button>
             </div>
           </section>
@@ -406,8 +512,7 @@ export default function TemplateStudents() {
             <p className="admin-offering-confirm__eyebrow">Group {template.studyGroup}</p>
             <h2 id="remove-student-title">Remove this student from the group?</h2>
             <p id="remove-student-description">
-              {toRemove.fullName} ({toRemove.studentId}) will lose this group's schedule and go back to the
-              unassigned list. Their seat becomes available again.
+              {toRemove.fullName} will move back to the unassigned list.
             </p>
             <div className="admin-offering-confirm__actions">
               <button
@@ -422,13 +527,17 @@ export default function TemplateStudents() {
                 type="button"
                 className="admin-offerings__danger"
                 disabled={busy}
-                onClick={async () => {
+                onClick={() => {
                   const row = toRemove;
-                  await run(() => templateService.removeStudent(id, row._id), `${row.fullName} removed.`);
                   setToRemove(null);
+                  mutate(
+                    (d) => unassignLocally(d, [row]),
+                    () => templateService.removeStudent(id, row._id),
+                    `${row.fullName} removed.`
+                  );
                 }}
               >
-                {busy ? 'Removing…' : 'Remove'}
+                Remove
               </button>
             </div>
           </section>

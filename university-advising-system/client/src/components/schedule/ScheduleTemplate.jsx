@@ -65,6 +65,7 @@ export default function ScheduleTemplate() {
   }, [banner]);
 
   // The list only shows the active term's templates; the term is shown once in the toolbar.
+  // Refresh after a save: the term is known by then, so the server filters.
   const loadTemplates = async () => {
     if (!activeTerm?.name) return;
     try {
@@ -75,14 +76,16 @@ export default function ScheduleTemplate() {
     }
   };
 
+  // First load: fetch the active term and the templates at the same time instead of waiting for
+  // the term first, then keep only that term's templates.
   useEffect(() => {
-    loadTemplates();
-  }, [activeTerm?.name]);
-
-  useEffect(() => {
-    termService
-      .getActive()
-      .then((res) => setActiveTerm(res?.data || res))
+    Promise.all([termService.getActive(), templateService.getAll()])
+      .then(([termRes, templatesRes]) => {
+        const term = termRes?.data || termRes;
+        setActiveTerm(term);
+        setTemplates(unwrapList(templatesRes).filter((t) => t.term === term?.name));
+        setError('');
+      })
       .catch((e) => setError(e.response?.data?.message || e.message));
   }, []);
 

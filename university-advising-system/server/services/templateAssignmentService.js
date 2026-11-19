@@ -2,6 +2,7 @@ const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
 const CourseSlot = require('../models/CourseSlot');
 const ActivityLog = require('../models/ActivityLog');
+const User = require('../models/User');
 
 // Template <-> student links are implicit: a student is "on" a template when their ProcessedSchedule
 // has the template's term + studyGroup (and they match its major/semester).
@@ -10,11 +11,8 @@ const slotIdsOf = (slots = []) => slots.map((s) => s.slotId).filter(Boolean);
 
 // Remaining seats = the tightest slot of the template (min of maxCapacity - assignedCount).
 async function seatsLeft(tpl) {
-  const ids = slotIdsOf(tpl.slots);
-  if (!ids.length) return Infinity;
-  const slots = await CourseSlot.find({ _id: { $in: ids } }).select('maxCapacity assignedCount').lean();
-  if (!slots.length) return Infinity;
-  return Math.max(0, Math.min(...slots.map((s) => s.maxCapacity - (s.assignedCount || 0))));
+  const [left] = await seatsLeftMany([tpl]);
+  return left;
 }
 
 // Take `n` seats in every slot, or none. The conditional update keeps concurrent clicks from overfilling.
@@ -46,34 +44,58 @@ async function releaseSeats(slots) {
   );
 }
 
-async function assignedStudents(tpl) {
-  const ids = await ProcessedSchedule.find({
-    term: tpl.term,
-    studyGroup: String(tpl.studyGroup),
-  }).distinct('student');
-  if (!ids.length) return [];
-  return Student.find({ _id: { $in: ids }, major: tpl.major, currentSemester: tpl.semester })
-    .populate('user', 'fullName')
-    .sort({ studentId: 1 });
+// The database is remote (~300ms per round trip), so everything below is shaped to need as few
+// sequential queries as possible: parallel reads, one aggregate instead of find + populate,
+// and batched writes instead of per-student loops.
+
+// Students of a major/semester with their name joined in, in one query (find + populate is two).
+function studentsOf(major, semester) {
+  return Student.aggregate([
+    { $match: { major, currentSemester: semester } },
+    { $sort: { studentId: 1 } },
+    { $lookup: { from: User.collection.name, localField: 'user', foreignField: '_id', as: 'user' } },
+    // Lookup returns an array: take the one user, then keep only its name (never password hashes etc.).
+    { $set: { user: { $arrayElemAt: ['$user', 0] } } },
+    { $project: { studentId: 1, studentType: 1, 'user.fullName': 1 } },
+  ]);
 }
 
-// Normal students of the template's major/semester who have no schedule at all this term.
-async function unassignedStudents(tpl) {
-  const scheduled = await ProcessedSchedule.find({ term: tpl.term }).distinct('student');
-  return Student.find({
-    studentType: 'NORMAL',
-    major: tpl.major,
-    currentSemester: tpl.semester,
-    _id: { $nin: scheduled },
-  })
-    .populate('user', 'fullName')
-    .sort({ studentId: 1 });
+// Assigned + unassigned students of a template from two parallel queries.
+// Assigned: their schedule this term is in the template's group. Unassigned: normal students
+// with no schedule at all this term. Both sorted by student ID.
+async function roster(tpl) {
+  const [schedules, students] = await Promise.all([
+    ProcessedSchedule.find({ term: tpl.term }).select('student studyGroup').lean(),
+    studentsOf(tpl.major, tpl.semester),
+  ]);
+  const groupOf = new Map(schedules.map((s) => [String(s.student), s.studyGroup]));
+  const group = String(tpl.studyGroup);
+  return {
+    assigned: students.filter((s) => groupOf.get(String(s._id)) === group),
+    unassigned: students.filter((s) => !groupOf.has(String(s._id)) && s.studentType === 'NORMAL'),
+  };
+}
+
+// Seats left for several templates with one CourseSlot query.
+// No linked slots → Infinity (no limit). A linked slot that no longer exists counts as 0 seats,
+// because reserveSeats can never take a seat in it, so the template really is full.
+async function seatsLeftMany(templates) {
+  const ids = [...new Set(templates.flatMap((t) => slotIdsOf(t.slots).map(String)))];
+  const slots = ids.length
+    ? await CourseSlot.find({ _id: { $in: ids } }).select('maxCapacity assignedCount').lean()
+    : [];
+  const free = new Map(slots.map((s) => [String(s._id), s.maxCapacity - (s.assignedCount || 0)]));
+  return templates.map((t) => {
+    const left = slotIdsOf(t.slots).map((id) => free.get(String(id)) ?? 0);
+    return left.length ? Math.max(0, Math.min(...left)) : Infinity;
+  });
 }
 
 // Point these students at the template: student fields, their schedule copy, and the audit log.
 async function writeSchedules(tpl, ids, staffUserId) {
   const now = new Date();
-  const slots = tpl.toObject().slots;
+  // Works with a Mongoose document or a lean object.
+  const slots = typeof tpl.toObject === 'function' ? tpl.toObject().slots : tpl.slots;
   const group = String(tpl.studyGroup);
 
   await Promise.all([
@@ -113,31 +135,46 @@ async function assignStudents(tpl, students, staffUserId) {
   return students.length;
 }
 
-// Unassign: drop the schedule, free the seats the student actually holds, back to the pool.
-async function unassign(student, term) {
-  const schedule = await ProcessedSchedule.findOneAndDelete({ student: student._id, term });
-  if (schedule) await releaseSeats(slotIdsOf(schedule.slots));
-  student.studyGroup = undefined;
-  student.workflowStatus = 'Not Assigned';
-  student.blockingStep = 'None';
-  await student.save();
-  return !!schedule;
+// Unassign students from a template in a fixed number of queries, however many there are:
+// read their schedules in this group, delete them, free the seats they held, reset the students.
+// Only students whose schedule is in this template's group are touched. Returns how many.
+async function unassignMany(tpl, studentIds) {
+  const filter = { student: { $in: studentIds }, term: tpl.term, studyGroup: String(tpl.studyGroup) };
+  const schedules = await ProcessedSchedule.find(filter).select('student slots').lean();
+  if (!schedules.length) return 0;
+
+  const seats = new Map();
+  schedules.forEach((sch) =>
+    slotIdsOf(sch.slots).forEach((id) => seats.set(String(id), (seats.get(String(id)) || 0) + 1))
+  );
+  const ids = schedules.map((sch) => sch.student);
+  await Promise.all([
+    ProcessedSchedule.deleteMany({ _id: { $in: schedules.map((sch) => sch._id) } }),
+    releaseSeats(seats),
+    Student.updateMany(
+      { _id: { $in: ids } },
+      { $set: { workflowStatus: 'Not Assigned', blockingStep: 'None' }, $unset: { studyGroup: '' } }
+    ),
+  ]);
+  return schedules.length;
 }
 
-// Move to another template: reserve the new seats first so a full target never strands the student.
-async function move(student, fromTpl, toTpl, staffUserId) {
+// Move to another template: reserve the new seats first so a full target never strands the
+// student, then free the old seats and write the new schedule together.
+async function move(studentId, oldSchedule, toTpl, staffUserId) {
   if (!(await reserveSeats(slotIdsOf(toTpl.slots)))) return false;
-  const old = await ProcessedSchedule.findOne({ student: student._id, term: fromTpl.term });
-  if (old) await releaseSeats(slotIdsOf(old.slots));
-  await writeSchedules(toTpl, [student._id], staffUserId);
+  await Promise.all([
+    releaseSeats(slotIdsOf(oldSchedule.slots)),
+    writeSchedules(toTpl, [studentId], staffUserId),
+  ]);
   return true;
 }
 
 module.exports = {
   seatsLeft,
-  assignedStudents,
-  unassignedStudents,
+  seatsLeftMany,
+  roster,
   assignStudents,
-  unassign,
+  unassignMany,
   move,
 };
