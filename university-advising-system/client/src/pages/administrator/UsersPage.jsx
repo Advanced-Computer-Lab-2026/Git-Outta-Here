@@ -105,30 +105,30 @@ export default function UsersPage() {
       key: 'actions',
       title: 'Action',
       nowrap: true,
-      render: (_, user) => (
-        user.status === 'ACTIVE' ? (
+      render: (_, user) => {
+        const isActive = user.status === 'ACTIVE';
+        return (
           <button
             type="button"
-            className="admin-users__action admin-users__action--danger"
+            role="switch"
+            aria-checked={isActive}
+            aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${user.fullName || 'account'}`}
+            title={isActive ? 'Deactivate account' : 'Activate account'}
+            className={`admin-users__toggle${isActive ? ' is-on' : ''}`}
+            disabled={Boolean(updatingUserId)}
             onClick={() => {
-              setActionError('');
-              setUserToDeactivate(user);
+              if (isActive) {
+                setActionError('');
+                setUserToDeactivate(user);
+              } else {
+                updateStatus(user, 'ACTIVE');
+              }
             }}
-            disabled={Boolean(updatingUserId)}
           >
-            Deactivate
+            <span className="admin-users__toggle-knob" aria-hidden="true" />
           </button>
-        ) : (
-          <button
-            type="button"
-            className="admin-users__action admin-users__action--secondary"
-            onClick={() => updateStatus(user, 'ACTIVE')}
-            disabled={Boolean(updatingUserId)}
-          >
-            {updatingUserId === user._id ? 'Updating…' : 'Activate'}
-          </button>
-        )
-      ),
+        );
+      },
     },
   ];
 
@@ -178,8 +178,16 @@ export default function UsersPage() {
         </div>
       </section>
 
-      {(roleFilter || statusFilter) && (
+      {(searchQuery.trim() || roleFilter || statusFilter) && (
         <div className="sf-active">
+          {searchQuery.trim() && (
+            <span className="sf-chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search" onClick={() => setSearchQuery('')}>
+                ×
+              </button>
+            </span>
+          )}
           {roleFilter && (
             <span className="sf-chip">
               Role: {formatRole(roleFilter)}

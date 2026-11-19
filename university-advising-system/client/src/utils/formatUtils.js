@@ -34,7 +34,7 @@ export function formatStudentType(value) {
 export function formatAcademicStanding(value) {
   if (!value) return '—';
   const normalized = String(value).trim().toUpperCase();
-  if (normalized === 'GOOD_ACADEMIC_STANDING') return 'Good Standing';
+  if (normalized === 'GOOD_ACADEMIC_STANDING') return 'Good Academic Standing';
   if (normalized === 'WARNING') return 'Warning';
   if (normalized === 'PROBATION') return 'Probation';
   return formatTitleWords(normalized);
