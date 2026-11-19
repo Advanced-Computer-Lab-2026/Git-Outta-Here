@@ -186,6 +186,29 @@ exports.assignStudents = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+// Unassign the first N assigned students (same order as the Assigned list: by student ID).
+exports.unassignStudents = async (req, res, next) => {
+  try {
+    const count = Number(req.body.count);
+    if (!Number.isInteger(count) || count < 1)
+      return errorResponse(res, 'count must be a positive whole number', 400);
+
+    const tpl = await ScheduleTemplate.findById(req.params.id);
+    if (!tpl) return errorResponse(res, 'Template not found', 404);
+
+    const assigned = await assignment.assignedStudents(tpl);
+    if (count > assigned.length)
+      return errorResponse(res, `Only ${assigned.length} student${assigned.length === 1 ? ' is' : 's are'} assigned to this template`, 409);
+
+    // One at a time: each unassign releases that student's seats before the next.
+    let removed = 0;
+    for (const student of assigned.slice(0, count)) {
+      if (await assignment.unassign(student, tpl.term)) removed += 1;
+    }
+    return successResponse(res, { removed }, `Unassigned ${removed} student${removed === 1 ? '' : 's'}`);
+  } catch (e) { next(e); }
+};
+
 // Take a student off this template (frees the seat; student returns to the unassigned pool).
 exports.removeStudent = async (req, res, next) => {
   try {
@@ -230,24 +253,3 @@ exports.moveStudent = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-exports.remove = async (req, res, next) => {
-  try {
-    const tpl = await ScheduleTemplate.findById(req.params.id);
-    if (tpl) {
-      const assigned = await countAssignedStudents(tpl);
-      if (assigned > 0) return errorResponse(res, lockedMessage(assigned, 'deleted'), 409);
-      await tpl.deleteOne();
-    }
-    return successResponse(res, null, 'Template deleted');
-  } catch (e) { next(e); }
-};
-exports.deleteTemplate = async (req, res, next) => {
-  try {
-    const tpl = await ScheduleTemplate.findById(req.params.id);
-    if (!tpl) return errorResponse(res, 'Template not found', 404);
-    const assigned = await countAssignedStudents(tpl);
-    if (assigned > 0) return errorResponse(res, lockedMessage(assigned, 'deleted'), 409);
-    await tpl.deleteOne();
-    return successResponse(res, {}, 'Template deleted successfully');
-  } catch (e) { next(e); }
-};

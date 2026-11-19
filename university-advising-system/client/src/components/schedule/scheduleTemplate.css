@@ -70,10 +70,46 @@
   outline: none;
 }
 
+/* Toolbar + table as one block, so the page's 24px section gap doesn't push them apart. */
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .template-list__toolbar {
   display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Actions column hugs its button at the row's end instead of leaving dead space after it. */
+.coordinator-advisors .template-list__table th:last-child,
+.coordinator-advisors .template-list__table td:last-child {
+  width: 1%;
+}
+
+/* Header starts where the button starts, like the other columns' headers and data. */
+.coordinator-advisors .template-list__table th:last-child {
+  text-align: left !important;
+}
+
+.template-list__table .template-list__actions {
   justify-content: flex-end;
-  margin-bottom: 12px;
+}
+
+/* Active term label: same look as the course name on the student's registered-course page
+   (.acct-schedule .admin-schedule__calendar-title), but a span, not a heading. */
+.template-list__term {
+  color: #171717;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* Keeps the button on the right edge whether or not the term label renders. */
+.template-list__toolbar .template-list__create {
+  margin-left: auto;
 }
 
 .template-list__create {
@@ -101,31 +137,30 @@
   outline-offset: 2px;
 }
 
-.coordinator-advisors .template-list__actions .template-list__icon-btn {
-  min-width: 40px;
-  width: 40px;
-  padding: 0;
-  margin-left: auto;
-  border: none;
-  background: transparent;
-  color: #b8b8b8;
-}
-
-.coordinator-advisors .template-list__actions .template-list__icon-btn:hover:not(:disabled) {
-  border: none;
-  background: transparent;
-  color: #8f8f8f;
-  transform: none;
-}
-
 /* ── Assign students page ── */
-.template-students__identity .acct-identity__copy {
-  gap: 12px;
+
+/* Both tabs share one column layout, so Name and Student ID don't shift when switching tabs.
+   Actions is only as wide as Move + Remove (208px of buttons + 32px cell padding),
+   so there's no dead space after the buttons. Headers start where their data starts. */
+.coordinator-advisors .template-students__table .data-table__table {
+  table-layout: fixed;
+  width: 100%;
 }
 
-.template-students__assign {
-  display: flex;
-  align-items: center;
+.coordinator-advisors .template-students__table th,
+.coordinator-advisors .template-students__table td {
+  text-align: left !important;
+}
+
+.coordinator-advisors .template-students__table th:first-child {
+  width: 50%;
+}
+
+.coordinator-advisors .template-students__table th:last-child {
+  width: 240px;
+}
+
+.template-students__identity .acct-identity__copy {
   gap: 12px;
 }
 
@@ -134,21 +169,65 @@
   flex-wrap: wrap;
 }
 
-.template-students__assign {
+/* Bulk assign sits on the title row, vertically centred with the group name. */
+.template-students__bulk {
+  flex-shrink: 0;
   margin-left: auto;
 }
 
-.template-students__assign input {
-  width: 190px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 14px;
+.template-students__bulk:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
-/* The wrapper carries the hover text, because a disabled select does not show its own. */
+/* Bulk assign popup: one field-like control [ − | n | + ], centred in the popup. */
+.template-students__stepper {
+  display: flex;
+  width: fit-content;
+  align-items: stretch;
+  height: 40px;
+  margin: 0 auto 24px;
+  border: 1px solid #cdc6b4; /* same border as the project's inputs */
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.template-students__stepper button {
+  width: 40px;
+  min-width: 40px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #fff;
+  color: #393939;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.template-students__stepper button:hover:not(:disabled) {
+  background: #f7f6f1;
+}
+
+.template-students__stepper button:disabled {
+  cursor: not-allowed;
+  color: #c4c1b8;
+}
+
+.template-students__stepper-value {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  border-left: 1px solid #e1dfd8;
+  border-right: 1px solid #e1dfd8;
+  color: #171717;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The wrapper carries the hover text, because a disabled button does not show its own. */
 .template-students__move-wrap {
   display: inline-block;
 }
@@ -158,27 +237,63 @@
   cursor: not-allowed;
 }
 
-/* Looks like the other action buttons, with a chevron to show it opens a list. */
-.coordinator-advisors .template-students__move {
-  appearance: none;
-  -webkit-appearance: none;
-  /* A select sizes to its longest option, so pin the width. */
-  width: 120px;
-  min-width: 0;
-  padding: 0 32px 0 16px;
-  text-align: left;
-  --move-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23393939' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-image: var(--move-chevron);
-  background-repeat: no-repeat;
-  background-position: right 14px center;
+/* Move popup: one card per other group of the same major/semester. */
+.template-students__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0 0 24px;
 }
 
-/* The shared hover rule resets `background`, so restate the chevron here. */
-.coordinator-advisors .template-students__move:hover:not(:disabled) {
-  background-color: #f7f6f1;
-  background-image: var(--move-chevron);
-  background-repeat: no-repeat;
-  background-position: right 14px center;
+.template-students__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e1dfd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #171717;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.template-students__group:hover:not(:disabled) {
+  background: #f7f6f1;
+}
+
+.template-students__group.is-selected {
+  border-color: #e5ce63;
+  background: #fbf5d9;
+}
+
+.template-students__group:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.55);
+  outline-offset: 2px;
+}
+
+.template-students__group:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.template-students__group-name {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.template-students__group-seats {
+  color: #62615c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.template-students__move-confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .template-list__actions {

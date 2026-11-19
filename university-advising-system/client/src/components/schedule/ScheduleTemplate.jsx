@@ -39,26 +39,6 @@ const unwrapList = (res) => {
   return [];
 };
 
-const UI = {
-  ink: '#171717',
-  border: '#e8e6e0',
-  paper: '#ffffff',
-  modalShadow: '0 24px 70px rgba(0, 0, 0, 0.2)',
-  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-};
-
-const secondaryButton = {
-  background: '#fff',
-  border: `1px solid ${UI.border}`,
-  color: UI.ink,
-  padding: '6px 14px',
-  borderRadius: 10,
-  fontWeight: 600,
-  fontSize: 13,
-  cursor: 'pointer',
-  fontFamily: UI.font,
-};
-
 export default function ScheduleTemplate() {
   const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -77,7 +57,6 @@ export default function ScheduleTemplate() {
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmModal, setConfirmModal] = useState(null);
 
   useEffect(() => {
     if (!banner) return undefined;
@@ -85,9 +64,11 @@ export default function ScheduleTemplate() {
     return () => window.clearTimeout(timeout);
   }, [banner]);
 
+  // The list only shows the active term's templates; the term is shown once in the toolbar.
   const loadTemplates = async () => {
+    if (!activeTerm?.name) return;
     try {
-      setTemplates(unwrapList(await templateService.getAll()));
+      setTemplates(unwrapList(await templateService.getAll({ term: activeTerm.name })));
       setError('');
     } catch (e) {
       setError(e.response?.data?.message || e.message);
@@ -96,6 +77,9 @@ export default function ScheduleTemplate() {
 
   useEffect(() => {
     loadTemplates();
+  }, [activeTerm?.name]);
+
+  useEffect(() => {
     termService
       .getActive()
       .then((res) => setActiveTerm(res?.data || res))
@@ -288,21 +272,6 @@ export default function ScheduleTemplate() {
     }
   };
 
-  const handleDelete = (id) =>
-    setConfirmModal({
-      title: 'Delete Template',
-      message: 'Are you sure you want to delete this template? This action cannot be undone.',
-      onConfirm: async () => {
-        try {
-          await templateService.delete(id);
-          await loadTemplates();
-          showSuccess('Template deleted');
-        } catch (e) {
-          setError(e.response?.data?.message || e.message);
-        }
-      },
-    });
-
   const handleAssignStudents = (row) => navigate(`/coordinator/schedule-templates/${row._id}/students`);
 
   const typeOf = (slot) => String(slot.componentType || 'lecture').toLowerCase();
@@ -363,7 +332,6 @@ export default function ScheduleTemplate() {
     { key: 'major', title: 'Major', align: 'center', render: (value) => <span className="coordinator-advisors__name">{value}</span> },
     { key: 'semester', align: 'center', title: 'Semester', render: (value) => value },
     { key: 'studyGroup', align: 'center', title: 'Group', render: (value) => value },
-    { key: 'term', align: 'center', title: 'Term', render: (value) => value },
     { key: 'slots', align: 'center', title: 'Slots', render: (_, row) => (row.slots || []).length },
     {
       key: 'actions',
@@ -379,22 +347,6 @@ export default function ScheduleTemplate() {
           >
             Assign students
           </button>
-          <button
-            type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--remove template-list__icon-btn"
-            disabled={Number(row.assignedCount) > 0}
-            title={Number(row.assignedCount) > 0 ? 'Students are assigned to this template' : 'Delete template'}
-            aria-label="Delete template"
-            onClick={() => handleDelete(row._id)}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 6h18" />
-              <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <path d="M10 11v6" />
-              <path d="M14 11v6" />
-            </svg>
-          </button>
         </div>
       ),
     },
@@ -406,8 +358,9 @@ export default function ScheduleTemplate() {
       {banner && <Notice variant="warning">{banner}</Notice>}
 
       {mode === 'list' && (
-        <>
+        <div className="template-list">
           <div className="template-list__toolbar">
+            {activeTerm?.name && <span className="template-list__term">{activeTerm.name}</span>}
             <button type="button" className="template-list__create" onClick={() => setSearchParams({ new: '1' })}>
               Create Template
             </button>
@@ -421,7 +374,7 @@ export default function ScheduleTemplate() {
             className="coordinator-advisors__table template-list__table sf-table"
             emptyMessage="No templates yet."
           />
-        </>
+        </div>
       )}
 
       {mode !== 'list' && (
@@ -507,29 +460,6 @@ export default function ScheduleTemplate() {
         </>
       )}
 
-      {confirmModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: 20 }}>
-          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${UI.border}`, fontFamily: UI.font }}>
-            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 650 }}>{confirmModal.title}</h3>
-            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>{confirmModal.message}</p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button type="button" onClick={() => setConfirmModal(null)} style={{ ...secondaryButton, flex: 1, padding: '12px 0' }}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  confirmModal.onConfirm();
-                  setConfirmModal(null);
-                }}
-                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
-              >
-                Confirm
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
