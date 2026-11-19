@@ -9,7 +9,8 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 1
+    "assignedCount": 2,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc001c872370a0ea11800",
@@ -21,7 +22,8 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc001c872370a0ea11800",
@@ -33,7 +35,8 @@
     "endTime": "11:30",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc001c872370a0ea11800",
@@ -45,7 +48,8 @@
     "endTime": "11:30",
     "room": "C5.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc001c872370a0ea11800",
@@ -57,7 +61,8 @@
     "endTime": "11:30",
     "room": "C5.203",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc001c872370a0ea11800",
@@ -69,7 +74,8 @@
     "endTime": "11:30",
     "room": "C5.204",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc002c872370a0ea11801",
@@ -81,7 +87,8 @@
     "endTime": "13:15",
     "room": "B3.101 LAB",
     "maxCapacity": 25,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc002c872370a0ea11801",
@@ -93,7 +100,8 @@
     "endTime": "13:15",
     "room": "B3.101 LAB",
     "maxCapacity": 25,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc002c872370a0ea11801",
@@ -105,7 +113,8 @@
     "endTime": "13:15",
     "room": "B3.101 LAB",
     "maxCapacity": 25,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc003c872370a0ea11802",
@@ -117,7 +126,8 @@
     "endTime": "11:30",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "offeringId": "6abfc003c872370a0ea11802",
@@ -129,7 +139,8 @@
     "endTime": "11:30",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "offeringId": "6abfc003c872370a0ea11802",
@@ -141,7 +152,8 @@
     "endTime": "13:15",
     "room": "C5.205",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc003c872370a0ea11802",
@@ -153,7 +165,8 @@
     "endTime": "13:15",
     "room": "C5.206",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc003c872370a0ea11802",
@@ -165,7 +178,8 @@
     "endTime": "13:15",
     "room": "C5.207",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -177,7 +191,8 @@
     "endTime": "15:15",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Nada El-Fishawy"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -189,7 +204,8 @@
     "endTime": "15:15",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nada El-Fishawy"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -201,7 +217,8 @@
     "endTime": "09:45",
     "room": "C5.301",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -213,7 +230,8 @@
     "endTime": "09:45",
     "room": "C5.302",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -225,7 +243,8 @@
     "endTime": "09:45",
     "room": "C5.303",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -237,7 +256,8 @@
     "endTime": "17:15",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -249,7 +269,8 @@
     "endTime": "17:15",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc005c872370a0ea11804",
@@ -261,67 +282,73 @@
     "endTime": "17:15",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
-    "day": "Saturday",
+    "day": "Sunday",
     "startTime": "08:15",
     "endTime": "09:45",
     "room": "H16",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
-    "day": "Monday",
+    "day": "Tuesday",
     "startTime": "08:15",
     "endTime": "09:45",
     "room": "H16",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Wednesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C6.301",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Thursday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C6.302",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc006c872370a0ea11805",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 3,
-    "day": "Wednesday",
+    "day": "Saturday",
     "startTime": "10:00",
     "endTime": "11:30",
     "room": "C6.303",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc007c872370a0ea11806",
@@ -333,7 +360,8 @@
     "endTime": "11:30",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc007c872370a0ea11806",
@@ -345,7 +373,8 @@
     "endTime": "11:30",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc007c872370a0ea11806",
@@ -357,7 +386,8 @@
     "endTime": "09:45",
     "room": "C6.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc007c872370a0ea11806",
@@ -369,7 +399,8 @@
     "endTime": "09:45",
     "room": "C6.102",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc007c872370a0ea11806",
@@ -381,7 +412,8 @@
     "endTime": "09:45",
     "room": "C6.103",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -393,7 +425,8 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nada El-Fishawy"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -405,7 +438,8 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nada El-Fishawy"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -417,7 +451,8 @@
     "endTime": "13:15",
     "room": "C5.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -429,7 +464,8 @@
     "endTime": "13:15",
     "room": "C5.102",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -441,7 +477,8 @@
     "endTime": "13:15",
     "room": "C5.103",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -453,7 +490,8 @@
     "endTime": "15:15",
     "room": "C7.301 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -465,7 +503,8 @@
     "endTime": "17:15",
     "room": "C7.301 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc008c872370a0ea11807",
@@ -477,7 +516,8 @@
     "endTime": "17:15",
     "room": "C7.301 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
   },
   {
     "offeringId": "6abfc009c872370a0ea11808",
@@ -489,7 +529,8 @@
     "endTime": "15:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "offeringId": "6abfc009c872370a0ea11808",
@@ -501,7 +542,8 @@
     "endTime": "15:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "offeringId": "6abfc009c872370a0ea11808",
@@ -513,7 +555,8 @@
     "endTime": "15:15",
     "room": "C6.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc009c872370a0ea11808",
@@ -525,7 +568,8 @@
     "endTime": "15:15",
     "room": "C6.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc009c872370a0ea11808",
@@ -537,7 +581,8 @@
     "endTime": "15:15",
     "room": "C6.203",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc010c872370a0ea11809",
@@ -549,7 +594,8 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Omar Khalil"
   },
   {
     "offeringId": "6abfc010c872370a0ea11809",
@@ -561,7 +607,8 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Omar Khalil"
   },
   {
     "offeringId": "6abfc010c872370a0ea11809",
@@ -573,7 +620,8 @@
     "endTime": "17:15",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc010c872370a0ea11809",
@@ -585,7 +633,8 @@
     "endTime": "17:15",
     "room": "C5.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc010c872370a0ea11809",
@@ -597,7 +646,8 @@
     "endTime": "17:15",
     "room": "C5.203",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc011c872370a0ea1180a",
@@ -609,7 +659,8 @@
     "endTime": "11:30",
     "room": "H16",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc011c872370a0ea1180a",
@@ -621,7 +672,8 @@
     "endTime": "11:30",
     "room": "H16",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc011c872370a0ea1180a",
@@ -633,7 +685,8 @@
     "endTime": "17:15",
     "room": "C5.301",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc011c872370a0ea1180a",
@@ -645,7 +698,8 @@
     "endTime": "17:15",
     "room": "C5.302",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -657,7 +711,8 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -669,7 +724,8 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -681,7 +737,8 @@
     "endTime": "09:45",
     "room": "C6.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -693,7 +750,8 @@
     "endTime": "09:45",
     "room": "C6.102",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -705,7 +763,8 @@
     "endTime": "09:45",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc012c872370a0ea1180b",
@@ -717,7 +776,8 @@
     "endTime": "11:30",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc013c872370a0ea1180c",
@@ -729,7 +789,8 @@
     "endTime": "15:15",
     "room": "H16",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc013c872370a0ea1180c",
@@ -741,7 +802,8 @@
     "endTime": "15:15",
     "room": "H16",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc014c872370a0ea1180d",
@@ -753,7 +815,8 @@
     "endTime": "17:15",
     "room": "H16",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc014c872370a0ea1180d",
@@ -765,7 +828,8 @@
     "endTime": "17:15",
     "room": "H16",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc015c872370a0ea1180e",
@@ -777,7 +841,8 @@
     "endTime": "17:15",
     "room": "H15",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc015c872370a0ea1180e",
@@ -789,7 +854,8 @@
     "endTime": "17:15",
     "room": "H15",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc016c872370a0ea1180f",
@@ -801,7 +867,8 @@
     "endTime": "17:15",
     "room": "H14",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc016c872370a0ea1180f",
@@ -813,7 +880,8 @@
     "endTime": "15:15",
     "room": "H14",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Nadia Soliman"
   },
   {
     "offeringId": "6abfc017c872370a0ea11810",
@@ -825,7 +893,8 @@
     "endTime": "09:45",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc017c872370a0ea11810",
@@ -837,7 +906,8 @@
     "endTime": "09:45",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc018c872370a0ea11811",
@@ -849,7 +919,8 @@
     "endTime": "11:30",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc018c872370a0ea11811",
@@ -861,7 +932,8 @@
     "endTime": "11:30",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc019c872370a0ea11812",
@@ -873,7 +945,8 @@
     "endTime": "13:15",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc019c872370a0ea11812",
@@ -885,7 +958,8 @@
     "endTime": "13:15",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc020c872370a0ea11813",
@@ -897,7 +971,8 @@
     "endTime": "15:15",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc020c872370a0ea11813",
@@ -909,7 +984,8 @@
     "endTime": "15:15",
     "room": "H17",
     "maxCapacity": 200,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hanan Wagdi"
   },
   {
     "offeringId": "6abfc021c872370a0ea11814",
@@ -921,7 +997,8 @@
     "endTime": "09:45",
     "room": "C5.201",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "offeringId": "6abfc021c872370a0ea11814",
@@ -933,7 +1010,8 @@
     "endTime": "09:45",
     "room": "C5.201",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "offeringId": "6abfc021c872370a0ea11814",
@@ -945,7 +1023,8 @@
     "endTime": "09:45",
     "room": "C5.202",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc021c872370a0ea11814",
@@ -957,43 +1036,47 @@
     "endTime": "09:45",
     "room": "C5.203",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C5.301",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
-    "day": "Wednesday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Monday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C5.301",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc022c872370a0ea11815",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
-    "day": "Monday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Thursday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C5.302",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc022c872370a0ea11815",
@@ -1005,7 +1088,8 @@
     "endTime": "11:30",
     "room": "C5.303",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc023c872370a0ea11816",
@@ -1013,23 +1097,25 @@
     "type": "lecture",
     "groupNumber": 1,
     "day": "Sunday",
-    "startTime": "11:45",
-    "endTime": "13:15",
-    "room": "C6.101",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H1",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc023c872370a0ea11816",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
-    "day": "Wednesday",
-    "startTime": "11:45",
-    "endTime": "13:15",
-    "room": "C6.102",
+    "day": "Tuesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H1",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc023c872370a0ea11816",
@@ -1041,7 +1127,8 @@
     "endTime": "13:15",
     "room": "C6.103",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc023c872370a0ea11816",
@@ -1053,7 +1140,8 @@
     "endTime": "13:15",
     "room": "C6.104",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc024c872370a0ea11817",
@@ -1063,9 +1151,10 @@
     "day": "Sunday",
     "startTime": "13:45",
     "endTime": "15:15",
-    "room": "C6.201",
+    "room": "H1",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "offeringId": "6abfc024c872370a0ea11817",
@@ -1077,7 +1166,8 @@
     "endTime": "15:15",
     "room": "C6.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "offeringId": "6abfc024c872370a0ea11817",
@@ -1089,7 +1179,8 @@
     "endTime": "15:15",
     "room": "C6.203",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   },
   {
     "offeringId": "6abfc024c872370a0ea11817",
@@ -1101,7 +1192,8 @@
     "endTime": "15:15",
     "room": "C6.204",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   },
   {
     "offeringId": "6abfc025c872370a0ea11818",
@@ -1111,9 +1203,10 @@
     "day": "Sunday",
     "startTime": "15:45",
     "endTime": "17:15",
-    "room": "C5.201",
+    "room": "H1",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc025c872370a0ea11818",
@@ -1125,7 +1218,8 @@
     "endTime": "17:15",
     "room": "C5.202",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc025c872370a0ea11818",
@@ -1137,7 +1231,8 @@
     "endTime": "17:15",
     "room": "C5.203",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc025c872370a0ea11818",
@@ -1149,7 +1244,8 @@
     "endTime": "17:15",
     "room": "C5.204",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc026c872370a0ea11819",
@@ -1159,9 +1255,10 @@
     "day": "Monday",
     "startTime": "08:15",
     "endTime": "09:45",
-    "room": "C5.301",
+    "room": "H1",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "offeringId": "6abfc026c872370a0ea11819",
@@ -1171,9 +1268,10 @@
     "day": "Thursday",
     "startTime": "08:15",
     "endTime": "09:45",
-    "room": "C5.302",
+    "room": "H1",
     "maxCapacity": 40,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "offeringId": "6abfc026c872370a0ea11819",
@@ -1185,7 +1283,8 @@
     "endTime": "09:45",
     "room": "C5.303",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   },
   {
     "offeringId": "6abfc026c872370a0ea11819",
@@ -1197,19 +1296,21 @@
     "endTime": "09:45",
     "room": "C5.304",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   },
   {
     "offeringId": "6abfc027c872370a0ea1181a",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 1,
-    "day": "Monday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Wednesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C6.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "offeringId": "6abfc027c872370a0ea1181a",
@@ -1221,7 +1322,8 @@
     "endTime": "11:30",
     "room": "C6.102",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc027c872370a0ea1181a",
@@ -1233,7 +1335,8 @@
     "endTime": "11:30",
     "room": "C6.103",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "offeringId": "6abfc028c872370a0ea1181b",
@@ -1245,7 +1348,8 @@
     "endTime": "13:15",
     "room": "C6.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Hossam El-Din Ahmed"
   },
   {
     "offeringId": "6abfc028c872370a0ea1181b",
@@ -1257,7 +1361,8 @@
     "endTime": "13:15",
     "room": "C6.202",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc028c872370a0ea1181b",
@@ -1269,31 +1374,34 @@
     "endTime": "13:15",
     "room": "C6.203",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mostafa Kamel"
   },
   {
     "offeringId": "6abfc029c872370a0ea1181c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 1,
-    "day": "Tuesday",
-    "startTime": "13:45",
-    "endTime": "15:15",
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C7.201 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc029c872370a0ea1181c",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lab",
     "groupNumber": 2,
-    "day": "Saturday",
-    "startTime": "13:45",
-    "endTime": "15:15",
+    "day": "Tuesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C7.201 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "offeringId": "6abfc030c872370a0ea1181d",
@@ -1305,19 +1413,21 @@
     "endTime": "15:15",
     "room": "C6.301",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Omar Khalil"
   },
   {
     "offeringId": "6abfc030c872370a0ea1181d",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
-    "day": "Tuesday",
-    "startTime": "15:45",
-    "endTime": "17:15",
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C6.302",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc030c872370a0ea1181d",
@@ -1329,7 +1439,8 @@
     "endTime": "17:15",
     "room": "C6.303",
     "maxCapacity": 15,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc031c872370a0ea1181e",
@@ -1341,7 +1452,8 @@
     "endTime": "09:45",
     "room": "C7.301 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc031c872370a0ea1181e",
@@ -1353,127 +1465,138 @@
     "endTime": "09:45",
     "room": "C7.301 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "offeringId": "6abfc032c872370a0ea1181f",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
-    "groupNumber": 1,
-    "day": "Saturday",
-    "startTime": "08:15",
-    "endTime": "09:45",
-    "room": "H13",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lecture",
-    "groupNumber": 2,
-    "day": "Monday",
-    "startTime": "08:15",
-    "endTime": "09:45",
-    "room": "H13",
-    "maxCapacity": 250,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
     "groupNumber": 1,
     "day": "Sunday",
     "startTime": "08:15",
     "endTime": "09:45",
-    "room": "C4.101",
-    "maxCapacity": 30,
-    "assignedCount": 0
+    "room": "H13",
+    "maxCapacity": 250,
+    "assignedCount": 2,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "08:15",
-    "endTime": "09:45",
-    "room": "C4.102",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "tutorial",
-    "groupNumber": 3,
-    "day": "Wednesday",
-    "startTime": "08:15",
-    "endTime": "09:45",
-    "room": "C4.103",
-    "maxCapacity": 30,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "10:00",
-    "endTime": "11:30",
-    "room": "C7.101 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 2,
-    "day": "Tuesday",
-    "startTime": "10:00",
-    "endTime": "11:30",
-    "room": "C7.101 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc032c872370a0ea1181f",
-    "termId": "6abf8000c872370a0ea11700",
-    "type": "lab",
-    "groupNumber": 3,
-    "day": "Wednesday",
-    "startTime": "10:00",
-    "endTime": "11:30",
-    "room": "C7.101 LAB",
-    "maxCapacity": 20,
-    "assignedCount": 0
-  },
-  {
-    "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
+    "groupNumber": 2,
+    "day": "Wednesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H13",
+    "maxCapacity": 250,
+    "assignedCount": 2,
+    "instructor": "Dr. Karim Zaki"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
     "groupNumber": 1,
     "day": "Saturday",
     "startTime": "10:00",
     "endTime": "11:30",
-    "room": "H13",
+    "room": "C4.101",
+    "maxCapacity": 30,
+    "assignedCount": 2,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 2,
+    "day": "Sunday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C4.102",
+    "maxCapacity": 30,
+    "assignedCount": 1,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 3,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C4.103",
+    "maxCapacity": 30,
+    "assignedCount": 1,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 1,
+    "day": "Tuesday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C7.101 LAB",
+    "maxCapacity": 20,
+    "assignedCount": 2,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 2,
+    "day": "Wednesday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C7.101 LAB",
+    "maxCapacity": 20,
+    "assignedCount": 1,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc032c872370a0ea1181f",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 3,
+    "day": "Thursday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C7.101 LAB",
+    "maxCapacity": 20,
+    "assignedCount": 1,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "offeringId": "6abfc033c872370a0ea11820",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H1",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc033c872370a0ea11820",
     "termId": "6abf8000c872370a0ea11700",
     "type": "lecture",
     "groupNumber": 2,
-    "day": "Monday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Saturday",
+    "startTime": "11:45",
+    "endTime": "13:15",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "offeringId": "6abfc033c872370a0ea11820",
@@ -1485,7 +1608,8 @@
     "endTime": "13:15",
     "room": "C4.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc033c872370a0ea11820",
@@ -1497,7 +1621,8 @@
     "endTime": "13:15",
     "room": "C4.102",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc033c872370a0ea11820",
@@ -1509,7 +1634,8 @@
     "endTime": "13:15",
     "room": "C4.103",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "offeringId": "6abfc034c872370a0ea11821",
@@ -1521,7 +1647,8 @@
     "endTime": "15:15",
     "room": "C7.401 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc034c872370a0ea11821",
@@ -1533,7 +1660,8 @@
     "endTime": "15:15",
     "room": "C7.401 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc034c872370a0ea11821",
@@ -1545,7 +1673,8 @@
     "endTime": "15:15",
     "room": "C7.401 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc035c872370a0ea11822",
@@ -1555,9 +1684,10 @@
     "day": "Saturday",
     "startTime": "11:45",
     "endTime": "13:15",
-    "room": "H13",
+    "room": "H1",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Dr. Maged El-Sisi"
   },
   {
     "offeringId": "6abfc035c872370a0ea11822",
@@ -1569,7 +1699,8 @@
     "endTime": "13:15",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Maged El-Sisi"
   },
   {
     "offeringId": "6abfc035c872370a0ea11822",
@@ -1581,7 +1712,8 @@
     "endTime": "17:15",
     "room": "C4.101",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc035c872370a0ea11822",
@@ -1593,7 +1725,8 @@
     "endTime": "17:15",
     "room": "C4.102",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc035c872370a0ea11822",
@@ -1605,7 +1738,8 @@
     "endTime": "17:15",
     "room": "C4.103",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc036c872370a0ea11823",
@@ -1617,7 +1751,8 @@
     "endTime": "15:15",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 3,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "offeringId": "6abfc036c872370a0ea11823",
@@ -1629,19 +1764,21 @@
     "endTime": "15:15",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "offeringId": "6abfc036c872370a0ea11823",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "08:15",
-    "endTime": "09:45",
+    "day": "Wednesday",
+    "startTime": "10:00",
+    "endTime": "11:30",
     "room": "C4.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc036c872370a0ea11823",
@@ -1653,7 +1790,8 @@
     "endTime": "09:45",
     "room": "C4.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "offeringId": "6abfc037c872370a0ea11824",
@@ -1665,19 +1803,21 @@
     "endTime": "11:30",
     "room": "H13",
     "maxCapacity": 250,
-    "assignedCount": 0
+    "assignedCount": 5,
+    "instructor": "Dr. Maged El-Sisi"
   },
   {
     "offeringId": "6abfc037c872370a0ea11824",
     "termId": "6abf8000c872370a0ea11700",
     "type": "tutorial",
     "groupNumber": 1,
-    "day": "Sunday",
-    "startTime": "10:00",
-    "endTime": "11:30",
+    "day": "Tuesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
     "room": "C4.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 3,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc037c872370a0ea11824",
@@ -1689,7 +1829,8 @@
     "endTime": "11:30",
     "room": "C4.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 1,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "offeringId": "6abfc037c872370a0ea11824",
@@ -1701,12 +1842,13 @@
     "endTime": "11:30",
     "room": "C4.203",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 2,
+    "instructor": "Eng. Mariam Nabil"
   },
   {
     "_id": "6abfd002c872370a0ea10001",
     "offeringId": "6abfc002c872370a0ea10001",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Saturday",
@@ -1714,12 +1856,13 @@
     "endTime": "09:45",
     "room": "H1",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "_id": "6abfd002c872370a0ea10002",
     "offeringId": "6abfc002c872370a0ea10001",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 1,
     "day": "Saturday",
@@ -1727,12 +1870,13 @@
     "endTime": "11:30",
     "room": "C5.101",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "_id": "6abfd002c872370a0ea10003",
     "offeringId": "6abfc002c872370a0ea10001",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Saturday",
@@ -1740,12 +1884,13 @@
     "endTime": "13:15",
     "room": "H1",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Ahmed Hassan"
   },
   {
     "_id": "6abfd002c872370a0ea10004",
     "offeringId": "6abfc002c872370a0ea10001",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 2,
     "day": "Sunday",
@@ -1753,12 +1898,13 @@
     "endTime": "09:45",
     "room": "C5.102",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Tarek Mansour"
   },
   {
     "_id": "6abfd002c872370a0ea10015",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Sunday",
@@ -1766,12 +1912,13 @@
     "endTime": "11:30",
     "room": "H2",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "_id": "6abfd002c872370a0ea10016",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 1,
     "day": "Monday",
@@ -1779,12 +1926,13 @@
     "endTime": "09:45",
     "room": "C5.103",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "_id": "6abfd002c872370a0ea10017",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lab",
     "groupNumber": 1,
     "day": "Wednesday",
@@ -1792,12 +1940,13 @@
     "endTime": "11:30",
     "room": "C5.203",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "_id": "6abfd002c872370a0ea10018",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Sunday",
@@ -1805,12 +1954,13 @@
     "endTime": "15:15",
     "room": "H2",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Laila Mostafa"
   },
   {
     "_id": "6abfd002c872370a0ea10019",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 2,
     "day": "Monday",
@@ -1818,12 +1968,13 @@
     "endTime": "11:30",
     "room": "C5.104",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "_id": "6abfd002c872370a0ea1001a",
     "offeringId": "6abfc002c872370a0ea10002",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lab",
     "groupNumber": 2,
     "day": "Wednesday",
@@ -1831,12 +1982,13 @@
     "endTime": "15:15",
     "room": "C5.204",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Youssef Adel"
   },
   {
     "_id": "6abfd002c872370a0ea10029",
     "offeringId": "6abfc002c872370a0ea10003",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Monday",
@@ -1844,12 +1996,13 @@
     "endTime": "09:45",
     "room": "H3",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "_id": "6abfd002c872370a0ea1002a",
     "offeringId": "6abfc002c872370a0ea10003",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 1,
     "day": "Tuesday",
@@ -1857,12 +2010,13 @@
     "endTime": "11:30",
     "room": "C5.105",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "_id": "6abfd002c872370a0ea1002b",
     "offeringId": "6abfc002c872370a0ea10003",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Monday",
@@ -1870,12 +2024,13 @@
     "endTime": "13:15",
     "room": "H3",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
   },
   {
     "_id": "6abfd002c872370a0ea1002c",
     "offeringId": "6abfc002c872370a0ea10003",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 2,
     "day": "Tuesday",
@@ -1883,12 +2038,13 @@
     "endTime": "13:15",
     "room": "C5.106",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
   },
   {
     "_id": "6abfd002c872370a0ea1003d",
     "offeringId": "6abfc002c872370a0ea10004",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Tuesday",
@@ -1896,12 +2052,13 @@
     "endTime": "09:45",
     "room": "H4",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "_id": "6abfd002c872370a0ea1003e",
     "offeringId": "6abfc002c872370a0ea10004",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 1,
     "day": "Wednesday",
@@ -1909,12 +2066,13 @@
     "endTime": "09:45",
     "room": "C5.107",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "_id": "6abfd002c872370a0ea1003f",
     "offeringId": "6abfc002c872370a0ea10004",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Tuesday",
@@ -1922,12 +2080,13 @@
     "endTime": "11:30",
     "room": "H4",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
   },
   {
     "_id": "6abfd002c872370a0ea10040",
     "offeringId": "6abfc002c872370a0ea10004",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 2,
     "day": "Wednesday",
@@ -1935,12 +2094,13 @@
     "endTime": "13:15",
     "room": "C5.108",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
   },
   {
     "_id": "6abfd002c872370a0ea10051",
     "offeringId": "6abfc002c872370a0ea10005",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Wednesday",
@@ -1948,12 +2108,13 @@
     "endTime": "09:45",
     "room": "H5",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Omar Khalil"
   },
   {
     "_id": "6abfd002c872370a0ea10052",
     "offeringId": "6abfc002c872370a0ea10005",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lab",
     "groupNumber": 1,
     "day": "Thursday",
@@ -1961,12 +2122,13 @@
     "endTime": "11:30",
     "room": "C7.201",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "_id": "6abfd002c872370a0ea10053",
     "offeringId": "6abfc002c872370a0ea10005",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Wednesday",
@@ -1974,12 +2136,13 @@
     "endTime": "11:30",
     "room": "H5",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Omar Khalil"
   },
   {
     "_id": "6abfd002c872370a0ea10054",
     "offeringId": "6abfc002c872370a0ea10005",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lab",
     "groupNumber": 2,
     "day": "Thursday",
@@ -1987,12 +2150,13 @@
     "endTime": "13:15",
     "room": "C7.202",
     "maxCapacity": 30,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Hassan Ibrahim"
   },
   {
     "_id": "6abfd002c872370a0ea10065",
     "offeringId": "6abfc002c872370a0ea10006",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 1,
     "day": "Thursday",
@@ -2000,12 +2164,13 @@
     "endTime": "09:45",
     "room": "H6",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "_id": "6abfd002c872370a0ea10066",
     "offeringId": "6abfc002c872370a0ea10006",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 1,
     "day": "Thursday",
@@ -2013,12 +2178,13 @@
     "endTime": "11:30",
     "room": "C5.109",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   },
   {
     "_id": "6abfd002c872370a0ea10067",
     "offeringId": "6abfc002c872370a0ea10006",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "lecture",
     "groupNumber": 2,
     "day": "Thursday",
@@ -2026,12 +2192,13 @@
     "endTime": "13:15",
     "room": "H6",
     "maxCapacity": 150,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
   },
   {
     "_id": "6abfd002c872370a0ea10068",
     "offeringId": "6abfc002c872370a0ea10006",
-    "termId": "6abf8000c872370a0ea11701",
+    "termId": "6abf8000c872370a0ea11702",
     "type": "tutorial",
     "groupNumber": 2,
     "day": "Thursday",
@@ -2039,6 +2206,245 @@
     "endTime": "15:15",
     "room": "C5.110",
     "maxCapacity": 35,
-    "assignedCount": 0
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12001",
+    "offeringId": "6abfc038c872370a0ea11825",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H14",
+    "maxCapacity": 250,
+    "assignedCount": 2,
+    "instructor": "Dr. Sherif Abdelhamid"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12002",
+    "offeringId": "6abfc038c872370a0ea11825",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C5.201",
+    "maxCapacity": 30,
+    "assignedCount": 2,
+    "instructor": "Eng. Ahmed Zaki"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12003",
+    "offeringId": "6abfc040c872370a0ea11827",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Sunday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H14",
+    "maxCapacity": 250,
+    "assignedCount": 2,
+    "instructor": "Dr. Mahmoud Khalil"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12004",
+    "offeringId": "6abfc040c872370a0ea11827",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Tuesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "C5.201",
+    "maxCapacity": 30,
+    "assignedCount": 2,
+    "instructor": "Eng. Omar Fathy"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12005",
+    "offeringId": "6abfc039c872370a0ea11826",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "H14",
+    "maxCapacity": 250,
+    "assignedCount": 2,
+    "instructor": "Dr. Hany Mostafa"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12006",
+    "offeringId": "6abfc039c872370a0ea11826",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Wednesday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "C5.201",
+    "maxCapacity": 30,
+    "assignedCount": 2,
+    "instructor": "Eng. Amr Khaled"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12007",
+    "offeringId": "6abfc041c872370a0ea11828",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lab",
+    "groupNumber": 1,
+    "day": "Wednesday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C7.202 LAB",
+    "maxCapacity": 30,
+    "assignedCount": 2,
+    "instructor": "Eng. Mohamed Nour"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12008",
+    "offeringId": "6abfc036c872370a0ea11823",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "tutorial",
+    "groupNumber": 3,
+    "day": "Tuesday",
+    "startTime": "11:45",
+    "endTime": "13:15",
+    "room": "C4.203",
+    "maxCapacity": 30,
+    "assignedCount": 1,
+    "instructor": "Eng. Yasmine Samir"
+  },
+  {
+    "_id": "6abfd001c872370a0ea12009",
+    "offeringId": "6abfc017c872370a0ea11810",
+    "termId": "6abf8000c872370a0ea11700",
+    "type": "lecture",
+    "groupNumber": 3,
+    "day": "Sunday",
+    "startTime": "13:45",
+    "endTime": "15:15",
+    "room": "H17",
+    "maxCapacity": 200,
+    "assignedCount": 1,
+    "instructor": "Frau Heba Hassan"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11001",
+    "offeringId": "6abfc003c872370a0ea10001",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Sunday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H3",
+    "maxCapacity": 150,
+    "assignedCount": 0,
+    "instructor": "Dr. Sherif El-Kassas"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11002",
+    "offeringId": "6abfc003c872370a0ea10001",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Tuesday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "C5.105",
+    "maxCapacity": 35,
+    "assignedCount": 0,
+    "instructor": "Eng. Dina Farouk"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11003",
+    "offeringId": "6abfc003c872370a0ea10002",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Sunday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "H4",
+    "maxCapacity": 150,
+    "assignedCount": 0,
+    "instructor": "Dr. Amr Goneid"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11004",
+    "offeringId": "6abfc003c872370a0ea10002",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Wednesday",
+    "startTime": "10:00",
+    "endTime": "11:30",
+    "room": "C5.107",
+    "maxCapacity": 35,
+    "assignedCount": 0,
+    "instructor": "Eng. Sara Mahmoud"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11005",
+    "offeringId": "6abfc003c872370a0ea10003",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Saturday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H1",
+    "maxCapacity": 150,
+    "assignedCount": 0,
+    "instructor": "Dr. Nada El-Fishawy"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11006",
+    "offeringId": "6abfc003c872370a0ea10003",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "lab",
+    "groupNumber": 1,
+    "day": "Monday",
+    "startTime": "13:45",
+    "endTime": "15:15",
+    "room": "C7.401 LAB",
+    "maxCapacity": 30,
+    "assignedCount": 0,
+    "instructor": "Eng. Salma El-Masry"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11007",
+    "offeringId": "6abfc003c872370a0ea10004",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "lecture",
+    "groupNumber": 1,
+    "day": "Thursday",
+    "startTime": "08:15",
+    "endTime": "09:45",
+    "room": "H20",
+    "maxCapacity": 150,
+    "assignedCount": 0,
+    "instructor": "Dr. Karim Zaki"
+  },
+  {
+    "_id": "6abfd003c872370a0ea11008",
+    "offeringId": "6abfc003c872370a0ea10004",
+    "termId": "6abf8000c872370a0ea11701",
+    "type": "tutorial",
+    "groupNumber": 1,
+    "day": "Sunday",
+    "startTime": "13:45",
+    "endTime": "15:15",
+    "room": "C5.301",
+    "maxCapacity": 35,
+    "assignedCount": 0,
+    "instructor": "Eng. Nourhan Saleh"
   }
 ]

@@ -8,6 +8,32 @@ import TermCalendar, { isTermActive } from '../../components/administrator/TermC
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminTerms.css';
+import './adminOfferings.css';
+
+const parseWarning = (conf) => {
+  const str = String(conf || '').trim();
+  if (str.startsWith('Room Conflict:')) {
+    return { type: 'Room Conflict', details: str.replace(/^Room Conflict:\s*/i, '') };
+  }
+  if (str.startsWith('Instructor Conflict:')) {
+    return { type: 'Instructor Conflict', details: str.replace(/^Instructor Conflict:\s*/i, '') };
+  }
+  const roomMatch = str.match(/^(.+?)\s+&\s+(.+?)\s+·\s+Room\s+(\S+)\s*\((.+?)\)$/i);
+  if (roomMatch) {
+    return {
+      type: 'Room Conflict',
+      details: `Room ${roomMatch[3]} double-booked between ${roomMatch[1]} & ${roomMatch[2]} (${roomMatch[4]})`,
+    };
+  }
+  const instMatch = str.match(/^(.+?)\s+&\s+(.+?)\s+·\s+(.+?)\s*\((.+?)\)$/i);
+  if (instMatch) {
+    return {
+      type: 'Instructor Conflict',
+      details: `${instMatch[3]} double-booked between ${instMatch[1]} & ${instMatch[2]} (${instMatch[4]})`,
+    };
+  }
+  return { type: 'Schedule Warning', details: str };
+};
 
 const emptyForm = {
   name: '',
@@ -165,6 +191,15 @@ export default function TermsPage() {
     setIsModalOpen(true);
   };
 
+  const openDuplicateModal = (term) => {
+    setSelectedTerm(term);
+    setTargetTermId('');
+    setDuplicateResults(null);
+    setFormError('');
+    setModalType('duplicate');
+    setIsModalOpen(true);
+  };
+
   const closeModal = () => {
     if (!saving) setIsModalOpen(false);
   };
@@ -184,15 +219,16 @@ export default function TermsPage() {
     setFormError('');
     try {
       const match = selectedTerm?.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
-      if (!match) {
-        throw new Error(`Invalid source term name format "${selectedTerm?.name}". Expected format: Season YYYY (e.g. Winter 2026).`);
+      const payload = {
+        sourceTermId: selectedTerm._id,
+        targetTermId: targetTermId,
+      };
+      if (match) {
+        payload.sourceSeason = match[1];
+        payload.sourceYear = match[2];
       }
 
-      const result = await offeringService.duplicate({
-        sourceSeason: match[1],
-        sourceYear: match[2],
-        targetTermId: targetTermId,
-      });
+      const result = await offeringService.duplicate(payload);
 
       setDuplicateResults(result.data || result);
       setModalType('results');
@@ -302,6 +338,18 @@ export default function TermsPage() {
           >
             Edit
           </button>
+          {user?.role === 'administrator' && (
+            <button
+              type="button"
+              className="admin-terms__small-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDuplicateModal(term);
+              }}
+            >
+              Duplicate
+            </button>
+          )}
         </div>
       ),
     },
@@ -447,67 +495,66 @@ export default function TermsPage() {
             formError={formError}
           />
         ) : modalType === 'results' && duplicateResults ? (
-          <div className="admin-terms__results">
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-success">Created Offerings ({duplicateResults.created?.length || 0})</h4>
-              <div className="admin-terms__results-list" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: '0.5rem',
-                listStyle: 'none',
-                padding: 0
-              }}>
-                {duplicateResults.created?.length > 0 ? (
-                  duplicateResults.created.map((course, idx) => (
-                    <div key={idx} style={{
-                      padding: '0.25rem 0.5rem',
-                      backgroundColor: 'rgba(0,0,0,0.05)',
-                      borderRadius: '4px',
-                      fontSize: '0.9rem'
-                    }}>
-                      {course}
-                    </div>
-                  ))
-                ) : <p className="admin-terms__empty">No offerings were created.</p>}
+          <div className="admin-offerings__dup-results">
+            <div className="admin-offerings__dup-summary">
+              <div className="admin-offerings__dup-stat is-success">
+                <strong>{duplicateResults.created?.length || 0}</strong>
+                <span>Created</span>
+              </div>
+              <div className="admin-offerings__dup-stat is-neutral">
+                <strong>{duplicateResults.skipped?.length || 0}</strong>
+                <span>Skipped</span>
+              </div>
+              <div className={`admin-offerings__dup-stat ${duplicateResults.conflicts?.length > 0 ? 'is-danger' : 'is-neutral'}`}>
+                <strong>{Array.from(new Set(duplicateResults.conflicts || [])).length}</strong>
+                <span>Warnings</span>
               </div>
             </div>
 
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-warning">Skipped Offerings ({duplicateResults.skipped?.length || 0})</h4>
-              <div className="admin-terms__results-list" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: '0.5rem',
-                listStyle: 'none',
-                padding: 0
-              }}>
-                {duplicateResults.skipped?.length > 0 ? (
-                  duplicateResults.skipped.map((course, idx) => (
-                    <div key={idx} style={{
-                      padding: '0.25rem 0.5rem',
-                      backgroundColor: 'rgba(0,0,0,0.05)',
-                      borderRadius: '4px',
-                      fontSize: '0.9rem'
-                    }}>
-                      {course}
+            {duplicateResults.created?.length > 0 && (
+              <div className="admin-offerings__dup-section">
+                <h4 className="admin-offerings__dup-title">Created Drafts</h4>
+                <div className="admin-offerings__dup-table">
+                  {duplicateResults.created.map((code) => (
+                    <div key={code} className="admin-offerings__dup-row">
+                      <span className="admin-offerings__dup-code">{code}</span>
                     </div>
-                  ))
-                ) : <p className="admin-terms__empty">No offerings were skipped.</p>}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-error">Conflicts ({duplicateResults.conflicts?.length || 0})</h4>
-              <div className="admin-terms__results-list">
-                {duplicateResults.conflicts?.length > 0 ? (
-                  <ul style={{ paddingLeft: '1.2rem' }}>
-                    {duplicateResults.conflicts.map((conflict, idx) => (
-                      <li key={idx} className="admin-terms__conflict-item" style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>{conflict}</li>
-                    ))}
-                  </ul>
-                ) : <p className="admin-terms__empty">No conflicts found.</p>}
+            {duplicateResults.skipped?.length > 0 && (
+              <div className="admin-offerings__dup-section">
+                <h4 className="admin-offerings__dup-title">Skipped</h4>
+                <div className="admin-offerings__dup-table">
+                  {duplicateResults.skipped.map((code) => (
+                    <div key={code} className="admin-offerings__dup-row">
+                      <span className="admin-offerings__dup-code">{code}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {duplicateResults.conflicts?.length > 0 && (
+              <div className="admin-offerings__dup-section">
+                <h4 className="admin-offerings__dup-title is-danger">
+                  Schedule Warnings ({Array.from(new Set(duplicateResults.conflicts)).length})
+                </h4>
+                <div className="admin-offerings__dup-conflicts">
+                  {Array.from(new Set(duplicateResults.conflicts)).map((conf, i) => {
+                    const parsed = parseWarning(conf);
+                    return (
+                      <div key={i} className="admin-offerings__dup-conflict-item">
+                        <span className="admin-offerings__dup-conflict-badge">{parsed.type}</span>
+                        <span className="admin-offerings__dup-conflict-text">{parsed.details}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="admin-terms__modal-actions">
               <button type="button" className="admin-terms__submit" onClick={closeModal}>
@@ -517,6 +564,10 @@ export default function TermsPage() {
           </div>
         ) : modalType === 'duplicate' ? (
           <form className="admin-terms__form" onSubmit={handleDuplicateSubmit} noValidate>
+            <p className="admin-offerings__dup-desc" style={{ marginBottom: '12px' }}>
+              Duplicate course offerings and slot structures from <strong>{selectedTerm?.name}</strong> into another term as unpublished drafts.
+              Enrolled students and assigned counts will be reset, and existing offerings in the target term will be skipped.
+            </p>
             <div className="admin-terms__form-grid">
               <label className="admin-terms__field">
                 <span>Target Academic Term</span>
@@ -524,8 +575,10 @@ export default function TermsPage() {
                   value={targetTermId}
                   onChange={(e) => setTargetTermId(e.target.value)}
                   className="admin-terms__input"
+                  disabled={saving}
+                  required
                 >
-                  <option value="">Select a term...</option>
+                  <option value="">Select a target term...</option>
                   {terms
                     .filter((t) => t._id !== selectedTerm?._id)
                     .map((t) => (
@@ -536,12 +589,33 @@ export default function TermsPage() {
               </label>
               {formError && <div className="admin-terms__form-error" role="alert">{formError}</div>}
             </div>
+
+            {saving && (
+              <div className="admin-offerings__dup-loading" role="status" aria-live="polite" style={{ margin: '14px 0' }}>
+                <div className="admin-offerings__dup-loading-spinner" aria-hidden="true" />
+                <div className="admin-offerings__dup-loading-content">
+                  <h4 className="admin-offerings__dup-loading-title">Duplicating Course Offerings…</h4>
+                  <p className="admin-offerings__dup-loading-desc">
+                    Copying from <strong>{selectedTerm?.name}</strong> to{' '}
+                    <strong>{terms.find((t) => t._id === targetTermId)?.name || 'target term'}</strong>. Please wait…
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="admin-terms__modal-actions">
               <button type="button" className="admin-terms__secondary" onClick={() => setModalType('view')} disabled={saving}>
                 Cancel
               </button>
-              <button type="submit" className="admin-terms__submit" disabled={saving}>
-                {saving ? 'Duplicating…' : 'Confirm Duplicate'}
+              <button type="submit" className="admin-terms__submit" disabled={saving || !targetTermId}>
+                {saving ? (
+                  <>
+                    <span className="admin-offerings__btn-spinner" aria-hidden="true" />
+                    <span>Duplicating…</span>
+                  </>
+                ) : (
+                  'Confirm Duplicate'
+                )}
               </button>
             </div>
           </form>

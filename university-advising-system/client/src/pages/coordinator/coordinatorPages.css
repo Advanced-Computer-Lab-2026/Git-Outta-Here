@@ -248,7 +248,7 @@
 
 .coordinator-advisor__action {
   box-sizing: border-box;
-  min-width: 112px;
+  min-width: 120px;
   min-height: 40px;
   padding: 0 16px;
   display: inline-flex;
@@ -475,4 +475,71 @@
   .coordinator-dialog__details dt {
     margin-top: 8px;
   }
+}
+/* ── Theme colors on the Advisors page: statuses and red buttons ───────── */
+
+.coordinator-advisors .coordinator-advisors__status.is-active {
+  color: #43664e;
+}
+
+.coordinator-advisors .coordinator-advisors__status.is-inactive {
+  color: #7c7767;
+}
+
+.coordinator-advisors .coordinator-advisor__action--remove {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.coordinator-advisors .coordinator-advisor__action--remove:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+/* ── Theme colors on the Advisors page: error and success messages ─────── */
+
+.coordinator-advisors .admin-ui-notice--error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.coordinator-advisors .admin-ui-notice--success {
+  border-color: #a9d0b3;
+  background: #c5ecce;
+  color: #2c4e38;
+}
+
+/* Add (+) and remove (−) actions on the Advisors page: square icon buttons, same colors as before. */
+.coordinator-advisor__action.coordinator-advisor__action--icon {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Add/remove icons on the Advisors page: no button outline, grey icon, darker on hover. */
+.coordinator-advisor__action.coordinator-advisor__action--icon,
+.coordinator-advisor__action.coordinator-advisor__action--icon.coordinator-advisor__action--remove {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #7c7767;
+}
+
+.coordinator-advisor__action.coordinator-advisor__action--icon:hover:not(:disabled),
+.coordinator-advisor__action.coordinator-advisor__action--icon.coordinator-advisor__action--remove:hover:not(:disabled) {
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
+  transform: none;
 }

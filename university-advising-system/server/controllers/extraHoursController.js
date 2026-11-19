@@ -70,7 +70,8 @@ exports.create = async (req, res, next) => {
     else if (sem === 7) standardAllowance = 28;
     else standardAllowance = 24;
 
-    const isGraduatingWithinOneYear = sem >= 7 || student.advisingReason === 'Graduation';
+    // Strictly semesters 9 and 10 are graduating within one year; semester 7 is capped at standardAllowance + 3 (31 hrs)
+    const isGraduatingWithinOneYear = sem >= 9;
     const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
 
     if (totalRequestedHours > maxAllowedHours) {
@@ -163,7 +164,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await ExtraHoursRequest.find(query)
       .populate({
         path: 'student',
-        select: 'studentId major currentSemester',
+        select: 'studentId major currentSemester studentType',
         populate: { path: 'user', select: 'fullName email' }
       })
       .populate({
@@ -594,8 +595,8 @@ exports.chooseSettlement = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Update student workflow status and activate approved extra hours
-      student.workflowStatus = 'Deferred to Next Installment';
+      // Activate approved extra hours. The fee status is tracked on the request and deferred charge,
+      // not on the student's schedule workflow status.
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -709,8 +710,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -779,8 +779,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();

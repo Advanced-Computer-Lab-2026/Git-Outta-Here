@@ -89,15 +89,20 @@
   gap: 8px;
 }
 
-/* ── Results card ────────────────────────────────────────────────────────── */
+/* ── Results table (curved, not on a card) ───────────────────────────────── */
 
-.slot-requests__results {
-  padding: 24px;
-  overflow: hidden;
+.slot-requests__table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--admin-border, #e8e6e0);
+  border-radius: 16px;
+  background: var(--admin-surface, #fff);
+  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
 }
 
 .slot-requests__table {
   width: 100%;
+  min-width: 720px;
   border-collapse: separate;
   border-spacing: 0;
   color: var(--admin-body, #393939);
@@ -105,7 +110,7 @@
 }
 
 .slot-requests__table th {
-  padding: 14px 16px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--admin-border, #e8e6e0);
   background: var(--admin-surface-tint, #f7f6f1);
   color: var(--admin-faint, #62615c);
@@ -118,10 +123,11 @@
 }
 
 .slot-requests__table td {
-  padding: 14px 16px;
+  padding: 16px 20px;
   border-bottom: 1px solid #f0efeb;
   font-size: 14px;
   vertical-align: middle;
+  background: #fff;
 }
 
 .slot-requests__table tbody tr:last-child td {
@@ -131,16 +137,22 @@
 /* Rows are clickable to open the request details. */
 .slot-requests__row {
   cursor: pointer;
-  transition: background 150ms ease;
 }
 
-.slot-requests__row:hover {
-  background: #fbfaf6;
+.slot-requests__row td {
+  transition: background-color 140ms ease;
+}
+
+.slot-requests__row:hover td {
+  background: #f8efd0;
+}
+
+.slot-requests__row:focus-visible td {
+  background: #f8efd0;
 }
 
 .slot-requests__row:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: -3px;
+  outline: none;
 }
 
 /* Inline details page shown when the modal content would need to scroll. */

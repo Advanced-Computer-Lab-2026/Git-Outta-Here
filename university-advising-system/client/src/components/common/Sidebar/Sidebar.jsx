@@ -144,7 +144,6 @@ export default function Sidebar() {
       { to: '/coordinator/requests', label: 'Escalated Requests' },
       { to: '/coordinator/financials', label: 'Financial Records' },
       { to: '/coordinator/activity', label: 'Activity Logs' },
-      { to: '/coordinator/pending-work', label: 'Pending Work' },
       { to: '/coordinator/activity', label: 'Activity History' },
       { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],

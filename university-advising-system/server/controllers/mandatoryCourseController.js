@@ -13,8 +13,9 @@ const mongoose = require('mongoose');
 //   q            – free-text: student ID, course code, advisor name OR guc email
 //   advisorId    – ObjectId of advisor
 //   status       – PENDING | APPROVED | REJECTED
+//   date         – ISO date YYYY-MM-DD
 //   from, to     – ISO dates (submission range)
-//   page, limit  – pagination (default 1, 20)
+//   page, limit  – pagination (default 1, 100)
 // ===========================================================================
 
 exports.listRequests = async (req, res, next) => {
@@ -23,21 +24,32 @@ exports.listRequests = async (req, res, next) => {
       q = '',
       advisorId,
       status,
+      date,
       from,
       to,
       page = 1,
-      limit = 20,
+      limit = 100,
     } = req.query;
 
     const filter = {};
 
-    if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
-      filter.status = status;
+    const normStatus = status ? String(status).toUpperCase() : '';
+    if (normStatus && ['PENDING', 'APPROVED', 'REJECTED'].includes(normStatus)) {
+      filter.status = normStatus;
     }
     if (advisorId && mongoose.Types.ObjectId.isValid(advisorId)) {
       filter.advisor = advisorId;
     }
-    if (from || to) {
+    if (date) {
+      const dayStart = new Date(`${date}T00:00:00.000Z`);
+      const dayEnd = new Date(`${date}T23:59:59.999Z`);
+      if (!Number.isNaN(dayStart.getTime())) {
+        filter.$or = [
+          { submittedAt: { $gte: dayStart, $lte: dayEnd } },
+          { createdAt: { $gte: dayStart, $lte: dayEnd } },
+        ];
+      }
+    } else if (from || to) {
       filter.submittedAt = {};
       if (from) filter.submittedAt.$gte = new Date(from);
       if (to) filter.submittedAt.$lte = new Date(to);
@@ -48,31 +60,48 @@ exports.listRequests = async (req, res, next) => {
       const term = q.trim();
       const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 
-      // 1. Students whose studentId matches
-      const matchingStudents = await Student.find({ studentId: rx }).select('_id').lean();
-      const studentIds = matchingStudents.map((s) => s._id);
-
-      // 2. Courses whose courseCode matches
-      const matchingCourses = await Course.find({ courseCode: rx }).select('_id').lean();
-      const courseIds = matchingCourses.map((c) => c._id);
-
-      // 3. Advisors whose user.fullName or user.email matches
+      // 1. Users whose fullName or email matches (covers Advisor & Student names and GUC emails)
       const matchingUsers = await User.find({
         $or: [{ fullName: rx }, { email: rx }],
       }).select('_id').lean();
       const userIds = matchingUsers.map((u) => u._id);
+
+      // 2. Students whose studentId matches OR whose user matches
+      const matchingStudents = await Student.find({
+        $or: [{ studentId: rx }, { user: { $in: userIds } }],
+      }).select('_id').lean();
+      const studentIds = matchingStudents.map((s) => s._id);
+
+      // 3. Courses whose courseCode or courseName matches
+      const matchingCourses = await Course.find({
+        $or: [{ courseCode: rx }, { courseName: rx }],
+      }).select('_id').lean();
+      const courseIds = matchingCourses.map((c) => c._id);
+
+      // 4. Advisors whose user matches
       const matchingAdvisors = await Advisor.find({ user: { $in: userIds } }).select('_id').lean();
       const advisorIds = matchingAdvisors.map((a) => a._id);
 
-      filter.$or = [
+      const searchConditions = [
         { student: { $in: studentIds } },
         { course:  { $in: courseIds } },
         { advisor: { $in: advisorIds } },
       ];
+
+      if (filter.$or) {
+        // combine existing $or (e.g. from date) with search conditions
+        filter.$and = [
+          { $or: filter.$or },
+          { $or: searchConditions },
+        ];
+        delete filter.$or;
+      } else {
+        filter.$or = searchConditions;
+      }
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const pageSize = Math.min(500, Math.max(1, parseInt(limit, 10) || 100));
 
     const [total, docs] = await Promise.all([
       MandatoryCourseRemovalRequest.countDocuments(filter),
@@ -82,7 +111,7 @@ exports.listRequests = async (req, res, next) => {
         .limit(pageSize)
         .populate({
           path: 'student',
-          select: 'studentId faculty major currentSemester user',
+          select: 'studentId faculty major currentSemester gpa academicStanding user',
           populate: { path: 'user', select: 'fullName email' },
         })
         .populate({ path: 'course', select: 'courseCode courseName creditHours' })
@@ -100,6 +129,7 @@ exports.listRequests = async (req, res, next) => {
       reason: r.reason,
       submittedAt: r.submittedAt || r.createdAt,
       responseNote: r.responseNote || '',
+      respondedAt: r.respondedAt || r.updatedAt,
       student: r.student
         ? {
             studentId: r.student.studentId,
@@ -108,6 +138,8 @@ exports.listRequests = async (req, res, next) => {
             faculty: r.student.faculty,
             major: r.student.major,
             currentSemester: r.student.currentSemester,
+            gpa: r.student.gpa,
+            academicStanding: r.student.academicStanding,
           }
         : null,
       course: r.course
@@ -211,16 +243,22 @@ exports.getRequestById = async (req, res, next) => {
 exports.respondToRequest = async (req, res, next) => {
   try {
     const { status, note } = req.body || {};
-    if (!['APPROVED', 'REJECTED'].includes(status)) {
+    const normStatus = status ? String(status).toUpperCase() : '';
+    if (!['APPROVED', 'REJECTED'].includes(normStatus)) {
       return errorResponse(res, 'Invalid status. Must be APPROVED or REJECTED', 400);
     }
-    if (!note || !note.trim()) {
+    if (!note || !String(note).trim()) {
       return errorResponse(res, 'A response note is required', 400);
     }
 
-    const updatedRequest = await advisingService.processRemovalRequest(req.params.id, status, note);
+    const updatedRequest = await advisingService.processRemovalRequest(
+      req.params.id,
+      normStatus,
+      String(note).trim(),
+      req.user?.id
+    );
 
-    return successResponse(res, updatedRequest, `Request ${status.toLowerCase()} successfully`);
+    return successResponse(res, updatedRequest, `Request ${normStatus.toLowerCase()} successfully`);
   } catch (err) {
     next(err);
   }

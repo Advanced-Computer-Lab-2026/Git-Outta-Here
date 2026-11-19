@@ -1,33 +1,141 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import api from '../../../services/api';
+import { AdminCard, PageHeading, PillButton, StateBlock } from '../../administrator/ui';
 import ExtraHoursDecisionHistory from '../../extraHours/ExtraHoursDecisionHistory';
 import './extraHours.css';
+import '../../../pages/administrator/adminOfferings.css';
+import '../SlotChangeRequests/slotChangeRequests.css';
+import '../SlotChangeRequests/slotChangeStatus.css';
+import '../SlotChangeRequests/slotChangeRequestDetails.css';
+import '../ProfileView/ProfileView.css';
+import './extraHoursRequestDetails.css';
+
+// Decision-status dropdown options — same labels and order as the advisor page.
+const DECISION_STATUS_OPTIONS = [
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'APPROVED', label: 'Accepted' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'WITHDRAWN', label: 'Withdrawn' },
+  { value: 'EXPIRED', label: 'Expired' },
+];
+
+const SETTLEMENT_OPTION_OPTIONS = [
+  { value: 'WALLET', label: 'Wallet' },
+  { value: 'INSTALLMENT', label: 'Installment' },
+  { value: 'PENDING', label: 'Pending' },
+];
+
+const SETTLEMENT_STATUS_OPTIONS = [
+  { value: 'UNSETTLED', label: 'Unsettled' },
+  { value: 'PAID', label: 'Paid' },
+  { value: 'DEFERRED', label: 'Deferred' },
+  { value: 'REFUNDED', label: 'Refunded' },
+];
+
+// Decision label + tone, mirroring the advisor extra hours table.
+const STATUS_DISPLAY = {
+  PENDING: { label: 'Pending', tone: 'pending' },
+  APPROVED: { label: 'Accepted', tone: 'approved' },
+  REJECTED: { label: 'Rejected', tone: 'rejected' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'withdrawn' },
+  EXPIRED: { label: 'Expired', tone: 'pending' },
+};
+
+const SETTLEMENT_TONES = {
+  PAID: 'approved',
+  DEFERRED: 'rejected',
+  REFUNDED: 'withdrawn',
+};
+
+// Dropdown labels ending in a colon use the same colour as "Decision Status:"
+// on the advisor extra credit hours requests page.
+const FILTER_LABEL_STYLE = { color: '#64748b' };
+
+function titleCase(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/**
+ * Decision shown to the coordinator. A cancelled request reads as Withdrawn,
+ * and a request still pending after its term's advising deadline reads as
+ * Expired (same rule as the advisor page and slot change requests).
+ */
+function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
+  if (req.status === 'CANCELLED') return 'WITHDRAWN';
+  if (req.status === 'PENDING') {
+    const termId = String(req.term?._id || req.term || '');
+    const deadline = deadlineByTermId.get(termId);
+    if (deadline && deadline <= now) return 'EXPIRED';
+  }
+  return req.status;
+}
+
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1
+    ? parts[0].charAt(0).toUpperCase()
+    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+function DetailField({ label, value, className = '' }) {
+  return (
+    <div className={`profile-dossier__field ${className}`.trim()}>
+      <dt className="profile-dossier__label">{label}</dt>
+      <dd className="profile-dossier__value">{value || '—'}</dd>
+    </div>
+  );
+}
+
+/**
+ * Eligibility checks shown as a checklist. The server enforces these rules when
+ * a request is submitted (it stores no per-check result), so they are restated
+ * here: the credit-hour maximum is recomputed from the student's semester, and
+ * the probation rule is shown as passed because a request cannot exist otherwise.
+ */
+function getEligibilityChecks(student, requestedHours) {
+  const checks = [{ label: 'Student is not on academic probation', passed: true }];
+  const sem = Number(student?.currentSemester);
+  if (sem) {
+    let standardAllowance = 24;
+    if (sem <= 4) standardAllowance = 34;
+    else if (sem <= 6) standardAllowance = 30;
+    else if (sem === 7) standardAllowance = 28;
+    const maxAllowed = sem >= 9 ? 34 : Math.min(34, standardAllowance + 3);
+    checks.push({
+      label: `Requested hours are within the ${maxAllowed}-hour maximum for Semester ${sem}`,
+      passed: Number(requestedHours) <= maxAllowed,
+    });
+  } else {
+    checks.push({ label: 'Requested hours are within the credit-hour maximum', passed: true });
+  }
+  return checks;
+}
 
 export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = true }) {
   const [requests, setRequests] = useState([]);
   const [advisors, setAdvisors] = useState([]);
+  const [deadlineByTermId, setDeadlineByTermId] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedHistoryRequest, setSelectedHistoryRequest] = useState(null);
 
-  // Search & Filter states (applied)
-  const [searchStudentId, setSearchStudentId] = useState('');
+  // Search & filters — all narrow the same request list together.
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedAdvisor, setSelectedAdvisor] = useState('');
-  const [selectedDecisions, setSelectedDecisions] = useState([]);
-  const [selectedSettlementOptions, setSelectedSettlementOptions] = useState([]);
-  const [selectedSettlementStatuses, setSelectedSettlementStatuses] = useState([]);
+  const [selectedDecision, setSelectedDecision] = useState('');
+  const [selectedSettlementOption, setSelectedSettlementOption] = useState('');
+  const [selectedSettlementStatus, setSelectedSettlementStatus] = useState('');
 
-  // Modal temporary filter states (multi-select arrays)
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [modalDecisions, setModalDecisions] = useState([]);
-  const [modalSettlementOptions, setModalSettlementOptions] = useState([]);
-  const [modalSettlementStatuses, setModalSettlementStatuses] = useState([]);
-
-  // Workspace View Mode: 'LIST' vs 'REVIEW'
-  const [viewMode, setViewMode] = useState('LIST'); // 'LIST' | 'REVIEW'
-  const [activeReviewRequest, setActiveReviewRequest] = useState(null);
-  const [decisionAction, setDecisionAction] = useState('APPROVED');
+  // Details page: flagged in the URL (?request=<id>) so the shell's Back
+  // button (and the browser's) returns to the requests list.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reviewRequestId = searchParams.get('request') || '';
   const [responseNote, setResponseNote] = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
+  const [deciding, setDeciding] = useState(''); // '' | 'APPROVED' | 'REJECTED'
 
   // Alert & Confirmation Dialog State
   const [dialogState, setDialogState] = useState({ isOpen: false, title: '', message: '', type: 'alert', onConfirm: null });
@@ -36,8 +144,8 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
   };
 
-  const showConfirm = (title, message, onConfirm) => {
-    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
+  const showConfirm = (title, message, onConfirm, confirmLabel) => {
+    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm, confirmLabel });
   };
 
   // Fetch advisors list
@@ -57,35 +165,36 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     }
   }, [service, showAdvisorFilter]);
 
+  // Term advising deadlines, used to show pending requests as Expired.
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchTermDeadlines() {
+      try {
+        const { data } = await api.get('/terms');
+        const terms = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+        const map = new Map();
+        terms.forEach((term) => {
+          const time = term?.advisingDeadline ? new Date(term.advisingDeadline).getTime() : NaN;
+          if (!Number.isNaN(time)) map.set(String(term._id), time);
+        });
+        if (!cancelled) setDeadlineByTermId(map);
+      } catch (err) {
+        console.error('Failed to load academic terms', err);
+      }
+    }
+    fetchTermDeadlines();
+    return () => { cancelled = true; };
+  }, []);
+
   const fetchRequests = async () => {
     try {
       setLoading(true);
       setError(null);
       const params = {};
-      if (searchStudentId.trim()) params.studentId = searchStudentId.trim();
       if (selectedAdvisor) params.advisorId = selectedAdvisor;
 
       const res = await service.getExtraHoursRequests(params);
-      let dataList = Array.isArray(res) ? res : (res?.data || []);
-
-      const hasAnyFilter = selectedDecisions.length > 0 || selectedSettlementOptions.length > 0 || selectedSettlementStatuses.length > 0;
-      if (hasAnyFilter) {
-        dataList = dataList.filter(req => {
-          const matchDecision = selectedDecisions.length > 0 && selectedDecisions.includes(req.status);
-          const matchOption = selectedSettlementOptions.length > 0 && selectedSettlementOptions.includes(req.settlementOption);
-          const matchStatus = selectedSettlementStatuses.length > 0 && selectedSettlementStatuses.includes(req.settlementStatus);
-
-          return matchDecision || matchOption || matchStatus;
-        });
-      }
-
-      dataList.sort((a, b) => {
-        if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
-        if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
-        return new Date(b.createdAt) - new Date(a.createdAt);
-      });
-
-      setRequests(dataList);
+      setRequests(Array.isArray(res) ? res : (res?.data || []));
     } catch (err) {
       setError(err.message || 'Failed to fetch extra-hours requests');
       setRequests([]);
@@ -96,209 +205,313 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
 
   useEffect(() => {
     fetchRequests();
-  }, [selectedAdvisor, selectedDecisions, selectedSettlementOptions, selectedSettlementStatuses]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAdvisor]);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchRequests();
+  const hasFilters = Boolean(
+    searchQuery || selectedAdvisor || selectedDecision || selectedSettlementOption || selectedSettlementStatus
+  );
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedAdvisor('');
+    setSelectedDecision('');
+    setSelectedSettlementOption('');
+    setSelectedSettlementStatus('');
   };
 
-  const handleOpenFilterModal = () => {
-    setModalDecisions([...selectedDecisions]);
-    setModalSettlementOptions([...selectedSettlementOptions]);
-    setModalSettlementStatuses([...selectedSettlementStatuses]);
-    setIsFilterModalOpen(true);
-  };
+  // Requests with the status the coordinator sees (Expired / Withdrawn) resolved.
+  const decoratedRequests = useMemo(
+    () => requests.map((req) => ({ ...req, displayStatus: getDisplayStatus(req, deadlineByTermId) })),
+    [requests, deadlineByTermId]
+  );
 
-  const handleSaveModalFilters = () => {
-    setSelectedDecisions(modalDecisions);
-    setSelectedSettlementOptions(modalSettlementOptions);
-    setSelectedSettlementStatuses(modalSettlementStatuses);
-    setIsFilterModalOpen(false);
-  };
+  // Search + dropdowns are applied together; pending requests are listed first.
+  const visibleRequests = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return decoratedRequests
+      .filter((req) => {
+        if (query) {
+          const matchesSearch =
+            req.student?.studentId?.toLowerCase().includes(query) ||
+            req.student?.user?.fullName?.toLowerCase().includes(query);
+          if (!matchesSearch) return false;
+        }
+        if (selectedDecision && req.displayStatus !== selectedDecision) return false;
+        if (selectedSettlementOption && req.settlementOption !== selectedSettlementOption) return false;
+        if (selectedSettlementStatus && req.settlementStatus !== selectedSettlementStatus) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.displayStatus === 'PENDING' && b.displayStatus !== 'PENDING') return -1;
+        if (a.displayStatus !== 'PENDING' && b.displayStatus === 'PENDING') return 1;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      });
+  }, [decoratedRequests, searchQuery, selectedDecision, selectedSettlementOption, selectedSettlementStatus]);
 
-  const toggleMultiSelect = (list, setList, item) => {
-    if (list.includes(item)) {
-      setList(list.filter((i) => i !== item));
-    } else {
-      setList([...list, item]);
-    }
-  };
+  // The request whose details page is open (from ?request=<id>), if any.
+  const activeReviewRequest = useMemo(
+    () => (reviewRequestId
+      ? decoratedRequests.find((req) => String(req._id) === reviewRequestId) || null
+      : null),
+    [decoratedRequests, reviewRequestId]
+  );
 
   const handleOpenReviewPage = (req) => {
-    setActiveReviewRequest(req);
-    setDecisionAction(req.status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
-    setResponseNote(req.coordinatorResponse || '');
-    setViewMode('REVIEW');
+    setResponseNote('');
+    setSearchParams({ request: req._id });
   };
 
-  const executeUpdateDecision = async () => {
+  const closeReviewPage = () => setSearchParams({}, { replace: true });
+
+  const executeUpdateDecision = async (decision) => {
     if (!activeReviewRequest) return;
     try {
-      setActionLoading(true);
+      setDeciding(decision);
       await service.updateExtraHoursRequest(activeReviewRequest._id, {
-        status: decisionAction,
+        status: decision,
         coordinatorResponse: responseNote
       });
-      setViewMode('LIST');
-      setActiveReviewRequest(null);
+      closeReviewPage();
       fetchRequests();
     } catch (err) {
-      showAlert('Error', err.message || 'Failed to update request');
+      showAlert('Error', err.response?.data?.message || err.message || 'Failed to update request');
     } finally {
-      setActionLoading(false);
+      setDeciding('');
     }
   };
 
-  const handleUpdateDecisionSubmit = (e) => {
-    e.preventDefault();
+  const handleDecision = (decision) => {
     if (!activeReviewRequest) return;
+    const verb = decision === 'APPROVED' ? 'approve' : 'reject';
     showConfirm(
-      `${decisionAction === 'APPROVED' ? 'Approve' : 'Reject'} Request`,
-      `Are you sure you want to ${decisionAction.toLowerCase()} this extra hours petition?`,
-      executeUpdateDecision
+      decision === 'APPROVED' ? 'Approve request?' : 'Reject request?',
+      `Are you sure you want to ${verb} this extra credit hours request?`,
+      () => executeUpdateDecision(decision),
+      decision === 'APPROVED' ? 'Approve' : 'Reject'
     );
   };
 
-  const activeFiltersCount = selectedDecisions.length + selectedSettlementOptions.length + selectedSettlementStatuses.length;
+  // ==========================================
+  // DETAILS PAGE VIEW MODE
+  // ==========================================
+  if (activeReviewRequest) {
+    const request = activeReviewRequest;
+    const studentName = request.student?.user?.fullName || 'Unknown student';
+    const decision = STATUS_DISPLAY[request.displayStatus] || { label: titleCase(request.displayStatus) || 'Pending', tone: 'pending' };
+    const settlementTone = SETTLEMENT_TONES[request.settlementStatus] || 'pending';
+    const isPending = request.displayStatus === 'PENDING';
+    const hours = Number(request.requestedCreditHours) || 0;
+    const eligibilityChecks = getEligibilityChecks(request.student, hours);
+    const subtotalByCode = new Map((request.itemizedCost?.subtotals || []).map((sub) => [sub.courseCode, sub]));
+    const courseLines = (request.courses?.length ? request.courses : request.itemizedCost?.subtotals || []).map((course) => {
+      const sub = subtotalByCode.get(course.courseCode) || {};
+      const creditHours = course.creditHours ?? sub.creditHours ?? 0;
+      const rate = sub.pricePerHour ?? (course.isRepeated ? 1000 : 800);
+      const subtotal = sub.subtotal ?? creditHours * rate;
+      return { ...course, creditHours, rate, subtotal };
+    });
 
-  // ==========================================
-  // REVIEW PAGE VIEW MODE
-  // ==========================================
-  if (viewMode === 'REVIEW' && activeReviewRequest) {
     return (
-      <div className="extra-hours-container" style={{ gap: '16px' }}>
-        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '0' }}>
-          <div>
-            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>Review Extra Credit Hours Petition</h2>
-            <p style={{ fontSize: '12px', margin: 0 }}>Request ID: {activeReviewRequest._id}</p>
+      <div className="profile-page slot-details">
+        <PageHeading eyebrow="Manage Requests" title="Extra Credit Hours Requests Details" />
+
+        <article className="profile-dossier slot-details__profile">
+          <div className="profile-dossier__header">
+            <div className="profile-dossier__identity">
+              <div className="profile-dossier__avatar" aria-hidden="true">
+                {getInitials(studentName)}
+              </div>
+              <div className="profile-dossier__identity-copy">
+                <h3 className="profile-dossier__name">{studentName}</h3>
+                <p className="profile-dossier__email">
+                  {request.student?.user?.email || 'Student email unavailable'}
+                </p>
+              </div>
+            </div>
+            <div className="profile-dossier__chips">
+              <span className={`slot-change-status is-${decision.tone}`}>
+                <span aria-hidden="true" />
+                {decision.label}
+              </span>
+            </div>
           </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setViewMode('LIST')}
-          >
-            ← Back to Requests List
-          </button>
+          <div className="profile-dossier__section">
+            <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
+              <DetailField label="Student ID" value={request.student?.studentId} />
+              <DetailField label="Requesting Advisor" value={request.advisor?.user?.fullName} />
+              <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
+              <DetailField
+                label="Coordinator Decision"
+                value={(
+                  <span className={`slot-change-status is-${decision.tone}`}>
+                    <span aria-hidden="true" />
+                    {decision.label}
+                  </span>
+                )}
+              />
+              <DetailField
+                label="Settlement Status"
+                value={(
+                  <span className={`slot-change-status is-${settlementTone}`}>
+                    <span aria-hidden="true" />
+                    {titleCase(request.settlementStatus) || 'Unsettled'}
+                  </span>
+                )}
+              />
+              <DetailField
+                label="Submitted At"
+                value={request.createdAt ? new Date(request.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
+              />
+              {!isPending && request.coordinatorResponse && (
+                <DetailField
+                  label="Response Note"
+                  value={request.coordinatorResponse}
+                  className="slot-details__note-field"
+                />
+              )}
+            </dl>
+          </div>
+        </article>
+
+        {/* ── Eligibility checklist + itemized cost receipt ─────────────────── */}
+        <div className="eh-details__pair">
+          <AdminCard className="slot-details__card">
+            <header className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">Payment</p>
+                <h2>Requested courses</h2>
+              </div>
+            </header>
+            <div className="eh-details__receipt">
+              {courseLines.length === 0 ? (
+                <p className="slot-details__missing">No requested courses recorded.</p>
+              ) : (
+                courseLines.map((course) => (
+                  <div key={course.courseCode} className="eh-details__receipt-row">
+                    <div className="eh-details__receipt-item">
+                      <strong>{course.courseCode}</strong>
+                      {course.courseName && <span>{course.courseName}</span>}
+                      <span>
+                        {course.creditHours} {course.creditHours === 1 ? 'Hour' : 'Hours'} × EGP {Number(course.rate).toLocaleString()}
+                      </span>
+                    </div>
+                    <span className="eh-details__receipt-amount">EGP {Number(course.subtotal).toLocaleString()}</span>
+                  </div>
+                ))
+              )}
+              <div className="eh-details__receipt-row eh-details__receipt-total">
+                <span>Total ({hours} {hours === 1 ? 'Hour' : 'Hours'})</span>
+                <span className="eh-details__receipt-amount">EGP {(request.itemizedCost?.totalCost || 0).toLocaleString()}</span>
+              </div>
+            </div>
+          </AdminCard>
+
+          <AdminCard className="slot-details__card">
+            <header className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">Eligibility</p>
+                <h2>Eligibility checks</h2>
+              </div>
+            </header>
+            <ul className="eh-details__checks">
+              {eligibilityChecks.map((check) => (
+                <li key={check.label} className={check.passed ? 'is-passed' : 'is-failed'}>
+                  <span className="eh-details__check-mark" aria-hidden="true">{check.passed ? '✓' : '✕'}</span>
+                  <span>{check.label}</span>
+                  <span className="eh-details__sr-only">{check.passed ? ' (passed)' : ' (not met)'}</span>
+                </li>
+              ))}
+            </ul>
+          </AdminCard>
         </div>
 
-        <form onSubmit={handleUpdateDecisionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div className="review-meta-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', background: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-            <div className="review-meta-item">
-              <span className="review-meta-label">Student Name</span>
-              <span className="review-meta-value"><strong>{activeReviewRequest.student?.user?.fullName || 'N/A'}</strong></span>
+        {/* ── Decision & status history (most recent first) ─────────────────── */}
+        <AdminCard className="slot-details__card">
+          <header className="slot-details__header">
+            <div>
+              <p className="slot-details__eyebrow">History</p>
+              <h2>Decision and status history</h2>
             </div>
-            <div className="review-meta-item">
-              <span className="review-meta-label">Student ID</span>
-              <span className="review-meta-value"><strong>{activeReviewRequest.student?.studentId || 'N/A'}</strong></span>
-            </div>
-            <div className="review-meta-item">
-              <span className="review-meta-label">Requesting Advisor</span>
-              <span className="review-meta-value"><strong>{activeReviewRequest.advisor?.user?.fullName || 'N/A'}</strong></span>
-            </div>
-            <div className="review-meta-item">
-              <span className="review-meta-label">Requested Hours</span>
-              <span className="review-meta-value highlight-hours"><strong>{activeReviewRequest.requestedCreditHours} Hours</strong></span>
-            </div>
+          </header>
+          <div className="eh-details__history">
+            <ExtraHoursDecisionHistory
+              isModal={false}
+              requestId={request._id}
+              request={request}
+              userRole="COORDINATOR"
+              hideHeading
+              newestFirst
+              actorInTitle
+            />
           </div>
+        </AdminCard>
 
-          <div style={{ background: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)' }}>
-            <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--admin-ink)' }}>Itemized Course Pricing Breakdown</h4>
-            <div className="review-courses-table-wrapper">
-              <table className="review-courses-table" style={{ fontSize: '13px' }}>
-                <thead>
-                  <tr>
-                    <th>Course Code</th>
-                    <th>Credits</th>
-                    <th>Rate / Hr</th>
-                    <th className="text-right">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeReviewRequest.itemizedCost?.subtotals?.map((sub, idx) => (
-                    <tr key={idx}>
-                      <td><strong>{sub.courseCode}</strong></td>
-                      <td>{sub.creditHours} hrs</td>
-                      <td>EGP {sub.pricePerHour}</td>
-                      <td className="text-right"><strong>EGP {sub.subtotal}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan="3" className="text-right"><strong>Total Cost:</strong></td>
-                    <td className="text-right total-cost-val"><strong>EGP {activeReviewRequest.itemizedCost?.totalCost}</strong></td>
-                  </tr>
-                </tfoot>
-              </table>
+        {/* ── Decision (approve / reject with optional note) ────────────────── */}
+        {isPending && (
+          <AdminCard className="slot-details__card">
+            <header className="slot-details__header">
+              <div>
+                <p className="slot-details__eyebrow">Decision</p>
+                <h2>Approve or reject this request</h2>
+              </div>
+            </header>
+
+            <label className="slot-details__note-label" htmlFor="extra-hours-response-note">
+              Response note (optional)
+            </label>
+            <textarea
+              id="extra-hours-response-note"
+              className="slot-details__note"
+              rows={3}
+              value={responseNote}
+              onChange={(event) => setResponseNote(event.target.value)}
+              placeholder="e.g. Approved for prerequisite progression."
+            />
+
+            <div className="slot-details__actions">
+              <PillButton
+                variant="neutral"
+                disabled={Boolean(deciding)}
+                onClick={() => handleDecision('REJECTED')}
+              >
+                {deciding === 'REJECTED' ? 'Rejecting…' : 'Reject'}
+              </PillButton>
+              <PillButton
+                variant="primary"
+                disabled={Boolean(deciding)}
+                onClick={() => handleDecision('APPROVED')}
+              >
+                {deciding === 'APPROVED' ? 'Approving…' : 'Approve'}
+              </PillButton>
             </div>
-          </div>
+          </AdminCard>
+        )}
 
-          <div style={{ background: 'var(--admin-surface-tint, #f8f9fa)', padding: '16px', borderRadius: '8px', border: '1px solid var(--admin-border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--admin-ink)' }}>Coordinator Decision & Feedback</h4>
-            <div style={{ display: 'flex', gap: '24px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', fontWeight: '500' }}>
-                <input
-                  type="radio"
-                  name="decisionAction"
-                  value="APPROVED"
-                  checked={decisionAction === 'APPROVED'}
-                  onChange={(e) => setDecisionAction(e.target.value)}
-                />
-                Approve Petition
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', fontWeight: '500' }}>
-                <input
-                  type="radio"
-                  name="decisionAction"
-                  value="REJECTED"
-                  checked={decisionAction === 'REJECTED'}
-                  onChange={(e) => setDecisionAction(e.target.value)}
-                />
-                Reject Petition
-              </label>
-            </div>
-
-            <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '6px', margin: 0 }}>
-              <label className="review-meta-label" style={{ fontSize: '12px' }}>Coordinator Feedback / Response Note</label>
-              <textarea
-                rows="4"
-                placeholder="Provide feedback, approval notes, or rejection reasoning..."
-                value={responseNote}
-                onChange={(e) => setResponseNote(e.target.value)}
-                style={{ padding: '10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px', background: '#fff' }}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setViewMode('LIST')}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={actionLoading}
-            >
-              {actionLoading ? 'Saving Decision...' : 'Submit Decision'}
-            </button>
-          </div>
-        </form>
-
+        {/* Confirmation / alert — same design as the logout confirmation dialog */}
         {dialogState.isOpen && (
-          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-            <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-              <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px' }}>{dialogState.title}</h3>
-              <p style={{ color: 'var(--admin-body)', fontSize: '13px', marginBottom: '16px' }}>{dialogState.message}</p>
-              <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+          <div
+            className="admin-logout-confirm-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
+            }}
+          >
+            <section
+              className="admin-logout-confirm-card"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="extra-hours-decision-title"
+              aria-describedby="extra-hours-decision-description"
+            >
+              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
+              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <h2 id="extra-hours-decision-title">{dialogState.title}</h2>
+              <p id="extra-hours-decision-description">{dialogState.message}</p>
+              <div className="admin-logout-confirm-actions">
                 {dialogState.type === 'confirm' && (
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="admin-logout-confirm-cancel"
                     onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                   >
                     Cancel
@@ -306,17 +519,17 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 )}
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="admin-logout-confirm-submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });
                     if (cb) cb();
                   }}
                 >
-                  OK
+                  {dialogState.type === 'confirm' ? (dialogState.confirmLabel || 'Confirm') : 'OK'}
                 </button>
               </div>
-            </div>
+            </section>
           </div>
         )}
       </div>
@@ -327,29 +540,40 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   // LIST VIEW MODE
   // ==========================================
   return (
-    <div className="extra-hours-container">
-      <div className="extra-hours-header">
+    <div className="admin-offerings">
+      <header className="admin-offerings__heading">
         <div>
-          <h2>Manage Extra Credit Hours Requests</h2>
-          <p>Review student petitions for extra credit hours. Click any row or click Review to inspect and process.</p>
+          <p className="admin-offerings__eyebrow">Manage Requests</p>
+          <h2>Extra Credit Hours Requests</h2>
         </div>
-      </div>
+      </header>
 
-      {/* Search & Main Filter Toolbar */}
-      <form onSubmit={handleSearchSubmit} className="extra-hours-toolbar">
-        <div className="search-input-group">
+      {error && (
+        <div className="admin-offerings__error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <AdminCard className="slot-requests__filters" aria-label="Extra credit hours request filters">
+        <div className="slot-requests__filter-field slot-requests__filter-field--search">
+          <label htmlFor="extra-hours-requests-search">Search Requests</label>
           <input
-            type="text"
-            placeholder="Search by Student ID (e.g. 64-10001)..."
-            value={searchStudentId}
-            onChange={(e) => setSearchStudentId(e.target.value)}
+            id="extra-hours-requests-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search by student ID or name"
           />
-          <button type="submit" className="btn-secondary">Search</button>
         </div>
 
-        <div className="filter-group">
-          {showAdvisorFilter && (
-            <select value={selectedAdvisor} onChange={(e) => setSelectedAdvisor(e.target.value)}>
+        {showAdvisorFilter && (
+          <div className="slot-requests__filter-field">
+            <label htmlFor="extra-hours-requests-advisor" style={FILTER_LABEL_STYLE}>Advisor:</label>
+            <select
+              id="extra-hours-requests-advisor"
+              value={selectedAdvisor}
+              onChange={(event) => setSelectedAdvisor(event.target.value)}
+            >
               <option value="">All Advisors</option>
               {advisors.map((adv) => (
                 <option key={adv._id} value={adv._id}>
@@ -357,282 +581,127 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 </option>
               ))}
             </select>
-          )}
+          </div>
+        )}
 
-          <button type="button" className="btn-secondary all-filters-btn" onClick={handleOpenFilterModal}>
-            All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
-          </button>
-        </div>
-      </form>
-
-      {/* Active Filter Chips Bar */}
-      {(searchStudentId || selectedAdvisor || selectedDecisions.length > 0 || selectedSettlementOptions.length > 0 || selectedSettlementStatuses.length > 0) && (
-        <div className="active-filters-bar">
-          <span className="active-filters-label">Active Filters:</span>
-          {searchStudentId && (
-            <span className="filter-chip">
-              Student ID: {searchStudentId}
-              <button type="button" onClick={() => { setSearchStudentId(''); fetchRequests(); }}>×</button>
-            </span>
-          )}
-          {selectedAdvisor && (
-            <span className="filter-chip">
-              Advisor Selected
-              <button type="button" onClick={() => setSelectedAdvisor('')}>×</button>
-            </span>
-          )}
-          {selectedDecisions.map((dec) => (
-            <span key={dec} className="filter-chip">
-              Decision: {dec}
-              <button type="button" onClick={() => setSelectedDecisions(selectedDecisions.filter(d => d !== dec))}>×</button>
-            </span>
-          ))}
-          {selectedSettlementOptions.map((opt) => (
-            <span key={opt} className="filter-chip">
-              Option: {opt}
-              <button type="button" onClick={() => setSelectedSettlementOptions(selectedSettlementOptions.filter(o => o !== opt))}>×</button>
-            </span>
-          ))}
-          {selectedSettlementStatuses.map((stat) => (
-            <span key={stat} className="filter-chip">
-              Status: {stat}
-              <button type="button" onClick={() => setSelectedSettlementStatuses(selectedSettlementStatuses.filter(s => s !== stat))}>×</button>
-            </span>
-          ))}
-          <button
-            type="button"
-            className="clear-all-filters"
-            onClick={() => {
-              setSearchStudentId('');
-              setSelectedAdvisor('');
-              setSelectedDecisions([]);
-              setSelectedSettlementOptions([]);
-              setSelectedSettlementStatuses([]);
-            }}
+        <div className="slot-requests__filter-field">
+          <label htmlFor="extra-hours-requests-status" style={FILTER_LABEL_STYLE}>Decision Status:</label>
+          <select
+            id="extra-hours-requests-status"
+            value={selectedDecision}
+            onChange={(event) => setSelectedDecision(event.target.value)}
           >
-            Clear All
+            <option value="">All Statuses</option>
+            {DECISION_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="slot-requests__filter-field">
+          <label htmlFor="extra-hours-requests-settlement-option" style={FILTER_LABEL_STYLE}>Settlement Option:</label>
+          <select
+            id="extra-hours-requests-settlement-option"
+            value={selectedSettlementOption}
+            onChange={(event) => setSelectedSettlementOption(event.target.value)}
+          >
+            <option value="">All Options</option>
+            {SETTLEMENT_OPTION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="slot-requests__filter-field">
+          <label htmlFor="extra-hours-requests-settlement-status" style={FILTER_LABEL_STYLE}>Settlement Status:</label>
+          <select
+            id="extra-hours-requests-settlement-status"
+            value={selectedSettlementStatus}
+            onChange={(event) => setSelectedSettlementStatus(event.target.value)}
+          >
+            <option value="">All Statuses</option>
+            {SETTLEMENT_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="slot-requests__filter-actions">
+          <button type="button" className="slot-requests__clear" onClick={clearFilters} disabled={!hasFilters}>
+            Clear Filters
           </button>
         </div>
-      )}
+      </AdminCard>
 
-      {error && <div className="admin-alert-error">{error}</div>}
-
-      {/* Requests Table */}
-      <div className="admin-table-wrapper">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Advisor</th>
-              <th>Requested Hours</th>
-              <th>Itemized Cost</th>
-              <th>Decision</th>
-              <th>Settlement</th>
-              <th className="text-right" style={{ width: '100px' }}>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan="7" className="text-center">Loading requests...</td></tr>
-            ) : requests.length === 0 ? (
-              <tr><td colSpan="7" className="text-center">No extra-hours requests found.</td></tr>
-            ) : (
-              requests.map((req) => (
-                <tr
-                  key={req._id}
-                  className="clickable-row"
-                  onClick={() => handleOpenReviewPage(req)}
-                  title="Click to review or update decision"
-                >
-                  <td>
-                    <strong>{req.student?.user?.fullName || 'N/A'}</strong>
-                    <span className="sub-text">{req.student?.studentId}</span>
-                    <span className="click-review-hint">Click to Review Petition</span>
-                  </td>
-                  <td>{req.advisor?.user?.fullName || 'N/A'}</td>
-                  <td>
-                    <span className="badge-hours">{req.requestedCreditHours} hrs</span>
-                  </td>
-                  <td>
-                    <div className="cost-breakdown">
-                      <strong>EGP {req.itemizedCost?.totalCost}</strong>
-                      <span className="sub-text">({req.itemizedCost?.subtotals?.length || 0} course items)</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span className={`status-badge status-${req.status?.toLowerCase()}`}>
-                      {req.status}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
-                      {req.settlementStatus}
-                    </span>
-                    <span className="sub-text">Option: {req.settlementOption}</span>
-                  </td>
-                  <td className="text-right" style={{ whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-                      <button
-                        type="button"
-                        className="btn-secondary-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedHistoryRequest(req);
-                        }}
-                        style={{
-                          background: '#FFFFFF',
-                          color: '#334155',
-                          border: '1px solid #CBD5E1',
-                          borderRadius: 6,
-                          padding: '4px 10px',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        History
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-primary-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenReviewPage(req);
-                        }}
-                      >
-                        Review
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* All Filters Modal */}
-      {isFilterModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Filter Extra-Hours Requests</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
-            </div>
-
-            <div className="filter-checklist-container">
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Coordinator Decision (Shows any selected match)</span>
-                <div className="filter-checkbox-list">
-                  {['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'].map((dec) => (
-                    <label key={dec} className="filter-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={modalDecisions.includes(dec)}
-                        onChange={() => toggleMultiSelect(modalDecisions, setModalDecisions, dec)}
-                      />
-                      <span>{dec}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Settlement Option</span>
-                <div className="filter-checkbox-list">
-                  {['WALLET', 'INSTALLMENT', 'PENDING'].map((opt) => (
-                    <label key={opt} className="filter-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={modalSettlementOptions.includes(opt)}
-                        onChange={() => toggleMultiSelect(modalSettlementOptions, setModalSettlementOptions, opt)}
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Settlement Status</span>
-                <div className="filter-checkbox-list">
-                  {['UNSETTLED', 'PAID', 'DEFERRED'].map((status) => (
-                    <label key={status} className="filter-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={modalSettlementStatuses.includes(status)}
-                        onChange={() => toggleMultiSelect(modalSettlementStatuses, setModalSettlementStatuses, status)}
-                      />
-                      <span>{status}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-modal-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setModalDecisions([]);
-                  setModalSettlementOptions([]);
-                  setModalSettlementStatuses([]);
-                }}
-              >
-                Clear All
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleSaveModalFilters}
-              >
-                Apply Filters
-              </button>
-            </div>
-          </div>
+      {loading ? (
+        <div className="admin-offerings__state">Loading extra credit hours requests...</div>
+      ) : visibleRequests.length === 0 ? (
+        <StateBlock as="p">
+          {hasFilters
+            ? 'No extra hours requests match the current filters'
+            : 'No extra hours requests found.'}
+        </StateBlock>
+      ) : (
+        <div className="slot-requests__table-wrap">
+          <table className="slot-requests__table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Student ID</th>
+                <th>Advisor</th>
+                <th>Course Count</th>
+                <th>Itemized Cost</th>
+                <th>Decision</th>
+                <th>Settlement</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRequests.map((req) => {
+                const decision = STATUS_DISPLAY[req.displayStatus] || { label: titleCase(req.displayStatus) || 'Pending', tone: 'pending' };
+                const courseCount = req.itemizedCost?.subtotals?.length || 0;
+                const settlementTone = SETTLEMENT_TONES[req.settlementStatus] || 'pending';
+                return (
+                  <tr
+                    key={req._id}
+                    className="slot-requests__row"
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open extra credit hours request for ${req.student?.user?.fullName || 'student'}`}
+                    onClick={() => handleOpenReviewPage(req)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleOpenReviewPage(req);
+                      }
+                    }}
+                  >
+                    <td data-label="Student">
+                      <span className="slot-requests__name">{req.student?.user?.fullName || 'N/A'}</span>
+                    </td>
+                    <td data-label="Student ID">{req.student?.studentId}</td>
+                    <td data-label="Advisor">{req.advisor?.user?.fullName || 'N/A'}</td>
+                    <td data-label="Course Count">
+                      {courseCount} {courseCount === 1 ? 'Course' : 'Courses'}
+                    </td>
+                    <td data-label="Itemized Cost">EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</td>
+                    <td data-label="Decision">
+                      <span className={`slot-change-status is-${decision.tone}`}>
+                        <span aria-hidden="true" />
+                        {decision.label}
+                      </span>
+                    </td>
+                    <td data-label="Settlement">
+                      <span className={`slot-change-status is-${settlementTone}`}>
+                        <span aria-hidden="true" />
+                        {titleCase(req.settlementStatus) || 'Unsettled'}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      )}
-
-      {dialogState.isOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card" style={{ width: '380px', padding: '20px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '8px 0 6px 0', fontSize: '16px' }}>{dialogState.title}</h3>
-            <p style={{ color: 'var(--admin-body)', fontSize: '13px', marginBottom: '16px' }}>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
-              {dialogState.type === 'confirm' && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setDialogState({ ...dialogState, isOpen: false })}
-                >
-                  Cancel
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  const cb = dialogState.onConfirm;
-                  setDialogState({ ...dialogState, isOpen: false });
-                  if (cb) cb();
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Requirement 95: Decision & Status History Modal for Academic Coordinator */}
-      {selectedHistoryRequest && (
-        <ExtraHoursDecisionHistory
-          isModal={true}
-          requestId={selectedHistoryRequest._id}
-          request={selectedHistoryRequest}
-          onClose={() => setSelectedHistoryRequest(null)}
-          userRole="COORDINATOR"
-        />
       )}
     </div>
   );

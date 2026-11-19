@@ -13,47 +13,48 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
-      { to: '/coordinator/activity', label: 'Activity History' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/activity', label: 'Activity History' },
     ],
   },
   {
     key: 'people',
     label: 'People',
     items: [
+      { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/students', label: 'Students' },
-      { to: '/coordinator/advisors', label: 'Manage Advisors' },
-      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
   {
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
-      { to: '/coordinator/financials', label: 'Financial Records' },
-      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-      { to: '/coordinator/assign-groups', label: 'Assign Groups' },
       { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
+      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
+      { to: '/coordinator/assign-groups', label: 'Group Assignments' },
+      { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
     ],
   },
   {
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/coordinator/requests', label: 'All Requests' },
       { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removal Requests' },
       { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removals' },
       { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+    ],
+  },
+  {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
 ];
 
 function isItemActive(pathname, item) {
-  if (item.to === '/coordinator/requests') {
-    return pathname === '/coordinator/requests';
-  }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
@@ -70,11 +71,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="coordinator-nav-group__items">
@@ -82,7 +81,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/coordinator/dashboard' || item.to === '/coordinator/requests'}
+              end={item.to === '/coordinator/dashboard'}
               className={() => `coordinator-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
             >
               <span className="coordinator-nav-link__marker" aria-hidden="true" />
@@ -96,14 +95,29 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 }
 
 function getPageTitle(pathname) {
-  return pathname === '/coordinator/dashboard' ? 'Dashboard' : 'Coordinator Portal';
+  if (pathname === '/coordinator/dashboard') return 'Dashboard';
+  if (pathname === '/coordinator/profile') return 'My Profile';
+  if (pathname === '/coordinator/students') return 'Students';
+  if (pathname === '/coordinator/advisors') return 'Advisors';
+  if (pathname === '/coordinator/notifications') return 'Notifications';
+  return 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const handleBack = () => {
+    // Extra hours request details -> back to the extra hours requests list.
+    if (pathname === '/coordinator/requests/extra-hours' && search && search.includes('request=')) {
+      navigate('/coordinator/requests/extra-hours');
+      return;
+    }
+    // Extra hours financial record details -> back to the financial records list.
+    if (pathname === '/coordinator/extra-hours-financials' && search && search.includes('record=')) {
+      navigate('/coordinator/extra-hours-financials');
+      return;
+    }
     const academicMatch = pathname.match(/^\/coordinator\/students\/([^/]+)\/academic-records$/);
     if (academicMatch) {
       navigate(`/coordinator/students/${academicMatch[1]}`);
@@ -112,11 +126,13 @@ export default function CoordinatorLayout({ children }) {
     navigate(
       /^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname)
         ? '/coordinator/requests/slot-changes'
-        : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
-          ? '/coordinator/activity'
-          : /^\/coordinator\/students\/[^/]+$/.test(pathname)
-            ? '/coordinator/students'
-            : '/coordinator/dashboard'
+        : /^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)
+          ? '/coordinator/requests/mandatory-removal'
+          : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
+            ? '/coordinator/activity'
+            : /^\/coordinator\/students\/[^/]+$/.test(pathname)
+              ? '/coordinator/students'
+              : '/coordinator/dashboard'
     );
   };
   const { logout, user } = useAuth();
@@ -192,10 +208,11 @@ export default function CoordinatorLayout({ children }) {
           aria-label={`Coordinator details for ${displayName}`}
         >
           <div className="coordinator-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="coordinator-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Coordinator</span>
           </div>
         </NavLink>
       </aside>
@@ -229,7 +246,7 @@ export default function CoordinatorLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="coordinator-profile-menu__card">

@@ -9,16 +9,14 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/admin/dashboard', label: 'Dashboard' },
-      {to: '/admin/activity', label: 'Activity History'}
+      { to: '/admin/activity', label: 'Activity History' },
     ],
-     
   },
   {
     label: 'People',
     items: [
+      { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
-      { to: '/admin/users', label: 'User Accounts', match: ['/admin/users', '/admin/user-accounts'] },
-      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
     ],
   },
   {
@@ -27,6 +25,12 @@ const navigationGroups = [
       { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
       { to: '/admin/courses', label: 'Course Catalog' },
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
+    ],
+  },
+  {
+    label: 'Financials & Fees',
+    items: [
+      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financial', match: ['/admin/extra-hours-financials'] },
     ],
   },
 ];
@@ -47,11 +51,9 @@ function NavigationGroup({ group, pathname, isOpen, onToggle }) {
         onClick={onToggle}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`admin-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`admin-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="admin-nav-group__items">
@@ -115,10 +117,11 @@ export default function AdminSidebar() {
         aria-label={`Administrator details for ${displayName}`}
       >
         <div className="admin-sidebar__avatar" aria-hidden="true">
-          {displayName.trim().charAt(0).toUpperCase()}
+          {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
         </div>
         <div className="admin-sidebar__identity-copy">
           <strong title={displayName}>{sidebarName}</strong>
+          <span>Administrator</span>
         </div>
       </NavLink>
     </aside>

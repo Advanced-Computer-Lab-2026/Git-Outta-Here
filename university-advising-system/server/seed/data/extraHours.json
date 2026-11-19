@@ -1,21 +1,34 @@
 [
   {
-    "_id": "673c00000000000000000301",
+    "_id": "673c00000000000000000312",
     "studentEmail": "ahmed.ali@student.guc.edu.eg",
-    "requestedCreditHours": 22,
-    "currentCreditHours": 18,
-    "reason": "Graduating semester requires additional elective course",
-    "status": "PENDING",
-    "createdAt": "2026-09-10T10:00:00.000Z"
-  },
-  {
-    "_id": "673c00000000000000000302",
-    "studentEmail": "sara.hassan@student.guc.edu.eg",
-    "requestedCreditHours": 20,
-    "currentCreditHours": 16,
-    "reason": "Overload for minor requirements",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "DMET 501",
+        "courseName": "Introduction to Media Engineering",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "DMET 501",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
     "status": "APPROVED",
-    "advisorComment": "Eligible due to high GPA",
-    "createdAt": "2026-09-12T11:30:00.000Z"
+    "coordinatorResponse": "Approved extra hours with deferred billing to next installment.",
+    "settlementOption": "INSTALLMENT",
+    "settlementStatus": "DEFERRED",
+    "isApplied": true
   }
 ]

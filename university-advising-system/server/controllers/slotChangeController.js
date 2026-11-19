@@ -122,7 +122,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await SlotChangeRequest.find({ status: 'Pending' })
       .populate({
         path: 'student',
-        select: 'studentId user',
+        select: 'studentId user studentType',
         populate: { path: 'user', select: 'fullName email' },
       });
     return successResponse(res, requests, 'Fetched successfully');

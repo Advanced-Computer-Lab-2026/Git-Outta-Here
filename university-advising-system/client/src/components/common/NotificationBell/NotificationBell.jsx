@@ -85,10 +85,11 @@ const overlayStyle = {
   width: 360,
   maxWidth: 'calc(100vw - 40px)',
   background: '#ffffff',
-  border: '1px solid #e8e6e0',
-  borderRadius: 20,
-  boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+  border: '1px solid #cdc6b4',
+  borderRadius: 8,
+  boxShadow: 'none',
   padding: 20,
+  fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   display: 'flex',
   flexDirection: 'column',
   gap: 16,
@@ -105,7 +106,7 @@ const overlayHeaderStyle = {
 
 const overlayTitleStyle = {
   margin: 0,
-  color: '#171717',
+  color: '#1e1b13',
   fontSize: 18,
   fontWeight: 650,
 };
@@ -121,7 +122,7 @@ const overlayCloseStyle = {
   padding: 0,
   border: 'none',
   background: 'transparent',
-  color: '#737373',
+  color: '#7c7767',
   font: 'inherit',
   fontSize: 22,
   fontWeight: 400,
@@ -145,7 +146,7 @@ const overlayItemStyle = {
   width: '100%',
   padding: '12px',
   border: '1px solid transparent',
-  borderRadius: 12,
+  borderRadius: 8,
   background: 'transparent',
   font: 'inherit',
   textAlign: 'left',
@@ -155,10 +156,10 @@ const overlayItemStyle = {
 const overlayFooterStyle = {
   minHeight: 40,
   padding: '10px 14px',
-  border: '1px solid #e1dfd8',
-  borderRadius: 10,
+  border: '1px solid #cdc6b4',
+  borderRadius: 6,
   background: '#ffffff',
-  color: '#393939',
+  color: '#1e1b13',
   font: 'inherit',
   fontSize: 13,
   fontWeight: 600,
@@ -166,7 +167,7 @@ const overlayFooterStyle = {
 };
 
 const overlayTimeStyle = {
-  color: '#8a8983',
+  color: '#7c7767',
   fontSize: 11,
   whiteSpace: 'nowrap',
 };
@@ -255,7 +256,7 @@ export default function NotificationBell() {
           justifyContent: 'center',
           width: 40,
           height: 40,
-          borderRadius: 10,
+          borderRadius: 6,
           border: 'none',
           background: 'transparent',
           padding: 0,
@@ -268,14 +269,21 @@ export default function NotificationBell() {
           <span
             style={{
               position: 'absolute',
-              top: '-4px',
-              right: '-8px',
-              background: '#dc2626',
+              top: '4px',
+              right: '3px',
+              minWidth: 16,
+              height: 16,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+              background: '#ba1a1a',
               color: '#fff',
               borderRadius: '50%',
-              fontSize: '0.7rem',
+              fontSize: 11,
               padding: '2px 5px',
-              fontWeight: 'bold',
+              fontWeight: 650,
+              fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
             }}
           >
             {unreadCount}
@@ -320,15 +328,15 @@ export default function NotificationBell() {
                           height: 10,
                           flex: '0 0 10px',
                           marginTop: 5,
-                          border: '1px solid #c9c7c0',
+                          border: '1px solid #cdc6b4',
                           borderRadius: '50%',
-                          background: notification.isRead ? '#ffffff' : '#f4e7a1',
+                          background: notification.isRead ? '#ffffff' : '#f8e287',
                         }}
                       />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <span
                           style={{
-                            color: '#292929',
+                            color: '#1e1b13',
                             fontSize: 14,
                             fontWeight: notification.isRead ? 500 : 650,
                             lineHeight: 1.35,
@@ -336,7 +344,7 @@ export default function NotificationBell() {
                         >
                           {notification.title}
                         </span>
-                        <span style={{ color: '#737373', fontSize: 13, lineHeight: 1.5 }}>{notification.message}</span>
+                        <span style={{ color: '#7c7767', fontSize: 13, lineHeight: 1.5 }}>{notification.message}</span>
                       </span>
                       <time style={overlayTimeStyle}>{formatRelativeTime(notification.createdAt)}</time>
                     </button>
@@ -344,7 +352,7 @@ export default function NotificationBell() {
                 ))}
               </ul>
             ) : (
-              <p style={{ margin: 0, color: '#737373', fontSize: 14, lineHeight: 1.55 }}>
+              <p style={{ margin: 0, color: '#7c7767', fontSize: 14, lineHeight: 1.55 }}>
                 No notifications yet.
               </p>
             )}
@@ -353,7 +361,7 @@ export default function NotificationBell() {
               type="button"
               style={overlayFooterStyle}
               onMouseEnter={(event) => {
-                event.currentTarget.style.background = '#f7f6f1';
+                event.currentTarget.style.background = '#faf3e5';
               }}
               onMouseLeave={(event) => {
                 event.currentTarget.style.background = '#ffffff';
@@ -394,16 +402,16 @@ export default function NotificationBell() {
                     height: 10,
                     flex: '0 0 10px',
                     marginTop: 5,
-                    border: '1px solid #c9c7c0',
+                    border: '1px solid #cdc6b4',
                     borderRadius: '50%',
-                    background: transient.isRead ? '#ffffff' : '#f4e7a1',
+                    background: transient.isRead ? '#ffffff' : '#f8e287',
                   }}
                 />
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ color: '#292929', fontSize: 14, fontWeight: 650, lineHeight: 1.35 }}>
+                  <span style={{ color: '#1e1b13', fontSize: 14, fontWeight: 650, lineHeight: 1.35 }}>
                     {transient.title}
                   </span>
-                  <span style={{ color: '#737373', fontSize: 13, lineHeight: 1.5 }}>{transient.message}</span>
+                  <span style={{ color: '#7c7767', fontSize: 13, lineHeight: 1.5 }}>{transient.message}</span>
                 </span>
                 <time style={overlayTimeStyle}>{formatRelativeTime(transient.createdAt)}</time>
               </button>

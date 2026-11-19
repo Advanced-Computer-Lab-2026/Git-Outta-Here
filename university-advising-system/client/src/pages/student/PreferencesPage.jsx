@@ -18,10 +18,48 @@ const PRIORITY_CHOICES = [
   'Preferred Groups',
 ];
 
-function slotIndex(slot) {
-  const label = formatPreferredSlotLabel(slot);
-  const i = GUC_TIME_SLOTS.indexOf(label);
-  return i >= 0 ? i : -1;
+/*
+ * Time-slot preferences are per day AND slot (e.g. First Slot on Wednesday only).
+ * They are kept in a map: "<Day>|<Slot>" -> 'prefer' | 'avoid'.
+ *
+ * Storage stays the two existing string lists (preferredTimeSlots /
+ * avoidedTimeRanges): a slot chosen on every day is saved as the plain slot
+ * name ("First Slot", the original format); otherwise each day is saved as
+ * "<Day> - <Slot>" ("Wednesday - First Slot").
+ */
+const cellKey = (day, slot) => `${day}|${slot}`;
+
+function addSlotEntries(map, entries, state) {
+  (entries || []).forEach((entry) => {
+    const raw = String(entry || '').trim();
+    if (!raw) return;
+    const dayMatch = DAYS.find((day) => raw.toLowerCase().startsWith(`${day.toLowerCase()} - `));
+    if (dayMatch) {
+      const slot = formatPreferredSlotLabel(raw.slice(dayMatch.length + 3));
+      if (GUC_TIME_SLOTS.includes(slot)) map[cellKey(dayMatch, slot)] = state;
+      return;
+    }
+    // Plain slot name (original format): applies to every day.
+    const slot = formatPreferredSlotLabel(raw);
+    if (GUC_TIME_SLOTS.includes(slot)) DAYS.forEach((day) => { map[cellKey(day, slot)] = state; });
+  });
+}
+
+function slotMapFromLists(preferred, avoided) {
+  const map = {};
+  addSlotEntries(map, preferred, 'prefer');
+  addSlotEntries(map, avoided, 'avoid');
+  return map;
+}
+
+function slotListFromMap(map, state) {
+  const list = [];
+  GUC_TIME_SLOTS.forEach((slot) => {
+    const days = DAYS.filter((day) => map[cellKey(day, slot)] === state);
+    if (days.length === DAYS.length) list.push(slot);
+    else days.forEach((day) => list.push(`${day} - ${slot}`));
+  });
+  return list;
 }
 
 function groupLabel(g) {
@@ -52,9 +90,9 @@ function scoreGroup(group, prefs) {
     if (prefs.avoidedDays.includes(day)) score += hasClass ? -3 : 2;
     if (prefs.preferredDaysToAttend.includes(day)) score += hasClass ? 2 : -1;
     grid[day].forEach((cell, idx) => {
-      const slotName = GUC_TIME_SLOTS[idx];
-      if (prefs.preferredTimeSlots.includes(slotName)) score += cell ? 1 : -1;
-      if (prefs.avoidedTimeRanges.includes(slotName)) score += cell ? -2 : 1;
+      const slotState = prefs.slotPrefs[cellKey(day, GUC_TIME_SLOTS[idx])];
+      if (slotState === 'prefer') score += cell ? 1 : -1;
+      if (slotState === 'avoid') score += cell ? -2 : 1;
     });
   });
   return score;
@@ -66,8 +104,8 @@ export default function PreferencesPage() {
   const [preferredDaysOff, setPreferredDaysOff] = useState([]);
   const [preferredDaysToAttend, setPreferredDaysToAttend] = useState([]);
   const [avoidedDays, setAvoidedDays] = useState([]);
-  const [preferredTimeSlots, setPreferredTimeSlots] = useState([]);
-  const [avoidedTimeRanges, setAvoidedTimeRanges] = useState([]);
+  // "<Day>|<Slot>" -> 'prefer' | 'avoid'
+  const [slotPrefs, setSlotPrefs] = useState({});
   const [preferredGroups, setPreferredGroups] = useState([]);
   const [notes, setNotes] = useState('');
   const [priorityOrder, setPriorityOrder] = useState(['', '', '', '', '', '']);
@@ -80,71 +118,88 @@ export default function PreferencesPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [rankOpen, setRankOpen] = useState(false);
   const [rankDraft, setRankDraft] = useState(['', '', '', '', '', '']);
+  const [deadlinePassed, setDeadlinePassed] = useState(false);
   const hydrated = useRef(false);
 
   useEffect(() => {
     let alive = true;
     setFetching(true);
-    Promise.all([
-      api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
-      scheduleService.getAvailableGroups().catch(() => []),
-      api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
-    ]).then(([data, groupsRes, me]) => {
-      if (!alive) return;
-      const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
-      const major = me?.major || user?.major;
-      const sem = me?.currentSemester || user?.currentSemester;
-      const filtered = list.filter((g) => {
-        if (major && g.major && g.major !== major) return false;
-        if (sem && g.semester && Number(g.semester) !== Number(sem)) return false;
-        return true;
-      });
-      setGroups(filtered.length ? filtered : list);
+    (async () => {
+      try {
+        const [data, groupsRes, me] = await Promise.all([
+          api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
+          scheduleService.getAvailableGroups().catch(() => []),
+          api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
+        ]);
+        if (!alive) return;
+        const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
+        const major = me?.major || user?.major;
+        const sem = me?.currentSemester || user?.currentSemester;
+        const filtered = list.filter((g) => {
+          if (major && g.major && g.major !== major) return false;
+          if (sem && g.semester && Number(g.semester) !== Number(sem)) return false;
+          return true;
+        });
+        setGroups(filtered.length ? filtered : list);
 
-      // Start with all days/slots/groups unselected unless seeded
-      if (data) {
-        setPreferredDaysOff(data.preferredDaysOff || []);
-        setPreferredDaysToAttend(data.preferredDaysToAttend || []);
-        setAvoidedDays(data.avoidedDays || []);
-        setPreferredTimeSlots([...new Set((data.preferredTimeSlots || []).map(formatPreferredSlotLabel).filter(Boolean))]);
-        setAvoidedTimeRanges([...new Set((data.avoidedTimeRanges || []).map(formatPreferredSlotLabel).filter(Boolean))]);
-        setPreferredGroups(data.preferredGroups || []);
-        setNotes(data.notes || '');
-        const newOrder = ['', '', '', '', '', ''];
-        if (Array.isArray(data.priorityOrder) && data.priorityOrder.length > 0) {
-          data.priorityOrder.forEach((p, i) => { if (i < 6) newOrder[i] = p; });
+        // Advising deadline: disable preference submission after deadline
+        const studentId = me?.studentId || user?.studentId;
+        if (studentId) {
+          try {
+            const schedRes = await scheduleService.getWeeklySchedule(studentId);
+            const sched = schedRes?.data || schedRes;
+            if (sched?.advisingDeadline) {
+              setDeadlinePassed(new Date() > new Date(sched.advisingDeadline));
+            }
+          } catch (_) { /* ignore - deadline unknown */ }
         }
-        setPriorityOrder(newOrder);
-        setRankDraft(newOrder);
-        // mark touched if any preferences were seeded/saved
-        const hasSeeded =
-          (data.preferredDaysOff && data.preferredDaysOff.length) ||
-          (data.preferredDaysToAttend && data.preferredDaysToAttend.length) ||
-          (data.avoidedDays && data.avoidedDays.length) ||
-          (data.preferredTimeSlots && data.preferredTimeSlots.length) ||
-          (data.avoidedTimeRanges && data.avoidedTimeRanges.length) ||
-          (data.preferredGroups && data.preferredGroups.length);
-        if (hasSeeded) setGroupsTouched(true);
-      } else {
-        setPreferredDaysOff([]); setPreferredDaysToAttend([]); setAvoidedDays([]);
-        setPreferredTimeSlots([]); setAvoidedTimeRanges([]); setPreferredGroups([]);
-        setNotes(''); setPriorityOrder(['', '', '', '', '', '']); setRankDraft(['', '', '', '', '', '']);
-        setGroupsTouched(false);
+
+        // Start with all days/slots/groups unselected unless seeded
+        if (data) {
+          setPreferredDaysOff(data.preferredDaysOff || []);
+          setPreferredDaysToAttend(data.preferredDaysToAttend || []);
+          setAvoidedDays(data.avoidedDays || []);
+          setSlotPrefs(slotMapFromLists(data.preferredTimeSlots, data.avoidedTimeRanges));
+          setPreferredGroups(data.preferredGroups || []);
+          setNotes(data.notes || '');
+          const newOrder = ['', '', '', '', '', ''];
+          if (Array.isArray(data.priorityOrder) && data.priorityOrder.length > 0) {
+            data.priorityOrder.forEach((p, i) => { if (i < 6) newOrder[i] = p; });
+          }
+          setPriorityOrder(newOrder);
+          setRankDraft(newOrder);
+          const hasSeeded =
+            (data.preferredDaysOff && data.preferredDaysOff.length) ||
+            (data.preferredDaysToAttend && data.preferredDaysToAttend.length) ||
+            (data.avoidedDays && data.avoidedDays.length) ||
+            (data.preferredTimeSlots && data.preferredTimeSlots.length) ||
+            (data.avoidedTimeRanges && data.avoidedTimeRanges.length) ||
+            (data.preferredGroups && data.preferredGroups.length);
+          if (hasSeeded) setGroupsTouched(true);
+        } else {
+          setPreferredDaysOff([]); setPreferredDaysToAttend([]); setAvoidedDays([]);
+          setSlotPrefs({}); setPreferredGroups([]);
+          setNotes(''); setPriorityOrder(['', '', '', '', '', '']); setRankDraft(['', '', '', '', '', '']);
+          setGroupsTouched(false);
+        }
+        hydrated.current = true;
+      } finally {
+        if (alive) setFetching(false);
       }
-      hydrated.current = true;
-    }).finally(() => alive && setFetching(false));
+    })();
     return () => { alive = false; };
   }, []);
 
   const prefState = useMemo(() => ({
-    preferredDaysOff, preferredDaysToAttend, avoidedDays, preferredTimeSlots, avoidedTimeRanges,
-  }), [preferredDaysOff, preferredDaysToAttend, avoidedDays, preferredTimeSlots, avoidedTimeRanges]);
+    preferredDaysOff, preferredDaysToAttend, avoidedDays, slotPrefs,
+  }), [preferredDaysOff, preferredDaysToAttend, avoidedDays, slotPrefs]);
+
+  const hasSlotPrefs = Object.keys(slotPrefs).length > 0;
 
   const suggestedGroups = useMemo(() => {
     if (!groups.length) return [];
     const hasAnyPref =
-      preferredDaysOff.length || preferredDaysToAttend.length || avoidedDays.length ||
-      preferredTimeSlots.length || avoidedTimeRanges.length;
+      preferredDaysOff.length || preferredDaysToAttend.length || avoidedDays.length || hasSlotPrefs;
     if (!hasAnyPref) return [];
     const scored = groups
       .map((g) => ({ name: groupLabel(g), score: scoreGroup(g, prefState) }))
@@ -152,7 +207,7 @@ export default function PreferencesPage() {
     const best = scored[0]?.score ?? 0;
     const picks = scored.filter((s) => s.score >= best - 1 && s.score > -999).map((s) => s.name);
     return picks.length ? picks : (scored[0] ? [scored[0].name] : []);
-  }, [groups, prefState, preferredDaysOff, preferredDaysToAttend, avoidedDays, preferredTimeSlots, avoidedTimeRanges]);
+  }, [groups, prefState, preferredDaysOff, preferredDaysToAttend, avoidedDays, hasSlotPrefs]);
 
   useEffect(() => {
     if (!hydrated.current) return;
@@ -184,22 +239,20 @@ export default function PreferencesPage() {
     setDayState(day, cur === next ? 'none' : next);
   };
 
-  const slotStateOf = (slotName) => {
-    if (preferredTimeSlots.includes(slotName)) return 'prefer';
-    if (avoidedTimeRanges.includes(slotName)) return 'avoid';
-    return 'none';
-  };
+  const slotStateOf = (day, slotName) => slotPrefs[cellKey(day, slotName)] || 'none';
 
-  const toggleSlotState = (slotName) => {
+  // One day + slot at a time: clicking a cell applies the selected mode to that
+  // cell only; clicking it again with the same mode clears it.
+  const toggleSlotState = (day, slotName) => {
     setGroupsTouched(false);
-    const cur = slotStateOf(slotName);
+    const key = cellKey(day, slotName);
     const want = slotMode === 'avoid' ? 'avoid' : 'prefer';
-    let pref = preferredTimeSlots.filter((s) => s !== slotName);
-    let avoid = avoidedTimeRanges.filter((s) => s !== slotName);
-    if (cur !== want) {
-      if (want === 'prefer') pref = [...pref, slotName]; else avoid = [...avoid, slotName];
-    }
-    setPreferredTimeSlots(pref); setAvoidedTimeRanges(avoid);
+    setSlotPrefs((prev) => {
+      const next = { ...prev };
+      if (next[key] === want) delete next[key];
+      else next[key] = want;
+      return next;
+    });
   };
 
   const toggleGroup = (name) => {
@@ -228,8 +281,24 @@ export default function PreferencesPage() {
   const handleRankClearAll = () => setRankDraft(['', '', '', '', '', '']);
   const handleRankApply = () => { setPriorityOrder([...rankDraft]); setRankOpen(false); };
 
+  // Clears every choice on the page: day and slot preferences, the ranking,
+  // the chosen groups and the note. Nothing is saved until Save Preferences.
+  const handleClearAll = () => {
+    setPreferredDaysOff([]);
+    setPreferredDaysToAttend([]);
+    setAvoidedDays([]);
+    setSlotPrefs({});
+    setPreferredGroups([]);
+    setGroupsTouched(false);
+    setPriorityOrder(['', '', '', '', '', '']);
+    setRankDraft(['', '', '', '', '', '']);
+    setNotes('');
+    setErrorMessage('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (deadlinePassed) return;
     setLoading(true);
     setErrorMessage('');
     const payload = {
@@ -237,8 +306,8 @@ export default function PreferencesPage() {
       preferredDaysOff,
       preferredDaysToAttend,
       avoidedDays,
-      preferredTimeSlots,
-      avoidedTimeRanges,
+      preferredTimeSlots: slotListFromMap(slotPrefs, 'prefer'),
+      avoidedTimeRanges: slotListFromMap(slotPrefs, 'avoid'),
       preferredGroups,
       notes,
       priorityOrder: priorityOrder.filter((p) => p !== ''),
@@ -257,12 +326,17 @@ export default function PreferencesPage() {
     <div className="admin-students">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
         <header className="admin-students__heading">
-          <p>Academic Advising</p>
+          <p>Academic</p>
           <h2>Scheduling Preferences</h2>
         </header>
-        <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={openRankModal}>
-          Rank Preferences
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={openRankModal}>
+            Rank Preferences
+          </button>
+          <button type="button" className={`btn-secondary ${styles.clearAllBtn}`} style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleClearAll} disabled={fetching}>
+            Clear All
+          </button>
+        </div>
       </div>
 
       <div className="content-section-box" style={{ marginTop: 0 }}>
@@ -292,12 +366,7 @@ export default function PreferencesPage() {
                     <tr>
                       <th className={styles.corner}>Day \ Slot</th>
                       {GUC_TIME_SLOTS.map((s) => (
-                        <th key={s}>
-                          <button type="button" className={`${styles.slotHeadBtn} ${slotStateOf(s) === 'prefer' ? styles.slotPrefer : slotStateOf(s) === 'avoid' ? styles.slotAvoid : ''}`} onClick={() => toggleSlotState(s)}>
-                            {s}
-                            {slotStateOf(s) === 'prefer' ? ' · Prefer' : slotStateOf(s) === 'avoid' ? ' · Avoid' : ''}
-                          </button>
-                        </th>
+                        <th key={s}>{s}</th>
                       ))}
                     </tr>
                   </thead>
@@ -312,12 +381,20 @@ export default function PreferencesPage() {
                               <span className={styles.daySub}>{ds === 'attend' ? 'Preferred' : ds === 'off' ? 'Day off' : ds === 'avoid' ? 'Avoided' : '—'}</span>
                             </button>
                           </th>
-                          {GUC_TIME_SLOTS.map((s, idx) => {
-                            const ss = slotStateOf(s);
+                          {GUC_TIME_SLOTS.map((s) => {
+                            const ss = slotStateOf(day, s);
                             const cellCls = ds === 'off' ? styles.cellOff : ds === 'avoid' ? styles.cellAvoidDay : ds === 'attend' ? styles.cellAttend : '';
                             return (
                               <td key={s} className={`${styles.cell} ${cellCls} ${ss === 'prefer' ? styles.cellPreferSlot : ss === 'avoid' ? styles.cellAvoidSlot : ''}`}>
-                                <button type="button" className={styles.cellBtn} onClick={() => toggleSlotState(s)} aria-label={`${day} ${s}`} />
+                                <button
+                                  type="button"
+                                  className={`${styles.cellBtn} ${ss === 'prefer' ? styles.cellBtnPrefer : ss === 'avoid' ? styles.cellBtnAvoid : ''}`}
+                                  onClick={() => toggleSlotState(day, s)}
+                                  aria-pressed={ss !== 'none'}
+                                  aria-label={`${day} ${s}${ss === 'prefer' ? ', preferred' : ss === 'avoid' ? ', avoided' : ''}`}
+                                >
+                                  {ss === 'prefer' ? 'Prefer' : ss === 'avoid' ? 'Avoid' : ''}
+                                </button>
                               </td>
                             );
                           })}
@@ -385,7 +462,7 @@ export default function PreferencesPage() {
             {errorMessage ? <div className="admin-students__error" role="alert">{errorMessage}</div> : null}
 
             <div className={styles.actions}>
-              <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Saving...' : 'Save Preferences'}</button>
+              <button type="submit" className="btn-primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
             </div>
           </form>
         )}

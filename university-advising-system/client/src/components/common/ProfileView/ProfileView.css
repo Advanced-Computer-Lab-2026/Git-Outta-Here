@@ -132,6 +132,15 @@
   flex: 1;
 }
 
+.profile-dossier__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
 .profile-dossier__name {
   margin: 0 0 5px;
   color: var(--pv-ink);
@@ -140,6 +149,36 @@
   letter-spacing: -0.03em;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.profile-dossier__title-row .profile-dossier__name {
+  margin: 0;
+}
+
+.profile-dossier__status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  color: #393939;
+  white-space: nowrap;
+}
+
+.profile-dossier__status-dot {
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+.profile-dossier__status-text.is-active {
+  color: #2e6930;
+}
+
+.profile-dossier__status-text.is-inactive {
+  color: #737373;
 }
 
 .profile-dossier__email {

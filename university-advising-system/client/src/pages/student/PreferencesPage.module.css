@@ -1,3 +1,20 @@
+/* Clear All: same shape as the Rank Preferences button, in black. */
+.clearAllBtn,
+.clearAllBtn:hover:not(:disabled) {
+  border-color: #171717 !important;
+  background: #171717 !important;
+  color: #fff !important;
+}
+
+.clearAllBtn:hover:not(:disabled) {
+  background: #393939 !important;
+}
+
+.clearAllBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -178,6 +195,19 @@
   font-size: 16px;
   font-weight: 700;
 }
+
+/* A day + slot the student chose: label inside the cell. */
+.cellBtn.cellBtnPrefer,
+.cellBtn.cellBtnAvoid {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.cellBtnPrefer { background: #eef7ea; color: #2f5e2a; }
+.cellBtnAvoid { background: #fdecec; color: #8b2e2e; }
+
+.cellBtn:hover { background: #f8efd0; }
+.cellBtn:focus-visible { outline: 3px solid rgba(244, 231, 161, 0.75); outline-offset: -3px; }
 
 .cellAttend { background: #f8fbf7; }
 .cellOff { background: #fdfbf1; }

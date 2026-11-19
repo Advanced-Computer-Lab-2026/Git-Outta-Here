@@ -16,7 +16,9 @@ const parentRoutes = [
   ['/admin/schedule/', '/admin/students'],
 ];
 
-function getBackRoute(pathname) {
+function getBackRoute(pathname, search = '') {
+  // Extra hours financial record details -> back to the financial records list.
+  if (pathname === '/admin/extra-hours-financials' && search.includes('record=')) return '/admin/extra-hours-financials';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return '/admin/activity';
   const offeringEditMatch = pathname.match(/^\/admin\/offerings\/([^/]+)\/edit$/);
   if (offeringEditMatch) return `/admin/offerings/${offeringEditMatch[1]}`;
@@ -25,7 +27,7 @@ function getBackRoute(pathname) {
 
 export default function AdminLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -76,7 +78,7 @@ export default function AdminLayout({ children }) {
                 <button
                   type="button"
                   className="admin-back-button"
-                  onClick={() => navigate(getBackRoute(pathname))}
+                  onClick={() => navigate(getBackRoute(pathname, search))}
                   aria-label="Back to previous section"
                 >
                   <span aria-hidden="true">←</span>
@@ -85,7 +87,7 @@ export default function AdminLayout({ children }) {
                 <span className="admin-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : 'Administrator Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : pathname === '/admin/notifications' ? 'Notifications' : 'Administrator Portal'}</h1>
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />
@@ -97,7 +99,7 @@ export default function AdminLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="admin-profile-menu__card">
