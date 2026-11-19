@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 import { termService } from '../../services/termService';
 import { offeringService } from '../../services/offeringService';
@@ -61,6 +61,7 @@ const secondaryButton = {
 export default function ScheduleTemplate() {
   const { showSuccess, showError } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // The URL decides the view, so the sidebar link and the browser back button
   // both return to the list: /schedule-templates?new=1 or ?edit=<id>.
@@ -131,7 +132,7 @@ export default function ScheduleTemplate() {
     }
     let cancelled = false;
     offeringService
-      .getAll({ termName: form.term, status: 'published', major: form.major, semester: form.semester })
+      .getAll({ termName: form.term, status: 'published', major: form.major, semester: form.semester, skipConflicts: true })
       .then((offerings) => {
         if (cancelled) return;
         const flat = [];
@@ -186,8 +187,19 @@ export default function ScheduleTemplate() {
     );
   }, [offeringSlots, form.major, form.semester]);
 
+  // A saved slot is matched by id, or by its details when the stored id is missing or
+  // stale (e.g. the offering slot was re-created after the template was saved).
+  const slotKey = (s) =>
+    [s.courseCode, String(s.componentType || '').toLowerCase(), s.groupNumber, s.day, s.startTime, s.endTime].join('|');
   const selectedIds = useMemo(() => new Set(form.slots.map((s) => String(s.slotId))), [form.slots]);
+  const selectedKeys = useMemo(() => new Set(form.slots.map(slotKey)), [form.slots]);
+  const isSelected = (slot) => selectedIds.has(String(slot.slotId)) || selectedKeys.has(slotKey(slot));
   const isEdit = mode === 'edit';
+  // Once students are assigned, the template is a read-only schedule.
+  const assignedCount = isEdit
+    ? Number(templates.find((t) => String(t._id) === String(editId))?.assignedCount || 0)
+    : 0;
+  const isLocked = assignedCount > 0;
 
   const changeFilter = (field, value) => {
     setError('');
@@ -200,7 +212,7 @@ export default function ScheduleTemplate() {
   };
 
   const addSlot = (slot) => {
-    if (selectedIds.has(String(slot.slotId))) return;
+    if (isSelected(slot)) return;
     const sameComponent = form.slots.find(
       (s) => s.courseCode === slot.courseCode && s.componentType === slot.componentType
     );
@@ -219,8 +231,10 @@ export default function ScheduleTemplate() {
     }));
   };
 
-  const removeSlot = (slotId) =>
-    setForm((prev) => ({ ...prev, slots: prev.slots.filter((s) => String(s.slotId) !== String(slotId)) }));
+  // Remove by identity: saved slots can share an empty slotId, so the id alone would
+  // match (and delete) all of them.
+  const removeSlot = (slot) =>
+    setForm((prev) => ({ ...prev, slots: prev.slots.filter((s) => s !== slot) }));
 
   const leaveBuilder = () => setSearchParams({});
 
@@ -256,10 +270,13 @@ export default function ScheduleTemplate() {
         showSuccess('Template created');
       }
       await loadTemplates();
-      leaveBuilder();
+      // Updating keeps you on the template; only a newly created one returns to the list.
+      if (!isEdit) leaveBuilder();
     } catch (e) {
       const message = e.response?.data?.message || e.message;
-      if (e.response?.status === 409 || /already exists/i.test(String(message))) {
+      if (isEdit) {
+        setError(message);
+      } else if (e.response?.status === 409 || /already exists/i.test(String(message))) {
         // A duplicate is not an error: show a banner instead of the red card.
         setBanner(`A template already exists for ${form.major} · Semester ${form.semester} · Group ${form.studyGroup}.`);
       } else {
@@ -285,12 +302,14 @@ export default function ScheduleTemplate() {
       },
     });
 
+  const handleAssignStudents = (row) => navigate(`/coordinator/schedule-templates/${row._id}/students`);
+
   const typeOf = (slot) => String(slot.componentType || 'lecture').toLowerCase();
   const typeLabel = (slot) => typeOf(slot).charAt(0).toUpperCase() + typeOf(slot).slice(1);
 
   // Slot cards use the same markup as the Course Offering & Slots page.
   const renderAvailableSlot = (slot) => {
-    const selected = selectedIds.has(String(slot.slotId));
+    const selected = isSelected(slot);
     const activate = () => addSlot(slot);
     return (
       <div
@@ -321,15 +340,17 @@ export default function ScheduleTemplate() {
     <div className={`admin-slot-schedule__card is-${typeOf(slot)}`}>
       <div className="admin-slot-schedule__card-header">
         <strong className="admin-slot-schedule__card-title">{slot.courseCode}</strong>
-        <button
-          type="button"
-          className="admin-slot-schedule__card-delete"
-          title="Remove slot"
-          aria-label={`Remove ${slot.courseCode} ${typeLabel(slot)} group ${slot.groupNumber}`}
-          onClick={() => removeSlot(slot.slotId)}
-        >
-          ×
-        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            className="admin-slot-schedule__card-delete"
+            title="Remove slot"
+            aria-label={`Remove ${slot.courseCode} ${typeLabel(slot)} group ${slot.groupNumber}`}
+            onClick={() => removeSlot(slot)}
+          >
+            ×
+          </button>
+        )}
       </div>
       <span className="admin-slot-schedule__meta">{typeLabel(slot)}</span>
       <span className="admin-slot-schedule__meta">Group {slot.groupNumber}</span>
@@ -353,16 +374,25 @@ export default function ScheduleTemplate() {
           <button
             type="button"
             className="coordinator-advisor__action"
-            onClick={() => setSearchParams({ edit: row._id })}
+            onClick={() => handleAssignStudents(row)}
           >
-            Edit
+            Assign students
           </button>
           <button
             type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--remove"
+            className="coordinator-advisor__action coordinator-advisor__action--remove template-list__icon-btn"
+            disabled={Number(row.assignedCount) > 0}
+            title={Number(row.assignedCount) > 0 ? 'Students are assigned to this template' : 'Delete template'}
+            aria-label="Delete template"
             onClick={() => handleDelete(row._id)}
           >
-            Delete
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
           </button>
         </div>
       ),
@@ -376,18 +406,17 @@ export default function ScheduleTemplate() {
 
       {mode === 'list' && (
         <>
-          <section className="coordinator-advisors__filters sf-toolbar" aria-label="Template actions">
-            <div className="sf-actions">
-              <button type="button" className="admin-offerings__create" onClick={() => setSearchParams({ new: '1' })}>
-                Create Template
-              </button>
-            </div>
-          </section>
+          <div className="template-list__toolbar">
+            <button type="button" className="template-list__create" onClick={() => setSearchParams({ new: '1' })}>
+              Create Template
+            </button>
+          </div>
 
           <Table
             columns={listColumns}
             data={templates}
             keyField="_id"
+            onRowClick={(row) => setSearchParams({ edit: row._id })}
             className="coordinator-advisors__table template-list__table sf-table"
             emptyMessage="No templates yet."
           />
@@ -441,14 +470,27 @@ export default function ScheduleTemplate() {
             </div>
           </section>
 
-          <section className="admin-schedule__calendar-card">
-            <h3 className="admin-schedule__calendar-title">Available Slots</h3>
-            <TemplateGrid slots={availableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
-          </section>
+          {!isLocked && (
+            <section className="admin-schedule__calendar-card template-builder__grid">
+              <h3 className="admin-schedule__calendar-title">Available Slots</h3>
+              <TemplateGrid slots={availableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
+            </section>
+          )}
 
-          <section className="admin-schedule__calendar-card">
-            <h3 className="admin-schedule__calendar-title">Template</h3>
+          <section className="admin-schedule__calendar-card template-builder__grid">
+            <div className="template-builder__heading">
+              <h3 className="admin-schedule__calendar-title">Template</h3>
+              {isLocked && (
+                <span
+                  className="template-builder__readonly"
+                  title={`${assignedCount} student${assignedCount === 1 ? ' is' : 's are'} assigned to this template`}
+                >
+                  Read only
+                </span>
+              )}
+            </div>
             <TemplateGrid slots={form.slots} renderSlot={renderDraftSlot} ariaLabel="Template schedule" />
+            {!isLocked && (
             <div className="template-builder__save-row">
               <button
                 type="button"
@@ -459,6 +501,7 @@ export default function ScheduleTemplate() {
                 {saving ? 'Saving…' : isEdit ? 'Update Template' : 'Save Template'}
               </button>
             </div>
+            )}
           </section>
         </>
       )}

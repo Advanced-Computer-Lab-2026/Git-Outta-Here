@@ -2248,6 +2248,13 @@
   outline: none;
 }
 
+/* Course offerings grid only: dashed border on hover instead of the yellow fill. */
+.offering-slots-grid .admin-slot-schedule__card:hover,
+.offering-slots-grid .admin-slot-schedule__card:focus-visible {
+  background: transparent;
+  border: 1.5px dashed rgb(124 119 103); /* theme outline */
+}
+
 .admin-slot-schedule__card-header {
   display: flex;
   align-items: center;

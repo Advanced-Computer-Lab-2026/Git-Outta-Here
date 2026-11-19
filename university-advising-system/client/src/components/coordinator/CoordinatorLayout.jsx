@@ -28,9 +28,8 @@ const navigationGroups = [
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
-      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-      { to: '/coordinator/assign-groups', label: 'Group Assignments' },
+      { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
+      { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
     ],
   },
@@ -99,7 +98,9 @@ function getPageTitle(pathname) {
   if (pathname === '/coordinator/students') return 'Students';
   if (pathname === '/coordinator/advisors') return 'Advisors';
   if (pathname === '/coordinator/notifications') return 'Notifications';
-  if (pathname === '/coordinator/schedule-templates') return 'Schedule Templates';
+  if (pathname === '/coordinator/schedule-templates') return 'Group Schedules';
+  if (/^\/coordinator\/schedule-templates\/[^/]+\/students$/.test(pathname)) return 'Assign Students';
+  if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
   return 'Coordinator Portal';
 }
 

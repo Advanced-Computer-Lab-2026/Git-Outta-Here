@@ -6,11 +6,38 @@
   outline-offset: 2px;
 }
 
-.template-builder__slot.is-selected {
-  border-color: #e5ce63;
-  background: #f4e7a1;
+/* Already-chosen slot: dashed outline on the theme surface, no yellow fill. */
+.admin-slot-schedule__card.template-builder__slot.is-selected {
+  border: 1.5px dashed rgb(124 119 103); /* theme outline */
+  background: rgb(255 249 238);          /* theme surface */
   cursor: default;
-  opacity: 0.7;
+  opacity: 0.75;
+}
+
+/* Slot cards in the template grids: hover/focus shows a dashed border instead of the
+   yellow fill. */
+.template-builder__grid .admin-slot-schedule__card:hover,
+.template-builder__grid .admin-slot-schedule__card:focus-visible {
+  background: transparent;
+  border: 1.5px dashed rgb(124 119 103); /* theme outline */
+}
+
+.template-builder__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.template-builder__heading .admin-schedule__calendar-title {
+  margin: 0;
+}
+
+.template-builder__readonly {
+  color: rgb(75 71 57); /* theme on-surface-variant */
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .template-builder__save-row {
@@ -25,16 +52,139 @@
   transform: none;
 }
 
-/* Everything in the list is centred, including the Actions header and its buttons. */
+/* Headers start where their data starts. Rows open the template on click. */
 .coordinator-advisors .template-list__table th,
 .coordinator-advisors .template-list__table td,
 .coordinator-advisors .template-list__table td:first-child {
-  text-align: center !important;
+  text-align: left !important;
+}
+
+.template-list__table .data-table__row.is-clickable {
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.template-list__table .data-table__row.is-clickable:hover,
+.template-list__table .data-table__row.is-clickable:focus-visible {
+  background: #faf3e5;
+  outline: none;
+}
+
+.template-list__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.template-list__create {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #171717;
+  border-radius: 10px;
+  background: #171717;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.template-list__create:hover {
+  border-color: #393939;
+  background: #393939;
+}
+
+.template-list__create:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.coordinator-advisors .template-list__actions .template-list__icon-btn {
+  min-width: 40px;
+  width: 40px;
+  padding: 0;
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #b8b8b8;
+}
+
+.coordinator-advisors .template-list__actions .template-list__icon-btn:hover:not(:disabled) {
+  border: none;
+  background: transparent;
+  color: #8f8f8f;
+  transform: none;
+}
+
+/* ── Assign students page ── */
+.template-students__identity .acct-identity__copy {
+  gap: 12px;
+}
+
+.template-students__assign {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.template-students__identity {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.template-students__assign {
+  margin-left: auto;
+}
+
+.template-students__assign input {
+  width: 190px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* The wrapper carries the hover text, because a disabled select does not show its own. */
+.template-students__move-wrap {
+  display: inline-block;
+}
+
+.template-students__move-wrap .template-students__move:disabled {
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Looks like the other action buttons, with a chevron to show it opens a list. */
+.coordinator-advisors .template-students__move {
+  appearance: none;
+  -webkit-appearance: none;
+  /* A select sizes to its longest option, so pin the width. */
+  width: 120px;
+  min-width: 0;
+  padding: 0 32px 0 16px;
+  text-align: left;
+  --move-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23393939' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--move-chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+/* The shared hover rule resets `background`, so restate the chevron here. */
+.coordinator-advisors .template-students__move:hover:not(:disabled) {
+  background-color: #f7f6f1;
+  background-image: var(--move-chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
 }
 
 .template-list__actions {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
 }

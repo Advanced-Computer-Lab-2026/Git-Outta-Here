@@ -5,7 +5,7 @@ import RoleRoute from './RoleRoute';
 import NotificationsView from '../components/common/NotificationsView/NotificationsView';
 import ScheduleActivityDetails from '../components/common/ScheduleActivityHistory/ScheduleActivityDetails';
 import ScheduleTemplate from '../components/schedule/ScheduleTemplate';
-import ScheduleGroup from '../components/schedule/ScheduleGroup';
+import TemplateStudents from '../components/schedule/TemplateStudents';
 import WeeklySchedule from '../components/schedule/WeeklySchedule';
 
 // Auth Pages
@@ -151,9 +151,9 @@ export default function AppRoutes() {
           <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
           <Route path="/coordinator/profile" element={<CoordinatorLayout><CoordinatorProfilePage /></CoordinatorLayout>} />
           <Route path="/coordinator/notifications" element={<CoordinatorLayout><NotificationsView /></CoordinatorLayout>} />
-          <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout><ScheduleTemplate /></CoordinatorLayout>} /> 
+          <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout><ScheduleTemplate /></CoordinatorLayout>} />
+          <Route path="/coordinator/schedule-templates/:id/students" element={<CoordinatorLayout><TemplateStudents /></CoordinatorLayout>} />
           <Route path="/coordinator/schedule/:studentId" element={<CoordinatorLayout><WeeklySchedule /></CoordinatorLayout>} />
-          <Route path="/coordinator/assign-groups" element={<CoordinatorLayout><ScheduleGroup /></CoordinatorLayout>} />
           <Route path="/coordinator/schedule-builder" element={<CoordinatorLayout><CoordinatorScheduleBuilderPage /></CoordinatorLayout>} />
           <Route path="/coordinator/extra-hours-financials" element={<CoordinatorLayout><CoordinatorExtraHoursFinancial /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />

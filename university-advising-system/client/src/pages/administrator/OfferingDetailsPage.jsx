@@ -795,16 +795,18 @@ export default function OfferingDetailsPage() {
           </div>
         )}
 
-        <CourseSlotSchedule
-          slots={slots}
-          onSlotClick={(slot) => {
-            setActionError('');
-            setSlotEditingData(slot);
-            setIsSlotModalOpen(true);
-          }}
-          onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
-          onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
-        />
+        <div className="offering-slots-grid">
+          <CourseSlotSchedule
+            slots={slots}
+            onSlotClick={(slot) => {
+              setActionError('');
+              setSlotEditingData(slot);
+              setIsSlotModalOpen(true);
+            }}
+            onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
+            onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
+          />
+        </div>
       </section>
 
       {/* Add / Edit Slot Modal */}

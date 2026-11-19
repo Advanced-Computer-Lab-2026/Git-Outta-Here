@@ -1807,7 +1807,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
         {/* PAGE HEADING (Matching Notifications Page - No card, no back button) */}
         <header className="asb-page-heading">
           <div>
-            <p className="asb-page-eyebrow">Advising Schedule Builder</p>
+            <p className="asb-page-eyebrow">Advising Schedules</p>
             <h2 className="asb-page-title">Select an Advisee Student</h2>
             <p className="asb-page-description">
               Choose a student from your advisees roster below to construct their schedule for <strong>{currentTerm}</strong>.
@@ -1970,7 +1970,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* PAGE HEADING */}
       <header className="asb-page-heading">
         <div>
-          <p className="asb-page-eyebrow">ADVISING SCHEDULE BUILDER</p>
+          <p className="asb-page-eyebrow">ADVISING SCHEDULES</p>
           <h2 className="asb-page-title">{student?.fullName || studentIdentifier}</h2>
           <div className="asb-meta-chips">
             <span className="asb-meta-id">ID: {student?.studentId || studentIdentifier}</span>
