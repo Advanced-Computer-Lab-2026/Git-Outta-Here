@@ -53,6 +53,7 @@ import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
 import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
 import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
+import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';
 import CoordinatorSlotChangeRequestDetailsPage from '../pages/coordinator/SlotChangeRequestDetailsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
@@ -140,6 +141,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/students/:id" element={<CoordinatorLayout><CoordinatorStudentDetailsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/students/:id/academic-records" element={<CoordinatorLayout><AdvisorStudentAcademicRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
+          <Route path="/coordinator/pending-work" element={<CoordinatorLayout><CoordinatorPendingWorkDashboard /></CoordinatorLayout>} />
           <Route path="/coordinator/requests" element={<Navigate to="/coordinator/requests/slot-changes" replace />} />
           <Route path="/coordinator/requests/mandatory-removal" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
           <Route path="/coordinator/requests/mandatory-removal/:requestId" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>} />
