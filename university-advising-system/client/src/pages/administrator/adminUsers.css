@@ -488,3 +488,53 @@
 .admin-users .admin-users__dialog-error {
   color: #93000a;
 }
+
+/* Account status toggle: on = active (theme green), off = inactive. */
+.admin-users__toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex: 0 0 44px;
+  padding: 0;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #e6dfcc;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.admin-users__toggle.is-on {
+  border-color: #43664e;
+  background: #43664e;
+}
+
+.admin-users__toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 150ms ease;
+}
+
+.admin-users__toggle.is-on .admin-users__toggle-knob {
+  transform: translateX(20px);
+}
+
+.admin-users__toggle:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+.admin-users__toggle:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Toggle on-state: the theme's yellow, not the active-status green. */
+.admin-users .admin-users__toggle.is-on {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+}

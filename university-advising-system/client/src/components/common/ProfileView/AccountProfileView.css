@@ -305,3 +305,9 @@
 .acct-identity__avatar {
   border: 1px solid #cdc6b4;
 }
+
+/* Standing values: colored text, no dot. Green is the theme's active-status green (as on the Users page). */
+.acct-status--active {
+  color: #43664e;
+  font-weight: 600;
+}

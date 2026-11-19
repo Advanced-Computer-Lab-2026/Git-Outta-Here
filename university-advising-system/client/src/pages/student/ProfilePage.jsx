@@ -13,7 +13,7 @@ const MAJOR_LABELS = {
 
 function formatStanding(standing) {
   if (standing === 'GOOD_ACADEMIC_STANDING') {
-    return { value: 'Good Academic Standing' };
+    return { value: 'Good Academic Standing', tone: 'active' };
   }
   if (standing === 'PROBATION') {
     return { value: 'Academic Probation', tone: 'danger' };

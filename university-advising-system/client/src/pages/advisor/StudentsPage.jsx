@@ -15,6 +15,7 @@ const initialModalFilters = {
   advisingReason: [],
   scheduleStatus: [],
   pendingRequest: [],
+  academicStanding: [],
 };
 
 function formatFilterLabel(value) {
@@ -195,6 +196,7 @@ export default function AdvisorStudentsPage() {
       advisingReason: [...draftModalFilters.advisingReason],
       scheduleStatus: [...draftModalFilters.scheduleStatus],
       pendingRequest: [...draftModalFilters.pendingRequest],
+      academicStanding: [...draftModalFilters.academicStanding],
     };
     setModalFilters(nextModal);
     setIsFilterPanelOpen(false);
@@ -239,12 +241,13 @@ export default function AdvisorStudentsPage() {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
       if (filters.major && String(s.major || '').toUpperCase() !== filters.major) return false;
+      if (modalFilters.academicStanding.length && !modalFilters.academicStanding.includes(s.blocking === 'PROBATION' ? 'PROBATION' : 'GOOD')) return false;
       if (!q) return true;
       return [s.studentID, s.fullName, s.gucEmail]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [students, filters.major, searchQuery]);
+  }, [students, filters.major, searchQuery, modalFilters.academicStanding]);
 
   const advisorOptions = useMemo(
     () => [{ label: 'All', value: '' }, ...advisors.map((a) => ({ label: a.name, value: a.id }))],
@@ -260,9 +263,11 @@ export default function AdvisorStudentsPage() {
     ...modalFilters.advisingReason.map((v) => ({ type: 'advisingReason', value: v, label: `Advising reason: ${formatFilterLabel(v)}` })),
     ...modalFilters.scheduleStatus.map((v) => ({ type: 'scheduleStatus', value: v, label: `Schedule status: ${formatFilterLabel(v)}` })),
     ...modalFilters.pendingRequest.map((v) => ({ type: 'pendingRequest', value: v, label: `Pending request: ${formatFilterLabel(v)}` })),
+    ...modalFilters.academicStanding.map((v) => ({ type: 'academicStanding', value: v, label: `Academic standing: ${v === 'GOOD' ? 'Good Academic Standing' : 'Probation'}` })),
   ];
 
   const advisorFilterGroups = [
+    { key: 'academicStanding', label: 'Academic Standing', options: [{ label: 'Good Academic Standing', value: 'GOOD' }, { label: 'Probation', value: 'PROBATION' }] },
     {
       key: 'advisingReason',
       label: 'Advising Reason',
@@ -281,7 +286,7 @@ export default function AdvisorStudentsPage() {
   ];
 
   // The sidebar's Apply button stays disabled until the draft differs from the applied filters.
-  const advisorFiltersDirty = ['advisingReason', 'scheduleStatus', 'pendingRequest'].some(
+  const advisorFiltersDirty = ['advisingReason', 'scheduleStatus', 'pendingRequest', 'academicStanding'].some(
     (key) =>
       JSON.stringify([...draftModalFilters[key]].sort()) !==
       JSON.stringify([...modalFilters[key]].sort())
@@ -294,13 +299,14 @@ export default function AdvisorStudentsPage() {
       advisingReason: [...modalFilters.advisingReason],
       scheduleStatus: [...modalFilters.scheduleStatus],
       pendingRequest: [...modalFilters.pendingRequest],
+      academicStanding: [...modalFilters.academicStanding],
     });
   };
 
   const advisorFilterCount =
     modalFilters.advisingReason.length +
     modalFilters.scheduleStatus.length +
-    modalFilters.pendingRequest.length;
+    modalFilters.pendingRequest.length + modalFilters.academicStanding.length;
 
   const columns = [
     { key: 'fullName', title: 'Full Name', render: (val) => <span style={{ fontWeight: '500' }}>{val || 'N/A'}</span> },

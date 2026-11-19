@@ -50,14 +50,9 @@ function renderValue({ value, tone }) {
 
   const display = value === null || value === undefined || value === '' ? '—' : String(value);
 
-  if (tone === 'danger') {
-    return (
-      <span className="acct-status acct-status--danger">
-        <span className="acct-status__dot" aria-hidden="true" />
-        <span>{display}</span>
-      </span>
-    );
-  }
+  // Colored text only, no dot: green for a good standing, red for probation.
+  if (tone === 'danger') return <span className="acct-status acct-status--danger">{display}</span>;
+  if (tone === 'active') return <span className="acct-status acct-status--active">{display}</span>;
 
   return display;
 }

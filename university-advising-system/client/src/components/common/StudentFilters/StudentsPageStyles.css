@@ -309,3 +309,10 @@ div:has(> .sf-toolbar + .sf-active) {
 .data-table.sf-table td {
   overflow-wrap: anywhere;
 }
+
+/* Status pills and row toggles stay on one line instead of breaking mid-word. */
+.data-table.sf-table td:has(> .admin-users__status),
+.data-table.sf-table td:has(> .coordinator-advisors__status),
+.data-table.sf-table td:has(> .admin-users__toggle) {
+  white-space: nowrap;
+}
