@@ -31,13 +31,6 @@ const normalNavigationGroups = [
       { to: '/student/swaps', label: 'Schedule Swap Requests' },
     ],
   },
-  {
-    key: 'financials',
-    label: 'Financials & Fees',
-    items: [
-      { to: '/student/wallet', label: 'Wallet & Receipts' },
-    ],
-  },
 ];
 
 const advisingNavigationGroups = [
@@ -54,6 +47,7 @@ const advisingNavigationGroups = [
     label: 'Academic',
     items: [
       { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
       { to: '/student/preferences', label: 'Scheduling Preferences' },
       { to: '/student/graduation', label: 'Graduation Plan' },
       { to: '/student/academic-records', label: 'Academic Records' },

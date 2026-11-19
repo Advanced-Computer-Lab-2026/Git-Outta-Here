@@ -320,3 +320,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Options stack on the 8px grid; Show all sits on the right with more space above it than between options. */
+.sfd-group__options {
+  gap: 8px 12px;
+}
+
+.sfd-group__more {
+  align-self: flex-end;
+  margin-top: 16px;
+}

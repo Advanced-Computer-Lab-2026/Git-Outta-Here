@@ -608,10 +608,9 @@ export default function StudentManagement({ role }) {
     },
       {
         key: 'academicStanding',
-        label: 'Standing',
+        label: 'Academic Standing',
         options: [
-          { label: 'Good Standing', value: 'GOOD_ACADEMIC_STANDING' },
-          { label: 'Warning', value: 'WARNING' },
+          { label: 'Good Academic Standing', value: 'GOOD_ACADEMIC_STANDING' },
           { label: 'Probation', value: 'PROBATION' },
         ],
       },

@@ -13,6 +13,7 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
+      { to: '/coordinator/pending-work', label: 'Pending Work' },
       { to: '/coordinator/activity', label: 'Activity History' },
     ],
   },

@@ -22,9 +22,18 @@ function ActionButton({ active, disabled, onClick }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`coordinator-advisor__action${active ? ' coordinator-advisor__action--remove' : ''}`}
+      aria-label={active ? 'Remove advisor' : 'Add advisor'}
+      title={active ? 'Remove advisor' : 'Add advisor'}
+      className={`coordinator-advisor__action coordinator-advisor__action--icon${active ? ' coordinator-advisor__action--remove' : ''}`}
     >
-      {disabled ? 'Please wait' : active ? 'Remove' : 'Add'}
+      {disabled ? (
+        '…'
+      ) : (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          {!active && <line x1="12" y1="5" x2="12" y2="19" />}
+        </svg>
+      )}
     </button>
   );
 }
