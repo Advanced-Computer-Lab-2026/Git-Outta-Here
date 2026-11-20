@@ -1,3 +1,5 @@
+// Requirements: 103–107, 110–114 — graduation plans
+
 const mongoose = require('mongoose');
 const config = require('../config/env');
 const GraduationPlan = require('../models/GraduationPlan');
@@ -6,7 +8,7 @@ const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const AcademicRecord = require('../models/AcademicRecord');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const planQuery = require('../services/graduationPlanQueryService');
@@ -161,6 +163,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 103, 106
 exports.createDraftPlan = async (req, res, next) => {
   try {
     const { studentId, plannedTerms } = req.body;
@@ -229,6 +232,7 @@ exports.createDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 104
 exports.updateDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -288,6 +292,7 @@ exports.updateDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 105
 exports.deleteDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -305,6 +310,7 @@ exports.deleteDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 107
 exports.submitPlan = async (req, res, next) => {
   try {
     const { id } = req.params;

@@ -1,14 +1,10 @@
+// Requirements: 83–88, 90–102, 127 — extra credit hours requests and settlements
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/extraHoursController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-
-// router.get('/', auth, controller.getAll);
-// router.get('/:id', auth, controller.getById);
-// router.post('/', auth, controller.create);
-// router.put('/:id', auth, controller.update);
-// router.delete('/:id', auth, controller.remove);
 
 // Req. 83: Request extra credit hours (Advisor only)
 router.post('/', auth, role(['ADVISOR']), controller.create);
@@ -52,8 +48,5 @@ router.get('/:id/history', auth, controller.getRequestHistory);
 
 // Req. 96: Advisor withdraw extra-hours request before coordinator approval
 router.put('/:id/withdraw', auth, role(['ADVISOR']), controller.withdrawRequest);
-
-// // Settle payment option for student (Req. 90, 91, 92)
-// router.post('/:id/settle', auth, role(['STUDENT']), controller.settlePayment);
 
 module.exports = router;

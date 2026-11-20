@@ -1,3 +1,5 @@
+// Requirements: none — database seeding
+
 const dns = require('dns');
 const net = require('net');
 if (dns.setDefaultResultOrder) dns.setDefaultResultOrder('ipv4first');
@@ -5,7 +7,7 @@ if (net.setDefaultAutoSelectFamily) net.setDefaultAutoSelectFamily(false);
 
 const mongoose = require('mongoose');
 const config = require('../config/env');
-const { hashPassword } = require('../utils/passwordUtils');
+const { hashPassword } = require('../utils/password');
 
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');

@@ -1,3 +1,5 @@
+// Requirements: 1, 2, 3, 4 — authentication
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/authController');
@@ -7,7 +9,7 @@ const {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema
-} = require('../validators/authValidators');
+} = require('../validators/authValidator');
 
 // Req 1.0 — Log in with GUC email + password (no auth required).
 router.post('/login', validate(loginSchema), controller.login);

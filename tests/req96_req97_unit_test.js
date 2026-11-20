@@ -19,7 +19,7 @@ if (!serverBase) {
 }
 
 const { buildDecisionTimeline } = require(path.join(serverBase, 'controllers/extraHoursController'));
-const { createReceiptPDF, createDeferredConfirmationPDF } = require(path.join(serverBase, 'utils/receiptPDF'));
+const { createReceiptPDF, createDeferredConfirmationPDF } = require(path.join(serverBase, 'utils/receiptPdf'));
 
 console.log('========================================================================');
 console.log('Running Requirements 96 & 97 Logic, Invariants & Generation Tests');

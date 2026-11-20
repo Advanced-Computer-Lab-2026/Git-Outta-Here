@@ -1,3 +1,5 @@
+// Requirements: 30 — standard schedule groups
+
 const mongoose = require('mongoose');
 
 // Cohort schedule groups for synchronized student class assignment

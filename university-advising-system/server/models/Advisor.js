@@ -1,3 +1,5 @@
+// Requirements: 11, 12 — advisors
+
 const mongoose = require('mongoose');
 
 const AdvisorSchema = new mongoose.Schema({

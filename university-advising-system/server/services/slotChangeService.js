@@ -1,3 +1,5 @@
+// Requirements: 43–48, 117 — advising slot-change details and decisions
+
 /**
  * Slot-change request details, alternatives and decision logic.
  *
@@ -208,7 +210,7 @@ async function findScheduleDoc(studentId, termDoc) {
  * Each alternative shows remaining seats and whether it clashes with any other
  * slot in the student's schedule (excluding the slot being replaced).
  */
-exports.getRequestDetails = async (requestId) => {
+const getRequestDetails = async (requestId) => {
   await expirePastDeadlineRequests();
   const request = await SlotChangeRequest.findById(requestId).lean();
   if (!request) {
@@ -368,7 +370,7 @@ exports.getRequestDetails = async (requestId) => {
  *   2. Revalidates timetable clashes against the schedule
  *   3. Updates the schedule doc (draft or processed) + both slot counters atomically
  */
-exports.decideRequest = async (requestId, decision, responseNote, replacementSlotId, actor) => {
+const decideRequest = async (requestId, decision, responseNote, replacementSlotId, actor) => {
   const normalized = String(decision || '').toLowerCase();
   if (!['approve', 'reject'].includes(normalized)) {
     const error = new Error("Decision must be 'approve' or 'reject'");
@@ -595,6 +597,4 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
   };
 };
 
-exports.expirePastDeadlineRequests = expirePastDeadlineRequests;
-exports.startExpirationScheduler = startExpirationScheduler;
-exports.stopExpirationScheduler = stopExpirationScheduler;
+module.exports = { getRequestDetails, decideRequest, expirePastDeadlineRequests, startExpirationScheduler, stopExpirationScheduler };

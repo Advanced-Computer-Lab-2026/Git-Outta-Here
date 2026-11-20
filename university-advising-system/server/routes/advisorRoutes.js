@@ -1,9 +1,10 @@
+// Requirements: 11, 12, 50–64, 70–82 — advisor management and advising schedules
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/advisorController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-
 
 //requirement 50 
 router.get('/advising-students', auth, role(['ADVISOR']), controller.getAllAdvising);
@@ -13,7 +14,6 @@ router.get('/advising-students/search', auth, role(['ADVISOR']), controller.sear
 router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filterAdvisingStudents);
 
 //temp testing without authorization
-// router.get('/advisingstudents', controller.getAllAdvising);
 
 // Req 53 — View specific student's advising details
 router.get('/advising-students/:id', auth, role(['ADVISOR']), controller.getAdvisingStudentDetails);

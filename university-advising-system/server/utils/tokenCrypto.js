@@ -1,3 +1,5 @@
+// Requirements: 116 — encryption of stored calendar OAuth tokens
+
 const crypto = require('crypto');
 const config = require('../config/env');
 

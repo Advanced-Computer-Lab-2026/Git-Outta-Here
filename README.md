@@ -103,7 +103,7 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
 The system includes a standalone test suite to verify core requirements.
 1. **Seed the database**:
    ```bash
-   node university-advising-system/server/seed/helping-scripts/seed_profiles.js
+   node university-advising-system/server/seed/scripts/seedProfiles.js
    ```
 2. **Export tokens** provided in the console output.
 3. **Run a test script**:

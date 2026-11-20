@@ -1,3 +1,5 @@
+// Requirements: 28, 29, 30 — seed helper
+
 const mongoose = require('mongoose');
 const ScheduleTemplate = require('../../models/ScheduleTemplate');
 const ProcessedSchedule = require('../../models/ProcessedSchedule');
@@ -18,8 +20,8 @@ const { buildSlotIndex, linkSlots } = require('../../utils/slotLinking');
  * Safe to run more than once: already-linked slots are left as they are.
  *
  * Usage:
- *   node seed/helping-scripts/link_template_slots.js            # apply
- *   node seed/helping-scripts/link_template_slots.js --dry-run  # report only
+ *   node seed/scripts/linkTemplateSlots.js            # apply
+ *   node seed/scripts/linkTemplateSlots.js --dry-run  # report only
  */
 
 const dryRun = process.argv.includes('--dry-run');

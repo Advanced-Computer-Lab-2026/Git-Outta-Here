@@ -1,4 +1,6 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 65–69 — mandatory-course removal requests
+
+const { successResponse, errorResponse } = require('../utils/response');
 const advisingService = require('../services/advisingService');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const Student = require('../models/Student');
@@ -7,7 +9,6 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const mongoose = require('mongoose');
 
-// ===========================================================================
 // GET /api/mandatory-courses/requests
 // Query params:
 //   q            – free-text: student ID, course code, advisor name OR guc email
@@ -16,8 +17,8 @@ const mongoose = require('mongoose');
 //   date         – ISO date YYYY-MM-DD
 //   from, to     – ISO dates (submission range)
 //   page, limit  – pagination (default 1, 100)
-// ===========================================================================
 
+// Req. 65, 66, 67
 exports.listRequests = async (req, res, next) => {
   try {
     const {
@@ -168,10 +169,9 @@ exports.listRequests = async (req, res, next) => {
   }
 };
 
-// ===========================================================================
 // GET /api/mandatory-courses/requests/:id
-// ===========================================================================
 
+// Req. 68
 exports.getRequestById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -236,10 +236,8 @@ exports.getRequestById = async (req, res, next) => {
   }
 };
 
-// ===========================================================================
 // PATCH /api/mandatory-courses/requests/:id/respond
 // Body: { status: 'APPROVED' | 'REJECTED', note: string }
-// ===========================================================================
 exports.respondToRequest = async (req, res, next) => {
   try {
     const { status, note } = req.body || {};
@@ -304,24 +302,3 @@ exports.remove = async (req, res, next) => {
     next(err);
   }
 };
-
-// exports.respondToRequest = async (req, res, next) => {
-//   try {
-//     const { status, note } = req.body;
-//     if (!['APPROVED', 'REJECTED'].includes(status)) {
-//       return errorResponse(res, 'Invalid status. Must be APPROVED or REJECTED', 400);
-//     }
-
-//     const updatedRequest = await advisingService.processRemovalRequest(
-//       req.params.id,
-//       status,
-//       note
-//     );
-
-//     return successResponse(res, updatedRequest, `Request ${status.toLowerCase()} successfully`);
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
-

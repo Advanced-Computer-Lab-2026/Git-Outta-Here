@@ -1,3 +1,5 @@
+// Requirements: 89 — wallets
+
 const mongoose = require('mongoose');
 
 // Student digital advising wallet balance for registration fees and adjustments

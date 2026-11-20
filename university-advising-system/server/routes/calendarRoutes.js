@@ -1,3 +1,5 @@
+// Requirements: 116 — third-party calendar sync
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/calendarController');

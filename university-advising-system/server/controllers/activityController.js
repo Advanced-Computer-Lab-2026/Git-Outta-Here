@@ -1,9 +1,11 @@
+// Requirements: 123, 124, 125, 126 — schedule activity history
+
 const mongoose = require('mongoose');
 const ActivityLog = require('../models/ActivityLog');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
 const User = require('../models/User');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 const allowedActions = new Set(['PROCESSED', 'REOPENED']);
 const isoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -29,6 +31,7 @@ function escapeRegex(value) {
 }
 
 // GET ALL LOGS (Global Activity Page)
+// Req. 123, 124, 125, 126
 exports.getAll = async (req, res, next) => {
   try {
     const { action, search, startDate, endDate } = req.query;
@@ -98,6 +101,7 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+// Req. 123
 exports.getById = async (req, res, next) => {
   try {
     const { activityId } = req.params;
@@ -180,7 +184,7 @@ exports.getByStudentId = async (req, res, next) => {
   }
 };
 
-
+// Req. 123
 exports.create = async (req, res, next) => {
   try {
     const { studentId, action, scheduleVersion, reopeningReason } = req.body;

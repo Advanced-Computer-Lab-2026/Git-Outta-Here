@@ -14,8 +14,8 @@ const AcademicTerm = require('../models/AcademicTerm');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
-const slotChangeRequestService = require('../services/slotChangeRequestService');
-const { expirePastDeadlineRequests } = slotChangeRequestService;
+const slotChangeService = require('../services/slotChangeService');
+const { expirePastDeadlineRequests } = slotChangeService;
 
 function queryResult(value) {
   const query = {
@@ -89,7 +89,7 @@ describe('expirePastDeadlineRequests', () => {
     });
 
     await expect(
-      slotChangeRequestService.decideRequest('request-1', 'reject')
+      slotChangeService.decideRequest('request-1', 'reject')
     ).rejects.toMatchObject({
       message: 'Request is already expired',
       statusCode: 400,

@@ -1,3 +1,5 @@
+// Requirements: 59–64, 70–82, 123 — advising schedule building, validation and processing
+
 
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
@@ -64,56 +66,6 @@ const calculateCreditHourAllowance = (student) => {
 
   return allowance;
 };
-
-// const checkBachelorProjectEligibility = async (student) => {
-//   // 1. Get all courses recommended for semesters 1-6
-//   const sem1to6Courses = await Course.find({
-//     recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//   });
-//   const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
-
-//   // 2. Get student's academic records
-//   const records = await AcademicRecord.find({ student: student._id });
-
-//   // Since AcademicRecord stores course as ObjectId, we need to fetch the actual courses to get their codes
-//   const recordCourseIds = records.map(r => r.course);
-//   const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-//   const studentCompletedCodes = records
-//     .filter(r => r.status === 'COMPLETED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   const studentFailedCodes = records
-//     .filter(r => r.status === 'FAILED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   // Check English Courses completion
-//   const allEnglishCompleted = ENGLISH_COURSES.every(code =>
-//     studentCompletedCodes.includes(code)
-//   );
-
-//   if (!allEnglishCompleted) return false;
-
-//   // Check courses from semesters 1-6
-//   const failedInSem1to6 = studentFailedCodes.filter(code =>
-//     requiredCourseCodes.includes(code)
-//   );
-
-//   // "A student with only one or two failed courses from semesters 1-6 remains eligible if all English courses including RPW are complete."
-//   if (failedInSem1to6.length <= 2) {
-//     return true;
-//   }
-
-//   return false;
-// };
 
 /**
  * Requirement 59:
@@ -245,34 +197,6 @@ const validateBachelorProjectConstraints = (slots) => {
   return { valid: true };
 };
 
-// const validateRemovalRequest = async (student, reasonKey) => {
-//   if (!REMOVAL_REASONS[reasonKey]) {
-//     return { valid: false, message: "Invalid removal reason selected." };
-//   }
-
-//   if (reasonKey === 'SECOND_MAKEUP') {
-//     const sem1to6Courses = await Course.find({
-//       recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//     });
-//     const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
-
-//     const records = await AcademicRecord.find({ student: student._id });
-//     const recordCourseIds = records.map(r => r.course);
-//     const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-//     const failedCount = records
-//       .filter(r => (r.status === 'FAILED' || r.grade === 'F' || r.grade === 'FF'))
-//       .map(r => recordCourses.find(c => c._id.equals(r.course))?.courseCode)
-//       .filter(code => code && requiredCourseCodes.includes(code)).length;
-
-//     if (failedCount > 2) {
-//       return { valid: false, message: "Second makeup is only available for students with 1 or 2 failed courses in semesters 1-6." };
-//     }
-//   }
-
-//   return { valid: true };
-// };
-
 const calculateScheduleStatus = async (student) => {
   // Derive schedule status from pending requests, persisted schedule records, and workflow state
   const [pendingSlotChanges, openSwaps, latestProcessed, latestDraft] = await Promise.all([
@@ -321,35 +245,6 @@ const calculateScheduleStatus = async (student) => {
 
   return student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started';
 };
-
-// const processRemovalRequest = async (requestId, status, note) => {
-//   const request = await MandatoryCourseRemovalRequest.findById(requestId);
-//   if (!request) throw new Error('Request not found');
-
-//   // 1. Update request status and note
-//   request.status = status;
-//   request.responseNote = note;
-//   await request.save();
-
-//   if (status === 'APPROVED') {
-//     // 2. Remove the course from any unprocessed draft schedules
-//     const course = await Course.findById(request.course);
-//     if (!course) throw new Error('Course not found');
-
-//     const draft = await DraftSchedule.findOne({ student: request.student });
-//     if (draft) {
-//       const initialLength = draft.slots.length;
-//       draft.slots = draft.slots.filter(slot => slot.courseCode !== course.courseCode);
-
-//       if (draft.slots.length !== initialLength) {
-//         await draft.save();
-//       }
-//     }
-//   }
-
-//   return request;
-// };
-
 
 const processRemovalRequest = async (requestId, status, note, respondedById) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
@@ -657,7 +552,6 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
 
     // Exclude courses already added to current draft
     // Retain courses in list with In Draft indicator instead of vanishing
-    // if (coursesInDraft.has(course.courseCode)) continue;
 
     // Exclude mandatory course candidates (failed or unattended core, unless removal approved)
     const isFailedMandatory =

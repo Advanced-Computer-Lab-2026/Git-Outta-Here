@@ -1,6 +1,8 @@
+// Requirements: 18–21, 128 — course catalogue and CSV import
+
 const fs = require('fs');
 const csv = require('csv-parser');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 const Course = require('../models/Course');
 
 const allowedSeasons = ['Winter', 'Spring', 'Summer'];
@@ -170,6 +172,7 @@ async function hasMissingPrerequisite(prerequisites, courseCode) {
 }
 
 // Controller: Course catalog management and CSV import
+// Req. 19
 exports.getAll = async (req, res, next) => {
   try {
     const filter = {};
@@ -233,6 +236,7 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+// Req. 19
 exports.getById = async (req, res, next) => {
   try {
     const course = await Course.findById(req.params.id).lean();
@@ -262,6 +266,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 18
 exports.create = async (req, res, next) => {
   try {
     const { courseCode, courseName, creditHours, courseType } = req.body;
@@ -305,6 +310,7 @@ exports.create = async (req, res, next) => {
   }
 };
 
+// Req. 20
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -344,6 +350,7 @@ exports.update = async (req, res, next) => {
   } 
 };
 
+// Req. 21
 exports.remove = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -368,6 +375,7 @@ const removeUploadedFile = (file) => {
 
 const quote = (value) => `"${String(value).trim()}"`;
 
+// Req. 128
 exports.importCSV = async (req, res, next) => {
   if (!req.file) {
     return errorResponse(res, 'No file selected. Choose a .csv file, then click Upload.', 400);

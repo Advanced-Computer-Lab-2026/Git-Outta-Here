@@ -1,3 +1,5 @@
+// Requirements: 65–69 — mandatory-course removal requests
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/mandatoryCourseController');

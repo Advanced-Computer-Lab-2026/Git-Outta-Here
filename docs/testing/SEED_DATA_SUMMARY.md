@@ -27,14 +27,15 @@ server/seed/
 │   ├── studentSchedules.json
 │   ├── transcripts.json
 │   └── wallets.json
-└── helping-scripts/               # Standalone helper scripts (run manually when needed)
-    ├── reset_advising_reminder_demo.js
-    ├── reset_probation_demo.js
-    ├── seed_notifications.js
-    ├── seed_profiles.js
-    ├── seed_testing_student.js
-    ├── seed_transcripts.js
-    └── seed_wallet.js
+└── scripts/               # Standalone helper scripts (run manually when needed)
+    ├── linkTemplateSlots.js
+    ├── resetAdvisingReminderDemo.js
+    ├── resetProbationDemo.js
+    ├── seedNotifications.js
+    ├── seedProfiles.js
+    ├── seedTestingStudent.js
+    ├── seedTranscripts.js
+    └── seedWallet.js
 ```
 
 ---
@@ -141,7 +142,7 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 - **How It Works:**
   1. **Automatic Server Boot Scheduler:** 30 seconds after the server starts, `probationService.runDueEvaluations()` evaluates the finished term `Spring 2026` (`termOrdinal: 6078`). Combined with `Winter 2025` (`6077`), Salma reaches **2 consecutive semesters on probation (`streak = 2`)** and automatically receives the `PROBATION_WARNING` email to `salma.elghroury@student.guc.edu.eg` and an in-app notification.
   2. **Manual API Trigger:** Calling `POST /api/probation/evaluate` (which defaults to active term `Winter 2026`, `termOrdinal: 6080`) combines with `Summer 2026` (`6079`) to also trigger the warning email and in-app notification.
-  3. **Reset Helper:** Run `node seed/helping-scripts/reset_probation_demo.js` from `server/` to reset Salma's evaluation and re-demo at any time.
+  3. **Reset Helper:** Run `node seed/scripts/resetProbationDemo.js` from `server/` to reset Salma's evaluation and re-demo at any time.
 
 ### 6.2 Graduation Plans & Exit Exam Requests (Reqs 103–115)
 - **Pre-Seeded Records:** `graduationPlans.json` (`[]`) and `exitExamRequests.json` (`[]`) are intentionally empty so all requirements 103–115 can be tested live from scratch on **Youssef Ayman Mansour** (`64-10005`, `youssef.ayman@student.guc.edu.eg`, Sem 9 CS, Advisor: **Mina Abdelmassih**).

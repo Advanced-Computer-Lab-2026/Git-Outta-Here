@@ -1,3 +1,5 @@
+// Requirements: 1, 2 — login and password reset schemas
+
 const { isGucStaffEmail, isGucStudentEmail } = require('../utils/emailValidator');
 
 // Single source of truth for the password rule (Req 2.0 uses the same rule as Req 1.0).

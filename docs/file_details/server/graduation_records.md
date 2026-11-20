@@ -87,8 +87,8 @@ Contains the business rules for calculating graduation progress and degree audit
 - **`MandatoryCourseRemovalRequest.js`**: Petitions for course waivers.
 
 ### 5. Utils
-- **`transcriptHelper.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
-- **`transcriptPDF.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data.
+- **`transcriptData.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
+- **`transcriptPdf.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data.
 - **`pdfGenerator.js`**: General utility for creating PDF documents (receipts, etc.).
 
 ## Functionality Summary

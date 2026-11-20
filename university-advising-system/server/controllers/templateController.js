@@ -1,7 +1,9 @@
+// Requirements: 28, 29, 30 — standard schedule templates
+
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Students are linked to a template implicitly (assignGroup copies its slots into their
 // ProcessedSchedule): same term + group, and the student's major/semester match.
@@ -86,6 +88,7 @@ exports.update = async (req, res, next) => {
 };
 
 // List (used by frontend table)
+// Req. 28
 exports.getAll = async (req, res, next) => {
   try {
     // Templates and the term's schedules load in parallel (one round trip instead of three).
@@ -98,6 +101,7 @@ exports.getAll = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+// Req. 28
 exports.getById = async (req, res, next) => {
   try {
     const tpl = await ScheduleTemplate.findById(req.params.id);
@@ -114,6 +118,7 @@ const toRow = (s) => ({ _id: s._id, studentId: s.studentId, fullName: s.user?.fu
 const staffId = (req) => req.user?.id || req.user?._id;
 
 // Assigned + unassigned students, seats left, and the sibling templates a student can be moved to.
+// Req. 30
 exports.getStudents = async (req, res, next) => {
   try {
     const tpl = await ScheduleTemplate.findById(req.params.id);
@@ -149,6 +154,7 @@ exports.getStudents = async (req, res, next) => {
 };
 
 // Assign the next N unassigned students.
+// Req. 30
 exports.assignStudents = async (req, res, next) => {
   try {
     const ids = Array.isArray(req.body.studentIds) ? req.body.studentIds.map(String) : null;
@@ -180,6 +186,7 @@ exports.assignStudents = async (req, res, next) => {
 };
 
 // Unassign the first N assigned students (same order as the Assigned list: by student ID).
+// Req. 30
 exports.unassignStudents = async (req, res, next) => {
   try {
     const count = Number(req.body.count);
@@ -200,6 +207,7 @@ exports.unassignStudents = async (req, res, next) => {
 };
 
 // Take a student off this template (frees the seat; student returns to the unassigned pool).
+// Req. 30
 exports.removeStudent = async (req, res, next) => {
   try {
     const tpl = await ScheduleTemplate.findById(req.params.id).lean();
@@ -213,6 +221,7 @@ exports.removeStudent = async (req, res, next) => {
 };
 
 // Move a student to another template of the same major/semester/term.
+// Req. 30
 exports.moveStudent = async (req, res, next) => {
   try {
     const { studentId, toTemplateId } = req.body;
@@ -238,4 +247,3 @@ exports.moveStudent = async (req, res, next) => {
     return successResponse(res, null, `Student moved to Group ${to.studyGroup}`);
   } catch (e) { next(e); }
 };
-

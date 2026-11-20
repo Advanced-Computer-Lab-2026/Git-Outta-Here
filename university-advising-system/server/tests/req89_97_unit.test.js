@@ -36,7 +36,7 @@ jest.mock('pdfkit', () => {
   };
 });
 
-const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPDF');
+const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPdf');
 const extraHoursController = require('../controllers/extraHoursController');
 const Payment = require('../models/Payment');
 const WalletTransaction = require('../models/WalletTransaction');

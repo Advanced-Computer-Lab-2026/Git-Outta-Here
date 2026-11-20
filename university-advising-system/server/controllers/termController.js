@@ -1,4 +1,6 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 16, 17 — academic terms
+
+const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
 
 function escapeRegex(value) {
@@ -73,6 +75,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 16
 exports.create = async (req, res, next) => {
   try {
     if (await termNameExists(req.body.name)) {
@@ -88,6 +91,7 @@ exports.create = async (req, res, next) => {
   }
 };
 
+// Req. 17
 exports.update = async (req, res, next) => {
   try {
     if (await termNameExists(req.body.name, req.params.id)) {

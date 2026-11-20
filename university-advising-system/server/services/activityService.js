@@ -1,3 +1,5 @@
+// Requirements: none — placeholder stub
+
 // Activity logging and audit compliance recording
 class ActivityService {
   async execute(params) {

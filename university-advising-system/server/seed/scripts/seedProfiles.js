@@ -1,10 +1,12 @@
+// Requirements: 1, 4 — demo data helper
+
 const mongoose = require('mongoose');
 const config = require('../../config/env');
 const User = require('../../models/User');
 const Student = require('../../models/Student');
 const Advisor = require('../../models/Advisor');
 const ProcessedSchedule = require('../../models/ProcessedSchedule');
-const { hashPassword } = require('../../utils/passwordUtils');
+const { hashPassword } = require('../../utils/password');
 const jwt = require('jsonwebtoken');
 const studentSchedules = require('../data/studentSchedules.json');
 

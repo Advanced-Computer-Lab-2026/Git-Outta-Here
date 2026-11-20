@@ -144,7 +144,7 @@ async function testHttpContract() {
   const ADVISOR_TOKEN = process.env.ADVISOR_TOKEN;
 
   if (!STUDENT_TOKEN) {
-    console.log('Skipped: STUDENT_TOKEN is not set. Run seed_profiles.js and export the tokens.');
+    console.log('Skipped: STUDENT_TOKEN is not set. Run seedProfiles.js and export the tokens.');
     return;
   }
 

@@ -1,3 +1,5 @@
+// Requirements: 30–42, 121 — student schedules, group assignment, swaps and slot changes
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
@@ -39,8 +41,6 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 // Req. 34 — eligible swap groups
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
-
-//router.get('/', auth, controller.getAll);
 router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);

@@ -43,13 +43,13 @@ async function runTests() {
 
   // NOTE: This test requires tokens. In a real CI environment,
   // you would pipe the output of the seed script into here.
-  // For manual testing, replace these placeholders with the tokens from seed_profiles.js.
+  // For manual testing, replace these placeholders with the tokens from seedProfiles.js.
   const STUDENT_TOKEN = process.env.STUDENT_TOKEN;
   const ADVISOR_TOKEN = process.env.ADVISOR_TOKEN;
 
   if (!STUDENT_TOKEN || !ADVISOR_TOKEN) {
     console.error('❌ Error: STUDENT_TOKEN and ADVISOR_TOKEN environment variables are required.');
-    console.log('Please run: node tests/helping-scripts/seed_profiles.js and export the tokens.');
+    console.log('Please run: node tests/scripts/seedProfiles.js and export the tokens.');
     process.exit(1);
   }
 

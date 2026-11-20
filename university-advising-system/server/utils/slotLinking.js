@@ -1,3 +1,5 @@
+// Requirements: none — seed helper linking schedule slots
+
 const CourseSlot = require('../models/CourseSlot');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');

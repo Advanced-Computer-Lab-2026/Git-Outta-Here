@@ -1,3 +1,5 @@
+// Requirements: 16, 17 — academic terms
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/termController');

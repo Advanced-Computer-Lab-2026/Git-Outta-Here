@@ -1,3 +1,5 @@
+// Requirements: 28, 29, 30 — standard schedule templates
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/templateController');

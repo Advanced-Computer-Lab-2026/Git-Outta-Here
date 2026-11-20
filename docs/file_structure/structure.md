@@ -7,7 +7,6 @@ Top-level layout of the repository. The client and server trees are detailed in 
 ├── AGENTS.md                           # Project guidelines for AI assistants (includes the documentation sync protocol)
 ├── README.md                           # Project overview: motivation, tech stack, installation, features
 ├── requirements.xlsx                   # Project requirements specification
-├── diag-slot.js                        # Standalone diagnostic script for slot data
 ├── ai-chat-logs/                       # Logs of AI-assisted work, one folder or file per contributor
 ├── UI-UX/                              # Design reference images (login page, coordinator dashboard)
 ├── tests/                              # Repository-level test scripts

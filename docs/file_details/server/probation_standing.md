@@ -233,7 +233,7 @@ warning immediately, without waiting for a real semester end.
    semester on probation"*. This is the difference from interpretation (A),
    where the same streak never warned again.
 7. To repeat the demo, reset the evaluation with
-   `node seed/helping-scripts/reset_probation_demo.js` (optionally
+   `node seed/scripts/resetProbationDemo.js` (optionally
    `--term "Winter 2026" --email sara.hassan@student.guc.edu.eg`). It removes
    that term's ledger entry, the per-channel warning pointers, the
    `PROBATION_WARNING` notification, and clears the term's evaluation stamp,

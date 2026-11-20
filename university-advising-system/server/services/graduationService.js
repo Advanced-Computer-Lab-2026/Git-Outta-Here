@@ -1,3 +1,5 @@
+// Requirements: none — placeholder stub
+
 // Degree audit checks and graduation eligibility evaluation
 class GraduationService {
   async execute(params) {

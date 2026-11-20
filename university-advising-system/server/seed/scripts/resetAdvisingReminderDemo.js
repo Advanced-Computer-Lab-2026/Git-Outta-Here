@@ -1,3 +1,5 @@
+// Requirements: 121 — demo data helper
+
 const mongoose = require('mongoose');
 const User = require('../../models/User');
 const Student = require('../../models/Student');
@@ -19,8 +21,8 @@ const config = require('../../config/env');
  * window, so the server scheduler sends the reminder shortly after boot.
  *
  * Usage:
- *   node seed/helping-scripts/reset_advising_reminder_demo.js
- *   node seed/helping-scripts/reset_advising_reminder_demo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
+ *   node seed/scripts/resetAdvisingReminderDemo.js
+ *   node seed/scripts/resetAdvisingReminderDemo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
  */
 
 const DEFAULTS = {

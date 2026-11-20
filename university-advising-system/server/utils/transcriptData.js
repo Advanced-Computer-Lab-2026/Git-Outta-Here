@@ -1,3 +1,5 @@
+// Requirements: 54, 55, 56 — transcript data
+
 const Student = require('../models/Student');
 const AcademicRecord = require('../models/AcademicRecord');
 const mongoose = require('mongoose');
@@ -12,7 +14,7 @@ const normalizeAcademicYear = (year) => year.replace(/[/-]/g, '-');
 /**
  * Fetches and structures transcript data with cumulative GPA and term breakdowns
  */
-exports.buildTranscriptData = async (studentIdentifier, academicYear, requestingUser) => {
+const buildTranscriptData = async (studentIdentifier, academicYear, requestingUser) => {
   if (!studentIdentifier || !academicYear) {
     const err = new Error('Student identifier and academic year are required');
     err.statusCode = 400;
@@ -150,3 +152,5 @@ exports.buildTranscriptData = async (studentIdentifier, academicYear, requesting
     ],
   };
 };
+
+module.exports = { buildTranscriptData };

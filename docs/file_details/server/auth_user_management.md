@@ -86,9 +86,9 @@ Consolidates data from multiple models into a single profile object.
 
 ### 5. Middleware & Validators
 - **`authMiddleware.js`**: Extracts JWT from the `Authorization` header and attaches the decoded user to `req.user`.
-- **`authValidators.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
-- **`passwordUtils.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
-- **`generateOtp.js`**: Generates a cryptographically secure 6-digit numeric string.
+- **`authValidator.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
+- **`password.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
+- **`otp.js`**: Generates a cryptographically secure 6-digit numeric string.
 
 ## Functionality Summary
 This system implements a "Closed-Loop" identity model:

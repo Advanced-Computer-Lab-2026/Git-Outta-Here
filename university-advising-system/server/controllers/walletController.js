@@ -1,13 +1,13 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 89 — wallet balance and history
+
+const { successResponse, errorResponse } = require('../utils/response');
 const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
 const Student = require('../models/Student');
 
 // Controller: Student wallet balance and transaction ledger
 
-// ==========================================
 // CREATE WALLET (For testing or initialization)
-// ==========================================
 exports.create = async (req, res, next) => {
   try {
     const { student, balance } = req.body;
@@ -34,9 +34,8 @@ exports.create = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // GET WALLET BY USER ID (Directly via User ID)
-// ==========================================
+// Req. 89
 exports.getWalletByUserId = async (req, res, next) => {
   try {
     const { userId } = req.params;
@@ -54,9 +53,8 @@ exports.getWalletByUserId = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // GET WALLET HISTORY (Via Student String ID e.g., '64-10002')
-// ==========================================
+// Req. 89
 exports.getWalletHistory = async (req, res, next) => {
   try {
     const studentId = req.params.studentId || 'mock-student-id';
@@ -94,9 +92,7 @@ exports.getWalletHistory = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // DUMMY STUBS (Kept to prevent server crashes if other files call them)
-// ==========================================
 exports.getAll = async (req, res, next) => {
   try {
     const wallets = await Wallet.find().populate('student', 'fullName email');

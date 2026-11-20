@@ -1,3 +1,5 @@
+// Requirements: 5, 117, 119, 120, 121 — notification dispatch and retrieval
+
 const Notification = require('../models/Notification');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');

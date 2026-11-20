@@ -1,3 +1,5 @@
+// Requirements: 35–39 — whole-schedule swap requests
+
 const mongoose = require('mongoose');
 
 const SwapRequestSchema = new mongoose.Schema({

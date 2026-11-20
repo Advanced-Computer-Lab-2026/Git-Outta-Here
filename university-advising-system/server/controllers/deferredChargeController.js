@@ -1,16 +1,17 @@
+// Requirements: 92, 94, 97, 98 — deferred extra-hours charges
+
 const DeferredCharge = require('../models/DeferredCharge');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const User = require('../models/User');
-const { createDeferredConfirmationPDF } = require('../utils/receiptPDF');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { createDeferredConfirmationPDF } = require('../utils/receiptPdf');
+const { successResponse, errorResponse } = require('../utils/response');
 // Req. 117 — deferral notification
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
-// ==========================================
 // Create a Deferred Charge (Called when student chooses "Defer to Installment")
-// ==========================================
+// Req. 92
 exports.createDeferredCharge = async (req, res, next) => {
   try {
     const { requestId } = req.body;
@@ -54,9 +55,8 @@ exports.createDeferredCharge = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Get all outstanding deferred charges for a student
-// ==========================================
+// Req. 97
 exports.getMyDeferredCharges = async (req, res, next) => {
   try {
     // req.user.id is the User ID. We need to find the Student profile.
@@ -74,6 +74,7 @@ exports.getMyDeferredCharges = async (req, res, next) => {
   }
 };
 
+// Req. 98
 exports.getAllDeferredCharges = async (req, res, next) => {
   try {
     const charges = await DeferredCharge.find({ status: 'OUTSTANDING' })

@@ -1,9 +1,10 @@
+// Requirements: none — demo data helper
+
 const mongoose = require('mongoose');
 const config = require('../../config/env');
 const User = require('../../models/User');
 const Student = require('../../models/Student');
-const { hashPassword } = require('../../utils/passwordUtils');
-
+const { hashPassword } = require('../../utils/password');
 
 async function seed() {
   try {

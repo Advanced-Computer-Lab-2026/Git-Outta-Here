@@ -1,3 +1,5 @@
+// Requirements: 118 — demo data helper
+
 const mongoose = require('mongoose');
 const User = require('../../models/User');
 const Student = require('../../models/Student');
@@ -18,8 +20,8 @@ const config = require('../../config/env');
  * The seeded prior term (Summer 2026 for Sara) is never touched.
  *
  * Usage:
- *   node seed/helping-scripts/reset_probation_demo.js
- *   node seed/helping-scripts/reset_probation_demo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
+ *   node seed/scripts/resetProbationDemo.js
+ *   node seed/scripts/resetProbationDemo.js --term "Winter 2026" --email sara.hassan@student.guc.edu.eg
  */
 
 const DEFAULTS = {

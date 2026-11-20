@@ -1,12 +1,14 @@
+// Requirements: 6–9, 14, 53–56 — student list, details and transcripts
+
 const mongoose = require('mongoose');
-const Student = require("../models/Student");
-const Advisor = require("../models/Advisor");
-const ScheduleActivity = require("../models/ScheduleActivity");
-const User = require("../models/User");
-const { successResponse, errorResponse } = require("../utils/responseUtils");
+const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
+const ScheduleActivity = require('../models/ScheduleActivity');
+const User = require('../models/User');
+const { successResponse, errorResponse } = require('../utils/response');
 const AcademicRecord = require('../models/AcademicRecord');
-const { createTranscriptPDF } = require('../utils/transcriptPDF');
-const { buildTranscriptData } = require('../utils/transcriptHelper');
+const { createTranscriptPDF } = require('../utils/transcriptPdf');
+const { buildTranscriptData } = require('../utils/transcriptData');
 const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
@@ -15,6 +17,7 @@ const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Student academic profiles and records
+// Req. 6
 exports.getAll = async (req, res, next) => {
   try {
     const students = await Student.aggregate([
@@ -118,6 +121,7 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+// Req. 7
 exports.search = async (req, res, next) => {
   try {
     const { query } = req.query;
@@ -227,6 +231,7 @@ exports.search = async (req, res, next) => {
   }
 };
 
+// Req. 9
 exports.getById = async (req, res, next) => {
   try {
     const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
@@ -323,6 +328,7 @@ const parseFilterList = (raw) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+// Req. 8
 exports.filter = async (req, res, next) => {
   try {
     const query = req.query;
@@ -526,6 +532,7 @@ exports.remove = async (req, res, next) => {
   }
 };
 
+// Req. 14
 exports.assignAdvisor = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -970,7 +977,7 @@ exports.downloadStudentTranscriptPDF = async (req, res, next) => {
   }
 };
 
-
+// Req. 53
 exports.getAdvisingDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -1002,4 +1009,3 @@ exports.getAdvisingDetails = async (req, res, next) => {
     next(err);
   }
 };
-

@@ -1,3 +1,5 @@
+// Requirements: none — placeholder stub
+
 // Prerequisite checking, time conflict detection, credit limit validation
 class ScheduleValidationService {
   async execute(params) {

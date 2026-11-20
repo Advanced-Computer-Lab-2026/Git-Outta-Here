@@ -1,9 +1,11 @@
+// Requirements: 94 — payment receipts
+
 const Payment = require('../models/Payment');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const User = require('../models/User');
-const { createReceiptPDF } = require('../utils/receiptPDF');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { createReceiptPDF } = require('../utils/receiptPdf');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Controller: Tuition and advising payment processing
 exports.getAll = async (req, res, next) => {

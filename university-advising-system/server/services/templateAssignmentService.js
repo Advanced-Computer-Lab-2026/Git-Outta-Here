@@ -1,3 +1,5 @@
+// Requirements: 28, 29, 30 — schedule template student assignment
+
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
 const CourseSlot = require('../models/CourseSlot');

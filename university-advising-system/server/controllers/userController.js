@@ -1,5 +1,7 @@
+// Requirements: 10 — activate/deactivate user accounts
+
 const User = require('../models/User');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Controller: User account CRUD and role updates
 exports.getAll = async (req, res, next) => {
@@ -43,6 +45,7 @@ exports.remove = async (req, res, next) => {
   }
 };
 
+// Req. 10
 exports.updateStatus = async (req, res, next) => {
   try {
      if (!req.body.id || !req.body.status) {

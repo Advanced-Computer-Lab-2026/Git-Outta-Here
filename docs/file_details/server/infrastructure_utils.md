@@ -70,7 +70,7 @@ Socket.IO wiring on the existing HTTP server.
 | `services/advisingService.js` | `markScheduleReadyForReview` | `SCHEDULE / READY_FOR_REVIEW` |
 | `services/advisingService.js` | `processAdvisingSchedule` | `SCHEDULE / PROCESSED` |
 | `services/advisingService.js` | `reopenAdvisingSchedule` | `SCHEDULE / REOPENED` |
-| `services/slotChangeRequestService.js` | `decideRequest` | `SLOT_CHANGE / APPROVED\|REJECTED` |
+| `services/slotChangeService.js` | `decideRequest` | `SLOT_CHANGE / APPROVED\|REJECTED` |
 | `controllers/swapController.js` | `submitSlotChange` | `SLOT_CHANGE / SUBMITTED` (assigned advisor, Req. 119) |
 | `controllers/swapController.js` | `withdrawSlotRequest` | `SLOT_CHANGE / WITHDRAWN` (assigned advisor, Req. 119) |
 | `controllers/studentController.js` | `assignAdvisor` | `ADVISOR_ASSIGNED / ASSIGNED` (new advisor, Req. 119) |
@@ -140,7 +140,7 @@ The central utility for sending transactional emails (Invitations, OTPs, etc.) v
 - **`middleware/authMiddleware.js`**: JWT verification and user attachment to `req.user`.
 - **`middleware/roleMiddleware.js`**: Role-based access control (RBAC) for specific endpoints.
 - **`middleware/errorMiddleware.js`**: Centralized error handling that formats `httpError` responses.
-- **`utils/responseUtils.js`**: Standardizes `successResponse` and `errorResponse` formats.
+- **`utils/response.js`**: Standardizes `successResponse` and `errorResponse` formats.
 - **`utils/emailValidator.js`**: Logic for validating GUC staff vs student email domains.
 
 ## Functionality Summary

@@ -1,3 +1,5 @@
+// Requirements: 11 — registered staff registry
+
 const mongoose = require('mongoose');
 
 const RegisteredStaffSchema = new mongoose.Schema({

@@ -1,10 +1,12 @@
+// Requirements: 1, 2 — authentication and password reset
+
 const jwt = require('jsonwebtoken');
 
 const User = require('../models/User');
 const Student = require('../models/Student');
 const emailService = require('./emailService');
-const { hashPassword, comparePassword } = require('../utils/passwordUtils');
-const generateOtp = require('../utils/generateOtp');
+const { hashPassword, comparePassword } = require('../utils/password');
+const generateOtp = require('../utils/otp');
 const {
   isGucStaffEmail,
   isGucStudentEmail
@@ -26,9 +28,7 @@ function httpError(statusCode, message) {
 }
 
 class AuthService {
-  /* ------------------------------------------------------------------ */
   /*  Req 1.0 — login (unchanged)                                        */
-  /* ------------------------------------------------------------------ */
 
   async login(rawEmail, password) {
     if (typeof rawEmail !== 'string' || typeof password !== 'string') {
@@ -83,9 +83,7 @@ class AuthService {
     return { token, user: profile };
   }
 
-  /* ------------------------------------------------------------------ */
   /*  Req 2.0 — forgot / reset password                                  */
-  /* ------------------------------------------------------------------ */
 
   async forgotPassword(rawEmail) {
     if (typeof rawEmail !== 'string') {

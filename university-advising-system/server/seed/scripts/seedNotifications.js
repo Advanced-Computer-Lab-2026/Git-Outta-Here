@@ -1,3 +1,5 @@
+// Requirements: 5, 117–121 — demo data helper
+
 const mongoose = require('mongoose');
 const User = require('../../models/User');
 const Notification = require('../../models/Notification');
@@ -42,7 +44,7 @@ async function seed() {
     const missingUsers = emails.filter((email) => !usersByEmail.has(email));
     if (missingUsers.length > 0) {
       throw new Error(
-        `Missing seeded users: ${missingUsers.join(', ')}. Run seed_profiles.js first.`
+        `Missing seeded users: ${missingUsers.join(', ')}. Run seedProfiles.js first.`
       );
     }
 

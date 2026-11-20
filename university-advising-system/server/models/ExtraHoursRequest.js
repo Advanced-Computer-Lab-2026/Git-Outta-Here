@@ -1,13 +1,5 @@
-// const mongoose = require('mongoose');
+// Requirements: 83–88, 95, 96 — extra credit hours requests
 
-// // Overload credit hour petition with coordinator approval status
-// const ExtraHoursRequestSchema = new mongoose.Schema({
-//   name: { type: String, trim: true },
-//   status: { type: String, default: 'ACTIVE' },
-//   metadata: { type: mongoose.Schema.Types.Mixed },
-// }, { timestamps: true });
-
-// module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);
 const mongoose = require('mongoose');
 
 const RequestedCourseSchema = new mongoose.Schema({

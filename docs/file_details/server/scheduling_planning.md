@@ -76,8 +76,6 @@ Handles the student side of slot-change requests. Both handlers run only for `ST
   - **Returns**: `200` with an empty data object.
 
 ### 3. Services
-#### `scheduleService.js`
-Contains the algorithms for generating and assigning courses to schedules.
 #### `scheduleValidationService.js`
 Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
 #### `advisingReminderService.js` (**Req. 121**)
@@ -105,8 +103,6 @@ Reminder engine for advising deadlines. All functions are internal to the server
 - `startScheduler()` / `stopScheduler()`
   - **Logic**: 30-second kickoff + 6-hour interval (both `unref()`ed); no-op when `NODE_ENV === 'test'`.
 
-#### `scheduleService.js`
-Contains the algorithms for generating and assigning courses to schedules.
 #### `scheduleValidationService.js`
 Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
 

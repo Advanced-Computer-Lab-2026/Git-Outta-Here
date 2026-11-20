@@ -1,3 +1,5 @@
+// Requirements: 6–9, 50–53, 118, 121 — students
+
 const mongoose = require('mongoose');
 
 const NORMAL_WORKFLOW_STATUSES = [

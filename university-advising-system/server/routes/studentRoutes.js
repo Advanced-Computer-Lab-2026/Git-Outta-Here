@@ -1,3 +1,5 @@
+// Requirements: 6–9, 14, 53–56 — student list, details and transcripts
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/studentController');
@@ -30,6 +32,5 @@ router.post('/', auth, controller.create);
 router.put('/:id', auth, controller.update);
 router.delete('/:id', auth, controller.remove);
 router.patch('/:id/advisor', auth, role(['COORDINATOR']), controller.assignAdvisor);
-
 
 module.exports = router;

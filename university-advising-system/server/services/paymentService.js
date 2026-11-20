@@ -1,3 +1,5 @@
+// Requirements: none — placeholder stub
+
 // Payment processing and payment gateway communications
 class PaymentService {
   async execute(params) {

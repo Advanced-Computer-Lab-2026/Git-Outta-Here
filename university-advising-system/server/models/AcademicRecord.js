@@ -1,3 +1,5 @@
+// Requirements: 54, 55 — academic history
+
 const mongoose = require('mongoose');
 
 const AcademicRecordSchema = new mongoose.Schema({

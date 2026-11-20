@@ -1,3 +1,5 @@
+// Requirements: 40–48 — slot-change requests
+
 const mongoose = require('mongoose');
 
 const SlotSnapshotSchema = new mongoose.Schema({

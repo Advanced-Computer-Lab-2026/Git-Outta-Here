@@ -1,3 +1,5 @@
+// Requirements: 106, 110, 111, 112, 114 — graduation plan queries
+
 /**
  * Req. 110 / 111 / 112: who may see which graduation plans, and how they are filtered and searched.
  *

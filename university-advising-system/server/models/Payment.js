@@ -1,3 +1,5 @@
+// Requirements: 91, 93, 94 — extra-hours payments
+
 const mongoose = require('mongoose');
 
 // Payment records for extra credit hours (Req. 91)

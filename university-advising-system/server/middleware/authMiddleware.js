@@ -1,3 +1,5 @@
+// Requirements: 1 — JWT authentication
+
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config/env');
 

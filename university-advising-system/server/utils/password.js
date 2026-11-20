@@ -1,3 +1,5 @@
+// Requirements: 1, 2 — password hashing and comparison
+
 const bcrypt = require('bcryptjs');
 
 async function hashPassword(password) {

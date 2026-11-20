@@ -1,3 +1,5 @@
+// Requirements: 52 — students with pending requests
+
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
@@ -20,7 +22,7 @@ const REQUEST_MODEL_MAP = {
  * @param {string} requestType - Type of request (e.g. 'SLOT_CHANGE', 'EXTRA_HOURS')
  * @returns {Promise<Array<mongoose.Types.ObjectId>>} Array of Student ObjectIds
  */
-exports.getStudentsWithPendingRequests = async (requestType) => {
+const getStudentsWithPendingRequests = async (requestType) => {
   const normalizedType = requestType ? requestType.toUpperCase().trim() : '';
   const RequestModel = REQUEST_MODEL_MAP[normalizedType];
 
@@ -42,3 +44,5 @@ exports.getStudentsWithPendingRequests = async (requestType) => {
 
   return studentIds;
 };
+
+module.exports = { getStudentsWithPendingRequests };

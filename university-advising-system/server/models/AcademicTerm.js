@@ -1,3 +1,5 @@
+// Requirements: 16, 17, 118 — academic terms
+
 const mongoose = require('mongoose');
 
 // Academic terms, semester codes, registration windows, and active state

@@ -1,9 +1,11 @@
-const { successResponse } = require('../utils/responseUtils');
+// Requirements: 43–45 — advising slot-change request list
+
+const { successResponse } = require('../utils/response');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const User = require('../models/User');
-const slotChangeRequestService = require('../services/slotChangeRequestService');
+const slotChangeService = require('../services/slotChangeService');
 
 /**
  * Req: View / search / filter advising-student slot-change requests.
@@ -22,7 +24,7 @@ const slotChangeRequestService = require('../services/slotChangeRequestService')
 exports.listAdvisingRequests = async (req, res, next) => {
   try {
     const { query, status, advisor, course, date } = req.query;
-    await slotChangeRequestService.expirePastDeadlineRequests();
+    await slotChangeService.expirePastDeadlineRequests();
 
     // ── 1. Resolve the visible advising-student set based on role ──────────
     let studentFilter = { studentType: 'ADVISING' };

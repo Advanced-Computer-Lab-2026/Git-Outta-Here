@@ -1,4 +1,6 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 35–42 — schedule swaps and slot-change requests (student side)
+
+const { successResponse, errorResponse } = require('../utils/response');
 const Student = require('../models/Student');
 const SwapRequest = require('../models/SwapRequest');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -10,13 +12,12 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
-
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
   try {
     const requests = await SwapRequest.find({ status: 'Open' })
       .populate({
-        path: 'requester', // <--- This is what the SwapRequest model uses
+        path: 'requester',
         select: 'studentId user studentType',
         populate: { path: 'user', select: 'fullName email' }
       });
@@ -84,8 +85,7 @@ exports.getMySwapRequests = async (req, res, next) => {
     }//for the expire
     return successResponse(res, requests, 'My swap requests fetched');
   } catch (e) { next(e); }
-};//natalie
-
+};
 
 // Req. 39 — Withdraw my open swap request
 exports.withdrawSwapRequest = async (req, res, next) => {
@@ -199,9 +199,7 @@ exports.getMySlotRequests = async (req, res, next) => {
     return successResponse(res, enriched, 'My slot requests fetched');
   } catch (e) { next(e); }
 };
-// ==========================================
 // REQ. 35 — Submit a whole-schedule swap request
-// ==========================================
 exports.createSwapRequest = async (req, res, next) => {
   try {
     const { desiredGroups } = req.body;
@@ -316,9 +314,7 @@ exports.createSwapRequest = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-// ==========================================
 // REQ. 36 — View open requests eligible to complete (MUTUAL MATCH ONLY)
-// ==========================================
 exports.getEligibleOpenSwaps = async (req, res, next) => {
   try {
     const student = await Student.findOne({ user: req.user.id });
@@ -385,9 +381,7 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
     return successResponse(res, eligibleRequests, 'Eligible mutual swap requests fetched');
   } catch (e) { next(e); }
 };
-// ==========================================
 // REQ. 37 — Complete an eligible open swap
-// ==========================================
 exports.completeSwapRequest = async (req, res, next) => {
   try {
     const { id } = req.params;

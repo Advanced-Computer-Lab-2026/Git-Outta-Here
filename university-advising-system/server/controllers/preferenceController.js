@@ -1,10 +1,10 @@
+// Requirements: 57 — scheduling preferences
+
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Student = require('../models/Student');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
-// ==========================================
 // Req 57 - Submit or Update Scheduling Preferences
-// ==========================================
 exports.submitPreferences = async (req, res, next) => {
   try {
     const userId = req.user ? (req.user._id || req.user.id) : req.body.userId;
@@ -87,9 +87,7 @@ exports.submitPreferences = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req 57 - Get My Scheduling Preferences
-// ==========================================
 exports.getMyPreferences = async (req, res, next) => {
   try {
     const userId = req.user ? (req.user._id || req.user.id) : null;

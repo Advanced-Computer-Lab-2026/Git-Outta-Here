@@ -1,3 +1,5 @@
+// Requirements: 128 — course CSV import
+
 const csv = require('csv-parser');
 const fs = require('fs');
 

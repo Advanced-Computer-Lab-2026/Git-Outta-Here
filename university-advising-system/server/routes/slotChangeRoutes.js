@@ -1,10 +1,12 @@
+// Requirements: 43–48 — advising slot-change requests
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/slotChangeController');
-const service = require('../services/slotChangeRequestService');
+const service = require('../services/slotChangeService');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Req: View / search / filter advising-student slot-change requests.
 // Advisors see requests from their assigned advising students; coordinators

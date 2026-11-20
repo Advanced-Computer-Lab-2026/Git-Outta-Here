@@ -1,21 +1,10 @@
-// const express = require('express');
-// const router = express.Router();
-// const controller = require('../controllers/graduationController');
-// const auth = require('../middleware/authMiddleware');
+// Requirements: 103–107, 110–114 — graduation plans
 
-// router.get('/', auth, controller.getAll);
-// router.get('/:id', auth, controller.getById);
-// router.post('/', auth, controller.create);
-// router.put('/:id', auth, controller.update);
-// router.delete('/:id', auth, controller.remove);
-
-// module.exports = router;
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/graduationController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-// const requireRole = require('../middleware/roleMiddleware');
 
 // Advisor endpoints for Graduation Plans (Req 103 - 107)
 router.post('/', auth, role(['ADVISOR']), controller.createDraftPlan);

@@ -1,6 +1,8 @@
+// Requirements: 89 — one-off data fix
+
 const config = require('/config/env');
 const mongoose = require('mongoose');
-const WalletTransaction = require('./models/WalletTransaction');
+const WalletTransaction = require('../models/WalletTransaction');
 
 async function fix() {
   try {

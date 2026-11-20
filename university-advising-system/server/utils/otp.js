@@ -1,3 +1,5 @@
+// Requirements: 2 — one-time password generation
+
 const crypto = require('crypto');
 
 function generateOtp(length = 6) {

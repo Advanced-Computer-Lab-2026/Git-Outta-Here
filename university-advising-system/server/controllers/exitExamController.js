@@ -1,13 +1,16 @@
+// Requirements: 108, 109, 115 — exit-exam requests
+
 const ExitExamRequest = require('../models/ExitExamRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 // Req. 117 — exit-exam decision notification
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Senior exit exam registrations
+// Req. 109
 exports.getAllExitExamRequests = async (req, res, next) => {
   try {
     const filter = {};
@@ -61,7 +64,6 @@ exports.remove = async (req, res, next) => {
     next(err);
   }
 };
-
 
 // Req 108: Request an exit exam for an advising student
 exports.createExitExamRequest = async (req, res, next) => {

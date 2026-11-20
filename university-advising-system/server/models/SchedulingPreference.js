@@ -1,3 +1,5 @@
+// Requirements: 57, 58 — scheduling preferences
+
 const mongoose = require('mongoose');
 
 // Student scheduling preferences: desired days off, preferred/avoided days, preferred/avoided time slots, preferred groups, priority order, and notes
