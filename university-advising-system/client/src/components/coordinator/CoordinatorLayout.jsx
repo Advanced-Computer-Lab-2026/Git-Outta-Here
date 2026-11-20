@@ -19,7 +19,7 @@ const navigationGroups = [
   },
   {
     key: 'people',
-    label: 'People',
+    label: 'Staff & Students',
     items: [
       { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/students', label: 'Students' },
@@ -29,9 +29,8 @@ const navigationGroups = [
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
-      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-      { to: '/coordinator/assign-groups', label: 'Group Assignments' },
+      { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
+      { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
     ],
   },
@@ -39,10 +38,10 @@ const navigationGroups = [
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
-      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removal Requests' },
-      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Course Removal' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours' },
+      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam' },
     ],
   },
   {
@@ -100,40 +99,20 @@ function getPageTitle(pathname) {
   if (pathname === '/coordinator/students') return 'Students';
   if (pathname === '/coordinator/advisors') return 'Advisors';
   if (pathname === '/coordinator/notifications') return 'Notifications';
+  if (pathname === '/coordinator/schedule-templates') return 'Group Schedules';
+  if (/^\/coordinator\/schedule-templates\/[^/]+\/students$/.test(pathname)) return 'Assign Students';
+  if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
   return 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
+  // Back always returns to the previous page. With no history (page opened directly), go to the dashboard.
   const handleBack = () => {
-    // Extra hours request details -> back to the extra hours requests list.
-    if (pathname === '/coordinator/requests/extra-hours' && search && search.includes('request=')) {
-      navigate('/coordinator/requests/extra-hours');
-      return;
-    }
-    // Extra hours financial record details -> back to the financial records list.
-    if (pathname === '/coordinator/extra-hours-financials' && search && search.includes('record=')) {
-      navigate('/coordinator/extra-hours-financials');
-      return;
-    }
-    const academicMatch = pathname.match(/^\/coordinator\/students\/([^/]+)\/academic-records$/);
-    if (academicMatch) {
-      navigate(`/coordinator/students/${academicMatch[1]}`);
-      return;
-    }
-    navigate(
-      /^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname)
-        ? '/coordinator/requests/slot-changes'
-        : /^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)
-          ? '/coordinator/requests/mandatory-removal'
-          : /^\/coordinator\/activity\/[^/]+$/.test(pathname)
-            ? '/coordinator/activity'
-            : /^\/coordinator\/students\/[^/]+$/.test(pathname)
-              ? '/coordinator/students'
-              : '/coordinator/dashboard'
-    );
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/coordinator/dashboard');
   };
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);

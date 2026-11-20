@@ -10,6 +10,7 @@ const parentRoutes = [
   ['/admin/courses/new', '/admin/courses'],
   ['/admin/courses/', '/admin/courses'],
   ['/admin/offerings/new', '/admin/offerings'],
+  ['/admin/terms/', '/admin/terms'],
   ['/admin/students/', '/admin/students'],
   ['/admin/offerings/', '/admin/offerings'],
   ['/offerings/', '/admin/offerings'],
@@ -87,7 +88,7 @@ export default function AdminLayout({ children }) {
                 <span className="admin-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : pathname === '/admin/notifications' ? 'Notifications' : pathname.startsWith('/admin/students/') && pathname.endsWith('/history') ? 'Scheduling History' : pathname.startsWith('/admin/students/') ? 'Student Details' : 'Administrator Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/admin/profile' ? 'My Profile' : pathname === '/admin/students' ? 'Students' : pathname === '/admin/users' ? 'Users' : pathname === '/admin/notifications' ? 'Notifications' : pathname === '/admin/terms' ? 'Academic Terms' : pathname === '/admin/terms/new' ? 'Create Term' : /^\/admin\/terms\/[^/]+\/edit$/.test(pathname) ? 'Edit Term' : pathname === '/admin/courses' ? 'Course Catalog' : pathname === '/admin/courses/new' ? 'Create Course' : /^\/admin\/courses\/[^/]+\/edit$/.test(pathname) ? 'Edit Course' : pathname.startsWith('/admin/students/') && pathname.endsWith('/history') ? 'Scheduling History' : pathname.startsWith('/admin/students/') ? 'Student Details' : 'Administrator Portal'}</h1>
           </div>
           <div className="admin-topbar__actions">
             <NotificationBell />

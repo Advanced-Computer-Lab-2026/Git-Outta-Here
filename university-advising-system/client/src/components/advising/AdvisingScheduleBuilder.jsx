@@ -6,6 +6,7 @@
 // slot capacities (Req 75), assign/change/remove slots (Req 76-78), validation (Req 79), review/process/reopen (Req 80-82), and history audit (Req 123).
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { advisorService } from '../../services/advisorService';
@@ -1807,7 +1808,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
         {/* PAGE HEADING (Matching Notifications Page - No card, no back button) */}
         <header className="asb-page-heading">
           <div>
-            <p className="asb-page-eyebrow">Advising Schedule Builder</p>
+            <p className="asb-page-eyebrow">Advising Schedules</p>
             <h2 className="asb-page-title">Select an Advisee Student</h2>
             <p className="asb-page-description">
               Choose a student from your advisees roster below to construct their schedule for <strong>{currentTerm}</strong>.
@@ -1970,7 +1971,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* PAGE HEADING */}
       <header className="asb-page-heading">
         <div>
-          <p className="asb-page-eyebrow">ADVISING SCHEDULE BUILDER</p>
+          <p className="asb-page-eyebrow">ADVISING SCHEDULES</p>
           <h2 className="asb-page-title">{student?.fullName || studentIdentifier}</h2>
           <div className="asb-meta-chips">
             <span className="asb-meta-id">ID: {student?.studentId || studentIdentifier}</span>
@@ -3143,7 +3144,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                                 </span>
                                               </div>
                                               <div className="asb-slot-col-mid">
-                                                {slot.room || 'TBA'}
+                                                {formatRoom(slot.room) || 'TBA'}
                                               </div>
                                               <div className="asb-slot-col-right">
                                                 <span>{activeCourseCode}</span>
@@ -3281,7 +3282,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                           <span>G{s.groupNumber || '1'}</span>
                                         </div>
                                         <div className="asb-slot-col-mid">
-                                          {s.room || s.location || 'TBA'}
+                                          {formatRoom(s.room) || s.location || 'TBA'}
                                         </div>
                                         <div className="asb-slot-col-right">
                                           <span>{s.courseCode}</span>
@@ -3364,7 +3365,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
           <div className="asb-modal-box" style={{ width: 520 }}>
             <div className="asb-modal-head">
               <h3>Swap Slot for {slotToChange.courseCode}</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setChangeModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setChangeModalOpen(false)}>
                 &times;
               </button>
             </div>
@@ -3475,7 +3476,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             <div className="asb-modal-box" style={{ width: 540 }}>
               <div className="asb-modal-head" style={{ padding: '14px 18px' }}>
                 <h3 style={{ fontSize: 16.5 }}>{validationData?.title || 'Validation Issues'}</h3>
-                <button type="button" className="asb-modal-close" onClick={() => setValidationModalOpen(false)}>
+                <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setValidationModalOpen(false)}>
                   &times;
                 </button>
               </div>
@@ -3643,7 +3644,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
           <div className="asb-modal-box" style={{ width: 800 }}>
             <div className="asb-modal-head">
               <h3>Schedule Version & Processing 📋 History (Req 123)</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setHistoryModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setHistoryModalOpen(false)}>
                 &times;
               </button>
             </div>

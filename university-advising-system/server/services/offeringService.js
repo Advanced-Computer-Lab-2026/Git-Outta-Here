@@ -408,7 +408,7 @@ async function createOffering(body, userId) {
 }
 
 /** Offerings of one academic term, each with a capacity summary and slots. Optional publication-status filter. */
-async function listOfferings({ termId, termName, major, semester, status } = {}) {
+async function listOfferings({ termId, termName, major, semester, status, skipConflicts = false } = {}) {
   let resolvedTermId = termId;
 
   if (termName && !resolvedTermId) {
@@ -474,7 +474,7 @@ async function listOfferings({ termId, termName, major, semester, status } = {})
   });
 
   const termIds = [...new Set(offerings.map((o) => String(o.term?._id || o.term)).filter(Boolean))];
-  const allTermSlots = termIds.length > 0
+  const allTermSlots = !skipConflicts && termIds.length > 0
     ? await CourseSlot.find({ term: { $in: termIds } })
         .populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode courseName code name' } })
         .lean()

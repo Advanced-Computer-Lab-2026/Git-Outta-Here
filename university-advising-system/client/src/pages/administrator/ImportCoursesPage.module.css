@@ -209,6 +209,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Olive primary, same as Apply Filters / Assign on the schedule templates page. */
 .uploadButton {
   flex: 0 0 auto;
   min-height: 52px;
@@ -216,10 +217,10 @@
   align-items: center;
   justify-content: center;
   padding: 0 18px;
-  border: 1px solid #e5ce63;
+  border: 1px solid #6d5e0f;
   border-radius: 10px;
-  background: #f4e7a1;
-  color: #171717;
+  background: #6d5e0f;
+  color: #fff;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -229,13 +230,12 @@
 }
 
 .uploadButton:hover:not(:disabled) {
-  border-color: #d6bd4c;
-  background: #efdc7d;
-  transform: translateY(-1px);
+  border-color: #5a4d0c;
+  background: #5a4d0c;
 }
 
 .uploadButton:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.55);
+  outline: 2px solid #6d5e0f;
   outline-offset: 2px;
 }
 
@@ -245,44 +245,66 @@
   transform: none;
 }
 
-.successBox,
-.errorBox {
+.successBox {
   padding: 16px 18px;
-  border: 1px solid;
+  border: 1px solid #cce3d2;
   border-radius: 12px;
+  background: #f4fbf5;
+  color: #326343;
   font-size: 13px;
   line-height: 1.55;
 }
 
-.successBox {
-  border-color: #cce3d2;
-  background: #f4fbf5;
-  color: #326343;
+/* Import errors: plain text under the form, no card. The list is capped in the
+   component so the modal never has to scroll. */
+.importError {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #393939;
 }
 
-.errorBox {
-  border-color: #f1caca;
-  background: #fff8f8;
-  color: #8f2929;
+.importError p {
+  margin: 0;
 }
 
 .errorTitle {
-  margin-bottom: 8px;
-  color: #8f2929;
+  color: #b42318;
   font-weight: 650;
+}
+
+.errorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.errorRowLabel {
+  color: #171717;
+  font-weight: 600;
 }
 
 .errorList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
   margin: 0;
-  padding-left: 24px;
+  padding-left: 18px;
 }
 
 .errorList li {
-  padding-left: 2px;
   overflow-wrap: anywhere;
+}
+
+.errorMore {
+  color: #737373;
+  list-style: none;
+}
+
+.errorHint {
+  color: #737373;
 }
 
 @media (max-width: 700px) {

@@ -13,7 +13,7 @@ const navigationGroups = [
     ],
   },
   {
-    label: 'People',
+    label: 'Staff & Students',
     items: [
       { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },

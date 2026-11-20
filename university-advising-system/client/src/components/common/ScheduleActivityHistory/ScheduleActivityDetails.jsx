@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatRoom } from '../../../utils/formatUtils';
 import { useParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
 import '../../../pages/administrator/adminUsers.css';
@@ -120,7 +121,7 @@ function ScheduleCalendar({ slots }) {
                                 <strong>{slot.courseCode || '—'}</strong>
                                 <span>{formatComponent(slot.componentType)}</span>
                                 {slot.groupNumber && <span>Group {slot.groupNumber}</span>}
-                                {slot.room && <span>{slot.room}</span>}
+                                {formatRoom(slot.room) && <span>{formatRoom(slot.room)}</span>}
                                 {slot.instructor && <span>{slot.instructor}</span>}
                               </div>
                             ))

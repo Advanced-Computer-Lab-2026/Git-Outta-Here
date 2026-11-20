@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
@@ -7,6 +8,7 @@ import Table from '../common/Table/Table';
 import SlotChangeStatus from '../common/SlotChangeRequests/SlotChangeStatus';
 import SlotRequestDetailsModal from '../common/SlotChangeRequests/SlotRequestDetailsModal';
 import '../../pages/administrator/adminStudents.css';
+import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -47,12 +49,6 @@ const buttonPrimary = {
   fontFamily: UI.font,
 };
 
-const downloadButtonStyle = {
-  fontSize: 13,
-  minHeight: 40,
-  padding: '0 16px',
-  fontFamily: UI.font,
-};
 const buttonGhost = {
   background: '#fff',
   color: '#393939',
@@ -252,10 +248,35 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
 
   const subtitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: ${schedule.term || '—'}`;
   const showDownload = isStudent && schedule.scheduleStatus === 'Processed';
+  // The student's own page uses the account-page look: no titles, download as an icon in the card.
+  const studentView = isStudent && !embedded;
+  const studentTitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}${schedule.term || '—'}`;
 
   const scheduleCard = (
-    <section className="admin-schedule__calendar-card weekly-schedule-print-target">
-      {!embedded && (
+    <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
+      {studentView && showDownload && (
+        <div className="weekly-schedule__card-tools no-print">
+          <button
+            type="button"
+            className="weekly-schedule__icon-btn"
+            onClick={handlePrint}
+            title="Download as PDF"
+            aria-label="Download schedule as PDF"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="M7 11l5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {studentView && (
+        <h3 className="admin-schedule__calendar-title" style={{ fontWeight: 700 }}>
+          {studentTitle}
+        </h3>
+      )}
+      {!embedded && !studentView && (
         <>
           <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
           <p className="admin-schedule__subtitle" style={{ margin: '-12px 0 20px' }}>{subtitle}</p>
@@ -292,7 +313,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                             <div className="admin-schedule__slot">
                               <strong>{slot.courseCode}</strong>
                               <span>{slot.componentType}</span>
-                              <span>{slot.room}</span>
+                              <span>{formatRoom(slot.room)}</span>
                               {isStudent &&
                                 user?.studentType === 'ADVISING' &&
                                 schedule?.scheduleStatus === 'Ready for Student Review' &&
@@ -333,18 +354,13 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   );
 
   return (
-    <div className={`admin-schedule weekly-schedule-page${embedded ? ' is-embedded' : ''}`} style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
-      {!embedded && (
+    <div className={`admin-schedule weekly-schedule-page${embedded ? ' is-embedded' : ''}${studentView ? ' acct-page acct-schedule' : ''}`} style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
+      {!embedded && !studentView && (
         <header className="admin-schedule__heading weekly-schedule-header no-print" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div className="weekly-schedule-header__copy" style={{ width: 'auto', flex: 1, minWidth: 0 }}>
             <p className="admin-schedule__eyebrow">{adminView ? 'Student Schedule' : 'Academic'}</p>
             <h1 className="admin-schedule__title">My Weekly Schedule</h1>
           </div>
-          {showDownload && (
-            <button type="button" className="btn-secondary" onClick={handlePrint} style={downloadButtonStyle}>
-              Download as PDF
-            </button>
-          )}
         </header>
       )}
 

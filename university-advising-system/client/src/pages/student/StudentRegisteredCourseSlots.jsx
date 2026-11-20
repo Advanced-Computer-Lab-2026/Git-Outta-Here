@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -102,32 +104,23 @@ export default function StudentRegisteredCourseSlots() {
 
   const courseCodeDisplay = courseInfo?.courseCode || decodedCode;
   const courseNameDisplay = courseInfo?.courseName || slots[0]?.courseName || '';
-  const subtitle = courseNameDisplay
-    ? `${courseNameDisplay}${courseInfo?.creditHours ? ` · ${courseInfo.creditHours} Credit Hours` : ''}`
-    : 'Assigned Course Timetable';
+  const cardTitle = [
+    courseNameDisplay || courseCodeDisplay,
+    courseInfo?.creditHours ? `${courseInfo.creditHours} Credit Hours` : '',
+  ].filter(Boolean).join(' · ');
 
   return (
     <div
-      className="admin-schedule weekly-schedule-page"
+      className="admin-schedule weekly-schedule-page acct-page acct-schedule"
       style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}
     >
-      <header className="admin-schedule__heading weekly-schedule-header no-print">
-        <div className="weekly-schedule-header__copy">
-          <p className="admin-schedule__eyebrow">Academic</p>
-          <h1 className="admin-schedule__title">{courseCodeDisplay}</h1>
-          <div className="weekly-schedule-header__meta">
-            <p className="admin-schedule__subtitle">{subtitle}</p>
-          </div>
-        </div>
-      </header>
-
       {loading ? (
         <div className="admin-schedule__state">Loading schedule…</div>
       ) : error ? (
         <div className="admin-schedule__state is-error">{error}</div>
       ) : (
-        <section className="admin-schedule__calendar-card weekly-schedule-print-target">
-          <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
+        <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card">
+          <h3 className="admin-schedule__calendar-title" style={{ fontWeight: 700 }}>{cardTitle}</h3>
           <div className="admin-schedule__table-scroll">
             <table className="admin-schedule__table" aria-label={`Weekly schedule for ${courseCodeDisplay}`}>
               <thead>
@@ -159,7 +152,7 @@ export default function StudentRegisteredCourseSlots() {
                                 <div className="admin-schedule__slot">
                                   <strong>{slot.courseCode}</strong>
                                   <span>{slot.componentType}</span>
-                                  <span>{slot.room}</span>
+                                  <span>{formatRoom(slot.room)}</span>
                                 </div>
                               )}
                             </td>

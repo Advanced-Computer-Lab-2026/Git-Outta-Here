@@ -92,6 +92,7 @@ function BachelorProjectModal({
             onClick={onClose}
             disabled={bachelorSubmitting}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
@@ -222,6 +223,7 @@ function AssignAdvisorModal({
             onClick={onClose}
             disabled={Boolean(busyAdvisorId)}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
