@@ -32,7 +32,6 @@ button {
 
 /* ── Unified Error / Alert Banners across folders ────────────────────────── */
 .admin-alert-error,
-.admin-alert--error,
 .state-message.error-message {
   padding: 14px 18px;
   border: 1px solid #f1caca;
@@ -45,4 +44,3 @@ button {
   margin-bottom: 16px;
   box-sizing: border-box;
 }
-

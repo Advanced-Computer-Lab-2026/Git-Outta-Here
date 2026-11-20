@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
 import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
+import './GraduationPlansPage.css';
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -440,9 +440,8 @@ export default function AdvisorGraduationPlansPage() {
     adviseeRows = adviseeRows.filter(row => selectedStatuses.includes(row.planStatus));
   }
 
-  const tableActionButtonStyle = { width: '110px', minWidth: '110px', textAlign: 'center', justifyContent: 'center' };
-  const trashIconSvg = (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle' }}>
+    const trashIconSvg = (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="graduation-plans-page__svg-1">
       <polyline points="3 6 5 6 21 6"></polyline>
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
     </svg>
@@ -453,17 +452,17 @@ export default function AdvisorGraduationPlansPage() {
     const isReadOnly = activePlan && activePlan.status !== 'DRAFT';
 
     return (
-      <div className="extra-hours-container" style={{ gap: '12px' }}>
-        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
+      <div className="extra-hours-container graduation-plans-page__div-1">
+        <div className="extra-hours-header graduation-plans-page__div-2">
           <div>
-            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>
+            <h2 className="graduation-plans-page__h2-1">
               {activePlan ? (isReadOnly ? 'View Graduation Plan (Read-Only)' : 'Edit Graduation Plan Draft') : 'Create Graduation Plan Workspace'}
             </h2>
-            <p style={{ fontSize: '12px', margin: 0 }}>
+            <p className="graduation-plans-page__p-1">
               {isReadOnly ? `Plan status: ${activePlan.status}.` : 'Map remaining courses across terms. Courses with approved exit exam requests are automatically excluded.'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div className="graduation-plans-page__div-3">
             <button type="button" className="btn btn--secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
             {!isReadOnly && (
               <>
@@ -479,14 +478,14 @@ export default function AdvisorGraduationPlansPage() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px', marginBottom: '8px' }}>
-          <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '2px', margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Selected Senior Student</label>
-            <input type="text" readOnly value={selectedStudentObj ? `${selectedStudentObj.user?.fullName || selectedStudentObj.fullName || 'Student'} (ID: ${selectedStudentObj.studentId || selectedStudentObj._id})` : selectedStudentId} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px', background: '#f7f7f5' }} />
+        <div className="graduation-plans-page__div-4">
+          <div className="form-group graduation-plans-page__div-5">
+            <label className="review-meta-label graduation-plans-page__label-1">Selected Senior Student</label>
+            <input type="text" readOnly value={selectedStudentObj ? `${selectedStudentObj.user?.fullName || selectedStudentObj.fullName || 'Student'} (ID: ${selectedStudentObj.studentId || selectedStudentObj._id})` : selectedStudentId} className="graduation-plans-page__input-1" />
           </div>
 
-          <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '2px', margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Roadmap Term Tabs</label>
+          <div className="form-group graduation-plans-page__div-5">
+            <label className="review-meta-label graduation-plans-page__label-1">Roadmap Term Tabs</label>
             <div className="term-tabs-row">
               {plannedTerms.map((term, idx) => (
                 <button key={idx} type="button" onClick={() => setActiveTermIndex(idx)} className={`term-tab-btn ${idx === activeTermIndex ? 'active' : ''}`}>
@@ -504,8 +503,8 @@ export default function AdvisorGraduationPlansPage() {
           <div className="active-term-selector">
             <span className="active-term-label">Active Term:</span>
             <select
-              className="grad-select-control"
-              style={{ padding: '4px 8px', fontSize: '12px' }}
+              className="grad-select-control graduation-plans-page__select-1"
+              
               value={activeTerm.termName}
               disabled={isReadOnly}
               onChange={(e) => {
@@ -537,14 +536,14 @@ export default function AdvisorGraduationPlansPage() {
           </div>
         </div>
 
-        <div className="grad-modal-split-grid" style={{ minHeight: '320px' }}>
+        <div className="grad-modal-split-grid graduation-plans-page__div-6">
           {!isReadOnly && (
             <div className="course-bank-panel">
               <h4>Remaining Courses Bank</h4>
-              <input type="text" placeholder="Search remaining courses..." value={courseSearch} onChange={(e) => setCourseSearch(e.target.value)} className="grad-search-input" />
-              <div className="course-list-scroll" style={{ maxHeight: '240px' }}>
+              <input type="text" placeholder="Search remaining courses..." value={courseSearch} onChange={(e) => setCourseSearch(e.target.value)} className="grad-search-input"/>
+              <div className="course-list-scroll graduation-plans-page__div-7">
                 {remainingCatalogCourses.length === 0 ? (
-                  <p className="bank-placeholder" style={{ marginTop: '40px' }}>No remaining courses available.</p>
+                  <p className="bank-placeholder graduation-plans-page__p-2">No remaining courses available.</p>
                 ) : (
                   remainingCatalogCourses.map((c) => (
                     <div key={c._id} className="catalog-course-card">
@@ -560,11 +559,11 @@ export default function AdvisorGraduationPlansPage() {
             </div>
           )}
 
-          <div className="mapped-term-panel" style={{ gridColumn: isReadOnly ? '1 / span 2' : 'auto' }}>
+          <div className="mapped-term-panel graduation-plans-page__div-8" style={{ '--grid-column': isReadOnly ? '1 / span 2' : 'auto' }}>
             <h4>Mapped in {activeTerm.termName} ({activeTerm.termSeason})</h4>
-            <div className="course-list-scroll" style={{ maxHeight: '260px' }}>
+            <div className="course-list-scroll graduation-plans-page__div-9">
               {activeTerm.courses.length === 0 ? (
-                <div className="mapped-empty-box" style={{ padding: '30px 16px', marginTop: '10px' }}>No courses mapped to this term.</div>
+                <div className="mapped-empty-box graduation-plans-page__div-10">No courses mapped to this term.</div>
               ) : (
                 activeTerm.courses.map((tc) => (
                   <div key={tc.courseId} className="mapped-course-card">
@@ -581,7 +580,7 @@ export default function AdvisorGraduationPlansPage() {
                         </button>
                       )}
                     </div>
-                    <span className="sub-text" style={{ fontSize: '11px', color: 'var(--admin-muted)' }}>{tc.creditHours || 4} credits</span>
+                    <span className="sub-text graduation-plans-page__span-1">{tc.creditHours || 4} credits</span>
                   </div>
                 ))
               )}
@@ -594,7 +593,7 @@ export default function AdvisorGraduationPlansPage() {
             <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
               <h3>{dialogState.title}</h3>
               <p>{dialogState.message}</p>
-              <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
+              <div className="admin-modal-actions graduation-plans-page__div-11">
                 <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
               </div>
             </div>
@@ -606,8 +605,8 @@ export default function AdvisorGraduationPlansPage() {
 
   // ROSTER VIEW
   return (
-    <div className="extra-hours-container" style={{ gap: '14px' }}>
-      <div className="extra-hours-header" style={{ marginBottom: '0' }}>
+    <div className="extra-hours-container graduation-plans-page__div-12">
+      <div className="extra-hours-header graduation-plans-page__div-13">
         <h2>Student Graduation Plans Dashboard</h2>
         <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
@@ -625,7 +624,7 @@ export default function AdvisorGraduationPlansPage() {
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
 
@@ -665,7 +664,7 @@ export default function AdvisorGraduationPlansPage() {
                 <th>Major and semester</th>
                 <th>Plan status</th>
                 <th>Remaining credits</th>
-                <th className="text-right" style={{ width: '150px' }}>Action</th>
+                <th className="text-right graduation-plans-page__th-1">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -675,7 +674,7 @@ export default function AdvisorGraduationPlansPage() {
                 <tr>
                   <td colSpan="5">
                     <div className="empty-state-box">
-                      <p style={{ margin: 0 }}>No eligible senior advising students found.</p>
+                      <p className="graduation-plans-page__p-3">No eligible senior advising students found.</p>
                     </div>
                   </td>
                 </tr>
@@ -703,7 +702,7 @@ export default function AdvisorGraduationPlansPage() {
                       </td>
                       <td>{row.plan ? `${row.plan.totalRemainingCredits} credits` : '—'}</td>
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" className={actionClassName} style={tableActionButtonStyle} onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
+                        <button type="button" className={[actionClassName, 'advisor-graduation-plans-page__table-action-button'].filter(Boolean).join(' ')}  onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
                           {actionLabel}
                         </button>
                       </td>
@@ -726,7 +725,7 @@ export default function AdvisorGraduationPlansPage() {
       />
 
       {/* Add Filter Side Panel */}
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={planStatusFilterGroups}
@@ -742,7 +741,7 @@ export default function AdvisorGraduationPlansPage() {
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
+            <div className="admin-modal-actions graduation-plans-page__div-11">
               <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
             </div>
           </div>

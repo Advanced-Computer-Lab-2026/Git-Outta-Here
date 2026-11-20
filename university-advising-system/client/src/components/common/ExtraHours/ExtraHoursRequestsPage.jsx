@@ -10,8 +10,7 @@ import '../SlotChangeRequests/slotChangeStatus.css';
 import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
-import '../../common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [
@@ -652,11 +651,11 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}

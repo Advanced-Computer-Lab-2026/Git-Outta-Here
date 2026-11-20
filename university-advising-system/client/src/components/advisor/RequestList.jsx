@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './RequestList.css';
 export default function RequestList() {
   return (
-    <div className="requestlist-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="requestlist-card request-list__div-1">
       <h3>Student Advising and Swap Requests Queue</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for RequestList.</p>
+      <p className="request-list__p-1">Component module for RequestList.</p>
     </div>
   );
 }

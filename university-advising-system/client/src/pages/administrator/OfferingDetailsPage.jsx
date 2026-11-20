@@ -10,6 +10,7 @@ import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedul
 import '../../components/common/ProfileView/ProfileView.css';
 import './adminOfferings.css';
 
+import './OfferingDetailsPage.css';
 function parseWarning(warningStr) {
   if (typeof warningStr !== 'string') return { type: 'Conflict', details: String(warningStr) };
   if (warningStr.startsWith('Room Conflict:')) {
@@ -516,7 +517,7 @@ export default function OfferingDetailsPage() {
   if (loading) {
     return (
       <div className="admin-offering-details__state">
-        <Loading message="Loading course offering details…" />
+        <Loading message="Loading course offering details…"/>
       </div>
     );
   }
@@ -633,11 +634,11 @@ export default function OfferingDetailsPage() {
                   >
                     {offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish'}
                   </button>
-                  <div className="kebab-dropdown-divider" />
+                  <div className="kebab-dropdown-divider"/>
                   <button
                     type="button"
-                    className="kebab-dropdown-item is-danger"
-                    style={{ color: '#dc2626' }}
+                    className="kebab-dropdown-item is-danger offering-details-page__button-1"
+                    
                     onClick={() => {
                       setIsMenuOpen(false);
                       requestConfirmation('delete-offering');
@@ -664,7 +665,7 @@ export default function OfferingDetailsPage() {
                   {termName}
                 </span>
                 <span className={`admin-offerings__status-text ${offering.publicationStatus === 'published' ? 'is-published' : 'is-draft'} ${Array.isArray(offering.conflicts) && offering.conflicts.length > 0 ? 'is-conflict' : ''}`}>
-                  <span className="admin-offerings__status-dot" aria-hidden="true" />
+                  <span className="admin-offerings__status-dot" aria-hidden="true"/>
                   {Array.isArray(offering.conflicts) && offering.conflicts.length > 0
                     ? 'Conflict'
                     : (offering.publicationStatus === 'published' ? 'Published' : 'Draft')}
@@ -784,7 +785,7 @@ export default function OfferingDetailsPage() {
         </div>
 
         {Array.isArray(offering.conflicts) && offering.conflicts.length > 0 && (
-          <div className="admin-offerings__dup-conflicts" style={{ margin: '0 0 16px 0' }}>
+          <div className="admin-offerings__dup-conflicts offering-details-page__div-1">
             {offering.conflicts.map((warning, idx) => {
               const { type, details } = parseWarning(warning);
               return (
@@ -877,7 +878,7 @@ export default function OfferingDetailsPage() {
                 : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
             </p>
             {confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 && (
-              <div className="admin-offerings__guard-body" style={{ marginTop: '12px', textAlign: 'left' }}>
+              <div className="admin-offerings__guard-body offering-details-page__div-2">
                 <div className="admin-offerings__guard-alert">
                   <div>
                     <strong className="admin-offerings__guard-alert-title">Schedule Conflicts Detected</strong>
@@ -886,7 +887,7 @@ export default function OfferingDetailsPage() {
                     </p>
                   </div>
                 </div>
-                <div className="admin-offerings__dup-conflicts" style={{ maxHeight: '180px', margin: '10px 0' }}>
+                <div className="admin-offerings__dup-conflicts offering-details-page__div-3">
                   {offering.conflicts.map((warning, idx) => {
                     const { type, details } = parseWarning(warning);
                     return (

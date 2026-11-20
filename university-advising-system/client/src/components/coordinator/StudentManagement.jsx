@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './StudentManagement.css';
 export default function StudentManagement() {
   return (
-    <div className="studentmanagement-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="studentmanagement-card coordinator-student-management__div-1">
       <h3>Departmental Student Registry</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for StudentManagement.</p>
+      <p className="coordinator-student-management__p-1">Component module for StudentManagement.</p>
     </div>
   );
 }

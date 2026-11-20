@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { graduationService } from '../../services/graduationService';
+import './PlanDetailsDrawer.css';
 import {
   advisorName,
   displayStatus,
@@ -201,9 +202,9 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose, onDe
             <div aria-label="Loading the plan">
               {[0, 1].map((i) => (
                 <div key={i} className="gp-term">
-                  <span className="gp-skeleton" style={{ width: '40%' }} />
-                  <span className="gp-skeleton gp-skeleton--short" />
-                  <span className="gp-skeleton gp-skeleton--short" style={{ width: '70%' }} />
+                  <span className="gp-skeleton plan-details-drawer__span-1"/>
+                  <span className="gp-skeleton gp-skeleton--short"/>
+                  <span className="gp-skeleton gp-skeleton--short plan-details-drawer__span-2"/>
                 </div>
               ))}
             </div>

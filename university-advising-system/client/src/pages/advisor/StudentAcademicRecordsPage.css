@@ -1,0 +1,73 @@
+/* ── StudentAcademicRecordsPage: styles moved out of inline style props ── */
+
+.student-academic-records-page__tr-1 {
+  cursor: default;
+}
+
+.student-academic-records-page__tr-2 {
+  font-weight: 600;
+  font-size: 13px;
+  color: #374151;
+}
+
+.student-academic-records-page__div-1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.student-academic-records-page__div-2 {
+  margin-bottom: 16px;
+  gap: 0;
+}
+
+.student-academic-records-page__div-3 {
+  margin-top: 0;
+}
+
+.student-academic-records-page__div-4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.student-academic-records-page__div-5 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.student-academic-records-page__button-1 {
+  font-size: 12px;
+  padding: 4px 12px;
+  height: 34px;
+}
+
+.student-academic-records-page__div-6 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.student-academic-records-page__select-1 {
+  padding: 6px 10px;
+  font-size: 12px;
+  height: 34px;
+}
+
+.student-academic-records-page__div-7 {
+  display: grid;
+  gap: 28px;
+}
+
+.student-academic-records-page__h4-1 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}

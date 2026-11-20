@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './StudentDetails.css';
 export default function StudentDetails() {
   return (
-    <div className="studentdetails-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="studentdetails-card student-details__div-1">
       <h3>Detailed view of individual student record</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for StudentDetails.</p>
+      <p className="student-details__p-1">Component module for StudentDetails.</p>
     </div>
   );
 }

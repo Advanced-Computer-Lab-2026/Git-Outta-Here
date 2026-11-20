@@ -1,0 +1,13 @@
+/* ── AdviseeList: styles moved out of inline style props ── */
+
+.advisee-list__div-1 {
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.advisee-list__p-1 {
+  color: #64748b;
+  font-size: 0.9rem;
+}

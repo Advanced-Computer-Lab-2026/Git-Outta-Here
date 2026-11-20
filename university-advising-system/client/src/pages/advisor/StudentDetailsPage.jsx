@@ -14,6 +14,7 @@ import '../../components/common/ExtraHours/extraHours.css';
 import '../../components/administrator/ui/adminUI.css';
 import '../administrator/adminStudents.css';
 
+import './StudentDetailsPage.css';
 const displayValue = (value) => {
   if (value === null || value === undefined || value === '') return '—';
   return value;
@@ -219,7 +220,7 @@ export default function StudentDetailsPage() {
   });
 
   const actions = (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+    <div className="advisor-student-details-page__div-1">
       {canBuildSchedule && (
         <button
           type="button"
@@ -231,8 +232,8 @@ export default function StudentDetailsPage() {
       )}
       <button
         type="button"
-        className="btn btn--secondary"
-        style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }}
+        className="btn btn--secondary advisor-student-details-page__button-1"
+        
         onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
       >
         Academic records
@@ -242,7 +243,7 @@ export default function StudentDetailsPage() {
 
   return (
     <div className="admin-students">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
+      <div className="advisor-student-details-page__div-2">
         <header className="admin-students__heading">
           <p>People</p>
           <h2>Student Details</h2>

@@ -12,8 +12,7 @@ import '../../components/common/ExtraHours/extraHours.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './extraHoursRequestsPage.css';
 
 /** Sort key: course code alphabetically by prefix, then numerically by number. */
@@ -512,7 +511,7 @@ export default function AdvisorExtraHoursRequestsPage() {
         const display = STATUS_DISPLAY[statusKey] || { label: statusKey || 'Pending', tone: 'pending' };
         return (
           <span className={`slot-change-status is-${display.tone}`}>
-            <span aria-hidden="true" />
+            <span aria-hidden="true"/>
             {display.label}
           </span>
         );
@@ -536,19 +535,19 @@ export default function AdvisorExtraHoursRequestsPage() {
   // Req. 96: withdraw confirmation, shared by the list and the details view
   const withdrawModal = withdrawingRequest && (
         <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
-          <div className="admin-modal-card" style={{ maxWidth: 480, borderRadius: 12, padding: 24 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: '#0F172A', fontWeight: 650 }}>
+          <div className="admin-modal-card extra-hours-requests-page__div-1"  onClick={(e) => e.stopPropagation()}>
+            <h3 className="extra-hours-requests-page__h3-1">
               Withdraw Overload Petition?
             </h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+            <p className="extra-hours-requests-page__p-1">
               Are you sure you want to withdraw this extra-hours petition for{' '}
               <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
               ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0})
               ? This will cancel the petition before coordinator evaluation and cannot be undone.
             </p>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+            <div className="extra-hours-requests-page__div-2">
+              <label className="extra-hours-requests-page__label-1">
                 Reason for Withdrawal (Optional)
               </label>
               <textarea
@@ -556,25 +555,17 @@ export default function AdvisorExtraHoursRequestsPage() {
                 onChange={(e) => setWithdrawReason(e.target.value)}
                 placeholder="e.g., Student revised schedule course selections..."
                 rows={3}
-                style={{
-                  width: '100%',
-                  borderRadius: 6,
-                  border: '1px solid #CBD5E1',
-                  padding: '8px 12px',
-                  fontSize: '13px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                }}
+                className="extra-hours-requests-page__textarea-1"
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <div className="extra-hours-requests-page__div-3">
               <button
                 type="button"
-                className="btn btn--secondary"
+                className="btn btn--secondary extra-hours-requests-page__button-1"
                 disabled={withdrawLoading}
                 onClick={() => setWithdrawingRequest(null)}
-                style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
+                
               >
                 Keep Petition
               </button>
@@ -582,17 +573,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                 type="button"
                 disabled={withdrawLoading}
                 onClick={handleConfirmWithdraw}
-                style={{
-                  background: '#DC2626',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '8px 18px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: withdrawLoading ? 'not-allowed' : 'pointer',
-                  opacity: withdrawLoading ? 0.75 : 1,
-                }}
+                className="extra-hours-requests-page__button-2" style={{ '--cursor': withdrawLoading ? 'not-allowed' : 'pointer', '--opacity': withdrawLoading ? 0.75 : 1 }}
               >
                 {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
               </button>
@@ -607,7 +588,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+            <div className="admin-modal-actions extra-hours-requests-page__div-4">
               {dialogState.type === 'confirm' && (
                 <button type="button" className="btn btn--secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
                   Cancel
@@ -646,8 +627,8 @@ export default function AdvisorExtraHoursRequestsPage() {
         </header>
 
         {/* Card 1: request options */}
-        <section className="admin-offerings__filters" aria-label="Extra credit hours request options">
-          <div className="admin-offerings__filter-field eh-request__filter-field">
+        <section className="filter-bar" aria-label="Extra credit hours request options">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="extra-hours-request-student">Advising Student:</label>
             <select
               id="extra-hours-request-student"
@@ -664,7 +645,7 @@ export default function AdvisorExtraHoursRequestsPage() {
             </select>
           </div>
 
-          <div className="admin-offerings__filter-field eh-request__filter-field">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="extra-hours-request-term">Academic Term:</label>
             <select
               id="extra-hours-request-term"
@@ -878,15 +859,15 @@ export default function AdvisorExtraHoursRequestsPage() {
             </div>
             <div className="profile-dossier__chips">
               <span className={`slot-change-status is-${statusDisplay.tone}`}>
-                <span aria-hidden="true" />
+                <span aria-hidden="true"/>
                 {statusDisplay.label}
               </span>
             </div>
           </div>
           <div className="profile-dossier__section">
             <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-              <DetailField label="Student ID" value={request.student?.studentId} />
-              <DetailField label="Term" value={request.term?.name || 'Current Term'} />
+              <DetailField label="Student ID" value={request.student?.studentId}/>
+              <DetailField label="Term" value={request.term?.name || 'Current Term'}/>
               <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
               <DetailField label="Course Count" value={`${courseCount} ${courseCount === 1 ? 'Course' : 'Courses'}`} />
               <DetailField label="Itemized Cost" value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
@@ -960,11 +941,11 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={selectedDecision ? 1 : 0} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={selectedDecision ? 1 : 0} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={decisionStatusFilterGroups}
@@ -997,7 +978,7 @@ export default function AdvisorExtraHoursRequestsPage() {
 
       {loading ? (
         <div className="admin-offerings__state">
-          <Loading message="Loading extra credit hours requests..." />
+          <Loading message="Loading extra credit hours requests..."/>
         </div>
       ) : requests.length === 0 ? (
         <div className="admin-offerings__empty-state">

@@ -6,6 +6,7 @@ import { courseService } from '../../services/courseService';
 import '../../pages/administrator/adminCourses.css';
 import '../../pages/administrator/adminOfferings.css';
 
+import './OfferingFormModal.css';
 // Default list of staff/instructors in the system
 const DEFAULT_INSTRUCTORS = [
   'Dr. Ahmed Hassan',
@@ -80,7 +81,7 @@ function CourseSingleSelect({ options = [], selectedCourse, onChange, disabled }
             onChange={(event) => setSearchTerm(event.target.value)}
             autoFocus
           />
-          <div style={{ padding: '6px 12px', fontSize: '12px', color: '#737373', borderBottom: '1px solid #f0efeb', background: '#faf9f5' }}>
+          <div className="offering-form-modal__div-1">
             {sortedOptions.length} courses in catalogue{searchTerm.trim() ? ` (${filteredOptions.length} matching)` : ''}
           </div>
           {selectedCourse && (
@@ -117,7 +118,7 @@ function CourseSingleSelect({ options = [], selectedCourse, onChange, disabled }
               );
             })}
             {filteredOptions.length === 0 && (
-              <p style={{ padding: '12px', margin: 0, color: '#737373', fontSize: '13px' }}>
+              <p className="offering-form-modal__p-1">
                 No courses found matching &quot;{searchTerm}&quot;.
               </p>
             )}
@@ -391,11 +392,11 @@ export default function OfferingFormModal({
   const formContent = (
     <form className="admin-courses__form" onSubmit={handleSubmit} noValidate>
       <div
-        className="admin-courses__form-grid"
-        style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+        className="admin-courses__form-grid offering-form-modal__div-2"
+        
       >
         <label className="admin-courses__field" htmlFor="offering-term-select">
-          <span>Academic Term <span style={{ color: '#ef4444' }}>*</span></span>
+          <span>Academic Term <span className="offering-form-modal__span-1">*</span></span>
           <select
             id="offering-term-select"
             value={formData.termId || formData.term || currentTermId}
@@ -414,7 +415,7 @@ export default function OfferingFormModal({
         </label>
 
         <div className="admin-courses__field">
-          <span id="offering-course-label">Course <span style={{ color: '#ef4444' }}>*</span></span>
+          <span id="offering-course-label">Course <span className="offering-form-modal__span-1">*</span></span>
           {isEditing ? (
             <input
               type="text"
@@ -422,7 +423,7 @@ export default function OfferingFormModal({
               value={selectedCourse ? `${selectedCourse.courseCode || selectedCourse.code || ''} — ${selectedCourse.courseName || selectedCourse.name || ''}` : 'Loading course…'}
               disabled
               readOnly
-              style={{ backgroundColor: '#f8fafc', color: '#171717', cursor: 'not-allowed' }}
+              className="offering-form-modal__input-1"
             />
           ) : (
             <CourseSingleSelect
@@ -435,14 +436,14 @@ export default function OfferingFormModal({
       </div>
 
       {!isEditing && existingOffering && (
-        <div className="admin-courses__notice is-error" style={{ marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} role="alert">
+        <div className="admin-courses__notice is-error offering-form-modal__div-3"  role="alert">
           <div>
             <strong>Notice:</strong> {selectedCourse?.courseCode || 'This course'} is already offered in {resolvedTerm?.name || 'this term'}. Duplicate offerings are not allowed.
           </div>
           <button
             type="button"
-            className="btn btn--primary admin-courses__small-button"
-            style={{ borderColor: '#ef4444', color: '#b91c1c', background: '#fff' }}
+            className="btn btn--primary admin-courses__small-button offering-form-modal__button-1"
+            
             onClick={() => {
               if (onClose) onClose();
               navigate(`/admin/offerings/${existingOffering._id || existingOffering.id}`);
@@ -453,7 +454,7 @@ export default function OfferingFormModal({
         </div>
       )}
 
-      <section className="admin-courses__section admin-courses__prerequisites-section" style={{ marginTop: '24px' }}>
+      <section className="admin-courses__section admin-courses__prerequisites-section offering-form-modal__section-1">
         <div className="admin-courses__section-header">
           <div>
             <h3>Instructors</h3>
@@ -517,7 +518,7 @@ export default function OfferingFormModal({
           {filteredInstructors.length === 0 && (
             <div className="admin-courses__prereq-empty">
               {instructorSearch.trim() ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+                <div className="offering-form-modal__div-4">
                   <span>No matching instructors found.</span>
                   <button
                     type="button"
@@ -546,7 +547,7 @@ export default function OfferingFormModal({
       </section>
 
       {formError && (
-        <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
+        <div className="admin-courses__form-error offering-form-modal__div-5" role="alert">
           {formError}
         </div>
       )}

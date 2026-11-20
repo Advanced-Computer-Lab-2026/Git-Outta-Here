@@ -191,7 +191,7 @@
 }
 
 /* Move popup: radio options in a compact grid, styled the same as the students filter drawer's options
-   (.sfd-group__options / .sfd-option): no box or dividers, 8px × 12px grid gap, 32px rows,
+   (.drawer-group__options / .drawer-option): no box or dividers, 8px × 12px grid gap, 32px rows,
    cream hover, olive radio, selected option in semibold dark ink. Full groups aren't listed. */
 .template-students__groups {
   display: grid;
@@ -239,7 +239,7 @@
 }
 
 /* Move / Assign confirm buttons: same olive as "Apply Filters" in the students filter drawer
-   (--sfd-primary #6d5e0f, white text). Unassign keeps the red danger style. */
+   (--drawer-primary #6d5e0f, white text). Unassign keeps the red danger style. */
 .admin-offerings__primary.template-students__confirm {
   border-color: #6d5e0f;
   background: #6d5e0f;

@@ -6,6 +6,7 @@ import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import '../../pages/administrator/adminStudents.css';
 
+import './StudentRegisteredCourses.css';
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
@@ -75,7 +76,7 @@ export default function StudentRegisteredCourses() {
       key: 'creditHours',
       title: (
         <>
-          Credit Hours <span style={{ fontWeight: 600, color: '#383838' }}>(Total: {totalCH} hrs)</span>
+          Credit Hours <span className="student-registered-courses__span-1">(Total: {totalCH} hrs)</span>
         </>
       ),
       minWidth: 240,
@@ -84,7 +85,7 @@ export default function StudentRegisteredCourses() {
   ];
 
   return (
-    <div className="admin-students" style={{ paddingBottom: '2rem' }}>
+    <div className="admin-students student-registered-courses__div-1">
       {/* Search & Filters (same shared bar and tags as the students list) */}
       <div className="admin-students__filters admin-students__filters--students filter-bar">
         <div className="admin-students__search filter-bar__field filter-bar__field--grow">

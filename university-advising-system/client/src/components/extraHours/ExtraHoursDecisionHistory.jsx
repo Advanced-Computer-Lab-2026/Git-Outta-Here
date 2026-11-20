@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import { requestRef } from '../../utils/extraHoursFormat';
 
+import './ExtraHoursDecisionHistory.css';
 /**
  * Requirement 95: View Status and Decision History of Extra-Hours Requests
  * Roles: Advising Student / Advisor / Coordinator / Administrator
@@ -140,14 +141,14 @@ export default function ExtraHoursDecisionHistory({
     if (note.startsWith('Approved ')) {
       return (
         <>
-          <strong style={{ fontWeight: 700, color: '#171717' }}>Approved</strong> {note.slice(9)}
+          <strong className="extra-hours-decision-history__strong-1">Approved</strong> {note.slice(9)}
         </>
       );
     }
     if (note.startsWith('Rejected ')) {
       return (
         <>
-          <strong style={{ fontWeight: 700, color: '#171717' }}>Rejected</strong> {note.slice(9)}
+          <strong className="extra-hours-decision-history__strong-1">Rejected</strong> {note.slice(9)}
         </>
       );
     }
@@ -173,40 +174,27 @@ export default function ExtraHoursDecisionHistory({
 
   const content = (
     <div
-      className="decision-history-container"
-      style={{
-        background: isModal ? '#FFFFFF' : 'transparent',
-        border: isModal ? '1px solid #e8e6e0' : 'none',
-        borderRadius: isModal ? 12 : 0,
-        padding: isModal ? '24px' : '10px 0 0 0',
-        maxWidth: isModal ? 640 : '100%',
-        width: '100%',
-        boxSizing: 'border-box',
-        boxShadow: isModal ? '0 16px 36px rgba(15, 23, 42, 0.16)' : 'none',
-        fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        maxHeight: isModal ? '90vh' : 'auto',
-        overflowY: isModal ? 'auto' : 'visible'
-      }}
+      className={`decision-history-container${isModal ? ' is-modal' : ''}`}
     >
       {/* Header Row */}
       {isModal ? (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, borderBottom: '1px solid #e8e6e0', paddingBottom: 14 }}>
+        <div className="extra-hours-decision-history__div-1">
           <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '14px', fontWeight: 600, color: currentStatus === 'Awaiting Payment Choice' ? '#B45309' : '#171717' }}>
+            <div className="extra-hours-decision-history__div-2">
+              <span className="extra-hours-decision-history__span-1" style={{ '--color': currentStatus === 'Awaiting Payment Choice' ? '#B45309' : '#171717' }}>
                 {currentStatus}
               </span>
-              <span style={{ fontSize: '14px', color: '#737373' }}>{requestRef(request?._id)}</span>
+              <span className="extra-hours-decision-history__span-2">{requestRef(request?._id)}</span>
             </div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.02em' }}>
+            <h2 className="extra-hours-decision-history__h2-1">
               Decision History
             </h2>
           </div>
 
         </div>
       ) : hideHeading ? null : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <h3 style={{ fontSize: '12px', fontWeight: 700, color: '#171717', textTransform: 'uppercase', letterSpacing: '0.04em', margin: 0 }}>
+        <div className="extra-hours-decision-history__div-3">
+          <h3 className="extra-hours-decision-history__h3-1">
             Decision & Status History
           </h3>
         </div>
@@ -214,7 +202,7 @@ export default function ExtraHoursDecisionHistory({
 
       {/* Loading State */}
       {loading && (
-        <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#737373', fontSize: '13px' }}>
+        <div className="extra-hours-decision-history__div-4">
           Loading decision history...
         </div>
       )}
@@ -222,21 +210,13 @@ export default function ExtraHoursDecisionHistory({
       {/* Error State */}
       {error && !loading && (
         <div
-          style={{
-            background: '#FEF2F2',
-            border: '1px solid #FECACA',
-            color: '#991B1B',
-            borderRadius: 6,
-            padding: '12px 16px',
-            marginBottom: 16,
-            fontSize: '13px'
-          }}
+          className="extra-hours-decision-history__div-5"
         >
           <div>{error}</div>
           <button
             type="button"
             onClick={() => setAttempt((n) => n + 1)}
-            style={{ marginTop: 8, background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: 8, padding: '6px 16px', fontSize: '14px', fontWeight: 600, color: '#991B1B', cursor: 'pointer' }}
+            className="extra-hours-decision-history__button-1"
           >
             Try again
           </button>
@@ -246,11 +226,11 @@ export default function ExtraHoursDecisionHistory({
       {!loading && request && (
         <>
           {/* Chronological Lifecycle Timeline */}
-          <div style={{ marginBottom: isModal ? 20 : 10 }}>
+          <div className={`extra-hours-decision-history__timeline${isModal ? ' is-modal' : ''}`}>
             {timeline.length > 0 ? (
-              <div style={{ position: 'relative', paddingLeft: 22, display: 'grid', gap: 14 }}>
+              <div className="extra-hours-decision-history__div-6">
                 {/* Vertical timeline rule */}
-                <div style={{ position: 'absolute', left: 7, top: 8, bottom: 8, width: 2, background: '#e8e6e0' }} />
+                <div className="extra-hours-decision-history__div-7"/>
 
                 {timeline.map((event, idx) => {
                   const isCurrent = newestFirst ? idx === 0 : idx === timeline.length - 1;
@@ -259,36 +239,21 @@ export default function ExtraHoursDecisionHistory({
                     : (event.actor?.name || '');
 
                   return (
-                    <div key={idx} style={{ position: 'relative' }}>
+                    <div key={idx} className="extra-hours-decision-history__div-8">
                       {/* Timeline dot */}
                       <div
-                        style={{
-                          position: 'absolute',
-                          left: -22,
-                          top: 4,
-                          width: 12,
-                          height: 12,
-                          borderRadius: '50%',
-                          background: isCurrent ? '#f4e7a1' : '#FFFFFF',
-                          border: `2px solid ${isCurrent ? '#171717' : '#b8b5ab'}`,
-                          boxSizing: 'border-box'
-                        }}
+                        className="extra-hours-decision-history__div-9" style={{ '--background': isCurrent ? '#f4e7a1' : '#FFFFFF', '--border': `2px solid ${isCurrent ? '#171717' : '#b8b5ab'}` }}
                       />
 
                       <div
-                        style={{
-                          background: isCurrent ? '#fbf5d6' : '#FFFFFF',
-                          border: `1px solid ${isCurrent ? '#e5ce63' : '#e8e6e0'}`,
-                          borderRadius: 8,
-                          padding: '12px 16px'
-                        }}
+                        className="extra-hours-decision-history__div-10" style={{ '--background': isCurrent ? '#fbf5d6' : '#FFFFFF', '--border': `1px solid ${isCurrent ? '#e5ce63' : '#e8e6e0'}` }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                          <span style={{ fontWeight: 650, fontSize: '14px', color: '#171717' }}>
+                        <div className="extra-hours-decision-history__div-11">
+                          <span className="extra-hours-decision-history__span-3">
                             {event.title?.startsWith('Coordinator Decision') ? 'Coordinator Decision' : (event.title || event.status)}
                             {actorInTitle && actorName ? ` . ${actorName}` : ''}
                           </span>
-                          <span style={{ fontSize: '13px', color: '#737373' }}>
+                          <span className="extra-hours-decision-history__span-4">
                             {event.timestamp ? new Date(event.timestamp).toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric',
@@ -300,12 +265,12 @@ export default function ExtraHoursDecisionHistory({
                         </div>
 
                         {actorName && !actorInTitle && (
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#737373', marginBottom: 4 }}>
+                          <div className="extra-hours-decision-history__div-12">
                             {actorName}
                           </div>
                         )}
 
-                        <div style={{ fontSize: '14px', color: '#171717', lineHeight: 1.45 }}>
+                        <div className="extra-hours-decision-history__div-13">
                           {renderEventNote(event.note)}
                         </div>
                       </div>
@@ -315,16 +280,10 @@ export default function ExtraHoursDecisionHistory({
               </div>
             ) : error ? null : (
               <div
-                style={{
-                  background: '#faf9f5',
-                  border: '1px solid #e8e6e0',
-                  borderRadius: 8,
-                  padding: '1.5rem',
-                  textAlign: 'center'
-                }}
+                className="extra-hours-decision-history__div-14"
               >
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#171717' }}>No Historical Events Recorded</div>
-                <div style={{ fontSize: '12px', color: '#737373', marginTop: 2 }}>
+                <div className="extra-hours-decision-history__div-15">No Historical Events Recorded</div>
+                <div className="extra-hours-decision-history__div-16">
                   Events will appear as this petition progresses.
                 </div>
               </div>
@@ -333,21 +292,12 @@ export default function ExtraHoursDecisionHistory({
 
           {/* Action Footer (Only in modal mode) */}
           {isModal && (
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center', borderTop: '1px solid #e8e6e0', paddingTop: 16 }}>
+            <div className="extra-hours-decision-history__div-17">
               {onClose && (
                 <button
                   type="button"
                   onClick={onClose}
-                  style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #d4d1c8',
-                    borderRadius: 6,
-                    padding: '8px 18px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#171717',
-                    cursor: 'pointer'
-                  }}
+                  className="extra-hours-decision-history__button-2"
                 >
                   Close
                 </button>
@@ -358,18 +308,7 @@ export default function ExtraHoursDecisionHistory({
                 <button
                   type="button"
                   onClick={() => onProceedToPayment(request)}
-                  style={{
-                    background: '#f4e7a1',
-                    color: '#171717',
-                    border: '1px solid #e8e6e0',
-                    borderRadius: 6,
-                    padding: '8px 20px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-                    transition: 'background 0.15s ease'
-                  }}
+                  className="extra-hours-decision-history__button-3"
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
                 >
@@ -383,19 +322,7 @@ export default function ExtraHoursDecisionHistory({
                   type="button"
                   onClick={handleDownloadPDF}
                   disabled={downloading}
-                  style={{
-                    background: '#f4e7a1',
-                    color: '#171717',
-                    border: '1px solid #e8e6e0',
-                    borderRadius: 6,
-                    padding: '8px 20px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: downloading ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-                    opacity: downloading ? 0.75 : 1,
-                    transition: 'background 0.15s ease'
-                  }}
+                  className="extra-hours-decision-history__button-4" style={{ '--cursor': downloading ? 'not-allowed' : 'pointer', '--opacity': downloading ? 0.75 : 1 }}
                   onMouseEnter={(e) => {
                     if (!downloading) e.currentTarget.style.background = '#e5ce63';
                   }}
@@ -423,17 +350,7 @@ export default function ExtraHoursDecisionHistory({
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.5)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 9999
-      }}
+      className="extra-hours-decision-history__div-18"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

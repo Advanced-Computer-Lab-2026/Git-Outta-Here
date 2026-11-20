@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuthToken } from '../../services/authStorage';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import Table from '../../components/common/Table/Table';
 import '../administrator/adminStudents.css';
 
@@ -351,7 +351,7 @@ export default function AdvisorStudentsPage() {
         />
 
         <div className="admin-students__filter-actions filter-bar__actions">
-          <StudentFilterTrigger count={advisorFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={advisorFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </form>
 
@@ -371,7 +371,7 @@ export default function AdvisorStudentsPage() {
         </div>
       )}
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={closeFilterPanel}
         groups={advisorFilterGroups}

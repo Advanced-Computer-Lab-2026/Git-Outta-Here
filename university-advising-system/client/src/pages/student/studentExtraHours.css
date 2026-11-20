@@ -105,3 +105,375 @@
   padding: 0 16px;
   font-size: 13px;
 }
+
+/* ── StudentFinancialHub: styles moved out of inline style props ── */
+
+.student-financial-hub__div-1 {
+  margin-top: 0;
+}
+
+.student-financial-hub__button-1 {
+  font-size: 12px;
+  padding: 4px 12px;
+  height: 34px;
+}
+
+.student-financial-hub__div-2.student-financial-hub__div-2 {
+  max-width: 1000px;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  width: 100%;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+}
+
+.student-financial-hub__div-3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e8e6e0;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.student-financial-hub__p-1 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #737373;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.student-financial-hub__h1-1 {
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
+  font-weight: 650;
+  color: #171717;
+  margin: 0;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.student-financial-hub__div-4 {
+  margin-top: 8px;
+}
+
+.student-financial-hub__div-5 {
+  font-size: clamp(36px, 4.5vw, 48px);
+  font-weight: 650;
+  color: #171717;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-financial-hub__div-6 {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.student-financial-hub__button-2 {
+  background: #FFFFFF;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  padding: 6px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #991B1B;
+  cursor: pointer;
+}
+
+.student-financial-hub__h2-1 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: #171717;
+  margin: 0 0 12px 0;
+  letter-spacing: -0.02em;
+}
+
+.student-financial-hub__div-7 {
+  background: #FFFFFF;
+  border-radius: 14px;
+  border: 1px solid #e8e6e0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.student-financial-hub__div-8 {
+  padding: 3.5rem 2rem;
+  text-align: center;
+  color: #737373;
+  font-size: 14px;
+}
+
+.student-financial-hub__table-1.student-financial-hub__table-1 {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-financial-hub__tr-1 {
+  background: #faf9f5;
+  border-bottom: 1px solid #e8e6e0;
+}
+
+.student-financial-hub__th-1 {
+  padding: 14px 18px;
+  color: #737373;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.student-financial-hub__th-2 {
+  padding: 14px 18px;
+  color: #737373;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.student-financial-hub__th-3 {
+  padding: 14px 18px;
+  color: #737373;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.student-financial-hub__tr-2 {
+  border-bottom: 1px solid #f0efeb;
+  transition: background 0.1s ease;
+}
+
+.student-financial-hub__td-1 {
+  padding: 14px 18px;
+  color: #171717;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.student-financial-hub__td-2 {
+  padding: 14px 18px;
+}
+
+.student-financial-hub__span-1 {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--background-color);
+  color: var(--color);
+  border: var(--border);
+}
+
+.student-financial-hub__td-3 {
+  padding: 14px 18px;
+  color: #171717;
+  font-size: 14px;
+}
+
+.student-financial-hub__td-4 {
+  padding: 14px 18px;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: right;
+  color: #171717;
+  white-space: nowrap;
+}
+
+.student-financial-hub__td-5 {
+  padding: 14px 18px;
+  color: #171717;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.student-financial-hub__div-9 {
+  margin-top: 2.5rem;
+}
+
+.student-financial-hub__div-10 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e8e6e0;
+}
+
+.student-financial-hub__h2-2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: #171717;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.student-financial-hub__div-11 {
+  display: flex;
+  gap: 6px;
+  background: #f7f7f4;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.student-financial-hub__button-3 {
+  background: var(--background);
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: var(--font-weight);
+  color: var(--color);
+  cursor: pointer;
+  box-shadow: var(--box-shadow);
+}
+
+.student-financial-hub__div-12 {
+  background: #FFFFFF;
+  border-radius: 14px;
+  border: 1px solid #e8e6e0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.student-financial-hub__table-2 {
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-financial-hub__col-1 {
+  width: 37%;
+}
+
+.student-financial-hub__col-2 {
+  width: 14%;
+}
+
+.student-financial-hub__col-3 {
+  width: 24%;
+}
+
+.student-financial-hub__col-4 {
+  width: 25%;
+}
+
+.student-financial-hub__tr-3 {
+  border-bottom: 1px solid #f0efeb;
+}
+
+.student-financial-hub__td-6 {
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #171717;
+}
+
+.student-financial-hub__div-13 {
+  font-weight: 600;
+}
+
+.student-financial-hub__div-14 {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.student-financial-hub__td-7 {
+  padding: 14px 16px;
+  font-size: 14px;
+}
+
+.student-financial-hub__div-15 {
+  font-weight: 600;
+  color: var(--color);
+}
+
+.student-financial-hub__td-8 {
+  padding: 14px 16px 14px 8px;
+  text-align: right;
+}
+
+.student-financial-hub__td-9 {
+  padding: 3.5rem 1rem;
+  text-align: center;
+  color: #737373;
+  font-size: 14px;
+}
+
+/* ── StudentFinancialHub: more styles moved out of inline style props ── */
+
+.student-financial-hub__stripe {
+  height: 3px;
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(90deg, #171717 0%, #171717 33.33%, #b91c1c 33.33%, #b91c1c 66.66%, #e2be42 66.66%, #e2be42 100%);
+}
+
+.student-financial-hub__head-cell {
+  padding: 14px 16px;
+  color: #737373;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.student-financial-hub__th-document {
+  padding: 14px 16px;
+  color: #737373;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.student-financial-hub__secondary {
+  font-size: 13px;
+  color: #737373;
+  margin-top: 2px;
+}
+
+.student-financial-hub__doc-button {
+  display: inline-block;
+  background: #FFFFFF;
+  border: 1px solid #e8e6e0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #171717;
+  cursor: pointer;
+  text-decoration: none;
+  width: 160px;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.3;
+}

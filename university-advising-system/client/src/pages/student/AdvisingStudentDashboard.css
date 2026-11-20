@@ -1,0 +1,43 @@
+/* ── AdvisingStudentDashboard: styles moved out of inline style props ── */
+
+.advising-student-dashboard__div-1 {
+  padding: 2rem;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.advising-student-dashboard__h2-1 {
+  margin-bottom: 0.5rem;
+  color: #171717;
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.advising-student-dashboard__p-1 {
+  color: #737373;
+  font-size: 15px;
+  margin-bottom: 2rem;
+}
+
+.advising-student-dashboard__div-2 {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* ── AdvisingStudentDashboard: more styles moved out of inline style props ── */
+
+.advising-student-dashboard__link-1 {
+  padding: 10px 22px;
+  background: #f4e7a1;
+  color: #171717;
+  text-decoration: none;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid #e8e6e0;
+  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
+  display: inline-flex;
+  align-items: center;
+}

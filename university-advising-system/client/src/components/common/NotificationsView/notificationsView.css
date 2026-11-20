@@ -7,40 +7,6 @@
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.notifications-page__heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 8px 4px 0;
-}
-
-.notifications-page__heading > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.notifications-page__heading h2,
-.notifications-page__description {
-  margin: 0;
-}
-
-.notifications-page__heading h2 {
-  color: #1e1b13;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.notifications-page__description {
-  color: #7c7767;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .notifications-page__item:focus-visible {
   outline: 3px solid rgba(244, 231, 161, 0.65);
   outline-offset: 2px;
@@ -106,13 +72,6 @@
 }
 
 /* Type label inside each row: plain muted text, no pill chrome. */
-.notifications-page__type {
-  color: #7c7767;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
 
 /* List rows: clean typography rows, no card chrome (design token: no boxes
    for related items on a single screen). The row keeps the card's 20px side
@@ -180,8 +139,7 @@
   background: #f8e287;
 }
 
-.notifications-page__copy,
-.notifications-page__meta {
+.notifications-page__copy {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -231,14 +189,6 @@
   word-break: break-word;
 }
 
-.notifications-page__meta {
-  align-items: flex-end;
-  gap: 8px;
-  color: #7c7767;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .notifications-page__empty {
   display: flex;
   min-height: 320px;
@@ -286,38 +236,19 @@
 }
 
 @media (max-width: 600px) {
-  .notifications-page__heading {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-  
-  
-  
-    .notifications-page__item {
-      gap: 12px;
-      padding: 12px 20px;
-    }
+  .notifications-page__item {
+        gap: 12px;
+        padding: 12px 20px;
+      }
 }
 
 @media (max-width: 420px) {
   .notifications-page__item {
-      flex-wrap: wrap;
-    }
-  
-  
-  
-    .notifications-page__meta {
-      width: 100%;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
+        flex-wrap: wrap;
+      }
 }
 
 /* Filter dropdown in the shared filter bar. */
-.notifications-page__filter-field {
-  flex: 0 0 220px;
-}
 
 /* The toolbar holds only the filter and one action, so it sizes to its contents instead of spanning the page. */
 .notifications-page__toolbar {

@@ -1,0 +1,13 @@
+/* ── CourseOfferingManagement: styles moved out of inline style props ── */
+
+.course-offering-management__div-1 {
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.course-offering-management__h3-1 {
+  margin-bottom: 1rem;
+  font-family: system-ui, sans-serif;
+}

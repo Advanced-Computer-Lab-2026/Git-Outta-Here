@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './StudentProfile.css';
 export default function StudentProfile() {
   return (
-    <div className="studentprofile-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="studentprofile-card student-profile__div-1">
       <h3>My Profile View and Academic Summary</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for StudentProfile.</p>
+      <p className="student-profile__p-1">Component module for StudentProfile.</p>
     </div>
   );
 }

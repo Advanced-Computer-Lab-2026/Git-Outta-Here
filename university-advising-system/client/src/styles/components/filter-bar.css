@@ -78,7 +78,7 @@
 .filter-bar input[type='text'],
 .filter-bar input[type='search'],
 .filter-bar select,
-.filter-bar .sfd-trigger {
+.filter-bar .filter-trigger {
   box-sizing: border-box !important;
   height: var(--filter-control-height) !important;
   min-height: var(--filter-control-height) !important;
@@ -111,7 +111,7 @@
   cursor: pointer;
 }
 
-.filter-bar .sfd-trigger {
+.filter-bar .filter-trigger {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -121,7 +121,7 @@
   cursor: pointer;
 }
 
-.filter-bar .sfd-trigger:hover {
+.filter-bar .filter-trigger:hover {
   background: var(--filter-hover) !important;
 }
 
@@ -231,4 +231,9 @@ div:has(> .filter-bar + .active-filters) {
 .data-table td:has(> .coordinator-advisors__status),
 .data-table td:has(> .admin-users__toggle) {
   white-space: nowrap;
+}
+
+/* A dropdown that needs more room than the default fixed width (term names, course types). */
+.filter-bar .filter-bar__field--wide {
+  flex: 0 0 200px;
 }

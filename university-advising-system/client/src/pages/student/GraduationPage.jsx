@@ -3,6 +3,7 @@ import { graduationService } from '../../services/graduationService';
 import { EXIT_EXAM_META, formatDate, pluralize } from '../../utils/graduationFormat';
 import '../../components/graduation/graduationPlans.css';
 
+import './GraduationPage.css';
 const isAborted = (controller, err) => controller.signal.aborted || err?.code === 'ERR_CANCELED';
 
 // Loads one resource with loading / error / retry handling
@@ -32,16 +33,16 @@ function useResource(load) {
 function Loading({ label }) {
   return (
     <div className="gp-card gp-plan-card" aria-busy="true" aria-label={label}>
-      <span className="gp-skeleton" style={{ width: '40%' }} />
-      <span className="gp-skeleton gp-skeleton--short" />
-      <span className="gp-skeleton gp-skeleton--short" style={{ width: '70%' }} />
+      <span className="gp-skeleton graduation-page__span-1"/>
+      <span className="gp-skeleton gp-skeleton--short"/>
+      <span className="gp-skeleton gp-skeleton--short graduation-page__span-2"/>
     </div>
   );
 }
 
 function ErrorBanner({ message, onRetry }) {
   return (
-    <div className="gp-error" role="alert" style={{ marginTop: 16 }}>
+    <div className="gp-error graduation-page__div-1" role="alert">
       <span>{message}</span>
       <button type="button" className="gp-btn" onClick={onRetry}>
         Try again
@@ -60,8 +61,8 @@ function PlanSection() {
       <h2 id="gp-plan-title" className="gp-section-title">Your graduation plan</h2>
       <p className="gp-section-sub">The term-by-term roadmap your Coordinator accepted for your remaining courses.</p>
 
-      {loading && <Loading label="Loading your graduation plan" />}
-      {!loading && error && <ErrorBanner message={error} onRetry={retry} />}
+      {loading && <Loading label="Loading your graduation plan"/>}
+      {!loading && error && <ErrorBanner message={error} onRetry={retry}/>}
 
       {!loading && !error && !plan && (
         <div className="gp-card">
@@ -140,8 +141,8 @@ function ExitExamSection() {
       <h2 id="gp-exit-title" className="gp-section-title">Exit-exam requests</h2>
       <p className="gp-section-sub">Requests your advisor submitted for you, and the Coordinator&apos;s decision on each.</p>
 
-      {loading && <Loading label="Loading your exit-exam requests" />}
-      {!loading && error && <ErrorBanner message={error} onRetry={retry} />}
+      {loading && <Loading label="Loading your exit-exam requests"/>}
+      {!loading && error && <ErrorBanner message={error} onRetry={retry}/>}
 
       {!loading && !error && requests?.length === 0 && (
         <div className="gp-card">
@@ -154,7 +155,7 @@ function ExitExamSection() {
 
       {!loading && !error && requests?.length > 0 && (
         <div className="gp-card">
-          <ul className="gp-exit-list" style={{ marginTop: 0 }}>
+          <ul className="gp-exit-list graduation-page__ul-1">
             {requests.map((req) => {
               const meta = EXIT_EXAM_META[req.status] || { label: req.status, tone: 'draft' };
               const courseName = req.course?.courseName;
@@ -194,8 +195,8 @@ export default function GraduationPage() {
         <h1 className="gp-title">Graduation plan</h1>
         <p className="gp-subtitle">Your graduation roadmap and the exit-exam requests made for you.</p>
       </header>
-      <PlanSection />
-      <ExitExamSection />
+      <PlanSection/>
+      <ExitExamSection/>
     </div>
   );
 }

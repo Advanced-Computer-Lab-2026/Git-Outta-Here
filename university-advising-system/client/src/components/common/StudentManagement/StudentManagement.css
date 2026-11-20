@@ -1,4 +1,19 @@
 .student-management-action-button {
+  min-width: 76px;
+  height: 34px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
@@ -12,3 +27,505 @@
   outline: 2px solid #000000;
   outline-offset: 2px;
 }
+
+/* ── StudentManagement: styles moved out of inline style props ── */
+
+.student-management__div-1 {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.student-management__div-2 {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.student-management__section-1 {
+  width: 640px;
+  max-width: 100%;
+  max-height: 85vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid #D9D9D9;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0px 4px 4px 4px rgba(0, 0, 0, 0.25);
+}
+
+.student-management__header-1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.student-management__h2-1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.student-management__p-1 {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.student-management__button-1 {
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  cursor: var(--cursor);
+}
+
+.student-management__div-3 {
+  height: 48px;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+  padding: 0 18px;
+  border: 1px solid #000000;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-management__img-1 {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.student-management__input-1 {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  font-size: 15px;
+}
+
+.student-management__p-2 {
+  margin: 0 0 12px;
+  color: #B91C1C;
+}
+
+.student-management__div-4 {
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 4px 6px 8px 2px;
+}
+
+.student-management__article-1 {
+  min-height: 78px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #D9D9D9;
+  border-radius: 18px;
+  box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.student-management__div-5 {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-management__strong-1 {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.student-management__span-1 {
+  display: block;
+  margin-top: 4px;
+  color: #848A95;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.student-management__button-2 {
+  min-width: 100px;
+  height: 34px;
+  border: 0;
+  border-radius: 50px;
+  background: var(--background);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: var(--cursor);
+  opacity: var(--opacity);
+}
+
+.student-management__div-6 {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.student-management__div-7 {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  width: 90%;
+  max-width: 650px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.student-management__div-8 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.5rem;
+}
+
+.student-management__h3-1 {
+  margin: 0;
+  color: #1e3a8a;
+}
+
+.student-management__button-3 {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.student-management__div-9 {
+  text-align: center;
+  padding: 1rem;
+  color: #64748b;
+}
+
+.student-management__div-10 {
+  color: #ef4444;
+  text-align: center;
+  padding: 1rem;
+}
+
+.student-management__div-11 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  background-color: #f8fafc;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+
+.student-management__span-2 {
+  font-size: 0.8rem;
+  color: #64748b;
+  display: block;
+}
+
+.student-management__div-12 {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.student-management__button-4 {
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: var(--background);
+  color: var(--color);
+  cursor: pointer;
+  text-transform: capitalize;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.student-management__div-13 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.student-management__div-14 {
+  color: #64748b;
+}
+
+.student-management__div-15 {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+
+.student-management__div-16 {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.student-management__span-3 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: var(--background-color);
+  color: var(--color);
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.student-management__span-4 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #dbeafe;
+  color: #1e40af;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.75rem;
+}
+
+.student-management__span-5 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.75rem;
+}
+
+.student-management__div-17 {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  width: 90%;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.student-management__div-18 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  background-color: #f8fafc;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+}
+
+.student-management__div-19 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.student-management__label-1 {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.student-management__select-1 {
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.85rem;
+}
+
+.student-management__button-5 {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  background: #15803d;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  opacity: var(--opacity);
+}
+
+.student-management__div-20 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.student-management__h4-1 {
+  color: #1e3a8a;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.25rem;
+}
+
+.student-management__h5-1 {
+  margin: 0.75rem 0 0.5rem;
+  color: #334155;
+}
+
+.student-management__span-6 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.student-management__div-21 {
+  background-color: #fffbe3;
+  color: #856404;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+
+.student-management__p-3 {
+  margin: 0;
+}
+
+.student-management__div-22 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.student-management__strong-2 {
+  display: block;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.student-management__div-23 {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+.student-management__span-7 {
+  padding: 0.2rem 0.5rem;
+  background: #e2e8f0;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.student-management__span-8 {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.student-management__ol-1 {
+  margin: 0.25rem 0 0 1.2rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.student-management__p-4 {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.student-management__div-24 {
+  margin-top: 1.5rem;
+}
+
+.student-management__button-6 {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: #FFCB05;
+  color: #000;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.student-management__button-7 {
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: var(--background);
+  color: var(--color);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.student-management__div-25 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.student-management__small-1 {
+  color: #dc2626;
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.student-management__span-9 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.student-management__small-2 {
+  color: #d97706;
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.student-management__span-10 {
+  align-self: center;
+  padding: 0.2rem 0.5rem;
+  background-color: #fe2e2;
+  color: #991b1b;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.75rem;
+}
+
+/* Colour variants of the row action buttons. */
+.student-management-action-button--details { background: #000000; color: #FFFFFF; }
+.student-management-action-button--history { background: #D9534F; color: #FFFFFF; }
+.student-management-action-button--transcript { background: #FFCB05; color: #FFFFFF; }
+.student-management-action-button--advisor { border: 1px solid #000000; background: #FFFFFF; color: #000000; }
+.student-management-action-button--preferences { background: #10B981; color: #FFFFFF; }
+.student-management-action-button--mandatory { background: #6366F1; color: #FFFFFF; }

@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './UserManagement.css';
 export default function UserManagement() {
   return (
-    <div className="usermanagement-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="usermanagement-card user-management__div-1">
       <h3>System User and Role Directory</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for UserManagement.</p>
+      <p className="user-management__p-1">Component module for UserManagement.</p>
     </div>
   );
 }

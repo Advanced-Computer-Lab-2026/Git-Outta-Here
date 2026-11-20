@@ -1,0 +1,18 @@
+/* ── MandatoryRemovalRequestDetails: styles moved out of inline style props ── */
+
+.mandatory-removal-request-details__div-1 {
+  margin-top: 16px;
+}
+
+.mandatory-removal-request-details__p-1 {
+  margin: 0;
+  color: var(--admin-body, #393939);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mandatory-removal-request-details__p-2 {
+  margin: 12px 0 16px;
+  color: var(--admin-body, #393939);
+  font-size: 14px;
+}

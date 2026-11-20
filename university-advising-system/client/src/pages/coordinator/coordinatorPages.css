@@ -23,82 +23,10 @@
   box-shadow: var(--admin-shadow-card);
 }
 
-.coordinator-advisors__filter-field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.coordinator-advisors__filter-field label {
-  color: #555;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.coordinator-advisors__filter-field input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--admin-border-input);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface);
-  color: var(--admin-ink);
-  font: inherit;
-  font-size: 13px;
-}
-
-.coordinator-advisors__filter-field input::placeholder {
-  color: #99978f;
-}
-
 .coordinator-advisors__filter-label {
   color: #64748b;
   font-size: 12px;
   font-weight: 600;
-}
-
-.coordinator-advisors__status-filter {
-  box-sizing: border-box;
-  height: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: stretch;
-  padding: 3px;
-  border: 1px solid var(--admin-border-input);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface-tint);
-}
-
-.coordinator-advisors__status-filter button {
-  flex: 1;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #62615c;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.coordinator-advisors__status-filter button.is-selected {
-  background: var(--admin-ink);
-  color: #fff;
-}
-
-.coordinator-advisors__status-filter button:focus-visible {
-  outline: 2px solid var(--admin-yellow-strong);
-  outline-offset: 1px;
-}
-
-.coordinator-advisors__filter-field input:focus {
-  border-color: var(--admin-yellow-strong);
-  outline: 3px solid rgba(244, 231, 161, 0.45);
 }
 
 /* ── Shared list table (matches adminStudents / adminUsers) ──────────────── */
@@ -186,33 +114,6 @@
 }
 
 /* ── Separate Registered Staff card ──────────────────────────────────────── */
-
-.coordinator-staff-card {
-  overflow: hidden;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-card);
-}
-
-.coordinator-staff-card__header {
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--admin-border);
-}
-
-.coordinator-staff-card__header h3 {
-  margin: 0;
-  color: var(--admin-ink);
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.coordinator-staff-card__header p {
-  margin: 4px 0 0;
-  color: var(--admin-muted);
-  font-size: 13px;
-}
 
 /* ── Advisor details dialog ──────────────────────────────────────────────── */
 
@@ -324,27 +225,30 @@
 
 @media (max-width: 700px) {
   .coordinator-advisors__filters {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  
-  
-  
-    .coordinator-dialog {
-      padding: 20px;
-    }
-  
-  
-  
-    .coordinator-dialog__details {
-      grid-template-columns: 1fr;
-      gap: 4px 0;
-    }
-  
-  
-  
-    .coordinator-dialog__details dt {
-      margin-top: 8px;
-    }
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+    
+    
+    
+      .coordinator-dialog {
+        padding: 20px;
+      }
+
+    
+    
+    
+      .coordinator-dialog__details {
+        grid-template-columns: 1fr;
+        gap: 4px 0;
+      }
+
+    
+    
+    
+      .coordinator-dialog__details dt {
+        margin-top: 8px;
+      }
 }
 
 /* ── Theme colors on the Advisors page: statuses and red buttons ───────── */

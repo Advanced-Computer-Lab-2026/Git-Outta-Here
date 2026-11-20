@@ -3,17 +3,12 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import gucLogo from '../../../assets/images/guc.png';
 
+import './Sidebar.css';
 const ADMIN_YELLOW = '#f4e7a1';
 const BORDER = '#e8e6e0';
 const CARD_SHADOW = '0 8px 28px rgba(24, 24, 24, 0.045)';
 const FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
-const cardStyle = {
-  background: '#FFFFFF',
-  border: `1px solid ${BORDER}`,
-  boxShadow: CARD_SHADOW,
-  borderRadius: 20,
-};
 
 function PillButton({ children, onClick, color = ADMIN_YELLOW, width = 'auto' }) {
   return (
@@ -55,25 +50,7 @@ function NavItem({ item }) {
   return (
     <button
       onClick={() => navigate(to)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        padding: '10px 14px',
-        marginLeft: 10,
-        marginRight: 10,
-        background: active ? ADMIN_YELLOW : 'transparent',
-        border: 'none',
-        borderRadius: 12,
-        cursor: 'pointer',
-        textAlign: 'left',
-        fontFamily: FONT,
-        fontWeight: active ? 650 : 500,
-        fontSize: 13,
-        letterSpacing: '-0.01em',
-        color: active ? '#171717' : '#4d4d4d',
-        transition: 'background 0.15s ease, color 0.15s ease',
-      }}
+      className="sidebar__button-1" style={{ '--background': active ? ADMIN_YELLOW : 'transparent', '--font-family': FONT, '--font-weight': active ? 650 : 500, '--color': active ? '#171717' : '#4d4d4d' }}
       onMouseEnter={(e) => {
         if (!active) {
           e.currentTarget.style.background = '#f7f6f1';
@@ -88,14 +65,7 @@ function NavItem({ item }) {
       }}
     >
       <span
-        style={{
-          width: 7,
-          height: 7,
-          borderRadius: '50%',
-          border: '1px solid currentColor',
-          background: active ? '#171717' : 'transparent',
-          flexShrink: 0,
-        }}
+        className="sidebar__span-1" style={{ '--background': active ? '#171717' : 'transparent' }}
       />
       {label}
     </button>
@@ -164,16 +134,16 @@ export default function Sidebar() {
   const links = menuConfig[role] || menuConfig.student;
 
   return (
-    <aside style={{ ...cardStyle, width: 236, minHeight: 630, padding: '24px 0 20px', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-      <img src={gucLogo} alt="GUC" style={{ width: 80, height: 70, alignSelf: 'center', objectFit: 'contain' }} />
+    <aside className="sidebar__aside-1">
+      <img src={gucLogo} alt="GUC" className="sidebar__img-1"/>
 
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 24, flex: 1 }}>
+      <nav className="sidebar__nav-1">
         {links.map((item) => (
-          <NavItem key={item.to} item={item} />
+          <NavItem key={item.to} item={item}/>
         ))}
       </nav>
 
-      <div style={{ alignSelf: 'center', marginTop: 'auto', paddingTop: '20px' }}>
+      <div className="sidebar__div-1">
         <PillButton color={ADMIN_YELLOW} onClick={handleLogout}>Logout</PillButton>
       </div>
     </aside>

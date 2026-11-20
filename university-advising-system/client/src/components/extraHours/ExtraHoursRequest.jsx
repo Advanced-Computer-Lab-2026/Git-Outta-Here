@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './ExtraHoursRequest.css';
 export default function ExtraHoursRequest() {
   return (
-    <div className="extrahoursrequest-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="extrahoursrequest-card extra-hours-request__div-1">
       <h3>Request Overload Credit Hours</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for ExtraHoursRequest.</p>
+      <p className="extra-hours-request__p-1">Component module for ExtraHoursRequest.</p>
     </div>
   );
 }

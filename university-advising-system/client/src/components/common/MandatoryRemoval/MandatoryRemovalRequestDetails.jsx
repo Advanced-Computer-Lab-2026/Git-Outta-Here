@@ -5,6 +5,7 @@ import { mandatoryCourseService } from '../../../services/mandatoryCourseService
 import '../ProfileView/ProfileView.css';
 import '../SlotChangeRequests/slotChangeRequestDetails.css';
 
+import './MandatoryRemovalRequestDetails.css';
 const REMOVAL_REASONS = {
   FIRST_MAKEUP: {
     label: 'First makeup eligibility',
@@ -126,7 +127,7 @@ export default function MandatoryRemovalRequestDetails({ requestId, service = ma
 
   return (
     <div className="profile-page slot-details">
-      <PageHeading eyebrow="Manage Requests" title="Mandatory Course Removal Request Details" />
+      <PageHeading eyebrow="Manage Requests" title="Mandatory Course Removal Request Details"/>
 
       {/* ── Student Identity & Request Dossier ─────────────────────────── */}
       <article className="profile-dossier slot-details__profile">
@@ -145,15 +146,15 @@ export default function MandatoryRemovalRequestDetails({ requestId, service = ma
             </div>
           </div>
           <div className="profile-dossier__chips">
-            <MandatoryRemovalStatus status={request.status} />
+            <MandatoryRemovalStatus status={request.status}/>
           </div>
         </div>
 
         <div className="profile-dossier__section">
           <dl className="profile-dossier__grid slot-details__fields">
-            <DetailField label="Student ID" value={request.student?.studentId} />
-            <DetailField label="Faculty" value={request.student?.faculty} />
-            <DetailField label="Major" value={request.student?.major} />
+            <DetailField label="Student ID" value={request.student?.studentId}/>
+            <DetailField label="Faculty" value={request.student?.faculty}/>
+            <DetailField label="Major" value={request.student?.major}/>
             <DetailField
               label="Current Semester"
               value={request.student?.currentSemester ? `Semester ${request.student.currentSemester}` : '—'}
@@ -166,8 +167,8 @@ export default function MandatoryRemovalRequestDetails({ requestId, service = ma
               label="Academic Standing"
               value={formatStanding(request.student?.academicStanding)}
             />
-            <DetailField label="Advisor" value={request.advisor?.fullName} />
-            <DetailField label="Advisor Email" value={request.advisor?.gucEmail} />
+            <DetailField label="Advisor" value={request.advisor?.fullName}/>
+            <DetailField label="Advisor Email" value={request.advisor?.gucEmail}/>
             <DetailField
               label="Course"
               value={request.course ? `${request.course.courseCode} — ${request.course.courseName || ''}` : '—'}
@@ -200,8 +201,8 @@ export default function MandatoryRemovalRequestDetails({ requestId, service = ma
           <span className="slot-details__term">{reasonInfo.label}</span>
         </header>
 
-        <div style={{ marginTop: 16 }}>
-          <p style={{ margin: 0, color: 'var(--admin-body, #393939)', fontSize: 14, lineHeight: 1.6 }}>
+        <div className="mandatory-removal-request-details__div-1">
+          <p className="mandatory-removal-request-details__p-1">
             {reasonInfo.description}
           </p>
         </div>
@@ -257,7 +258,7 @@ export default function MandatoryRemovalRequestDetails({ requestId, service = ma
             </div>
           </header>
 
-          <p style={{ margin: '12px 0 16px', color: 'var(--admin-body, #393939)', fontSize: 14 }}>
+          <p className="mandatory-removal-request-details__p-2">
             {isApproved
               ? 'This mandatory course removal request was approved. The course was removed from the student’s mandatory list and unprocessed draft schedules.'
               : 'This mandatory course removal request was rejected. The course remains mandatory.'}

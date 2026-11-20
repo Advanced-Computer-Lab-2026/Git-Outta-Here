@@ -8,6 +8,7 @@ import Modal from '../../components/common/Modal/Modal';
 import '../administrator/adminStudents.css';
 import styles from './PreferencesPage.module.css';
 
+import './PreferencesPage.css';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const PRIORITY_CHOICES = [
   'Ideal Days Off',
@@ -324,12 +325,12 @@ export default function PreferencesPage() {
 
   return (
     <div className="admin-students">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
+      <div className="preferences-page__div-1">
         <header className="admin-students__heading">
           <p>Academic</p>
           <h2>Scheduling Preferences</h2>
         </header>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="preferences-page__div-2">
           <button type="button" className="btn btn--secondary" onClick={openRankModal}>
             Rank Preferences
           </button>
@@ -339,7 +340,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="content-section-box" style={{ marginTop: 0 }}>
+      <div className="content-section-box preferences-page__div-3">
         {fetching ? (
           <div className="admin-students__loading">Loading preferences...</div>
         ) : (
@@ -420,7 +421,7 @@ export default function PreferencesPage() {
                     return (
                       <div key={g._id || name} className={`${styles.groupCard} ${selected ? styles.groupCardSelected : ''}`}>
                         <label className={styles.groupHeader}>
-                          <input type="checkbox" className={styles.checkboxInput} checked={selected} onChange={() => toggleGroup(name)} />
+                          <input type="checkbox" className={styles.checkboxInput} checked={selected} onChange={() => toggleGroup(name)}/>
                           <span className={styles.groupName}>{name}</span>
                           {suggested ? <span className={styles.suggestedBadge}>Suggested</span> : null}
                         </label>
@@ -456,7 +457,7 @@ export default function PreferencesPage() {
 
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Additional Notes for Advisor</h3>
-              <textarea className={styles.textArea} placeholder="e.g., I live very far away and commute..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <textarea className={styles.textArea} placeholder="e.g., I live very far away and commute..." value={notes} onChange={(e) => setNotes(e.target.value)}/>
             </section>
 
             {errorMessage ? <div className="admin-students__error" role="alert">{errorMessage}</div> : null}
@@ -469,7 +470,7 @@ export default function PreferencesPage() {
       </div>
 
       <Modal isOpen={rankOpen} onClose={() => setRankOpen(false)} title="Rank Preferences" className="admin-students__filter-modal">
-        <div className={styles.priorityList} style={{ maxWidth: 'none' }}>
+        <div className={[styles.priorityList, 'preferences-page__div-4'].filter(Boolean).join(' ')}>
           {[1, 2, 3, 4, 5].map((num, index) => (
             <div key={`priority-${num}`} className={styles.priorityRow}>
               <span className={styles.priorityNum}>{num}.</span>

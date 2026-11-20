@@ -1,0 +1,23 @@
+/* ── PreferencesPage: styles moved out of inline style props ── */
+
+.preferences-page__div-1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.preferences-page__div-2 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preferences-page__div-3 {
+  margin-top: 0;
+}
+
+.preferences-page__div-4 {
+  max-width: none;
+}

@@ -6,7 +6,7 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import Modal from '../Modal/Modal';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import searchIcon from '../../../assets/icons/Search.png';
 import {
@@ -462,7 +462,7 @@ export default function StudentManagement({ role }) {
     { key: 'major', title: 'Major' },
     { key: 'currentSemester', title: 'Current Semester' },
     { key: 'advisor', title: 'Assigned Advisor', render: (val) => val || 'Not Assigned' },
-    { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val} /> },
+    { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val}/> },
     { key: 'blockingStep', title: 'Blocking Step' },
     { key: 'academicStanding', title: 'Academic Standing', render: (val) => formatAcademicStanding(val) },
     { key: 'updatedAt', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },
@@ -473,41 +473,13 @@ export default function StudentManagement({ role }) {
       minWidth: role === 'coordinator' ? 580 : 100,
       render: (_, row) => {
         const studentIdentifier = row.studentId || row._id;
-        const actionStyle = (background, color) => ({
-          minWidth: 76,
-          height: 34,
-          padding: '0 12px',
-          border: background === '#FFFFFF' ? '1px solid #000000' : 'none',
-          boxSizing: 'border-box',
-          borderRadius: 50,
-          background,
-          color,
-          fontSize: '0.8rem',
-          fontWeight: 700,
-          lineHeight: 1,
-          whiteSpace: 'nowrap',
-          textDecoration: 'none',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-        });
-
         return (
           <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              flexWrap: 'nowrap',
-              alignItems: 'center',
-              whiteSpace: 'nowrap',
-            }}
+            className="student-management__div-1"
           >
             <Link
-              className="student-management-action-button"
+              className="student-management-action-button student-management-action-button--details"
               to={`/${role === 'administrator' ? 'admin' : role}/students/${row._id}`}
-              style={actionStyle('#000000', '#FFFFFF')}
             >
               Details
             </Link>
@@ -516,44 +488,39 @@ export default function StudentManagement({ role }) {
             {role === 'coordinator' && (
               <>
                 <button
-                  className="student-management-action-button"
+                  className="student-management-action-button student-management-action-button--history"
                   type="button"
                   onClick={(e) => handleViewAcademicHistory(e, studentIdentifier)}
-                  style={actionStyle('#D9534F', '#FFFFFF')}
                 >
                   History
                 </button>
                 <button
-                  className="student-management-action-button"
+                  className="student-management-action-button student-management-action-button--transcript"
                   type="button"
                   onClick={(e) => handleOpenTranscriptModal(e, studentIdentifier)}
-                  style={actionStyle('#FFCB05', '#FFFFFF')}
                 >
                   Transcript
                 </button>
                 <button
-                  className="student-management-action-button"
+                  className="student-management-action-button student-management-action-button--advisor"
                   type="button"
                   onClick={(event) => handleOpenAdvisorModal(event, row)}
-                  style={actionStyle('#FFFFFF', '#000000')}
                 >
                   Advisor
                 </button>
 
                 {/* Req 58 & Req 61 Action Triggers */}
                 <button
-                  className="student-management-action-button"
+                  className="student-management-action-button student-management-action-button--preferences"
                   type="button"
                   onClick={(e) => handleOpenPreferences(e, studentIdentifier)}
-                  style={actionStyle('#10B981', '#FFFFFF')}
                 >
                   Preferences
                 </button>
                 <button
-                  className="student-management-action-button"
+                  className="student-management-action-button student-management-action-button--mandatory"
                   type="button"
                   onClick={(e) => handleOpenMandatoryCandidates(e, studentIdentifier)}
-                  style={actionStyle('#6366F1', '#FFFFFF')}
                 >
                   Mandatory
                 </button>
@@ -680,7 +647,7 @@ export default function StudentManagement({ role }) {
           onChange={(value) => handleMainFilterChange('major', value)}
         />
         <div className="admin-students__filter-actions filter-bar__actions">
-          <StudentFilterTrigger
+          <FilterTrigger
             count={activeModalFiltersCount}
             onClick={() => setIsFilterPanelOpen(true)}
           />
@@ -745,7 +712,7 @@ export default function StudentManagement({ role }) {
         </div>
       )}
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={optionalFilterDefinitions}
@@ -787,41 +754,20 @@ export default function StudentManagement({ role }) {
               setAdvisorModalStudent(null);
             }
           }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-            background: 'rgba(0, 0, 0, 0.45)',
-          }}
+          className="student-management__div-2"
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="student-advisor-dialog-title"
-            style={{
-              width: 640,
-              maxWidth: '100%',
-              maxHeight: '85vh',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              padding: 24,
-              border: '1px solid #D9D9D9',
-              borderRadius: 20,
-              background: '#FFFFFF',
-              boxShadow: '0px 4px 4px 4px rgba(0, 0, 0, 0.25)',
-            }}
+            className="student-management__section-1"
           >
-            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 18 }}>
+            <header className="student-management__header-1">
               <div>
-                <h2 id="student-advisor-dialog-title" style={{ margin: 0, fontSize: 24, fontWeight: 500 }}>
+                <h2 id="student-advisor-dialog-title" className="student-management__h2-1">
                   Assign Advisor
                 </h2>
-                <p style={{ margin: '6px 0 0', color: '#64748b' }}>
+                <p className="student-management__p-1">
                   {advisorModalStudent.fullName || 'Student'}{' '}
                   {advisorModalStudent.studentId && ` · ${advisorModalStudent.studentId}`}
                 </p>
@@ -831,37 +777,27 @@ export default function StudentManagement({ role }) {
                 onClick={() => setAdvisorModalStudent(null)}
                 disabled={Boolean(advisorAssignmentBusyId)}
                 aria-label="Close advisor assignment"
-                style={{ border: 0, background: 'transparent', fontSize: 28, cursor: advisorAssignmentBusyId ? 'default' : 'pointer' }}
+                className="student-management__button-1" style={{ '--cursor': advisorAssignmentBusyId ? 'default' : 'pointer' }}
               >
                 &times;
               </button>
             </header>
             <div
-              style={{
-                height: 48,
-                boxSizing: 'border-box',
-                marginBottom: 16,
-                padding: '0 18px',
-                border: '1px solid #000000',
-                borderRadius: 24,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-              }}
+              className="student-management__div-3"
             >
-              <img src={searchIcon} alt="" aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }} />
+              <img src={searchIcon} alt="" aria-hidden="true" className="student-management__img-1"/>
               <input
                 id="student-advisor-search"
                 type="search"
                 value={advisorSearch}
                 onChange={(event) => setAdvisorSearch(event.target.value)}
                 placeholder="Search advisors by name or email"
-                style={{ flex: 1, minWidth: 0, height: '100%', padding: 0, border: 0, outline: 0, fontSize: 15 }}
+                className="student-management__input-1"
               />
             </div>
-            {advisorAssignmentError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorAssignmentError}</p>}
-            {advisorLoadError && <p role="alert" style={{ margin: '0 0 12px', color: '#B91C1C' }}>{advisorLoadError}</p>}
-            <div style={{ overflowY: 'auto', display: 'grid', gap: 12, padding: '4px 6px 8px 2px' }}>
+            {advisorAssignmentError && <p role="alert" className="student-management__p-2">{advisorAssignmentError}</p>}
+            {advisorLoadError && <p role="alert" className="student-management__p-2">{advisorLoadError}</p>}
+            <div className="student-management__div-4">
               {!advisorLoadError &&
                 advisors
                   .filter(isActiveAdvisor)
@@ -879,42 +815,22 @@ export default function StudentManagement({ role }) {
                     return (
                       <article
                         key={advisor._id}
-                        style={{
-                          minHeight: 78,
-                          padding: '14px 18px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 16,
-                          border: '1px solid #D9D9D9',
-                          borderRadius: 18,
-                          boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.12)',
-                        }}
+                        className="student-management__article-1"
                       >
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 17, fontWeight: 500 }}>
+                        <div className="student-management__div-5">
+                          <strong className="student-management__strong-1">
                             {advisor.user?.fullName || 'Name unavailable'}
                           </strong>
-                          <span style={{ display: 'block', marginTop: 4, color: '#848A95', fontSize: 13, overflowWrap: 'anywhere' }}>
+                          <span className="student-management__span-1">
                             {advisor.user?.email || 'Email unavailable'}
                           </span>
                         </div>
                         <button
-                          className="student-management-action-button"
+                          className="student-management-action-button student-management__button-2"
                           type="button"
                           disabled={assigned || Boolean(advisorAssignmentBusyId)}
                           onClick={() => handleAssignAdvisor(advisor)}
-                          style={{
-                            minWidth: 100,
-                            height: 34,
-                            border: 0,
-                            borderRadius: 50,
-                            background: assigned ? '#000000' : '#FFCB05',
-                            color: '#FFFFFF',
-                            fontSize: 14,
-                            fontWeight: 500,
-                            cursor: assigned || advisorAssignmentBusyId ? 'default' : 'pointer',
-                            opacity: busy ? 0.65 : 1,
-                          }}
+                          style={{ '--background': assigned ? '#000000' : '#FFCB05', '--cursor': assigned || advisorAssignmentBusyId ? 'default' : 'pointer', '--opacity': busy ? 0.65 : 1 }}
                         >
                           {busy ? 'Please wait' : assigned ? 'Assigned' : 'Assign'}
                         </button>
@@ -929,113 +845,71 @@ export default function StudentManagement({ role }) {
       {/* Academic History Modal */}
       {role === 'coordinator' && (academicHistory || historyLoading || historyError) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
+          className="student-management__div-6"
           onClick={closeHistoryModal}
         >
           <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '8px',
-              padding: '1.5rem',
-              width: '90%',
-              maxWidth: '650px',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            }}
+            className="student-management__div-7"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '0.5rem',
-              }}
+              className="student-management__div-8"
             >
-              <h3 style={{ margin: 0, color: '#1e3a8a' }}>ACADEMIC HISTORY</h3>
+              <h3 className="student-management__h3-1">ACADEMIC HISTORY</h3>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+                className="student-management__button-3"
                 onClick={closeHistoryModal}
               >
                 ✕
               </button>
             </div>
 
-            {historyLoading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading academic history...</div>}
-            {historyError && <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>{historyError}</div>}
+            {historyLoading && <div className="student-management__div-9">Loading academic history...</div>}
+            {historyError && <div className="student-management__div-10">{historyError}</div>}
 
             {academicHistory && !historyLoading && (
               <div>
                 {/* Summary Grid - Formatted with Advisor & Current Semester */}
                 <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.75rem',
-                    backgroundColor: '#f8fafc',
-                    padding: '1rem',
-                    borderRadius: '6px',
-                    marginBottom: '1rem',
-                  }}
+                  className="student-management__div-11"
                 >
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Student</span>
+                    <span className="student-management__span-2">Student</span>
                     <strong>{academicHistory.summary.studentName}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>ID / Major</span>
+                    <span className="student-management__span-2">ID / Major</span>
                     <strong>
                       {academicHistory.summary.studentId} ({academicHistory.summary.major})
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Advisor</span>
+                    <span className="student-management__span-2">Advisor</span>
                     <strong>{academicHistory.summary.advisor || 'Unassigned'}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Current Semester</span>
+                    <span className="student-management__span-2">Current Semester</span>
                     <strong>Semester {academicHistory.summary.currentSemester}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>GPA</span>
+                    <span className="student-management__span-2">GPA</span>
                     <strong>{academicHistory.summary.gpa}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Completed Hours</span>
+                    <span className="student-management__span-2">Completed Hours</span>
                     <strong>{academicHistory.summary.completedHours} hrs</strong>
                   </div>
                 </div>
 
                 {/* Category Tabs */}
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                <div className="student-management__div-12">
                   {['completed', 'current', 'remaining'].map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setActiveHistoryTab(tab)}
-                      style={{
-                        padding: '0.4rem 0.8rem',
-                        borderRadius: '4px',
-                        border: '1px solid #cbd5e1',
-                        background: activeHistoryTab === tab ? '#1e3a8a' : '#f1f5f9',
-                        color: activeHistoryTab === tab ? '#fff' : '#334155',
-                        cursor: 'pointer',
-                        textTransform: 'capitalize',
-                        fontSize: '0.85rem',
-                        fontWeight: '500',
-                      }}
+                      className="student-management__button-4" style={{ '--background': activeHistoryTab === tab ? '#1e3a8a' : '#f1f5f9', '--color': activeHistoryTab === tab ? '#fff' : '#334155' }}
                     >
                       {tab} ({academicHistory[`${tab}Courses`]?.length || 0})
                     </button>
@@ -1043,40 +917,26 @@ export default function StudentManagement({ role }) {
                 </div>
 
                 {/* Tab Content */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div className="student-management__div-13">
                   {activeHistoryTab === 'completed' &&
                     (academicHistory.completedCourses?.length === 0 ? (
-                      <div style={{ color: '#64748b' }}>No completed courses recorded.</div>
+                      <div className="student-management__div-14">No completed courses recorded.</div>
                     ) : (
                       academicHistory.completedCourses.map((c, i) => (
                         <div
                           key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '0.5rem 0.75rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '4px',
-                          }}
+                          className="student-management__div-15"
                         >
                           <div>
                             <strong>
                               {c.courseCode} - {c.courseName}
                             </strong>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            <div className="student-management__div-16">
                               Semester: {c.semesterTaken} | Hours: {c.creditHours}
                             </div>
                           </div>
                           <span
-                            style={{
-                              alignSelf: 'center',
-                              padding: '0.2rem 0.5rem',
-                              backgroundColor: c.grade === 'F' ? '#fee2e2' : '#dcfce7',
-                              color: c.grade === 'F' ? '#991b1b' : '#166534',
-                              borderRadius: '4px',
-                              fontWeight: 'bold',
-                              fontSize: '0.85rem',
-                            }}
+                            className="student-management__span-3" style={{ '--background-color': c.grade === 'F' ? '#fee2e2' : '#dcfce7', '--color': c.grade === 'F' ? '#991b1b' : '#166534' }}
                           >
                             {c.grade}
                           </span>
@@ -1086,37 +946,23 @@ export default function StudentManagement({ role }) {
 
                   {activeHistoryTab === 'current' &&
                     (academicHistory.currentCourses?.length === 0 ? (
-                      <div style={{ color: '#64748b' }}>No current courses enrolled.</div>
+                      <div className="student-management__div-14">No current courses enrolled.</div>
                     ) : (
                       academicHistory.currentCourses.map((c, i) => (
                         <div
                           key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '0.5rem 0.75rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '4px',
-                          }}
+                          className="student-management__div-15"
                         >
                           <div>
                             <strong>
                               {c.courseCode} - {c.courseName}
                             </strong>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            <div className="student-management__div-16">
                               Semester: {c.semester} | Hours: {c.creditHours}
                             </div>
                           </div>
                           <span
-                            style={{
-                              alignSelf: 'center',
-                              padding: '0.2rem 0.5rem',
-                              backgroundColor: '#dbeafe',
-                              color: '#1e40af',
-                              borderRadius: '4px',
-                              fontWeight: 'bold',
-                              fontSize: '0.75rem',
-                            }}
+                            className="student-management__span-4"
                           >
                             IN PROGRESS
                           </span>
@@ -1126,7 +972,7 @@ export default function StudentManagement({ role }) {
 
                   {activeHistoryTab === 'remaining' &&
                     (academicHistory.remainingCourses?.length === 0 ? (
-                      <div style={{ color: '#64748b' }}>No remaining courses. All requirements met!</div>
+                      <div className="student-management__div-14">No remaining courses. All requirements met!</div>
                     ) : (
                       academicHistory.remainingCourses.map((c, i) => {
                         const prereqsText =
@@ -1142,32 +988,18 @@ export default function StudentManagement({ role }) {
                         return (
                           <div
                             key={i}
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              padding: '0.5rem 0.75rem',
-                              border: '1px solid #e2e8f0',
-                              borderRadius: '4px',
-                            }}
+                            className="student-management__div-15"
                           >
                             <div>
                               <strong>
                                 {c.courseCode} - {c.courseName}
                               </strong>
-                              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                              <div className="student-management__div-16">
                                 Hours: {c.creditHours} | Season: {seasonText} | Prerequisites: {prereqsText}
                               </div>
                             </div>
                             <span
-                              style={{
-                                alignSelf: 'center',
-                                padding: '0.2rem 0.5rem',
-                                backgroundColor: '#fef3c7',
-                                color: '#92400e',
-                                borderRadius: '4px',
-                                fontWeight: 'bold',
-                                fontSize: '0.75rem',
-                              }}
+                              className="student-management__span-5"
                             >
                               REMAINING
                             </span>
@@ -1185,67 +1017,34 @@ export default function StudentManagement({ role }) {
       {/* Transcript Modal (Req 55 & Req 56) */}
       {role === 'coordinator' && (selectedStudentForTranscript || transcriptLoading || transcriptError) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
+          className="student-management__div-6"
           onClick={() => setSelectedStudentForTranscript(null)}
         >
           <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '8px',
-              padding: '1.5rem',
-              width: '90%',
-              maxWidth: '700px',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            }}
+            className="student-management__div-17"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '0.5rem',
-              }}
+              className="student-management__div-8"
             >
-              <h3 style={{ margin: 0, color: '#1e3a8a' }}>ACADEMIC TRANSCRIPT</h3>
+              <h3 className="student-management__h3-1">ACADEMIC TRANSCRIPT</h3>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+                className="student-management__button-3"
                 onClick={() => setSelectedStudentForTranscript(null)}
               >
                 ✕
               </button>
             </div>
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '1rem',
-                marginBottom: '1rem',
-                backgroundColor: '#f8fafc',
-                padding: '0.75rem 1rem',
-                borderRadius: '6px',
-              }}
+              className="student-management__div-18"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: '500', color: '#334155' }}>Academic Year:</label>
+              <div className="student-management__div-19">
+                <label className="student-management__label-1">Academic Year:</label>
                 <select
                   value={selectedAcademicYear}
                   onChange={handleYearChange}
-                  style={{ padding: '0.3rem 0.6rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                  className="student-management__select-1"
                 >
                   <option value="2023-2024">2023-2024</option>
                   <option value="2022-2023">2022-2023</option>
@@ -1256,60 +1055,45 @@ export default function StudentManagement({ role }) {
                 type="button"
                 onClick={handleDownloadTranscriptPDF}
                 disabled={downloadingPdf || transcriptLoading}
-                style={{
-                  padding: '0.4rem 0.8rem',
-                  fontSize: '0.85rem',
-                  borderRadius: '4px',
-                  background: '#15803d',
-                  color: '#fff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  opacity: downloadingPdf ? 0.7 : 1,
-                }}
+                className="student-management__button-5" style={{ '--opacity': downloadingPdf ? 0.7 : 1 }}
               >
                 {downloadingPdf ? 'Downloading PDF...' : 'Download PDF'}
               </button>
             </div>
-            {transcriptLoading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading transcript...</div>}
-            {transcriptError && <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>{transcriptError}</div>}
+            {transcriptLoading && <div className="student-management__div-9">Loading transcript...</div>}
+            {transcriptError && <div className="student-management__div-10">{transcriptError}</div>}
             {transcriptData && (
               <div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+                <div className="student-management__div-20">
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Student Name</span>
+                    <span className="student-management__span-2">Student Name</span>
                     <strong>{transcriptData.studentName || transcriptData.student?.fullName || 'N/A'}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Student ID</span>
+                    <span className="student-management__span-2">Student ID</span>
                     <strong>{transcriptData.studentId || selectedStudentForTranscript}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Major / Semester</span>
+                    <span className="student-management__span-2">Major / Semester</span>
                     <strong>
                       {transcriptData.major} (Sem {transcriptData.currentSemester})
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Cumulative GPA</span>
+                    <span className="student-management__span-2">Cumulative GPA</span>
                     <strong>{transcriptData.gpa || transcriptData.cgpa || 'N/A'}</strong>
                   </div>
                 </div>
                 <h4
-                  style={{
-                    color: '#1e3a8a',
-                    marginBottom: '0.5rem',
-                    borderBottom: '1px solid #e2e8f0',
-                    paddingBottom: '0.25rem',
-                  }}
+                  className="student-management__h4-1"
                 >
                   Courses for {selectedAcademicYear}
                 </h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div className="student-management__div-13">
                   {TRANSCRIPT_TERMS.every(
                     ({ key }) => !transcriptData.transcript?.[key]?.length
                   ) ? (
-                    <div style={{ color: '#64748b' }}>No course records found for this academic year.</div>
+                    <div className="student-management__div-14">No course records found for this academic year.</div>
                   ) : (
                     TRANSCRIPT_TERMS.map(({ key, label }) => {
                       const courses = transcriptData.transcript?.[key] || [];
@@ -1317,35 +1101,21 @@ export default function StudentManagement({ role }) {
 
                       return (
                         <section key={key}>
-                          <h5 style={{ margin: '0.75rem 0 0.5rem', color: '#334155' }}>{label}</h5>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          <h5 className="student-management__h5-1">{label}</h5>
+                          <div className="student-management__div-13">
                             {courses.map((course, idx) => (
                               <div
                                 key={`${course.courseCode}-${idx}`}
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  padding: '0.5rem 0.75rem',
-                                  border: '1px solid #e2e8f0',
-                                  borderRadius: '4px',
-                                }}
+                                className="student-management__div-15"
                               >
                                 <div>
                                   <strong>{course.courseCode} - {course.courseName}</strong>
-                                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                                  <div className="student-management__div-16">
                                     Credit Hours: {course.creditHours} | Semester: {course.semester}
                                   </div>
                                 </div>
                                 <span
-                                  style={{
-                                    alignSelf: 'center',
-                                    padding: '0.2rem 0.5rem',
-                                    backgroundColor: '#e0f2fe',
-                                    color: '#0369a1',
-                                    borderRadius: '4px',
-                                    fontWeight: 'bold',
-                                    fontSize: '0.85rem',
-                                  }}
+                                  className="student-management__span-6"
                                 >
                                   {course.grade || 'N/A'}
                                 </span>
@@ -1366,86 +1136,54 @@ export default function StudentManagement({ role }) {
       {/* Scheduling Preferences Overlay Modal (Req 58 / Coordinator) */}
       {role === 'coordinator' && (activePrefStudentId || preferenceLoading || preferenceError) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
+          className="student-management__div-6"
           onClick={() => setActivePrefStudentId(null)}
         >
           <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '8px',
-              padding: '1.5rem',
-              width: '90%',
-              maxWidth: '650px',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            }}
+            className="student-management__div-7"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '0.5rem',
-              }}
+              className="student-management__div-8"
             >
-              <h3 style={{ margin: 0, color: '#1e3a8a' }}>SCHEDULING PREFERENCES</h3>
+              <h3 className="student-management__h3-1">SCHEDULING PREFERENCES</h3>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+                className="student-management__button-3"
                 onClick={() => setActivePrefStudentId(null)}
               >
                 ✕
               </button>
             </div>
 
-            {preferenceLoading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading preferences...</div>}
-            {preferenceError && <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>{preferenceError}</div>}
+            {preferenceLoading && <div className="student-management__div-9">Loading preferences...</div>}
+            {preferenceError && <div className="student-management__div-10">{preferenceError}</div>}
 
             {preferenceData && !preferenceLoading && (
               <div>
                 <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.75rem',
-                    backgroundColor: '#f8fafc',
-                    padding: '1rem',
-                    borderRadius: '6px',
-                    marginBottom: '1rem',
-                  }}
+                  className="student-management__div-11"
                 >
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Student</span>
+                    <span className="student-management__span-2">Student</span>
                     <strong>{preferenceData.studentDetails.studentName}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>ID / Major</span>
+                    <span className="student-management__span-2">ID / Major</span>
                     <strong>
                       {preferenceData.studentDetails.studentId} ({preferenceData.studentDetails.major})
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Advisor</span>
+                    <span className="student-management__span-2">Advisor</span>
                     <strong>{preferenceData.studentDetails.advisor}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Submission Status</span>
+                    <span className="student-management__span-2">Submission Status</span>
                     <strong>{preferenceData.hasSubmittedPreferences ? 'SUBMITTED' : 'NOT SUBMITTED'}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Last Updated</span>
+                    <span className="student-management__span-2">Last Updated</span>
                     <strong>
                       {preferenceData.lastUpdated
                         ? new Date(preferenceData.lastUpdated).toLocaleString()
@@ -1455,44 +1193,44 @@ export default function StudentManagement({ role }) {
                 </div>
 
                 {!preferenceData.hasSubmittedPreferences ? (
-                  <div style={{ backgroundColor: '#fffbe3', color: '#856404', padding: '1rem', borderRadius: '6px', marginBottom: '1rem' }}>
-                    <p style={{ margin: 0 }}>
+                  <div className="student-management__div-21">
+                    <p className="student-management__p-3">
                       No scheduling preferences submitted by this student. Schedule can be created/updated using standard academic rules.
                     </p>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
+                  <div className="student-management__div-22">
                     <div>
-                      <strong style={{ display: 'block', fontSize: '0.85rem', color: '#334155' }}>Preferred Days Off:</strong>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                      <strong className="student-management__strong-2">Preferred Days Off:</strong>
+                      <div className="student-management__div-23">
                         {preferenceData.preferences.preferredDaysOff.length > 0 ? (
                           preferenceData.preferences.preferredDaysOff.map((day, idx) => (
-                            <span key={idx} style={{ padding: '0.2rem 0.5rem', background: '#e2e8f0', borderRadius: '4px', fontSize: '0.8rem' }}>
+                            <span key={idx} className="student-management__span-7">
                               {day}
                             </span>
                           ))
                         ) : (
-                          <span style={{ color: '#64748b', fontSize: '0.85rem' }}>None specified</span>
+                          <span className="student-management__span-8">None specified</span>
                         )}
                       </div>
                     </div>
                     <div>
-                      <strong style={{ display: 'block', fontSize: '0.85rem', color: '#334155' }}>Preferred Time Slots:</strong>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                      <strong className="student-management__strong-2">Preferred Time Slots:</strong>
+                      <div className="student-management__div-23">
                         {preferenceData.preferences.preferredTimeSlots.length > 0 ? (
                           [...new Set(preferenceData.preferences.preferredTimeSlots.map(formatPreferredSlotLabel).filter(Boolean))].map((slot, idx) => (
-                            <span key={idx} style={{ padding: '0.2rem 0.5rem', background: '#e2e8f0', borderRadius: '4px', fontSize: '0.8rem' }}>
+                            <span key={idx} className="student-management__span-7">
                               {slot}
                             </span>
                           ))
                         ) : (
-                          <span style={{ color: '#64748b', fontSize: '0.85rem' }}>None specified</span>
+                          <span className="student-management__span-8">None specified</span>
                         )}
                       </div>
                     </div>
                     <div>
-                      <strong style={{ display: 'block', fontSize: '0.85rem', color: '#334155' }}>Priority Order:</strong>
-                      <ol style={{ margin: '0.25rem 0 0 1.2rem', padding: 0, fontSize: '0.85rem' }}>
+                      <strong className="student-management__strong-2">Priority Order:</strong>
+                      <ol className="student-management__ol-1">
                         {preferenceData.preferences.priorityOrder.map((p, idx) => (
                           <li key={idx}>{p}</li>
                         ))}
@@ -1500,8 +1238,8 @@ export default function StudentManagement({ role }) {
                     </div>
                     {preferenceData.preferences.notes && (
                       <div>
-                        <strong style={{ display: 'block', fontSize: '0.85rem', color: '#334155' }}>Notes:</strong>
-                        <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#475569' }}>
+                        <strong className="student-management__strong-2">Notes:</strong>
+                        <p className="student-management__p-4">
                           {preferenceData.preferences.notes}
                         </p>
                       </div>
@@ -1509,21 +1247,11 @@ export default function StudentManagement({ role }) {
                   </div>
                 )}
 
-                <div style={{ marginTop: '1.5rem' }}>
+                <div className="student-management__div-24">
                   <button
                     type="button"
                     onClick={() => handleNavigateToScheduleBuilder(preferenceData.studentDetails.studentId)}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      borderRadius: '6px',
-                      background: '#FFCB05',
-                      color: '#000',
-                      border: 'none',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      fontSize: '0.9rem',
-                    }}
+                    className="student-management__button-6"
                   >
                     Open in Schedule Builder
                   </button>
@@ -1537,158 +1265,94 @@ export default function StudentManagement({ role }) {
       {/* Mandatory Course Candidates Overlay Modal (Req 61 / Coordinator) */}
       {role === 'coordinator' && (activeMandatoryStudentId || mandatoryLoading || mandatoryError) && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000,
-          }}
+          className="student-management__div-6"
           onClick={() => setActiveMandatoryStudentId(null)}
         >
           <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '8px',
-              padding: '1.5rem',
-              width: '90%',
-              maxWidth: '650px',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            }}
+            className="student-management__div-7"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-                borderBottom: '1px solid #e2e8f0',
-                paddingBottom: '0.5rem',
-              }}
+              className="student-management__div-8"
             >
-              <h3 style={{ margin: 0, color: '#1e3a8a' }}>MANDATORY COURSE CANDIDATES</h3>
+              <h3 className="student-management__h3-1">MANDATORY COURSE CANDIDATES</h3>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+                className="student-management__button-3"
                 onClick={() => setActiveMandatoryStudentId(null)}
               >
                 ✕
               </button>
             </div>
 
-            {mandatoryLoading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading mandatory candidates...</div>}
-            {mandatoryError && <div style={{ color: '#ef4444', textAlign: 'center', padding: '1rem' }}>{mandatoryError}</div>}
+            {mandatoryLoading && <div className="student-management__div-9">Loading mandatory candidates...</div>}
+            {mandatoryError && <div className="student-management__div-10">{mandatoryError}</div>}
 
             {mandatoryData && !mandatoryLoading && (
               <div>
                 <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.75rem',
-                    backgroundColor: '#f8fafc',
-                    padding: '1rem',
-                    borderRadius: '6px',
-                    marginBottom: '1rem',
-                  }}
+                  className="student-management__div-11"
                 >
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Student</span>
+                    <span className="student-management__span-2">Student</span>
                     <strong>{mandatoryData.studentDetails.studentName}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>ID / Major</span>
+                    <span className="student-management__span-2">ID / Major</span>
                     <strong>
                       {mandatoryData.studentDetails.studentId} ({mandatoryData.studentDetails.major})
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Failed Candidates</span>
+                    <span className="student-management__span-2">Failed Candidates</span>
                     <strong>{mandatoryData.summary.totalFailedCandidates}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Unattended Candidates</span>
+                    <span className="student-management__span-2">Unattended Candidates</span>
                     <strong>{mandatoryData.summary.totalUnattendedCandidates}</strong>
                   </div>
                 </div>
 
                 {/* Navigation Tabs */}
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                <div className="student-management__div-12">
                   <button
                     type="button"
                     onClick={() => setActiveMandatoryTab('failed')}
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '4px',
-                      border: '1px solid #cbd5e1',
-                      background: activeMandatoryTab === 'failed' ? '#1e3a8a' : '#f1f5f9',
-                      color: activeMandatoryTab === 'failed' ? '#fff' : '#334155',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: '500',
-                    }}
+                    className="student-management__button-7" style={{ '--background': activeMandatoryTab === 'failed' ? '#1e3a8a' : '#f1f5f9', '--color': activeMandatoryTab === 'failed' ? '#fff' : '#334155' }}
                   >
                     Failed Courses ({mandatoryData.mandatoryCandidates.failedCourses.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveMandatoryTab('unattended')}
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '4px',
-                      border: '1px solid #cbd5e1',
-                      background: activeMandatoryTab === 'unattended' ? '#1e3a8a' : '#f1f5f9',
-                      color: activeMandatoryTab === 'unattended' ? '#fff' : '#334155',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: '500',
-                    }}
+                    className="student-management__button-7" style={{ '--background': activeMandatoryTab === 'unattended' ? '#1e3a8a' : '#f1f5f9', '--color': activeMandatoryTab === 'unattended' ? '#fff' : '#334155' }}
                   >
                     Unattended Courses ({mandatoryData.mandatoryCandidates.unattendedCourses.length})
                   </button>
                 </div>
 
                 {/* Course List */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+                <div className="student-management__div-25">
                   {activeMandatoryTab === 'failed' &&
                     (mandatoryData.mandatoryCandidates.failedCourses.length === 0 ? (
-                      <div style={{ color: '#64748b' }}>No failed course candidates.</div>
+                      <div className="student-management__div-14">No failed course candidates.</div>
                     ) : (
                       mandatoryData.mandatoryCandidates.failedCourses.map((c, i) => (
                         <div
                           key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '0.5rem 0.75rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '4px',
-                          }}
+                          className="student-management__div-15"
                         >
                           <div>
                             <strong>
                               {c.courseCode} - {c.courseName}
                             </strong>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            <div className="student-management__div-16">
                               Semester Failed: {c.failedSemester} | Credit Hours: {c.creditHours}
                             </div>
-                            <small style={{ color: '#dc2626', display: 'block', marginTop: '0.2rem' }}>{c.reason}</small>
+                            <small className="student-management__small-1">{c.reason}</small>
                           </div>
                           <span
-                            style={{
-                              alignSelf: 'center',
-                              padding: '0.2rem 0.5rem',
-                              backgroundColor: '#fee2e2',
-                              color: '#991b1b',
-                              borderRadius: '4px',
-                              fontWeight: 'bold',
-                              fontSize: '0.85rem',
-                            }}
+                            className="student-management__span-9"
                           >
                             {c.grade}
                           </span>
@@ -1698,38 +1362,24 @@ export default function StudentManagement({ role }) {
 
                   {activeMandatoryTab === 'unattended' &&
                     (mandatoryData.mandatoryCandidates.unattendedCourses.length === 0 ? (
-                      <div style={{ color: '#64748b' }}>No unattended core courses.</div>
+                      <div className="student-management__div-14">No unattended core courses.</div>
                     ) : (
                       mandatoryData.mandatoryCandidates.unattendedCourses.map((c, i) => (
                         <div
                           key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '0.5rem 0.75rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '4px',
-                          }}
+                          className="student-management__div-15"
                         >
                           <div>
                             <strong>
                               {c.courseCode} - {c.courseName}
                             </strong>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                            <div className="student-management__div-16">
                               Hours: {c.creditHours} | Recommended Semesters: {c.recommendedSemesters.join(', ') || 'N/A'}
                             </div>
-                            <small style={{ color: '#d97706', display: 'block', marginTop: '0.2rem' }}>{c.reason}</small>
+                            <small className="student-management__small-2">{c.reason}</small>
                           </div>
                           <span
-                            style={{
-                              alignSelf: 'center',
-                              padding: '0.2rem 0.5rem',
-                              backgroundColor: '#fe2e2',
-                              color: '#991b1b',
-                              borderRadius: '4px',
-                              fontWeight: 'bold',
-                              fontSize: '0.75rem',
-                            }}
+                            className="student-management__span-10"
                           >
                             UNATTENDED
                           </span>
@@ -1738,21 +1388,11 @@ export default function StudentManagement({ role }) {
                     ))}
                 </div>
 
-                <div style={{ marginTop: '1.5rem' }}>
+                <div className="student-management__div-24">
                   <button
                     type="button"
                     onClick={() => handleNavigateToScheduleBuilder(mandatoryData.studentDetails.studentId)}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      borderRadius: '6px',
-                      background: '#FFCB05',
-                      color: '#000',
-                      border: 'none',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      fontSize: '0.9rem',
-                    }}
+                    className="student-management__button-6"
                   >
                     Open in Schedule Builder
                   </button>

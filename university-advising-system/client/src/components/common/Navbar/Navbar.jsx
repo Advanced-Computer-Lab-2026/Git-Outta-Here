@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import NotificationBell from '../NotificationBell/NotificationBell';
 
+import './Navbar.css';
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -15,15 +16,15 @@ export default function Navbar() {
     navigate('/login', { replace: true });
   };
   return (
-    <header className="navbar" style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem 2rem', background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
+    <header className="navbar navbar__header-1">
       <div className="nav-brand">
       </div>
-      <div className="nav-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-        <NotificationBell />
+      <div className="nav-actions navbar__div-1">
+        <NotificationBell/>
         {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="navbar__div-2">
             <span>{user.name} ({user.role})</span>
-            <button onClick={handleLogout} style={{ padding: '0.4rem 0.8rem', borderRadius: '4px', border: '1px solid #ccc' }}>Logout</button>
+            <button onClick={handleLogout} className="navbar__button-1">Logout</button>
           </div>
         ) : (
           <Link to="/login">Login</Link>

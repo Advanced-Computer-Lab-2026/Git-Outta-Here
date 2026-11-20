@@ -26,8 +26,7 @@
 .title,
 .subtitle,
 .cardHeading h3,
-.description,
-.fileHelp {
+.description {
   margin: 0;
 }
 
@@ -100,20 +99,6 @@
   line-height: 1.65;
 }
 
-.noteMark {
-  display: inline-flex;
-  flex: 0 0 24px;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #f4e7a1;
-  color: #554917;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -164,13 +149,6 @@
   border-color: #c5ad43;
   outline: 3px solid rgba(244, 231, 161, 0.45);
   outline-offset: 2px;
-}
-
-.fileHelp {
-  color: #737373;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
 /* Olive primary, same as Apply Filters / Assign on the schedule templates page. */
@@ -273,37 +251,37 @@
 
 @media (max-width: 700px) {
   .heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+      align-items: flex-start;
+      flex-direction: column;
+    }
 
-  .card {
-    padding: 24px;
-  }
+    .card {
+      padding: 24px;
+    }
 }
 
 @media (max-width: 520px) {
   .card {
-    gap: 16px;
-    padding: 18px;
-  }
+      gap: 16px;
+      padding: 18px;
+    }
 
-  .cardHeading h3 {
-    font-size: 18px;
-  }
+    .cardHeading h3 {
+      font-size: 18px;
+    }
 
-  .formRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
+    .formRow {
+      flex-direction: column;
+      align-items: stretch;
+    }
 
-  .uploadButton {
-    width: 100%;
-  }
+    .uploadButton {
+      width: 100%;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .uploadButton {
-    transition: none;
-  }
+      transition: none;
+    }
 }

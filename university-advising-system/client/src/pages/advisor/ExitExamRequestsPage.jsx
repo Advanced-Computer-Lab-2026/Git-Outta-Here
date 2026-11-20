@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 
+import './ExitExamRequestsPage.css';
 export default function AdvisorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [students, setStudents] = useState([]);
@@ -200,13 +200,13 @@ export default function AdvisorExitExamRequestsPage() {
   // CREATE WORKSPACE VIEW
   if (viewMode === 'CREATE') {
     return (
-      <div className="extra-hours-container" style={{ gap: '12px' }}>
-        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
+      <div className="extra-hours-container advisor-exit-exam-requests-page__div-1">
+        <div className="extra-hours-header advisor-exit-exam-requests-page__div-2">
           <div>
-            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>New Senior Exit Exam Request Workspace</h2>
-            <p style={{ fontSize: '12px', margin: 0 }}>Restricted to students with an active graduation plan created or being created.</p>
+            <h2 className="advisor-exit-exam-requests-page__h2-1">New Senior Exit Exam Request Workspace</h2>
+            <p className="advisor-exit-exam-requests-page__p-1">Restricted to students with an active graduation plan created or being created.</p>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div className="advisor-exit-exam-requests-page__div-3">
             <button type="button" className="btn btn--secondary" onClick={() => setViewMode('LIST')}>Cancel / Back</button>
             <button type="button" className="btn btn--primary" onClick={handleCreateRequest} disabled={actionLoading}>
               {actionLoading ? 'Submitting...' : 'Submit Request'}
@@ -214,14 +214,14 @@ export default function AdvisorExitExamRequestsPage() {
           </div>
         </div>
 
-        <div className="form-group grad-field-group" style={{ marginBottom: '8px' }}>
-          <label className="review-meta-label" style={{ fontSize: '11px' }}>Advising Student (Must have a graduation plan)</label>
+        <div className="form-group grad-field-group advisor-exit-exam-requests-page__div-4">
+          <label className="review-meta-label advisor-exit-exam-requests-page__label-1">Advising Student (Must have a graduation plan)</label>
           <select
-            className="grad-select-control"
+            className="grad-select-control advisor-exit-exam-requests-page__select-1"
             value={studentId}
             onChange={(e) => setStudentId(e.target.value)}
             required
-            style={{ padding: '8px 10px', fontSize: '12px' }}
+            
           >
             <option value="">-- Choose Student with Graduation Plan --</option>
             {eligibleStudentsWithPlans.map((st) => {
@@ -236,7 +236,7 @@ export default function AdvisorExitExamRequestsPage() {
           </select>
         </div>
 
-        <div className="grad-modal-split-grid" style={{ minHeight: '320px' }}>
+        <div className="grad-modal-split-grid advisor-exit-exam-requests-page__div-5">
           <div className="course-bank-panel">
             <h4>Failed Courses Bank</h4>
             <input
@@ -246,11 +246,11 @@ export default function AdvisorExitExamRequestsPage() {
               value={courseSearch}
               onChange={(e) => setCourseSearch(e.target.value)}
             />
-            <div className="course-list-scroll" style={{ maxHeight: '240px' }}>
+            <div className="course-list-scroll advisor-exit-exam-requests-page__div-6">
               {!studentId ? (
-                <p className="bank-placeholder" style={{ marginTop: '40px' }}>Select an advising student above.</p>
+                <p className="bank-placeholder advisor-exit-exam-requests-page__p-2">Select an advising student above.</p>
               ) : filteredFailedCourses.length === 0 ? (
-                <p className="bank-placeholder" style={{ marginTop: '40px' }}>No failed courses found.</p>
+                <p className="bank-placeholder advisor-exit-exam-requests-page__p-2">No failed courses found.</p>
               ) : (
                 filteredFailedCourses.map((c) => (
                   <div key={c._id} className="catalog-course-card">
@@ -273,11 +273,11 @@ export default function AdvisorExitExamRequestsPage() {
 
           <div className="mapped-term-panel">
             <h4>Selected Failed Course</h4>
-            <div className="course-list-scroll" style={{ maxHeight: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="course-list-scroll advisor-exit-exam-requests-page__div-7">
               {!selectedCourse ? (
-                <div className="mapped-empty-box" style={{ padding: '30px 16px' }}>Click <strong>Select</strong> from the left failed courses bank.</div>
+                <div className="mapped-empty-box advisor-exit-exam-requests-page__div-8">Click <strong>Select</strong> from the left failed courses bank.</div>
               ) : (
-                <div className="mapped-course-card selected-exit-card" style={{ width: '100%', padding: '12px' }}>
+                <div className="mapped-course-card selected-exit-card advisor-exit-exam-requests-page__div-9">
                   <div className="mapped-course-header">
                     <strong>{selectedCourse.courseCode}</strong>
                     <button
@@ -288,7 +288,7 @@ export default function AdvisorExitExamRequestsPage() {
                       Change
                     </button>
                   </div>
-                  <span className="sub-text" style={{ display: 'block', fontSize: '11px', margin: '4px 0' }}>{selectedCourse.courseName}</span>
+                  <span className="sub-text advisor-exit-exam-requests-page__span-1">{selectedCourse.courseName}</span>
                   <span className="badge-hours">{selectedCourse.creditHours} Credits</span>
                 </div>
               )}
@@ -296,8 +296,8 @@ export default function AdvisorExitExamRequestsPage() {
           </div>
         </div>
 
-        <div className="form-group grad-field-group" style={{ marginTop: '8px' }}>
-          <label className="review-meta-label" style={{ fontSize: '11px' }}>Justification (Why placement is impossible before graduation)</label>
+        <div className="form-group grad-field-group advisor-exit-exam-requests-page__div-10">
+          <label className="review-meta-label advisor-exit-exam-requests-page__label-1">Justification (Why placement is impossible before graduation)</label>
           <textarea
             className="grad-textarea-control"
             rows="3"
@@ -313,7 +313,7 @@ export default function AdvisorExitExamRequestsPage() {
             <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
               <h3>{dialogState.title}</h3>
               <p>{dialogState.message}</p>
-              <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
+              <div className="admin-modal-actions advisor-exit-exam-requests-page__div-11">
                 <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
               </div>
             </div>
@@ -325,12 +325,12 @@ export default function AdvisorExitExamRequestsPage() {
 
   // LIST VIEW
   return (
-    <div className="extra-hours-container" style={{ gap: '14px' }}>
-      <div className="extra-hours-header" style={{ marginBottom: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+    <div className="extra-hours-container advisor-exit-exam-requests-page__div-12">
+      <div className="extra-hours-header advisor-exit-exam-requests-page__div-13">
         <div>
-          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Manage Requests</p>
-          <h2 style={{ margin: 0 }}>Exit Exam Requests</h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b' }}>Showing exit exam petitions for students with an active graduation plan created or being created.</p>
+          <p className="advisor-exit-exam-requests-page__p-3">Manage Requests</p>
+          <h2 className="advisor-exit-exam-requests-page__h2-2">Exit Exam Requests</h2>
+          <p className="advisor-exit-exam-requests-page__p-4">Showing exit exam petitions for students with an active graduation plan created or being created.</p>
         </div>
         <button type="button" className="btn btn--primary" onClick={handleOpenCreateWorkspace}>
           + Request Exit Exam
@@ -350,7 +350,7 @@ export default function AdvisorExitExamRequestsPage() {
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
 
@@ -394,7 +394,7 @@ export default function AdvisorExitExamRequestsPage() {
               <tr>
                 <td colSpan="5">
                   <div className="empty-state-box">
-                    <p style={{ margin: '0 0 10px 0' }}>No exit exam requests found for students with graduation plans.</p>
+                    <p className="advisor-exit-exam-requests-page__p-5">No exit exam requests found for students with graduation plans.</p>
                     <button type="button" className="btn btn--primary" onClick={handleOpenCreateWorkspace}>
                       Request Exit Exam Now
                     </button>
@@ -428,7 +428,7 @@ export default function AdvisorExitExamRequestsPage() {
       </div>
 
       {/* Add Filter Side Panel */}
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={decisionFilterGroups}
@@ -444,7 +444,7 @@ export default function AdvisorExitExamRequestsPage() {
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
+            <div className="admin-modal-actions advisor-exit-exam-requests-page__div-11">
               <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
             </div>
           </div>

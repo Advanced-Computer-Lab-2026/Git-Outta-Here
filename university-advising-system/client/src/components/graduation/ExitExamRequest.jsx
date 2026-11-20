@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './ExitExamRequest.css';
 export default function ExitExamRequest() {
   return (
-    <div className="exitexamrequest-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="exitexamrequest-card exit-exam-request__div-1">
       <h3>Major Exit Examination Registration</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for ExitExamRequest.</p>
+      <p className="exit-exam-request__p-1">Component module for ExitExamRequest.</p>
     </div>
   );
 }

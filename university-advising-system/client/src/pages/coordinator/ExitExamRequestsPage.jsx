@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { coordinatorService } from '../../services/coordinatorService';
 import '../../components/common/ExtraHours/extraHours.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 
+import './ExitExamRequestsPage.css';
 export default function CoordinatorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -146,7 +146,7 @@ export default function CoordinatorExitExamRequestsPage() {
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
 
@@ -230,7 +230,7 @@ export default function CoordinatorExitExamRequestsPage() {
       </div>
 
       {/* Add Filter Side Panel */}
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={decisionFilterGroups}
@@ -269,15 +269,15 @@ export default function CoordinatorExitExamRequestsPage() {
 
               <div className="review-section-block">
                 <span className="review-section-title">Advisor Justification</span>
-                <div className="modal-courses-list" style={{ background: 'var(--admin-surface)', border: '1px solid var(--admin-border)' }}>
-                  <p style={{ margin: 0, color: 'var(--admin-ink)', fontSize: '13px' }}>{selectedRequest.reason}</p>
+                <div className="modal-courses-list coordinator-exit-exam-requests-page__div-1">
+                  <p className="coordinator-exit-exam-requests-page__p-1">{selectedRequest.reason}</p>
                 </div>
               </div>
 
-              <div className="review-section-block" style={{ background: 'var(--admin-surface-tint)', padding: '14px', borderRadius: '8px' }}>
-                <span className="review-section-title" style={{ marginBottom: '8px', display: 'block' }}>Coordinator Decision (Req. 109)[cite: 21]</span>
-                <div style={{ display: 'flex', gap: '16px', marginBottom: '12px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+              <div className="review-section-block coordinator-exit-exam-requests-page__div-2">
+                <span className="review-section-title coordinator-exit-exam-requests-page__span-1">Coordinator Decision (Req. 109)[cite: 21]</span>
+                <div className="coordinator-exit-exam-requests-page__div-3">
+                  <label className="coordinator-exit-exam-requests-page__label-1">
                     <input
                       type="radio"
                       name="decisionAction"
@@ -287,7 +287,7 @@ export default function CoordinatorExitExamRequestsPage() {
                     />
                     Approve Petition
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+                  <label className="coordinator-exit-exam-requests-page__label-1">
                     <input
                       type="radio"
                       name="decisionAction"
@@ -299,19 +299,19 @@ export default function CoordinatorExitExamRequestsPage() {
                   </label>
                 </div>
 
-                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div className="form-group coordinator-exit-exam-requests-page__div-4">
                   <label className="review-meta-label">Coordinator Feedback / Response</label>
                   <textarea
                     rows="3"
                     placeholder="Provide justification or notes for your decision..."
                     value={coordinatorResponse}
                     onChange={(e) => setCoordinatorResponse(e.target.value)}
-                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px', resize: 'none', background: '#fff' }}
+                    className="coordinator-exit-exam-requests-page__textarea-1"
                   />
                 </div>
               </div>
 
-              <div className="admin-modal-actions" style={{ marginTop: '14px' }}>
+              <div className="admin-modal-actions coordinator-exit-exam-requests-page__div-5">
                 <button type="button" className="btn btn--secondary" onClick={() => setSelectedRequest(null)}>Cancel</button>
                 <button type="submit" className="btn btn--primary" disabled={actionLoading}>
                   {actionLoading ? 'Saving...' : 'Submit Decision'}

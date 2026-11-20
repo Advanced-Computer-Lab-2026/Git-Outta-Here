@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './GraduationPlan.css';
 export default function GraduationPlan() {
   return (
-    <div className="graduationplan-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="graduationplan-card graduation-graduation-plan__div-1">
       <h3>Graduation Curriculum Roadmap</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for GraduationPlan.</p>
+      <p className="graduation-graduation-plan__p-1">Component module for GraduationPlan.</p>
     </div>
   );
 }

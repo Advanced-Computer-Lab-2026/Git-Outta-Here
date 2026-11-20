@@ -1,0 +1,112 @@
+/* ── MandatoryRemovalRequestsPage: styles moved out of inline style props ── */
+
+.mandatory-removal-requests-page__dt-1 {
+  color: #737373;
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 3px;
+}
+
+.mandatory-removal-requests-page__dd-1 {
+  margin: 0;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mandatory-removal-requests-page__span-1 {
+  color: #171717;
+  font-weight: 650;
+}
+
+.mandatory-removal-requests-page__div-1 {
+  padding: 32px 0;
+}
+
+.mandatory-removal-requests-page__div-2 {
+  padding: 24px 0;
+  text-align: center;
+  color: #737373;
+}
+
+.mandatory-removal-requests-page__div-3 {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.mandatory-removal-requests-page__dl-1 {
+  margin: 8px 0 0;
+  gap: 16px 20px;
+}
+
+.mandatory-removal-requests-page__section-1 {
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid #f0efeb;
+}
+
+.mandatory-removal-requests-page__span-2 {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: #171717;
+  margin-bottom: 8px;
+}
+
+.mandatory-removal-requests-page__p-1 {
+  margin: 0;
+  font-size: 13.5px;
+  color: #171717;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mandatory-removal-requests-page__div-4 {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: #fdf2f2;
+  border: 1px solid #f8b4b4;
+  color: #9b1c1c;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.mandatory-removal-requests-page__label-1 {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.mandatory-removal-requests-page__span-3 {
+  color: #dc2626;
+}
+
+.mandatory-removal-requests-page__textarea-1 {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #e1dfd8;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+  outline: none;
+}
+
+.mandatory-removal-requests-page__div-5 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mandatory-removal-requests-page__p-2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #171717;
+  line-height: 1.5;
+}

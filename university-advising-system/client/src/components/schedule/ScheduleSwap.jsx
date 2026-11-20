@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './ScheduleSwap.css';
 export default function ScheduleSwap() {
   return (
-    <div className="scheduleswap-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="scheduleswap-card schedule-swap__div-1">
       <h3>Peer Course Section Swap</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for ScheduleSwap.</p>
+      <p className="schedule-swap__p-1">Component module for ScheduleSwap.</p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import '../../pages/administrator/adminStudents.css';
 import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
+import './WeeklySchedule.css';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
   { start: '08:15', end: '09:45' },
@@ -37,59 +38,7 @@ function formatDate(value) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-const buttonPrimary = {
-  background: UI.yellow,
-  color: UI.ink,
-  border: '1px solid #e5ce63',
-  padding: '10px 20px',
-  borderRadius: 10,
-  fontWeight: 650,
-  cursor: 'pointer',
-  fontSize: 14,
-  fontFamily: UI.font,
-};
 
-const buttonGhost = {
-  background: '#fff',
-  color: '#393939',
-  border: '1px solid #e1dfd8',
-  padding: '10px 20px',
-  borderRadius: 10,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontSize: 14,
-  fontFamily: UI.font,
-};
-const buttonSecondary = {
-  background: '#fff',
-  color: UI.ink,
-  border: '1px solid #d4d4d4',
-  padding: '6px 14px',
-  borderRadius: 8,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontSize: 12,
-  fontFamily: UI.font,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  transition: 'all 0.15s ease',
-};
-const buttonDangerPill = {
-  background: '#FEE2E2',
-  color: '#991B1B',
-  border: '1px solid #FECACA',
-  padding: '6px 14px',
-  borderRadius: 8,
-  fontWeight: 650,
-  cursor: 'pointer',
-  fontSize: 12,
-  fontFamily: UI.font,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  transition: 'all 0.15s ease',
-};
 
 export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false }) {
   const auth = useAuth() || {};
@@ -180,10 +129,10 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
           row.courseCode;
         const showSub = name && row.courseCode && name !== row.courseCode;
         return (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontWeight: 650, color: '#171717' }}>{name}</span>
+          <div className="weekly-schedule__div-1">
+            <span className="weekly-schedule__span-1">{name}</span>
             {showSub && (
-              <span style={{ fontSize: '11.5px', color: '#737373', fontWeight: 500 }}>
+              <span className="weekly-schedule__span-2">
                 {row.courseCode}
               </span>
             )}
@@ -196,7 +145,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       title: 'Component',
       minWidth: 120,
       render: (val) => (
-        <span style={{ textTransform: 'capitalize', color: '#171717', fontWeight: 500 }}>
+        <span className="weekly-schedule__span-3">
           {val || '—'}
         </span>
       ),
@@ -205,14 +154,14 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       key: 'status',
       title: 'Status',
       minWidth: 130,
-      render: (val) => <SlotChangeStatus status={val} />,
+      render: (val) => <SlotChangeStatus status={val}/>,
     },
     {
       key: 'createdAt',
       title: 'Date',
       minWidth: 130,
       render: (val, row) => (
-        <span style={{ color: '#525252', fontWeight: 500 }}>
+        <span className="weekly-schedule__span-4">
           {formatDate(val || row.submittedAt)}
         </span>
       ),
@@ -234,7 +183,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             Withdraw
           </button>
         ) : (
-          <span style={{ color: '#a3a3a3' }}>—</span>
+          <span className="weekly-schedule__span-5">—</span>
         ),
     },
   ];
@@ -263,22 +212,22 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             aria-label="Download schedule as PDF"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3v12" />
-              <path d="M7 11l5 5 5-5" />
-              <path d="M5 21h14" />
+              <path d="M12 3v12"/>
+              <path d="M7 11l5 5 5-5"/>
+              <path d="M5 21h14"/>
             </svg>
           </button>
         </div>
       )}
       {studentView && (
-        <h3 className="admin-schedule__calendar-title" style={{ fontWeight: 700 }}>
+        <h3 className="admin-schedule__calendar-title weekly-schedule__h3-1">
           {studentTitle}
         </h3>
       )}
       {!embedded && !studentView && (
         <>
           <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
-          <p className="admin-schedule__subtitle" style={{ margin: '-12px 0 20px' }}>{subtitle}</p>
+          <p className="admin-schedule__subtitle weekly-schedule__p-1">{subtitle}</p>
         </>
       )}
       <div className="admin-schedule__table-scroll">
@@ -319,20 +268,13 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                                 !deadlinePassed && (
                                   <button
                                     type="button"
-                                    className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn"
+                                    className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn weekly-schedule__button-1"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setSlotToChange(slot);
                                       setPreferenceNote('');
                                     }}
-                                    style={{
-                                      marginTop: 8,
-                                      alignSelf: 'flex-start',
-                                      minHeight: 34,
-                                      minWidth: 'auto',
-                                      padding: '0 12px',
-                                      fontSize: 12,
-                                    }}
+                                    
                                   >
                                     Request Change
                                   </button>
@@ -353,10 +295,10 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   );
 
   return (
-    <div className={`admin-schedule weekly-schedule-page${embedded ? ' is-embedded' : ''}${studentView ? ' acct-page acct-schedule' : ''}`} style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: embedded ? 0 : '2rem' }}>
+    <div className={`admin-schedule weekly-schedule-page weekly-schedule__root${embedded ? ' is-embedded' : ''}${studentView ? ' acct-page acct-schedule' : ''}`} >
       {!embedded && !studentView && (
-        <header className="admin-schedule__heading weekly-schedule-header no-print" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <div className="weekly-schedule-header__copy" style={{ width: 'auto', flex: 1, minWidth: 0 }}>
+        <header className="admin-schedule__heading weekly-schedule-header no-print weekly-schedule__header-1">
+          <div className="weekly-schedule-header__copy weekly-schedule__div-2">
             <p className="admin-schedule__eyebrow">{adminView ? 'Student Schedule' : 'Academic'}</p>
             <h1 className="admin-schedule__title">My Weekly Schedule</h1>
           </div>
@@ -364,15 +306,15 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {schedule.scheduleStatus === 'Draft' && (
-        <div className="no-print" style={{ padding: '14px 18px', background: UI.canvas, borderRadius: 14, marginBottom: 24, border: `1px solid ${UI.border}`, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ background: '#fbf5d9', color: UI.yellowDark, padding: '4px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700, border: '1px solid #e5ce63', textTransform: 'uppercase' }}>Draft Mode</div>
-          <div style={{ fontSize: 14, color: UI.muted, fontWeight: 500 }}>This schedule is not visible to the student yet.</div>
+        <div className="no-print weekly-schedule__div-3" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
+          <div className="weekly-schedule__div-4" style={{ '--color': UI.yellowDark }}>Draft Mode</div>
+          <div className="weekly-schedule__div-5" style={{ '--color': UI.muted }}>This schedule is not visible to the student yet.</div>
         </div>
       )}
 
       {schedule.scheduleStatus === 'Ready for Student Review' && (
-        <div className="no-print" style={{ padding: '12px 18px', background: '#FFFFFF', borderRadius: 14, marginBottom: 14, boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)', border: `1px solid ${UI.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <div style={{ flex: 1, fontSize: 15, color: '#000000', fontWeight: 600 }}>
+        <div className="no-print weekly-schedule__div-6" style={{ '--border': `1px solid ${UI.border}` }}>
+          <div className="weekly-schedule__div-7">
             {isStudent
               ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
               : 'Awaiting student review and acceptance before processing.'}
@@ -391,7 +333,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                   showToast('error', err.response?.data?.message || 'Could not accept schedule.');
                 }
               }}
-              style={{ ...buttonPrimary, background: '#171717', color: '#fff', border: 'none', whiteSpace: 'nowrap', padding: '9px 18px' }}
+              className="weekly-schedule__button-3"
             >
               ✓ Accept Schedule
             </button>
@@ -402,13 +344,13 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {scheduleCard}
 
       {isStudent && (user?.studentType === 'ADVISING' || mySlots.length > 0) && (
-        <div className="admin-students no-print" style={{ marginTop: '2.5rem', paddingBottom: '1rem' }}>
+        <div className="admin-students no-print weekly-schedule__div-8">
           <header className="admin-students__heading">
             <p>Petitions</p>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="weekly-schedule__div-9">
               <h2>My Slot Change Requests</h2>
               {mySlots.length > 0 && (
-                <span style={{ color: '#737373', fontSize: '16px', fontWeight: 600 }}>
+                <span className="weekly-schedule__span-6">
                   · {mySlots.length} {mySlots.length === 1 ? 'Request' : 'Requests'}
                 </span>
               )}
@@ -434,26 +376,26 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {slotToChange && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }}>
-          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 450, maxWidth: '100%', boxShadow: '0 24px 70px rgba(0, 0, 0, 0.2)', border: `1px solid ${UI.border}`, fontFamily: UI.font }}>
-            <h3 style={{ marginTop: 0, fontSize: 22, fontWeight: 650 }}>Request a Slot Change</h3>
-            <div style={{ background: UI.canvas, padding: 16, borderRadius: 12, marginBottom: 20, border: `1px solid ${UI.border}` }}>
-              <p style={{ margin: 0, fontWeight: 650 }}>{slotToChange.courseCode}</p>
-              <p style={{ margin: '4px 0 0', color: UI.muted, fontSize: 14, textTransform: 'capitalize' }}>
+        <div className="weekly-schedule__div-10">
+          <div className="weekly-schedule__div-11" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}>
+            <h3 className="weekly-schedule__h3-2">Request a Slot Change</h3>
+            <div className="weekly-schedule__div-12" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
+              <p className="weekly-schedule__p-2">{slotToChange.courseCode}</p>
+              <p className="weekly-schedule__p-3" style={{ '--color': UI.muted }}>
                 {slotToChange.componentType} — Group {slotToChange.groupNumber}
               </p>
             </div>
-            <label style={{ fontSize: 14, fontWeight: 650, display: 'block', marginBottom: 8 }}>
-              Preference Note <span style={{ color: UI.muted, fontWeight: 'normal' }}>(Optional)</span>
+            <label className="weekly-schedule__label-1">
+              Preference Note <span className="weekly-schedule__span-7" style={{ '--color': UI.muted }}>(Optional)</span>
             </label>
             <textarea
               value={preferenceNote}
               onChange={(e) => setPreferenceNote(e.target.value)}
               placeholder="e.g., Prefer First Slot or a different day..."
-              style={{ width: '100%', height: 80, padding: 12, border: `1px solid ${UI.border}`, borderRadius: 12, fontSize: 14, fontFamily: UI.font, resize: 'none', background: '#fff' }}
+              className="weekly-schedule__textarea-1" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}
             />
-            <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
-              <button type="button" onClick={() => setSlotToChange(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
+            <div className="weekly-schedule__div-13">
+              <button type="button" onClick={() => setSlotToChange(null)} className="weekly-schedule__button-4">Cancel</button>
               <button
                 type="button"
                 onClick={async () => {
@@ -470,7 +412,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                     showToast('error', err.response?.data?.message || 'Error submitting request');
                   }
                 }}
-                style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}
+                className="weekly-schedule__button-5"
               >
                 Submit Request
               </button>
@@ -480,14 +422,14 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {slotToWithdraw && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }}>
-          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: '0 24px 70px rgba(0, 0, 0, 0.2)', border: `1px solid ${UI.border}`, fontFamily: UI.font }}>
-            <h3 style={{ marginTop: 0, fontSize: 22, fontWeight: 650 }}>Withdraw Request</h3>
-            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
+        <div className="weekly-schedule__div-10">
+          <div className="weekly-schedule__div-14" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}>
+            <h3 className="weekly-schedule__h3-2">Withdraw Request</h3>
+            <p className="weekly-schedule__p-4">
               Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
             </p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button type="button" onClick={() => setSlotToWithdraw(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
+            <div className="weekly-schedule__div-15">
+              <button type="button" onClick={() => setSlotToWithdraw(null)} className="weekly-schedule__button-4">Cancel</button>
               <button
                 type="button"
                 onClick={async () => {
@@ -499,7 +441,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                     showToast('error', err.response?.data?.message || 'Error withdrawing request');
                   }
                 }}
-                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
+                className="weekly-schedule__button-2" style={{ '--font-family': UI.font }}
               >
                 Confirm Withdraw
               </button>

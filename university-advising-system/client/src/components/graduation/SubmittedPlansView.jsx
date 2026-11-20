@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { graduationService } from '../../services/graduationService';
 import { STATUS_META, advisorName, displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import PlanDetailsDrawer from './PlanDetailsDrawer';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
-import '../../components/common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './graduationPlans.css';
 
 const PAGE_SIZE = 20;
@@ -240,11 +239,11 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={activeFilterCount} onClick={() => setFiltersOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => setFiltersOpen(true)} />
         </div>
       </div>
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={filtersOpen}
         onClose={handleCloseFilters}
         groups={filterGroups}
@@ -332,7 +331,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                     <tr key={i} aria-hidden="true">
                       {Array.from({ length: columns }, (__, c) => (
                         <td key={c}>
-                          <span className="gp-skeleton" style={{ width: c === columns - 1 ? '70%' : '80%' }} />
+                          <span className={`gp-skeleton ${c === columns - 1 ? 'gp-skeleton--70' : 'gp-skeleton--80'}`} />
                           {c < 2 && <span className="gp-skeleton gp-skeleton--short" />}
                         </td>
                       ))}

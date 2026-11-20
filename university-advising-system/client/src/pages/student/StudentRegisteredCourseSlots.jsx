@@ -6,6 +6,7 @@ import { scheduleService } from '../../services/scheduleService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 
+import './StudentRegisteredCourseSlots.css';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
   { start: '08:15', end: '09:45' },
@@ -111,8 +112,8 @@ export default function StudentRegisteredCourseSlots() {
 
   return (
     <div
-      className="admin-schedule weekly-schedule-page acct-page acct-schedule"
-      style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}
+      className="admin-schedule weekly-schedule-page acct-page acct-schedule student-registered-course-slots__div-1"
+      style={{ '--font-family': UI.font, '--color': UI.ink }}
     >
       {loading ? (
         <div className="admin-schedule__state">Loading schedule…</div>
@@ -120,7 +121,7 @@ export default function StudentRegisteredCourseSlots() {
         <div className="admin-schedule__state is-error">{error}</div>
       ) : (
         <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card">
-          <h3 className="admin-schedule__calendar-title" style={{ fontWeight: 700 }}>{cardTitle}</h3>
+          <h3 className="admin-schedule__calendar-title student-registered-course-slots__h3-1">{cardTitle}</h3>
           <div className="admin-schedule__table-scroll">
             <table className="admin-schedule__table" aria-label={`Weekly schedule for ${courseCodeDisplay}`}>
               <thead>

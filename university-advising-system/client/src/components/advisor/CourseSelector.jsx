@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './CourseSelector.css';
 export default function CourseSelector() {
   return (
-    <div className="courseselector-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="courseselector-card course-selector__div-1">
       <h3>Course Search and Plan Selector</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for CourseSelector.</p>
+      <p className="course-selector__p-1">Component module for CourseSelector.</p>
     </div>
   );
 }

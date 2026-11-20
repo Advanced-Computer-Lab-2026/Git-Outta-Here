@@ -1,71 +1,4 @@
-.students-card-container {
-  width: 100%;
-  max-width: 700px;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 400px;
-}
 
-.students-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.students-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--text-main);
-  margin: 0;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.students-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex-grow: 1;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.student-item {
-  margin-bottom: 0;
-  background-color: var(--surface);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-}
-
-.student-details {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.student-email {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-main);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.student-subtitle {
-  font-size: 0.7rem;
-  color: var(--text-subtle);
-  font-weight: 500;
-  margin-top: 2px;
-  letter-spacing: 0.03em;
-}
 
 .state-message {
   text-align: center;
@@ -79,42 +12,10 @@
   color: var(--danger);
 }
 
-.search-bar-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  background-color: var(--bg);
-  padding: 6px 12px;
-  border-radius: var(--pill-radius);
-  border: 1px solid var(--surface-border);
-}
-
-.filter-panel-form {
-  background-color: var(--bg);
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px solid var(--surface-border);
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
 .filter-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.filter-full-width {
-  grid-column: span 2;
 }
 
 .filter-label {
@@ -135,16 +36,6 @@
   width: 100%;
 }
 
-.modal-card {
-  width: 90%;
-  max-width: 480px;
-  background-color: var(--surface);
-  border-radius: 5px;
-  padding: 24px;
-  box-shadow: var(--card-shadow);
-  border: 1px solid var(--surface-border);
-}
-
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -152,14 +43,6 @@
   margin-bottom: 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--surface-border);
-}
-
-.modal-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-main);
-  letter-spacing: 0.03em;
-  margin: 0;
 }
 
 .modal-body {
@@ -173,23 +56,6 @@
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-}
-
-.detail-value {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.student-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.history-modal-card {
-  max-width: 580px;
 }
 
 .history-summary-grid {
@@ -305,91 +171,11 @@
   border-radius: var(--pill-radius);
 }
 
-.student-action-btns {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.season-title {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  border-bottom: 1px dashed var(--surface-border);
-  padding-bottom: 4px;
-}
-
-.year-selector-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pref-section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .pref-label {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-}
-
-.modal-footer-actions {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--surface-border);
-}
-
-.mandatory-reason {
-  display: block;
-  font-size: 0.7rem;
-  color: #ef4444;
-  margin-top: 2px;
-}
-
-.badge-info {
-  background-color: rgba(59, 130, 246, 0.15);
-  color: #3b82f6;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-}
-
-.draggable-card {
-  cursor: grab;
-  user-select: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.draggable-card:active {
-  cursor: grabbing;
-  transform: scale(0.98);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.schedule-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.grid-day-header {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-align: center;
-  padding: 6px;
-  background-color: var(--bg);
-  border-radius: 6px;
-  margin-bottom: 6px;
 }
 
 .slot-placeholder {
@@ -398,21 +184,41 @@
 }
 
 /* 3-Column Side-by-Side Tray Layout */
-.column-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  margin: 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--surface-border);
-}
 
-.title-failed { color: #ef4444; }
-.title-unattended { color: #3b82f6; }
 /* Placed Course Chip Styling with Remove Button */
-.chip-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+
+/* ── CoursesPage: styles moved out of inline style props ── */
+
+.student-courses-page__div-1 {
+  padding: 2rem;
 }
 
+.student-courses-page__div-2 {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.student-courses-page__div-3 {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--surface-border);
+  padding-bottom: 1rem;
+}
+
+.student-courses-page__h2-1 {
+  color: var(--text-main);
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.student-courses-page__p-1 {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.student-courses-page__div-4 {
+  padding: 0;
+}

@@ -77,22 +77,6 @@
   font-weight: 600;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.legendItem {
-  padding: 4px 8px;
-  border: 1px solid #e8e6e0;
-  border-radius: 6px;
-  font-size: 11px;
-  color: #393939;
-  background: #fff;
-}
-
 .tableScroll {
   overflow-x: auto;
   border: 1px solid #e8e6e0;
@@ -177,10 +161,10 @@
 }
 
 .dayAttend { background: #f3f9f1; }
-.dayOff { background: #fcf9ec; }
-.dayAvoid { background: #fdf3f3; }
 
-.slotAvoid { background: #fdecec; color: #8b2e2e; }
+.dayOff { background: #fcf9ec; }
+
+.dayAvoid { background: #fdf3f3; }
 
 .cell {
   min-width: 110px;
@@ -202,15 +186,21 @@
 }
 
 .cellBtnPrefer { background: #eef7ea; color: #2f5e2a; }
+
 .cellBtnAvoid { background: #fdecec; color: #8b2e2e; }
 
 .cellBtn:hover { background: #f8efd0; }
+
 .cellBtn:focus-visible { outline: 3px solid rgba(244, 231, 161, 0.75); outline-offset: -3px; }
 
 .cellAttend { background: #f8fbf7; }
+
 .cellOff { background: #fdfbf1; }
+
 .cellAvoidDay { background: #fef8f8; }
+
 .cellPreferSlot { box-shadow: inset 0 0 0 2px #b7d7ad; }
+
 .cellAvoidSlot { box-shadow: inset 0 0 0 2px #e7bcbc; }
 
 .groupsGrid {

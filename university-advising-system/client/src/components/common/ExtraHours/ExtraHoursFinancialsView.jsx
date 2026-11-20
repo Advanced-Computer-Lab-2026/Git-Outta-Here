@@ -15,8 +15,7 @@ import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
 import './extraHoursFinancials.css';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
-import '../../common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 
 const SETTLEMENT_OPTION_OPTIONS = [
   { value: 'WALLET', label: 'Wallet' },
@@ -94,7 +93,7 @@ function formatDate(value, withTime = false) {
 function StatusText({ status }) {
   return (
     <span className={`slot-change-status is-${SETTLEMENT_TONES[status] || 'pending'}`}>
-      <span aria-hidden="true" />
+      <span aria-hidden="true"/>
       {titleCase(status) || 'Unsettled'}
     </span>
   );
@@ -342,7 +341,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
     {
       title: 'Status',
       key: 'status',
-      render: (_, rec) => <StatusText status={rec.settlementStatus} />,
+      render: (_, rec) => <StatusText status={rec.settlementStatus}/>,
     },
   ];
 
@@ -354,16 +353,16 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
       onClose={refundStatus === 'loading' ? undefined : closeRefundFlow}
       title={refundStatus === 'success' ? 'Success' : 'Confirm Reversal'}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div className="extra-hours-financials-view__div-1">
         {refundStatus === 'idle' && (
           <>
-            <p style={{ margin: 0, fontSize: '15px', color: '#171717' }}>
+            <p className="extra-hours-financials-view__p-1">
               Are you sure you want to {selectedRecord?.settlementStatus === 'PAID' ? "refund this to the student's wallet" : 'cancel this deferred charge'}?
             </p>
-            <p style={{ margin: 0, fontSize: '14px', color: '#b91c1c', fontWeight: 500 }}>
+            <p className="extra-hours-financials-view__p-2">
               This will also revoke the extra hours and remove the courses from the student's schedule. This action cannot be undone.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
+            <div className="extra-hours-financials-view__div-2">
               <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
                 Go Back
               </button>
@@ -375,21 +374,21 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         )}
 
         {refundStatus === 'loading' && (
-          <div style={{ textAlign: 'center', padding: '24px 0', color: '#64748b' }}>
+          <div className="extra-hours-financials-view__div-3">
             Processing reversal...
           </div>
         )}
 
         {refundStatus === 'success' && (
           <>
-            <div style={{ textAlign: 'center', padding: '16px 0', color: '#39724b', fontSize: '18px', fontWeight: 600 }}>
+            <div className="extra-hours-financials-view__div-4">
               Reversal Successful
             </div>
-            <p style={{ margin: 0, textAlign: 'center', fontSize: '14px', color: '#475569' }}>
+            <p className="extra-hours-financials-view__p-3">
               The financial record has been updated and the schedule has been adjusted.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
-              <button type="button" className="admin-offerings__clear" onClick={closeRefundFlow}>
+            <div className="extra-hours-financials-view__div-5">
+              <button type="button" className="btn btn--primary" onClick={closeRefundFlow}>
                 Done
               </button>
             </div>
@@ -398,10 +397,10 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
 
         {refundStatus === 'error' && (
           <>
-            <div className="admin-offerings__error" role="alert" style={{ margin: 0 }}>
+            <div className="admin-offerings__error extra-hours-financials-view__div-6" role="alert">
               {refundError}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
+            <div className="extra-hours-financials-view__div-2">
               <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
                 Cancel
               </button>
@@ -456,19 +455,19 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
               </div>
             </div>
             <div className="profile-dossier__chips">
-              <StatusText status={selectedRecord.settlementStatus} />
+              <StatusText status={selectedRecord.settlementStatus}/>
             </div>
           </div>
           <div className="profile-dossier__section">
             <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-              <DetailField label="Student ID" value={selectedRecord.student?.studentId} />
-              <DetailField label="Request" value={requestRef(selectedRecord._id)} />
+              <DetailField label="Student ID" value={selectedRecord.student?.studentId}/>
+              <DetailField label="Request" value={requestRef(selectedRecord._id)}/>
               <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
               <DetailField label="Amount" value={`EGP ${(selectedRecord.itemizedCost?.totalCost || 0).toLocaleString()}`} />
-              <DetailField label="Settlement Option" value={settlementOptionLabel(selectedRecord)} />
-              <DetailField label="Transaction / Deferred Charge Reference" value={settlementReference(selectedRecord) || '-'} />
-              <DetailField label="Relevant Date" value={formatDate(relevantDate(selectedRecord), true)} />
-              <DetailField label="Status" value={<StatusText status={selectedRecord.settlementStatus} />} />
+              <DetailField label="Settlement Option" value={settlementOptionLabel(selectedRecord)}/>
+              <DetailField label="Transaction / Deferred Charge Reference" value={settlementReference(selectedRecord) || '-'}/>
+              <DetailField label="Relevant Date" value={formatDate(relevantDate(selectedRecord), true)}/>
+              <DetailField label="Status" value={<StatusText status={selectedRecord.settlementStatus}/>} />
             </dl>
           </div>
         </article>
@@ -571,11 +570,11 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}
@@ -620,7 +619,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
 
       {loading ? (
         <div className="admin-offerings__state">
-          <Loading message="Loading extra hours financial records..." />
+          <Loading message="Loading extra hours financial records..."/>
         </div>
       ) : filteredRecords.length === 0 ? (
         <div className="admin-offerings__empty-state">

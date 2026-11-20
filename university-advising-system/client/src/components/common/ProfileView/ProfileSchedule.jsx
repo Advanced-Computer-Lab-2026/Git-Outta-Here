@@ -4,6 +4,7 @@ import { scheduleService } from '../../../services/scheduleService';
 import '../../schedule/adminSchedule.css';
 import './AccountProfileView.css';
 
+import './ProfileSchedule.css';
 // Same days and time rows as the Weekly Schedule page.
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
@@ -51,7 +52,7 @@ export default function ProfileSchedule({ studentId }) {
     <div className="admin-schedule acct-schedule">
       <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
         <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
-        <p className="admin-schedule__subtitle" style={{ margin: '-12px 0 20px' }}>{subtitle}</p>
+        <p className="admin-schedule__subtitle profile-schedule__p-1">{subtitle}</p>
         <div className="admin-schedule__table-scroll">
           <table className="admin-schedule__table" aria-label="Weekly schedule">
             <thead>

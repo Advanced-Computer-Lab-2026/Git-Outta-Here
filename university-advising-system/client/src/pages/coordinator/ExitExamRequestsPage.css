@@ -1,0 +1,56 @@
+/* ── ExitExamRequestsPage: styles moved out of inline style props ── */
+
+.coordinator-exit-exam-requests-page__div-1 {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+}
+
+.coordinator-exit-exam-requests-page__p-1.coordinator-exit-exam-requests-page__p-1 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 13px;
+}
+
+.coordinator-exit-exam-requests-page__div-2 {
+  background: var(--admin-surface-tint);
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.coordinator-exit-exam-requests-page__span-1 {
+  margin-bottom: 8px;
+  display: block;
+}
+
+.coordinator-exit-exam-requests-page__div-3 {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.coordinator-exit-exam-requests-page__label-1.coordinator-exit-exam-requests-page__label-1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.coordinator-exit-exam-requests-page__div-4.coordinator-exit-exam-requests-page__div-4 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coordinator-exit-exam-requests-page__textarea-1.coordinator-exit-exam-requests-page__textarea-1 {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border);
+  font-size: 13px;
+  resize: none;
+  background: #fff;
+}
+
+.coordinator-exit-exam-requests-page__div-5 {
+  margin-top: 14px;
+}

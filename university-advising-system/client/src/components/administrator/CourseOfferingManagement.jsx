@@ -5,6 +5,7 @@ import StatusBadge from '../common/StatusBadge/StatusBadge';
 import Loading from '../common/Loading/Loading';
 import ErrorMessage from '../common/ErrorMessage/ErrorMessage';
 
+import './CourseOfferingManagement.css';
 export default function CourseOfferingManagement() {
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,7 @@ export default function CourseOfferingManagement() {
     {
       title: 'Status',
       key: 'status',
-      render: (val) => <StatusBadge status={val} />
+      render: (val) => <StatusBadge status={val}/>
     },
     {
       title: 'Quota',
@@ -61,13 +62,13 @@ export default function CourseOfferingManagement() {
     },
   ];
 
-  if (loading) return <Loading />;
-  if (error) return <ErrorMessage message={error} />;
+  if (loading) return <Loading/>;
+  if (error) return <ErrorMessage message={error}/>;
 
   return (
-    <div style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-      <h3 style={{ marginBottom: '1rem', fontFamily: 'system-ui, sans-serif' }}>Term Course Offerings & Quotas</h3>
-      <Table columns={columns} data={offerings} />
+    <div className="course-offering-management__div-1">
+      <h3 className="course-offering-management__h3-1">Term Course Offerings & Quotas</h3>
+      <Table columns={columns} data={offerings}/>
     </div>
   );
 }

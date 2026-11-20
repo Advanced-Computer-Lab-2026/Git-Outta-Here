@@ -1,0 +1,48 @@
+/* ── StudentExtraHoursPage: styles moved out of inline style props ── */
+
+.student-extra-hours-page__td-1 {
+  padding: 2rem;
+}
+
+.student-extra-hours-page__td-2 {
+  padding: 3.5rem 2rem;
+  text-align: center;
+}
+
+.student-extra-hours-page__div-1 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-extra-hours-page__div-2 {
+  font-size: 15px;
+  font-weight: 650;
+  color: #0F172A;
+}
+
+.student-extra-hours-page__div-3 {
+  font-size: 13px;
+  color: #64748B;
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+.student-extra-hours-page__div-4 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.student-extra-hours-page__button-1 {
+  margin-top: 4px;
+  padding: 3px 8px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--color);
+}

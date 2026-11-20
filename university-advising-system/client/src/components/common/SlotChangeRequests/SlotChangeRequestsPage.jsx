@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeading, Notice, StateBlock } from '../../administrator/ui';
 import SlotChangeStatus from './SlotChangeStatus';
-import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
-import '../../common/StudentFilters/StudentFilterDrawer.css';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import './slotChangeRequests.css';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
@@ -263,11 +262,11 @@ export default function SlotChangeRequestsPage({
         </div>
 
         <div className="filter-bar__actions">
-          <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
 
-      <StudentFilterDrawer
+      <FilterDrawer
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}

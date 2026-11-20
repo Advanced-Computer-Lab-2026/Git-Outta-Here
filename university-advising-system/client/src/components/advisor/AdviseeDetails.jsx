@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './AdviseeDetails.css';
 export default function AdviseeDetails() {
   return (
-    <div className="adviseedetails-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="adviseedetails-card advisee-details__div-1">
       <h3>Advisee Academic Transcript and Standing</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for AdviseeDetails.</p>
+      <p className="advisee-details__p-1">Component module for AdviseeDetails.</p>
     </div>
   );
 }

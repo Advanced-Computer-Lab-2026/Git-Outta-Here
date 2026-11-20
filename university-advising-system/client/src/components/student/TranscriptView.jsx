@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './TranscriptView.css';
 export default function TranscriptView() {
   return (
-    <div className="transcriptview-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="transcriptview-card transcript-view__div-1">
       <h3>Academic history, grades, and completed credits</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for TranscriptView.</p>
+      <p className="transcript-view__p-1">Component module for TranscriptView.</p>
     </div>
   );
 }

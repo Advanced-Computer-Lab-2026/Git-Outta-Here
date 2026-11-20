@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './CourseManagement.css';
 export default function CourseManagement() {
   return (
-    <div className="coursemanagement-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="coursemanagement-card course-management__div-1">
       <h3>Master Course Catalog Management</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for CourseManagement.</p>
+      <p className="course-management__p-1">Component module for CourseManagement.</p>
     </div>
   );
 }

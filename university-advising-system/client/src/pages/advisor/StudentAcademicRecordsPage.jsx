@@ -7,6 +7,7 @@ import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css'
 import '../administrator/adminStudents.css';
 import '../../components/common/ExtraHours/extraHours.css';
 
+import './StudentAcademicRecordsPage.css';
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
@@ -101,7 +102,7 @@ function CoursesTable({ courses, mode, totals, emptyText }) {
             </tr>
           ) : (
             courses.map((c, i) => (
-              <tr key={`${c.courseCode || c.courseId || c._id || i}-${i}`} style={{ cursor: 'default' }}>
+              <tr key={`${c.courseCode || c.courseId || c._id || i}-${i}`} className="student-academic-records-page__tr-1">
                 <td><strong>{c.courseCode}</strong></td>
                 <td>{c.courseName}</td>
                 <td>{c.creditHours} hrs</td>
@@ -114,7 +115,7 @@ function CoursesTable({ courses, mode, totals, emptyText }) {
         </tbody>
         {mode === 'completed' && hasCourses && totals && (
           <tfoot>
-            <tr style={{ fontWeight: 600, fontSize: 13, color: '#374151' }}>
+            <tr className="student-academic-records-page__tr-2">
               <td></td>
               <td></td>
               <td>{totals.totalCreditsEarned ?? 0} hrs</td>
@@ -209,7 +210,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
 
   return (
     <div className="admin-students">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
+      <div className="student-academic-records-page__div-1">
         <header className="admin-students__heading">
           <p>{isStudentViewer ? 'Academic' : 'People'}</p>
           <h2>Academic Records</h2>
@@ -225,7 +226,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
       {!loading && !error && academicData && (
         <>
           {summary && (
-            <div className="profile-page" style={{ marginBottom: 16, gap: 0 }}>
+            <div className="profile-page student-academic-records-page__div-2">
               <article className="profile-dossier slot-details__profile">
                 <div className="profile-dossier__header">
                   <div className="profile-dossier__identity">
@@ -238,39 +239,39 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
                 </div>
                 <div className="profile-dossier__section">
                   <dl className="profile-dossier__grid slot-details__fields">
-                    <DetailField label="Student name" value={summary.studentName || '-'} />
-                    <DetailField label="Advisor" value={summary.advisor || 'Unassigned'} />
-                    <DetailField label="Major" value={summary.major || '-'} />
-                    <DetailField label="Cumulative GPA" value={summary.cumulativeGPA ?? summary.gpa ?? 'N/A'} />
-                    <DetailField label="Current semester" value={summary.currentSemester ?? '-'} />
+                    <DetailField label="Student name" value={summary.studentName || '-'}/>
+                    <DetailField label="Advisor" value={summary.advisor || 'Unassigned'}/>
+                    <DetailField label="Major" value={summary.major || '-'}/>
+                    <DetailField label="Cumulative GPA" value={summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}/>
+                    <DetailField label="Current semester" value={summary.currentSemester ?? '-'}/>
                   </dl>
                 </div>
               </article>
             </div>
           )}
 
-          <div className="content-section-box" style={{ marginTop: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div className="content-section-box student-academic-records-page__div-3">
+            <div className="student-academic-records-page__div-4">
+              <div className="student-academic-records-page__div-5">
                 {['completed', 'current', 'remaining'].map((tab) => (
                   <button
                     key={tab}
                     type="button"
-                    className={`chip${historyTab === tab ? ' is-active' : ''}`}
-                    style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
+                    className={`chip${historyTab === tab ? ' is-active' : ''} student-academic-records-page__button-1`}
+                    
                     onClick={() => setHistoryTab(tab)}
                   >
                     {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="student-academic-records-page__div-6">
                 {historyTab === 'completed' && years.length > 0 && (
                   <select
-                    className="filter-select"
+                    className="filter-select student-academic-records-page__select-1"
                     value={effectiveYear}
                     onChange={(e) => setSelectedYear(e.target.value)}
-                    style={{ padding: '6px 10px', fontSize: 12, height: 34 }}
+                    
                     aria-label="Academic year"
                   >
                     {years.map((y) => (
@@ -282,19 +283,19 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
             </div>
 
             {historyTab === 'completed' ? (
-              <div style={{ display: 'grid', gap: 28 }}>
+              <div className="student-academic-records-page__div-7">
                 {(selectedYearData?.transcripts || defaultTranscripts(effectiveYear || '')).map((t) => (
                   <div key={t.key || t.label}>
-                    <h4 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600 }}>{t.label}</h4>
-                    <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript." />
+                    <h4 className="student-academic-records-page__h4-1">{t.label}</h4>
+                    <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript."/>
                   </div>
                 ))}
                 {years.length === 0 && <div className="admin-students__empty">No completed courses found.</div>}
               </div>
             ) : historyTab === 'current' ? (
-              <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category." />
+              <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category."/>
             ) : (
-              <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category." />
+              <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category."/>
             )}
           </div>
         </>

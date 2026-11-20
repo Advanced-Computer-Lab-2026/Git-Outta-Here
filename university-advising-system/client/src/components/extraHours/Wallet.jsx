@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './Wallet.css';
 export default function Wallet() {
   return (
-    <div className="wallet-card" style={{ padding: '1.5rem', background: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+    <div className="wallet-card wallet__div-1">
       <h3>Advising Account Balance and Credits</h3>
-      <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Component module for Wallet.</p>
+      <p className="wallet__p-1">Component module for Wallet.</p>
     </div>
   );
 }

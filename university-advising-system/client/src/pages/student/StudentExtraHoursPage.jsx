@@ -5,6 +5,7 @@ import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import '../../components/common/ExtraHours/extraHours.css';
 
+import './StudentExtraHoursPage.css';
 export default function StudentExtraHoursRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,13 +73,13 @@ export default function StudentExtraHoursRequestsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="6" className="text-center" style={{ padding: '2rem' }}>Loading your approved requests...</td></tr>
+              <tr><td colSpan="6" className="text-center student-extra-hours-page__td-1">Loading your approved requests...</td></tr>
             ) : requests.length === 0 ? (
               <tr>
-                <td colSpan="6" style={{ padding: '3.5rem 2rem', textAlign: 'center' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                    <div style={{ fontSize: '15px', fontWeight: 650, color: '#0F172A' }}>No Approved Extra-Hours Petitions</div>
-                    <div style={{ fontSize: '13px', color: '#64748B', maxWidth: 460, lineHeight: 1.5 }}>
+                <td colSpan="6" className="student-extra-hours-page__td-2">
+                  <div className="student-extra-hours-page__div-1">
+                    <div className="student-extra-hours-page__div-2">No Approved Extra-Hours Petitions</div>
+                    <div className="student-extra-hours-page__div-3">
                       When your academic advisor petitions for overload credit hours and they receive coordinator approval, they will appear here with full pricing breakdowns and settlement options.
                     </div>
                   </div>
@@ -111,7 +112,7 @@ export default function StudentExtraHoursRequestsPage() {
                     </span>
                   </td>
                   <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div className="student-extra-hours-page__div-4">
                       <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
                         {req.settlementStatus || 'UNSETTLED'}
                       </span>
@@ -135,17 +136,7 @@ export default function StudentExtraHoursRequestsPage() {
                               method: req.settlementOption === 'WALLET' ? 'Student Digital Wallet' : req.settlementStatus === 'DEFERRED' ? 'Next University Installment' : 'Payment Gateway (Sandbox)'
                             });
                           }}
-                          style={{
-                            marginTop: 4,
-                            padding: '3px 8px',
-                            background: '#FFFFFF',
-                            border: '1px solid #CBD5E1',
-                            borderRadius: 6,
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            color: req.settlementStatus === 'PAID' ? '#166534' : '#334155'
-                          }}
+                          className="student-extra-hours-page__button-1" style={{ '--color': req.settlementStatus === 'PAID' ? '#166534' : '#334155' }}
                         >
                           {req.settlementStatus === 'PAID' ? 'View Receipt' : 'View Confirmation'}
                         </button>
