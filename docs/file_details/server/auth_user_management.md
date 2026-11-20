@@ -12,12 +12,6 @@ Maps incoming HTTP requests to controller methods.
 - `POST /setup-password` $\rightarrow$ `authController.setupPassword` (Activation for new staff)
 - `GET /me` $\rightarrow$ `authController.getCurrentUser` (Protected: returns role-conditional profile)
 - `POST /logout` $\rightarrow$ `authController.logout` (Protected)
-- **Generic User CRUD** (Protected):
-    - `GET /` $\rightarrow$ `authController.getAll`
-    - `GET /:id` $\rightarrow$ `authController.getById`
-    - `POST /` $\rightarrow$ `authController.create`
-    - `PUT /:id` $\rightarrow$ `authController.update`
-    - `DELETE /:id` $\rightarrow$ `authController.remove`
 
 ### 2. Controller: `authController.js`
 Orchestrates the request/response cycle for identity operations.

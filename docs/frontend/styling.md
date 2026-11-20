@@ -89,7 +89,5 @@ Tools are in `university-advising-system/refactor-reference/tools/` (they need `
 
 ## 8. Known leftovers
 
-- 42 component and page files have no importer (listed in `docs/file_structure/client_structure.md`).
-- `pages/advisor/StudentsPage.jsx` contains a large block of commented-out code.
 - The payment receipt (`PaymentReceipt.jsx`), reachable only after a completed payment, was converted by hand and not covered by the snapshot tests.
 - `legacy-aliases.css` and the `!important` declarations are still to be retired page by page.

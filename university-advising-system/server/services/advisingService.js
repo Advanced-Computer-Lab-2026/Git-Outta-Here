@@ -24,14 +24,6 @@ const { setWorkflowStatus } = require('../utils/workflowStatus');
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
 
-// const REMOVAL_REASONS = {
-//   FIRST_MAKEUP: "First makeup eligibility",
-//   SECOND_MAKEUP: "Second makeup eligibility (1-2 failed courses)",
-//   INCORRECT_DESIGNATION: "Incorrect mandatory designation",
-//   HOURS_EXCEEDED: "Completed more than 157 hours",
-//   RESTRICTED_PAIR: "Avoid restricted pairs (CS/Math/Physics) in same term"
-// };
-
 /**
  * Requirements 59 & 73:
  * "view an advising student's advising reason, system-calculated credit-hour allowance, schedule status..."

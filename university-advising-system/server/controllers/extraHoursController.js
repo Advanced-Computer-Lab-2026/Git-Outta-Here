@@ -375,17 +375,12 @@ exports.refundOrCancel = async (req, res, next) => {
     const refundType = request.settlementStatus === 'Paid' ? 'WALLET_REFUND' : 'DEFERRED_CANCEL';
 
     // 3. REVERSE THE MONEY
-        if (refundType === 'WALLET_REFUND') {
-      console.log("Processing Wallet Refund for Student:", student.studentId);
-      console.log("Looking for Wallet linked to User ID:", student.user);
-      
+    if (refundType === 'WALLET_REFUND') {
       const wallet = await Wallet.findOne({ student: student.user });
       
       if (wallet) {
-        console.log("Wallet found! Old balance:", wallet.balance);
         wallet.balance += request.itemizedCost.totalCost;
         await wallet.save();
-        console.log("Wallet saved! New balance:", wallet.balance);
 
         await WalletTransaction.create({
           wallet: wallet._id,

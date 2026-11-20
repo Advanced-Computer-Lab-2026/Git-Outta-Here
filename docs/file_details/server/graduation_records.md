@@ -14,7 +14,6 @@ Handles student-specific academic records and transcript generation.
 - `GET /search` $\rightarrow$ `studentController.search` (Search by student ID, name, or email).
 - `GET /:id` $\rightarrow$ `studentController.getById` (Fetches detailed student profile including advisor history).
 - `PATCH /:id/advisor` $\rightarrow$ `studentController.assignAdvisor` (Coordinator only: assigns an advisor to a student).
-- **Generic CRUD**: `GET /`, `POST /`, `PUT /:id`, `DELETE /:id`.
 
 #### `advisorRoutes.js` (Student-related endpoints)
 Provides advisor-specific views of student data.
@@ -73,10 +72,6 @@ The primary handler for academic records and student management.
 #### `exitExamController.js` (Req. 120)
 - `createExitExamRequest(req, res, next)`: creates a `PENDING` exit-exam request, then sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
 
-### 3. Services
-#### `graduationService.js`
-Contains the business rules for calculating graduation progress and degree audits.
-
 ### 4. Models
 - **`Student.js`**: The student profile.
   - **Fields**: `studentId` (unique), `studentType` (`NORMAL` | `ADVISING`), `major` (CS/DMET), `currentSemester`, `academicStanding`, `enrollmentStatus`, `advisor` (ref), `advisorHistory` (array).
@@ -89,7 +84,6 @@ Contains the business rules for calculating graduation progress and degree audit
 ### 5. Utils
 - **`transcriptData.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
 - **`transcriptPdf.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data.
-- **`pdfGenerator.js`**: General utility for creating PDF documents (receipts, etc.).
 
 ## Functionality Summary
 This system handles a complex academic record-keeping process:

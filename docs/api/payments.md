@@ -28,8 +28,8 @@ Fetches the wallet balance and a chronological ledger of all transactions (newes
   }
   ```
 
-### 2. Generic CRUD
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Internal management of wallet accounts).
+### 2. Wallet records
+- `GET /`, `GET /:id`, `POST /` (internal management of wallet accounts).
 
 ---
 
@@ -53,13 +53,8 @@ Refunds a paid extra-hours charge to the student wallet or cancels an unpaid def
 - **Auth**: `COORDINATOR` or `ADMINISTRATOR`.
 - **Response**: `200 OK` with the updated request.
 
-### `POST /api/payments`
-Processes a payment for fees or extra hours.
-- **Auth**: Required.
-- **Response**: `201 Created`.
-
-### Generic CRUD
-- `GET`, `PUT`, `DELETE` endpoints for both `/api/extra-hours` and `/api/payments`.
+### Payment receipts (`/api/payments`)
+- `GET /api/payments`, `GET /api/payments/:id` and `GET /api/payments/:id/pdf` (receipt PDF). Payments are created by `POST /api/extra-hours/:id/pay`.
 
 ## Extra-hours rules
 

@@ -15,12 +15,6 @@ const advisingReminderService = require('../services/advisingReminderService');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 // Controller: Schedule retrieval, generation, and validation
-exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
-exports.getById = async (req, res) => successResponse(res, { id: req.params.id }, 'Fetched record');
-exports.create = async (req, res) => successResponse(res, req.body, 'Created successfully', 201);
-exports.update = async (req, res) => successResponse(res, req.body, 'Updated successfully');
-exports.remove = async (req, res) => successResponse(res, { id: req.params.id }, 'Removed successfully');
-
 // Req. 30
 exports.assignGroup = async (req, res, next) => {
   try {

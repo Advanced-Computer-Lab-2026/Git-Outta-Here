@@ -43,7 +43,7 @@ Implements the extra-hours lifecycle: advisor petition, coordinator decision, se
 - `refundOrCancel(req, res, next)`: performs the actual wallet refund or deferred-charge cancellation, revokes the related courses, appends `refundHistory`, and notifies the student.
 
 #### `paymentController.js`
-Provides standard CRUD operations for managing payments.
+Lists payments (`getAll`), returns one (`getById`) and streams the receipt PDF (`downloadReceiptPDF`).
 
 #### `walletController.js`
 Handles the financial state of the student.
@@ -55,10 +55,6 @@ Handles the financial state of the student.
   - **Returns**: `{ balance, transactions }`.
 
 ### 3. Services
-#### `extraHoursService.js`
-Contains the business rules and criteria evaluation for determining if a student is eligible for credit overloads.
-#### `paymentService.js`
-Handles the logic for payment processing and interfacing with payment gateways.
 
 ### 4. Models
 - **`ExtraHoursRequest.js`**: Request for additional credit hours.
@@ -72,4 +68,3 @@ The financial system operates as a virtual ledger:
 1.  **Wallet-Centric**: Every student has a `Wallet` that tracks their current balance.
 2.  **Transaction History**: Every change to the balance is recorded as a `WalletTransaction`, providing a full audit trail.
 3.  **Extra Hours Workflow**: Students request extra hours $\rightarrow$ Admin/Advisor approves $\rightarrow$ A charge is created (potentially as a `DeferredCharge`) $\rightarrow$ Payment is made $\rightarrow$ Wallet balance is updated.
-4.  **Payment Integration**: The `paymentService` acts as the bridge between the university's internal ledger and external payment processors.

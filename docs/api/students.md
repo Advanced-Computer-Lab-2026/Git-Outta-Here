@@ -62,12 +62,10 @@ Assigns a new advisor to a student.
 - **Logic**: Updates the student record, creates a `ScheduleActivity` audit log, and sends the newly assigned advisor an `ADVISOR_ASSIGNED / ASSIGNED` notification (Req. 119).
 - **Response**: `200 OK` with `{ "studentId": "...", "advisorId": "..." }`. If the advisor is already assigned, the response is idempotent and no new notification is created.
 
-### 8. Generic CRUD
-- `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of student records).
 
 ## Access rules and validation
 
-- `GET /api/students`, `/filter`, `/search`, `/:id` and POST/PUT/DELETE: COORDINATOR or ADMINISTRATOR only. `PUT /api/users/status`, terms and courses writes: ADMINISTRATOR only. Advisor add/remove/lookup: COORDINATOR only.
+- `GET /api/students`, `/filter`, `/search` and `/:id`: COORDINATOR or ADMINISTRATOR only (advisors use `GET /api/advisors/students/:id/profile` for advising students). `PUT /api/users/status`, terms and courses writes: ADMINISTRATOR only. Advisor add/remove/lookup: COORDINATOR only.
 - `PATCH /api/students/:id/advisor`: `400` for a missing/invalid id, an inactive student or advisor, or a student that is not an `ADVISING` student; `404` for unknown ids.
 - `GET /api/advisors/lookup?email=`: also returns the registry name of staff who have no account yet; `404` otherwise.
 - Terms: `400` when the term ends before it starts, teaching dates leave the term, a deadline is outside the term, or the name is not `Winter|Spring|Summer YYYY`.

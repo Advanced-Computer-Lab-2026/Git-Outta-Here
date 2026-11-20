@@ -26,10 +26,5 @@ router.get('/me', auth, controller.getCurrentUser);
 router.post('/logout', auth, controller.logout);
 
 // Existing generic CRUD routes (kept as-is).
-router.get('/', auth, controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 
 module.exports = router;

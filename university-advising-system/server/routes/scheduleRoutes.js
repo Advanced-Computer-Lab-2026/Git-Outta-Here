@@ -41,10 +41,5 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 // Req. 34 — eligible swap groups
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
-router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 
 module.exports = router;

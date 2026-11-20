@@ -277,11 +277,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `POST /courses/import`
 - `PUT /courses/:id`
 
-### `exitExamService`
-
-- `GET /exit-exams/status`
-- `POST /exit-exams/register`
-
 ### `extraHoursService`
 
 - `GET /extra-hours/:id`
@@ -337,11 +332,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `PUT /offerings/:id`
 - `PUT /offerings/:id/slots/:id`
 
-### `paymentService`
-
-- `GET /payments/verify/:id`
-- `POST /payments/charge`
-
 ### `profileService`
 
 - `GET /profile/me`
@@ -368,14 +358,10 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `POST /schedules/slots/request`
 - `POST /schedules/swaps`
 
-### `slotChangeService`
-
-- `GET /slot-changes`
-- `POST /slot-changes`
-
 ### `studentService`
 
 - `GET /advisors`
+- `GET /advisors/students/:id/profile`
 - `GET /exit-exams`
 - `GET /extra-hours`
 - `GET /mandatory-courses`
@@ -387,11 +373,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /students/search`
 - `GET /swaps`
 - `PATCH /students/:id/advisor`
-
-### `swapService`
-
-- `GET /swaps/pending`
-- `POST /swaps`
 
 ### `templateService`
 
@@ -415,8 +396,3 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `GET /users`
 - `PUT /users/status`
-
-### `walletService`
-
-- `GET /wallet/balance`
-- `GET /wallet/transactions`

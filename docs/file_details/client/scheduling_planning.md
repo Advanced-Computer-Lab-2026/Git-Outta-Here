@@ -12,8 +12,6 @@ Weekly schedule views, schedule swaps and slot changes for students, schedule te
 
 **Logic of the slot-change dialog:** the student chooses a slot of the schedule and enters an optional preference note. `submitSlotChange` sends `{ courseCode, componentType, currentGroup, preferenceNote }`; on success the dialog closes and the page reloads, and on failure an error toast shows the API message. The "My Slot Change Requests" table is filled by `getMySlotRequests`, and a pending request can be withdrawn through `withdrawSlotRequest`. Clicking a row opens `SlotRequestDetailsModal` (status badge from `SlotChangeStatus`).
 
-`pages/student/SchedulePage.jsx` is a placeholder heading page and is not routed.
-
 ## 2. Student: registered courses
 
 | Layer | File | What it does |
@@ -30,8 +28,6 @@ Weekly schedule views, schedule swaps and slot changes for students, schedule te
 | Pages | `pages/student/StudentSwaps.jsx` | Two tabs: *My Requests* (`getMySwapRequests`, withdraw through `withdrawSwapRequest`) and *Eligible Requests* (`getEligibleOpenSwaps`, accept through `completeSwapRequest`). The *Request Swap* button is disabled with a reason when the swap deadline has passed. |
 | | `pages/student/StudentRequestSwap.jsx` | Shows the student's current week and one candidate group at a time in `components/student/SwapScheduleCarousel.jsx`; groups come from `getSwapEligibleGroups`, schedules from `getWeeklySchedule`; submitting calls `createSwapRequest`. |
 | Service | `scheduleService` | `getMySwapRequests` → `GET /schedules/swaps/my`; `getEligibleOpenSwaps` → `GET /schedules/swaps/eligible`; `createSwapRequest` → `POST /schedules/swaps`; `completeSwapRequest` → `PATCH /schedules/swaps/:id/complete`; `withdrawSwapRequest` → `PATCH /schedules/swaps/:id/withdraw`; `getSwapEligibleGroups` → `GET /schedules/:id/swap-eligible-groups`. |
-
-`services/swapService.js` (`POST /swaps`, `GET /swaps/pending`) exists but no component imports it.
 
 ## 4. Student: scheduling preferences
 
@@ -57,10 +53,5 @@ Weekly schedule views, schedule swaps and slot changes for students, schedule te
 
 ## 7. Other files
 
-- `utils/scheduleUtils.js`: time calculations, overlap detection and calendar formatting helpers.
-- `services/slotChangeService.js` exists but no component imports it; the advisor and coordinator slot-change pages pass `advisorService` or `coordinatorService` as the `service` prop of the shared `components/common/SlotChangeRequests/SlotChangeRequestsPage.jsx`.
+- The advisor and coordinator slot-change pages pass `advisorService` or `coordinatorService` as the `service` prop of the shared `components/common/SlotChangeRequests/SlotChangeRequestsPage.jsx`.
 - Shared look: the weekly grid uses the `admin-schedule__*` classes in `components/schedule/adminSchedule.css`; tables use the shared `Table` (see `docs/frontend/styling.md`).
-
-## Unused files in this area
-
-`components/schedule/ScheduleSwap.jsx`, `components/schedule/SlotChangeRequest.jsx`, `components/advisor/ScheduleBuilder.jsx`, `components/advisor/ScheduleValidation.jsx`, `components/advisor/SlotSelector.jsx` and `components/advisor/RequestList.jsx` have no importer; the flows above replaced them.

@@ -11,7 +11,5 @@ router.get('/', auth, controller.getAll);
 router.get('/history/:studentId', auth, role(['STUDENT', 'COORDINATOR', 'ADMINISTRATOR']), controller.getWalletHistory);
 router.get('/:id', auth, controller.getById);
 router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 
 module.exports = router;

@@ -28,9 +28,6 @@ router.get('/filter', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.f
 router.get('/search', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.search);
 router.get('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
 router.get('/advising-details/:id', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAdvisingDetails);
-router.post('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.create);
-router.put('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.update);
-router.delete('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.remove);
 router.patch('/:id/advisor', auth, role(['COORDINATOR']), controller.assignAdvisor);
 
 module.exports = router;

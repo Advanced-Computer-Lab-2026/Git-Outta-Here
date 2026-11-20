@@ -5,8 +5,6 @@
  * components/administrator/ui/adminUI.css and its role-prefixed copies), so adopting a token
  * never changes how a page looks. Role/feature prefixes (--admin-, --asb-, --gp-, --sf-,
  * --sfd-, --acct-) are replaced by these generic names during the CSS standardization stage.
- *
- * Optional alternate palettes live in ./themes/ (Material 3 export) and are NOT loaded by default.
  */
 
 :root {

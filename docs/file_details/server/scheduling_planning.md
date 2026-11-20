@@ -16,11 +16,10 @@ Handles the retrieval and assignment of student schedules.
 - `GET /:studentId/courses` $\rightarrow$ `scheduleController.getRegisteredCourses` (Returns course list and total credit hours).
 - `GET /:studentId/courses/:courseCode` $\rightarrow$ `scheduleController.getCourseSlots` (Returns specific slots for one course).
 - `GET /:studentId/swap-eligible-groups` $\rightarrow$ `scheduleController.getSwapEligibleGroups` (Finds other groups with the same course set).
-- **Generic CRUD**: `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`.
 
 #### `preferenceRoutes.js`
 Handles student scheduling preferences (days off, time slots).
-- (Implemented via generic CRUD mapping to `preferenceController`).
+- `POST /submit` $\rightarrow$ `preferenceController.submitPreferences`, `GET /my` $\rightarrow$ `getMyPreferences`.
 
 #### `swapRoutes.js` / `slotChangeRoutes.js` / `templateRoutes.js`
 Handles the life-cycle of slot modifications and the management of schedule templates.
@@ -76,8 +75,6 @@ Handles the student side of slot-change requests. Both handlers run only for `ST
   - **Returns**: `200` with an empty data object.
 
 ### 3. Services
-#### `scheduleValidationService.js`
-Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
 #### `advisingReminderService.js` (**Req. 121**)
 Reminder engine for advising deadlines. All functions are internal to the server.
 - `isReminderDue({ advisingDeadline, now, leadDays })`
@@ -103,9 +100,6 @@ Reminder engine for advising deadlines. All functions are internal to the server
 - `startScheduler()` / `stopScheduler()`
   - **Logic**: 30-second kickoff + 6-hour interval (both `unref()`ed); no-op when `NODE_ENV === 'test'`.
 
-#### `scheduleValidationService.js`
-Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
-
 ### 4. Models
 - **`ProcessedSchedule.js`**: The finalized schedule assigned to a student.
   - **Fields**: `student` (ref), `term`, `studyGroup`, `slots` (embedded array of course code, component type, day, time, room, instructor), `scheduleStatus` (e.g., `Processed`).
@@ -115,7 +109,6 @@ Contains the logic for prerequisite checking, time conflict detection, and credi
   - **Fields**: `student` (ref), `term` (ref), `preferredDaysOff`, `preferredDaysToAttend`, `preferredTimeSlots`, `preferredGroups`, `priorityOrder`.
 - **`SwapRequest.js`**: Request to swap slots between two students.
 - **`SlotChangeRequest.js`**: Request to move a single course slot.
-- **`ScheduleGroup.js`**: Metadata for cohort groupings.
 - **`Student.js`**: Advising-deadline reminder delivery pointers (Req. 121).
   - **Fields**: `advisingReminder.email.lastTerm` / `advisingReminder.email.lastSentAt` (per-term email dedup), `advisingReminder.notification.lastTerm` / `advisingReminder.notification.lastSentAt` (per-term in-app bell dedup). Mirrors the Req. 118 `probationWarning` pointers.
 

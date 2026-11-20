@@ -64,8 +64,7 @@ university-advising-system/server/
 │   ├── Payment.js                        # Schema for completed financial transactions
 │   ├── ProcessedSchedule.js              # Schema for finalized student schedules
 │   ├── RegisteredStaff.js                # Schema for university staff registry
-│   ├── ScheduleActivity.js               # Placeholder schema (not used by any controller)
-│   ├── ScheduleGroup.js                  # Schema for grouping related schedules
+│   ├── ScheduleActivity.js               # Audit entry written when an advisor is assigned to a student
 │   ├── ScheduleTemplate.js               # Schema for reusable schedule patterns
 │   ├── SchedulingPreference.js           # Schema for student/advisor time preferences
 │   ├── SlotChangeRequest.js              # Schema for requests to move a course slot
@@ -100,8 +99,6 @@ university-advising-system/server/
 │   ├── userRoutes.js                     # Routes for /api/users
 │   └── walletRoutes.js                   # Routes for /api/wallet
 ├── scripts/                              # One-off maintenance and diagnostic scripts
-│   ├── diagSlot.js                       # Diagnostic: checks slot-change request data against the advising-requests query
-│   ├── fixWalletRelatedRequest.js        # One-off data fix for a wallet transaction label (its first require is not resolvable as written)
 │   └── migrateStatuses.js                # One-off migration of stored statuses to the requirement values (--dry-run first)
 ├── seed/                                 # Database initialization
 │   ├── data/                             # JSON files containing initial seed data
@@ -116,32 +113,25 @@ university-advising-system/server/
 │   │   └── seedWallet.js                 # Initializes test wallets and transactions
 │   └── seed.js                           # Script to populate the database with initial data
 ├── services/                             # Core business logic used by controllers
-│   ├── activityService.js                # Logic for tracking and retrieving activities
 │   ├── advisingReminderService.js        # Req. 121 advising-deadline reminder evaluation, mail + notification, scheduler
 │   ├── advisingService.js                # Advising schedule building, validation, processing and reopening
 │   ├── authService.js                    # Logic for password hashing and token generation
 │   ├── calendarService.js                # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js                   # Sends transactional emails via SMTP
-│   ├── extraHoursService.js              # Business rules for extra hours allocation
 │   ├── graduationPlanQueryService.js     # Graduation plan list, filter and search queries (Req. 110-112)
-│   ├── graduationService.js              # Logic for calculating graduation progress
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability
-│   ├── paymentService.js                 # Logic for processing financial transactions
 │   ├── probationService.js               # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
-│   ├── scheduleValidationService.js      # Placeholder stub for schedule validation
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler
 │   ├── templateAssignmentService.js      # Assigns students to standard schedule templates (Req. 28-30)
 │   └── userProfileService.js             # Logic for managing and updating user profiles
 ├── uploads/
 ├── utils/                                # Helper utilities
-│   ├── csvParser.js                      # Utility to import courses/users from CSV
 │   ├── emailValidator.js                 # Utility to check email formats
 │   ├── notificationEvents.js             # Req. 117/119/120/121 notification type/event catalogue and student audience rules
 │   ├── otp.js                            # Utility for generating one-time passwords
 │   ├── password.js                       # Utility for password hashing/comparison
-│   ├── pdfGenerator.js                   # Utility for creating PDF receipts/transcripts
 │   ├── pendingRequests.js                # Utility for listing students with pending requests
 │   ├── receiptPdf.js                     # Utility for creating payment receipt and deferred-payment confirmation PDFs
 │   ├── response.js                       # Utility for standardized API responses

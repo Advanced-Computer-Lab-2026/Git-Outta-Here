@@ -13,7 +13,7 @@ Handles the delivery and management of system notifications.
 
 #### `activityRoutes.js`
 Handles the auditing of system activities (e.g., advisor assignments).
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` $\rightarrow$ `activityController` (Standard CRUD for audit logs).
+- `GET /`, `GET /student/:studentId`, `GET /:activityId`, `POST /` → `activityController` (audit-log list, per-student history, one entry, manual entry).
 
 #### `calendarRoutes.js` (Req. 116)
 Handles third-party calendar connection and schedule synchronization. All routes are `STUDENT`-only and authenticated.
@@ -32,7 +32,7 @@ Handles third-party calendar connection and schedule synchronization. All routes
 #### `notificationController.js`
 Orchestrates notification retrieval. Every handler is strictly scoped by `req.user.id` to prevent users from accessing each other's notifications.
 #### `activityController.js`
-Standard CRUD for the `ScheduleActivity` model.
+List, per-student history, detail and create for audit entries.
 #### `calendarController.js`
 Wraps `calendarService` with a `handle` adapter that emits the standard `{ success, data, message }` envelope and maps `ServiceError.statusCode` to HTTP errors. `exportIcs` streams the calendar file instead of JSON and sets `Content-Disposition`, `X-Calendar-Timezone` and `X-Calendar-Event-Count`.
 
@@ -91,8 +91,6 @@ Socket.IO wiring on the existing HTTP server.
 | `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |
 | `services/advisingReminderService.js` | `runDueReminders` | `ADVISOR_DEADLINE_REMINDER / REMINDER` (Req. 121, assigned schedule open before the advising deadline) |
 
-#### `activityService.js`
-Logic for tracking and retrieving system-wide activities.
 #### `calendarService.js` (Req. 116)
 Google Calendar OAuth 2.0 integration and recurring-event generation.
 - `getAuthorizationUrl(userId, provider)`

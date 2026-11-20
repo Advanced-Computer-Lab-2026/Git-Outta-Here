@@ -103,8 +103,6 @@ Sends advising-deadline reminders (Req. 121) for assigned schedules that remain 
 - **Response**: `200 OK` with the evaluation summary (`term`, `dryRun`, `evaluated`, `remindersDue`, `remindersSent`, `notificationsCreated`, `retryableFailures`, `permanentFailures`, `failures`, `students[]`).
 - **Error Codes**: `400` for an invalid `termId`; `401` without a JWT; `403` for a role without coordinator/administrator rights; `404` when no term matches the selector.
 
-### 9. Generic CRUD
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).
 
 ## Swap and slot-change rules
 

@@ -1,40 +1,223 @@
 # University Advising System
 
-An enterprise-grade academic advising and course scheduling platform designed to streamline the interaction between students, advisors, and administrators in higher education institutions.
+An academic advising and course-scheduling platform that connects students, advisors, coordinators and administrators. Built for the DMET 706 course (University Scheduling Management System).
 
 ## 🎯 Motivation
-Managing academic schedules and degree audits manually is error-prone and time-consuming. This project aims to automate the scheduling process—particularly for "Normal" students via template-based assignment—and provide a structured approval pipeline for "Advising" students. By integrating a virtual wallet for extra-hours payments and a robust audit trail, the system ensures transparency and efficiency in academic administration.
+Managing academic schedules and degree audits by hand is error-prone and slow. This project automates the scheduling of "Normal" students through study-group templates and gives "Advising" students a structured pipeline: the advisor builds a draft, the student reviews it, the coordinator approves extra hours and graduation plans, and the schedule is processed. A virtual wallet for extra-hours payments, live notifications and an audit trail keep every decision visible.
 
-## 🚀 Features
-- **Student Portal**: 
-    - Automated weekly schedule visualization and registered course tracking.
-    - Slot swap requests and change petitions.
-    - Real-time graduation progress auditing and transcript generation (JSON/PDF).
-    - Digital wallet for managing extra-hours payments and fee history.
-    - Google Calendar synchronization over OAuth (recurring weekly class events) plus `.ics` export.
-    - Live notifications over Socket.IO for swaps, schedule review/processing, slot-change and extra-hours decisions, payments, deferrals, refunds, graduation plans and exit exams.
-- **Advisor Workspace**: 
-    - Comprehensive advisee roster with workflow status tracking.
-    - Live notifications when an advising student is assigned, or when an assigned student submits or withdraws a slot-change request.
-    - Email + in-app reminders (advising-deadline reminders) before the advising deadline for assigned schedules that remain open (Req. 121).
-    - Interactive schedule builder with real-time conflict detection.
-    - Approval queues for course removals and graduation plans.
-- **Coordinator Dashboard**: 
-    - Advisor-student assignment management.
-    - Department-wide financial records and extra-hours approval flow.
-    - Live notifications when a graduation plan is submitted or an exit-exam, mandatory-removal, extra-hours or financial-reversal request needs action.
-    - Email + in-app advising-deadline reminders before the advising deadline for assigned schedules that remain open (Req. 121).
-    - System-wide activity history for auditing.
-- **Administrator Console**: 
-    - Academic term lifecycle management (start/end dates, deadlines).
-    - Master course catalog configuration with bulk CSV import.
-    - User account provisioning and role management.
+## 🚧 Build Status
+The backend builds and all **827 Jest tests in 40 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
+
+- **Client has no automated tests.** The UI was checked by hand and with screenshot comparisons during the style refactor; the payment receipt screen (`PaymentReceipt.jsx`) was not covered by those comparisons.
+- **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
+- **Pending Work dashboard** (`/coordinator/pending-work`) lists exit-exam, extra-hours and slot-change requests but always shows an empty list for mandatory-course removals (that list is on the Mandatory Removals page, `/coordinator/requests/mandatory-removal`).
+- **Stored statuses.** Status values were aligned with `requirements.xlsx`. `server/scripts/migrateStatuses.js` converts data created before that change; it has not been run on any existing database, so old data may still hold the previous values until it is (`--dry-run` first).
+- **Payments are simulated.** The gateway is a sandbox with Stripe-style test card numbers; no real payment provider is connected.
+- **Email needs credentials.** Invitations, password resets and reminders use Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`); without them those emails fail while the rest of the app works. Google Calendar sync needs a Google OAuth client.
+- **Audit entries.** `POST /api/activity` lets staff create audit entries by hand, although audit entries should only be created by the system.
+- **Styling debt.** `styles/legacy-aliases.css` and some `!important` declarations remain to be retired page by page.
+- **First test run is slow**: `mongodb-memory-server` downloads a MongoDB binary once.
+
+All 37 backend bugs found while writing the tests are fixed; see `university-advising-system/testing/BUG_REPORT.md`.
+
+## 🎨 Code Style
+- **Language**: JavaScript (ES2022). Backend uses CommonJS (`require` / `module.exports`); the client uses ES modules and function components with hooks.
+- **Backend files** are camelCase with a layer suffix: `<feature>Controller.js`, `<feature>Routes.js`, `<feature>Service.js`, `<name>Middleware.js`, `<feature>Validator.js`. Models are PascalCase (`models/ExtraHoursRequest.js`); utilities are named for what they do (`utils/otp.js`, `utils/password.js`).
+- **Layering**: route -> controller -> service -> model. Controllers handle HTTP only; business rules live in services; shared status values live in `server/constants/statuses.js` and are written only through `setWorkflowStatus`.
+- **Comments**: every file starts with `// Requirements: <numbers> - <topic>` and controller handlers carry `// Req. <numbers>`, so each piece of code traces back to `requirements.xlsx`.
+- **Responses** always use `{ success, message, data }` through `server/utils/response.js`.
+- **Client**: components and pages are PascalCase (`StudentsPage.jsx`) with a `<Name>.css` next to them; shared colors, spacing and type are CSS tokens in `styles/tokens.css`; no inline styles.
+- **Tests**: named after the test-case IDs of the test workbook (`TC-123: ...`).
+
+## 📸 Screenshots
+Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.md`).
+
+| | |
+| :---: | :---: |
+| ![Login](docs/screenshots/login.png)<br>Login | ![Coordinator dashboard](docs/screenshots/coordinator-dashboard.png)<br>Coordinator dashboard |
+| ![Academic terms](docs/screenshots/admin-academic-terms.png)<br>Administrator: academic terms | ![Group schedules](docs/screenshots/coordinator-schedule-templates.png)<br>Coordinator: group schedule templates |
+| ![Advisor schedule builder](docs/screenshots/advisor-schedule-builder.png)<br>Advisor: schedule builder | ![Weekly schedule](docs/screenshots/student-weekly-schedule.png)<br>Student: weekly schedule |
+| ![Schedule swaps](docs/screenshots/student-schedule-swaps.png)<br>Student: schedule swaps | |
 
 ## 🛠 Tech Stack
-- **Frontend**: React 18, Vite 5, React Router 6, Axios, Socket.IO Client, React Context API (State Management). Plain CSS organized around shared design tokens (see [Frontend Architecture](#-frontend-architecture)).
-- **Backend**: Node.js, Express.js, Socket.IO, JWT (Authentication), Multer (CSV Uploads).
-- **Database**: MongoDB (Mongoose ODM).
-- **Utilities**: Bcrypt (Password Hashing), JSON Web Tokens, PDFKit (Transcript generation).
+- **MERN stack**: MongoDB (Mongoose ODM), Express.js, React 18 and Node.js.
+- **Frontend**: Vite 5, React Router 6, Axios, Socket.IO Client, React Context API for state, plain CSS built on shared design tokens.
+- **Backend**: Socket.IO (live notifications), JWT authentication, bcryptjs (password hashing), Multer and csv-parser (CSV import), PDFKit (transcripts and receipts), Nodemailer (email).
+- **Integrations**: Google Calendar over OAuth 2.0 (with `.ics` export) and a sandbox payment gateway.
+- **Testing**: Jest, Supertest and mongodb-memory-server.
+
+## 🚀 Features
+- **Student**: weekly schedule and registered courses; whole-schedule swaps and single-slot change requests; advising schedule review; graduation plan and exit-exam status; transcripts (JSON and PDF); wallet, extra-hours payment (wallet, card or installment deferral) and refund history; Google Calendar sync and `.ics` export; live notifications.
+- **Advisor**: advisee roster with workflow status; schedule builder with clash, capacity, prerequisite and credit-limit checks; mandatory-course removal requests; extra-hours requests; bachelor project; scheduling preferences; graduation plans and exit-exam requests; advising-deadline reminders.
+- **Coordinator**: student list, search and filters; advisor management and student-advisor assignment; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals, slot changes, graduation plans and exit exams; financial reversals; activity history.
+- **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings; user accounts.
+- **System**: role-based access control, immediate loss of access when an account is deactivated, requirement-driven status values, audit trail, probation evaluation and warnings, email and in-app notifications.
+
+## 💻 Code Examples
+
+**1. JWT authentication that also rejects deactivated accounts** (`server/middleware/authMiddleware.js`)
+```js
+const user = await User.findById(decoded.id).select('status').lean();
+if (!user || user.status !== 'ACTIVE') {
+  return res.status(401).json({ success: false, message: 'Account is deactivated or no longer exists' });
+}
+req.user = decoded;
+next();
+```
+
+**2. Role-based access control** (`server/middleware/roleMiddleware.js`)
+```js
+const roleMiddleware = (allowedRoles = []) => (req, res, next) => {
+  if (!req.user || !allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: `Forbidden: Requires one of [${allowedRoles.join(', ')}] permissions` });
+  }
+  next();
+};
+// usage: router.post('/', auth, role(['ADMINISTRATOR']), controller.create);
+```
+
+**3. Atomic seat reservation: all seats or none** (`server/services/templateAssignmentService.js`)
+```js
+async function reserveSeats(slotIds, n = 1) {
+  const results = await Promise.all(slotIds.map((id) =>
+    CourseSlot.updateOne(
+      { _id: id, $expr: { $lte: [{ $add: ['$assignedCount', n] }, '$maxCapacity'] } },
+      { $inc: { assignedCount: n } })));
+  const ok = results.map((r) => r.modifiedCount === 1);
+  if (ok.every(Boolean)) return true;
+  await Promise.all(slotIds.filter((_, i) => ok[i]).map((id) =>
+    CourseSlot.updateOne({ _id: id }, { $inc: { assignedCount: -n } })));
+  return false;
+}
+```
+
+**4. Single writer for student workflow status** (`server/utils/workflowStatus.js`)
+```js
+const setWorkflowStatus = (student, status) => {
+  let allowed = ALL_WORKFLOW_STATUSES;
+  if (student.studentType === 'NORMAL') allowed = NORMAL_WORKFLOW_STATUSES;
+  if (student.studentType === 'ADVISING') allowed = ADVISING_WORKFLOW_STATUSES;
+  if (!allowed.includes(status)) throw new Error(`Invalid workflow status "${status}" for a ${student.studentType} student`);
+  student.workflowStatus = status;
+  return student;
+};
+```
+
+**5. Academic term date validation** (`server/controllers/termController.js`)
+```js
+if (d.termEnd <= d.termStart) return 'The term must end after it starts';
+if (d.teachingStart < d.termStart || d.teachingEnd > d.termEnd) return 'Teaching dates must fall inside the term';
+if (d.advisingDeadline < d.termStart || d.advisingDeadline > d.termEnd) return 'The advising deadline must fall inside the term';
+```
+
+**6. Mandatory-course removal reasons** (`server/services/advisingService.js`)
+```js
+if (/first\s+makeup/.test(text)) return { valid: true };
+if (/second\s+makeup/.test(text)) {
+  const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
+  if (failed.size < 1 || failed.size > 2) return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
+  return { valid: true };
+}
+```
+
+## ⚙️ Installation & Setup
+Run every `npm` command below from the `university-advising-system/` folder (the npm workspace root).
+
+### Prerequisites
+- Node.js 18 or newer and npm
+- A MongoDB instance (local or Atlas)
+- Optional: a Gmail app password (email), a Google OAuth web client (calendar sync)
+
+### Setup Steps
+1. **Clone the repository** and open its root folder.
+2. **Install dependencies** (installs the root, client and server workspaces):
+   ```bash
+   cd university-advising-system
+   npm install
+   ```
+3. **Configure the environment.** Copy `university-advising-system/server/.env.example` to `server/.env` and fill in at least:
+   ```env
+   PORT=5000
+   MONGO_URI=your_mongodb_connection_string
+   JWT_SECRET=your_secure_random_secret
+   ```
+   Optional email: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_FROM`. Optional calendar sync:
+   ```env
+   GOOGLE_CLIENT_ID=your_google_oauth_client_id
+   GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+   GOOGLE_REDIRECT_URI=http://localhost:5173/student/calendar/callback
+   UNIVERSITY_TIMEZONE=Africa/Cairo
+   ```
+   The client reads `VITE_API_URL` from `client/.env` (the API base URL, for example `http://localhost:5000/api`).
+4. **Seed demo data** (optional; it empties the collections it seeds first, so never run it against data you want to keep; accounts are listed in `docs/testing/SEED_DATA_SUMMARY.md`):
+   ```bash
+   npm run seed
+   ```
+5. **Run the application** (API on port 5000, client on port 5173):
+   ```bash
+   npm run dev
+   ```
+   Build the client for production with `npm run build`.
+
+## 📖 API Reference
+All routes are under `/api`, use JSON and need `Authorization: Bearer <token>` except login. Responses are `{ success, message, data }`. The complete contract is in `docs/api/`.
+
+| Method | Route | Role | Purpose |
+| :--- | :--- | :--- | :--- |
+| POST | `/api/auth/login` | public | Log in with a GUC email and password; returns a JWT and the role |
+| GET | `/api/auth/me` | any | Profile of the logged-in user |
+| GET | `/api/students` | Coordinator, Administrator | Student list with workflow status, advisor and study group |
+| PATCH | `/api/students/:id/advisor` | Coordinator | Assign an advisor to an advising student |
+| GET | `/api/advisors/students/:id/profile` | Advisor | Profile of an advising student |
+| POST | `/api/terms` | Administrator | Create an academic term with its dates and deadlines |
+| POST | `/api/courses/import-csv` | Administrator | Bulk import courses from a CSV file |
+| POST | `/api/schedules/slots/request` | Student | Ask to change one slot of a schedule under review |
+| POST | `/api/slot-changes/advising-requests/:id/decision` | Advisor, Coordinator | Approve or reject a slot-change request |
+| POST | `/api/extra-hours` | Advisor | Request extra credit hours for an assigned advising student |
+| PUT | `/api/extra-hours/:id` | Coordinator | Approve or reject an extra-hours request |
+| POST | `/api/extra-hours/:id/pay` | Student | Pay with the wallet or the sandbox gateway |
+| POST | `/api/graduation/:id/submit` | Advisor | Submit a graduation plan draft to the coordinator |
+
+Example:
+```http
+POST /api/auth/login
+{ "email": "mina.abdelmassih@guc.edu.eg", "password": "<seed password>" }
+```
+
+## 🧪 Tests
+All backend tests are in `university-advising-system/testing/` (Jest + Supertest). They run against an in-memory MongoDB seeded with `server/seed/seed.js`, so no real data is touched and no `.env` values are needed.
+```bash
+npm test
+```
+Result: 40 suites, 827 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Examples:
+
+| Test | What it checks | File |
+| :--- | :--- | :--- |
+| TC-001 | An active student logs in and receives a token and the STUDENT role | `university-advising-system/testing/integration/auth/authentication.test.js` |
+| TC-350 | A token issued before deactivation stops working afterwards | `university-advising-system/testing/integration/auth/authentication.test.js` |
+| TC-240 | A full group refuses further students | `university-advising-system/testing/integration/catalogue/templates.test.js` |
+| TC-392 | Another student cannot withdraw my slot-change request | `university-advising-system/testing/integration/schedules/slotChanges.test.js` |
+| TC-436 | An extra-hours request that was already decided cannot be decided again | `university-advising-system/testing/integration/finance/extraHoursRules.test.js` |
+| TC-193 | An exit exam is only allowed for a student with exactly one failed course | `university-advising-system/testing/integration/graduation/graduationPlanRules.test.js` |
+| X-01 / X-02 | Every route is reachable only by the roles the requirements name | `university-advising-system/testing/integration/security/rbac.test.js` |
+
+## 🤝 Contribute
+1. Fork the repository and create a branch (`git checkout -b feature/short-description`).
+2. Read `docs/file_structure/` and the API docs for the area you change, and keep the file naming, layering and `// Requirements:` comments described in Code Style.
+3. Add or update Jest tests; `npm test` must pass.
+4. Keep the documentation in `docs/` in step with the code.
+5. Open a pull request describing what changed and which requirements it covers.
+
+Bug reports are welcome. Please include the steps, the role used and the expected result.
+
+## 🙏 Credits
+- Official documentation of React, Vite, React Router, Express, Mongoose, MongoDB, Socket.IO, Jest, Supertest, PDFKit, Nodemailer and the Google Calendar API.
+- AI assistants helped with code review, test writing and documentation; the conversation logs are in `ai-chat-logs/`.
+- Course material and the project specification of DMET 706 (`ACL Project Information`, `requirements.xlsx`).
+- Add here any other tutorial, article or YouTube video you used.
+
+## 📜 License
+Developed for educational purposes in the DMET 706 course. The project depends on open-source packages under their own licenses: React, Vite, Express, Mongoose, Socket.IO, Axios, Jest, Supertest, bcryptjs, jsonwebtoken, Multer and PDFKit are MIT licensed; Nodemailer is MIT-0; the Google Calendar API is used under Google's API terms of service; MongoDB Server is under the SSPL.
 
 ## 🎨 Frontend Architecture
 The client (`university-advising-system/client/src`) is organized so that look and behavior live in one place each:
@@ -53,6 +236,7 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
 │   ├── api/                    # Detailed REST API specifications
 │   ├── file_details/           # Deep dive into client and server logic
 │   ├── file_structure/         # Visual maps of the codebase
+│   ├── screenshots/            # Screenshots used in this README
 │   ├── frontend/               # Page map and styling conventions
 │   └── testing/                # Verification and seeding guides
 └── university-advising-system/ # Main Application Root
@@ -64,58 +248,3 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
     └── refactor-reference/     # Screenshots and tooling used to verify the frontend refactor
 ```
 
-## ⚙️ Installation & Setup
-
-### Prerequisites
-- Node.js (v16+ recommended)
-- MongoDB instance (local or Atlas)
-
-### Setup Steps
-1. **Clone the repository** and navigate to the root.
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-3. **Configure Environment**:
-   Create a `.env` file in `university-advising-system/server/` with the following:
-   ```env
-   PORT=5000
-   MONGO_URI=your_mongodb_connection_string
-   JWT_SECRET=your_secure_random_secret
-   ```
-   Optional third-party calendar sync: add a Google OAuth 2.0 Web client and the matching redirect URI.
-   ```env
-   GOOGLE_CLIENT_ID=your_google_oauth_client_id
-   GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
-   GOOGLE_REDIRECT_URI=http://localhost:5173/student/calendar/callback
-   UNIVERSITY_TIMEZONE=Africa/Cairo
-   ```
-4. **Seed demo data** (optional, from the repository root; it empties the collections it seeds before inserting, so do not run it against data you want to keep; accounts are listed in `docs/testing/SEED_DATA_SUMMARY.md`):
-   ```bash
-   npm run seed
-   ```
-5. **Run the application** (API on port 5000, client on port 5173):
-   ```bash
-   npm run dev
-   ```
-   Build the client for production with `npm run build`.
-
-## 🧪 Testing & Verification
-All backend tests are in `university-advising-system/testing/` (Jest). They run against an in-memory MongoDB seeded with `server/seed/seed.js`, so no real data is touched and no `.env` values are needed.
-```bash
-npm --prefix university-advising-system/server run test
-```
-`university-advising-system/testing/TEST_MASTER.xlsx` lists every test case with the accounts and data to use, and `testing/BUG_REPORT.md` lists the backend bugs the tests found. See `docs/testing/README.md` for the full guide.
-
-## 📖 API Reference
-Full API documentation, including endpoint signatures and request/response schemas, is available in the `docs/api/` directory.
-
-## 🤝 Contributing
-1. Fork the project.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
-
-## 📜 License
-This project is developed for educational purposes as part of the DMET 706 course.
