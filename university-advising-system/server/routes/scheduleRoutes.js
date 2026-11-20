@@ -1,3 +1,5 @@
+// Requirements: 30–42, 121 — student schedules, group assignment, swaps and slot changes
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
@@ -7,8 +9,6 @@ const role = require('../middleware/roleMiddleware');
 
 // Req. 30 — assign group (coordinator only)
 router.post('/assign-group', auth, role(['COORDINATOR']), controller.assignGroup);
-router.post('/bulk-assign', auth, role(['COORDINATOR']), controller.bulkAssignGroup);
-router.get('/normal-students', auth, role(['COORDINATOR']), controller.getNormalStudentsForAssign);
 router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvailableGroups);
 
 // Req. 121 — advising deadline reminders (mail + notification) before the advising deadline.
@@ -39,12 +39,5 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 // Req. 34 — eligible swap groups
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
-
-//router.get('/', auth, controller.getAll);
-router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 
 module.exports = router;

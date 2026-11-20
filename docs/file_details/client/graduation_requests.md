@@ -1,38 +1,37 @@
 # Academic Records & Graduation Frontend
 
-This section describes the frontend implementation of academic history, transcript viewing, and graduation tracking.
+Transcript and academic history, graduation plans, exit exam requests and mandatory course removals. Flows are traced Page → Component → Service → API endpoint. Request and response bodies are in `docs/api/students.md` and `docs/api/probation.md`; the graduation endpoints are listed under `graduationService` in `docs/frontend/page_map.md`.
 
-## Related Files
+## 1. Student
 
-### 1. Pages
-#### Student Views
-- **`TranscriptPage.jsx`**: Interface for viewing and downloading the academic transcript.
-- **`GraduationPage.jsx`**: View for tracking graduation progress and submitting exit exam requests.
-- **`CoursesPage.jsx`**: View for registered courses and credit hour tracking.
+| Route | Page | What it does | Service |
+| :--- | :--- | :--- | :--- |
+| `/student/transcript` | `pages/student/TranscriptPage.jsx` | Renders the seasonal transcript as a table and downloads it as a PDF (Req 56). Calls the API with the stored token. | – |
+| `/student/academic-records` | `pages/advisor/StudentAcademicRecordsPage.jsx` (with `studentId="me"`) | Academic records with the shared `Table`, tabs and a PDF download; the same page serves advisors and coordinators for a chosen student. | – |
+| `/student/courses` | `pages/student/CoursesPage.jsx` | Own academic history in *Completed*, *Current* and *Remaining* tabs. | – |
+| `/student/graduation` | `pages/student/GraduationPage.jsx` | Graduation plan status and exit exam requests (`utils/graduationFormat.js` supplies labels and dates). | `graduationService.getMyPlan()` → `GET /graduation/my-plan`; `getMyExitExamRequests()` → `GET /exit-exams/mine` |
 
-#### Advisor Views
-- **`GraduationPlansPage.jsx`**: Interface for reviewing and approving student graduation paths.
+## 2. Advisor
 
-### 2. Components
-#### `components/graduation/`
-- **`GraduationProgress.jsx`**: Visual progress bars and milestones.
-- **`GraduationPlan.jsx`**: A detailed list of required vs completed courses.
-- **`ExitExamRequest.jsx`**: Form for applying for the senior exit exam.
+| Route | Page | Components | Services |
+| :--- | :--- | :--- | :--- |
+| `/advisor/graduation-plans` | `pages/advisor/GraduationPlansPage.jsx` | A roster of advisees with plan status, a roadmap builder (terms and courses), and *Submitted plans* through `components/graduation/SubmittedPlansView.jsx`, `PlanDetailsDrawer.jsx` and `FilterDrawer` | `advisorService`: `getAdvisees`, `getCourses`, `getAcademicTerms`, `getStudentTranscript`, `getGraduationPlans`, `createGraduationPlan`, `updateGraduationPlan`, `submitGraduationPlan`, `deleteGraduationPlan`, `getExitExamRequests` |
+| `/advisor/requests/exit-exams` | `pages/advisor/ExitExamRequestsPage.jsx` | List of requests with the shared filter bar, and a creation workspace (only students with a graduation plan are offered) | `advisorService`: `getExitExamRequests`, `createExitExamRequest`, `getAdvisees`, `getGraduationPlans`, `getCourses`, `getStudentTranscript` |
 
-#### `components/student/`
-- **`TranscriptView.jsx`**: The rendered transcript document.
-- **`CourseList.jsx`**: List of courses with credit details.
+A plan is editable only while its status is `DRAFT`; any other status opens it read-only with the status shown.
 
-### 3. Services
-- **`graduationService.js`**: API calls for graduation plans and exit exams.
-- **`mandatoryCourseService.js`**: API calls for requesting course removals/waivers.
-- **`studentService.js`**: API calls for academic history and profile records.
+## 3. Coordinator
 
-### 4. Utils
-- **`formatUtils.js`**: Helper for formatting GPA, credit hours, and transcript dates.
+| Route | Page | Components | Services |
+| :--- | :--- | :--- | :--- |
+| `/coordinator/graduation-plans` | `pages/coordinator/GraduationPlansPage.jsx` | `SubmittedPlansView`, `PlanDetailsDrawer` (the coordinator's decision, Req 113), `FilterDrawer` | `graduationService`: `GET /graduation/submitted`, `GET /graduation/:id`, `decidePlan` → `PUT /graduation/:id/decision` |
+| `/coordinator/requests/exit-exams` | `pages/coordinator/ExitExamRequestsPage.jsx` | Review dialog (Req 109), shared filter bar and `FilterDrawer` | `coordinatorService`: `getExitExamRequests`, `updateExitExamDecision` |
+| `/coordinator/requests/mandatory-removal` (and `/:requestId`) | `pages/coordinator/MandatoryRemovalRequestsPage.jsx` | `components/common/MandatoryRemoval/MandatoryRemovalRequestDetails.jsx`, `MandatoryRemovalStatus.jsx`, shared filter bar and `Table` | `mandatoryCourseService`: `GET /mandatory-courses/requests`, `GET /mandatory-courses/requests/:id`, `PATCH /mandatory-courses/requests/:id/respond` |
+
+Mandatory removal requests are created from the advising schedule builder through `advisorService.requestMandatoryCourseRemoval` (Req 64; see `scheduling_planning.md`).
 
 ## Functionality
-The frontend manages the "Proof of Progress" for students:
-1.  **Transcript Rendering**: Transforming the backend's seasonal transcript data into a readable table view and triggering the PDF download.
-2.  **Degree Audit**: Visualizing the gap between the student's current `AcademicRecord` and the requirements for their major.
-3.  **Graduation Pipeline**: Providing a structured flow for the final steps of the degree (Exit Exam $\rightarrow$ Graduation Plan Approval).
+
+1. **Transcript rendering**: the backend's seasonal transcript data becomes a readable table with a PDF download.
+2. **Degree audit**: the gap between the student's academic record and the requirements of the major is shown as completed, current and remaining courses.
+3. **Graduation pipeline**: advisor builds and submits a plan, coordinator decides (Req 113), the student sees the status; exit exam requests follow the same advisor-then-coordinator route.

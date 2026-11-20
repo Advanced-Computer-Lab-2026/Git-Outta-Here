@@ -9,9 +9,6 @@
 
 /* ── Request workspace: filter card ──────────────────────────────────────── */
 
-.eh-request__filter-field {
-  flex: 1 1 0;
-}
 
 /* ── Request workspace: courses card ─────────────────────────────────────── */
 
@@ -146,4 +143,77 @@
   .eh-request__list {
     height: 280px;
   }
+}
+
+/* ── ExtraHoursRequestsPage: styles moved out of inline style props ── */
+
+.extra-hours-requests-page__div-1 {
+  max-width: 480px;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.extra-hours-requests-page__h3-1 {
+  margin: 0 0 8px 0;
+  font-size: 1.2rem;
+  color: #0F172A;
+  font-weight: 650;
+}
+
+.extra-hours-requests-page__p-1 {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.extra-hours-requests-page__div-2 {
+  margin-bottom: 16px;
+}
+
+.extra-hours-requests-page__label-1 {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.extra-hours-requests-page__textarea-1 {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #CBD5E1;
+  padding: 8px 12px;
+  font-size: 13px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.extra-hours-requests-page__div-3 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.extra-hours-requests-page__button-1 {
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+.extra-hours-requests-page__button-2 {
+  background: #DC2626;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: var(--cursor);
+  opacity: var(--opacity);
+}
+
+.extra-hours-requests-page__div-4 {
+  justify-content: center;
+  gap: 8px;
 }

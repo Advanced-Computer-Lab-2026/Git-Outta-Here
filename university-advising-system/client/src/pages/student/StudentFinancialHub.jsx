@@ -26,9 +26,12 @@ const DECISION_DISPLAY = {
 };
 
 const SETTLEMENT_TONES = {
-  PAID: 'approved',
-  DEFERRED: 'rejected',
-  REFUNDED: 'withdrawn',
+  'Awaiting Payment Choice': 'pending',
+  Paid: 'approved',
+  'Deferred to Next Installment': 'rejected',
+  Failed: 'rejected',
+  Cancelled: 'withdrawn',
+  Refunded: 'withdrawn',
 };
 
 function titleCase(value) {
@@ -188,7 +191,7 @@ export default function StudentFinancialHub({ mode }) {
     setDetailsPdfError(null);
     try {
       const ref = requestRef(req._id);
-      const fallbackName = req.settlementStatus === 'DEFERRED'
+      const fallbackName = req.settlementStatus === 'Deferred to Next Installment'
         ? `Deferred_Confirmation_${ref}.pdf`
         : `Payment_Receipt_${ref}.pdf`;
       await extraHoursService.downloadSettlementDocumentPDF(req._id, fallbackName);
@@ -200,14 +203,14 @@ export default function StudentFinancialHub({ mode }) {
   };
 
   const pendingRequests = requests.filter(
-    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED'
+    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment'
   );
   const settledRequests = requests.filter(
-    (r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED'
+    (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment'
   );
 
   const displaySettlements = settlementHistory.length > 0 ? settlementHistory : settledRequests.map((r) => {
-    const isPaid = r.settlementStatus === 'PAID';
+    const isPaid = r.settlementStatus === 'Paid';
     return {
       _id: r._id,
       termName: r.term?.name || 'Winter 2026',
@@ -217,7 +220,7 @@ export default function StudentFinancialHub({ mode }) {
       amount: r.itemizedCost?.totalCost || 0,
       settlementOption: r.settlementOption || (isPaid ? 'WALLET' : 'INSTALLMENT'),
       settlementOptionLabel: r.settlementOption === 'GATEWAY' ? 'Payment Gateway (Card)' : (r.settlementOption === 'WALLET' ? 'Student Digital Wallet' : 'Next University Installment'),
-      settlementStatus: r.settlementStatus || (isPaid ? 'PAID' : 'DEFERRED'),
+      settlementStatus: r.settlementStatus || (isPaid ? 'Paid' : 'Deferred to Next Installment'),
       settlementStatusLabel: isPaid ? 'Paid' : 'Deferred to Next Installment',
       settledAt: isPaid ? r.paymentDetails?.paidAt : r.deferredDetails?.confirmedAt,
       canViewReceipt: isPaid,
@@ -227,9 +230,9 @@ export default function StudentFinancialHub({ mode }) {
 
   const settledCount = displaySettlements.length;
 
-  const isPaidRecord = (r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'Paid';
-  const isDeferredRecord = (r) => r.settlementStatus === 'DEFERRED' || r.settlementStatus === 'Deferred to Next Installment';
-  const isRefundedRecord = (r) => r.settlementStatus === 'REFUNDED' || r.settlementStatus === 'Refunded';
+  const isPaidRecord = (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Paid';
+  const isDeferredRecord = (r) => r.settlementStatus === 'Deferred to Next Installment' || r.settlementStatus === 'Deferred to Next Installment';
+  const isRefundedRecord = (r) => r.settlementStatus === 'Refunded' || r.settlementStatus === 'Refunded';
   const matchesRecordFilter = (r, filter) => {
     if (filter === 'PAID') return isPaidRecord(r);
     if (filter === 'DEFERRED') return isDeferredRecord(r);
@@ -246,10 +249,7 @@ export default function StudentFinancialHub({ mode }) {
   const formatLedgerDescription = (text) =>
     String(text || 'Tuition transaction').replace(/#?\b[0-9a-f]{24}\b/gi, (id) => `REQ-${id.replace('#', '').slice(-6)}`);
 
-  const stripeStyle = { height: 3, borderRadius: '13px 13px 0 0', background: 'linear-gradient(90deg, #171717 0%, #171717 33.33%, #b91c1c 33.33%, #b91c1c 66.66%, #e2be42 66.66%, #e2be42 100%)' };
-  const docButtonStyle = { display: 'inline-block', background: '#FFFFFF', border: '1px solid #e8e6e0', borderRadius: 8, padding: '8px 14px', fontSize: '14px', fontWeight: 600, color: '#171717', cursor: 'pointer', textDecoration: 'none', width: 160, maxWidth: '100%', boxSizing: 'border-box', textAlign: 'center', lineHeight: 1.3 };
-  const headCell = { padding: '14px 16px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' };
-
+      
   const getSettlementOptionStyle = (option) => {
     switch (option) {
       case 'WALLET':
@@ -288,22 +288,22 @@ export default function StudentFinancialHub({ mode }) {
   };
   const filteredExtraHoursRequests = requests.filter((r) => {
     if (extraHoursFilter === 'PENDING') {
-      return r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED';
+      return r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
     }
     if (extraHoursFilter === 'SETTLED') {
-      return r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED';
+      return r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment';
     }
     return true;
   });
 
   const isAwaitingPayment = (r) =>
-    r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED';
+    r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
 
   // Status is plain text; only "Awaiting Payment" is coloured because it needs the student to act.
   const getRequestStatus = (req) => {
-    if (req.settlementStatus === 'PAID') return { label: 'Paid', color: '#171717' };
-    if (req.settlementStatus === 'DEFERRED') return { label: 'Deferred', color: '#171717' };
-    if (req.settlementStatus === 'REFUNDED') return { label: 'Refunded', color: '#171717' };
+    if (req.settlementStatus === 'Paid') return { label: 'Paid', color: '#171717' };
+    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', color: '#171717' };
+    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', color: '#171717' };
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', color: '#B45309' };
     if (req.status === 'PENDING') return { label: 'Under Review', color: '#171717' };
     const raw = String(req.status || '');
@@ -312,9 +312,9 @@ export default function StudentFinancialHub({ mode }) {
 
   // Status shown on the list rows and the details header (dot + label, like the other request pages).
   const getRequestDisplay = (req) => {
-    if (req.settlementStatus === 'PAID') return { label: 'Paid', tone: 'approved' };
-    if (req.settlementStatus === 'DEFERRED') return { label: 'Deferred', tone: 'rejected' };
-    if (req.settlementStatus === 'REFUNDED') return { label: 'Refunded', tone: 'withdrawn' };
+    if (req.settlementStatus === 'Paid') return { label: 'Paid', tone: 'approved' };
+    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', tone: 'rejected' };
+    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', tone: 'withdrawn' };
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', tone: 'pending' };
     if (req.status === 'PENDING') return { label: 'Under Review', tone: 'pending' };
     if (req.status === 'REJECTED') return { label: 'Rejected', tone: 'rejected' };
@@ -331,7 +331,7 @@ export default function StudentFinancialHub({ mode }) {
   const extraHoursCounts = {
     ALL: requests.length,
     PENDING: requests.filter(isAwaitingPayment).length,
-    SETTLED: requests.filter((r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED').length
+    SETTLED: requests.filter((r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment').length
   };
 
   const emptyState =
@@ -350,7 +350,7 @@ export default function StudentFinancialHub({ mode }) {
       const status = getRequestDisplay(req);
       return (
         <span className={`slot-change-status is-${status.tone}`}>
-          <span aria-hidden="true" />
+          <span aria-hidden="true"/>
           {status.label}
         </span>
       );
@@ -391,7 +391,7 @@ export default function StudentFinancialHub({ mode }) {
       const settlementTone = SETTLEMENT_TONES[req.settlementStatus] || 'pending';
       const awaiting = isAwaitingPayment(req);
       // Refunded requests have no receipt to download, so the button is hidden.
-      const canDownload = ['PAID', 'DEFERRED'].includes(req.settlementStatus);
+      const canDownload = ['Paid', 'Deferred to Next Installment'].includes(req.settlementStatus);
 
       return (
         <div className="admin-students student-eh__details">
@@ -403,7 +403,7 @@ export default function StudentFinancialHub({ mode }) {
             {canDownload && (
               <button
                 type="button"
-                className="btn-secondary student-eh__action"
+                className="btn btn--secondary student-eh__action"
                 onClick={() => handleDownloadRequestPdf(req)}
                 disabled={downloadingDetailsPdf}
               >
@@ -411,7 +411,7 @@ export default function StudentFinancialHub({ mode }) {
               </button>
             )}
             {awaiting && (
-              <button type="button" className="btn-primary student-eh__action" onClick={() => openPayment(req)}>
+              <button type="button" className="btn btn--primary student-eh__action" onClick={() => openPayment(req)}>
                 Pay / Defer
               </button>
             )}
@@ -429,14 +429,14 @@ export default function StudentFinancialHub({ mode }) {
             </div>
             <div className="profile-dossier__section">
               <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-                <DetailField label="Reference Number" value={requestRef(req._id)} />
+                <DetailField label="Reference Number" value={requestRef(req._id)}/>
                 <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
-                <DetailField label="Submitted At" value={formatDate(req.createdAt, true)} />
+                <DetailField label="Submitted At" value={formatDate(req.createdAt, true)}/>
                 <DetailField
                   label="Coordinator Decision"
                   value={(
                     <span className={`slot-change-status is-${decision.tone}`}>
-                      <span aria-hidden="true" />
+                      <span aria-hidden="true"/>
                       {decision.label}
                     </span>
                   )}
@@ -445,12 +445,12 @@ export default function StudentFinancialHub({ mode }) {
                   label="Settlement Status"
                   value={(
                     <span className={`slot-change-status is-${settlementTone}`}>
-                      <span aria-hidden="true" />
-                      {titleCase(req.settlementStatus) || 'Unsettled'}
+                      <span aria-hidden="true"/>
+                      {req.settlementStatus || '-'}
                     </span>
                   )}
                 />
-                <DetailField label="Settlement Option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')} />
+                <DetailField label="Settlement Option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')}/>
                 {req.status !== 'PENDING' && req.coordinatorResponse && (
                   <DetailField
                     label="Response Note"
@@ -530,7 +530,7 @@ export default function StudentFinancialHub({ mode }) {
           <div className="admin-students__error" role="alert">{error || loadError}</div>
         )}
 
-        <div className="content-section-box" style={{ marginTop: 0 }}>
+        <div className="content-section-box student-financial-hub__div-1">
           <div className="student-eh__filters">
             {[
               { key: 'ALL', label: 'All' },
@@ -540,8 +540,8 @@ export default function StudentFinancialHub({ mode }) {
               <button
                 key={filterOption.key}
                 type="button"
-                className={`btn-secondary view-section-btn ${extraHoursFilter === filterOption.key ? 'active' : ''}`}
-                style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
+                className={`chip${extraHoursFilter === filterOption.key ? ' is-active' : ''} student-financial-hub__button-1`}
+                
                 onClick={() => setExtraHoursFilter(filterOption.key)}
               >
                 {loading ? filterOption.label : `${filterOption.label} (${extraHoursCounts[filterOption.key]})`}
@@ -597,14 +597,7 @@ export default function StudentFinancialHub({ mode }) {
   }
 
   return (
-    <div style={{
-      maxWidth: 1000,
-      margin: '2rem auto',
-      padding: '0 1.5rem',
-      width: '100%',
-      fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      boxSizing: 'border-box'
-    }}>
+    <div className="student-financial-hub__div-2">
       <style>{`
         .nav-tab-item {
           flex: 1;
@@ -655,24 +648,15 @@ export default function StudentFinancialHub({ mode }) {
       `}</style>
 
       {/* Page Header: Single Unified Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '1.75rem',
-        paddingBottom: '1rem',
-        borderBottom: '1px solid #e8e6e0',
-        flexWrap: 'wrap',
-        gap: 16
-      }}>
+      <div className="student-financial-hub__div-3">
         <div>
-          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Financials &amp; Fees</p>
-          <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.035em', lineHeight: 1.15 }}>
+          <p className="student-financial-hub__p-1">Financials &amp; Fees</p>
+          <h1 className="student-financial-hub__h1-1">
             {isExtraHours ? 'Extra Hours Financials' : 'Wallet & Receipts'}
           </h1>
           {!isExtraHours && (
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 'clamp(36px, 4.5vw, 48px)', fontWeight: 650, color: '#171717', letterSpacing: '-0.03em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+            <div className="student-financial-hub__div-4">
+              <div className="student-financial-hub__div-5">
                 {walletReady ? `EGP ${walletBalance.toLocaleString()}` : '—'}
               </div>
             </div>
@@ -683,25 +667,12 @@ export default function StudentFinancialHub({ mode }) {
 
       {/* Error state: what failed and how to recover */}
       {(error || loadError) && (
-        <div role="alert" style={{
-          background: '#FEF2F2',
-          border: '1px solid #FECACA',
-          color: '#991B1B',
-          padding: '12px 16px',
-          borderRadius: 8,
-          marginBottom: 24,
-          fontSize: '14px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap'
-        }}>
+        <div role="alert" className="student-financial-hub__div-6">
           <span>{error || loadError}</span>
           <button
             type="button"
             onClick={fetchData}
-            style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: 8, padding: '6px 16px', fontSize: '14px', fontWeight: 600, color: '#991B1B', cursor: 'pointer' }}
+            className="student-financial-hub__button-2"
           >
             Try again
           </button>
@@ -715,64 +686,48 @@ export default function StudentFinancialHub({ mode }) {
         <div>
           {/* Part 1: Digital Wallet Ledger */}
           <div>
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', margin: '0 0 12px 0', letterSpacing: '-0.02em' }}>
+          <h2 className="student-financial-hub__h2-1">
             Wallet Transactions
           </h2>
           {/* Ledger Table: Full width, spacious, clear */}
-          <div style={{
-            background: '#FFFFFF',
-            borderRadius: 14,
-            border: '1px solid #e8e6e0',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
-            overflow: 'hidden',
-            width: '100%',
-            boxSizing: 'border-box'
-          }}>
-            <div style={stripeStyle} />
+          <div className="student-financial-hub__div-7">
+            <div className="student-financial-hub__stripe"/>
             {!walletReady ? (
-              <div style={{ padding: '3.5rem 2rem', textAlign: 'center', color: '#737373', fontSize: '14px' }}>
+              <div className="student-financial-hub__div-8">
                 {failed.wallet ? "Couldn't load your wallet transactions." : 'Loading wallet transactions...'}
               </div>
             ) : walletData?.transactions?.length > 0 ? (
               <div className="stack-wrap">
-                <table className="stack-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontVariantNumeric: 'tabular-nums' }}>
+                <table className="stack-table student-financial-hub__table-1">
                   <thead>
-                    <tr style={{ background: '#faf9f5', borderBottom: '1px solid #e8e6e0' }}>
-                      <th style={{ padding: '14px 18px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Date</th>
-                      <th style={{ padding: '14px 18px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Type</th>
-                      <th style={{ padding: '14px 18px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Description</th>
-                      <th style={{ padding: '14px 18px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'right' }}>Amount</th>
-                      <th style={{ padding: '14px 18px', color: '#737373', fontWeight: 600, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'right', whiteSpace: 'nowrap' }}>Resulting Balance</th>
+                    <tr className="student-financial-hub__tr-1">
+                      <th className="student-financial-hub__th-1">Date</th>
+                      <th className="student-financial-hub__th-1">Type</th>
+                      <th className="student-financial-hub__th-1">Description</th>
+                      <th className="student-financial-hub__th-2">Amount</th>
+                      <th className="student-financial-hub__th-3">Resulting Balance</th>
                     </tr>
                   </thead>
                   <tbody>
                     {walletData.transactions.map((tx) => {
                       const isCredit = tx.type === 'refund' || tx.type === 'deposit' || (tx.amount > 0 && tx.type !== 'debit');
                       return (
-                        <tr key={tx._id} className="table-row-hover" style={{ borderBottom: '1px solid #f0efeb', transition: 'background 0.1s ease' }}>
-                          <td data-label="Date" style={{ padding: '14px 18px', color: '#171717', fontSize: '14px', whiteSpace: 'nowrap' }}>
+                        <tr key={tx._id} className="table-row-hover student-financial-hub__tr-2">
+                          <td data-label="Date" className="student-financial-hub__td-1">
                             {formatDisplayDate(tx.createdAt)}
                           </td>
-                          <td data-label="Type" style={{ padding: '14px 18px' }}>
-                            <span style={{
-                              padding: '3px 10px',
-                              borderRadius: 999,
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              backgroundColor: isCredit ? '#DCFCE7' : '#F1F5F9',
-                              color: isCredit ? '#166534' : '#334155',
-                              border: `1px solid ${isCredit ? '#BBF7D0' : '#E2E8F0'}`
-                            }}>
+                          <td data-label="Type" className="student-financial-hub__td-2">
+                            <span className="student-financial-hub__span-1" style={{ '--background-color': isCredit ? '#DCFCE7' : '#F1F5F9', '--color': isCredit ? '#166534' : '#334155', '--border': `1px solid ${isCredit ? '#BBF7D0' : '#E2E8F0'}` }}>
                               {tx.type ? tx.type.charAt(0).toUpperCase() + tx.type.slice(1) : 'Transfer'}
                             </span>
                           </td>
-                          <td data-label="Description" style={{ padding: '14px 18px', color: '#171717', fontSize: '14px' }}>
+                          <td data-label="Description" className="student-financial-hub__td-3">
                             {formatLedgerDescription(tx.relatedRequest || tx.description)}
                           </td>
-                          <td data-label="Amount" style={{ padding: '14px 18px', fontWeight: 600, fontSize: '14px', textAlign: 'right', color: '#171717', whiteSpace: 'nowrap' }}>
+                          <td data-label="Amount" className="student-financial-hub__td-4">
                             {isCredit ? '+' : '-'} EGP {Math.abs(tx.amount).toLocaleString()}
                           </td>
-                          <td data-label="Resulting Balance" style={{ padding: '14px 18px', color: '#171717', fontWeight: 600, fontSize: '14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <td data-label="Resulting Balance" className="student-financial-hub__td-5">
                             EGP {tx.resultingBalance.toLocaleString()}
                           </td>
                         </tr>
@@ -782,12 +737,7 @@ export default function StudentFinancialHub({ mode }) {
                 </table>
               </div>
             ) : (
-              <div style={{
-                padding: '3.5rem 2rem',
-                textAlign: 'center',
-                color: '#737373',
-                fontSize: '14px'
-              }}>
+              <div className="student-financial-hub__div-8">
                 No transactions recorded yet.
               </div>
             )}
@@ -795,40 +745,21 @@ export default function StudentFinancialHub({ mode }) {
         </div>
 
         {/* Part 2: Settlement Records & Vouchers (Req 94 & 97) */}
-        <div style={{ marginTop: '2.5rem' }}>
+        <div className="student-financial-hub__div-9">
           {/* Filter Bar */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-            marginBottom: '1rem',
-            paddingBottom: '0.5rem',
-            borderBottom: '1px solid #e8e6e0'
-          }}>
+          <div className="student-financial-hub__div-10">
             <div>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.02em' }}>
+              <h2 className="student-financial-hub__h2-2">
                 Settlement Records & Vouchers
               </h2>
             </div>
-            <div style={{ display: 'flex', gap: 6, background: '#f7f7f4', padding: 4, borderRadius: 10 }}>
+            <div className="student-financial-hub__div-11">
               {['ALL', 'PAID', 'DEFERRED'].map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setRecordFilter(mode)}
-                  style={{
-                    background: recordFilter === mode ? '#FFFFFF' : 'transparent',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '6px 14px',
-                    fontSize: '14px',
-                    fontWeight: recordFilter === mode ? 650 : 500,
-                    color: recordFilter === mode ? '#171717' : '#737373',
-                    cursor: 'pointer',
-                    boxShadow: recordFilter === mode ? '0 2px 6px rgba(24, 24, 24, 0.05)' : 'none'
-                  }}
+                  className="student-financial-hub__button-3" style={{ '--background': recordFilter === mode ? '#FFFFFF' : 'transparent', '--font-weight': recordFilter === mode ? 650 : 500, '--color': recordFilter === mode ? '#171717' : '#737373', '--box-shadow': recordFilter === mode ? '0 2px 6px rgba(24, 24, 24, 0.05)' : 'none' }}
                 >
                   {(mode === 'ALL' ? 'All' : mode === 'PAID' ? 'Paid' : 'Deferred') + (loading ? '' : ` (${recordCount(mode)})`)}
                 </button>
@@ -837,28 +768,21 @@ export default function StudentFinancialHub({ mode }) {
           </div>
 
           {/* Records Table: 5 columns, fits the content width without horizontal scrolling */}
-          <div className="stack-wrap" style={{
-            background: '#FFFFFF',
-            borderRadius: 14,
-            border: '1px solid #e8e6e0',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.03)',
-            width: '100%',
-            boxSizing: 'border-box'
-          }}>
-            <div style={stripeStyle} />
-            <table className="settle-table stack-table" style={{ borderCollapse: 'collapse', textAlign: 'left', fontVariantNumeric: 'tabular-nums' }}>
+          <div className="stack-wrap student-financial-hub__div-12">
+            <div className="student-financial-hub__stripe"/>
+            <table className="settle-table stack-table student-financial-hub__table-2">
               <colgroup>
-                <col style={{ width: '37%' }} />
-                <col style={{ width: '14%' }} />
-                <col style={{ width: '24%' }} />
-                <col style={{ width: '25%' }} />
+                <col className="student-financial-hub__col-1"/>
+                <col className="student-financial-hub__col-2"/>
+                <col className="student-financial-hub__col-3"/>
+                <col className="student-financial-hub__col-4"/>
               </colgroup>
               <thead>
-                <tr style={{ background: '#faf9f5', borderBottom: '1px solid #e8e6e0' }}>
-                  <th style={headCell}>Record</th>
-                  <th style={headCell}>Amount</th>
-                  <th style={headCell}>Settlement</th>
-                  <th style={{ ...headCell, textAlign: 'right' }}>Document</th>
+                <tr className="student-financial-hub__tr-1">
+                  <th className="student-financial-hub__head-cell">Record</th>
+                  <th className="student-financial-hub__head-cell">Amount</th>
+                  <th className="student-financial-hub__head-cell">Settlement</th>
+                  <th className="student-financial-hub__th-document">Document</th>
                 </tr>
               </thead>
               <tbody>
@@ -867,30 +791,29 @@ export default function StudentFinancialHub({ mode }) {
                   const isDeferred = isDeferredRecord(r);
                   const isRefunded = isRefundedRecord(r);
                   const isAwaiting = !isPaid && !isDeferred && !isRefunded &&
-                    !['CANCELLED', 'Cancelled', 'WITHDRAWN', 'Withdrawn'].includes(r.settlementStatus);
+                    !['Cancelled', 'Cancelled', 'WITHDRAWN', 'Withdrawn'].includes(r.settlementStatus);
                   const optStyle = getSettlementOptionStyle(r.settlementOptionLabel || r.settlementOption);
                   const statStyle = getSettlementStatusStyle(r.settlementStatusLabel || r.settlementStatus);
-                  const secondary = { fontSize: '13px', color: '#737373', marginTop: 2 };
-
+                  
                   return (
-                    <tr key={r._id} className="table-row-hover" style={{ borderBottom: '1px solid #f0efeb' }}>
-                      <td data-label="Record" style={{ padding: '14px 16px', fontSize: '14px', color: '#171717' }}>
-                        <div style={{ fontWeight: 600 }}>{r.reference}</div>
-                        <div style={secondary}>{formatDisplayDate(r.settledAt)} · {r.termName}</div>
+                    <tr key={r._id} className="table-row-hover student-financial-hub__tr-3">
+                      <td data-label="Record" className="student-financial-hub__td-6">
+                        <div className="student-financial-hub__div-13">{r.reference}</div>
+                        <div className="student-financial-hub__secondary">{formatDisplayDate(r.settledAt)} · {r.termName}</div>
                       </td>
-                      <td data-label="Amount" style={{ padding: '14px 16px', fontSize: '14px', color: '#171717' }}>
-                        <div style={{ fontWeight: 650, whiteSpace: 'nowrap' }}>EGP {(r.amount || 0).toLocaleString()}</div>
-                        <div style={secondary}>+{r.requestedCreditHours} credits</div>
+                      <td data-label="Amount" className="student-financial-hub__td-6">
+                        <div className="student-financial-hub__div-14">EGP {(r.amount || 0).toLocaleString()}</div>
+                        <div className="student-financial-hub__secondary">+{r.requestedCreditHours} credits</div>
                       </td>
-                      <td data-label="Settlement" style={{ padding: '14px 16px', fontSize: '14px' }}>
-                        <div style={{ fontWeight: 600, color: statStyle.color }}>{statStyle.label}</div>
+                      <td data-label="Settlement" className="student-financial-hub__td-7">
+                        <div className="student-financial-hub__div-15" style={{ '--color': statStyle.color }}>{statStyle.label}</div>
                         {!statStyle.label.toLowerCase().includes(optStyle.label.toLowerCase()) && (
-                          <div style={secondary}>{optStyle.label}</div>
+                          <div className="student-financial-hub__secondary">{optStyle.label}</div>
                         )}
                       </td>
-                      <td data-label="Document" style={{ padding: '14px 16px 14px 8px', textAlign: 'right' }}>
+                      <td data-label="Document" className="student-financial-hub__td-8">
                         {isAwaiting ? (
-                          <Link to="/student/extra-hours" style={docButtonStyle}>
+                          <Link to="/student/extra-hours" className="student-financial-hub__doc-button">
                             Choose payment
                           </Link>
                         ) : (
@@ -910,7 +833,7 @@ export default function StudentFinancialHub({ mode }) {
                               });
                               setDocModalError(null);
                             }}
-                            style={docButtonStyle}
+                            className="student-financial-hub__doc-button"
                           >
                             {isPaid ? 'View Receipt' : isDeferred ? 'View Voucher' : 'View Details'}
                           </button>
@@ -922,7 +845,7 @@ export default function StudentFinancialHub({ mode }) {
 
                 {filteredSettlements.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ padding: '3.5rem 1rem', textAlign: 'center', color: '#737373', fontSize: '14px' }}>
+                    <td colSpan={5} className="student-financial-hub__td-9">
                       {loading
                         ? 'Loading settlement records...'
                         : failed.requests && failed.settlements

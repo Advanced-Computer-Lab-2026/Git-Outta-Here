@@ -50,7 +50,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 3,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -68,7 +68,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 1,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -86,7 +86,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 3,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -104,7 +104,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 1,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -122,7 +122,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 3,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -140,7 +140,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 1,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -176,7 +176,7 @@
     "academicStanding": "GOOD_ACADEMIC_STANDING",
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 1,
-    "workflowStatus": "Not Assigned",
+    "workflowStatus": null,
     "blockingStep": "None"
   },
   {
@@ -249,6 +249,24 @@
     "enrollmentStatus": "ACTIVE",
     "currentSemester": 7,
     "workflowStatus": "Schedule Assigned",
+    "blockingStep": "None"
+  },
+  {
+    "fullName": "Hossam Medhat Anwar",
+    "email": "hossam.medhat@student.guc.edu.eg",
+    "password": "Password123!",
+    "role": "STUDENT",
+    "status": "INACTIVE",
+    "studentId": "64-20014",
+    "studentType": "NORMAL",
+    "faculty": "MET",
+    "major": "CS",
+    "studyGroup": 3,
+    "gpa": 1.7,
+    "academicStanding": "GOOD_ACADEMIC_STANDING",
+    "enrollmentStatus": "INACTIVE",
+    "currentSemester": 3,
+    "workflowStatus": null,
     "blockingStep": "None"
   }
 ]

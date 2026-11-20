@@ -25,13 +25,6 @@
   flex-wrap: wrap;
 }
 
-.pending-work__filter-tabs .view-section-btn {
-  font-size: 12px;
-  padding: 4px 12px;
-  height: 34px;
-  border-radius: var(--admin-radius-sm, 10px);
-}
-
 /* ── State blocks (loading / error / empty) ─────────────────────────────── */
 
 .pending-work__state {
@@ -124,23 +117,19 @@
 
 @media (max-width: 760px) {
   .pending-work__card {
-    padding: 16px;
-  }
-
-  .pending-work__card-header {
-    padding-bottom: 12px;
-  }
-
-  .pending-work__table-wrap {
-    margin-top: 16px;
-    border-radius: var(--admin-radius-sm, 10px);
-  }
-}
-
-@media (max-width: 600px) {
-  .pending-work__filter-tabs .view-section-btn {
-    font-size: 11px;
-    padding: 3px 10px;
-    height: 30px;
-  }
+      padding: 16px;
+    }
+  
+  
+  
+    .pending-work__card-header {
+      padding-bottom: 12px;
+    }
+  
+  
+  
+    .pending-work__table-wrap {
+      margin-top: 16px;
+      border-radius: var(--admin-radius-sm, 10px);
+    }
 }

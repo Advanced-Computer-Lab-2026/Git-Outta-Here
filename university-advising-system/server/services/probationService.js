@@ -1,3 +1,5 @@
+// Requirements: 118 — probation evaluation and warning email
+
 /*
  * Req. 118 — academic probation warnings.
  */

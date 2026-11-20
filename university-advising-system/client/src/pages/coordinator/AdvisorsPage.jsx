@@ -24,7 +24,7 @@ function ActionButton({ active, disabled, onClick }) {
       onClick={onClick}
       aria-label={active ? 'Remove advisor' : 'Add advisor'}
       title={active ? 'Remove advisor' : 'Add advisor'}
-      className={`coordinator-advisor__action coordinator-advisor__action--icon${active ? ' coordinator-advisor__action--remove' : ''}`}
+      className={`icon-btn icon-btn--lg`}
     >
       {disabled ? (
         '…'
@@ -319,8 +319,8 @@ export default function AdvisorsPage() {
           </Notice>
         )}
 
-        <section className="coordinator-advisors__filters sf-toolbar" aria-label="Advisor filters">
-          <div className="sf-field sf-field--grow">
+        <section className="coordinator-advisors__filters filter-bar" aria-label="Advisor filters">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="advisor-search">Search advisors</label>
             <input
               id="advisor-search"
@@ -330,7 +330,7 @@ export default function AdvisorsPage() {
               placeholder="Search name or email"
             />
           </div>
-          <div className="sf-field sf-field--fixed">
+          <div className="filter-bar__field filter-bar__field--fixed">
             <label htmlFor="advisor-status-filter">Status:</label>
             <select
               id="advisor-status-filter"
@@ -345,9 +345,9 @@ export default function AdvisorsPage() {
         </section>
 
         {(query.trim() || statusFilter) && (
-          <div className="sf-active">
+          <div className="active-filters">
             {statusFilter && (
-              <span className="sf-chip">
+              <span className="active-filters__chip">
                 Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
                 <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
                   ×
@@ -355,14 +355,14 @@ export default function AdvisorsPage() {
               </span>
             )}
             {query.trim() && (
-              <span className="sf-chip">
+              <span className="active-filters__chip">
                 Search: {query.trim()}
                 <button type="button" aria-label="Remove search" onClick={() => setQuery('')}>
                   ×
                 </button>
               </span>
             )}
-            <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            <button type="button" className="active-filters__clear" onClick={clearFilters}>
               Clear All
             </button>
           </div>
@@ -375,7 +375,7 @@ export default function AdvisorsPage() {
             columns={columns}
             data={filteredDirectory}
             keyField="_id"
-            className="coordinator-advisors__table sf-table"
+            className="coordinator-advisors__table"
             onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
           />
         )}

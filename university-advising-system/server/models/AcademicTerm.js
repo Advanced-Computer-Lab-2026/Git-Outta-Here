@@ -1,3 +1,5 @@
+// Requirements: 16, 17, 118 — academic terms
+
 const mongoose = require('mongoose');
 
 // Academic terms, semester codes, registration windows, and active state
@@ -23,7 +25,7 @@ const AcademicTermSchema = new mongoose.Schema({
       message: 'Term name must be a season followed by a valid year (e.g. Winter 2026).',
     },
   },
-  status: { type: String, default: 'ACTIVE' },
+  status: { type: String, enum: ['ACTIVE', 'INACTIVE'], default: 'ACTIVE' },
 
   // Term Dates
   termStart: { type: Date, required: true },

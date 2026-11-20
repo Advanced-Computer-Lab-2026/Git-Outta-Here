@@ -39,13 +39,13 @@ const CoursePage = () => {
   }, [fetchMyAcademicHistory]);
 
   return (
-    <div className="page-container" style={{ padding: '2rem' }}>
-      <div className="dashboard-card" style={{ maxWidth: '1000px', margin: '0 auto', padding: '1.5rem' }}>
-        <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem' }}>
-          <h2 style={{ color: 'var(--text-main)', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, lineHeight: 1.15, margin: 0 }}>
+    <div className="page-container student-courses-page__div-1">
+      <div className="dashboard-card student-courses-page__div-2">
+        <div className="student-courses-page__div-3">
+          <h2 className="student-courses-page__h2-1">
             MY ACADEMIC HISTORY & DEGREE REQUIREMENTS
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '4px' }}>
+          <p className="student-courses-page__p-1">
             View completed coursework, currently enrolled classes, and remaining curriculum requirements.
           </p>
         </div>
@@ -54,7 +54,7 @@ const CoursePage = () => {
         {error && <div className="state-message error-message">{error}</div>}
 
         {academicHistory && !loading && (
-          <div className="modal-body" style={{ padding: 0 }}>
+          <div className="modal-body student-courses-page__div-4">
             {/* Student Summary Header Grid - Updated to satisfy all required fields */}
             <div className="history-summary-grid">
               <div className="summary-item">

@@ -1,3 +1,5 @@
+// Requirements: 22–27 — course offerings and slots
+
 const express = require('express');
 const protect = require('../middleware/authMiddleware');
 const authorizeRoles = require('../middleware/roleMiddleware');

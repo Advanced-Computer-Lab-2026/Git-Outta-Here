@@ -7,6 +7,7 @@ import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import './adminStudentDetails.css';
 
+import './StudentDetailsPage.css';
 // Same day and slot rows as the student profile calendar and the Weekly Schedule page.
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
@@ -19,7 +20,7 @@ const SLOTS = [
 
 const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
 // Workflow values that mean the student's schedule has not been started yet.
-const NOT_STARTED_STATUSES = ['', 'Not Started', 'Not Assigned'];
+const NOT_STARTED_STATUSES = ['', 'Not Started'];
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -58,9 +59,9 @@ function renderValue({ value, tone }) {
 function HistoryIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 12a9 9 0 1 0 3-6.7" />
-      <polyline points="3 4 3 9 8 9" />
-      <polyline points="12 7 12 12 15 14" />
+      <path d="M3 12a9 9 0 1 0 3-6.7"/>
+      <polyline points="3 4 3 9 8 9"/>
+      <polyline points="12 7 12 12 15 14"/>
     </svg>
   );
 }
@@ -112,7 +113,7 @@ export default function StudentDetailsPage() {
   if (loading) {
     return (
       <section className="acct-page">
-        <div className="acct-skeleton" style={{ height: 240, borderRadius: 8 }} aria-busy="true" />
+        <div className="acct-skeleton administrator-student-details-page__div-1"  aria-busy="true"/>
       </section>
     );
   }
@@ -131,7 +132,7 @@ export default function StudentDetailsPage() {
   const advisorObj =
     typeof student.advisor === 'object' && student.advisor !== null ? student.advisor : null;
 
-  const workflowStatus = schedule?.scheduleStatus || student.workflowStatus || 'Not Assigned';
+  const workflowStatus = schedule?.scheduleStatus || student.workflowStatus || '';
   const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(workflowStatus);
 
   // Tabs mirror the student profile page: Account, Academic, and Advisor (advising students only).
@@ -160,7 +161,7 @@ export default function StudentDetailsPage() {
           value: student.studyGroup != null ? `Group ${student.studyGroup}` : null,
         },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
-        { label: 'Schedule status', value: workflowStatus === 'Not Assigned' ? 'Not Assigned' : workflowStatus },
+        { label: 'Schedule status', value: workflowStatus || null },
       ],
     },
   ];
@@ -209,7 +210,7 @@ export default function StudentDetailsPage() {
             <div className="admin-student-details__name-row">
               <h3 className="acct-identity__name">{student.fullName || '—'}</h3>
               <span className={`acct-status ${isActive ? 'acct-status--active' : 'acct-status--danger'}`}>
-                <span className="acct-status__dot" aria-hidden="true" />
+                <span className="acct-status__dot" aria-hidden="true"/>
                 {isActive ? 'Active' : 'Inactive'}
               </span>
             </div>
@@ -259,7 +260,7 @@ export default function StudentDetailsPage() {
                 title="Scheduling history"
                 onClick={() => navigate(`/admin/students/${encodeURIComponent(studentKey)}/history`)}
               >
-                <HistoryIcon />
+                <HistoryIcon/>
               </button>
             </div>
             <div className="admin-schedule__table-scroll">

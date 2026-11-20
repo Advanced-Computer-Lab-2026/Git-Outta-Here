@@ -35,47 +35,6 @@
   line-height: 1.15;
 }
 
-.admin-students__heading.financials-heading {
-  flex-direction: row;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.financials-export-btn {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
-  border: 1px solid #e5ce63;
-  border-radius: 10px;
-  background: #f4e7a1;
-  color: #171717;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-.financials-export-btn:hover:not(:disabled) {
-  border-color: #d6bd4c;
-  background: #efdc7d;
-  transform: translateY(-1px);
-}
-
-.financials-export-btn:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.5);
-  outline-offset: 2px;
-}
-
-.financials-export-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
 .admin-students__filters {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   align-items: end !important;
@@ -179,26 +138,6 @@
   display: block;
 }
 
-.admin-students__clear {
-  box-sizing: border-box;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: end;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
-}
-
 .admin-students__filter-actions {
   grid-column: 1 / -1;
   justify-self: end;
@@ -215,7 +154,6 @@
   justify-self: auto;
 }
 
-.admin-students__add-filters,
 .admin-students__filter-modal-actions button {
   box-sizing: border-box;
   height: 44px;
@@ -236,25 +174,8 @@
   transition: background 150ms ease, transform 150ms ease;
 }
 
-.admin-students__add-filters:hover,
 .admin-students__filter-modal-actions button:hover {
   background: #f7f6f1;
-}
-
-.admin-students__filter-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border: 1px solid #e5ce63;
-  border-radius: 999px;
-  background: #f4e7a1;
-  color: #171717;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .admin-students__active-filters {
@@ -350,76 +271,6 @@
   color: #171717;
 }
 
-.admin-students__filter-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 36px 24px;
-  max-height: 58vh;
-  overflow-y: auto;
-  padding: 4px 2px 16px;
-  border-bottom: 1px solid #f0efeb;
-}
-
-.admin-students__filter-section {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.admin-students__filter-heading {
-  color: #737373;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.admin-students__filter-checklist {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 12px;
-  max-height: none;
-  overflow: visible;
-  padding-right: 0;
-}
-
-.admin-students__filter-empty {
-  color: #737373;
-  font-size: 12px;
-}
-
-.admin-students__filter-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid #e8e6e0;
-  border-radius: 9px;
-  color: #393939;
-  font-size: 13px;
-  cursor: pointer;
-  user-select: none;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.admin-students__filter-option input {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 auto;
-  margin: 0;
-  accent-color: #171717;
-  cursor: pointer;
-}
-
-.admin-students__filter-option:hover,
-.admin-students__filter-option.is-selected {
-  background: #f7f6f1;
-  border-color: #d8d5cb;
-  color: #171717;
-}
-
 .admin-students__filter-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -443,11 +294,6 @@
   background: #f0df8b;
 }
 
-.admin-students__clear:hover {
-  background: #393939;
-  transform: translateY(-1px);
-}
-
 .admin-students__loading,
 .admin-students__error {
   padding: 24px;
@@ -464,425 +310,38 @@
   color: #a12c2c;
 }
 
-.admin-students__table {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  border-color: #e8e6e0 !important;
-  border-radius: 16px !important;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-students__table .data-table__table {
-  border-collapse: separate !important;
-  border-spacing: 0;
-  color: #292929;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-students__table th {
-  padding: 16px 20px !important;
-  background: #f7f6f1 !important;
-  color: #62615c !important;
-  font-size: 12px !important;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-align: left !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.admin-students__table td {
-  padding: 16px 20px !important;
-  border-bottom: 1px solid #f0efeb;
-  background: #fff !important;
-  color: #393939;
-  font-size: 14px !important;
-  text-align: left !important;
-  vertical-align: middle;
-}
-
-.admin-students__table td:first-child {
-  color: #171717;
-  font-weight: 600;
-}
-
-.admin-students__table .data-table__row:last-child td {
-  border-bottom: 0;
-}
-
-.admin-students__table .data-table__row {
-  transition: background 140ms ease, box-shadow 140ms ease;
-}
-
-.admin-students__table .data-table__row td {
-  transition: background-color 140ms ease;
-}
-
-.admin-students__table .data-table__row.is-clickable {
-  cursor: pointer;
-}
-
-.admin-students__table .data-table__row:hover td,
-.admin-students__table .data-table__row.is-clickable:focus-visible td {
-  background: #f8efd0 !important;
-}
-
-.admin-students__table .data-table__row.is-clickable:focus {
-  outline: none;
-}
-
 @media (max-width: 1020px) {
   .admin-students__filters--students {
-    flex-wrap: wrap;
-  }
+      flex-wrap: wrap;
+    }
 
-  .admin-students__filters--students .admin-students__search {
-    flex: 1 1 260px;
-  }
+    .admin-students__filters--students .admin-students__search {
+      flex: 1 1 260px;
+    }
 }
 
 @media (max-width: 900px) {
   .admin-students__filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
 }
 
 @media (max-width: 600px) {
-  .admin-students__heading.financials-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .admin-students__filters {
-    grid-template-columns: minmax(0, 1fr) !important;
-    padding: 16px !important;
-  }
+      grid-template-columns: minmax(0, 1fr) !important;
+      padding: 16px !important;
+    }
 
-  .admin-students__filters--students .admin-students__type-filter,
-  .admin-students__filters--students .admin-students__major-filter {
-    flex: 1 1 130px;
-    width: auto;
-  }
+    .admin-students__filters--students .admin-students__type-filter,
+    .admin-students__filters--students .admin-students__major-filter {
+      flex: 1 1 130px;
+      width: auto;
+    }
 
-  .admin-students__filters--students .admin-students__filter-actions {
-    flex: 1 1 100%;
-    justify-content: flex-end;
-  }
-
-  .admin-students__filter-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-students__table th,
-  .admin-students__table td {
-    padding: 13px 14px !important;
-  }
-}
-
-.admin-student-details {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  color: #171717;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-student-details__hero,
-.admin-student-details__section,
-.admin-student-details__advisor {
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-student-details__hero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 24px;
-}
-
-.admin-student-details__avatar {
-  width: 64px;
-  height: 64px;
-  flex: 0 0 64px;
-  display: grid;
-  place-items: center;
-  border-radius: 18px;
-  background: #f4e7a1;
-  color: #171717;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.admin-student-details__hero-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.admin-student-details__eyebrow {
-  margin: 0 0 6px;
-  color: #737373;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.admin-student-details__hero h2 {
-  margin: 0;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.admin-student-details__email {
-  margin: 6px 0 0;
-  color: #737373;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.admin-student-details__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.admin-student-details__badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid #e8e6e0;
-  border-radius: 8px;
-  background: #f7f6f1;
-  color: #393939;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.admin-student-details__badge--yellow {
-  border-color: #eadb8a;
-  background: #fbf5d9;
-}
-
-.admin-student-details__schedule {
-  min-height: 44px;
-  flex: 0 0 auto;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 11px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.admin-student-details__schedule:hover {
-  background: #393939;
-}
-
-.admin-student-details__section {
-  padding: 24px;
-}
-
-.admin-student-details__section h3 {
-  margin: 0 0 20px;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.admin-student-details__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px 24px;
-}
-
-.admin-student-details__field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.admin-student-details__field dt {
-  color: #737373;
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.admin-student-details__field dd {
-  margin: 0;
-  color: #292929;
-  font-size: 14px;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-
-.admin-student-details__advisor {
-  padding: 20px 24px;
-}
-
-.admin-student-details__advisor h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-}
-
-.admin-student-details__advisor p {
-  margin: 4px 0 0;
-  color: #62615c;
-  font-size: 14px;
-}
-
-.admin-student-details__state {
-  padding: 28px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-  color: #737373;
-  text-align: center;
-}
-
-.admin-student-details__state[role="alert"] {
-  border-color: #f1caca;
-  background: #fff8f8;
-  color: #a12c2c;
-}
-
-@media (max-width: 760px) {
-  .admin-student-details__hero {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    padding: 20px;
-  }
-
-  .admin-student-details__hero-copy {
-    flex-basis: calc(100% - 84px);
-  }
-
-  .admin-student-details__schedule {
-    margin-left: 84px;
-  }
-
-  .admin-student-details__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 520px) {
-  .admin-student-details__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-student-details__section {
-    padding: 20px;
-  }
-}
-
-.admin-student-details {
-  gap: 16px;
-}
-
-.admin-student-details__card {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
-  gap: 24px;
-  padding: 24px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-student-details__left {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.admin-student-details__hero,
-.admin-student-details__section,
-.admin-student-details__advisor {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.admin-student-details__hero {
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.admin-student-details__avatar {
-  width: 52px;
-  height: 52px;
-  flex-basis: 52px;
-  border-radius: 15px;
-  font-size: 20px;
-}
-
-.admin-student-details__section h3,
-.admin-student-details__schedule-panel h3 {
-  margin: 0 0 14px;
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.admin-student-details__grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 18px;
-}
-
-.admin-student-details__schedule-panel {
-  min-width: 0;
-  padding-left: 20px;
-  border-left: 1px solid #f0efeb;
-}
-
-.admin-student-details__schedule-panel .admin-schedule {
-  gap: 0;
-}
-
-.admin-student-details__schedule-panel .admin-schedule__calendar-card {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.admin-student-details__schedule-panel .admin-schedule__table {
-  min-width: 700px;
-}
-
-@media (max-width: 1100px) {
-  .admin-student-details__card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-student-details__schedule-panel {
-    padding: 20px 0 0;
-    border-top: 1px solid #f0efeb;
-    border-left: 0;
-  }
-}
-
-@media (max-width: 520px) {
-  .admin-student-details__card {
-    gap: 18px;
-    padding: 18px;
-  }
-
-  .admin-student-details__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    .admin-students__filters--students .admin-students__filter-actions {
+      flex: 1 1 100%;
+      justify-content: flex-end;
+    }
 }
 
 /* ── Unified Add / Remove / Action button shape (matching Manage Advisors) ── */
@@ -934,4 +393,3 @@
   outline: 3px solid rgba(244, 231, 161, 0.45);
   outline-offset: 2px;
 }
-

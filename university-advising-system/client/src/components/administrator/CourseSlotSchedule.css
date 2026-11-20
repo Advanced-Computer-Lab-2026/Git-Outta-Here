@@ -1,0 +1,7 @@
+/* ── CourseSlotSchedule: more styles moved out of inline style props ── */
+
+.course-slot-schedule__button-1 {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}

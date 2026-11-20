@@ -1,17 +1,17 @@
 const VARIANT_CLASS = {
-  primary: 'admin-ui-pill--primary',
-  neutral: 'admin-ui-pill--neutral',
-  danger: 'admin-ui-pill--danger',
+  primary: 'btn--primary',
+  neutral: 'btn--secondary',
+  danger: 'btn--danger',
 };
 
-/** Compact rounded call-to-action. Variants: 'primary' | 'neutral' | 'danger'. */
+/** Call-to-action button. Variants: 'primary' | 'neutral' | 'danger'. `width` sets a fixed width. */
 export default function PillButton({ variant = 'primary', width, className = '', type = 'button', ...rest }) {
   return (
     <button
       type={type}
       {...rest}
-      style={width ? { width } : undefined}
-      className={`admin-ui-pill ${VARIANT_CLASS[variant] || VARIANT_CLASS.primary}${className ? ` ${className}` : ''}`}
+      style={width ? { '--btn-width': width } : undefined}
+      className={`btn ${VARIANT_CLASS[variant] || VARIANT_CLASS.primary} admin-ui-pill${className ? ` ${className}` : ''}`}
     />
   );
 }

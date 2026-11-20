@@ -1,4 +1,6 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 16, 17 — academic terms
+
+const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
 
 function escapeRegex(value) {
@@ -11,6 +13,26 @@ async function termNameExists(name, excludedId) {
   const query = { name: { $regex: `^${exactName}$`, $options: 'i' } };
   if (excludedId) query._id = { $ne: excludedId };
   return AcademicTerm.exists(query);
+}
+
+// Req. 16, 17 — dates must be in a sensible order and the deadlines must fall inside the term.
+function validateTermDates(t) {
+  const d = {};
+  for (const key of ['termStart', 'termEnd', 'teachingStart', 'teachingEnd', 'advisingDeadline', 'scheduleSwapDeadline']) {
+    if (t[key] === undefined || t[key] === null || t[key] === '') return null; // missing dates are reported by the schema
+    d[key] = new Date(t[key]);
+    if (Number.isNaN(d[key].getTime())) return `${key} is not a valid date`;
+  }
+  if (d.termEnd <= d.termStart) return 'The term must end after it starts';
+  if (d.teachingEnd <= d.teachingStart) return 'Teaching must end after it starts';
+  if (d.teachingStart < d.termStart || d.teachingEnd > d.termEnd) return 'Teaching dates must fall inside the term';
+  if (d.advisingDeadline < d.termStart || d.advisingDeadline > d.termEnd) return 'The advising deadline must fall inside the term';
+  if (d.scheduleSwapDeadline < d.termStart || d.scheduleSwapDeadline > d.termEnd) return 'The schedule swap deadline must fall inside the term';
+  return null;
+}
+
+function isValidationError(err) {
+  return err.name === 'ValidationError' || err.name === 'CastError';
 }
 
 function isDuplicateKeyError(err) {
@@ -73,26 +95,35 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 16
 exports.create = async (req, res, next) => {
   try {
     if (await termNameExists(req.body.name)) {
       return errorResponse(res, 'An academic term with this name already exists', 409);
     }
+    const dateError = validateTermDates(req.body);
+    if (dateError) return errorResponse(res, dateError, 400);
     const newTerm = await AcademicTerm.create(req.body);
     return successResponse(res, newTerm, 'Academic term created successfully', 201);
   } catch (err) {
     if (isDuplicateKeyError(err)) {
       return errorResponse(res, 'An academic term with this name already exists', 409);
     }
+    if (isValidationError(err)) return errorResponse(res, err.message, 400);
     next(err);
   }
 };
 
+// Req. 17
 exports.update = async (req, res, next) => {
   try {
     if (await termNameExists(req.body.name, req.params.id)) {
       return errorResponse(res, 'An academic term with this name already exists', 409);
     }
+    const current = await AcademicTerm.findById(req.params.id).lean();
+    if (!current) return errorResponse(res, 'Academic term not found', 404);
+    const dateError = validateTermDates({ ...current, ...req.body });
+    if (dateError) return errorResponse(res, dateError, 400);
     const updatedTerm = await AcademicTerm.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -107,6 +138,7 @@ exports.update = async (req, res, next) => {
     if (isDuplicateKeyError(err)) {
       return errorResponse(res, 'An academic term with this name already exists', 409);
     }
+    if (isValidationError(err)) return errorResponse(res, err.message, 400);
     next(err);
   }
 };

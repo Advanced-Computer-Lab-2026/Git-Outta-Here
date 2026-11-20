@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { ImportCoursesPanel } from './ImportCoursesPage';
 import './adminCourses.css';
 
+import './CoursesPage.css';
 const emptyCourse = {
   courseCode: '',
   courseName: '',
@@ -311,7 +312,7 @@ function CourseDetailsView({ course, courses, canOffer, onOpenCourse, onOffer })
 
       {canOffer && (
         <div className="admin-courses__view-actions">
-          <button type="button" className="admin-courses__submit is-dark" onClick={() => onOffer(course)}>
+          <button type="button" className="btn btn--primary admin-courses__submit is-dark" onClick={() => onOffer(course)}>
             Offer Course
           </button>
         </div>
@@ -335,18 +336,18 @@ const iconProps = {
 
 const PenIcon = () => (
   <svg {...iconProps}>
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    <path d="M12 20h9"/>
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
   </svg>
 );
 
 const TrashIcon = () => (
   <svg {...iconProps}>
-    <path d="M3 6h18" />
-    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-    <path d="M10 11v6" />
-    <path d="M14 11v6" />
+    <path d="M3 6h18"/>
+    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+    <path d="M10 11v6"/>
+    <path d="M14 11v6"/>
   </svg>
 );
 
@@ -776,23 +777,22 @@ export default function CoursesPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
       render: (_, course) => {
         const label = course.courseCode || course.courseName || 'course';
         return user?.role === 'administrator' ? (
           <div className="admin-courses__row-actions" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"
-              className="admin-courses__icon-button"
+              className="icon-btn"
               onClick={() => openEditPage(course)}
               title="Edit"
               aria-label={`Edit ${label}`}
             >
-              <PenIcon />
+              <PenIcon/>
             </button>
             <button
               type="button"
-              className="admin-courses__icon-button is-danger"
+              className="icon-btn is-danger"
               onClick={() => {
                 setActionError('');
                 setCourseToDelete(course);
@@ -800,7 +800,7 @@ export default function CoursesPage() {
               title="Delete"
               aria-label={`Delete ${label}`}
             >
-              <TrashIcon />
+              <TrashIcon/>
             </button>
           </div>
         ) : null;
@@ -932,10 +932,10 @@ export default function CoursesPage() {
         <>
           <div className="admin-courses__form-grid">
             <CourseField id="course-code" label="Course Code" error={fieldErrors.courseCode}>
-              <input id="course-code" name="courseCode" value={formData.courseCode} onChange={updateFormField} placeholder="e.g. CSEN 401" />
+              <input id="course-code" name="courseCode" value={formData.courseCode} onChange={updateFormField} placeholder="e.g. CSEN 401"/>
             </CourseField>
             <CourseField id="course-name" label="Course Name" error={fieldErrors.courseName}>
-              <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name" />
+              <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name"/>
             </CourseField>
             <CourseField id="course-type" label="Course Type">
               <select id="course-type" name="courseType" value={formData.courseType} onChange={updateFormField}>
@@ -1128,13 +1128,13 @@ export default function CoursesPage() {
           )}
         </section>
       )}
-      {formError && <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>{formError}</div>}
+      {formError && <div className="admin-courses__form-error administrator-courses-page__div-1" role="alert">{formError}</div>}
       <div className="admin-courses__modal-actions">
         {/* Step 2 has no Back button: the "Course details" step at the top goes back. */}
         {!(isFormPage && formStep === 2) && (
           <button
             type="button"
-            className="admin-courses__secondary"
+            className="btn btn--secondary admin-courses__secondary"
             onClick={() => {
               if (isFormPage) navigate('/admin/courses');
               else closeModal();
@@ -1146,7 +1146,7 @@ export default function CoursesPage() {
         )}
         <button
           type="submit"
-          className="admin-courses__submit is-dark"
+          className="btn btn--primary admin-courses__submit is-dark"
           disabled={saving}
         >
           {isFormPage && formStep === 1
@@ -1163,7 +1163,7 @@ export default function CoursesPage() {
         <div className="admin-courses__toolbar">
           <button
             type="button"
-            className="admin-courses__import"
+            className="btn btn--primary admin-courses__import"
             onClick={() => {
               setActionError('');
               setIsImportModalOpen(true);
@@ -1171,7 +1171,7 @@ export default function CoursesPage() {
           >
             Import Courses
           </button>
-          <button type="button" className="admin-courses__create" onClick={openCreatePage}>
+          <button type="button" className="btn btn--primary admin-courses__create" onClick={openCreatePage}>
             Create Course
           </button>
         </div>
@@ -1184,10 +1184,10 @@ export default function CoursesPage() {
           {isEditPage && !loadError && (authLoading || loading) ? (
             <div className="admin-courses__state">Loading course details…</div>
           ) : isEditPage && (loadError || !selectedCourse) ? (
-            <div className="admin-courses__modal-actions" style={{ marginTop: '16px', justifyContent: 'flex-start' }}>
+            <div className="admin-courses__modal-actions administrator-courses-page__div-2">
               <button
                 type="button"
-                className="admin-courses__secondary"
+                className="btn btn--secondary admin-courses__secondary"
                 onClick={() => navigate('/admin/courses')}
               >
                 ← Back to Courses Catalog
@@ -1199,9 +1199,9 @@ export default function CoursesPage() {
         </section>
       ) : (
       <>
-      <section className="admin-courses__filters" aria-label="Course filters">
-        <label className="admin-courses__filter-field" htmlFor="course-search">
-          <span>Search Courses</span>
+      <section className="filter-bar" aria-label="Course filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="course-search">Search Courses</label>
           <input
             id="course-search"
             type="search"
@@ -1209,26 +1209,28 @@ export default function CoursesPage() {
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Search course code or name"
           />
-        </label>
-        <label className="admin-courses__filter-field" htmlFor="course-type-filter">
-          <span>Course Type:</span>
+        </div>
+        <div className="filter-bar__field filter-bar__field--wide">
+          <label htmlFor="course-type-filter">Course Type:</label>
           <select id="course-type-filter" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
             <option value="all">All Types</option>
             <option value="core">Core</option>
             <option value="elective">Elective</option>
             <option value="huma">Humanities</option>
           </select>
-        </label>
-        <button
-          type="button"
-          className="admin-courses__clear"
-          onClick={() => {
-            setSearchTerm('');
-            setTypeFilter('all');
-          }}
-        >
-          Clear Filters
-        </button>
+        </div>
+        <div className="filter-bar__actions">
+          <button
+            type="button"
+            className="btn btn--secondary admin-courses__clear"
+            onClick={() => {
+              setSearchTerm('');
+              setTypeFilter('all');
+            }}
+          >
+            Clear Filters
+          </button>
+        </div>
       </section>
 
       {actionError && !courseToDelete && (
@@ -1237,7 +1239,7 @@ export default function CoursesPage() {
       {loadError ? (
         <div className="admin-courses__state is-error" role="alert">
           <span>{loadError}</span>
-          <button type="button" className="admin-courses__small-button" onClick={loadCourses}>Try Again</button>
+          <button type="button" className="btn btn--primary admin-courses__small-button" onClick={loadCourses}>Try Again</button>
         </div>
       ) : authLoading || loading ? (
         <div className="admin-courses__state">
@@ -1316,13 +1318,13 @@ export default function CoursesPage() {
             <div className="admin-courses__modal-actions">
               <button
                 type="button"
-                className="admin-courses__secondary"
+                className="btn btn--secondary admin-courses__secondary"
                 onClick={() => setCourseToDelete(null)}
                 disabled={deleting}
               >
                 Cancel
               </button>
-              <button type="button" className="admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
+              <button type="button" className="btn btn--primary admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
                 {deleting ? 'Deleting…' : 'Delete Course'}
               </button>
             </div>

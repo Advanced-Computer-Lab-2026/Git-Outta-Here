@@ -94,7 +94,7 @@ export default function StudentRequestSwap() {
             return (
               <button
                 type="button"
-                className={`coordinator-advisor__action coordinator-advisor__action--icon swap-request__toggle${isChosen ? ' is-chosen' : ''}`}
+                className={`icon-btn icon-btn--lg swap-request__toggle${isChosen ? ' is-chosen' : ''}`}
                 aria-pressed={isChosen}
                 aria-label={isChosen ? `Unchoose Group ${group}` : `Choose Group ${group}`}
                 data-tip={isChosen ? 'Remove group' : 'Choose group'}
@@ -110,12 +110,12 @@ export default function StudentRequestSwap() {
 
       <div className="swap-request__footer">
         <div className="swap-request__actions">
-          <button type="button" className="swap-request__cancel" disabled={busy} onClick={() => navigate('/student/swaps')}>
+          <button type="button" className="btn btn--secondary swap-request__cancel" disabled={busy} onClick={() => navigate('/student/swaps')}>
             Cancel
           </button>
           <button
             type="button"
-            className="template-list__create"
+            className="btn btn--primary template-list__create"
             disabled={busy || !!blockedReason || chosen.length === 0}
             onClick={submit}
           >

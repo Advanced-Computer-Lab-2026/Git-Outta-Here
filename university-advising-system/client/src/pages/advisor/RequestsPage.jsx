@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './RequestsPage.css';
 export default function RequestsPage() {
   return (
-    <div className="page-container" style={{ padding: '2rem' }}>
-      <h2 style={{ marginBottom: '1rem', color: '#1e3a8a', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', lineHeight: 1.15 }}>Pending Advising Requests Queue</h2>
-      <p style={{ color: '#64748b' }}>Welcome to your pending advising requests queue view.</p>
+    <div className="page-container advisor-requests-page__div-1">
+      <h2 className="advisor-requests-page__h2-1">Pending Advising Requests Queue</h2>
+      <p className="advisor-requests-page__p-1">Welcome to your pending advising requests queue view.</p>
     </div>
   );
 }

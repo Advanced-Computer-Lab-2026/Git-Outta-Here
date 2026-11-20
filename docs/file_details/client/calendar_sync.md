@@ -42,10 +42,10 @@ The page is local-state only; no global context is involved.
 | `exportIcs(termId)` | `GET /calendar/export` (`responseType: 'blob'`) |
 
 ### 5. Navigation
-`components/common/Sidebar/Sidebar.jsx` adds **Calendar Sync** (`/student/calendar`) to the student menu between *My Schedule* and *Transcript*.
+`components/layout/roles/student.js` lists **Calendar Sync** (`/student/calendar`) in the *Overview* group of the student sidebar, right after *Dashboard*. The group is shown for both regular and advising students.
 
 ### 6. Styling
-`CalendarSyncPage.module.css` follows the student-portal visual language: bordered cards with a hard offset shadow, black pill primary buttons that turn GUC yellow on hover, and green/red feedback boxes.
+`pages/student/CalendarSyncPage.css` styles the page: white cards with a 20px radius, a 1px `#e8e6e0` border and a soft shadow; a yellow primary button (connect, sync), a white outlined secondary button, a red-tinted danger button (disconnect); and uppercase status pills in three tones (`calendar-sync-page__pill--success`, `--warning`, `--neutral`). Dynamic values come from the page data; there are no inline style objects.
 
 ## OAuth round trip
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatRoom } from '../../utils/formatUtils';
 
+import './CourseSlotSchedule.css';
 export const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
 export const SCHEDULE_SLOTS = [
@@ -125,13 +126,9 @@ export default function CourseSlotSchedule({
                           {canAdd && (
                             <button
                               type="button"
-                              className="admin-slot-schedule__add-btn admin-slot-schedule__add-btn--empty"
+                              className={`admin-slot-schedule__add-btn admin-slot-schedule__add-btn--empty ${isHovered ? 'course-slot-schedule__button-1' : ''}`}
                               aria-label={`Add slot on ${day} ${s.label}`}
-                              style={
-                                isHovered
-                                  ? { opacity: 1, pointerEvents: 'auto', visibility: 'visible' }
-                                  : undefined
-                              }
+                              
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onAddSlot(day, s);
@@ -162,7 +159,7 @@ export default function CourseSlotSchedule({
                             return (
                               <React.Fragment key={slotId}>
                                 {index > 0 && (
-                                  <div className="admin-slot-schedule__divider" aria-hidden="true" />
+                                  <div className="admin-slot-schedule__divider" aria-hidden="true"/>
                                 )}
                                 <div
                                   className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}

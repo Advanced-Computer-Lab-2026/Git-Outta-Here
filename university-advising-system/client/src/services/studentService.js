@@ -24,8 +24,15 @@ export const studentService = {
     return response.data.data;
   },
   getStudentDetails: async (id) => {
-    const response = await api.get(`/students/${id}`);
-    return response.data.data;
+    try {
+      const response = await api.get(`/students/${id}`);
+      return response.data.data;
+    } catch (err) {
+      // Advisors may not use the coordinator/administrator route; they open advising students here.
+      if (err?.response?.status !== 403) throw err;
+      const response = await api.get(`/advisors/students/${id}/profile`);
+      return response.data.data;
+    }
   },
    getAdvisingStatus: async (id) => {
     const response = await api.get(`/students/advising-details/${id}`);
@@ -36,12 +43,6 @@ export const studentService = {
     return response.data.data;
   },
   
-  // In studentService.js
-  getPendingSwapRequests: async () => {
-    // There's no coordinator endpoint for swaps yet. We'll add it in step 2.
-    try { return await api.get('/swaps'); } 
-    catch { return { data: [] }; }
-  },
   getPendingExitExamRequests: async () => {
     // Your server mounts this at /api/exit-exams
     try { return await api.get('/exit-exams'); } 

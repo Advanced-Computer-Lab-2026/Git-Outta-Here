@@ -1,3 +1,5 @@
+// Requirements: 116 — calendar connection
+
 const mongoose = require('mongoose');
 
 const PROVIDERS = ['google', 'outlook'];

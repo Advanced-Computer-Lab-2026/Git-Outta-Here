@@ -1,0 +1,90 @@
+# Styling Conventions
+
+How the client's CSS is organized and the rules to follow when adding or changing UI. These rules came out of the frontend refactor; the design guidance itself is in `agents/UI_UX_DESIGN_GUIDELINES.md`.
+
+## 1. Where styles live
+
+| Location | Holds | Loaded |
+| :--- | :--- | :--- |
+| `client/src/styles/tokens.css` | Design tokens (colours, type, radius, shadow, spacing) | `styles/main.css` |
+| `client/src/styles/components/*.css` | Shared component styles: `button`, `table`, `filter-bar`, `filter-drawer`, `account-menu`, `confirm-dialog`, `search-field`, `select-filter` | `main.css` (button, filter bar, filter drawer) or by the component that renders them |
+| `client/src/styles/layout/app-shell.css` | Sidebar, navigation, top bar, content area | `components/layout/AppShell.jsx` |
+| `client/src/styles/legacy-aliases.css` | The old `--admin-*` variables, defined from the tokens | `AppShell.jsx` |
+| `client/src/styles/themes/` | Optional Material 3 theme exports | Not loaded |
+| `<Component>.css` next to a component or page | Layout and content styles specific to that file | The component itself |
+| `client/src/index.css` | Resets and the shared error-banner rule | `main.jsx` |
+
+`main.jsx` imports `styles/main.css` before `App`, so shared styles are first in the cascade and page CSS adds layout on top.
+
+## 2. Tokens
+
+All values are defined once in `tokens.css`; use the variable, not the literal.
+
+- **Colours, neutral family**: `--color-ink`, `--color-body`, `--color-muted`, `--color-faint`, `--color-label`, `--color-canvas`, `--color-surface`, `--color-surface-tint`, `--color-border`, `--color-border-input`, accents (`--color-accent`, `-hover`, `-strong`, `-bright`, `-soft`) and status colours (`--color-danger`, `--color-success`, `--color-warning`, each with `-border` and `-bg`).
+- **Colours, warm family**: `--color-ink-warm`, `--color-body-warm`, `--color-muted-warm`, `--color-border-warm`, `--color-divider-warm`, `--color-hover-warm`, `--color-primary`, `--color-primary-container`, `--color-danger-strong`, `--color-danger-container`. The account/profile pages, the tables and the filter bar and drawer use this family. The two families are intentionally separate because the standard pages use both; merging them would shift text and border colours slightly.
+- **Type**: `--font-sans`, `--text-2xs` to `--text-2xl`, `--text-page-title`.
+- **Radius**: `--radius-xs` (6px) to `--radius-2xl`, `--radius-pill`.
+- **Shadow**: `--shadow-card`, `--shadow-hover`, `--shadow-overlay`.
+- **Spacing**: `--space-1` (4px) to `--space-8` (32px).
+
+`legacy-aliases.css` defines the 31 old `--admin-*` variables on `.app-shell` from these tokens. Older page stylesheets still read them. When a stylesheet is migrated to tokens, delete the alias lines nothing uses any more.
+
+Role differences are scoped, not duplicated: `.app-shell[data-role='admin']` carries the few administrator-only rules.
+
+## 3. Shared classes
+
+Use these instead of writing new rules.
+
+**Buttons** (`styles/components/button.css`)
+- `btn` plus one variant: `btn--primary` (black, the one main action of a view), `btn--secondary` (white outline: cancel and secondary actions), `btn--accent` (yellow emphasis, for example dashboard shortcuts), `btn--danger`, `btn--success` (soft tinted). Sizes: default 40px, `btn--sm` 34px, `btn--xs` 28px. `--btn-width` sets a fixed width.
+- `chip` (with `is-active`) for filter and view toggles; `icon-btn` (with `icon-btn--lg` in table rows and `is-danger`) for icon-only actions.
+
+**Tables** (`styles/components/table.css`): render through `components/common/Table/Table.jsx`, which outputs `data-table`, `data-table__table`, `data-table__row`. Add `data-table--card` only where the older roomy card look must be kept.
+
+**Filters**: `filter-bar` with `filter-bar__field` (`--grow`, `--fixed`, `--wide`) and `filter-bar__actions`; `active-filters` with `active-filters__chip` and `active-filters__clear`; the drawer through `FilterDrawer` and `FilterTrigger`.
+
+**Dialogs and menus**: `confirm-dialog`, `account-menu` (used by the app shell).
+
+A page stylesheet may add layout (margin, width, grid, alignment) and state modifiers to a shared class. It must not redefine the shared look (colour, border, radius, font) of buttons, tables, chips or filter controls.
+
+## 4. Naming
+
+- Shared styles use generic BEM-style names (`block__element--modifier`), never a role or feature prefix. Role differences use `data-role`.
+- Page and component classes use the file name in kebab-case as the block: `student-management__button-2`. When the same file name exists in several role folders (`StudentsPage`, `ProfilePage`, `RequestsPage`, `CoursesPage`, `ExitExamRequestsPage`, `StudentDetailsPage`, ...) the folder is part of the block: `student-requests-page__div-1`, `advisor-requests-page__div-1`. Without this, two pages would define the same class differently.
+- The `tag-N` names (for example `payment__div-17`) were generated when inline styles were moved. Prefer a descriptive name for any new class (`payment__option`, `calendar-sync-page__pill`).
+- A class must exist in the markup. Stylesheets must not hold rules for classes that no component uses.
+
+## 5. No inline styles
+
+Static values never go in a `style` prop; put them in the component's CSS file. A value that comes from data is passed as a CSS custom property and read by a class:
+
+```jsx
+<span className="status-badge__span-1" style={{ '--background': current.bg, '--color': current.text }}>
+```
+
+```css
+.status-badge__span-1 { background: var(--background); color: var(--color); }
+```
+
+Two-state values use a modifier class instead (`is-selected`, `is-modal`, `is-active`).
+
+## 6. Specificity
+
+Inline styles always beat normal rules, so a few classes that replaced inline styles were written with the class doubled (`.name.name { … }`, 18 rules) to keep beating page rules such as `.extra-hours-header p` or `.app-shell__content > *`. Do the same only when a rule must win over a more specific page rule; otherwise lower the other rule's specificity.
+
+`!important` remains in 290 declarations, mostly in older page stylesheets written to override inline styles that no longer exist. Remove them when touching that stylesheet and check the page.
+
+## 7. Verifying a styling change
+
+The reusable tools are in `tools/` (see [`tools/README.md`](../../tools/README.md)). `domstyles.mjs` needs `playwright-core` installed outside the project, a local Chrome, the server on port 5000, the client on port 5173 and the seeded database.
+
+| Script | Use |
+| :--- | :--- |
+| `domstyles.mjs` + `domcmp.mjs` | Per-element computed-style snapshot of many page states. Take a snapshot before the change and one after, then compare them with `domcmp.mjs`. It is class-name agnostic, so it proves that moving a style did not change the result. |
+| `dead-css.mjs` | Lists (or removes with `--write`) rules whose classes appear in no source file. |
+| `gen-client-tree.mjs`, `gen-page-map.mjs`, `verifydocs.mjs` | Regenerate and check `docs/file_structure/client_structure.md` and `docs/frontend/page_map.md`. |
+
+## 8. Known leftovers
+
+- The payment receipt (`PaymentReceipt.jsx`), reachable only after a completed payment, was converted by hand and not covered by the snapshot tests.
+- `legacy-aliases.css` and the `!important` declarations are still to be retired page by page.

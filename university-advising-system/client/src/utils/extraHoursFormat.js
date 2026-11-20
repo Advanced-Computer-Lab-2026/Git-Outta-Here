@@ -1,17 +1,5 @@
 // Shared formatting helpers for the extra-hours flow, so every page shows the same reference and date format.
 
-// Black / red / gold stripe from the student dashboard card (.profile-dossier__stripe).
-// Place it as the first child of a card that has position: relative.
-export const topStripeStyle = (radius = 14) => ({
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  height: 3,
-  borderRadius: `${radius - 1}px ${radius - 1}px 0 0`,
-  background: 'linear-gradient(90deg, #171717 0%, #171717 33.33%, #b91c1c 33.33%, #b91c1c 66.66%, #e2be42 66.66%, #e2be42 100%)'
-});
-
 // Mongo ids are shown as REQ-###### (last six characters), matching the references on the Wallet page.
 export function requestRef(id) {
   if (!id) return 'REQ-PENDING';

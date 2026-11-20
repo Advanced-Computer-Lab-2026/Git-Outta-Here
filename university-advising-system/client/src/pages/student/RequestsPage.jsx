@@ -8,6 +8,7 @@ import SlotRequestDetailsModal from '../../components/common/SlotChangeRequests/
 import { useToast } from '../../context/ToastContext';
 import '../administrator/adminStudents.css';
 
+import './RequestsPage.css';
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -84,10 +85,10 @@ export default function RequestsPage() {
         const name = row.courseName || row.courseCode;
         const showSub = row.courseName && row.courseCode && row.courseName !== row.courseCode;
         return (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontWeight: 650, color: '#171717' }}>{name}</span>
+          <div className="student-requests-page__div-1">
+            <span className="student-requests-page__span-1">{name}</span>
             {showSub && (
-              <span style={{ fontSize: '11.5px', color: '#737373', fontWeight: 500 }}>
+              <span className="student-requests-page__span-2">
                 {row.courseCode}
               </span>
             )}
@@ -100,7 +101,7 @@ export default function RequestsPage() {
       title: 'Component',
       minWidth: 120,
       render: (val) => (
-        <span style={{ textTransform: 'capitalize', color: '#171717', fontWeight: 500 }}>
+        <span className="student-requests-page__span-3">
           {val || '—'}
         </span>
       ),
@@ -109,14 +110,14 @@ export default function RequestsPage() {
       key: 'status',
       title: 'Status',
       minWidth: 130,
-      render: (val) => <SlotChangeStatus status={val} />,
+      render: (val) => <SlotChangeStatus status={val}/>,
     },
     {
       key: 'createdAt',
       title: 'Date',
       minWidth: 130,
       render: (val, row) => (
-        <span style={{ color: '#525252', fontWeight: 500 }}>
+        <span className="student-requests-page__span-4">
           {formatDate(val || row.submittedAt)}
         </span>
       ),
@@ -125,7 +126,6 @@ export default function RequestsPage() {
       key: 'actions',
       title: 'Action',
       minWidth: 120,
-      align: 'right',
       render: (_, req) =>
         req.status === 'Pending' ? (
           <button
@@ -139,55 +139,55 @@ export default function RequestsPage() {
             Withdraw
           </button>
         ) : (
-          <span style={{ color: '#a3a3a3' }}>—</span>
+          <span className="student-requests-page__span-5">—</span>
         ),
     },
   ];
 
   const getStatusBadge = (req) => {
-    if (req.settlementStatus === 'PAID') {
+    if (req.settlementStatus === 'Paid') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F0FDF4', color: '#166534', border: '1px solid #DCFCE7' }}>
+        <span className="student-requests-page__span-6">
           Paid
         </span>
       );
     }
-    if (req.settlementStatus === 'DEFERRED') {
+    if (req.settlementStatus === 'Deferred to Next Installment') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F8FAFC', color: '#334155', border: '1px solid #E2E8F0' }}>
+        <span className="student-requests-page__span-7">
           Deferred to Installment
         </span>
       );
     }
     if (req.status === 'APPROVED') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>
+        <span className="student-requests-page__span-8">
           Awaiting Payment
         </span>
       );
     }
     if (req.status === 'PENDING') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#F3F4F6', color: '#4B5563', border: '1px solid #E5E7EB' }}>
+        <span className="student-requests-page__span-9">
           Under Review
         </span>
       );
     }
     if (req.status === 'REJECTED') {
       return (
-        <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA' }}>
+        <span className="student-requests-page__span-10">
           Rejected
         </span>
       );
     }
     return (
-      <span style={{ fontSize: '12px', color: '#737373' }}>{req.status}</span>
+      <span className="student-requests-page__span-11">{req.status}</span>
     );
   };
 
   if (activeRequestToSettle) {
     return (
-      <div style={{ maxWidth: 760, margin: '2rem auto', padding: '0 1rem' }}>
+      <div className="student-requests-page__div-2">
         <Payment
           request={activeRequestToSettle}
           walletBalance={walletBalance}
@@ -204,53 +204,33 @@ export default function RequestsPage() {
   }
 
   return (
-    <div style={{ maxWidth: 840, margin: '2rem auto', padding: '0 1rem', fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+    <div className="student-requests-page__div-3">
       {/* Tab Switcher */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 24, borderBottom: '1px solid #e8e6e0', paddingBottom: 12 }}>
+      <div className="student-requests-page__div-4">
         <button
           type="button"
           onClick={() => setActiveTab('slots')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: 10,
-            border: activeTab === 'slots' ? '1px solid #171717' : '1px solid #e8e6e0',
-            background: activeTab === 'slots' ? '#171717' : '#ffffff',
-            color: activeTab === 'slots' ? '#ffffff' : '#555555',
-            fontWeight: 650,
-            fontSize: 13,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
+          className="student-requests-page__button-1" style={{ '--border': activeTab === 'slots' ? '1px solid #171717' : '1px solid #e8e6e0', '--background': activeTab === 'slots' ? '#171717' : '#ffffff', '--color': activeTab === 'slots' ? '#ffffff' : '#555555' }}
         >
           Slot Change Requests {slotRequests.length > 0 ? `(${slotRequests.length})` : ''}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('extra-hours')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: 10,
-            border: activeTab === 'extra-hours' ? '1px solid #171717' : '1px solid #e8e6e0',
-            background: activeTab === 'extra-hours' ? '#171717' : '#ffffff',
-            color: activeTab === 'extra-hours' ? '#ffffff' : '#555555',
-            fontWeight: 650,
-            fontSize: 13,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
+          className="student-requests-page__button-1" style={{ '--border': activeTab === 'extra-hours' ? '1px solid #171717' : '1px solid #e8e6e0', '--background': activeTab === 'extra-hours' ? '#171717' : '#ffffff', '--color': activeTab === 'extra-hours' ? '#ffffff' : '#555555' }}
         >
           Extra Hours Requests {requests.length > 0 ? `(${requests.length})` : ''}
         </button>
       </div>
 
       {activeTab === 'slots' && (
-        <div className="admin-students" style={{ paddingBottom: '2rem' }}>
-          <header className="admin-students__heading" style={{ padding: 0 }}>
+        <div className="admin-students student-requests-page__div-5">
+          <header className="admin-students__heading student-requests-page__header-1">
             <p>Petitions</p>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="student-requests-page__div-6">
               <h2>My Slot Change Requests</h2>
               {slotRequests.length > 0 && (
-                <span style={{ color: '#737373', fontSize: '16px', fontWeight: 600 }}>
+                <span className="student-requests-page__span-12">
                   · {slotRequests.length} {slotRequests.length === 1 ? 'Request' : 'Requests'}
                 </span>
               )}
@@ -275,87 +255,49 @@ export default function RequestsPage() {
       {activeTab === 'extra-hours' && (
         <div>
           {/* Minimal Header */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            paddingBottom: '1.25rem',
-            marginBottom: '1.75rem',
-            borderBottom: '1px solid #e8e6e0'
-          }}>
+          <div className="student-requests-page__div-7">
             <div>
-              <h1 style={{ fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 650, color: '#171717', margin: 0, letterSpacing: '-0.04em', lineHeight: 1.15 }}>
+              <h1 className="student-requests-page__h1-1">
                 Extra Hours Requests
               </h1>
             </div>
-            <div style={{
-              fontSize: '13px',
-              color: '#737373',
-              background: '#ffffff',
-              border: '1px solid #e8e6e0',
-              borderRadius: 12,
-              padding: '8px 16px',
-              boxShadow: '0 3px 8px rgba(24, 24, 24, 0.045)'
-            }}>
-              Wallet Balance: <strong style={{ color: '#171717', fontWeight: 650 }}>EGP {walletBalance.toLocaleString()}</strong>
+            <div className="student-requests-page__div-8">
+              Wallet Balance: <strong className="student-requests-page__strong-1">EGP {walletBalance.toLocaleString()}</strong>
             </div>
           </div>
 
           {error && (
-            <div style={{
-              background: '#FEF2F2',
-              border: '1px solid #FECACA',
-              color: '#991B1B',
-              padding: '0.75rem 1rem',
-              borderRadius: 10,
-              marginBottom: '1.5rem',
-              fontSize: '0.875rem'
-            }}>
+            <div className="student-requests-page__div-9">
               {error}
             </div>
           )}
 
           {loading ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: '#737373', fontSize: '0.9rem' }}>
+            <div className="student-requests-page__div-10">
               Loading requests...
             </div>
           ) : requests.length === 0 ? (
-            <div style={{
-              background: '#FFFFFF',
-              border: '1px solid #e8e6e0',
-              borderRadius: 16,
-              boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
-              padding: '3rem 2rem',
-              textAlign: 'center',
-              color: '#737373'
-            }}>
-              <p style={{ margin: 0, fontSize: '0.9rem' }}>No extra hours requests found.</p>
+            <div className="student-requests-page__div-11">
+              <p className="student-requests-page__p-1">No extra hours requests found.</p>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="student-requests-page__div-12">
               {requests.map((req) => {
-                const isApprovedAwaitingChoice = req.status === 'APPROVED' && req.settlementStatus !== 'PAID' && req.settlementStatus !== 'DEFERRED';
+                const isApprovedAwaitingChoice = req.status === 'APPROVED' && req.settlementStatus !== 'Paid' && req.settlementStatus !== 'Deferred to Next Installment';
 
                 return (
                   <div
                     key={req._id}
-                    style={{
-                      background: '#FFFFFF',
-                      border: '1px solid #e8e6e0',
-                      borderRadius: 16,
-                      boxShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
-                      padding: '1.25rem 1.5rem',
-                      transition: 'transform 0.15s ease, box-shadow 0.15s ease'
-                    }}
+                    className="student-requests-page__div-13"
                   >
                     {/* Request Header */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ fontSize: '1rem', fontWeight: 650, color: '#171717', letterSpacing: '-0.02em' }}>
+                    <div className="student-requests-page__div-14">
+                      <div className="student-requests-page__div-15">
+                        <span className="student-requests-page__span-13">
                           +{req.requestedCreditHours} Credit Hours
                         </span>
-                        <span style={{ color: '#d1cfc7', fontSize: '0.85rem' }}>•</span>
-                        <span style={{ fontSize: '0.85rem', color: '#737373', fontWeight: 500 }}>
+                        <span className="student-requests-page__span-14">•</span>
+                        <span className="student-requests-page__span-15">
                           {req.term?.name || 'Winter 2026'}
                         </span>
                       </div>
@@ -363,22 +305,16 @@ export default function RequestsPage() {
                     </div>
 
                     {/* Course List */}
-                    <div style={{ borderTop: '1px solid #f0efeb', borderBottom: '1px solid #f0efeb', padding: '0.75rem 0', marginBottom: '1rem' }}>
+                    <div className="student-requests-page__div-16">
                       {req.courses?.map((c, i) => (
                         <div
                           key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            fontSize: '0.875rem',
-                            padding: '4px 0'
-                          }}
+                          className="student-requests-page__div-17"
                         >
-                          <span style={{ color: '#171717' }}>
-                            <strong style={{ fontWeight: 600 }}>{c.courseCode}</strong> {c.courseName && `— ${c.courseName}`}
+                          <span className="student-requests-page__span-16">
+                            <strong className="student-requests-page__strong-2">{c.courseCode}</strong> {c.courseName && `— ${c.courseName}`}
                           </span>
-                          <span style={{ color: '#737373', fontSize: '0.8rem' }}>
+                          <span className="student-requests-page__span-17">
                             {c.creditHours} hrs · {c.isRepeated ? 'Repeated (EGP 1,000/hr)' : 'Standard (EGP 800/hr)'}
                           </span>
                         </div>
@@ -386,10 +322,10 @@ export default function RequestsPage() {
                     </div>
 
                     {/* Footer with Total and Settle Action */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ fontSize: '0.9rem' }}>
-                        <span style={{ color: '#737373' }}>Total: </span>
-                        <strong style={{ color: '#171717', fontWeight: 650 }}>
+                    <div className="student-requests-page__div-18">
+                      <div className="student-requests-page__div-19">
+                        <span className="student-requests-page__span-18">Total: </span>
+                        <strong className="student-requests-page__strong-1">
                           EGP {req.itemizedCost?.totalCost?.toLocaleString() || 0}
                         </strong>
                       </div>
@@ -397,18 +333,7 @@ export default function RequestsPage() {
                       {isApprovedAwaitingChoice && (
                         <button
                           onClick={() => setActiveRequestToSettle(req)}
-                          style={{
-                            background: '#f4e7a1',
-                            color: '#171717',
-                            border: '1px solid #e8e6e0',
-                            borderRadius: 12,
-                            padding: '8px 20px',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            boxShadow: '0 3px 8px rgba(24, 24, 24, 0.06)',
-                            transition: 'background 0.15s ease'
-                          }}
+                          className="student-requests-page__button-2"
                           onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
                         >
@@ -416,14 +341,14 @@ export default function RequestsPage() {
                         </button>
                       )}
 
-                      {req.settlementStatus === 'PAID' && (
-                        <span style={{ fontSize: '0.85rem', color: '#166534', fontWeight: 500 }}>
+                      {req.settlementStatus === 'Paid' && (
+                        <span className="student-requests-page__span-19">
                           Paid via {req.settlementOption === 'WALLET' ? 'Wallet' : 'Card'}
                         </span>
                       )}
 
-                      {req.settlementStatus === 'DEFERRED' && (
-                        <span style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 500 }}>
+                      {req.settlementStatus === 'Deferred to Next Installment' && (
+                        <span className="student-requests-page__span-20">
                           Added to next installment
                         </span>
                       )}
@@ -437,44 +362,24 @@ export default function RequestsPage() {
       )}
 
       {slotToWithdraw && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }}>
-          <div style={{ background: '#fff', padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: '0 24px 70px rgba(0, 0, 0, 0.2)', border: '1px solid #e8e6e0', fontFamily: 'Inter, system-ui, sans-serif' }}>
-            <h3 style={{ marginTop: 0, fontSize: 22, fontWeight: 650 }}>Withdraw Request</h3>
-            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
+        <div className="student-requests-page__div-20">
+          <div className="student-requests-page__div-21">
+            <h3 className="student-requests-page__h3-1">Withdraw Request</h3>
+            <p className="student-requests-page__p-2">
               Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
             </p>
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div className="student-requests-page__div-22">
               <button
                 type="button"
                 onClick={() => setSlotToWithdraw(null)}
-                style={{
-                  background: '#fff',
-                  color: '#393939',
-                  border: '1px solid #e1dfd8',
-                  borderRadius: 10,
-                  padding: '12px 0',
-                  flex: 1,
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: 'pointer',
-                }}
+                className="student-requests-page__button-3"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmWithdraw}
-                style={{
-                  background: '#991B1B',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 10,
-                  padding: '12px 0',
-                  flex: 1,
-                  fontWeight: 650,
-                  fontSize: 14,
-                  cursor: 'pointer',
-                }}
+                className="student-requests-page__button-4"
               >
                 Confirm Withdraw
               </button>

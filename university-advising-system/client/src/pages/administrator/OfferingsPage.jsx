@@ -13,6 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
 import './adminCourses.css';
 
+import './OfferingsPage.css';
 const parseWarning = (conf) => {
   const str = String(conf || '').trim();
   if (str.startsWith('Room Conflict:')) {
@@ -419,7 +420,7 @@ export default function OfferingsPage() {
             className={`admin-offerings__status-text ${isPublished ? 'is-published' : 'is-draft'} ${hasConflicts ? 'is-conflict' : ''}`}
             title={hasConflicts ? `Schedule Conflicts (${off.conflicts.length}):\n${off.conflicts.join('\n')}` : undefined}
           >
-            <span className="admin-offerings__status-dot" aria-hidden="true" />
+            <span className="admin-offerings__status-dot" aria-hidden="true"/>
             {hasConflicts ? 'Conflict' : (isPublished ? 'Published' : 'Draft')}
           </span>
         );
@@ -429,12 +430,11 @@ export default function OfferingsPage() {
       title: 'Actions',
       key: 'actions',
       nowrap: true,
-      align: 'center',
       render: (_, offering) => user?.role === 'administrator' ? (
         <div className="admin-offerings__row-actions">
           <button
             type="button"
-            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
+            className={`btn btn--accent admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
             onClick={(e) => {
               e.stopPropagation();
               handleQuickToggleStatus(offering);
@@ -463,7 +463,7 @@ export default function OfferingsPage() {
           <div className="admin-offerings__heading-actions">
             <button
               type="button"
-              className="admin-offerings__secondary-action"
+              className="btn btn--secondary admin-offerings__secondary-action"
               onClick={() => {
                 setDuplicateError('');
                 setDuplicateResults(null);
@@ -476,7 +476,7 @@ export default function OfferingsPage() {
             </button>
             <button
               type="button"
-              className="admin-offerings__create"
+              className="btn btn--accent admin-offerings__create"
               onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
             >
               Create Offering
@@ -492,8 +492,8 @@ export default function OfferingsPage() {
       )}
 
       {!isFormPage && (
-        <section className="admin-offerings__filters" aria-label="Course offering filters">
-          <div className="admin-offerings__search">
+        <section className="filter-bar" aria-label="Course offering filters">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="offering-search">Search Offerings</label>
             <SearchBar
               id="offering-search"
@@ -503,13 +503,12 @@ export default function OfferingsPage() {
             />
           </div>
 
-          <div className="admin-offerings__filter-field admin-offerings__filter-field--term">
+          <div className="filter-bar__field filter-bar__field--wide">
             <label htmlFor="offering-term-select">Academic Term</label>
             <select
               id="offering-term-select"
               value={currentTerm?._id || ''}
               onChange={(e) => handleTermChange(e.target.value)}
-              className="admin-offerings__term-select"
             >
               {terms.map((t) => (
                 <option key={t._id} value={t._id}>
@@ -519,46 +518,35 @@ export default function OfferingsPage() {
             </select>
           </div>
 
-          <div className="admin-offerings__filter-field">
-            <span className="admin-offerings__filter-label">Publication Status:</span>
+          <div className="filter-bar__field filter-bar__field--wide">
+            <span>Publication Status:</span>
             <div className="admin-offerings__status-btn-group" role="group" aria-label="Filter by publication status">
-              <button
-                type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'all' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'all'}
-                onClick={() => setPublicationFilter('all')}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'published' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'published'}
-                onClick={() => setPublicationFilter('published')}
-              >
-                Published
-              </button>
-              <button
-                type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'draft' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'draft'}
-                onClick={() => setPublicationFilter('draft')}
-              >
-                Draft
-              </button>
+              {[['all', 'All'], ['published', 'Published'], ['draft', 'Draft']].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`admin-offerings__status-btn ${publicationFilter === value ? 'is-active' : ''}`}
+                  aria-pressed={publicationFilter === value}
+                  onClick={() => setPublicationFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
-            Clear Filters
-          </button>
+          <div className="filter-bar__actions">
+            <button type="button" className="btn btn--secondary admin-offerings__clear" onClick={clearFilters}>
+              Clear Filters
+            </button>
+          </div>
         </section>
       )}
 
       {isFormPage && (
         isEditPage && !editingOffering ? (
-          <div className="admin-offerings__state" style={{ minHeight: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Loading message="Loading offering details…" />
+          <div className="admin-offerings__state offerings-page__div-1">
+            <Loading message="Loading offering details…"/>
           </div>
         ) : (
           <OfferingFormModal
@@ -600,7 +588,7 @@ export default function OfferingsPage() {
 
       {!isFormPage && loading && offerings.length === 0 ? (
         <div className="admin-offerings__state">
-          <Loading />
+          <Loading/>
         </div>
       ) : (
         !isFormPage && (
@@ -775,7 +763,7 @@ export default function OfferingsPage() {
 
               {duplicating && (
                 <div className="admin-offerings__dup-loading" role="status" aria-live="polite">
-                  <div className="admin-offerings__dup-loading-spinner" aria-hidden="true" />
+                  <div className="admin-offerings__dup-loading-spinner" aria-hidden="true"/>
                   <div className="admin-offerings__dup-loading-content">
                     <h4 className="admin-offerings__dup-loading-title">Duplicating Course Offerings…</h4>
                     <p className="admin-offerings__dup-loading-desc">
@@ -796,7 +784,7 @@ export default function OfferingsPage() {
               <div className="admin-offerings__dup-actions">
                 <button
                   type="button"
-                  className="admin-offerings__secondary"
+                  className="btn btn--secondary admin-offerings__secondary"
                   onClick={() => setIsDuplicateModalOpen(false)}
                   disabled={duplicating}
                 >
@@ -804,12 +792,12 @@ export default function OfferingsPage() {
                 </button>
                 <button
                   type="submit"
-                  className={`admin-offerings__create ${duplicating ? 'is-loading' : ''}`}
+                  className={`btn btn--accent admin-offerings__create ${duplicating ? 'is-loading' : ''}`}
                   disabled={duplicating || !sourceTermId}
                 >
                   {duplicating ? (
                     <>
-                      <span className="admin-offerings__btn-spinner" aria-hidden="true" />
+                      <span className="admin-offerings__btn-spinner" aria-hidden="true"/>
                       <span>Duplicating…</span>
                     </>
                   ) : (
@@ -843,7 +831,7 @@ export default function OfferingsPage() {
               </div>
             </div>
 
-            <div className="admin-offerings__dup-conflicts" style={{ maxHeight: '220px', margin: '14px 0' }}>
+            <div className="admin-offerings__dup-conflicts offerings-page__div-2">
               {(publishGuardOffering.conflicts || []).map((warning, idx) => {
                 const { type, details } = parseWarning(warning);
                 return (
@@ -909,7 +897,7 @@ export default function OfferingsPage() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={() => setOfferingToDelete(null)}
                 disabled={deleting}
               >

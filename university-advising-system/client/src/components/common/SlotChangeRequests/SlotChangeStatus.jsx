@@ -8,7 +8,6 @@ const STATUS_TONES = {
   Withdrawn: 'withdrawn',
   // An expired request was still pending when the deadline passed, so it keeps
   // the pending tone rather than borrowing the rejected (red) one.
-  Expired: 'pending',
 };
 
 export default function SlotChangeStatus({ status }) {

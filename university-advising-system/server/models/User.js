@@ -1,3 +1,5 @@
+// Requirements: 1, 2, 10 — user accounts
+
 const mongoose = require('mongoose');
 
 const UserSchema = new mongoose.Schema({

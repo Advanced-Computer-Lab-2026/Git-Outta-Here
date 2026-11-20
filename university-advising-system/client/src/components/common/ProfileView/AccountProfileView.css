@@ -311,3 +311,30 @@
   color: #43664e;
   font-weight: 600;
 }
+
+/* ── AccountProfileView: styles moved out of inline style props ── */
+
+.account-profile-view__div-1 {
+  width: 48px;
+  height: 48px;
+}
+
+.account-profile-view__div-2 {
+  width: 200px;
+  height: 22px;
+}
+
+.account-profile-view__div-3 {
+  width: 160px;
+  height: 14px;
+}
+
+.account-profile-view__div-4 {
+  width: 40%;
+  height: 12px;
+}
+
+.account-profile-view__div-5 {
+  width: 70%;
+  height: 16px;
+}

@@ -4,6 +4,7 @@ import Modal from '../Modal/Modal';
 import SlotChangeStatus from './SlotChangeStatus';
 import '../../../pages/administrator/adminStudents.css';
 
+import './SlotRequestDetailsModal.css';
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -19,19 +20,13 @@ function formatDate(value) {
 
 function DetailRow({ label, children }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div className="slot-request-details-modal__div-1">
       <span
-        style={{
-          fontSize: 11,
-          fontWeight: 700,
-          color: '#737373',
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-        }}
+        className="slot-request-details-modal__span-1"
       >
         {label}
       </span>
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#171717' }}>
+      <div className="slot-request-details-modal__div-2">
         {children}
       </div>
     </div>
@@ -56,28 +51,22 @@ export default function SlotRequestDetailsModal({
       title="Slot Change Request Details"
       subtitle={`Submitted on ${formatDate(request.createdAt || request.submittedAt)}`}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 0, fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div className="slot-request-details-modal__div-3">
         {/* Core Metadata Grid */}
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '16px 20px',
-            paddingBottom: 16,
-            borderBottom: '1px solid #e8e6e0',
-          }}
+          className="slot-request-details-modal__div-4"
         >
           <DetailRow label="Course">
             <div>{courseDisplayName}</div>
             {showCodeSub && (
-              <span style={{ fontSize: 12, color: '#737373', fontWeight: 500 }}>
+              <span className="slot-request-details-modal__span-2">
                 {request.courseCode}
               </span>
             )}
           </DetailRow>
 
           <DetailRow label="Component">
-            <span style={{ textTransform: 'capitalize' }}>
+            <span className="slot-request-details-modal__span-3">
               {request.componentType || '—'}
             </span>
           </DetailRow>
@@ -87,76 +76,43 @@ export default function SlotRequestDetailsModal({
           </DetailRow>
 
           <DetailRow label="Status">
-            <SlotChangeStatus status={request.status} />
+            <SlotChangeStatus status={request.status}/>
           </DetailRow>
         </div>
 
         {/* Preference Note */}
-        <div style={{ marginTop: 16 }}>
+        <div className="slot-request-details-modal__div-5">
           <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#171717',
-              display: 'block',
-              marginBottom: 6,
-            }}
+            className="slot-request-details-modal__span-4"
           >
             Your Preference Note
           </span>
           <div
-            style={{
-              background: '#f9f9f8',
-              border: '1px solid #e8e6e0',
-              borderRadius: 8,
-              padding: '10px 14px',
-              fontSize: 13.5,
-              color: request.preferenceNote ? '#171717' : '#737373',
-              fontStyle: request.preferenceNote ? 'normal' : 'italic',
-              lineHeight: 1.5,
-              wordBreak: 'break-word',
-            }}
+            className="slot-request-details-modal__div-6" style={{ '--color': request.preferenceNote ? '#171717' : '#737373', '--font-style': request.preferenceNote ? 'normal' : 'italic' }}
           >
             {request.preferenceNote || 'No preference note provided.'}
           </div>
         </div>
 
         {/* Advisor Response / Decision */}
-        <div style={{ marginTop: 16 }}>
+        <div className="slot-request-details-modal__div-5">
           <span
-            style={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#171717',
-              display: 'block',
-              marginBottom: 6,
-            }}
+            className="slot-request-details-modal__span-4"
           >
             Advisor Decision & Feedback
           </span>
           <div
-            style={{
-              background:
-                request.status === 'Approved'
+            className="slot-request-details-modal__div-7" style={{ '--background': request.status === 'Approved'
                   ? '#f0fdf4'
                   : request.status === 'Rejected'
                   ? '#fef2f2'
-                  : '#f9f9f8',
-              border: `1px solid ${
+                  : '#f9f9f8', '--border': `1px solid ${
                 request.status === 'Approved'
                   ? '#bbf7d0'
                   : request.status === 'Rejected'
                   ? '#fecaca'
                   : '#e8e6e0'
-              }`,
-              borderRadius: 8,
-              padding: '10px 14px',
-              fontSize: 13.5,
-              color: request.advisorResponse ? '#171717' : '#737373',
-              fontStyle: request.advisorResponse ? 'normal' : 'italic',
-              lineHeight: 1.5,
-              wordBreak: 'break-word',
-            }}
+              }`, '--color': request.advisorResponse ? '#171717' : '#737373', '--font-style': request.advisorResponse ? 'normal' : 'italic' }}
           >
             {request.advisorResponse ||
               (request.status === 'Pending'
@@ -167,28 +123,14 @@ export default function SlotRequestDetailsModal({
 
         {/* Assigned Replacement Slot (if approved and assigned) */}
         {request.status === 'Approved' && request.replacementSlot && (
-          <div style={{ marginTop: 16 }}>
+          <div className="slot-request-details-modal__div-5">
             <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#166534',
-                display: 'block',
-                marginBottom: 6,
-              }}
+              className="slot-request-details-modal__span-5"
             >
               Assigned Replacement Slot
             </span>
             <div
-              style={{
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                borderRadius: 8,
-                padding: '10px 14px',
-                fontSize: 13.5,
-                color: '#166534',
-                lineHeight: 1.5,
-              }}
+              className="slot-request-details-modal__div-8"
             >
               <strong>Group {request.replacementSlot.groupNumber || '—'}</strong>
               {request.replacementSlot.day && ` · ${request.replacementSlot.day}`}
@@ -202,14 +144,7 @@ export default function SlotRequestDetailsModal({
 
         {/* Modal Actions */}
         <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: 10,
-            marginTop: 24,
-            paddingTop: 16,
-            borderTop: '1px solid #e8e6e0',
-          }}
+          className="slot-request-details-modal__div-9"
         >
           {request.status === 'Pending' && onWithdraw && (
             <button
@@ -223,17 +158,7 @@ export default function SlotRequestDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            style={{
-              background: '#171717',
-              color: '#ffffff',
-              border: '1px solid #171717',
-              borderRadius: 8,
-              padding: '8px 20px',
-              fontSize: 13,
-              fontWeight: 650,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
+            className="slot-request-details-modal__button-1"
             onMouseEnter={(e) => {
               e.currentTarget.style.background = '#333333';
             }}

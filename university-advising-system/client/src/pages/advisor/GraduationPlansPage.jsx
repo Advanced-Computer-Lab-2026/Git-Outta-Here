@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
 import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
+import './GraduationPlansPage.css';
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -17,8 +19,8 @@ export default function AdvisorGraduationPlansPage() {
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatuses, setSelectedStatuses] = useState([]);
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [modalStatuses, setModalStatuses] = useState([]);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftStatuses, setDraftStatuses] = useState([]);
 
   // Workspace View Mode: 'ROSTER' vs 'BUILDER'
   const [viewMode, setViewMode] = useState('ROSTER'); // 'ROSTER' | 'BUILDER'
@@ -373,7 +375,42 @@ export default function AdvisorGraduationPlansPage() {
 
   const activeTerm = plannedTerms[activeTermIndex] || plannedTerms[0];
   const activeTermTotalCredits = activeTerm.courses.reduce((sum, c) => sum + (c.creditHours || 4), 0);
-  const activeFiltersCount = selectedStatuses.length;
+  const PLAN_STATUS_FILTER_OPTIONS = [
+    { label: 'No plan yet', value: 'NO_PLAN' },
+    { label: 'Draft', value: 'DRAFT' },
+    { label: 'Submitted', value: 'SUBMITTED' },
+    { label: 'Rejected', value: 'REJECTED' },
+    { label: 'Accepted', value: 'ACCEPTED' },
+  ];
+
+  const planStatusFilterGroups = [
+    { key: 'planStatus', label: 'Plan Status', options: PLAN_STATUS_FILTER_OPTIONS },
+  ];
+
+  const handleDrawerToggle = (key, value) => {
+    if (key !== 'planStatus') return;
+    setDraftStatuses((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  };
+
+  const handleApplyStatuses = () => {
+    setSelectedStatuses(draftStatuses);
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftStatuses([...selectedStatuses]);
+  };
+
+  const handleClearStatusesDraft = () => setDraftStatuses([]);
+
+  const canApplyStatuses =
+    JSON.stringify([...draftStatuses].sort()) !== JSON.stringify([...selectedStatuses].sort());
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedStatuses([]);
+  };
 
   let adviseeRows = students
     .filter(student => (student.currentSemester) >= 9 || student.advisingReason === 'Graduation')
@@ -403,9 +440,8 @@ export default function AdvisorGraduationPlansPage() {
     adviseeRows = adviseeRows.filter(row => selectedStatuses.includes(row.planStatus));
   }
 
-  const tableActionButtonStyle = { width: '110px', minWidth: '110px', textAlign: 'center', justifyContent: 'center' };
-  const trashIconSvg = (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle' }}>
+    const trashIconSvg = (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="graduation-plans-page__svg-1">
       <polyline points="3 6 5 6 21 6"></polyline>
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
     </svg>
@@ -416,40 +452,40 @@ export default function AdvisorGraduationPlansPage() {
     const isReadOnly = activePlan && activePlan.status !== 'DRAFT';
 
     return (
-      <div className="extra-hours-container" style={{ gap: '12px' }}>
-        <div className="extra-hours-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
+      <div className="extra-hours-container graduation-plans-page__div-1">
+        <div className="extra-hours-header graduation-plans-page__div-2">
           <div>
-            <h2 style={{ fontSize: '18px', margin: '0 0 2px 0' }}>
+            <h2 className="graduation-plans-page__h2-1">
               {activePlan ? (isReadOnly ? 'View Graduation Plan (Read-Only)' : 'Edit Graduation Plan Draft') : 'Create Graduation Plan Workspace'}
             </h2>
-            <p style={{ fontSize: '12px', margin: 0 }}>
+            <p className="graduation-plans-page__p-1">
               {isReadOnly ? `Plan status: ${activePlan.status}.` : 'Map remaining courses across terms. Courses with approved exit exam requests are automatically excluded.'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button type="button" className="btn-secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
+          <div className="graduation-plans-page__div-3">
+            <button type="button" className="btn btn--secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
             {!isReadOnly && (
               <>
-                <button type="button" className="btn-secondary" onClick={handleSaveDraft} disabled={actionLoading}>Save Draft</button>
-                <button type="button" className="btn-primary" onClick={handleSaveAndSubmit} disabled={actionLoading}>Submit Plan</button>
+                <button type="button" className="btn btn--secondary" onClick={handleSaveDraft} disabled={actionLoading}>Save Draft</button>
+                <button type="button" className="btn btn--primary" onClick={handleSaveAndSubmit} disabled={actionLoading}>Submit Plan</button>
               </>
             )}
             {activePlan && activePlan.status === 'DRAFT' && (
-              <button type="button" className="btn-secondary" style={{ color: '#e74c3c', borderColor: '#f1caca', background: '#fff8f8', padding: '0 10px' }} onClick={() => { setViewMode('ROSTER'); handleDeletePlan(activePlan._id); }}>
+              <button type="button" className="btn btn--danger" onClick={() => { setViewMode('ROSTER'); handleDeletePlan(activePlan._id); }}>
                 {trashIconSvg}
               </button>
             )}
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px', marginBottom: '8px' }}>
-          <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '2px', margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Selected Senior Student</label>
-            <input type="text" readOnly value={selectedStudentObj ? `${selectedStudentObj.user?.fullName || selectedStudentObj.fullName || 'Student'} (ID: ${selectedStudentObj.studentId || selectedStudentObj._id})` : selectedStudentId} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '12px', background: '#f7f7f5' }} />
+        <div className="graduation-plans-page__div-4">
+          <div className="form-group graduation-plans-page__div-5">
+            <label className="review-meta-label graduation-plans-page__label-1">Selected Senior Student</label>
+            <input type="text" readOnly value={selectedStudentObj ? `${selectedStudentObj.user?.fullName || selectedStudentObj.fullName || 'Student'} (ID: ${selectedStudentObj.studentId || selectedStudentObj._id})` : selectedStudentId} className="graduation-plans-page__input-1" />
           </div>
 
-          <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '2px', margin: 0 }}>
-            <label className="review-meta-label" style={{ fontSize: '11px' }}>Roadmap Term Tabs</label>
+          <div className="form-group graduation-plans-page__div-5">
+            <label className="review-meta-label graduation-plans-page__label-1">Roadmap Term Tabs</label>
             <div className="term-tabs-row">
               {plannedTerms.map((term, idx) => (
                 <button key={idx} type="button" onClick={() => setActiveTermIndex(idx)} className={`term-tab-btn ${idx === activeTermIndex ? 'active' : ''}`}>
@@ -457,7 +493,7 @@ export default function AdvisorGraduationPlansPage() {
                 </button>
               ))}
               {!isReadOnly && (
-                <button type="button" onClick={handleAddTermToRoadmap} className="btn-secondary term-add-btn">+ Add Term</button>
+                <button type="button" onClick={handleAddTermToRoadmap} className="btn btn--secondary btn--xs">+ Add Term</button>
               )}
             </div>
           </div>
@@ -467,8 +503,8 @@ export default function AdvisorGraduationPlansPage() {
           <div className="active-term-selector">
             <span className="active-term-label">Active Term:</span>
             <select
-              className="grad-select-control"
-              style={{ padding: '4px 8px', fontSize: '12px' }}
+              className="grad-select-control graduation-plans-page__select-1"
+              
               value={activeTerm.termName}
               disabled={isReadOnly}
               onChange={(e) => {
@@ -495,19 +531,19 @@ export default function AdvisorGraduationPlansPage() {
           <div className="active-term-metrics">
             <span className="badge-hours">{activeTermTotalCredits} / {studentCreditLimit} Credits limit</span>
             {!isReadOnly && plannedTerms.length > 1 && (
-              <button type="button" onClick={() => handleRemoveTerm(activeTermIndex)} className="btn-danger term-remove-btn">Remove Term</button>
+              <button type="button" onClick={() => handleRemoveTerm(activeTermIndex)} className="btn btn--danger term-remove-btn">Remove Term</button>
             )}
           </div>
         </div>
 
-        <div className="grad-modal-split-grid" style={{ minHeight: '320px' }}>
+        <div className="grad-modal-split-grid graduation-plans-page__div-6">
           {!isReadOnly && (
             <div className="course-bank-panel">
               <h4>Remaining Courses Bank</h4>
-              <input type="text" placeholder="Search remaining courses..." value={courseSearch} onChange={(e) => setCourseSearch(e.target.value)} className="grad-search-input" />
-              <div className="course-list-scroll" style={{ maxHeight: '240px' }}>
+              <input type="text" placeholder="Search remaining courses..." value={courseSearch} onChange={(e) => setCourseSearch(e.target.value)} className="grad-search-input"/>
+              <div className="course-list-scroll graduation-plans-page__div-7">
                 {remainingCatalogCourses.length === 0 ? (
-                  <p className="bank-placeholder" style={{ marginTop: '40px' }}>No remaining courses available.</p>
+                  <p className="bank-placeholder graduation-plans-page__p-2">No remaining courses available.</p>
                 ) : (
                   remainingCatalogCourses.map((c) => (
                     <div key={c._id} className="catalog-course-card">
@@ -515,7 +551,7 @@ export default function AdvisorGraduationPlansPage() {
                         <strong>{c.courseCode}</strong>
                         <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr | Seasons: {(c.offeringSeason || []).join(', ') || 'Any'}</span>
                       </div>
-                      <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
+                      <button type="button" className="btn btn--secondary btn--xs" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
                     </div>
                   ))
                 )}
@@ -523,11 +559,11 @@ export default function AdvisorGraduationPlansPage() {
             </div>
           )}
 
-          <div className="mapped-term-panel" style={{ gridColumn: isReadOnly ? '1 / span 2' : 'auto' }}>
+          <div className="mapped-term-panel graduation-plans-page__div-8" style={{ '--grid-column': isReadOnly ? '1 / span 2' : 'auto' }}>
             <h4>Mapped in {activeTerm.termName} ({activeTerm.termSeason})</h4>
-            <div className="course-list-scroll" style={{ maxHeight: '260px' }}>
+            <div className="course-list-scroll graduation-plans-page__div-9">
               {activeTerm.courses.length === 0 ? (
-                <div className="mapped-empty-box" style={{ padding: '30px 16px', marginTop: '10px' }}>No courses mapped to this term.</div>
+                <div className="mapped-empty-box graduation-plans-page__div-10">No courses mapped to this term.</div>
               ) : (
                 activeTerm.courses.map((tc) => (
                   <div key={tc.courseId} className="mapped-course-card">
@@ -544,7 +580,7 @@ export default function AdvisorGraduationPlansPage() {
                         </button>
                       )}
                     </div>
-                    <span className="sub-text" style={{ fontSize: '11px', color: 'var(--admin-muted)' }}>{tc.creditHours || 4} credits</span>
+                    <span className="sub-text graduation-plans-page__span-1">{tc.creditHours || 4} credits</span>
                   </div>
                 ))
               )}
@@ -557,8 +593,8 @@ export default function AdvisorGraduationPlansPage() {
             <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
               <h3>{dialogState.title}</h3>
               <p>{dialogState.message}</p>
-              <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-                <button type="button" className="btn-primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
+              <div className="admin-modal-actions graduation-plans-page__div-11">
+                <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
               </div>
             </div>
           </div>
@@ -569,32 +605,46 @@ export default function AdvisorGraduationPlansPage() {
 
   // ROSTER VIEW
   return (
-    <div className="extra-hours-container" style={{ gap: '14px' }}>
-      <div className="extra-hours-header" style={{ marginBottom: '0' }}>
+    <div className="extra-hours-container graduation-plans-page__div-12">
+      <div className="extra-hours-header graduation-plans-page__div-13">
         <h2>Student Graduation Plans Dashboard</h2>
         <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); fetchData(); }} className="extra-hours-toolbar">
-        <div className="search-input-group">
-          <input type="text" placeholder="Search by student ID or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <button type="submit" className="btn-secondary">Search</button>
+      <section className="admin-students__filters admin-students__filters--students filter-bar" aria-label="Graduation plan filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="graduation-plan-search">Search</label>
+          <input
+            id="graduation-plan-search"
+            type="search"
+            placeholder="Search by student ID or name..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
         </div>
-        <div className="filter-group">
-          <button type="button" className="btn-secondary all-filters-btn" onClick={() => { setModalStatuses([...selectedStatuses]); setIsFilterModalOpen(true); }}>
-            All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
-          </button>
-        </div>
-      </form>
 
-      {(searchQuery || selectedStatuses.length > 0) && (
-        <div className="active-filters-bar">
-          <span className="active-filters-label">Active Filters:</span>
-          {searchQuery && <span className="filter-chip">Search: {searchQuery}<button type="button" onClick={() => setSearchQuery('')}>×</button></span>}
+        <div className="filter-bar__actions">
+          <FilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)}/>
+        </div>
+      </section>
+
+      {(searchQuery.trim() || selectedStatuses.length > 0) && (
+        <div className="active-filters">
+          {searchQuery.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
           {selectedStatuses.map((status) => (
-            <span key={status} className="filter-chip">Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}<button type="button" onClick={() => setSelectedStatuses(selectedStatuses.filter(s => s !== status))}>×</button></span>
+            <span key={status} className="active-filters__chip">
+              Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}
+              <button type="button" aria-label={`Remove status filter ${status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}`} onClick={() => setSelectedStatuses(selectedStatuses.filter((item) => item !== status))}>×</button>
+            </span>
           ))}
-          <button type="button" className="clear-all-filters" onClick={() => { setSearchQuery(''); setSelectedStatuses([]); }}>Clear All</button>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
+          </button>
         </div>
       )}
 
@@ -614,7 +664,7 @@ export default function AdvisorGraduationPlansPage() {
                 <th>Major and semester</th>
                 <th>Plan status</th>
                 <th>Remaining credits</th>
-                <th className="text-right" style={{ width: '150px' }}>Action</th>
+                <th className="text-right graduation-plans-page__th-1">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -624,7 +674,7 @@ export default function AdvisorGraduationPlansPage() {
                 <tr>
                   <td colSpan="5">
                     <div className="empty-state-box">
-                      <p style={{ margin: 0 }}>No eligible senior advising students found.</p>
+                      <p className="graduation-plans-page__p-3">No eligible senior advising students found.</p>
                     </div>
                   </td>
                 </tr>
@@ -634,9 +684,9 @@ export default function AdvisorGraduationPlansPage() {
                   const hasDraft = planStatus === 'DRAFT';
                   const isSubmittedOrLocked = planStatus && planStatus !== 'NO_PLAN' && !hasDraft;
                   let actionLabel = 'Create Plan';
-                  let actionClassName = 'btn-primary';
-                  if (hasDraft) { actionLabel = 'Edit Plan'; actionClassName = 'btn-secondary'; }
-                  else if (isSubmittedOrLocked) { actionLabel = 'View Plan'; actionClassName = 'btn-secondary'; }
+                  let actionClassName = 'btn btn--primary';
+                  if (hasDraft) { actionLabel = 'Edit Plan'; actionClassName = 'btn btn--secondary'; }
+                  else if (isSubmittedOrLocked) { actionLabel = 'View Plan'; actionClassName = 'btn btn--secondary'; }
 
                   return (
                     <tr key={row.studentId} className="clickable-row" onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)} title={`Click to ${actionLabel.toLowerCase()}`}>
@@ -652,7 +702,7 @@ export default function AdvisorGraduationPlansPage() {
                       </td>
                       <td>{row.plan ? `${row.plan.totalRemainingCredits} credits` : '—'}</td>
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" className={actionClassName} style={tableActionButtonStyle} onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
+                        <button type="button" className={[actionClassName, 'advisor-graduation-plans-page__table-action-button'].filter(Boolean).join(' ')}  onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
                           {actionLabel}
                         </button>
                       </td>
@@ -674,45 +724,25 @@ export default function AdvisorGraduationPlansPage() {
         refreshSignal={submittedRefresh}
       />
 
-      {/* Filters Modal */}
-      {isFilterModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Filter graduation plans</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
-            </div>
-            <div className="filter-checklist-container">
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Plan status</span>
-                <div className="filter-checkbox-list">
-                  {['NO_PLAN', 'DRAFT', 'SUBMITTED', 'REJECTED', 'ACCEPTED'].map((status) => (
-                    <label key={status} className="filter-checkbox-item">
-                      <input type="checkbox" checked={modalStatuses.includes(status)} onChange={() => {
-                        if (modalStatuses.includes(status)) setModalStatuses(modalStatuses.filter(s => s !== status));
-                        else setModalStatuses([...modalStatuses, status]);
-                      }} />
-                      <span>{status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="admin-modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setModalStatuses([])}>Clear All</button>
-              <button type="button" className="btn-primary" onClick={() => { setSelectedStatuses(modalStatuses); setIsFilterModalOpen(false); }}>Apply Filters</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Add Filter Side Panel */}
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={planStatusFilterGroups}
+        selected={{ planStatus: draftStatuses }}
+        onToggle={handleDrawerToggle}
+        onApply={handleApplyStatuses}
+        onClear={handleClearStatusesDraft}
+        canApply={canApplyStatuses}
+      />
 
       {dialogState.isOpen && (
         <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-              <button type="button" className="btn-primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
+            <div className="admin-modal-actions graduation-plans-page__div-11">
+              <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
             </div>
           </div>
         </div>

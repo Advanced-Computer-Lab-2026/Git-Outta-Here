@@ -1,3 +1,5 @@
+// Requirements: 22–27 — course offerings
+
 const mongoose = require('mongoose');
 
 const PUBLICATION_STATUSES = ['draft', 'published'];

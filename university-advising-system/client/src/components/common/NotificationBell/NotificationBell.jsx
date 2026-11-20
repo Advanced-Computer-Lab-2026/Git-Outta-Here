@@ -5,6 +5,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { formatRelativeTime, ROUTES_BY_ROLE } from '../NotificationsView/NotificationsView';
 import notificationBellIcon from '../../../assets/icons/Notification Bell.png';
 
+import './NotificationBell.css';
 const PATHS = {
   student: '/student/notifications',
   advisor: '/advisor/notifications',
@@ -77,100 +78,14 @@ async function playBellSound() {
   }
 }
 
-const overlayStyle = {
-  position: 'absolute',
-  top: 'calc(100% + 10px)',
-  right: 0,
-  zIndex: OVERLAY_Z_INDEX,
-  width: 360,
-  maxWidth: 'calc(100vw - 40px)',
-  background: '#ffffff',
-  border: '1px solid #cdc6b4',
-  borderRadius: 8,
-  boxShadow: 'none',
-  padding: 20,
-  fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-};
 
-const overlayHeaderStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 12,
-  // Keep the × optically on the title's center line.
-  lineHeight: 1.2,
-};
 
-const overlayTitleStyle = {
-  margin: 0,
-  color: '#1e1b13',
-  fontSize: 18,
-  fontWeight: 650,
-};
 
 // Borderless × that sits on the same line as the overlay title.
-const overlayCloseStyle = {
-  width: 24,
-  height: 24,
-  flex: '0 0 24px',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 0,
-  border: 'none',
-  background: 'transparent',
-  color: '#7c7767',
-  font: 'inherit',
-  fontSize: 22,
-  fontWeight: 400,
-  lineHeight: 1,
-  cursor: 'pointer',
-};
 
-const overlayListStyle = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-  margin: 0,
-  padding: 0,
-  listStyle: 'none',
-};
 
-const overlayItemStyle = {
-  display: 'flex',
-  alignItems: 'flex-start',
-  gap: 12,
-  width: '100%',
-  padding: '12px',
-  border: '1px solid transparent',
-  borderRadius: 8,
-  background: 'transparent',
-  font: 'inherit',
-  textAlign: 'left',
-  cursor: 'pointer',
-};
 
-const overlayFooterStyle = {
-  minHeight: 40,
-  padding: '10px 14px',
-  border: '1px solid #cdc6b4',
-  borderRadius: 6,
-  background: '#ffffff',
-  color: '#1e1b13',
-  font: 'inherit',
-  fontSize: 13,
-  fontWeight: 600,
-  cursor: 'pointer',
-};
 
-const overlayTimeStyle = {
-  color: '#7c7767',
-  fontSize: 11,
-  whiteSpace: 'nowrap',
-};
 
 export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, lastArrival, clearLastArrival } = useNotifications();
@@ -243,48 +158,18 @@ export default function NotificationBell() {
   const latestNotifications = notifications.slice(0, LATEST_COUNT);
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+    <div ref={containerRef} className="notification-bell__div-1">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        style={{
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 40,
-          height: 40,
-          borderRadius: 6,
-          border: 'none',
-          background: 'transparent',
-          padding: 0,
-          cursor: 'pointer',
-          color: 'inherit',
-        }}
+        className="notification-bell__button-1"
       >
-        <img src={notificationBellIcon} alt="" style={{ width: 22, height: 22, objectFit: 'contain' }} />
+        <img src={notificationBellIcon} alt="" className="notification-bell__img-1"/>
         {unreadCount > 0 && (
           <span
-            style={{
-              position: 'absolute',
-              top: '4px',
-              right: '3px',
-              minWidth: 16,
-              height: 16,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxSizing: 'border-box',
-              background: '#ba1a1a',
-              color: '#fff',
-              borderRadius: '50%',
-              fontSize: 11,
-              padding: '2px 5px',
-              fontWeight: 650,
-              fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-            }}
+            className="notification-bell__span-1"
           >
             {unreadCount}
           </span>
@@ -294,16 +179,16 @@ export default function NotificationBell() {
       {open && (
         <>
           <div
-            style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'transparent' }}
+            className="notification-bell__div-2"
             onClick={closeOverlay}
             aria-hidden="true"
           />
-          <section style={overlayStyle} aria-label="Latest notifications">
-            <div style={overlayHeaderStyle}>
-              <h3 style={overlayTitleStyle}>Latest notification</h3>
+          <section className="notification-bell__overlay" aria-label="Latest notifications">
+            <div className="notification-bell__overlay-header">
+              <h3 className="notification-bell__overlay-title">Latest notification</h3>
               <button
                 type="button"
-                style={overlayCloseStyle}
+                className="notification-bell__overlay-close"
                 onClick={closeOverlay}
                 aria-label="Close notifications"
                 title="Close"
@@ -313,53 +198,40 @@ export default function NotificationBell() {
             </div>
 
             {latestNotifications.length > 0 ? (
-              <ul style={overlayListStyle}>
+              <ul className="notification-bell__overlay-list">
                 {latestNotifications.map((notification) => (
                   <li key={notification._id}>
                     <button
                       type="button"
-                      style={overlayItemStyle}
+                      className="notification-bell__overlay-item"
                       onClick={() => openNotification(notification)}
                     >
                       <span
                         aria-hidden="true"
-                        style={{
-                          width: 10,
-                          height: 10,
-                          flex: '0 0 10px',
-                          marginTop: 5,
-                          border: '1px solid #cdc6b4',
-                          borderRadius: '50%',
-                          background: notification.isRead ? '#ffffff' : '#f8e287',
-                        }}
+                        className="notification-bell__span-2" style={{ '--background': notification.isRead ? '#ffffff' : '#f8e287' }}
                       />
-                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <span className="notification-bell__span-3">
                         <span
-                          style={{
-                            color: '#1e1b13',
-                            fontSize: 14,
-                            fontWeight: notification.isRead ? 500 : 650,
-                            lineHeight: 1.35,
-                          }}
+                          className="notification-bell__span-4" style={{ '--font-weight': notification.isRead ? 500 : 650 }}
                         >
                           {notification.title}
                         </span>
-                        <span style={{ color: '#7c7767', fontSize: 13, lineHeight: 1.5 }}>{notification.message}</span>
+                        <span className="notification-bell__span-5">{notification.message}</span>
                       </span>
-                      <time style={overlayTimeStyle}>{formatRelativeTime(notification.createdAt)}</time>
+                      <time className="notification-bell__overlay-time">{formatRelativeTime(notification.createdAt)}</time>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p style={{ margin: 0, color: '#7c7767', fontSize: 14, lineHeight: 1.55 }}>
+              <p className="notification-bell__p-1">
                 No notifications yet.
               </p>
             )}
 
             <button
               type="button"
-              style={overlayFooterStyle}
+              className="notification-bell__overlay-footer"
               onMouseEnter={(event) => {
                 event.currentTarget.style.background = '#faf3e5';
               }}
@@ -378,12 +250,12 @@ export default function NotificationBell() {
       )}
 
       {transient && !open && (
-        <section style={overlayStyle} aria-label="New notification">
-          <div style={overlayHeaderStyle}>
-            <h3 style={overlayTitleStyle}>New notification</h3>
+        <section className="notification-bell__overlay" aria-label="New notification">
+          <div className="notification-bell__overlay-header">
+            <h3 className="notification-bell__overlay-title">New notification</h3>
             <button
               type="button"
-              style={overlayCloseStyle}
+              className="notification-bell__overlay-close"
               onClick={() => setTransient(null)}
               aria-label="Close notification"
               title="Close"
@@ -392,28 +264,20 @@ export default function NotificationBell() {
             </button>
           </div>
 
-          <ul style={overlayListStyle}>
+          <ul className="notification-bell__overlay-list">
             <li>
-              <button type="button" style={overlayItemStyle} onClick={() => setTransient(null)}>
+              <button type="button" className="notification-bell__overlay-item" onClick={() => setTransient(null)}>
                 <span
                   aria-hidden="true"
-                  style={{
-                    width: 10,
-                    height: 10,
-                    flex: '0 0 10px',
-                    marginTop: 5,
-                    border: '1px solid #cdc6b4',
-                    borderRadius: '50%',
-                    background: transient.isRead ? '#ffffff' : '#f8e287',
-                  }}
+                  className="notification-bell__span-2" style={{ '--background': transient.isRead ? '#ffffff' : '#f8e287' }}
                 />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ color: '#1e1b13', fontSize: 14, fontWeight: 650, lineHeight: 1.35 }}>
+                <span className="notification-bell__span-3">
+                  <span className="notification-bell__span-6">
                     {transient.title}
                   </span>
-                  <span style={{ color: '#7c7767', fontSize: 13, lineHeight: 1.5 }}>{transient.message}</span>
+                  <span className="notification-bell__span-5">{transient.message}</span>
                 </span>
-                <time style={overlayTimeStyle}>{formatRelativeTime(transient.createdAt)}</time>
+                <time className="notification-bell__overlay-time">{formatRelativeTime(transient.createdAt)}</time>
               </button>
             </li>
           </ul>

@@ -2,41 +2,26 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { graduationService } from '../../services/graduationService';
 import { STATUS_META, advisorName, displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import PlanDetailsDrawer from './PlanDetailsDrawer';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './graduationPlans.css';
 
 const PAGE_SIZE = 20;
-const COORDINATOR_TABS = [
-  { key: 'ALL', label: 'All' },
-  { key: 'SUBMITTED', label: 'Submitted' },
-  { key: 'ACCEPTED', label: 'Accepted' },
-  { key: 'REJECTED', label: 'Rejected' }
-];
-const ADVISOR_TABS = [
-  { key: 'ALL', label: 'All' },
-  { key: 'DRAFT', label: 'Draft' },
-  { key: 'SUBMITTED', label: 'Submitted' },
-  { key: 'ACCEPTED', label: 'Accepted' },
-  { key: 'REJECTED', label: 'Rejected' }
-];
 
 /**
  * Submitted graduation plans (Req. 110 / 111 / 112).
  *  role="COORDINATOR": every submitted plan, searchable by student ID or Advisor name / GUC email, filterable by
- *                      status, Advisor and submission date. Private drafts are never listed.
+ *                      status and Advisor. Private drafts are never listed.
  *  role="ADVISOR":     the plans this Advisor created and submitted (including their private drafts),
- *                      with status tabs, date filter and search.
+ *                      with status filter and search.
  */
 export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtitle, embedded = false, refreshSignal = 0 }) {
   const isCoordinator = role === 'COORDINATOR';
-  const tabs = isCoordinator ? COORDINATOR_TABS : ADVISOR_TABS;
   const listId = useId();
 
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('ALL');
   const [advisorId, setAdvisorId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
 
   const [result, setResult] = useState(null);
@@ -48,10 +33,8 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(null);
-  const filterWrapRef = useRef(null);
   const lastTrigger = useRef(null);
-
-  const dateError = from && to && from > to ? 'The start date must not be after the end date.' : null;
+  const [draftFilters, setDraftFilters] = useState({ planStatus: [], advisor: [] });
 
   // Search as you type, after a short pause
   useEffect(() => {
@@ -66,15 +49,12 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   }, [searchInput]);
 
   useEffect(() => {
-    if (dateError) return undefined;
     const controller = new AbortController();
     const params = { page, limit: PAGE_SIZE };
     if (!isCoordinator) params.includeDrafts = true;
     if (q) params.q = q;
     if (status !== 'ALL') params.status = status;
     if (advisorId) params.advisorId = advisorId;
-    if (from) params.from = from;
-    if (to) params.to = to;
 
     setLoading(true);
     setError(null);
@@ -96,22 +76,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [q, status, advisorId, from, to, page, reloadKey, refreshSignal, dateError]);
-
-  // Close the filter panel with Esc or a click outside it
-  useEffect(() => {
-    if (!filtersOpen) return undefined;
-    const onKey = (e) => e.key === 'Escape' && setFiltersOpen(false);
-    const onDown = (e) => {
-      if (filterWrapRef.current && !filterWrapRef.current.contains(e.target)) setFiltersOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [filtersOpen]);
+  }, [q, status, advisorId, page, reloadKey, refreshSignal]);
 
   const resetPage = (fn) => (value) => {
     fn(value);
@@ -119,21 +84,78 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   };
   const changeStatus = resetPage(setStatus);
   const changeAdvisor = resetPage(setAdvisorId);
-  const changeFrom = resetPage(setFrom);
-  const changeTo = resetPage(setTo);
 
-  const panelFilterCount = (advisorId ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0);
-  const hasActiveFilters = Boolean(q || status !== 'ALL' || panelFilterCount);
+  const activeFilterCount = (q ? 1 : 0) + (status !== 'ALL' ? 1 : 0) + (advisorId ? 1 : 0);
+  const hasActiveFilters = Boolean(q || status !== 'ALL' || advisorId);
 
   const clearAll = () => {
     setSearchInput('');
     setQ('');
     setStatus('ALL');
     setAdvisorId('');
-    setFrom('');
-    setTo('');
     setPage(1);
   };
+
+  const filterGroups = [
+    {
+      key: 'planStatus',
+      label: 'Plan Status',
+      options: isCoordinator
+        ? [
+            { label: 'Submitted', value: 'SUBMITTED' },
+            { label: 'Accepted', value: 'ACCEPTED' },
+            { label: 'Rejected', value: 'REJECTED' },
+          ]
+        : [
+            { label: 'Draft', value: 'DRAFT' },
+            { label: 'Submitted', value: 'SUBMITTED' },
+            { label: 'Accepted', value: 'ACCEPTED' },
+            { label: 'Rejected', value: 'REJECTED' },
+          ],
+    },
+  ];
+  if (isCoordinator) {
+    filterGroups.push({
+      key: 'advisor',
+      label: 'Advisor',
+      options: advisorOptions.map((a) => ({ label: `${a.name} (${a.count})`, value: a._id })),
+    });
+  }
+
+  const selectedFilters = {
+    planStatus: status === 'ALL' ? [] : [status],
+    advisor: advisorId ? [advisorId] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.planStatus].sort()) !== JSON.stringify((status === 'ALL' ? [] : [status]).sort()) ||
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify((advisorId ? [advisorId] : []).sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const planStatus = draftFilters.planStatus?.[0];
+    setStatus(planStatus || 'ALL');
+    const advisor = draftFilters.advisor?.[0];
+    setAdvisorId(advisor || '');
+    setFiltersOpen(false);
+  };
+
+  const handleCloseFilters = () => {
+    setFiltersOpen(false);
+    setDraftFilters({
+      planStatus: status === 'ALL' ? [] : [status],
+      advisor: advisorId ? [advisorId] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ planStatus: [], advisor: [] });
 
   const openPlan = useCallback((plan, trigger) => {
     lastTrigger.current = trigger || null;
@@ -146,7 +168,6 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   }, []);
 
   const items = result?.items || [];
-  const counts = result?.counts;
   const total = result?.total ?? 0;
   const totalPages = result?.totalPages ?? 1;
   const firstShown = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -207,6 +228,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
       <div className="gp-toolbar">
         <div className="gp-search">
           <input
+            id={`${listId}-search`}
             type="search"
             aria-label="Search graduation plans"
             placeholder={isCoordinator ? 'Search by student ID, advisor name or GUC email' : 'Search by student ID'}
@@ -214,117 +236,47 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
             onChange={(e) => setSearchInput(e.target.value)}
             autoComplete="off"
           />
-          {searchInput && (
-            <button
-              type="button"
-              className="gp-search-clear"
-              onClick={() => {
-                setSearchInput('');
-              }}
-            >
-              Clear
-            </button>
-          )}
         </div>
 
-        <div className="gp-filter-wrap" ref={filterWrapRef}>
-          <button
-            type="button"
-            className="gp-btn"
-            aria-expanded={filtersOpen}
-            aria-haspopup="dialog"
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            Filters
-            {panelFilterCount > 0 && <span className="gp-count">{panelFilterCount}</span>}
-          </button>
-
-          {filtersOpen && (
-            <div className="gp-popover" role="dialog" aria-label="Filter graduation plans">
-              <h2>Filter plans</h2>
-              {isCoordinator && (
-                <label className="gp-field">
-                  <span>Advisor</span>
-                  <select value={advisorId} onChange={(e) => changeAdvisor(e.target.value)}>
-                    <option value="">All advisors</option>
-                    {advisorOptions.map((a) => (
-                      <option key={a._id} value={a._id}>
-                        {a.name} ({a.count})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="gp-field-row">
-                <label className="gp-field">
-                  <span>Submitted from</span>
-                  <input type="date" value={from} max={to || undefined} onChange={(e) => changeFrom(e.target.value)} />
-                </label>
-                <label className="gp-field">
-                  <span>Submitted to</span>
-                  <input type="date" value={to} min={from || undefined} onChange={(e) => changeTo(e.target.value)} />
-                </label>
-              </div>
-              {dateError && <p className="gp-field-error" role="alert">{dateError}</p>}
-              <div className="gp-popover-actions">
-                <button
-                  type="button"
-                  className="gp-btn"
-                  disabled={panelFilterCount === 0}
-                  onClick={() => {
-                    changeAdvisor('');
-                    setFrom('');
-                    setTo('');
-                  }}
-                >
-                  Clear filters
-                </button>
-                <button type="button" className="gp-btn gp-btn--primary" onClick={() => setFiltersOpen(false)}>
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeFilterCount} onClick={() => setFiltersOpen(true)} />
         </div>
       </div>
 
+      <FilterDrawer
+        isOpen={filtersOpen}
+        onClose={handleCloseFilters}
+        groups={filterGroups}
+        selected={selectedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
+
       {hasActiveFilters && (
-        <div className="gp-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {q && (
-            <span className="gp-chip">
+            <span className="active-filters__chip">
               Search: {q}
               <button type="button" aria-label="Remove search" onClick={() => { setSearchInput(''); setQ(''); setPage(1); }}>×</button>
             </span>
           )}
           {status !== 'ALL' && (
-            <span className="gp-chip">
+            <span className="active-filters__chip">
               Status: {STATUS_META[status]?.label}
               <button type="button" aria-label="Remove status filter" onClick={() => changeStatus('ALL')}>×</button>
             </span>
           )}
           {advisorId && (
-            <span className="gp-chip">
+            <span className="active-filters__chip">
               Advisor: {advisorLabel}
               <button type="button" aria-label="Remove advisor filter" onClick={() => changeAdvisor('')}>×</button>
             </span>
           )}
-          {from && (
-            <span className="gp-chip">
-              From: {formatDate(`${from}T00:00:00Z`)}
-              <button type="button" aria-label="Remove start date" onClick={() => changeFrom('')}>×</button>
-            </span>
-          )}
-          {to && (
-            <span className="gp-chip">
-              To: {formatDate(`${to}T00:00:00Z`)}
-              <button type="button" aria-label="Remove end date" onClick={() => changeTo('')}>×</button>
-            </span>
-          )}
-          <button type="button" className="gp-link" onClick={clearAll}>Clear all</button>
+          <button type="button" className="active-filters__clear" onClick={() => { clearAll(); setDraftFilters({ planStatus: [], advisor: [] }); }}>Clear All</button>
         </div>
       )}
-
-      {dateError && !filtersOpen && <p className="gp-field-error" role="alert">{dateError}</p>}
 
       {error && (
         <div className="gp-error" role="alert">
@@ -346,7 +298,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
             {hasActiveFilters ? (
               <>
                 <h2>No plans match</h2>
-                <p>Nothing matches this search and these filters. Try a different student ID or widen the dates.</p>
+                <p>Nothing matches this search and these filters. Try a different student ID or advisor.</p>
                 <button type="button" className="gp-btn gp-btn--primary" onClick={clearAll}>Clear search and filters</button>
               </>
             ) : isCoordinator ? (
@@ -379,7 +331,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
                     <tr key={i} aria-hidden="true">
                       {Array.from({ length: columns }, (__, c) => (
                         <td key={c}>
-                          <span className="gp-skeleton" style={{ width: c === columns - 1 ? '70%' : '80%' }} />
+                          <span className={`gp-skeleton ${c === columns - 1 ? 'gp-skeleton--70' : 'gp-skeleton--80'}`} />
                           {c < 2 && <span className="gp-skeleton gp-skeleton--short" />}
                         </td>
                       ))}

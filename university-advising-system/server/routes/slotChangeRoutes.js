@@ -1,10 +1,12 @@
+// Requirements: 43–48 — advising slot-change requests
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/slotChangeController');
-const service = require('../services/slotChangeRequestService');
+const service = require('../services/slotChangeService');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Req: View / search / filter advising-student slot-change requests.
 // Advisors see requests from their assigned advising students; coordinators
@@ -14,7 +16,7 @@ router.get('/advising-requests', auth, role(['ADVISOR', 'COORDINATOR']), control
 // Req: view one request's details + current slot vs alternatives (capacity/clash).
 router.get('/advising-requests/:id', auth, role(['ADVISOR', 'COORDINATOR']), async (req, res, next) => {
   try {
-    const result = await service.getRequestDetails(req.params.id);
+    const result = await service.getRequestDetails(req.params.id, req.user);
     return successResponse(res, result, 'Slot change request details fetched');
   } catch (error) {
     if (error.statusCode) return errorResponse(res, error.message, error.statusCode);
@@ -35,10 +37,6 @@ router.post('/advising-requests/:id/decision', auth, role(['ADVISOR', 'COORDINAT
   }
 });
 
-router.get('/', auth, controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
+router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 
 module.exports = router;

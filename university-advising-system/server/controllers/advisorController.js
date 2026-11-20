@@ -1,3 +1,5 @@
+// Requirements: 11, 12, 13, 50–64, 70–82 — advisor management and advising schedules
+
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
 const Student = require('../models/Student');
@@ -6,12 +8,12 @@ const mongoose = require('mongoose');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const isValidUniversityEmail = require('../utils/emailValidator');
 const emailService = require('../services/emailService');
-const generateOtp = require('../utils/generateOtp');
-const { hashPassword } = require('../utils/passwordUtils');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
-const { getStudentsWithPendingRequests } = require('../utils/requestHelper');
-const { createTranscriptPDF } = require('../utils/transcriptPDF');
-const { buildTranscriptData } = require('../utils/transcriptHelper');
+const generateOtp = require('../utils/otp');
+const { hashPassword } = require('../utils/password');
+const { successResponse, errorResponse } = require('../utils/response');
+const { getStudentsWithPendingRequests } = require('../utils/pendingRequests');
+const { createTranscriptPDF } = require('../utils/transcriptPdf');
+const { buildTranscriptData } = require('../utils/transcriptData');
 const AcademicRecord = require('../models/AcademicRecord');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
@@ -21,10 +23,12 @@ const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const advisingService = require('../services/advisingService');
 // Req. 120 — coordinator notifications for actionable requests.
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 // Controller: Advisor profile and advisee roster
 
@@ -35,6 +39,7 @@ exports.getAll = async (req, res, next) => {
   } catch (err) { next(err) }
 };
 
+// Req. 11
 exports.getUnlinkedRegisteredStaff = async (req, res, next) => {
   try {
     const staff = await RegisteredStaff.find().select('fullName email').lean();
@@ -61,6 +66,7 @@ exports.getById = async (req, res, next) => {
 // Req 11: Add an Advisor -> http://localhost:4000/api/advisors
 
 // Salma
+// Req. 11, 13
 exports.create = async (req, res, next) => {
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
@@ -131,6 +137,7 @@ exports.update = async (req, res, next) => {
 
 // Req 12: Remove an Advisor -> http://localhost:4000/api/advisors/:id
 
+// Req. 12, 13
 exports.remove = async (req, res, next) => {
   try {
     const advisor = await Advisor.findById(req.params.id).populate('user');
@@ -183,29 +190,23 @@ exports.remove = async (req, res, next) => {
   } catch (err) { next(err) }
 };
 
+// Req. 11
 exports.lookup = async (req, res, next) => {
   try {
     const { email } = req.query;
     if (!email) return errorResponse(res, 'Email query parameter is required', 400);
     const user = await User.findOne({ email }).select('fullName');
-    if (!user) return errorResponse(res, 'User not found', 404);
-    return successResponse(res, { fullName: user.fullName }, 'User found');
+    if (user) return successResponse(res, { fullName: user.fullName }, 'User found');
+    // Req. 11 — a registered staff member who has no account yet is shown by the registry name.
+    const staff = await RegisteredStaff.findOne({ email: String(email).trim().toLowerCase() }).select('fullName');
+    if (!staff) return errorResponse(res, 'User not found', 404);
+    return successResponse(res, { fullName: staff.fullName }, 'User found');
   } catch (err) { next(err) }
 };
 
 // Requirement 50 - view a list of advising students
-// Workflow status for advising students. Uses the same calculation as the student details page
-// (advisingService.calculateScheduleStatus), so the list and the details page always agree.
-async function resolveWorkflowMap(students) {
-  const entries = await Promise.all(
-    students.map(async (student) => [
-      student._id.toString(),
-      await advisingService.calculateScheduleStatus(student),
-    ])
-  );
-  return new Map(entries);
-}
 
+// Req. 50
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING'})
@@ -217,7 +218,6 @@ exports.getAllAdvising = async (req, res, next) => {
         path: 'user',
         select: 'fullName'
       }}).lean();
-    const workflowMap = await resolveWorkflowMap(allAdvising);
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -229,8 +229,8 @@ exports.getAllAdvising = async (req, res, next) => {
         gucEmail: student.user ? student.user.email: 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
-        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        workflow: student.workflowStatus || 'Not Started',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt
       };
     });
@@ -289,8 +289,6 @@ exports.searchAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
-    const workflowMap = await resolveWorkflowMap(matchingStudents);
-
     // Format response payload using the populated User documents
     const data = matchingStudents.map((student) => {
       let advisorName = 'Unassigned';
@@ -308,9 +306,8 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         gucEmail: student.user ? student.user.email : 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
-        blocking:
-          student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        workflow: student.workflowStatus || 'Not Started',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt,
       };
     });
@@ -360,18 +357,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     // Schedule Status Filter
     if (scheduleStatus) {
-      const matchingSchedules = await ProcessedSchedule.find({
-        scheduleStatus: scheduleStatus,
-        status: 'ACTIVE',
-      }).select('student');
-
-      const studentIdsFromSchedules = matchingSchedules.map((s) => s.student);
-
-      if (studentIdsFromSchedules.length === 0) {
-        return res.status(200).json({ success: true, count: 0, data: [] });
-      }
-
-      queryFilter._id = { $in: studentIdsFromSchedules };
+      queryFilter.workflowStatus = scheduleStatus;
     }
 
     // Pending Request Type Filter using Helper Utility
@@ -401,15 +387,13 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
-    // Fetch corresponding active ProcessedSchedule records to resolve workflow status for each student
-    const scheduleMap = await resolveWorkflowMap(filteredStudents);
     // Map response output
     const data = filteredStudents.map((student) => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
         advisorName = student.advisor.user.fullName;
       }
-      const workflowStatus = scheduleMap.get(student._id.toString()) || student.workflowStatus || 'Not Started';
+      const workflowStatus = student.workflowStatus || 'Not Started';
 
       return {
         studentID: student.studentId,
@@ -418,7 +402,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
         major: student.major,
         advisor: advisorName,
         workflow: workflowStatus,
-        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt,
       };
     });
@@ -1142,6 +1126,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
   }
 };
 
+// Req. 62
 exports.createDraftSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1164,7 +1149,7 @@ exports.createDraftSchedule = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    student.workflowStatus = 'Draft';
+    setWorkflowStatus(student, 'Draft');
     student.blockingStep = 'Draft under revision by advisor';
     student.statusUpdatedAt = new Date();
     await student.save();
@@ -1181,7 +1166,7 @@ exports.createDraftSchedule = async (req, res, next) => {
       {
         $setOnInsert: {
           slots: [],
-          status: 'ACTIVE'
+          status: 'Draft'
         }
       },
       { upsert: true, new: true }
@@ -1215,7 +1200,7 @@ exports.createDraftSchedule = async (req, res, next) => {
   }
 };
 
-
+// Req. 63
 exports.addMandatoryCourses = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1252,7 +1237,7 @@ exports.addMandatoryCourses = async (req, res, next) => {
     // 2. Retrieve/Create Draft Schedule
     const draft = await DraftSchedule.findOneAndUpdate(
       { student: student._id, term: term },
-      { $setOnInsert: { slots: [], status: 'ACTIVE' } },
+      { $setOnInsert: { slots: [], status: 'Draft' } },
       { upsert: true, new: true }
     );
 
@@ -1327,8 +1312,8 @@ exports.addMandatoryCourses = async (req, res, next) => {
     );
 
     // Update student workflow status to Draft if not yet started
-    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-      student.workflowStatus = 'Draft';
+    if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
+      setWorkflowStatus(student, 'Draft');
       student.blockingStep = 'Draft under revision by advisor';
       await student.save();
     }
@@ -1343,72 +1328,22 @@ exports.addMandatoryCourses = async (req, res, next) => {
   }
 };
 
-// exports.addBachelorProject = async (req, res, next) => {
-//   try {
-//     const { studentIdentifier } = req.params;
-//     const { term } = req.body;
-
-//     if (!term) return errorResponse(res, 'Term is required', 400);
-
-//     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
-//     const lookupQuery = isObjectId
-//       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
-//       : { studentId: studentIdentifier };
-
-//     const student = await Student.findOne(lookupQuery);
-//     if (!student) return errorResponse(res, 'Student not found', 404);
-
-//     const isEligible = await advisingService.checkBachelorProjectEligibility(student);
-//     if (!isEligible) return errorResponse(res, 'Student is not eligible for the bachelor project', 403);
-
-//     const draft = await DraftSchedule.findOne({ student: student._id, term: term });
-//     if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
-
-//     const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
-//     if (!validation.valid) return errorResponse(res, validation.message, 400);
-
-//     //Might change it later - Carol
-
-
-//     const projectEntry = {
-//       courseCode: 'BACH801',
-//       courseName: 'Bachelor Project',
-//       componentType: 'bachelor project',
-//       groupNumber: 'N/A',
-//       day: 'N/A',
-//       startTime: 'N/A',
-//       endTime: 'N/A',
-//       room: 'N/A',
-//       instructor: 'TBA',
-//     };
-
-//     if (draft.slots.some(s => s.componentType === 'bachelor project')) {
-//       return errorResponse(res, 'Bachelor project is already added to this schedule', 400);
-//     }
-
-//     draft.slots.push(projectEntry);
-//     await draft.save();
-
-//     if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-//       student.workflowStatus = 'Draft';
-//       student.blockingStep = 'Draft under revision by advisor';
-//       await student.save();
-//     }
-
-//     return successResponse(res, { draft, workflowStatus: student.workflowStatus }, 'Bachelor project added successfully');
-//   } catch (error) {
-//     next(error);
-//   }
-// };
-
 //Might change it later once the ta answers my email - Carol
 
+// Req. 60
 exports.addBachelorProject = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
     const { term } = req.body;
 
     if (!term) return errorResponse(res, 'Term is required', 400);
+    // Req. 60 — the project can only be taken in a Winter or Spring term.
+    if (!/^(Winter|Spring)/i.test(String(term).trim())) {
+      const termDoc = mongoose.Types.ObjectId.isValid(term) ? await AcademicTerm.findById(term).select('name').lean() : null;
+      if (!termDoc || !/^(Winter|Spring)/i.test(termDoc.name)) {
+        return errorResponse(res, 'The bachelor project can only be added in a Winter or Spring term', 400);
+      }
+    }
 
     // ---- Student lookup (restored) ----
     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
@@ -1432,7 +1367,7 @@ exports.addBachelorProject = async (req, res, next) => {
     }
 
     // ---- Bachelor-project constraints ----
-    const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
+    const validation = await advisingService.validateBachelorProjectConstraints(draft.slots);
     if (!validation.valid) return errorResponse(res, validation.message, 400);
 
     // ---- Duplicate guard on BOTH arrays ----
@@ -1476,8 +1411,39 @@ exports.addBachelorProject = async (req, res, next) => {
 
     await draft.save();
 
-    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-      student.workflowStatus = 'Draft';
+    // Req. 60 — the project counts as extra hours: it goes through the extra-hours approval
+    // and payment flow, so a pending request is raised for it.
+    if (bachCourse) {
+      const termDoc = (mongoose.Types.ObjectId.isValid(term) ? await AcademicTerm.findById(term).lean() : null)
+        || await AcademicTerm.findOne({ name: draft.term }).lean();
+      const actingAdvisor = await Advisor.findOne({ user: req.user.id }).select('_id').lean();
+      const advisorId = student.advisor || actingAdvisor?._id;
+      const alreadyRequested = termDoc && await ExtraHoursRequest.exists({
+        student: student._id,
+        term: termDoc._id,
+        'courses.courseCode': 'BACH801',
+        status: { $in: ['PENDING', 'APPROVED'] },
+      });
+      if (termDoc && advisorId && !alreadyRequested) {
+        const hours = bachCourse.creditHours || 6;
+        await ExtraHoursRequest.create({
+          student: student._id,
+          advisor: advisorId,
+          term: termDoc._id,
+          courses: [{ course: bachCourse._id, courseCode: bachCourse.courseCode, courseName: bachCourse.courseName, creditHours: hours, isRepeated: false }],
+          requestedCreditHours: hours,
+          itemizedCost: {
+            totalHours: hours,
+            subtotals: [{ courseCode: bachCourse.courseCode, creditHours: hours, pricePerHour: 800, subtotal: hours * 800 }],
+            totalCost: hours * 800,
+          },
+          status: 'PENDING',
+        });
+      }
+    }
+
+    if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
+      setWorkflowStatus(student, 'Draft');
       student.blockingStep = 'Draft under revision by advisor';
       await student.save();
     }
@@ -1492,6 +1458,7 @@ exports.addBachelorProject = async (req, res, next) => {
   }
 };
 
+// Req. 64
 exports.requestMandatoryCourseRemoval = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1510,8 +1477,8 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
     const student = await Student.findOne(lookupQuery);
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    // const validation = await advisingService.validateRemovalRequest(student, reasonKey);
-    // if (!validation.valid) return errorResponse(res, validation.message, 400);
+    const reasonCheck = await advisingService.validateRemovalReason(student, reason);
+    if (!reasonCheck.valid) return errorResponse(res, reasonCheck.message, 400);
 
     const removalRequest = await MandatoryCourseRemovalRequest.create({
       student: student._id,
@@ -1520,6 +1487,7 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
       reason: reason,
       status: 'PENDING',
     });
+    await advisingService.refreshWorkflowStatus(student);
 
     // Req. 120 — a pending removal request is coordinator work. Notification
     // failures must never roll back the request.
@@ -1545,7 +1513,6 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 70:
 // "view the other courses an advising student is eligible to take in the selected term"
 //
@@ -1553,7 +1520,6 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
 // Allows Advisors and Coordinators to retrieve all catalog courses an advising student
 // can legally register for in the specified term. Enforces exclusions for completed courses,
 // unmet prerequisites, courses not offered in the active season, and mandatory candidates.
-// ====================================================================================
 exports.getEligibleOtherCourses = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1597,7 +1563,6 @@ exports.getEligibleOtherCourses = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 73:
 // "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule"
 //
@@ -1605,7 +1570,6 @@ exports.getEligibleOtherCourses = async (req, res, next) => {
 // Provides Advisors and Coordinators with live calculations of credit hours while constructing
 // or modifying a student's draft schedule. Reflects base allowance, probation reduction (25%),
 // approved extra hours, current draft consumption, and remaining capacity.
-// ====================================================================================
 exports.getCreditHoursSummary = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1634,7 +1598,6 @@ exports.getCreditHoursSummary = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 71:
 // "add an eligible non-mandatory course to an advising student's draft schedule"
 //
@@ -1642,7 +1605,6 @@ exports.getCreditHoursSummary = async (req, res, next) => {
 // Enables Advisors/Coordinators to add elective or eligible non-mandatory courses to an
 // advising student's draft schedule while enforcing prerequisites, term season, offerings,
 // and credit-hour ceilings.
-// ====================================================================================
 exports.addNonMandatoryCourse = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1680,7 +1642,6 @@ exports.addNonMandatoryCourse = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 72:
 // "remove a non-mandatory course from an advising student's draft schedule"
 //
@@ -1688,7 +1649,6 @@ exports.addNonMandatoryCourse = async (req, res, next) => {
 // Enables Advisors/Coordinators to remove non-mandatory courses from an advising student's
 // draft schedule, automatically cleaning up assigned slots and releasing seats atomically.
 // Prevents direct removal of mandatory courses.
-// ====================================================================================
 exports.removeNonMandatoryCourse = async (req, res, next) => {
   try {
     const { studentIdentifier, courseIdentifier } = req.params;
@@ -1726,14 +1686,12 @@ exports.removeNonMandatoryCourse = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 74:
 // "save an advising student's incomplete schedule as a draft and continue editing it later"
 //
 // Why this is needed:
 // Allows Advisors/Coordinators to fetch or save a draft schedule at any incomplete state so
 // advising progress is preserved across sessions without blocking validations.
-// ====================================================================================
 exports.getDraftSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1764,6 +1722,7 @@ exports.getDraftSchedule = async (req, res, next) => {
   }
 };
 
+// Req. 74
 exports.saveDraftSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1797,7 +1756,6 @@ exports.saveDraftSchedule = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 75:
 // "select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities"
 //
@@ -1805,7 +1763,6 @@ exports.saveDraftSchedule = async (req, res, next) => {
 // Allows Advisors and Coordinators to view all published class slots (lectures, tutorials, labs)
 // for a selected course in a given term, along with live remaining seating capacities, room assignments,
 // and schedules to make informed timetable selections.
-// ====================================================================================
 exports.getCourseSlotsWithCapacity = async (req, res, next) => {
   try {
     const { courseIdentifier, studentIdentifier } = req.params;
@@ -1837,7 +1794,6 @@ exports.getCourseSlotsWithCapacity = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 76:
 // "assign a student's lecture, tutorial and lab slots for a selected course.
 //  The action must prevent overlapping slots and must update remaining capacity atomically
@@ -1848,7 +1804,6 @@ exports.getCourseSlotsWithCapacity = async (req, res, next) => {
 // draft schedule while preventing timetable overlaps and atomically locking seats in MongoDB
 // to prevent overselling the final seat to multiple users under high concurrency.
 // Enforces that the course must be selected and added to the draft schedule first.
-// ====================================================================================
 exports.assignCourseSlots = async (req, res, next) => {
   try {
     const { studentIdentifier, courseIdentifier } = req.params;
@@ -1883,7 +1838,6 @@ exports.assignCourseSlots = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 77:
 // "change a student's assigned lecture, tutorial or lab slot.
 //  The action must prevent overlapping slots and must update remaining capacity atomically
@@ -1893,7 +1847,6 @@ exports.assignCourseSlots = async (req, res, next) => {
 // Allows Advisors and Coordinators to change an existing assigned slot (e.g. switching tutorial groups)
 // ensuring matching component types, validating non-overlapping schedules with other assigned courses,
 // atomically reserving the new slot, and safely returning capacity for the old slot.
-// ====================================================================================
 exports.changeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -1930,7 +1883,6 @@ exports.changeAssignedSlot = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 78:
 // "remove a student's assigned lecture, tutorial or lab slot.
 //  The action must prevent overlapping slots and must update remaining capacity atomically
@@ -1940,7 +1892,6 @@ exports.changeAssignedSlot = async (req, res, next) => {
 // Allows Advisors and Coordinators to de-assign a slot from an advising student's draft schedule,
 // automatically and atomically decrementing the assigned seat count so that capacity is instantly
 // freed up for other students in the system.
-// ====================================================================================
 exports.removeAssignedSlot = async (req, res, next) => {
   try {
     const { studentIdentifier, slotId } = req.params;
@@ -1975,7 +1926,6 @@ exports.removeAssignedSlot = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 79:
 // "view all validation issues in a draft schedule before processing it so that all conflicts,
 //  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,
@@ -1984,7 +1934,6 @@ exports.removeAssignedSlot = async (req, res, next) => {
 // Why this is needed:
 // Provides Advisors and Coordinators with a comprehensive, unified validation audit of an advising
 // student's draft schedule before moving forward in the workflow.
-// ====================================================================================
 exports.validateDraftSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -2015,7 +1964,6 @@ exports.validateDraftSchedule = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 80:
 // "mark a completed and valid advising schedule as Ready for Student Review so that
 //  the advising student can view their full schedule and submit any slot-change requests before processing.
@@ -2025,7 +1973,6 @@ exports.validateDraftSchedule = async (req, res, next) => {
 // Why this is needed:
 // Advances the advising schedule workflow to 'Ready for Student Review', grants read-only visibility
 // to the student, and unlocks the student's ability to request slot modifications before finalizing.
-// ====================================================================================
 exports.markScheduleReadyForReview = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -2056,7 +2003,6 @@ exports.markScheduleReadyForReview = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 81:
 // "process a valid advising schedule so that the schedule is finalized, seat counts are confirmed,
 //  and the student's registration is completed. Blocked while any slot-change request is Pending or
@@ -2065,7 +2011,6 @@ exports.markScheduleReadyForReview = async (req, res, next) => {
 // Why this is needed:
 // Authoritatively finalizes an advising schedule, locks seat counts, updates workflow status to Processed,
 // clears the blockingStep, prevents new pre-processing change requests, and writes an immutable audit record.
-// ====================================================================================
 exports.processAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
@@ -2101,7 +2046,6 @@ exports.processAdvisingSchedule = async (req, res, next) => {
   }
 };
 
-// ====================================================================================
 // Requirement 82:
 // "reopen a processed advising schedule and provide a reason so that needed adjustments can be made.
 //  Returns schedule to Draft status, hides it from student until completed, validated, and marked
@@ -2110,7 +2054,6 @@ exports.processAdvisingSchedule = async (req, res, next) => {
 // Why this is needed:
 // Enables Advisors and Coordinators to reopen a finalized schedule for adjustments while enforcing
 // a mandatory written justification, bumping version, returning status to Draft, and creating an audit trail.
-// ====================================================================================
 exports.reopenAdvisingSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;

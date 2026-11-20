@@ -1,0 +1,11 @@
+/* ── StatusBadge: styles moved out of inline style props ── */
+
+.status-badge__span-1 {
+  background: var(--background);
+  color: var(--color);
+  padding: 0.2rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-block;
+}

@@ -1,4 +1,7 @@
+// Requirements: 35–39 — whole-schedule swap requests
+
 const mongoose = require('mongoose');
+const { SWAP_STATUSES } = require('../constants/statuses');
 
 const SwapRequestSchema = new mongoose.Schema({
   requester: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
@@ -7,7 +10,7 @@ const SwapRequestSchema = new mongoose.Schema({
   term: { type: String, required: true },
   status: { 
     type: String, 
-    enum: ['Open', 'Completed', 'Withdrawn', 'Expired'], 
+    enum: SWAP_STATUSES, 
     default: 'Open' 
   }
 }, { timestamps: true });

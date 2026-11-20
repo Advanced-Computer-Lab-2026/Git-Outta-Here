@@ -1,0 +1,19 @@
+/* ── OfferingDetailsPage: styles moved out of inline style props ── */
+
+.offering-details-page__button-1 {
+  color: #dc2626;
+}
+
+.offering-details-page__div-1 {
+  margin: 0 0 16px 0;
+}
+
+.offering-details-page__div-2 {
+  margin-top: 12px;
+  text-align: left;
+}
+
+.offering-details-page__div-3 {
+  max-height: 180px;
+  margin: 10px 0;
+}

@@ -1,3 +1,5 @@
+// Requirements: none — database connection
+
 const mongoose = require('mongoose');
 const config = require('./env');
 const dns = require('dns');

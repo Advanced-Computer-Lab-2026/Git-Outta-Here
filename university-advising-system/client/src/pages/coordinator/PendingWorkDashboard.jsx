@@ -182,7 +182,7 @@ export default function PendingWorkDashboard() {
             <button
               key={opt.value}
               type="button"
-              className={`btn-secondary view-section-btn${groupBy === opt.value ? " active" : ""}`}
+              className={`chip${groupBy === opt.value ? " is-active" : ""}`}
               onClick={() => setGroupBy(opt.value)}
             >
               {opt.label}

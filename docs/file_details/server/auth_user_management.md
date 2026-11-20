@@ -12,12 +12,6 @@ Maps incoming HTTP requests to controller methods.
 - `POST /setup-password` $\rightarrow$ `authController.setupPassword` (Activation for new staff)
 - `GET /me` $\rightarrow$ `authController.getCurrentUser` (Protected: returns role-conditional profile)
 - `POST /logout` $\rightarrow$ `authController.logout` (Protected)
-- **Generic User CRUD** (Protected):
-    - `GET /` $\rightarrow$ `authController.getAll`
-    - `GET /:id` $\rightarrow$ `authController.getById`
-    - `POST /` $\rightarrow$ `authController.create`
-    - `PUT /:id` $\rightarrow$ `authController.update`
-    - `DELETE /:id` $\rightarrow$ `authController.remove`
 
 ### 2. Controller: `authController.js`
 Orchestrates the request/response cycle for identity operations.
@@ -85,10 +79,10 @@ Consolidates data from multiple models into a single profile object.
   - **Key Fields**: `email`, `setupInvitationTokenHash` (hashed activation token), `setupInvitationExpiresAt`.
 
 ### 5. Middleware & Validators
-- **`authMiddleware.js`**: Extracts JWT from the `Authorization` header and attaches the decoded user to `req.user`.
-- **`authValidators.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
-- **`passwordUtils.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
-- **`generateOtp.js`**: Generates a cryptographically secure 6-digit numeric string.
+- **`authMiddleware.js`**: Verifies the JWT from the `Authorization` header, loads the user and answers 401 if the account no longer exists or is not `ACTIVE`, then attaches the decoded token to `req.user`.
+- **`authValidator.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
+- **`password.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
+- **`otp.js`**: Generates a cryptographically secure 6-digit numeric string.
 
 ## Functionality Summary
 This system implements a "Closed-Loop" identity model:

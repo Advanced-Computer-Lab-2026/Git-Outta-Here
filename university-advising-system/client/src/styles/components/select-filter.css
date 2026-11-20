@@ -1,0 +1,19 @@
+/* Labelled dropdown rendered by components/common/Filter/Filter.jsx. */
+
+.select-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.select-filter__label {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.select-filter__control {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-xs);
+  background: #fff;
+}

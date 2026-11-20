@@ -1,3 +1,5 @@
+// Requirements: 64–69 — mandatory-course removal requests
+
 const mongoose = require('mongoose');
 
 // Petition to drop or replace a mandatory curriculum requirement

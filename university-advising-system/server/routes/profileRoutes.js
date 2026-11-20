@@ -1,8 +1,10 @@
+// Requirements: 4 — profile view
+
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/authMiddleware');
 const userProfileService = require('../services/userProfileService');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Req 4 — view own profile.
 // Self-only by construction: the profile is derived from req.user.id,

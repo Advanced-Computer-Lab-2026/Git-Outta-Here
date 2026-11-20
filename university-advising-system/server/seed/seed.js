@@ -1,3 +1,5 @@
+// Requirements: none — database seeding
+
 const dns = require('dns');
 const net = require('net');
 if (dns.setDefaultResultOrder) dns.setDefaultResultOrder('ipv4first');
@@ -5,7 +7,7 @@ if (net.setDefaultAutoSelectFamily) net.setDefaultAutoSelectFamily(false);
 
 const mongoose = require('mongoose');
 const config = require('../config/env');
-const { hashPassword } = require('../utils/passwordUtils');
+const { hashPassword } = require('../utils/password');
 
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
@@ -26,6 +28,7 @@ const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
+const Notification = require('../models/Notification');
 const WalletTransaction = require('../models/WalletTransaction');
 const GraduationPlan = require('../models/GraduationPlan');
 const ExitExamRequest = require('../models/ExitExamRequest');
@@ -48,6 +51,7 @@ const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
+const notificationsData = require('./data/notifications.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -117,6 +121,30 @@ async function seedAdvisors(staffMap) {
 /**
  * 3. Academic Terms
  */
+// The ACTIVE term's dates are relative to the day the seed runs, so deadline-dependent
+// actions (advising, swaps, preferences) are open for anyone testing by hand.
+function activeTermDates(now = new Date()) {
+  const day = 24 * 60 * 60 * 1000;
+  const endOfDay = (offsetDays) => {
+    const d = new Date(now.getTime() + offsetDays * day);
+    d.setUTCHours(23, 59, 59, 0);
+    return d;
+  };
+  const startOfDay = (offsetDays) => {
+    const d = new Date(now.getTime() + offsetDays * day);
+    d.setUTCHours(0, 0, 0, 0);
+    return d;
+  };
+  return {
+    termStart: startOfDay(-60),
+    teachingStart: startOfDay(-60),
+    teachingEnd: startOfDay(45),
+    termEnd: startOfDay(60),
+    advisingDeadline: endOfDay(6), // inside the 7-day reminder window, so the Req. 121 reminder can be demonstrated
+    scheduleSwapDeadline: endOfDay(30),
+  };
+}
+
 async function seedAcademicTerm() {
   const termPayloads = academicTermData.map((t) => ({
     _id: new mongoose.Types.ObjectId(t._id),
@@ -128,6 +156,7 @@ async function seedAcademicTerm() {
     teachingEnd: new Date(t.teachingEnd),
     advisingDeadline: new Date(t.advisingDeadline),
     scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
+    ...(t.status === 'ACTIVE' ? activeTermDates() : {}),
   }));
 
   const terms = await AcademicTerm.insertMany(termPayloads);
@@ -219,7 +248,7 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
-      workflowStatus: s.workflowStatus || 'Not Assigned',
+      workflowStatus: s.workflowStatus || null,
       blockingStep: s.blockingStep || 'None',
       statusUpdatedAt: new Date(),
       updatedAt: new Date(),
@@ -809,7 +838,7 @@ async function seed() {
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
               ],
-              status: 'ACTIVE',
+              status: 'Draft',
               version: 1
             }
           },
@@ -900,6 +929,28 @@ async function seed() {
     }
     console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
 
+    // 12b. Demo notifications for the five main accounts (Reqs 5, 117-121), so the bell has content to show
+    const notificationUsers = await User.find({ email: { $in: [...new Set(notificationsData.map((n) => n.userEmail))] } }).select('_id email');
+    const notificationUserByEmail = new Map(notificationUsers.map((u) => [u.email, u]));
+    const notificationPayloads = notificationsData
+      .filter((n) => notificationUserByEmail.has(n.userEmail))
+      .map((n) => {
+        const createdAt = new Date(Date.now() - n.hoursAgo * 60 * 60 * 1000);
+        return {
+          userId: notificationUserByEmail.get(n.userEmail)._id,
+          type: n.type,
+          title: n.title,
+          message: n.message,
+          isRead: n.isRead,
+          readAt: n.isRead ? createdAt : null,
+          metadata: { seed: 'profile-notifications' },
+          createdAt,
+          updatedAt: createdAt,
+        };
+      });
+    await Notification.insertMany(notificationPayloads);
+    console.log(`Inserted ${notificationPayloads.length} demo notifications`);
+
     // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
     const paymentsToInsert = [];
@@ -965,7 +1016,7 @@ async function seed() {
               metadata: { decision: 'APPROVED' }
             });
 
-            if (reqItem.settlementStatus === 'PAID') {
+            if (reqItem.settlementStatus === 'Paid') {
               const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
               const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
               decisionHistory.push({
@@ -1017,7 +1068,7 @@ async function seed() {
                   authorizedAt: new Date(Date.now() - 86400000 * 2)
                 } : undefined
               });
-            } else if (reqItem.settlementStatus === 'DEFERRED') {
+            } else if (reqItem.settlementStatus === 'Deferred to Next Installment') {
               const defRef = `DEF-INST-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-5).toUpperCase()}`;
               decisionHistory.push({
                 action: 'DEFERRED_TO_INSTALLMENT',
@@ -1062,7 +1113,7 @@ async function seed() {
                 status: 'OUTSTANDING',
                 confirmedAt: new Date(Date.now() - 86400000 * 1)
               });
-            } else if (reqItem.settlementStatus === 'UNSETTLED') {
+            } else if (reqItem.settlementStatus === 'Awaiting Payment Choice') {
               decisionHistory.push({
                 action: 'AWAITING_PAYMENT_CHOICE',
                 title: 'Awaiting Student Payment Choice',
@@ -1092,7 +1143,7 @@ async function seed() {
               note: reqItem.coordinatorResponse || 'Overload petition rejected by coordinator.',
               metadata: { decision: 'REJECTED' }
             });
-          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'REFUNDED') {
+          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'Refunded') {
             decisionHistory.push({
               action: 'COORDINATOR_APPROVED',
               title: 'Coordinator Decision',
@@ -1149,7 +1200,7 @@ async function seed() {
             status: reqItem.status || 'PENDING',
             coordinatorResponse: reqItem.coordinatorResponse || '',
             settlementOption: reqItem.settlementOption || 'PENDING',
-            settlementStatus: reqItem.settlementStatus || 'UNSETTLED',
+            settlementStatus: reqItem.settlementStatus || null,
             isApplied: Boolean(reqItem.isApplied),
             appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
             refundHistory: reqItem.refundHistory || [],
@@ -1185,12 +1236,12 @@ async function seed() {
         {
           $set: {
             approvedExtraHours: 4, // 4 credits (Deferred)
-            workflowStatus: 'Deferred to Next Installment',
+            workflowStatus: 'Processed',
             blockingStep: 'None'
           }
         }
       );
-      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Deferred to Next Installment');
+      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Processed');
     }
 
     // 14. Graduation Plans (Req 103-107)

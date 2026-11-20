@@ -1,0 +1,10 @@
+/* Three-colour stripe along the top edge of the payment and receipt cards. */
+.extra-hours-stripe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: calc(var(--stripe-radius) - 1px) calc(var(--stripe-radius) - 1px) 0 0;
+  background: linear-gradient(90deg, #171717 0%, #171717 33.33%, #b91c1c 33.33%, #b91c1c 66.66%, #e2be42 66.66%, #e2be42 100%);
+}

@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { AdminCard, PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
+import { PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
 import MandatoryRemovalStatus from '../../components/common/MandatoryRemoval/MandatoryRemovalStatus';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../pages/administrator/adminStudents.css';
 import '../../pages/administrator/adminCourses.css';
 
+import './MandatoryRemovalRequestsPage.css';
 const STATUSES = [
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
@@ -48,8 +50,8 @@ function formatDate(value) {
 function DetailItem({ label, value }) {
   return (
     <div className="admin-courses__detail">
-      <dt style={{ color: '#737373', fontSize: '12px', fontWeight: 550, marginBottom: '3px' }}>{label}</dt>
-      <dd style={{ margin: 0, color: '#171717', fontSize: '14px', fontWeight: 600 }}>{value ?? '—'}</dd>
+      <dt className="mandatory-removal-requests-page__dt-1">{label}</dt>
+      <dd className="mandatory-removal-requests-page__dd-1">{value ?? '—'}</dd>
     </div>
   );
 }
@@ -77,6 +79,8 @@ export default function MandatoryRemovalRequestsPage({
   }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const [advisor, setAdvisor] = useState('');
   const [date, setDate] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ advisor: [], status: [], date: [] });
 
   // Modal state for viewing details & making decisions
   const [activeModalRequest, setActiveModalRequest] = useState(null);
@@ -214,6 +218,8 @@ export default function MandatoryRemovalRequestsPage({
 
   const hasFilters = Boolean(search || status || advisor || date);
 
+  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(advisor) ? 1 : 0) + (Boolean(date) ? 1 : 0);
+
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({
       value: a._id,
@@ -227,7 +233,85 @@ export default function MandatoryRemovalRequestsPage({
     setStatus('');
     setAdvisor('');
     setDate('');
+    setDraftFilters({ advisor: [], status: [], date: [] });
   };
+
+  const dateOptions = useMemo(() => {
+    const seen = new Set();
+    const options = [{ label: 'Any submission date', value: '' }];
+    (requests || []).forEach((req) => {
+      const raw = req.submittedAt || req.createdAt;
+      if (!raw) return;
+      const value = String(raw).slice(0, 10);
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        options.push({ label: formatDate(value), value });
+      }
+    });
+    return options;
+  }, [requests]);
+
+  const filterGroups = [
+    ...(advisorOptions.length
+      ? [
+          {
+            key: 'advisor',
+            label: 'Advisor',
+            options: advisorOptions.map((a) => ({ label: a.label, value: a.value })),
+          },
+        ]
+      : []),
+    {
+      key: 'status',
+      label: 'Status',
+      options: STATUSES.map((s) => ({ label: s.label, value: s.value })),
+    },
+    {
+      key: 'date',
+      label: 'Submission Date',
+      options: dateOptions,
+    },
+  ];
+
+  const appliedFilters = {
+    advisor: advisor ? [advisor] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(appliedFilters.advisor.slice().sort()) ||
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort()) ||
+    JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const advisorValue = draftFilters.advisor?.[0];
+    const statusValue = draftFilters.status?.[0];
+    const dateValue = draftFilters.date?.[0];
+    setAdvisor(advisorValue || '');
+    setStatus(statusValue || '');
+    setDate(dateValue || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      advisor: advisor ? [advisor] : [],
+      status: status ? [status] : [],
+      date: date ? [date] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], status: [], date: [] });
 
   const isModalPending = activeModalRequest && (activeModalRequest.status === 'PENDING' || activeModalRequest.status === 'Pending');
   const modalReasonInfo = activeModalRequest
@@ -243,7 +327,7 @@ export default function MandatoryRemovalRequestsPage({
       key: 'student',
       title: 'Student',
       render: (_, row) => (
-        <span className="slot-requests__name" style={{ color: '#171717', fontWeight: 650 }}>
+        <span className="slot-requests__name mandatory-removal-requests-page__span-1">
           {row.student?.fullName || '—'}
         </span>
       ),
@@ -266,19 +350,18 @@ export default function MandatoryRemovalRequestsPage({
     {
       key: 'status',
       title: 'Status',
-      render: (_, row) => <MandatoryRemovalStatus status={row.status} />,
+      render: (_, row) => <MandatoryRemovalStatus status={row.status}/>,
     },
   ], []);
 
   return (
     <div className="slot-requests">
-      <PageHeading eyebrow="Manage Requests" title="Mandatory Course Removal Requests" />
+      <PageHeading eyebrow="Manage Requests" title="Mandatory Course Removal Requests"/>
 
       {error && <Notice variant="error">{error}</Notice>}
 
-      {/* Row 1: Search + Advisor · Row 2: Status + Date + Clear Filters */}
-      <AdminCard className="slot-requests__filters" aria-label="Mandatory course removal request filters">
-        <div className="slot-requests__filter-field slot-requests__filter-field--search">
+      <section className="slot-requests__filters filter-bar" aria-label="Mandatory course removal request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="mandatory-search">Search</label>
           <input
             id="mandatory-search"
@@ -289,63 +372,61 @@ export default function MandatoryRemovalRequestsPage({
           />
         </div>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-advisor">Advisor</label>
-          <select
-            id="mandatory-advisor"
-            value={advisor}
-            onChange={(event) => setAdvisor(event.target.value)}
-          >
-            <option value="">All Advisors</option>
-            {advisorOptions.map((a) => (
-              <option key={a.value} value={a.value}>{a.label}</option>
-            ))}
-          </select>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
+      </section>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-status">Status</label>
-          <select
-            id="mandatory-status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </div>
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={appliedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="mandatory-date">Submission Date</label>
-          <input
-            id="mandatory-date"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </div>
-
-        <div className="slot-requests__filter-actions">
-          <button
-            type="button"
-            className="slot-requests__clear"
-            onClick={clearFilters}
-            disabled={!hasFilters}
-          >
-            Clear Filters
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {advisor && (
+            <span className="active-filters__chip">
+              Advisor: {advisorOptions.find((a) => a.value === advisor)?.label || advisor}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
+            </span>
+          )}
+          {status && (
+            <span className="active-filters__chip">
+              Status: {STATUSES.find((s) => s.value === status)?.label || status}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
+            </span>
+          )}
+          {date && (
+            <span className="active-filters__chip">
+              Date: {formatDate(date)}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </AdminCard>
+      )}
 
       {/* Results Table (matching Students List — rendered directly with admin-students__table, not on a card) */}
       {loading ? (
-        <div style={{ padding: '32px 0' }}>
+        <div className="mandatory-removal-requests-page__div-1">
           <StateBlock>Loading mandatory course removal requests…</StateBlock>
         </div>
       ) : requests.length === 0 ? (
-        <div style={{ padding: '32px 0' }}>
+        <div className="mandatory-removal-requests-page__div-1">
           <StateBlock as="p">
             {hasFilters
               ? 'No mandatory course removal requests match the current filters.'
@@ -371,65 +452,55 @@ export default function MandatoryRemovalRequestsPage({
       >
         {activeModalRequest && (
           modalLoading ? (
-            <div style={{ padding: '24px 0', textAlign: 'center', color: '#737373' }}>
+            <div className="mandatory-removal-requests-page__div-2">
               Loading request details…
             </div>
           ) : (
-            <div className="admin-courses__view" style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+            <div className="admin-courses__view mandatory-removal-requests-page__div-3">
               {/* 1. Essential Details: Student Name, Student ID, Advisor Name, Course Code, Status */}
-              <dl className="admin-courses__details-grid" style={{ margin: '8px 0 0', gap: '16px 20px' }}>
-                <DetailItem label="Student Name" value={activeModalRequest.student?.fullName || '—'} />
-                <DetailItem label="Student ID" value={activeModalRequest.student?.studentId || '—'} />
-                <DetailItem label="Advisor Name" value={activeModalRequest.advisor?.fullName || '—'} />
-                <DetailItem label="Course Code" value={activeModalRequest.course?.courseCode || '—'} />
-                <DetailItem label="Status" value={<MandatoryRemovalStatus status={activeModalRequest.status} />} />
+              <dl className="admin-courses__details-grid mandatory-removal-requests-page__dl-1">
+                <DetailItem label="Student Name" value={activeModalRequest.student?.fullName || '—'}/>
+                <DetailItem label="Student ID" value={activeModalRequest.student?.studentId || '—'}/>
+                <DetailItem label="Advisor Name" value={activeModalRequest.advisor?.fullName || '—'}/>
+                <DetailItem label="Course Code" value={activeModalRequest.course?.courseCode || '—'}/>
+                <DetailItem label="Status" value={<MandatoryRemovalStatus status={activeModalRequest.status}/>} />
               </dl>
 
               {/* 2. Reason for Removal Section (clean divider, no nested card) */}
-              <section style={{ margin: '20px 0 0', padding: '16px 0 0', borderTop: '1px solid #f0efeb' }}>
-                <span style={{ display: 'block', fontSize: '13px', fontWeight: 650, color: '#171717', marginBottom: '8px' }}>
+              <section className="mandatory-removal-requests-page__section-1">
+                <span className="mandatory-removal-requests-page__span-2">
                   Reason for Removal
                 </span>
-                <p style={{ margin: 0, fontSize: '13.5px', color: '#171717', fontWeight: 600, lineHeight: 1.5 }}>
+                <p className="mandatory-removal-requests-page__p-1">
                   {modalReasonInfo?.description}
                 </p>
               </section>
 
               {/* 3. Decision Section (Approve / Reject with response note, no nested card) */}
               {isModalPending ? (
-                <section style={{ margin: '20px 0 0', padding: '16px 0 0', borderTop: '1px solid #f0efeb' }}>
+                <section className="mandatory-removal-requests-page__section-1">
                   {decisionError && (
-                    <div style={{ margin: '0 0 12px', padding: '8px 12px', background: '#fdf2f2', border: '1px solid #f8b4b4', color: '#9b1c1c', borderRadius: '6px', fontSize: '12px' }}>
+                    <div className="mandatory-removal-requests-page__div-4">
                       {decisionError}
                     </div>
                   )}
 
                   <label
                     htmlFor="mandatory-modal-response-note"
-                    style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#555', marginBottom: '6px' }}
+                    className="mandatory-removal-requests-page__label-1"
                   >
-                    Response note <span style={{ color: '#dc2626' }}>*</span>
+                    Response note <span className="mandatory-removal-requests-page__span-3">*</span>
                   </label>
                   <textarea
                     id="mandatory-modal-response-note"
                     rows={3}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '10px 12px',
-                      border: '1px solid #e1dfd8',
-                      borderRadius: '8px',
-                      font: 'inherit',
-                      fontSize: '13px',
-                      resize: 'vertical',
-                      outline: 'none',
-                    }}
+                    className="mandatory-removal-requests-page__textarea-1"
                     value={responseNote}
                     onChange={(event) => setResponseNote(event.target.value)}
                     placeholder="Provide the rationale for approving or rejecting this request..."
                   />
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+                  <div className="mandatory-removal-requests-page__div-5">
                     <PillButton
                       variant="neutral"
                       disabled={Boolean(deciding)}
@@ -447,11 +518,11 @@ export default function MandatoryRemovalRequestsPage({
                   </div>
                 </section>
               ) : (
-                <section style={{ margin: '20px 0 0', padding: '16px 0 0', borderTop: '1px solid #f0efeb' }}>
-                  <span style={{ display: 'block', fontSize: '13px', fontWeight: 650, color: '#171717', marginBottom: '8px' }}>
+                <section className="mandatory-removal-requests-page__section-1">
+                  <span className="mandatory-removal-requests-page__span-2">
                     Response Note
                   </span>
-                  <p style={{ margin: 0, fontSize: '13.5px', fontWeight: 600, color: '#171717', lineHeight: 1.5 }}>
+                  <p className="mandatory-removal-requests-page__p-2">
                     {activeModalRequest.responseNote || '—'}
                   </p>
                 </section>

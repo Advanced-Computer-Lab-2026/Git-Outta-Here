@@ -7,88 +7,6 @@
   gap: var(--admin-gap);
 }
 
-/* Row 1: search + course + advisor · Row 2: status + date + clear,
-   mirroring the admin students filter bar (3-col grid, labels, 16px gaps). */
-.slot-requests__filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: 16px;
-  padding: 16px;
-}
-
-.slot-requests__filter-field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.slot-requests__filter-field label {
-  color: #555;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.slot-requests__filter-field input,
-.slot-requests__filter-field select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--admin-border-input, #e1dfd8);
-  border-radius: var(--admin-radius-sm, 10px);
-  background: var(--admin-surface, #fff);
-  color: var(--admin-ink, #171717);
-  font: inherit;
-  font-size: 14px;
-}
-
-.slot-requests__filter-field input::placeholder {
-  color: #99978f;
-}
-
-.slot-requests__filter-field input:focus-visible,
-.slot-requests__filter-field select:focus-visible {
-  border-color: var(--admin-yellow-strong, #c5ad43);
-  outline: 3px solid rgba(244, 231, 161, 0.45);
-  outline-offset: 2px;
-}
-
-.slot-requests__clear {
-  box-sizing: border-box;
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
-}
-
-.slot-requests__clear:hover:not(:disabled) {
-  background: #393939;
-  transform: translateY(-1px);
-}
-
-.slot-requests__clear:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* Clear sits bottom-right, on its own row at the bottom of the card. */
-.slot-requests__filter-actions {
-  grid-column: 1 / -1;
-  align-self: end;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* ── Results table (curved, not on a card) ───────────────────────────────── */
 
 .slot-requests__table-wrap {
@@ -262,30 +180,7 @@
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 
-@media (max-width: 1200px) {
-  .slot-requests__filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .slot-requests__filter-field--search {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 760px) {
-  .slot-requests__filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .slot-requests__filter-actions {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .slot-requests__clear {
-    width: 100%;
-  }
-
   .slot-requests__table thead {
     display: none;
   }

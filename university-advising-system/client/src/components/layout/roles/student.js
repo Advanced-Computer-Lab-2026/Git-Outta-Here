@@ -1,0 +1,84 @@
+const overviewGroup = {
+  key: 'overview',
+  label: 'Overview',
+  items: [
+    { to: '/student/dashboard', label: 'Dashboard' },
+    { to: '/student/calendar', label: 'Calendar Sync' },
+  ],
+};
+
+// Regular students.
+const normalNavigationGroups = [
+  overviewGroup,
+  {
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [{ to: '/student/swaps', label: 'Schedule Swap' }],
+  },
+];
+
+// Students in the advising programme.
+const advisingNavigationGroups = [
+  overviewGroup,
+  {
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
+      { to: '/student/preferences', label: 'Scheduling Preferences' },
+      { to: '/student/graduation', label: 'Graduation Plan' },
+      { to: '/student/academic-records', label: 'Academic Records' },
+    ],
+  },
+  {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/student/extra-hours', label: 'Extra Hours Financials' },
+      { to: '/student/wallet', label: 'Wallet & Receipts' },
+    ],
+  },
+];
+
+function getPageTitle(pathname) {
+  if (pathname === '/student/dashboard') return 'Dashboard';
+  if (pathname === '/student/profile') return 'My Profile';
+  if (pathname === '/student/notifications') return 'Notifications';
+  if (pathname === '/student/schedule') return 'My Weekly Schedule';
+  if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
+  if (pathname === '/student/swaps') return 'Schedule Swap Requests';
+  if (pathname === '/student/swaps/request') return 'Request Swap';
+  return 'Student Portal';
+}
+
+const isAdvising = (user) => user?.studentType === 'ADVISING';
+
+const studentShellConfig = {
+  role: 'student',
+  roleLabel: 'Student',
+  homePath: '/student/dashboard',
+  profilePath: '/student/profile',
+  getNavigationGroups: (user) => (isAdvising(user) ? advisingNavigationGroups : normalNavigationGroups),
+  isItemActive: (pathname, item) => {
+    if (item.to === '/student/dashboard') return pathname === '/student/dashboard';
+    if (item.to === '/student/wallet') return pathname === '/student/wallet' || pathname === '/student/finances';
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  },
+  endPaths: ['/student/dashboard'],
+  syncOpenGroup: false,
+  getPageTitle,
+  onBack: ({ navigate, locationKey }) => (locationKey !== 'default' ? navigate(-1) : navigate('/student/dashboard')),
+  backLabel: 'Go back',
+  getMenuRoleLabel: (user) => (isAdvising(user) ? 'Advising Student' : 'Normal Student'),
+};
+
+export default studentShellConfig;

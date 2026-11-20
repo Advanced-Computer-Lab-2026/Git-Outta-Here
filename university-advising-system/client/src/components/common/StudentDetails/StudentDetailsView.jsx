@@ -17,6 +17,7 @@ import WeeklySchedule from '../../schedule/WeeklySchedule';
 import { useToast } from '../../../context/ToastContext';
 import './StudentDetailsView.css';
 
+import './StudentDetailsView.css';
 // Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
 const HUMANITIES_COURSE_CODES = [
   'DE 101', 'DE 202', 'DE 303', 'DE 404',
@@ -106,7 +107,7 @@ function BachelorProjectModal({
           </div>
 
           <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#171717', marginBottom: 8 }}>
+            <div className="student-details-view__div-1">
               Select term for Bachelor Project
             </div>
             <div className="student-details__modal-terms">
@@ -125,7 +126,7 @@ function BachelorProjectModal({
                 );
               })}
             </div>
-            <div style={{ fontSize: 12, color: '#737373', marginTop: 6 }}>
+            <div className="student-details-view__div-2">
               Only Winter or Spring of the current term&apos;s year ({bachelorCurrentTerm}) is allowed.
             </div>
           </div>
@@ -434,7 +435,7 @@ function buildDossierSections({
       fields: [
         {
           label: 'Workflow Status',
-          value: displayValue(student.workflowStatus || 'Not Assigned'),
+          value: displayValue(student.workflowStatus),
         },
         { label: 'Blocking Step', value: displayValue(student.blockingStep || 'None') },
       ],
@@ -996,7 +997,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
           <article className="profile-dossier">
             <div className="profile-dossier__section">
               <h4 className="profile-dossier__section-title">Schedule Processing History</h4>
-              <ScheduleHistory studentId={id} />
+              <ScheduleHistory studentId={id}/>
             </div>
           </article>
         )}

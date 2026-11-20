@@ -1,28 +1,80 @@
 # Global Infrastructure & Common UI
 
-This section describes the shared frontend components, global state management, and API infrastructure.
+The shared frontend foundation: global state, the app shell used by every role, the centralized styles, and the common components. Styling rules are in [../../frontend/styling.md](../../frontend/styling.md).
 
-## Related Files
+## 1. Global state and logic
 
-### 1. Global State & Logic
-- **`context/NotificationContext.jsx`**: Manages global alert state and unread notification counts.
-- **`hooks/useNotifications.js`**: Hook for triggering and reading notifications across the app.
-- **`services/api.js`**: Base Axios configuration (interceptors for JWT, base URL).
+- **`context/AuthContext.jsx`**: signed-in user and session; `useAuth()` (`hooks/useAuth.js`) exposes `{ user, login(email, password), logout(), loading }`.
+- **`context/NotificationContext.jsx`**: alert state and unread counts; subscribes to Socket.IO through `services/realtime.js`.
+- **`context/ToastContext.jsx`** with **`components/common/Toast/ToastContainer.jsx`**: one toast at a time. `showToast(type, message)` shows a `success` or `error` toast (an empty message dismisses it) and the toast hides itself after a timer; `onDismiss` closes it early.
+- **`hooks/useNotifications.js`**: hook for reading and triggering notifications.
+- **`services/api.js`**: base Axios instance. `baseURL` comes from `VITE_API_URL`; a request interceptor adds `Authorization: Bearer <token>` from `services/authStorage.js`. `vite.config.js` also proxies `/api` to `http://localhost:5000` for development.
 
-### 2. Common Components (`components/common/`)
-- **Layout**: `Navbar`, `Sidebar`, `Modal`.
-- **Feedback**: `Loading`, `ErrorMessage`, `StatusBadge`, `NotificationBell`.
+## 2. App shell (`components/layout/`)
+
+One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` are wrappers of the form `<AppShell config={roleConfig}>{children}</AppShell>`; routes and the coordinator pages that draw their own shell import the wrappers.
+
+**`AppShell.jsx`** (`{ config, children }`)
+- Reads the route (`useLocation`) and the user (`useAuth`).
+- Renders `AppSidebar`, a top bar (back button, `<h1>` page title, `NotificationBell`, `AccountMenu`), the `<main>` content area and, while open, `LogoutDialog`.
+- Sets `data-role="admin|advisor|coordinator|student"` on the root `.app-shell` element.
+- The back button is hidden on the dashboard (`pathname === config.homePath`). The display name is `user.name`, then `fullName`, then `email`, then the role label.
+- Logging out calls `logout()` and navigates to `/login` with `replace`.
+
+**Role config** (`components/layout/roles/<role>.js`, default export)
+
+| Field | Meaning |
+| :--- | :--- |
+| `role`, `roleLabel` | Value of `data-role`; display name ("Administrator", "Advisor", ...). |
+| `homePath`, `profilePath` | Dashboard route (brand link, "is dashboard" check) and account details route. |
+| `getNavigationGroups(user)` | `[{ key, label, items: [{ to, label, match? }] }]`. The student config returns a longer list for `studentType === 'ADVISING'`. |
+| `isItemActive(pathname, item)` | When a link is highlighted. |
+| `endPaths` | Links that only match their exact path (NavLink `end`). |
+| `syncOpenGroup` | Re-open the active group on every navigation (administrator only). |
+| `getPageTitle(pathname)` | Text of the top bar `<h1>`. |
+| `onBack({ navigate, pathname, search, locationKey })` | Back button behaviour (administrator: fixed parent routes; advisor: parent route per page; coordinator and student: browser history, falling back to the dashboard). |
+| `backLabel` | `aria-label` of the back button. |
+| `showTopbar(pathname)` | Optional. The advisor config hides the top bar on `/advisor/requests/slot-changes/:requestId`. |
+| `getMenuRoleLabel(user)` | Optional. The student config returns "Advising Student" or "Normal Student". |
+
+**Other files**
+- `AppSidebar.jsx`: brand link, navigation groups (one open at a time; a toggle opens or closes the group), and the identity link to the profile page.
+- `AccountMenu.jsx`: avatar button; closes on Escape or an outside click; "Account Details" navigates to `profilePath`, "Log out" calls `onLogoutClick`.
+- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): `role="alertdialog"`; Escape, a backdrop click or Cancel call `onCancel`.
+- `layoutUtils.js`: `getInitials(name)` returns the first letter of the first and last word, upper-cased.
+
+## 3. Centralized styles (`styles/`)
+
+`styles/main.css` is imported first in `main.jsx` and loads, in order, `tokens.css`, `components/button.css`, `components/filter-bar.css`, `components/filter-drawer.css`. The other shared sheets are imported by the component that uses them (for example `Table.jsx` imports `table.css`, `AppShell.jsx` imports the shell, account-menu and confirm-dialog sheets).
+
+| File | Contents |
+| :--- | :--- |
+| `tokens.css` | Colours (two families: neutral and warm), type scale, radius, shadow, spacing. |
+| `legacy-aliases.css` | The old `--admin-*` variables defined once on `.app-shell` from the tokens. Delete a line once no stylesheet reads it. |
+| `layout/app-shell.css` | Sidebar, navigation, top bar, content area; administrator-only differences are scoped with `[data-role='admin']`. |
+| `components/button.css` | `.btn` with `--primary`, `--secondary`, `--accent`, `--danger`, `--success`, sizes `--sm` and `--xs`; `.chip` (`is-active`); `.icon-btn` (`--lg`, `is-danger`). |
+| `components/table.css` | `.data-table` and the `data-table--card` variant. |
+| `components/filter-bar.css` | `.filter-bar`, its fields and `.active-filters`. |
+| `components/filter-drawer.css` | `.filter-drawer`, `.drawer-group`, `.drawer-option`, `.filter-trigger`. |
+| `components/account-menu.css`, `confirm-dialog.css`, `search-field.css`, `select-filter.css` | The matching components. |
+| `themes/` | Material 3 exports (light, dark, contrast). Not imported; see `themes/README.md`. |
+
+## 4. Common components (`components/common/`)
+
+- **Table** (`Table/Table.jsx`): `{ columns, data, keyField = 'id', minWidth, className, onRowClick, rowClassName, emptyMessage }`. Each column is `{ key, title, render?(value, row), nowrap?, minWidth? }`. Renders an empty-state row when `data` is empty. A row with `onRowClick` is focusable and activates on click, Enter or Space, except when the click lands on a button, link or input inside the row. Dynamic sizes are passed as CSS variables (`--table-min-width`, `--cell-min-width`).
+- **SearchBar** (`{ value, onChange, placeholder, id }`) and **Filter** (`{ options, selected, onChange, label, className }`): search input and labelled dropdown; both use their own stylesheet.
+- **FilterDrawer** (`FilterDrawer/FilterDrawer.jsx`): default export `FilterDrawer({ isOpen, onClose, groups, selected, onToggle, onApply, onClear, canApply })` and named export `FilterTrigger({ count, onClick })`. Groups with more than six options get a search box and a "Show all" toggle.
+- **Feedback**: `Loading`, `StatusBadge` (colour per status), `Modal`, `NotificationBell`.
 - **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`).
-- **Data Display**: `Table`, `SearchBar`, `Filter`.
-- **UI Primitives**: `Button`.
-- **Specialized**: `StudentManagement` (Common view for managing student records).
+- **Specialized**: `StudentManagement` (student records list for administrator and coordinator, with filters and row actions).
 
-### 3. Utils
-- **`dateUtils.js`**: Formatting for academic terms and timestamps.
-- **`validation.js`**: Client-side form validation (email, password, etc.).
+## 5. Utils
+
+- **`utils/dateUtils.js`**: formatting for academic terms and timestamps.
+- **`utils/formatUtils.js`**: string, currency and sidebar-name formatting (`formatSidebarName`).
 
 ## Functionality
-The infrastructure layer provides a consistent user experience:
-1.  **Unified API Layer**: All services use the shared `api.js` to ensure consistent error handling and authentication.
-2.  **Global Notifications**: A synchronized notification system that updates the `NotificationBell` in real-time across all pages.
-3.  **Consistent UI**: Use of shared `common` components ensures that tables, buttons, and modals look and behave identically in the Student, Advisor, and Admin portals.
+
+1. **Unified API layer**: every service uses `api.js`, so authentication and error handling are the same.
+2. **Real-time notifications**: the bell updates through Socket.IO on every page.
+3. **Consistent UI**: all roles share the shell, tables, buttons, filters and dialogs from sections 2 to 4, so the portals look and behave the same.

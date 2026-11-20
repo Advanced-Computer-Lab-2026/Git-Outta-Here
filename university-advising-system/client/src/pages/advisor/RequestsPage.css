@@ -1,0 +1,16 @@
+/* ── RequestsPage: styles moved out of inline style props ── */
+
+.advisor-requests-page__div-1 {
+  padding: 2rem;
+}
+
+.advisor-requests-page__h2-1 {
+  margin-bottom: 1rem;
+  color: #1e3a8a;
+  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
+  line-height: 1.15;
+}
+
+.advisor-requests-page__p-1 {
+  color: #64748b;
+}

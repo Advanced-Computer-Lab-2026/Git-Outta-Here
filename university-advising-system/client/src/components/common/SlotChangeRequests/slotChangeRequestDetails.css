@@ -87,17 +87,6 @@
   outline-offset: 1px;
 }
 
-.admin-slot-schedule__card.is-current-slot .admin-slot-schedule__type-badge {
-  background: #dbeafe !important;
-  color: #1d4ed8 !important;
-}
-
-.admin-slot-schedule__card.is-current-slot .admin-slot-schedule__group-badge {
-  background: #eff6ff !important;
-  border-color: #93c5fd !important;
-  color: #1d4ed8 !important;
-}
-
 /* Selectable alternatives: hover lift + affordance ring. */
 .admin-slot-schedule__card.is-selectable-slot {
   cursor: pointer;
@@ -124,17 +113,6 @@
   outline: 3px solid #d4b63f !important;
   outline-offset: 1px;
   box-shadow: 0 4px 14px rgba(176, 141, 30, 0.22) !important;
-}
-
-.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__type-badge {
-  background: #f6e9ae !important;
-  color: #6b5610 !important;
-}
-
-.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__group-badge {
-  background: #fdf7e0 !important;
-  border-color: #e0cb6e !important;
-  color: #6b5610 !important;
 }
 
 /* Full / timetable clash: dimmed, not clickable. */

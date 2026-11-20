@@ -1,0 +1,17 @@
+/* ── GraduationPage: styles moved out of inline style props ── */
+
+.graduation-page__span-1 {
+  width: 40%;
+}
+
+.graduation-page__span-2 {
+  width: 70%;
+}
+
+.graduation-page__div-1 {
+  margin-top: 16px;
+}
+
+.graduation-page__ul-1 {
+  margin-top: 0;
+}

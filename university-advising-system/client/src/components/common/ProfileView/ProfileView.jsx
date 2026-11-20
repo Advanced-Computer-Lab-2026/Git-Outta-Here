@@ -3,6 +3,7 @@ import { profileService } from '../../../services/profileService';
 import { formatDate } from '../../../utils/dateUtils';
 import './ProfileView.css';
 
+import './ProfileView.css';
 const STAFF_ROLE_CONFIG = {
   advisor: {
     title: 'My Profile',
@@ -93,23 +94,23 @@ export function useMyProfile() {
 function ProfileSkeleton({ cols = 3 }) {
   return (
     <div className="profile-dossier" aria-busy="true" aria-label="Loading profile">
-      <div className="profile-dossier__stripe" aria-hidden="true" />
+      <div className="profile-dossier__stripe" aria-hidden="true"/>
       <div className="profile-dossier__header">
         <div className="profile-dossier__identity">
-          <div className="profile-skeleton-block" style={{ width: 68, height: 68, borderRadius: 18 }} />
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="profile-skeleton-block" style={{ width: '42%', height: 26 }} />
-            <div className="profile-skeleton-block" style={{ width: '30%', height: 16 }} />
+          <div className="profile-skeleton-block profile-view__div-1"/>
+          <div className="profile-view__div-2">
+            <div className="profile-skeleton-block profile-view__div-3"/>
+            <div className="profile-skeleton-block profile-view__div-4"/>
           </div>
         </div>
       </div>
       <div className="profile-dossier__section">
-        <div className="profile-skeleton-block" style={{ width: 160, height: 13, marginBottom: 22 }} />
+        <div className="profile-skeleton-block profile-view__div-5"/>
         <div className={`profile-dossier__grid${cols === 2 ? ' profile-dossier__grid--cols-2' : ''}`}>
           {Array.from({ length: cols === 2 ? 4 : 6 }).map((_, index) => (
             <div key={index} className="profile-dossier__field">
-              <div className="profile-skeleton-block" style={{ width: '40%', height: 13 }} />
-              <div className="profile-skeleton-block" style={{ width: '70%', height: 18 }} />
+              <div className="profile-skeleton-block profile-view__div-6"/>
+              <div className="profile-skeleton-block profile-view__div-7"/>
             </div>
           ))}
         </div>
@@ -129,7 +130,7 @@ function renderFieldValue({ value, tone }) {
   if (tone === 'danger') {
     return (
       <span className="profile-status profile-status--danger">
-        <span className="profile-status__dot" aria-hidden="true" />
+        <span className="profile-status__dot" aria-hidden="true"/>
         <span>{display}</span>
       </span>
     );
@@ -180,11 +181,11 @@ export function ProfileView({
           {error}
         </div>
       ) : loading ? (
-        <ProfileSkeleton cols={skeletonCols} />
+        <ProfileSkeleton cols={skeletonCols}/>
       ) : (
         <>
           <article className="profile-dossier">
-            <div className="profile-dossier__stripe" aria-hidden="true" />
+            <div className="profile-dossier__stripe" aria-hidden="true"/>
 
             {header && (
               <div className="profile-dossier__header">
@@ -201,7 +202,7 @@ export function ProfileView({
                             header.status.isActive ? 'is-active' : 'is-inactive'
                           }`}
                         >
-                          <span className="profile-dossier__status-dot" aria-hidden="true" />
+                          <span className="profile-dossier__status-dot" aria-hidden="true"/>
                           {header.status.label}
                         </span>
                       )}

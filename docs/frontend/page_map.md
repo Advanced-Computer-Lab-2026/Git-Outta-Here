@@ -1,29 +1,42 @@
 # Application Page Map
 
-This document lists all the available pages in the University Advising System and their corresponding URLs.
+Every route of the client, generated from `client/src/routes/AppRoutes.jsx`. For each page the table shows the layout wrapper, the page component, the shared components it renders (found by following imports) and the services it calls (Page → Component → Service → API). The endpoints behind each service are listed at the end.
 
-## 🔐 Authentication
-| Page | URL | Access |
-| :--- | :--- | :--- |
-| Login | `/login` | Public |
-| Forgot Password | `/forgot-password` | Public |
-| Reset Password | `/reset-password` | Public |
-| Setup Password | `/setup-password` | Public |
+Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid session) plus `RoleRoute` (role check). Student, advisor, coordinator and administrator layouts are all `AppShell` with a role configuration (see [styling.md](styling.md) and `components/layout/`).
 
-## 🎓 Student Portal
-| Page | URL | Access |
-| :--- | :--- | :--- |
-| Student Dashboard | `/student/dashboard` | Student |
-| Profile Page | `/student/profile` | Student |
-| Courses List | `/student/courses` | Student |
-| Weekly Schedule | `/student/schedule` | Student |
-| Academic Transcript | `/student/transcript` | Student |
-| Graduation Progress | `/student/graduation` | Student |
-| My Requests | `/student/requests` | Student |
-| Digital Wallet | `/student/wallet` | Student |
-| Notifications | `/student/notifications` | Student |
-| Calendar Sync | `/student/calendar` | Student |
-| Calendar OAuth Callback | `/student/calendar/callback` | Student |
+## Authentication
+
+| Route | Access | Page component | Layout | Shared components | Services |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/login` | Public | `LoginPage` | – | `LoginForm` | – |
+| `/forgot-password` | Public | `ForgotPasswordPage` | – | `ForgotPasswordForm` | `authService` |
+| `/reset-password` | Public | `ResetPasswordPage` | – | `ResetPasswordForm` | `authService` |
+| `/setup-password` | Public | `SetupPasswordPage` | – | – | `authService` |
+
+## Student
+
+| Route | Access | Page component | Layout | Shared components | Services |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/student/dashboard` | Student | `StudentDashboard` | `StudentLayout` | `AccountProfileView`, `ProfileSchedule`, `ProfileView` | `profileService`, `scheduleService`, `termService` |
+| `/student/profile` | Student | `ProfilePage` | `StudentLayout` | `AccountProfileView`, `ProfileSchedule`, `ProfileView` | `profileService`, `scheduleService`, `termService` |
+| `/student/courses` | Student | `CoursesPage` | `StudentLayout` | – | `authStorage` |
+| `/student/academic-records` | Student | `StudentAcademicRecordsView` (`studentId="me"`) | `StudentLayout` | – | `authStorage` |
+| `/student/schedule` | Student | `WeeklySchedule` | `StudentLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
+| `/student/swaps` | Student | `StudentSwaps` | `StudentLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `ToastContainer` | `scheduleService` |
+| `/student/swaps/request` | Student | `StudentRequestSwap` | `StudentLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `SwapScheduleCarousel`, `ToastContainer` | `scheduleService` |
+| `/student/registered-courses` | Student | `StudentRegisteredCourses` | `StudentLayout` | `SearchBar`, `Table` | `scheduleService` |
+| `/student/registered-courses/:courseCode` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | – | `scheduleService` |
+| `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | – | `scheduleService` |
+| `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | – | `authStorage` |
+| `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | – | `graduationService` |
+| `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `Modal`, `Payment`, `PaymentReceipt`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer` | `extraHoursService`, `scheduleService` |
+| `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `Modal`, `ToastContainer` | `api`, `scheduleService` |
+| `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `AdminCard`, `Loading`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `calendarService` |
+| `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `AdminCard`, `Loading`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `calendarService` |
+| `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
+| `/student/finances` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock` | `api`, `extraHoursService` |
+| `/student/wallet` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock` | `api`, `extraHoursService` |
+| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock` | `api`, `extraHoursService` |
 
 ### Notification delivery (Reqs 117 / 119 / 120 / 121)
 
@@ -50,46 +63,331 @@ This document lists all the available pages in the University Advising System an
   | Coordinator | `ADVISOR_DEADLINE_REMINDER` | `/coordinator/pending-work` |
 - **Filters:** All / Unread plus one chip per type actually present. Filtering is client-side; the API also supports `?type=` for server-side filtering.
 
-## 👨‍🏫 Advisor Portal
-| Page | URL | Access |
-| :--- | :--- | :--- |
-| Advisor Dashboard | `/advisor/dashboard` | Advisor |
-| Students Roster | `/advisor/students` | Advisor |
-| Student Details | `/advisor/students/:id` | Advisor |
-| Schedule Builder | `/advisor/schedule-builder` | Advisor |
-| Pending Requests | `/advisor/requests` | Advisor |
-| Graduation Plans | `/advisor/graduation-plans` | Advisor |
+## Advisor
 
-## ⚙️ Coordinator Portal
-| Page | URL | Access |
-| :--- | :--- | :--- |
-| Coordinator Dashboard | `/coordinator/dashboard` | Coordinator |
-| Student Management | `/coordinator/students` | Coordinator |
-| Advisor Management | `/coordinator/advisors` | Coordinator |
-| Global Requests | `/coordinator/requests` | Coordinator |
-| Graduation Oversight | `/coordinator/graduation-plans` | Coordinator |
-| Financial Records | `/coordinator/financials` | Coordinator |
-| Activity History | `/coordinator/activity` | Coordinator |
+| Route | Access | Page component | Layout | Shared components | Services |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/advisor/dashboard` | Advisor | `AdvisorDashboard` | `AdvisorLayout` | – | – |
+| `/advisor/students` | Advisor | `AdvisorStudentsPage` | `AdvisorLayout` | `Filter`, `FilterDrawer`, `SearchBar`, `Table` | `authStorage` |
+| `/advisor/students/:id` | Advisor | `AdvisorStudentDetailsPage` | `AdvisorLayout` | `ProfileView`, `ToastContainer` | `advisorService`, `authStorage`, `profileService`, `studentService` |
+| `/advisor/students/:id/academic-records` | Advisor | `AdvisorStudentAcademicRecordsPage` | `AdvisorLayout` | – | `authStorage` |
+| `/advisor/schedule-builder` | Advisor | `ScheduleBuilderPage` | `AdvisorLayout` | `AdminCard`, `AdvisingScheduleBuilder`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
+| `/advisor/schedule/:studentId` | Advisor | `WeeklySchedule` | `AdvisorLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
+| `/advisor/requests` | Advisor | `AdvisorRequestsPage` | `AdvisorLayout` | – | – |
+| `/advisor/requests/slot-changes` | Advisor | `AdvisorSlotChangeRequestsPage` | `AdvisorLayout` | `AdminCard`, `FilterDrawer`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `StateBlock` | `advisorService` |
+| `/advisor/requests/slot-changes/:requestId` | Advisor | `AdvisorSlotChangeRequestDetailsPage` | `AdvisorLayout` | `AdminCard`, `CourseSlotSchedule`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock` | `advisorService` |
+| `/advisor/graduation-plans` | Advisor | `AdvisorGraduationPlansPage` | `AdvisorLayout` | `FilterDrawer`, `PlanDetailsDrawer`, `SubmittedPlansView` | `advisorService`, `graduationService` |
+| `/advisor/requests/exit-exams` | Advisor | `AdvisorExitExamRequestsPage` | `AdvisorLayout` | `FilterDrawer` | `advisorService` |
+| `/advisor/requests/extra-hours` | Advisor | `AdvisorExtraHoursRequestsPage` | `AdvisorLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `FilterDrawer`, `Loading`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `advisorService`, `extraHoursService` |
+| `/advisor/profile` | Advisor | `AdvisorProfilePage` | `AdvisorLayout` | `AccountProfileView`, `AdvisorStudentsCard`, `ProfileView` | `advisorService`, `profileService`, `termService` |
+| `/advisor/notifications` | Advisor | `NotificationsView` | `AdvisorLayout` | `NotificationsView` | – |
 
-## 🛠️ Administrator Portal
-| Page | URL | Access |
-| :--- | :--- | :--- |
-| Admin Dashboard | `/admin/dashboard` | Administrator |
-| Student Directory | `/admin/students` | Administrator |
-| Student Details | `/admin/students/:id` | Administrator |
-| User Management | `/admin/users` | Administrator |
-| Academic Terms | `/admin/terms` | Administrator |
-| Course Catalog | `/admin/courses` | Administrator |
-| Course Offerings | `/admin/offerings` | Administrator |
-| Create Course Offering | `/admin/offerings/new` | Administrator |
-| Offering Details | `/admin/offerings/:id` | Administrator |
-| Bulk Course Import | `/admin/import` | Administrator |
-| Account Details | `/admin/profile` | Administrator |
-| Notifications | `/admin/notifications` | Administrator |
-| Student Schedule | `/admin/schedule/:studentId` | Administrator |
+## Coordinator
 
-### Administrator Navigation and Layout
+| Route | Access | Page component | Layout | Shared components | Services |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/coordinator/dashboard` | Coordinator | `CoordinatorDashboard` | – | `AdminCard`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock` | `adminService`, `coordinatorService` |
+| `/coordinator/students` | Coordinator | `CoordinatorStudentsPage` | `CoordinatorLayout` | `Filter`, `FilterDrawer`, `Modal`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table`, `ToastContainer` | `authStorage`, `studentService` |
+| `/coordinator/students/:id` | Coordinator | `CoordinatorStudentDetailsPage` | `CoordinatorLayout` | `Modal`, `ProfileView`, `ScheduleHistory`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `StudentDetailsView`, `Table`, `ToastContainer`, `WeeklySchedule` | `activitylogService`, `advisorService`, `api`, `coordinatorService`, `profileService`, `scheduleService`, `studentService`, `termService` |
+| `/coordinator/students/:id/academic-records` | Coordinator | `AdvisorStudentAcademicRecordsPage` | `CoordinatorLayout` | – | `authStorage` |
+| `/coordinator/advisors` | Coordinator | `CoordinatorAdvisorsPage` | – | `AdminCard`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `ToastContainer` | `coordinatorService` |
+| `/coordinator/pending-work` | Coordinator | `CoordinatorPendingWorkDashboard` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeStatus`, `StateBlock` | `studentService` |
+| `/coordinator/requests` | Coordinator | Redirects to `/coordinator/requests/slot-changes` | – | – | – |
+| `/coordinator/requests/mandatory-removal` | Coordinator | `MandatoryRemovalRequestsPage` | `CoordinatorLayout` | `AdminCard`, `FilterDrawer`, `MandatoryRemovalStatus`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `mandatoryCourseService` |
+| `/coordinator/requests/mandatory-removal/:requestId` | Coordinator | `MandatoryRemovalRequestsPage` | `CoordinatorLayout` | `AdminCard`, `FilterDrawer`, `MandatoryRemovalStatus`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `mandatoryCourseService` |
+| `/coordinator/requests/slot-changes` | Coordinator | `CoordinatorSlotChangeRequestsPage` | – | `AdminCard`, `FilterDrawer`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `StateBlock` | `coordinatorService` |
+| `/coordinator/requests/slot-changes/:requestId` | Coordinator | `CoordinatorSlotChangeRequestDetailsPage` | – | `AdminCard`, `CourseSlotSchedule`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock` | `coordinatorService` |
+| `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `FilterDrawer`, `PlanDetailsDrawer`, `SubmittedPlansView` | `graduationService` |
+| `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
+| `/coordinator/activity/:activityId` | Coordinator | `ScheduleActivityDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ScheduleActivityDetails` | `activitylogService` |
+| `/coordinator/activity` | Coordinator | `ActivityHistoryPage` | `CoordinatorLayout` | `ScheduleActivityHistory`, `Table` | `activitylogService` |
+| `/coordinator/profile` | Coordinator | `CoordinatorProfilePage` | `CoordinatorLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
+| `/coordinator/notifications` | Coordinator | `NotificationsView` | `CoordinatorLayout` | `NotificationsView` | – |
+| `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
+| `/coordinator/schedule-templates/:id/students` | Coordinator | `TemplateStudents` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `TemplateStudents`, `ToastContainer` | `templateService` |
+| `/coordinator/schedule/:studentId` | Coordinator | `WeeklySchedule` | `CoordinatorLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
+| `/coordinator/schedule-builder` | Coordinator | `CoordinatorScheduleBuilderPage` | `CoordinatorLayout` | `AdminCard`, `AdvisingScheduleBuilder`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
+| `/coordinator/extra-hours-financials` | Coordinator | `CoordinatorExtraHoursFinancial` | `CoordinatorLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `FilterDrawer`, `Loading`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `extraHoursService` |
+| `/coordinator/requests/extra-hours` | Coordinator | `CoordinatorExtraHoursPage` | – | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursRequestsPage`, `FilterDrawer`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock` | `api`, `coordinatorService`, `extraHoursService` |
+| `/coordinator/requests/exit-exams` | Coordinator | `CoordinatorExitExamRequestsPage` | `CoordinatorLayout` | `FilterDrawer` | `coordinatorService` |
 
-Administrator pages share one application shell with a persistent sidebar, in-app back navigation, notifications, and logout in the top bar. The sidebar groups routes into **Overview**, **People** (students and user accounts), and **Academic** (terms, course catalog, offerings, and bulk import). The signed-in person's name and Administrator role appear at the bottom of the sidebar.
+## Administrator
 
-Student and offering rows lead to their dedicated detail pages; the in-app back control returns to the corresponding directory. Offering creation uses a dedicated page, while editing uses a shared modal and slot management remains on the offering details page. The shell uses Inter, an 8px spacing rhythm, and a restrained black, white, and pastel-yellow palette. Destructive actions use custom confirmation UI rather than browser dialogs.
+| Route | Access | Page component | Layout | Shared components | Services |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `/admin/dashboard` | Administrator | `AdminDashboard` | `AdminLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock` | `adminService` |
+| `/admin/students` | Administrator | `AdminStudentsPage` | `AdminLayout` | `Filter`, `FilterDrawer`, `Modal`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table`, `ToastContainer` | `authStorage`, `studentService` |
+| `/admin/students/:id` | Administrator | `AdminStudentDetailsPage` | `AdminLayout` | `AccountProfileView`, `ProfileView` | `profileService`, `scheduleService`, `studentService`, `termService` |
+| `/admin/students/:id/history` | Administrator | `AdminStudentScheduleHistoryPage` | `AdminLayout` | `Table` | `activitylogService`, `studentService` |
+| `/admin/users` | Administrator | `UsersPage` | `AdminLayout` | `Table`, `ToastContainer` | `userService` |
+| `/admin/user-accounts` | Administrator | Redirects to `/admin/users` | – | – | – |
+| `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/terms/:id/edit` | Administrator | `TermsPage` | `AdminLayout` | `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/terms` | Administrator | `TermsPage` | `AdminLayout` | `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/academic-terms` | Administrator | Redirects to `/admin/terms` | – | – | – |
+| `/admin/courses/new` | Administrator | `AdminCoursesPage` | `AdminLayout` | `Modal`, `Table`, `ToastContainer` | `api`, `authService`, `authStorage`, `courseService` |
+| `/admin/courses/:id/edit` | Administrator | `AdminCoursesPage` | `AdminLayout` | `Modal`, `Table`, `ToastContainer` | `api`, `authService`, `authStorage`, `courseService` |
+| `/admin/courses` | Administrator | `AdminCoursesPage` | `AdminLayout` | `Modal`, `Table`, `ToastContainer` | `api`, `authService`, `authStorage`, `courseService` |
+| `/admin/offerings/new` | Administrator | `OfferingsPage` | `AdminLayout` | `Loading`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService` |
+| `/admin/offerings/:id/edit` | Administrator | `OfferingsPage` | `AdminLayout` | `Loading`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService` |
+| `/admin/offerings` | Administrator | `OfferingsPage` | `AdminLayout` | `Loading`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService` |
+| `/admin/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `CourseSlotSchedule`, `Loading`, `Modal`, `OfferingFormModal`, `SlotFormModal`, `ToastContainer` | `adminService`, `courseService`, `offeringService` |
+| `/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `CourseSlotSchedule`, `Loading`, `Modal`, `OfferingFormModal`, `SlotFormModal`, `ToastContainer` | `adminService`, `courseService`, `offeringService` |
+| `/admin/import` | Administrator | `ImportCoursesPage` | `AdminLayout` | `ToastContainer` | `api` |
+| `/admin/profile` | Administrator | `AdminProfilePage` | `AdminLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
+| `/admin/notifications` | Administrator | `NotificationsView` | `AdminLayout` | `NotificationsView` | – |
+| `/admin/schedule/:studentId` | Administrator | `WeeklySchedule` (`adminView`) | `AdminLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
+| `/admin/activity/:activityId` | Administrator | `ScheduleActivityDetails` (`role="administrator"`) | `AdminLayout` | `ScheduleActivityDetails` | `activitylogService` |
+| `/admin/activity` | Administrator | `ActivityLog` | `AdminLayout` | `ScheduleActivityHistory`, `Table` | `activitylogService` |
+| `/admin/extra-hours-financials` | Administrator | `AdminExtraHoursFinancial` | `AdminLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `FilterDrawer`, `Loading`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `extraHoursService` |
+
+## Shared layout (all portals)
+
+Every portal page is wrapped by one layout, `components/layout/AppShell.jsx`. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` only pass the role configuration from `components/layout/roles/<role>.js`.
+
+- **Sidebar** (`AppSidebar`): brand link to the dashboard, collapsible navigation groups, and an identity link to the profile page. The groups, the active-link rule and the exact-match links come from the role config.
+- **Top bar**: back button (behaviour per role), page title, the notification bell and the account menu. The back button is hidden on the dashboard.
+- **Account menu** (`AccountMenu`): avatar button; Account Details goes to the profile page, Log out opens `LogoutDialog` (closes on Escape, backdrop click or Cancel).
+- **Role differences kept on purpose**: the administrator sidebar re-opens the group of the current page on every navigation; the advisor shell hides its top bar on `/advisor/requests/slot-changes/:requestId` (that page draws its own); the student sidebar offers more groups to students whose `studentType` is `ADVISING`, and the account menu names the student type.
+
+## Shared list experience (search, filters, tables)
+
+List pages share one implementation, so search, filters and tables read the same everywhere.
+
+- **Filter bar**: a `section` or `div` with class `filter-bar` containing `filter-bar__field` children (`--grow` takes the free width, `--fixed` is a 130px dropdown, `--wide` a 200px dropdown) and a `filter-bar__actions` group. Labels sit above the controls. Styles: `styles/components/filter-bar.css`.
+- **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. Styles: `styles/components/filter-drawer.css`.
+- **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear all"), which resets the search and every filter.
+- **Table**: `components/common/Table/Table.jsx` renders `styles/components/table.css`. Columns are `{ key, title, render?, nowrap?, minWidth? }`; every cell is left-aligned. Add `data-table--card` to a table that must keep the roomier card look (used only on the student Weekly Schedule).
+- **Search input**: `SearchBar` (class `search-field`); labelled dropdowns: `Filter` (class `select-filter`).
+
+Routes whose pages (or the components they render) use the filter bar:
+
+| Portal | Routes |
+| :--- | :--- |
+| Student | `/student/registered-courses` |
+| Advisor | `/advisor/students`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
+| Coordinator | `/coordinator/students`, `/coordinator/advisors`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/mandatory-removal/:requestId`, `/coordinator/requests/slot-changes`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
+| Administrator | `/admin/students`, `/admin/users`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
+
+## Service endpoints
+
+HTTP calls made by each service file (path parameters shown as `:id`). Request and response bodies are in `docs/api/`.
+
+### `activitylogService`
+
+- `GET /activity`
+- `GET /activity/:id`
+- `GET /activity/student/:id`
+- `POST /activity`
+
+### `adminService`
+
+- `GET /courses`
+- `GET /students`
+- `GET /terms`
+
+### `advisorService`
+
+- `DELETE /advisors/students/:id/draft/courses/:id`
+- `DELETE /advisors/students/:id/draft/slots/:id`
+- `DELETE /graduation/:id`
+- `GET /activity/student/:id`
+- `GET /advisors/academic-history/:id`
+- `GET /advisors/advisees`
+- `GET /advisors/advisor-students`
+- `GET /advisors/courses/:id/available-slots`
+- `GET /advisors/dashboard`
+- `GET /advisors/mandatory-candidates/:id`
+- `GET /advisors/scheduling-preferences/:id`
+- `GET /advisors/students/:id/credit-hours`
+- `GET /advisors/students/:id/draft`
+- `GET /advisors/students/:id/draft/validate`
+- `GET /advisors/students/:id/eligible-courses`
+- `GET /courses`
+- `GET /exit-exams`
+- `GET /extra-hours`
+- `GET /graduation`
+- `GET /offerings`
+- `GET /slot-changes/advising-requests`
+- `GET /slot-changes/advising-requests/:id`
+- `GET /terms`
+- `POST /advisors/students/:id/add-bachelor-project`
+- `POST /advisors/students/:id/add-mandatory-courses`
+- `POST /advisors/students/:id/create-draft-schedule`
+- `POST /advisors/students/:id/draft/courses`
+- `POST /advisors/students/:id/draft/courses/:id/slots`
+- `POST /advisors/students/:id/draft/process`
+- `POST /advisors/students/:id/draft/ready-for-review`
+- `POST /advisors/students/:id/draft/reopen`
+- `POST /advisors/students/:id/draft/save`
+- `POST /advisors/students/:id/request-mandatory-course-removal`
+- `POST /exit-exams`
+- `POST /extra-hours`
+- `POST /graduation`
+- `POST /graduation/:id/submit`
+- `POST /slot-changes/advising-requests/:id/decision`
+- `PUT /advisors/students/:id/draft/slots`
+- `PUT /extra-hours/:id/withdraw`
+- `PUT /graduation/:id`
+
+### `authService`
+
+- `GET /auth/me`
+- `POST /auth/forgot-password`
+- `POST /auth/login`
+- `POST /auth/logout`
+- `POST /auth/reset-password`
+- `POST /auth/setup-password`
+
+### `calendarService`
+
+- `GET /calendar/connect/:id`
+- `GET /calendar/export${termId ? `
+- `GET /calendar/status`
+- `POST /calendar/connect`
+- `POST /calendar/disconnect`
+- `POST /calendar/sync`
+
+### `coordinatorService`
+
+- `DELETE /advisors/:id`
+- `GET /advisors`
+- `GET /advisors/lookup`
+- `GET /advisors/registered-staff`
+- `GET /courses`
+- `GET /exit-exams`
+- `GET /extra-hours`
+- `GET /offerings`
+- `GET /slot-changes/advising-requests`
+- `GET /slot-changes/advising-requests/:id`
+- `GET /students`
+- `GET /terms`
+- `POST /advisors`
+- `POST /advisors/students/:id/create-draft-schedule`
+- `POST /slot-changes/advising-requests/:id/decision`
+- `PUT /exit-exams/:id/decision`
+- `PUT /extra-hours/:id`
+
+### `courseService`
+
+- `DELETE /courses/:id`
+- `GET /courses`
+- `GET /courses/:id`
+- `POST /courses`
+- `POST /courses/import`
+- `PUT /courses/:id`
+
+### `extraHoursService`
+
+- `GET /extra-hours/:id`
+- `GET /extra-hours/:id/document`
+- `GET /extra-hours/:id/history`
+- `GET /extra-hours/financials`
+- `GET /extra-hours/my`
+- `GET /extra-hours/my/settlements`
+- `PATCH /extra-hours/:id/cancel`
+- `POST /extra-hours`
+- `POST /extra-hours/:id/pay`
+- `POST /extra-hours/:id/refund`
+- `POST /extra-hours/:id/settlement-choice`
+- `PUT /extra-hours/:id/withdraw`
+
+### `graduationService`
+
+- `GET /exit-exams/mine`
+- `GET /graduation/:id`
+- `GET /graduation/my-plan`
+- `GET /graduation/plan`
+- `GET /graduation/submitted`
+- `POST /graduation/plan`
+- `PUT /graduation/:id/decision`
+
+### `mandatoryCourseService`
+
+- `GET /advisors`
+- `GET /mandatory-courses/requests`
+- `GET /mandatory-courses/requests/:id`
+- `PATCH /mandatory-courses/requests/:id/respond`
+- `POST /mandatory-courses/removal-request`
+
+### `notificationService`
+
+- `GET /notifications`
+- `PATCH /notifications/:id/read`
+- `POST /notifications/read-all`
+
+### `offeringService`
+
+- `DELETE /offerings/:id`
+- `DELETE /offerings/:id/slots/:id`
+- `GET /offerings`
+- `GET /offerings/:id`
+- `GET /offerings/:id/slots`
+- `GET /offerings?termId=:id`
+- `PATCH /offerings/:id/publication`
+- `PATCH /offerings/:id/publish`
+- `POST /offerings`
+- `POST /offerings/:id/slots`
+- `POST /offerings/duplicate`
+- `PUT /offerings/:id`
+- `PUT /offerings/:id/slots/:id`
+
+### `profileService`
+
+- `GET /profile/me`
+
+### `scheduleService`
+
+- `GET /schedules/:id/courses`
+- `GET /schedules/:id/courses/:id`
+- `GET /schedules/:id/swap-eligible-groups`
+- `GET /schedules/:id/weekly`
+- `GET /schedules/available-groups?term=:id`
+- `GET /schedules/slots/my`
+- `GET /schedules/swaps/eligible`
+- `GET /schedules/swaps/my`
+- `PATCH /schedules/slots/:id/withdraw`
+- `PATCH /schedules/swaps/:id/complete`
+- `PATCH /schedules/swaps/:id/withdraw`
+- `POST /schedules/:id/accept`
+- `POST /schedules/assign-group`
+- `POST /schedules/slots/request`
+- `POST /schedules/swaps`
+
+### `studentService`
+
+- `GET /advisors`
+- `GET /advisors/students/:id/profile`
+- `GET /exit-exams`
+- `GET /extra-hours`
+- `GET /mandatory-courses`
+- `GET /slot-changes`
+- `GET /students`
+- `GET /students/:id`
+- `GET /students/advising-details/:id`
+- `GET /students/filter`
+- `GET /students/search`
+- `PATCH /students/:id/advisor`
+
+### `templateService`
+
+- `DELETE /templates/:id/students/:id`
+- `GET /templates`
+- `GET /templates/:id/students`
+- `POST /templates`
+- `POST /templates/:id/assign`
+- `POST /templates/:id/move`
+- `POST /templates/:id/unassign`
+- `PUT /templates/:id`
+
+### `termService`
+
+- `GET /terms`
+- `GET /terms/active`
+- `POST /terms`
+- `PUT /terms/:id`
+
+### `userService`
+
+- `GET /users`
+- `PUT /users/status`

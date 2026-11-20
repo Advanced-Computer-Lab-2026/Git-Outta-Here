@@ -100,8 +100,8 @@ Notifications are also pushed over Socket.IO so the bell and list update without
 
 ## Activity & Audit Endpoints (`/api/activity`)
 
-### 1. Generic CRUD
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`
+### 1. Routes
+- `GET /` (COORDINATOR, ADMINISTRATOR), `GET /student/:studentId` (COORDINATOR, ADMINISTRATOR, ADVISOR), `GET /:activityId` (COORDINATOR, ADMINISTRATOR), `POST /` (COORDINATOR, ADMINISTRATOR, ADVISOR)
 - **Purpose**: Provides an audit trail of critical system changes (e.g., advisor assignments).
 
 ---

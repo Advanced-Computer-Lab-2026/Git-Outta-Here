@@ -10,6 +10,7 @@ import '../SlotChangeRequests/slotChangeStatus.css';
 import '../SlotChangeRequests/slotChangeRequestDetails.css';
 import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [
@@ -27,10 +28,12 @@ const SETTLEMENT_OPTION_OPTIONS = [
 ];
 
 const SETTLEMENT_STATUS_OPTIONS = [
-  { value: 'UNSETTLED', label: 'Unsettled' },
-  { value: 'PAID', label: 'Paid' },
-  { value: 'DEFERRED', label: 'Deferred' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'Awaiting Payment Choice', label: 'Awaiting Payment Choice' },
+  { value: 'Paid', label: 'Paid' },
+  { value: 'Deferred to Next Installment', label: 'Deferred to Next Installment' },
+  { value: 'Failed', label: 'Failed' },
+  { value: 'Cancelled', label: 'Cancelled' },
+  { value: 'Refunded', label: 'Refunded' },
 ];
 
 // Decision label + tone, mirroring the advisor extra hours table.
@@ -43,14 +46,13 @@ const STATUS_DISPLAY = {
 };
 
 const SETTLEMENT_TONES = {
-  PAID: 'approved',
-  DEFERRED: 'rejected',
-  REFUNDED: 'withdrawn',
+  'Awaiting Payment Choice': 'pending',
+  Paid: 'approved',
+  'Deferred to Next Installment': 'rejected',
+  Failed: 'rejected',
+  Cancelled: 'withdrawn',
+  Refunded: 'withdrawn',
 };
-
-// Dropdown labels ending in a colon use the same colour as "Decision Status:"
-// on the advisor extra credit hours requests page.
-const FILTER_LABEL_STYLE = { color: '#64748b' };
 
 function titleCase(value) {
   return String(value || '')
@@ -129,6 +131,8 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const [selectedDecision, setSelectedDecision] = useState('');
   const [selectedSettlementOption, setSelectedSettlementOption] = useState('');
   const [selectedSettlementStatus, setSelectedSettlementStatus] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ advisor: [], decisionStatus: [], settlementOption: [], settlementStatus: [] });
 
   // Details page: flagged in the URL (?request=<id>) so the shell's Back
   // button (and the browser's) returns to the requests list.
@@ -212,13 +216,98 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     searchQuery || selectedAdvisor || selectedDecision || selectedSettlementOption || selectedSettlementStatus
   );
 
+  const activeFilterCount =
+    (Boolean(searchQuery.trim()) ? 1 : 0) +
+    (Boolean(selectedAdvisor) ? 1 : 0) +
+    (Boolean(selectedDecision) ? 1 : 0) +
+    (Boolean(selectedSettlementOption) ? 1 : 0) +
+    (Boolean(selectedSettlementStatus) ? 1 : 0);
+
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedAdvisor('');
     setSelectedDecision('');
     setSelectedSettlementOption('');
     setSelectedSettlementStatus('');
+    setDraftFilters({ advisor: [], decisionStatus: [], settlementOption: [], settlementStatus: [] });
   };
+
+  const advisorFilterLabel = (advisorId) =>
+    advisors.find((adv) => adv._id === advisorId)?.user?.fullName ||
+    advisors.find((adv) => adv._id === advisorId)?.email ||
+    'Advisor';
+
+  const filterGroups = [
+    ...(showAdvisorFilter
+      ? [
+          {
+            key: 'advisor',
+            label: 'Advisor',
+            options: advisors.map((adv) => ({ label: adv.user?.fullName || adv.email || 'Advisor', value: adv._id })),
+          },
+        ]
+      : []),
+    {
+      key: 'decisionStatus',
+      label: 'Decision Status',
+      options: DECISION_STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+    {
+      key: 'settlementOption',
+      label: 'Settlement Option',
+      options: SETTLEMENT_OPTION_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+    {
+      key: 'settlementStatus',
+      label: 'Settlement Status',
+      options: SETTLEMENT_STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+  ];
+
+  const selectedFilters = {
+    advisor: selectedAdvisor ? [selectedAdvisor] : [],
+    decisionStatus: selectedDecision ? [selectedDecision] : [],
+    settlementOption: selectedSettlementOption ? [selectedSettlementOption] : [],
+    settlementStatus: selectedSettlementStatus ? [selectedSettlementStatus] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(selectedFilters.advisor.slice().sort()) ||
+    JSON.stringify([...draftFilters.decisionStatus].sort()) !== JSON.stringify(selectedFilters.decisionStatus.slice().sort()) ||
+    JSON.stringify([...draftFilters.settlementOption].sort()) !== JSON.stringify(selectedFilters.settlementOption.slice().sort()) ||
+    JSON.stringify([...draftFilters.settlementStatus].sort()) !== JSON.stringify(selectedFilters.settlementStatus.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const advisor = draftFilters.advisor?.[0];
+    const decisionStatus = draftFilters.decisionStatus?.[0];
+    const settlementOption = draftFilters.settlementOption?.[0];
+    const settlementStatus = draftFilters.settlementStatus?.[0];
+    setSelectedAdvisor(advisor || '');
+    setSelectedDecision(decisionStatus || '');
+    setSelectedSettlementOption(settlementOption || '');
+    setSelectedSettlementStatus(settlementStatus || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      advisor: selectedAdvisor ? [selectedAdvisor] : [],
+      decisionStatus: selectedDecision ? [selectedDecision] : [],
+      settlementOption: selectedSettlementOption ? [selectedSettlementOption] : [],
+      settlementStatus: selectedSettlementStatus ? [selectedSettlementStatus] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], decisionStatus: [], settlementOption: [], settlementStatus: [] });
 
   // Requests with the status the coordinator sees (Expired / Withdrawn) resolved.
   const decoratedRequests = useMemo(
@@ -355,7 +444,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 value={(
                   <span className={`slot-change-status is-${settlementTone}`}>
                     <span aria-hidden="true" />
-                    {titleCase(request.settlementStatus) || 'Unsettled'}
+                    {request.settlementStatus || '-'}
                   </span>
                 )}
               />
@@ -491,27 +580,27 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         {/* Confirmation / alert — same design as the logout confirmation dialog */}
         {dialogState.isOpen && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-decision-title"
               aria-describedby="extra-hours-decision-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-decision-title">{dialogState.title}</h2>
               <p id="extra-hours-decision-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 {dialogState.type === 'confirm' && (
                   <button
                     type="button"
-                    className="admin-logout-confirm-cancel"
+                    className="confirm-dialog__cancel"
                     onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                   >
                     Cancel
@@ -519,7 +608,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 )}
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });
@@ -554,9 +643,9 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         </div>
       )}
 
-      <AdminCard className="slot-requests__filters" aria-label="Extra credit hours request filters">
-        <div className="slot-requests__filter-field slot-requests__filter-field--search">
-          <label htmlFor="extra-hours-requests-search">Search Requests</label>
+      <section className="slot-requests__filters filter-bar" aria-label="Extra credit hours request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="extra-hours-requests-search">Search</label>
           <input
             id="extra-hours-requests-search"
             type="search"
@@ -566,72 +655,59 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           />
         </div>
 
-        {showAdvisorFilter && (
-          <div className="slot-requests__filter-field">
-            <label htmlFor="extra-hours-requests-advisor" style={FILTER_LABEL_STYLE}>Advisor:</label>
-            <select
-              id="extra-hours-requests-advisor"
-              value={selectedAdvisor}
-              onChange={(event) => setSelectedAdvisor(event.target.value)}
-            >
-              <option value="">All Advisors</option>
-              {advisors.map((adv) => (
-                <option key={adv._id} value={adv._id}>
-                  {adv.user?.fullName || adv.email || 'Advisor'}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="slot-requests__filter-field">
-          <label htmlFor="extra-hours-requests-status" style={FILTER_LABEL_STYLE}>Decision Status:</label>
-          <select
-            id="extra-hours-requests-status"
-            value={selectedDecision}
-            onChange={(event) => setSelectedDecision(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {DECISION_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
+      </section>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="extra-hours-requests-settlement-option" style={FILTER_LABEL_STYLE}>Settlement Option:</label>
-          <select
-            id="extra-hours-requests-settlement-option"
-            value={selectedSettlementOption}
-            onChange={(event) => setSelectedSettlementOption(event.target.value)}
-          >
-            <option value="">All Options</option>
-            {SETTLEMENT_OPTION_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={selectedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="extra-hours-requests-settlement-status" style={FILTER_LABEL_STYLE}>Settlement Status:</label>
-          <select
-            id="extra-hours-requests-settlement-status"
-            value={selectedSettlementStatus}
-            onChange={(event) => setSelectedSettlementStatus(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {SETTLEMENT_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="slot-requests__filter-actions">
-          <button type="button" className="slot-requests__clear" onClick={clearFilters} disabled={!hasFilters}>
-            Clear Filters
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchQuery.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
+          {selectedAdvisor && (
+            <span className="active-filters__chip">
+              Advisor: {advisorFilterLabel(selectedAdvisor)}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setSelectedAdvisor('')}>×</button>
+            </span>
+          )}
+          {selectedDecision && (
+            <span className="active-filters__chip">
+              Decision Status: {DECISION_STATUS_OPTIONS.find((option) => option.value === selectedDecision)?.label || selectedDecision}
+              <button type="button" aria-label="Remove decision status filter" onClick={() => setSelectedDecision('')}>×</button>
+            </span>
+          )}
+          {selectedSettlementOption && (
+            <span className="active-filters__chip">
+              Settlement Option: {SETTLEMENT_OPTION_OPTIONS.find((option) => option.value === selectedSettlementOption)?.label || selectedSettlementOption}
+              <button type="button" aria-label="Remove settlement option filter" onClick={() => setSelectedSettlementOption('')}>×</button>
+            </span>
+          )}
+          {selectedSettlementStatus && (
+            <span className="active-filters__chip">
+              Settlement Status: {SETTLEMENT_STATUS_OPTIONS.find((option) => option.value === selectedSettlementStatus)?.label || selectedSettlementStatus}
+              <button type="button" aria-label="Remove settlement status filter" onClick={() => setSelectedSettlementStatus('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </AdminCard>
+      )}
 
       {loading ? (
         <div className="admin-offerings__state">Loading extra credit hours requests...</div>
@@ -693,7 +769,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                     <td data-label="Settlement">
                       <span className={`slot-change-status is-${settlementTone}`}>
                         <span aria-hidden="true" />
-                        {titleCase(req.settlementStatus) || 'Unsettled'}
+                        {req.settlementStatus || '-'}
                       </span>
                     </td>
                   </tr>

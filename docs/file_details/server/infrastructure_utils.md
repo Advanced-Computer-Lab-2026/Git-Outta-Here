@@ -13,7 +13,7 @@ Handles the delivery and management of system notifications.
 
 #### `activityRoutes.js`
 Handles the auditing of system activities (e.g., advisor assignments).
-- `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` $\rightarrow$ `activityController` (Standard CRUD for audit logs).
+- `GET /`, `GET /student/:studentId`, `GET /:activityId`, `POST /` → `activityController` (audit-log list, per-student history, one entry, manual entry).
 
 #### `calendarRoutes.js` (Req. 116)
 Handles third-party calendar connection and schedule synchronization. All routes are `STUDENT`-only and authenticated.
@@ -32,7 +32,7 @@ Handles third-party calendar connection and schedule synchronization. All routes
 #### `notificationController.js`
 Orchestrates notification retrieval. Every handler is strictly scoped by `req.user.id` to prevent users from accessing each other's notifications.
 #### `activityController.js`
-Standard CRUD for the `ScheduleActivity` model.
+List, per-student history, detail and create for audit entries.
 #### `calendarController.js`
 Wraps `calendarService` with a `handle` adapter that emits the standard `{ success, data, message }` envelope and maps `ServiceError.statusCode` to HTTP errors. `exportIcs` streams the calendar file instead of JSON and sets `Content-Disposition`, `X-Calendar-Timezone` and `X-Calendar-Event-Count`.
 
@@ -70,7 +70,7 @@ Socket.IO wiring on the existing HTTP server.
 | `services/advisingService.js` | `markScheduleReadyForReview` | `SCHEDULE / READY_FOR_REVIEW` |
 | `services/advisingService.js` | `processAdvisingSchedule` | `SCHEDULE / PROCESSED` |
 | `services/advisingService.js` | `reopenAdvisingSchedule` | `SCHEDULE / REOPENED` |
-| `services/slotChangeRequestService.js` | `decideRequest` | `SLOT_CHANGE / APPROVED\|REJECTED` |
+| `services/slotChangeService.js` | `decideRequest` | `SLOT_CHANGE / APPROVED\|REJECTED` |
 | `controllers/swapController.js` | `submitSlotChange` | `SLOT_CHANGE / SUBMITTED` (assigned advisor, Req. 119) |
 | `controllers/swapController.js` | `withdrawSlotRequest` | `SLOT_CHANGE / WITHDRAWN` (assigned advisor, Req. 119) |
 | `controllers/studentController.js` | `assignAdvisor` | `ADVISOR_ASSIGNED / ASSIGNED` (new advisor, Req. 119) |
@@ -85,14 +85,11 @@ Socket.IO wiring on the existing HTTP server.
 | `controllers/extraHoursController.js` | `chooseSettlement` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/extraHoursController.js` | `payRequest` | `PAYMENT / PAID` |
 | `controllers/extraHoursController.js` | `refundOrCancel` | `REFUND / REFUNDED\|CANCELLED` |
-| `controllers/deferredChargeController.js` | `createDeferredCharge` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/exitExamController.js` | `updateExitExamDecision` | `EXIT_EXAM / APPROVED\|REJECTED` |
 | `controllers/graduationController.js` | `decidePlan` | `GRADUATION_PLAN / ACCEPTED\|REJECTED` (hook ready, endpoint is a handoff) |
 | `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |
 | `services/advisingReminderService.js` | `runDueReminders` | `ADVISOR_DEADLINE_REMINDER / REMINDER` (Req. 121, assigned schedule open before the advising deadline) |
 
-#### `activityService.js`
-Logic for tracking and retrieving system-wide activities.
 #### `calendarService.js` (Req. 116)
 Google Calendar OAuth 2.0 integration and recurring-event generation.
 - `getAuthorizationUrl(userId, provider)`
@@ -137,10 +134,10 @@ The central utility for sending transactional emails (Invitations, OTPs, etc.) v
 ### 5. Core Infrastructure
 - **`config/db.js`**: MongoDB connection logic.
 - **`config/env.js`**: Environment variable management (JWT secrets, port, Google OAuth client for Req. 116, university timezone, etc.).
-- **`middleware/authMiddleware.js`**: JWT verification and user attachment to `req.user`.
+- **`middleware/authMiddleware.js`**: JWT verification, active-account check (401 when the user is deactivated or deleted) and user attachment to `req.user`. `middleware/assignedAdvisorMiddleware.js` limits an Advisor to the drafts of their own students on the draft write routes.
 - **`middleware/roleMiddleware.js`**: Role-based access control (RBAC) for specific endpoints.
 - **`middleware/errorMiddleware.js`**: Centralized error handling that formats `httpError` responses.
-- **`utils/responseUtils.js`**: Standardizes `successResponse` and `errorResponse` formats.
+- **`utils/response.js`**: Standardizes `successResponse` and `errorResponse` formats.
 - **`utils/emailValidator.js`**: Logic for validating GUC staff vs student email domains.
 
 ## Functionality Summary

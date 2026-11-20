@@ -73,4 +73,3 @@ The "Brain" of the offering and slotting logic.
   - **Fields**: `name`, `status`, `termStart`, `termEnd`, `teachingStart`, `teachingEnd`, `advisingDeadline`, `scheduleSwapDeadline`.
 
 ### 5. Utils
-- **`csvParser.js`**: (Used via `csv-parser` in controller) logic for transforming CSV rows to MongoDB documents.

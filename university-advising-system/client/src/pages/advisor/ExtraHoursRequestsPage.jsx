@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
-import SearchBar from '../../components/common/SearchBar/SearchBar';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import { AdminCard } from '../../components/administrator/ui';
 import '../../components/common/ProfileView/ProfileView.css';
@@ -13,6 +12,7 @@ import '../../components/common/ExtraHours/extraHours.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './extraHoursRequestsPage.css';
 
 /** Sort key: course code alphabetically by prefix, then numerically by number. */
@@ -113,6 +113,8 @@ export default function AdvisorExtraHoursRequestsPage() {
   // Search & Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDecision, setSelectedDecision] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ decisionStatus: [] });
 
   // Workspace View Mode: 'LIST' | 'CREATE'
   const [viewMode, setViewMode] = useState('LIST');
@@ -438,7 +440,44 @@ export default function AdvisorExtraHoursRequestsPage() {
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedDecision('');
+    setDraftFilters({ decisionStatus: [] });
   };
+
+  const decisionStatusFilterGroups = [
+    {
+      key: 'decisionStatus',
+      label: 'Decision Status',
+      options: DECISION_STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
+    },
+  ];
+
+  const selectedFilters = {
+    decisionStatus: selectedDecision ? [selectedDecision] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.decisionStatus].sort()) !== JSON.stringify((selectedDecision ? [selectedDecision] : []).slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const decisionStatus = draftFilters.decisionStatus?.[0];
+    setSelectedDecision(decisionStatus || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({ decisionStatus: selectedDecision ? [selectedDecision] : [] });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ decisionStatus: [] });
 
   const columns = [
     {
@@ -472,7 +511,7 @@ export default function AdvisorExtraHoursRequestsPage() {
         const display = STATUS_DISPLAY[statusKey] || { label: statusKey || 'Pending', tone: 'pending' };
         return (
           <span className={`slot-change-status is-${display.tone}`}>
-            <span aria-hidden="true" />
+            <span aria-hidden="true"/>
             {display.label}
           </span>
         );
@@ -481,11 +520,10 @@ export default function AdvisorExtraHoursRequestsPage() {
     {
       title: 'Actions',
       key: 'actions',
-      align: 'center',
       render: (_, req) => (
         <div className="admin-offerings__row-actions">
           {(req.displayStatus || req.status) === 'PENDING' && (
-            <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(req)}>
+            <button type="button" className="btn btn--accent admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(req)}>
               Withdraw
             </button>
           )}
@@ -497,19 +535,19 @@ export default function AdvisorExtraHoursRequestsPage() {
   // Req. 96: withdraw confirmation, shared by the list and the details view
   const withdrawModal = withdrawingRequest && (
         <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
-          <div className="admin-modal-card" style={{ maxWidth: 480, borderRadius: 12, padding: 24 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: '#0F172A', fontWeight: 650 }}>
+          <div className="admin-modal-card extra-hours-requests-page__div-1"  onClick={(e) => e.stopPropagation()}>
+            <h3 className="extra-hours-requests-page__h3-1">
               Withdraw Overload Petition?
             </h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
+            <p className="extra-hours-requests-page__p-1">
               Are you sure you want to withdraw this extra-hours petition for{' '}
               <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
               ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0})
               ? This will cancel the petition before coordinator evaluation and cannot be undone.
             </p>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+            <div className="extra-hours-requests-page__div-2">
+              <label className="extra-hours-requests-page__label-1">
                 Reason for Withdrawal (Optional)
               </label>
               <textarea
@@ -517,25 +555,17 @@ export default function AdvisorExtraHoursRequestsPage() {
                 onChange={(e) => setWithdrawReason(e.target.value)}
                 placeholder="e.g., Student revised schedule course selections..."
                 rows={3}
-                style={{
-                  width: '100%',
-                  borderRadius: 6,
-                  border: '1px solid #CBD5E1',
-                  padding: '8px 12px',
-                  fontSize: '13px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'inherit',
-                }}
+                className="extra-hours-requests-page__textarea-1"
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <div className="extra-hours-requests-page__div-3">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary extra-hours-requests-page__button-1"
                 disabled={withdrawLoading}
                 onClick={() => setWithdrawingRequest(null)}
-                style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
+                
               >
                 Keep Petition
               </button>
@@ -543,17 +573,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                 type="button"
                 disabled={withdrawLoading}
                 onClick={handleConfirmWithdraw}
-                style={{
-                  background: '#DC2626',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '8px 18px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: withdrawLoading ? 'not-allowed' : 'pointer',
-                  opacity: withdrawLoading ? 0.75 : 1,
-                }}
+                className="extra-hours-requests-page__button-2" style={{ '--cursor': withdrawLoading ? 'not-allowed' : 'pointer', '--opacity': withdrawLoading ? 0.75 : 1 }}
               >
                 {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
               </button>
@@ -568,15 +588,15 @@ export default function AdvisorExtraHoursRequestsPage() {
           <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
-            <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
+            <div className="admin-modal-actions extra-hours-requests-page__div-4">
               {dialogState.type === 'confirm' && (
-                <button type="button" className="btn-secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+                <button type="button" className="btn btn--secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
                   Cancel
                 </button>
               )}
               <button
                 type="button"
-                className="btn-primary"
+                className="btn btn--primary"
                 onClick={() => {
                   const cb = dialogState.onConfirm;
                   setDialogState({ ...dialogState, isOpen: false });
@@ -600,15 +620,15 @@ export default function AdvisorExtraHoursRequestsPage() {
             <h2>Request Extra Hours</h2>
           </div>
           <div className="admin-offerings__heading-actions">
-            <button type="button" className="admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
+            <button type="button" className="btn btn--accent admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
               {actionLoading ? 'Submitting...' : 'Submit Petition'}
             </button>
           </div>
         </header>
 
         {/* Card 1: request options */}
-        <section className="admin-offerings__filters" aria-label="Extra credit hours request options">
-          <div className="admin-offerings__filter-field eh-request__filter-field">
+        <section className="filter-bar" aria-label="Extra credit hours request options">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="extra-hours-request-student">Advising Student:</label>
             <select
               id="extra-hours-request-student"
@@ -625,7 +645,7 @@ export default function AdvisorExtraHoursRequestsPage() {
             </select>
           </div>
 
-          <div className="admin-offerings__filter-field eh-request__filter-field">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="extra-hours-request-term">Academic Term:</label>
             <select
               id="extra-hours-request-term"
@@ -724,33 +744,33 @@ export default function AdvisorExtraHoursRequestsPage() {
         {/* Submit confirmation — same design as the logout confirmation dialog */}
         {dialogState.isOpen && dialogState.type === 'confirm' && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-submit-title"
               aria-describedby="extra-hours-submit-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-submit-title">Submit petition?</h2>
               <p id="extra-hours-submit-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 <button
                   type="button"
-                  className="admin-logout-confirm-cancel"
+                  className="confirm-dialog__cancel"
                   onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });
@@ -767,26 +787,26 @@ export default function AdvisorExtraHoursRequestsPage() {
         {/* Alerts (validation / errors) — same design as the logout confirmation dialog */}
         {dialogState.isOpen && dialogState.type !== 'confirm' && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-alert-title"
               aria-describedby="extra-hours-alert-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-alert-title">{dialogState.title}</h2>
               <p id="extra-hours-alert-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                 >
                   OK
@@ -817,7 +837,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           </div>
           {statusKey === 'PENDING' && (
             <div className="admin-offerings__heading-actions">
-              <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(request)}>
+              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(request)}>
                 Withdraw
               </button>
             </div>
@@ -839,15 +859,15 @@ export default function AdvisorExtraHoursRequestsPage() {
             </div>
             <div className="profile-dossier__chips">
               <span className={`slot-change-status is-${statusDisplay.tone}`}>
-                <span aria-hidden="true" />
+                <span aria-hidden="true"/>
                 {statusDisplay.label}
               </span>
             </div>
           </div>
           <div className="profile-dossier__section">
             <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-              <DetailField label="Student ID" value={request.student?.studentId} />
-              <DetailField label="Term" value={request.term?.name || 'Current Term'} />
+              <DetailField label="Student ID" value={request.student?.studentId}/>
+              <DetailField label="Term" value={request.term?.name || 'Current Term'}/>
               <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
               <DetailField label="Course Count" value={`${courseCount} ${courseCount === 1 ? 'Course' : 'Courses'}`} />
               <DetailField label="Itemized Cost" value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
@@ -896,7 +916,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           <h2>Extra Hours Requests</h2>
         </div>
         <div className="admin-offerings__heading-actions">
-          <button type="button" className="admin-offerings__create" onClick={handleOpenCreateWorkspace}>
+          <button type="button" className="btn btn--accent admin-offerings__create" onClick={handleOpenCreateWorkspace}>
             Request Extra Hours
           </button>
         </div>
@@ -908,39 +928,57 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
       )}
 
-      <section className="admin-offerings__filters" aria-label="Extra credit hours request filters">
-        <div className="admin-offerings__search">
-          <label htmlFor="extra-hours-requests-search">Search Requests</label>
-          <SearchBar
+      <section className="admin-offerings__filters filter-bar" aria-label="Extra credit hours request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="extra-hours-requests-search">Search</label>
+          <input
             id="extra-hours-requests-search"
+            type="search"
             value={searchQuery}
-            onChange={setSearchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search by student ID or name"
           />
         </div>
 
-        <div className="admin-offerings__filter-field admin-offerings__filter-field--term">
-          <label htmlFor="extra-hours-requests-status">Decision Status:</label>
-          <select
-            id="extra-hours-requests-status"
-            value={selectedDecision}
-            onChange={(event) => setSelectedDecision(event.target.value)}
-          >
-            <option value="">All Statuses</option>
-            {DECISION_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={selectedDecision ? 1 : 0} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
-
-        <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
-          Clear Filters
-        </button>
       </section>
+
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={decisionStatusFilterGroups}
+        selected={selectedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
+
+      {(searchQuery.trim() || selectedDecision) && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchQuery.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchQuery.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+            </span>
+          )}
+          {selectedDecision && (
+            <span className="active-filters__chip">
+              Status: {DECISION_STATUS_OPTIONS.find((option) => option.value === selectedDecision)?.label || selectedDecision}
+              <button type="button" aria-label="Remove decision status filter" onClick={() => setSelectedDecision('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="admin-offerings__state">
-          <Loading message="Loading extra credit hours requests..." />
+          <Loading message="Loading extra credit hours requests..."/>
         </div>
       ) : requests.length === 0 ? (
         <div className="admin-offerings__empty-state">

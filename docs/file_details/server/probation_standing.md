@@ -232,9 +232,4 @@ warning immediately, without waiting for a real semester end.
    warningsSent: 1` fires again and the copy reads *"third consecutive
    semester on probation"*. This is the difference from interpretation (A),
    where the same streak never warned again.
-7. To repeat the demo, reset the evaluation with
-   `node seed/helping-scripts/reset_probation_demo.js` (optionally
-   `--term "Winter 2026" --email sara.hassan@student.guc.edu.eg`). It removes
-   that term's ledger entry, the per-channel warning pointers, the
-   `PROBATION_WARNING` notification, and clears the term's evaluation stamp,
-   leaving the seeded `Summer 2026` entry untouched.
+7. To repeat the demo, run `npm run seed` again: it empties the database and restores the seeded standing history (including the `Summer 2026` entry) and clears every evaluation stamp and warning pointer.

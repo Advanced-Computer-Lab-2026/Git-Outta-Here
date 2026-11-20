@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AdminCard, PageHeading, Notice, StateBlock } from '../../administrator/ui';
+import { PageHeading, Notice, StateBlock } from '../../administrator/ui';
 import SlotChangeStatus from './SlotChangeStatus';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import './slotChangeRequests.css';
 
-const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
+const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
 function formatDate(value) {
   if (!value) return '—';
@@ -75,6 +76,8 @@ export default function SlotChangeRequestsPage({
   const [advisor, setAdvisor] = useState('');
   const [course, setCourse] = useState('');
   const [date, setDate] = useState('');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ advisor: [], course: [], status: [], date: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -106,6 +109,8 @@ export default function SlotChangeRequestsPage({
   }, [service, search, status, advisor, course, date, refreshKey]);
 
   const hasFilters = search || status || advisor || course || date;
+
+  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(advisor) ? 1 : 0) + (Boolean(course) ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(date) ? 1 : 0);
 
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({ value: a._id, label: a.name })),
@@ -145,7 +150,98 @@ export default function SlotChangeRequestsPage({
     setAdvisor('');
     setCourse('');
     setDate('');
+    setDraftFilters({ advisor: [], course: [], status: [], date: [] });
   };
+
+  const dateOptions = useMemo(() => {
+    const seen = new Set();
+    const options = [{ label: 'Any submission date', value: '' }];
+    (requests || []).forEach((req) => {
+      const raw = req.submittedAt || req.createdAt;
+      if (!raw) return;
+      const value = String(raw).slice(0, 10);
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        options.push({ label: formatDate(value), value });
+      }
+    });
+    return options;
+  }, [requests]);
+
+  const filterGroups = [
+    ...(showAdvisorFilter
+      ? [
+          {
+            key: 'advisor',
+            label: 'Advisor',
+            options: advisorOptions.map((a) => ({ label: a.label, value: a.value })),
+          },
+        ]
+      : []),
+    {
+      key: 'course',
+      label: 'Course',
+      options: courseOptions.map((c) => ({
+        label: c.courseName ? `${c.courseCode} - ${c.courseName}` : c.courseCode,
+        value: c.courseCode,
+      })),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      options: STATUSES.map((s) => (typeof s === 'string' ? { label: s, value: s } : { label: s.label, value: s.value })),
+    },
+    {
+      key: 'date',
+      label: 'Submission Date',
+      options: dateOptions,
+    },
+  ];
+
+  const appliedFilters = {
+    advisor: advisor ? [advisor] : [],
+    course: course ? [course] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(appliedFilters.advisor.slice().sort()) ||
+    JSON.stringify([...draftFilters.course].sort()) !== JSON.stringify(appliedFilters.course.slice().sort()) ||
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort()) ||
+    JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    setDraftFilters((prev) => {
+      const list = prev[key] || [];
+      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleApplyFilters = () => {
+    const advisorValue = draftFilters.advisor?.[0];
+    const courseValue = draftFilters.course?.[0];
+    const statusValue = draftFilters.status?.[0];
+    const dateValue = draftFilters.date?.[0];
+    setAdvisor(advisorValue || '');
+    setCourse(courseValue || '');
+    setStatus(statusValue || '');
+    setDate(dateValue || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      advisor: advisor ? [advisor] : [],
+      course: course ? [course] : [],
+      status: status ? [status] : [],
+      date: date ? [date] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], course: [], status: [], date: [] });
 
   return (
     <div className="slot-requests">
@@ -153,9 +249,8 @@ export default function SlotChangeRequestsPage({
 
       {error && <Notice variant="error">{error}</Notice>}
 
-      {/* Row 1: search + course + advisor | Row 2: status + date + clear */}
-      <AdminCard className="slot-requests__filters" aria-label="Slot change request filters">
-        <div className="slot-requests__filter-field slot-requests__filter-field--search">
+      <section className="slot-requests__filters filter-bar" aria-label="Slot change request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="slot-search">Search</label>
           <input
             id="slot-search"
@@ -166,49 +261,61 @@ export default function SlotChangeRequestsPage({
           />
         </div>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-course">Course</label>
-          <select id="slot-course" value={course} onChange={(event) => setCourse(event.target.value)}>
-            <option value="">All Courses</option>
-            {courseOptions.map((c) => (
-              <option key={c.courseCode} value={c.courseCode}>
-                {c.courseName ? `${c.courseCode} - ${c.courseName}` : c.courseCode}
-              </option>
-            ))}
-          </select>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
+      </section>
 
-        {showAdvisorFilter && (
-          <div className="slot-requests__filter-field">
-            <label htmlFor="slot-advisor">Advisor</label>
-            <select id="slot-advisor" value={advisor} onChange={(event) => setAdvisor(event.target.value)}>
-              <option value="">All Advisors</option>
-              {advisorOptions.map((a) => (
-                <option key={a.value} value={a.value}>{a.label}</option>
-              ))}
-            </select>
-          </div>
-        )}
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={appliedFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-status">Status</label>
-          <select id="slot-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">All Statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
-
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-date">Submission Date</label>
-          <input id="slot-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </div>
-
-        <div className="slot-requests__filter-actions">
-          <button type="button" className="slot-requests__clear" onClick={clearFilters} disabled={!hasFilters}>
-            Clear Filters
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {advisor && (
+            <span className="active-filters__chip">
+              Advisor: {advisorOptions.find((a) => a.value === advisor)?.label || advisor}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
+            </span>
+          )}
+          {course && (
+            <span className="active-filters__chip">
+              Course: {courseOptions.find((c) => c.courseCode === course)?.courseName
+                ? `${course} - ${courseOptions.find((c) => c.courseCode === course).courseName}`
+                : course}
+              <button type="button" aria-label="Remove course filter" onClick={() => setCourse('')}>×</button>
+            </span>
+          )}
+          {status && (
+            <span className="active-filters__chip">
+              Status: {STATUSES.map((s) => (typeof s === 'string' ? { label: s, value: s } : { label: s.label, value: s.value })).find((o) => o.value === status)?.label || status}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
+            </span>
+          )}
+          {date && (
+            <span className="active-filters__chip">
+              Date: {formatDate(date)}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </AdminCard>
+      )}
 
       {loading ? (
         <StateBlock>Loading slot change requests…</StateBlock>

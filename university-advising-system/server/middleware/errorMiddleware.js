@@ -1,3 +1,5 @@
+// Requirements: none — shared error handling
+
 const errorHandler = (err, req, res, next) => {
   const status = err.statusCode || 500;
   if (status >= 500) {

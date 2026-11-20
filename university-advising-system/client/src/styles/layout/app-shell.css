@@ -1,0 +1,469 @@
+/* App shell: sidebar, navigation, top bar, page content. */
+
+.app-sidebar__identity {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 4px 0;
+  border-top: 1px solid #f0efeb;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-sidebar__identity:hover .app-sidebar__identity-copy strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.app-sidebar__avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-yellow, #f4e7a1);
+  color: var(--admin-ink, #171717);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.app-sidebar__identity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-sidebar__identity-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sidebar__identity {
+  border-top: 1px solid #e6dfcc;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-sidebar__avatar {
+  border-radius: 8px;
+  background: #f8e287;
+  color: #534600;
+}
+
+.app-sidebar__identity-copy strong {
+  color: #1e1b13;
+}
+
+.app-sidebar__identity-copy span {
+  color: #7c7767;
+}
+
+.app-sidebar__identity-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.app-sidebar__identity-copy span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.app-sidebar__avatar {
+  border: 1px solid #cdc6b4;
+}
+
+.app-sidebar {
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-sidebar__brand {
+  border-bottom: 1px solid #e6dfcc;
+  color: #1e1b13;
+}
+
+.nav-group__toggle {
+  color: #7c7767;
+}
+
+.nav-link {
+  min-height: 40px;
+  border-radius: 6px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.nav-link.is-active .nav-link__marker {
+  border-color: #1e1b13;
+  background: #1e1b13;
+}
+
+.app-sidebar .nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.app-sidebar .nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.app-sidebar .nav-link {
+  color: #4b4739;
+}
+
+.app-sidebar__avatar {
+  background: #f4eddf;
+  color: #1e1b13;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 10% 100%, rgba(244, 231, 161, 0.34), transparent 42%),
+    var(--admin-canvas);
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+}
+
+.app-sidebar {
+  width: 248px;
+  flex: 0 0 248px;
+  position: fixed;
+  z-index: 10;
+  left: 24px;
+  top: 24px;
+  min-height: calc(100vh - 48px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-card);
+}
+
+.app-sidebar__brand {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 20px;
+  border-bottom: 1px solid #f0efeb;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.app-sidebar__brand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.app-sidebar__navigation {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 24px;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nav-group__chevron {
+  font-size: 19px;
+  line-height: 12px;
+  transform: rotate(90deg);
+  transition: transform 160ms ease;
+}
+
+.nav-group__chevron.is-open {
+  transform: rotate(-90deg);
+}
+
+.nav-group__items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #4d4d4d;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.nav-link:hover {
+  background: #f7f6f1;
+  color: var(--admin-ink);
+}
+
+.nav-link.is-active {
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+  font-weight: 650;
+}
+
+.nav-link__marker {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.nav-link.is-active .nav-link__marker {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+}
+
+.app-shell__workspace {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 272px;
+}
+
+.app-topbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 8px 18px;
+}
+
+.app-topbar__page {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-topbar__page.is-dashboard {
+  gap: 0;
+}
+
+.app-topbar__page h1 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-family: var(--admin-font);
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-topbar__divider {
+  width: 1px;
+  height: 24px;
+  background: var(--admin-border);
+}
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.back-button span:first-child {
+  font-size: 17px;
+  line-height: 12px;
+}
+
+.app-topbar__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-shell__content {
+  min-width: 0;
+  padding: 12px 8px 24px;
+}
+
+.app-shell__content > * {
+  max-width: 100%;
+}
+
+/* Administrator-only behaviour kept from the old admin shell: the content area stretches to the
+   full workspace height, and the actions group may shrink. */
+.app-shell[data-role='admin'] .app-shell__content {
+  flex: 1;
+}
+
+.app-shell[data-role='admin'] .app-topbar__actions {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .app-sidebar {
+    width: 216px;
+    flex-basis: 216px;
+    left: 16px;
+  }
+
+  .app-shell__workspace {
+    margin-left: 232px;
+  }
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .app-sidebar {
+    width: 100%;
+    flex: 0 0 auto;
+    align-self: stretch;
+    position: static;
+    left: auto;
+    height: auto;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .app-shell__workspace {
+    margin-left: 0;
+  }
+
+  .app-sidebar__brand {
+    min-height: 44px;
+    padding: 0 4px 10px;
+  }
+
+  .app-sidebar__brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-sidebar__navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  .nav-group__toggle {
+    padding: 4px 6px 8px;
+    font-size: 10px;
+  }
+
+  .nav-link {
+    min-height: 36px;
+    gap: 7px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .app-sidebar__identity {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .app-topbar {
+    min-height: 56px;
+    padding: 0 4px 12px;
+  }
+
+  .app-topbar__page,
+  .app-topbar__actions {
+    gap: 9px;
+  }
+
+  .app-topbar h1 {
+    font-size: 14px;
+  }
+
+  .back-button {
+    gap: 5px;
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .app-shell__content {
+    padding: 8px 2px 16px;
+  }
+}

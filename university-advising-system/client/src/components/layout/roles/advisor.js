@@ -1,0 +1,84 @@
+const navigationGroups = [
+  {
+    key: 'overview',
+    label: 'Overview',
+    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }],
+  },
+  {
+    key: 'people',
+    label: 'Students',
+    items: [{ to: '/advisor/students', label: 'Advisees' }],
+  },
+  {
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
+      { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change' },
+      { to: '/advisor/requests/extra-hours', label: 'Extra Hours' },
+      { to: '/advisor/requests/exit-exams', label: 'Exit Exam' },
+    ],
+  },
+];
+
+function handleBack({ navigate, pathname, search }) {
+  // Extra hours request workspace / request details -> back to the extra hours requests list.
+  if (pathname === '/advisor/requests/extra-hours' && search && (search.includes('view=create') || search.includes('request='))) {
+    navigate('/advisor/requests/extra-hours');
+    return;
+  }
+  if (pathname.includes('/schedule-builder')) {
+    if (search && search.includes('studentId')) {
+      navigate('/advisor/schedule-builder');
+      return;
+    }
+    navigate('/advisor/dashboard');
+    return;
+  }
+  const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
+  if (academicMatch) {
+    navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
+    return;
+  }
+  if (pathname.includes('/students/')) {
+    navigate('/advisor/students');
+    return;
+  }
+  navigate('/advisor/dashboard');
+}
+
+function getPageTitle(pathname) {
+  if (pathname === '/advisor/dashboard') return 'Dashboard';
+  if (pathname === '/advisor/profile') return 'My Profile';
+  if (pathname === '/advisor/students') return 'Students';
+  if (pathname === '/advisor/notifications') return 'Notifications';
+  return 'Advisor Portal';
+}
+
+const advisorShellConfig = {
+  role: 'advisor',
+  roleLabel: 'Advisor',
+  homePath: '/advisor/dashboard',
+  profilePath: '/advisor/profile',
+  getNavigationGroups: () => navigationGroups,
+  isItemActive: (pathname, item) => {
+    if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  },
+  endPaths: ['/advisor/dashboard', '/advisor/requests'],
+  syncOpenGroup: false,
+  getPageTitle,
+  onBack: handleBack,
+  backLabel: 'Back to advisor dashboard',
+  // The slot-change DETAILS route renders its own top bar; the list page keeps the shell one.
+  showTopbar: (pathname) => !/^\/advisor\/requests\/slot-changes\/[^/]+$/.test(pathname),
+};
+
+export default advisorShellConfig;

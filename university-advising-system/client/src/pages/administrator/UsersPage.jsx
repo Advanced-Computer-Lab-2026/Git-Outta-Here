@@ -140,8 +140,8 @@ export default function UsersPage() {
           {actionError}
         </div>
       )}
-      <section className="admin-users__filters sf-toolbar" aria-label="User account filters">
-        <div className="sf-field sf-field--grow">
+      <section className="admin-users__filters filter-bar" aria-label="User account filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="user-account-search">Search users</label>
           <input
             id="user-account-search"
@@ -151,7 +151,7 @@ export default function UsersPage() {
             placeholder="Search ID, name, or email"
           />
         </div>
-        <div className="sf-field sf-field--fixed">
+        <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-role-filter">Role:</label>
           <select
             id="user-role-filter"
@@ -164,7 +164,7 @@ export default function UsersPage() {
             ))}
           </select>
         </div>
-        <div className="sf-field sf-field--fixed">
+        <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-status-filter">Status:</label>
           <select
             id="user-status-filter"
@@ -179,9 +179,9 @@ export default function UsersPage() {
       </section>
 
       {(searchQuery.trim() || roleFilter || statusFilter) && (
-        <div className="sf-active">
+        <div className="active-filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search" onClick={() => setSearchQuery('')}>
                 ×
@@ -189,7 +189,7 @@ export default function UsersPage() {
             </span>
           )}
           {roleFilter && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Role: {formatRole(roleFilter)}
               <button type="button" aria-label={`Remove role filter ${formatRole(roleFilter)}`} onClick={() => setRoleFilter('')}>
                 ×
@@ -197,14 +197,14 @@ export default function UsersPage() {
             </span>
           )}
           {statusFilter && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
               <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
                 ×
               </button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
@@ -221,7 +221,7 @@ export default function UsersPage() {
           columns={columns}
           data={filteredUsers}
           keyField="_id"
-          className="admin-users__table sf-table"
+          className="admin-users__table"
         />
       )}
 

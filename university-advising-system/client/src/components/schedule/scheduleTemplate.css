@@ -53,23 +53,6 @@
 }
 
 /* Headers start where their data starts. Rows open the template on click. */
-.coordinator-advisors .template-list__table th,
-.coordinator-advisors .template-list__table td,
-.coordinator-advisors .template-list__table td:first-child {
-  text-align: left !important;
-}
-
-.template-list__table .data-table__row.is-clickable {
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.template-list__table .data-table__row.is-clickable:hover,
-.template-list__table .data-table__row.is-clickable:focus-visible {
-  background: #faf3e5;
-  outline: none;
-}
-
 /* Toolbar + table as one block, so the page's 24px section gap doesn't push them apart. */
 .template-list {
   display: flex;
@@ -90,10 +73,6 @@
 }
 
 /* Header starts where the button starts, like the other columns' headers and data. */
-.coordinator-advisors .template-list__table th:last-child {
-  text-align: left !important;
-}
-
 .template-list__table .template-list__actions {
   justify-content: flex-end;
 }
@@ -112,31 +91,6 @@
   margin-left: auto;
 }
 
-.template-list__create {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #ffffff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.template-list__create:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
-.template-list__create:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: 2px;
-}
-
 /* ── Assign students page ── */
 
 /* Both tabs share one column layout, so Name and Student ID don't shift when switching tabs.
@@ -145,11 +99,6 @@
 .coordinator-advisors .template-students__table .data-table__table {
   table-layout: fixed;
   width: 100%;
-}
-
-.coordinator-advisors .template-students__table th,
-.coordinator-advisors .template-students__table td {
-  text-align: left !important;
 }
 
 .coordinator-advisors .template-students__table th:first-child {
@@ -242,7 +191,7 @@
 }
 
 /* Move popup: radio options in a compact grid, styled the same as the students filter drawer's options
-   (.sfd-group__options / .sfd-option): no box or dividers, 8px × 12px grid gap, 32px rows,
+   (.drawer-group__options / .drawer-option): no box or dividers, 8px × 12px grid gap, 32px rows,
    cream hover, olive radio, selected option in semibold dark ink. Full groups aren't listed. */
 .template-students__groups {
   display: grid;
@@ -290,7 +239,7 @@
 }
 
 /* Move / Assign confirm buttons: same olive as "Apply Filters" in the students filter drawer
-   (--sfd-primary #6d5e0f, white text). Unassign keeps the red danger style. */
+   (--drawer-primary #6d5e0f, white text). Unassign keeps the red danger style. */
 .admin-offerings__primary.template-students__confirm {
   border-color: #6d5e0f;
   background: #6d5e0f;

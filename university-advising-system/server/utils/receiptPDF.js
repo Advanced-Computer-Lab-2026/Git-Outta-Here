@@ -1,3 +1,5 @@
+// Requirements: 94 — payment receipt and deferred-payment confirmation PDFs
+
 const PDFDocument = require('pdfkit');
 
 /**

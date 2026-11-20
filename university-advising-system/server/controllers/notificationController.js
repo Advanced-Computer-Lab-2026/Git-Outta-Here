@@ -1,9 +1,12 @@
+// Requirements: 5 — in-app notifications
+
 const notificationService = require('../services/notificationService');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Req 5 — view own notifications, mark them read.
 // Every handler is scoped by req.user.id; there is no :userId path.
 
+// Req. 5
 exports.getMine = async (req, res, next) => {
   try {
     const { unreadOnly, type, since, limit } = req.query;
@@ -22,6 +25,7 @@ exports.getMine = async (req, res, next) => {
   }
 };
 
+// Req. 5
 exports.markAsRead = async (req, res, next) => {
   try {
     const updated = await notificationService.markAsRead(req.user.id, req.params.id);
@@ -34,6 +38,7 @@ exports.markAsRead = async (req, res, next) => {
   }
 };
 
+// Req. 5
 exports.markAllAsRead = async (req, res, next) => {
   try {
     const count = await notificationService.markAllAsRead(req.user.id);

@@ -106,26 +106,6 @@
   line-height: 1.5;
 }
 
-.term-form__suggest {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.term-form__suggest:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
 /* ---------- Dates: three columns across the page ---------- */
 
 .term-form__groups {
@@ -227,9 +207,7 @@
 
 /* ---------- Focus ---------- */
 
-.term-form__segment:focus-visible,
-.term-form__suggest:focus-visible,
-.term-form__submit:focus-visible {
+.term-form__segment:focus-visible {
   outline: 2px solid var(--tf-primary);
   outline-offset: 2px;
 }
@@ -260,38 +238,20 @@
   border-color: #171717;
 }
 
-.term-form__submit {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.term-form__submit:hover:not(:disabled) {
-  border-color: #393939;
-  background: #393939;
-}
-
-.term-form__submit:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 @media (max-width: 640px) {
   .term-form__footer {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+  
+  
+  
+    .term-form__actions > * {
+      flex: 1;
+    }
+}
 
-  .term-form__actions > * {
-    flex: 1;
-  }
+/* Compact button next to the date fields. */
+.term-form__suggest {
+  min-height: 36px;
 }

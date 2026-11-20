@@ -1,3 +1,5 @@
+// Requirements: 59–64, 70–82, 123 — advising schedule building, validation and processing
+
 
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
@@ -17,17 +19,10 @@ const ScheduleActivityLog = require('../models/ActivityLog');
 // Req. 117 — student notifications for schedule lifecycle events
 const notificationService = require('./notificationService');
 const notificationTemplates = require('./notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
-
-// const REMOVAL_REASONS = {
-//   FIRST_MAKEUP: "First makeup eligibility",
-//   SECOND_MAKEUP: "Second makeup eligibility (1-2 failed courses)",
-//   INCORRECT_DESIGNATION: "Incorrect mandatory designation",
-//   HOURS_EXCEEDED: "Completed more than 157 hours",
-//   RESTRICTED_PAIR: "Avoid restricted pairs (CS/Math/Physics) in same term"
-// };
 
 /**
  * Requirements 59 & 73:
@@ -64,56 +59,6 @@ const calculateCreditHourAllowance = (student) => {
 
   return allowance;
 };
-
-// const checkBachelorProjectEligibility = async (student) => {
-//   // 1. Get all courses recommended for semesters 1-6
-//   const sem1to6Courses = await Course.find({
-//     recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//   });
-//   const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
-
-//   // 2. Get student's academic records
-//   const records = await AcademicRecord.find({ student: student._id });
-
-//   // Since AcademicRecord stores course as ObjectId, we need to fetch the actual courses to get their codes
-//   const recordCourseIds = records.map(r => r.course);
-//   const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-//   const studentCompletedCodes = records
-//     .filter(r => r.status === 'COMPLETED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   const studentFailedCodes = records
-//     .filter(r => r.status === 'FAILED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   // Check English Courses completion
-//   const allEnglishCompleted = ENGLISH_COURSES.every(code =>
-//     studentCompletedCodes.includes(code)
-//   );
-
-//   if (!allEnglishCompleted) return false;
-
-//   // Check courses from semesters 1-6
-//   const failedInSem1to6 = studentFailedCodes.filter(code =>
-//     requiredCourseCodes.includes(code)
-//   );
-
-//   // "A student with only one or two failed courses from semesters 1-6 remains eligible if all English courses including RPW are complete."
-//   if (failedInSem1to6.length <= 2) {
-//     return true;
-//   }
-
-//   return false;
-// };
 
 /**
  * Requirement 59:
@@ -218,7 +163,15 @@ const checkBachelorProjectEligibility = async (student) => {
   return true;
 };
 
-const validateBachelorProjectConstraints = (slots) => {
+const validateBachelorProjectConstraints = async (allSlots = []) => {
+  // One course can have several slots (lecture, tutorial, lab): count each course once.
+  const seenCodes = new Set();
+  const slots = allSlots.filter((slot) => {
+    const key = slot.courseCode || String(slot._id);
+    if (seenCodes.has(key)) return false;
+    seenCodes.add(key);
+    return true;
+  });
   if (slots.length > 4) {
     return { valid: false, message: "A student may take up to four courses total including the project. The schedule is already full." };
   }
@@ -226,8 +179,16 @@ const validateBachelorProjectConstraints = (slots) => {
   let coreCount = 0;
   let humanitiesCount = 0;
 
+  // Draft slots carry no course type, so core courses are counted from the catalogue (Req. 60).
+  const codes = [...new Set(slots.map((slot) => slot.courseCode).filter(Boolean))];
+  const catalogue = codes.length
+    ? await Course.find({ courseCode: { $in: codes } }).select('courseCode courseType').lean()
+    : [];
+  const typeByCode = new Map(catalogue.map((c) => [c.courseCode, c.courseType]));
+
   slots.forEach(slot => {
-    if (slot.courseType === 'core') coreCount++;
+    const type = slot.courseType || typeByCode.get(slot.courseCode);
+    if (type === 'core') coreCount++;
 
     const isHumanities = HUMANITIES_COURSE_CODES.includes(slot.courseCode) ||
                          (slot.courseName && slot.courseName.toLowerCase().includes('seminar'));
@@ -245,45 +206,41 @@ const validateBachelorProjectConstraints = (slots) => {
   return { valid: true };
 };
 
-// const validateRemovalRequest = async (student, reasonKey) => {
-//   if (!REMOVAL_REASONS[reasonKey]) {
-//     return { valid: false, message: "Invalid removal reason selected." };
-//   }
+const WORKFLOW_BLOCKING_STEPS = {
+  'Pending Approval': 'Waiting on Coordinator approval',
+  'Awaiting Payment Choice': 'Waiting on student payment choice',
+  'Deferred to Next Installment': 'None',
+  'Change Request Pending': 'Slot-change request pending',
+};
 
-//   if (reasonKey === 'SECOND_MAKEUP') {
-//     const sem1to6Courses = await Course.find({
-//       recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//     });
-//     const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
+const REQUEST_BLOCKING_STEPS = new Set([
+  ...Object.values(WORKFLOW_BLOCKING_STEPS),
+  'Extra-hours request awaiting coordinator decision',
+  'Slot-change request awaiting advisor or coordinator decision',
+]);
 
-//     const records = await AcademicRecord.find({ student: student._id });
-//     const recordCourseIds = records.map(r => r.course);
-//     const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-//     const failedCount = records
-//       .filter(r => (r.status === 'FAILED' || r.grade === 'F' || r.grade === 'FF'))
-//       .map(r => recordCourses.find(c => c._id.equals(r.course))?.courseCode)
-//       .filter(code => code && requiredCourseCodes.includes(code)).length;
-
-//     if (failedCount > 2) {
-//       return { valid: false, message: "Second makeup is only available for students with 1 or 2 failed courses in semesters 1-6." };
-//     }
-//   }
-
-//   return { valid: true };
-// };
-
+// Req. 6, 59, 122 — workflow status of an advising student, derived from completed actions.
+// Precedence: Processed, Change Request Pending, Pending Approval, Awaiting Payment Choice,
+// Ready to Process, Ready for Student Review, Deferred to Next Installment, Reopened, Draft, Not Started.
 const calculateScheduleStatus = async (student) => {
-  // Derive schedule status from pending requests, persisted schedule records, and workflow state
-  const [pendingSlotChanges, openSwaps, latestProcessed, latestDraft] = await Promise.all([
-    SlotChangeRequest.findOne({
+  if (student.studentType === 'NORMAL') return student.workflowStatus || null;
+
+  const [
+    pendingSlotChange,
+    pendingExtraHours,
+    pendingRemoval,
+    approvedExtraHours,
+    latestProcessed,
+    latestDraft,
+  ] = await Promise.all([
+    SlotChangeRequest.findOne({ student: student._id, status: 'Pending' }).lean(),
+    ExtraHoursRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
+    MandatoryCourseRemovalRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
+    ExtraHoursRequest.find({
       student: student._id,
-      status: 'Pending',
-    }).lean(),
-    SwapRequest.findOne({
-      requester: student._id,
-      status: 'Open',
-    }).lean(),
+      status: 'APPROVED',
+      settlementStatus: { $in: ['Awaiting Payment Choice', 'Failed', 'Deferred to Next Installment'] },
+    }).select('settlementStatus').lean(),
     ProcessedSchedule.findOne({ student: student._id })
       .sort({ updatedAt: -1 })
       .select('scheduleStatus')
@@ -294,72 +251,116 @@ const calculateScheduleStatus = async (student) => {
       .lean(),
   ]);
 
-  if (pendingSlotChanges || openSwaps) {
-    return 'Pending Approval';
+  const processedStatus = latestProcessed && latestProcessed.scheduleStatus;
+  if (processedStatus === 'Processed') return 'Processed';
+  if (pendingSlotChange) return 'Change Request Pending';
+  if (pendingExtraHours || pendingRemoval) return 'Pending Approval';
+  if (approvedExtraHours.some((r) => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) {
+    return 'Awaiting Payment Choice';
   }
-
-  if (latestProcessed && latestProcessed.scheduleStatus && latestProcessed.scheduleStatus !== 'Draft') {
-    return latestProcessed.scheduleStatus;
+  if (processedStatus === 'Ready to Process') return 'Ready to Process';
+  if (processedStatus === 'Ready for Student Review') return 'Ready for Student Review';
+  if (approvedExtraHours.some((r) => r.settlementStatus === 'Deferred to Next Installment')) {
+    return 'Deferred to Next Installment';
   }
+  if (student.workflowStatus === 'Reopened') return 'Reopened';
 
   if (latestDraft) {
     const hasDraftContent =
       (latestDraft.courses?.length || 0) > 0 || (latestDraft.slots?.length || 0) > 0;
-    const workflowNotStarted =
-      !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+    const workflowNotStarted = !student.workflowStatus || student.workflowStatus === 'Not Started';
 
     if (hasDraftContent || !workflowNotStarted) {
-      if (latestDraft.status === 'FINALIZED') return 'Processed';
-      if (latestDraft.status === 'READY_FOR_REVIEW') return 'Ready for Student Review';
+      if (latestDraft.status === 'Processed') return 'Processed';
+      if (latestDraft.status === 'Ready for Student Review') return 'Ready for Student Review';
       return 'Draft';
     }
   }
 
-  if (student.workflowStatus) {
+  // A stored status that only existed because of a request (now resolved) must not linger.
+  const requestDerived = [
+    'Change Request Pending',
+    'Pending Approval',
+    'Awaiting Payment Choice',
+    'Deferred to Next Installment',
+  ];
+  if (student.workflowStatus && !requestDerived.includes(student.workflowStatus)) {
     return student.workflowStatus;
   }
-
-  return student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started';
+  return latestDraft || processedStatus === 'Draft' ? 'Draft' : 'Not Started';
 };
 
-// const processRemovalRequest = async (requestId, status, note) => {
-//   const request = await MandatoryCourseRemovalRequest.findById(requestId);
-//   if (!request) throw new Error('Request not found');
+// Req. 6, 122 — recalculate an advising student's workflow status and persist it through the validated setter.
+const refreshWorkflowStatus = async (studentOrId) => {
+  let student = studentOrId;
+  if (!student || typeof student.save !== 'function') {
+    student = await Student.findById(student && student._id ? student._id : student);
+  }
+  if (!student || student.studentType === 'NORMAL') return student ? student.workflowStatus : null;
 
-//   // 1. Update request status and note
-//   request.status = status;
-//   request.responseNote = note;
-//   await request.save();
+  const status = await calculateScheduleStatus(student);
+  if (student.workflowStatus !== status) {
+    setWorkflowStatus(student, status);
+    if (WORKFLOW_BLOCKING_STEPS[status]) {
+      student.blockingStep = WORKFLOW_BLOCKING_STEPS[status];
+    } else if (REQUEST_BLOCKING_STEPS.has(student.blockingStep)) {
+      student.blockingStep = 'None';
+    }
+    await student.save();
+  }
+  return status;
+};
 
-//   if (status === 'APPROVED') {
-//     // 2. Remove the course from any unprocessed draft schedules
-//     const course = await Course.findById(request.course);
-//     if (!course) throw new Error('Course not found');
+// Req. 64 — a removal is only valid for first makeup eligibility, second makeup eligibility
+// (one or two failed courses), or deferral (more than 157 completed hours, or a restricted pair).
+const DEFERRAL_HOURS_THRESHOLD = 157;
+const validateRemovalReason = async (student, reason) => {
+  const text = String(reason || '').toLowerCase();
+  if (/first\s+makeup/.test(text)) return { valid: true };
 
-//     const draft = await DraftSchedule.findOne({ student: request.student });
-//     if (draft) {
-//       const initialLength = draft.slots.length;
-//       draft.slots = draft.slots.filter(slot => slot.courseCode !== course.courseCode);
+  const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode creditHours').lean();
 
-//       if (draft.slots.length !== initialLength) {
-//         await draft.save();
-//       }
-//     }
-//   }
+  if (/second\s+makeup/.test(text)) {
+    const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
+    if (failed.size < 1 || failed.size > 2) {
+      return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
+    }
+    return { valid: true };
+  }
 
-//   return request;
-// };
+  if (/restricted\s+pair/.test(text)) return { valid: true };
 
+  if (/deferral|157/.test(text)) {
+    const done = new Map();
+    records.forEach((r) => {
+      if (r.status === 'COMPLETED' && r.course) done.set(r.course.courseCode, r.course.creditHours || 0);
+    });
+    const hours = [...done.values()].reduce((a, b) => a + b, 0);
+    if (hours <= DEFERRAL_HOURS_THRESHOLD) {
+      return { valid: false, message: `A deferral needs more than ${DEFERRAL_HOURS_THRESHOLD} completed credit hours (student has ${hours})` };
+    }
+    return { valid: true };
+  }
+
+  return { valid: false, message: 'The reason must be first makeup, second makeup, or a deferral (more than 157 completed hours or a restricted pair)' };
+};
 
 const processRemovalRequest = async (requestId, status, note, respondedById) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
   if (!request) throw new Error('Request not found');
+  // Req. 69 — a request is decided once.
+  if (request.status !== 'PENDING') {
+    const error = new Error(`Request is already ${String(request.status).toLowerCase()}`);
+    error.statusCode = 400;
+    throw error;
+  }
 
   request.status = status;
   request.responseNote = note;
   request.respondedAt = new Date();
   if (respondedById) request.respondedBy = respondedById;
   await request.save();
+  await refreshWorkflowStatus(request.student);
 
   if (status === 'APPROVED') {
     const course = await Course.findById(request.course);
@@ -657,7 +658,6 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
 
     // Exclude courses already added to current draft
     // Retain courses in list with In Draft indicator instead of vanishing
-    // if (coursesInDraft.has(course.courseCode)) continue;
 
     // Exclude mandatory course candidates (failed or unattended core, unless removal approved)
     const isFailedMandatory =
@@ -831,12 +831,12 @@ const ensureEditableAndRevertToDraft = async (student, draft) => {
     error.statusCode = 400;
     throw error;
   }
-  if (draft && draft.status !== 'ACTIVE') {
-    draft.status = 'ACTIVE';
+  if (draft && draft.status !== 'Draft') {
+    draft.status = 'Draft';
     await draft.save();
   }
   if (student && student.workflowStatus !== 'Draft') {
-    student.workflowStatus = 'Draft';
+    setWorkflowStatus(student, 'Draft');
     student.blockingStep = 'Draft under revision by advisor';
     await student.save();
   }
@@ -846,6 +846,7 @@ const ensureEditableAndRevertToDraft = async (student, draft) => {
       { $set: { scheduleStatus: 'Draft' } }
     );
   }
+  if (student) await refreshWorkflowStatus(student);
 };
 
 const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
@@ -880,7 +881,7 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
@@ -935,7 +936,7 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     creditHours: course.creditHours || 0,
     isMandatory: false,
   });
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   // 7. Progress/revert student workflow status and blockingStep to Draft (and hide ProcessedSchedule if re-editing)
@@ -1049,7 +1050,7 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   // 6. Remove course and its slots from draft
   draft.courses = (draft.courses || []).filter((c) => c.courseCode !== targetCode);
   draft.slots = (draft.slots || []).filter((s) => s.courseCode !== targetCode);
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1160,7 +1161,7 @@ const getDraftSchedule = async (student, termIdentifier) => {
     term: termName,
     courses: [],
     slots: [],
-    status: 'ACTIVE',
+    status: 'Draft',
     version: 1,
   };
 
@@ -1201,7 +1202,7 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
@@ -1211,7 +1212,7 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
   if (Array.isArray(draftData.slots)) {
     draft.slots = draftData.slots;
   }
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1499,7 +1500,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
@@ -1642,7 +1643,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     });
   }
 
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1784,7 +1785,7 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
     instructor: newSlot.offering?.instructors?.[0] || 'TBA',
   };
 
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1851,7 +1852,7 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 
   // 4. Remove from draft.slots
   draft.slots.splice(slotIndex, 1);
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -2157,8 +2158,8 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
   }
 
   // 2-4. Transition draft status, update student workflowStatus, and sync ProcessedSchedule in parallel
-  draft.status = 'READY_FOR_REVIEW';
-  student.workflowStatus = 'Ready for Student Review';
+  draft.status = 'Ready for Student Review';
+  setWorkflowStatus(student, 'Ready for Student Review');
   student.blockingStep = 'Waiting on student review';
 
   const [, , processed] = await Promise.all([
@@ -2297,11 +2298,11 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
   }
 
   // 4. Update draft status
-  draft.status = 'FINALIZED';
+  draft.status = 'Processed';
   await draft.save();
 
   // 5. Update student workflowStatus and clear blockingStep
-  student.workflowStatus = 'Processed';
+  setWorkflowStatus(student, 'Processed');
   student.blockingStep = 'None';
   await student.save();
 
@@ -2399,10 +2400,10 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     throw error;
   }
 
-  // Reopen is valid if student is Processed, Ready for Student Review, Ready to Process, or draft is FINALIZED/READY_FOR_REVIEW
+  // Reopen is valid if student is Processed, Ready for Student Review, Ready to Process, or the draft is Processed/Ready for Student Review
   const canReopen =
     ['Processed', 'Ready for Student Review', 'Ready to Process'].includes(student.workflowStatus) ||
-    ['FINALIZED', 'READY_FOR_REVIEW'].includes(draft.status);
+    ['Processed', 'Ready for Student Review'].includes(draft.status);
 
   if (!canReopen) {
     const error = new Error('Only processed or ready for review schedules can be reopened.');
@@ -2412,11 +2413,11 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
 
   // 1. Increment version & revert status to ACTIVE
   draft.version = (draft.version || 1) + 1;
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
-  // 2. Revert student workflowStatus to Draft and update blockingStep
-  student.workflowStatus = 'Draft';
+  // 2. Mark the student Reopened (behaves as Draft until the first edit) and update blockingStep
+  setWorkflowStatus(student, 'Reopened');
   student.blockingStep = 'Draft under revision by advisor';
   await student.save();
 
@@ -2472,7 +2473,9 @@ module.exports = {
   checkBachelorProjectEligibility,
   validateBachelorProjectConstraints,
   calculateScheduleStatus,
+  refreshWorkflowStatus,
   processRemovalRequest,
+  validateRemovalReason,
   resolveAcademicTerm,
   getEligibleOtherCourses,
   getUnresolvedMandatoryCourses,

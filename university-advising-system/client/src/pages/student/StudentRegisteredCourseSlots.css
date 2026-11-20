@@ -1,0 +1,11 @@
+/* ── StudentRegisteredCourseSlots: styles moved out of inline style props ── */
+
+.student-registered-course-slots__div-1 {
+  font-family: var(--font-family);
+  color: var(--color);
+  padding-bottom: 2rem;
+}
+
+.student-registered-course-slots__h3-1 {
+  font-weight: 700;
+}

@@ -1,8 +1,10 @@
+// Requirements: 118 — probation evaluation
+
 const mongoose = require('mongoose');
 const AcademicTerm = require('../models/AcademicTerm');
 const Student = require('../models/Student');
 const probationService = require('../services/probationService');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -44,6 +46,7 @@ async function resolveTerm({ termId, termName } = {}) {
  *
  * With no term selector, the currently ACTIVE term is used.
  */
+// Req. 118
 exports.evaluate = async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -82,6 +85,7 @@ exports.evaluate = async (req, res, next) => {
  * evaluated, which finished terms are still pending, and the current
  * probation streak of every active advising student.
  */
+// Req. 118
 exports.getStatus = async (req, res, next) => {
   try {
     const now = new Date();
