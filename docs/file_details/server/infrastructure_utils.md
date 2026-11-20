@@ -85,7 +85,6 @@ Socket.IO wiring on the existing HTTP server.
 | `controllers/extraHoursController.js` | `chooseSettlement` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/extraHoursController.js` | `payRequest` | `PAYMENT / PAID` |
 | `controllers/extraHoursController.js` | `refundOrCancel` | `REFUND / REFUNDED\|CANCELLED` |
-| `controllers/deferredChargeController.js` | `createDeferredCharge` | `DEFERRED_CHARGE / DEFERRED` |
 | `controllers/exitExamController.js` | `updateExitExamDecision` | `EXIT_EXAM / APPROVED\|REJECTED` |
 | `controllers/graduationController.js` | `decidePlan` | `GRADUATION_PLAN / ACCEPTED\|REJECTED` (hook ready, endpoint is a handoff) |
 | `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |

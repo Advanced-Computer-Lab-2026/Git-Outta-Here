@@ -127,6 +127,22 @@ Semantic logout (stateless JWT).
 - **Auth**: Required (JWT)
 - **Response**: `200 OK`
 
+## Profile and user accounts
+
+### `GET /api/profile/me` (Req. 4)
+The logged-in user's own profile, built by `userProfileService.buildProfile` (the same payload as `GET /api/auth/me` and the login response). There is no id parameter, so a user can only read their own profile.
+- **Response**: `200 OK` `{ "data": { "user": { "id", "name", "email", "role" (lower case), "accountStatus", "memberSince", ... } } }`; students also receive their academic fields and advisor.
+- **Errors**: `404` when the user no longer exists.
+
+### `GET /api/users` (ADMINISTRATOR, Req. 10)
+Every account with `fullName`, `email`, `role` and `status` (used by the administrator's Users page). `403` for other roles.
+
+### `PUT /api/users/status` (ADMINISTRATOR, Req. 10)
+Activates or deactivates an account.
+- **Body**: `{ "id": "<user _id>", "status": "ACTIVE" | "INACTIVE" }`.
+- **Effect**: a deactivated user cannot log in and every token they hold stops working immediately (see the next section).
+- **Response**: `200 OK` with the updated user. **Errors**: `400` missing fields or invalid status; `404` unknown user; `403` for other roles.
+
 ## Account status on every request
 
 Every protected route answers `401` (`Account is deactivated or no longer exists`) when the token's user is deleted or its `status` is not `ACTIVE`, even if the token itself is still valid.

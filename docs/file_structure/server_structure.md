@@ -89,11 +89,10 @@ university-advising-system/server/
 │   ├── paymentRoutes.js                  # Routes for /api/payments
 │   ├── preferenceRoutes.js               # Routes for /api/preferences
 │   ├── probationRoutes.js                # Routes for /api/probation (Req. 118)
-│   ├── profileRoutes.js                  # Routes for /api/profiles
+│   ├── profileRoutes.js                  # Routes for /api/profile
 │   ├── scheduleRoutes.js                 # Routes for /api/schedule
 │   ├── slotChangeRoutes.js               # Routes for /api/slot-change
 │   ├── studentRoutes.js                  # Routes for /api/students
-│   ├── swapRoutes.js                     # Routes for /api/swap
 │   ├── templateRoutes.js                 # Routes for /api/templates
 │   ├── termRoutes.js                     # Routes for /api/terms
 │   ├── userRoutes.js                     # Routes for /api/users
@@ -102,15 +101,6 @@ university-advising-system/server/
 │   └── migrateStatuses.js                # One-off migration of stored statuses to the requirement values (--dry-run first)
 ├── seed/                                 # Database initialization
 │   ├── data/                             # JSON files containing initial seed data
-│   ├── scripts/                          # Test-assisting seed scripts (run manually)
-│   │   ├── linkTemplateSlots.js          # Links template slots to course slots (supports --dry-run)
-│   │   ├── resetAdvisingReminderDemo.js  # Resets the advising-deadline reminder demo (Req. 121)
-│   │   ├── resetProbationDemo.js         # Resets the probation warning demo (Req. 118)
-│   │   ├── seedNotifications.js          # Populates test notifications for seeded users
-│   │   ├── seedProfiles.js               # Creates test students/advisors and prints JWT tokens. Run first
-│   │   ├── seedTestingStudent.js         # Creates a specific student persona for edge-case testing
-│   │   ├── seedTranscripts.js            # Generates AcademicRecord entries for transcript testing
-│   │   └── seedWallet.js                 # Initializes test wallets and transactions
 │   └── seed.js                           # Script to populate the database with initial data
 ├── services/                             # Core business logic used by controllers
 │   ├── advisingReminderService.js        # Req. 121 advising-deadline reminder evaluation, mail + notification, scheduler

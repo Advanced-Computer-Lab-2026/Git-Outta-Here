@@ -22,20 +22,12 @@ server/seed/
 │   ├── extraHours.json
 │   ├── graduationPlans.json
 │   ├── normalStudents.json
+│   ├── notifications.json
 │   ├── registeredStaff.json
 │   ├── schedulingPreferences.json
 │   ├── studentSchedules.json
 │   ├── transcripts.json
 │   └── wallets.json
-└── scripts/               # Standalone helper scripts (run manually when needed)
-    ├── linkTemplateSlots.js
-    ├── resetAdvisingReminderDemo.js
-    ├── resetProbationDemo.js
-    ├── seedNotifications.js
-    ├── seedProfiles.js
-    ├── seedTestingStudent.js
-    ├── seedTranscripts.js
-    └── seedWallet.js
 ```
 
 ---
@@ -44,7 +36,7 @@ server/seed/
 
 | File | Model(s) Populated | Records | Purpose |
 | :--- | :--- | :---: | :--- |
-| `academicTerm.json` | `AcademicTerm` | 3 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +14 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`) |
+| `academicTerm.json` | `AcademicTerm` | 3 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`) |
 | `administrator.json` | `User` (`ADMINISTRATOR`) | 1 | Albus Dumbledore (`albus.dumbledore@guc.edu.eg`) |
 | `coordinator.json` | `User` (`COORDINATOR`) | 1 | Minerva McGonagall (`minerva.mcgonagall@guc.edu.eg`) |
 | `registeredStaff.json` | `RegisteredStaff` | 11 | Pre-registered GUC staff emails |
@@ -57,6 +49,7 @@ server/seed/
 | `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses) |
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
+| `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
 | `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active `5,000 EGP` wallets for all 16 advising students + ledger transactions |
 | `extraHours.json` | `ExtraHoursRequest` + `DeferredCharge` | 1 | Ahmed Ali's approved & deferred extra-hours request (`3,200 EGP`) |
 | `graduationPlans.json` | `GraduationPlan` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
@@ -142,7 +135,7 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 - **How It Works:**
   1. **Automatic Server Boot Scheduler:** 30 seconds after the server starts, `probationService.runDueEvaluations()` evaluates the finished term `Spring 2026` (`termOrdinal: 6078`). Combined with `Winter 2025` (`6077`), Salma reaches **2 consecutive semesters on probation (`streak = 2`)** and automatically receives the `PROBATION_WARNING` email to `salma.elghroury@student.guc.edu.eg` and an in-app notification.
   2. **Manual API Trigger:** Calling `POST /api/probation/evaluate` (which defaults to active term `Winter 2026`, `termOrdinal: 6080`) combines with `Summer 2026` (`6079`) to also trigger the warning email and in-app notification.
-  3. **Reset Helper:** Run `node seed/scripts/resetProbationDemo.js` from `server/` to reset Salma's evaluation and re-demo at any time.
+  3. **Repeating the demo:** run `npm run seed` again to restore Salma's history and clear the evaluation.
 
 ### 6.2 Graduation Plans & Exit Exam Requests (Reqs 103–115)
 - **Pre-Seeded Records:** `graduationPlans.json` (`[]`) and `exitExamRequests.json` (`[]`) are intentionally empty so all requirements 103–115 can be tested live from scratch on **Youssef Ayman Mansour** (`64-10005`, `youssef.ayman@student.guc.edu.eg`, Sem 9 CS, Advisor: **Mina Abdelmassih**).

@@ -343,8 +343,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /schedules/:id/swap-eligible-groups`
 - `GET /schedules/:id/weekly`
 - `GET /schedules/available-groups?term=:id`
-- `GET /schedules/my?termId=:id`
-- `GET /schedules/normal-students`
 - `GET /schedules/slots/my`
 - `GET /schedules/swaps/eligible`
 - `GET /schedules/swaps/my`
@@ -353,8 +351,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `PATCH /schedules/swaps/:id/withdraw`
 - `POST /schedules/:id/accept`
 - `POST /schedules/assign-group`
-- `POST /schedules/bulk-assign`
-- `POST /schedules/generate`
 - `POST /schedules/slots/request`
 - `POST /schedules/swaps`
 
@@ -371,7 +367,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /students/advising-details/:id`
 - `GET /students/filter`
 - `GET /students/search`
-- `GET /swaps`
 - `PATCH /students/:id/advisor`
 
 ### `templateService`

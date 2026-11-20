@@ -1,33 +1,10 @@
 // Requirements: 94 — payment receipts
 
 const Payment = require('../models/Payment');
-const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const User = require('../models/User');
 const { createReceiptPDF } = require('../utils/receiptPdf');
-const { successResponse, errorResponse } = require('../utils/response');
-
-// Controller: Tuition and advising payment processing
-exports.getAll = async (req, res, next) => {
-  try {
-    const payments = await Payment.find().sort({ createdAt: -1 });
-    return successResponse(res, payments, 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    const payment = await Payment.findById(req.params.id)
-      .populate('student')
-      .populate('extraHoursRequest');
-    if (!payment) return errorResponse(res, 'Payment not found', 404);
-    return successResponse(res, payment, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
+const { errorResponse } = require('../utils/response');
 
 // Req. 94: Download official payment receipt PDF
 exports.downloadReceiptPDF = async (req, res, next) => {

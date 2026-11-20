@@ -319,3 +319,8 @@ university-advising-system/client/
 - **`src/components/layout/`** is the single layout for all roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` are seven-line wrappers that pass a role configuration from `layout/roles/` to `AppShell`. Routes import the wrappers.
 - **`src/pages/<role>/`** contains the route-level pages. A page that had inline styles now has a `<Page>.css` next to it; the shared look comes from `src/styles/`.
 - Several file names exist in more than one role folder (for example `StudentsPage.jsx`, `ProfilePage.jsx`, `RequestsPage.jsx`). Their generated CSS classes carry the folder name (`student-requests-page__…`, `advisor-requests-page__…`) so they never collide.
+
+## Components with no importer
+
+These 0 files are not imported by any other file in `src/`. They are leftovers from earlier scaffolding and have not been deleted; confirm before removing any of them.
+

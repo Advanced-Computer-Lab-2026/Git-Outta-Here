@@ -1,65 +1,102 @@
-# Financials & Wallet API
+# Financials, Extra Hours and Wallet API
 
-Handles payments for extra hours and the student's virtual wallet balance.
+Extra credit hours (Req. 83-102): an advisor requests them, the coordinator decides, the student settles the cost (wallet, sandbox card or installment deferral), and the coordinator can reverse a settled request. Also the student's wallet history and the receipts.
 
 ## General Information
-- **Base URL**: `/api/wallet` (for wallet/history) and `/api/payments` / `/api/extra-hours`
-- **Auth Header**: Required (JWT)
+- **Base URLs**: `/api/extra-hours`, `/api/wallet`, `/api/payments`, `/api/deferred-charges`
+- **Auth Header**: Required (JWT).
+- **Controllers**: `extraHoursController.js`, `walletController.js`, `paymentController.js`, `deferredChargeController.js`; **Models**: `ExtraHoursRequest`, `Wallet`, `WalletTransaction`, `Payment`, `DeferredCharge`.
+- Routes with roles: [endpoint_index.md](endpoint_index.md).
+
+## Request lifecycle
+`status`: `PENDING` -> `APPROVED` or `REJECTED`; a pending request can be `WITHDRAWN`, an approved one `CANCELLED`.
+`settlementStatus` (only after approval): `Awaiting Payment Choice` -> `Paid` or `Deferred to Next Installment`; a declined card sets `Failed` (the student may retry or defer); a cancelled unsettled request becomes `Cancelled`; a reversed one `Refunded`.
+Price per credit hour: EGP 800 for a new course, EGP 1,000 for a repeated course. The hours become active (`student.approvedExtraHours`, `isApplied: true`) when the request is paid or deferred.
 
 ---
 
-## Wallet Endpoints (`/api/wallet`)
+## Extra-hours endpoints (`/api/extra-hours`)
 
-### 1. `GET /history/:studentId`
-Fetches the wallet balance and a chronological ledger of all transactions (newest first). Each entry has `amount`, `type` (`payment`, `debit` or `refund`), `createdAt`, `relatedRequest` and `resultingBalance`.
-- **Auth**: Required. A student can only request their own student ID (`403` otherwise); a Coordinator or Administrator can look up any student; other roles get `403`.
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "data": {
-      "balance": 150.00,
-      "transactions": [
-        { "_id": "...", "amount": 50, "type": "refund", "relatedRequest": "...", "resultingBalance": 200, "createdAt": "..." },
-        ...
-      ]
-    },
-    "message": "Fetched real wallet history"
-  }
-  ```
+### `POST /` (ADVISOR, Req. 83)
+- **Body**: `{ "studentId": "<student _id>", "termId": "<term _id>", "requestedCourses": [{ "courseId": "...", "isRepeated": false }] }`.
+- **Rules**: the caller must be the student's **assigned advisor**; probation students cannot receive extra hours; the requested hours may be at most 3 (students not graduating within one year) or up to a total of 34 including the semester allowance (semesters 9-10).
+- **Returns**: `201` the request (`PENDING`) with `itemizedCost: { totalHours, subtotals: [{ courseCode, creditHours, pricePerHour, subtotal }], totalCost }`; coordinators are notified.
+- **Errors**: `400` missing fields, probation student, limit exceeded; `403` no advisor profile or not the assigned advisor; `404` student or course.
 
-### 2. Wallet records
-- `GET /`, `GET /:id`, `POST /` (internal management of wallet accounts).
+### `GET /` (STUDENT, ADVISOR, COORDINATOR, Req. 84-86)
+A student sees their own requests, an advisor the requests they submitted, a coordinator all. Coordinators may filter with `studentId` (partial match), `advisorId`, `decision` (status), `settlementOption`, `settlementStatus`. Each item has the student, advisor and term populated, newest first.
+
+### `GET /my` (STUDENT, Req. 88, 90)
+The student's requests with their settlement state. **Errors**: `404` no student profile.
+
+### `GET /my/settlements` (STUDENT, Req. 97)
+The student's settlement history: one record per approved, cancelled, withdrawn, paid, deferred or refunded request, with its settlement option (`WALLET`, `GATEWAY`, `INSTALLMENT`, `PENDING`, with a readable label), settlement status, and the related payment or deferred charge.
+
+### `GET /financials` (COORDINATOR, ADMINISTRATOR, Req. 101)
+All requests with student name and email, newest first (financial records).
+
+### `GET /:id` (STUDENT, ADVISOR, COORDINATOR, Req. 84, 88)
+One request with itemized cost. A student can open only their own (`403` otherwise); `404` when unknown.
+
+### `PUT /:id` (COORDINATOR, Req. 87)
+- **Body**: `{ "status": "APPROVED" | "REJECTED", "coordinatorResponse": "optional" }`.
+- **Rules**: only a `PENDING` request can be decided. Approval sets `settlementStatus` to `Awaiting Payment Choice` without activating any hours.
+- **Effect**: the student's workflow status is recalculated and the student is notified.
+- **Errors**: `400` invalid status or already decided; `404`.
+
+### `PUT /:id/withdraw` (ADVISOR, Req. 96)
+The requesting advisor withdraws a `PENDING` request.
+- **Errors**: `400` approved (use cancel), rejected, already withdrawn or cancelled, paid or deferred; `403` not the requesting advisor; `404`.
+
+### `PATCH /:id/cancel` (ADVISOR, STUDENT, COORDINATOR, Req. 98-101)
+Withdraws a `PENDING` request (`WITHDRAWN`) or cancels an `APPROVED` one (`CANCELLED`).
+- **Auth**: an advisor only for requests they made, a student only for their own.
+- **Body**: `{ "reason": "optional note" }`.
+- **Settled requests**: when `settlementStatus` is `Paid` or `Deferred to Next Installment`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification; the coordinator completes the reversal with `POST /:id/refund`. An unsettled cancellation sets `settlementStatus` to `Cancelled`.
+- **Errors**: `400` already closed or reversed; `403`; `404`.
+
+### `POST /:id/settlement-choice` (STUDENT, Req. 90-92)
+- **Body**: `{ "choice": "INSTALLMENT" | "PAY_NOW" }`.
+- **INSTALLMENT**: creates a `DeferredCharge` (`OUTSTANDING`, with an installment reference), sets `settlementStatus` to `Deferred to Next Installment`, activates the hours and notifies the student. **PAY_NOW**: keeps `Awaiting Payment Choice` and tells the student to pay by wallet or gateway.
+- **Errors**: `400` invalid choice, not approved, already paid or already deferred; `403` not the owner; `404`.
+
+### `POST /:id/pay` (STUDENT, Req. 91, 93)
+- **Body**: `{ "paymentMethod": "WALLET" | "GATEWAY", "testCardNumber"?, "cardLast4"?, "cardBrand"? }`.
+- **WALLET**: needs a balance of at least the total cost; debits the wallet, writes a transaction, creates a `Payment`, sets `Paid`, activates the hours and notifies the student.
+- **GATEWAY** (sandbox, nothing is charged): the test cards `4000000000000002` (declined), `...0115` (insufficient funds), `...0069` (wrong CVC) and `...0010` (expired) answer `402` and set `settlementStatus` to `Failed` with a `PAYMENT_FAILED` history entry; `cancelled: true` in the body answers `400` with no change; any other card succeeds like the wallet payment. Card numbers and CVVs are never stored.
+- **Errors**: `400` invalid method, not approved, already paid or deferred, insufficient wallet balance; `402` declined card; `403` not the owner; `404`.
+
+### `POST /:id/refund` (COORDINATOR, ADMINISTRATOR, Req. 102)
+Reverses a settled request that was **cancelled**.
+- **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft and processed schedules, the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
+- **Errors**: `400` not cancelled, unpaid (`Awaiting Payment Choice` or `Failed`) or already reversed; `404`.
+
+### `GET /:id/document` and `GET /:id/document/pdf` (any logged-in user, Req. 94)
+The financial document of a **paid or deferred** request (JSON, or a PDF download). A student can open only their own (`403`); `400` for a request that is neither paid nor deferred; `404`.
+
+### `GET /:id/history` (any logged-in user, Req. 95)
+The decision and settlement timeline of a request (submitted, approved or rejected, payment choice, paid, failed, deferred, hours activated, withdrawn, cancelled, refunded). A student can open only their own (`403`); `404`.
 
 ---
 
-## Payments & Extra Hours Endpoints
+## Wallet (`/api/wallet`)
 
-### `POST /api/extra-hours`
-Creates a request for additional credit hours.
-- **Auth**: Required (`ADVISOR`).
-- **Response**: `201 Created`. Active coordinators receive an `EXTRA_HOURS / SUBMITTED` notification (Req. 120).
+### `GET /history/:studentId` (STUDENT, COORDINATOR, ADMINISTRATOR, Req. 89)
+The wallet balance and the ledger, newest first. Each entry has `amount`, `type` (`payment`, `debit` or `refund`), `createdAt`, `relatedRequest` and `resultingBalance`. A student can request only their own student ID (`403` otherwise); a missing student or wallet gives `{ balance: 0, transactions: [] }`.
+```json
+{ "success": true, "data": { "balance": 150, "transactions": [
+  { "_id": "...", "amount": 50, "type": "refund", "relatedRequest": "...", "resultingBalance": 200, "createdAt": "..." } ] },
+  "message": "Fetched real wallet history" }
+```
 
-### `PATCH /api/extra-hours/:id/cancel`
-Withdraws a `PENDING` request (sets `status` to `WITHDRAWN`) or cancels an `APPROVED` request (sets `status` to `CANCELLED`).
-- **Auth**: `ADVISOR` (only the requesting advisor), `STUDENT` (only the request owner), or `COORDINATOR`.
-- **Body**: `{ "reason": "optional note" }`
-- **Settled requests**: when `settlementStatus` is `Paid` or `Deferred to Next Installment`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification. Nothing is refunded yet — the coordinator completes the reversal through `POST /api/extra-hours/:id/refund`.
-- **Errors**: `400` if the request is already closed or reversed; `403` if the caller does not own the request; `404` if it does not exist.
-- **Response**: `200 OK` with the updated request.
+## Receipts (`/api/payments`)
 
-### `POST /api/extra-hours/:id/refund`
-Refunds a paid extra-hours charge to the student wallet or cancels an unpaid deferred charge, then revokes the related courses and records the reversal in `refundHistory`.
-- **Auth**: `COORDINATOR` or `ADMINISTRATOR`.
-- **Response**: `200 OK` with the updated request.
+### `GET /:id/pdf` (any logged-in user, Req. 94)
+Downloads the payment receipt as a PDF. `:id` is the payment `_id` or its transaction reference. A student can open only their own (`403`); `404` when unknown.
 
-### Payment receipts (`/api/payments`)
-- `GET /api/payments`, `GET /api/payments/:id` and `GET /api/payments/:id/pdf` (receipt PDF). Payments are created by `POST /api/extra-hours/:id/pay`.
+## Deferred charges (`/api/deferred-charges`)
 
-## Extra-hours rules
-
-- `POST /api/extra-hours`: only the student's assigned advisor (`403`); at most 3 extra hours, or up to 34 total hours (allowance + extra) for semesters 9-10 (`400`).
-- `PUT /api/extra-hours/:id` and exit-exam decisions: only `PENDING` requests can be decided (`400`).
-- `POST /api/extra-hours/:id/pay`: a declined card answers `402` and sets `settlementStatus` to `Failed` (the student may retry or defer).
-- `POST /api/extra-hours/:id/refund`: only for a `CANCELLED` request; revokes the activated hours.
-- Graduation: planned terms must be valid, current-or-future Winter/Spring/Summer terms within the allowance + approved extra hours; only the creating advisor can update, delete or submit a draft; submission always checks that every remaining core course is assigned or covered by an approved exit exam; an exit exam is only for a student with exactly one failed course (that course).
+- `GET /my` (STUDENT, Req. 97): the student's `OUTSTANDING` deferred charges with the request's hours and cost.
+- `GET /` (COORDINATOR, ADMINISTRATOR): every deferred charge.
+- `GET /:id/pdf` (any logged-in user, Req. 94): the deferral confirmation PDF; `:id` is the charge `_id` or its installment reference. A student can open only their own (`403`); `404`.
+Deferred charges are created by `POST /api/extra-hours/:id/settlement-choice` with `INSTALLMENT`.

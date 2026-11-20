@@ -5,7 +5,7 @@ Handles the specific delivery of courses within an academic term, including time
 ## General Information
 - **Base URL**: `/api/offerings`
 - **Auth Header**: Required (JWT)
-- **Access Control**: **Administrator only**.
+- **Access Control**: `GET /`, `GET /:id` and `GET /:id/slots` are open to ADMINISTRATOR, COORDINATOR and ADVISOR (advisors browse published offerings while building schedules); every route that changes data is **ADMINISTRATOR only**.
 
 ---
 
@@ -81,3 +81,10 @@ Updates offering details (instructors, eligible groups, status).
 ### 10. `PUT /:id/slots/:slotId`
 Updates a specific slot's time, room, or capacity.
 - **Error Codes**: `409 Conflict` if the new capacity is less than the current `assignedCount`, or if a room conflict is detected.
+
+### 11. `POST /duplicate`
+Copies the offerings of one term into another (Req. 24).
+- **Body**: `{ "targetTermId": "...", "sourceTermId": "..." }` or `{ "targetTermId": "...", "sourceYear": 2026, "sourceSeason": "Winter" }`.
+- **Logic**: for every source offering whose course has no offering in the target term yet, creates a **draft** offering (same instructors and eligible groups) and copies its slots with `assignedCount` reset to 0. Courses that already have an offering in the target term are skipped. If anything fails the partly created offering is removed. Afterwards the new slots are checked for schedule conflicts in the target term.
+- **Returns**: `200 OK` `{ created: [courseCodes], skipped: [courseCodes], conflicts: [...], message? }`.
+- **Error Codes**: `400` missing `targetTermId`, missing source selector, or source and target are the same term; `404` source or target term not found.

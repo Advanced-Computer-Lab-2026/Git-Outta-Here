@@ -226,37 +226,6 @@ exports.getSwapEligibleGroups = async (req, res, next) => {
     return successResponse(res, eligible, 'Fetched eligible groups');
   } catch (e) { next(e); }
 };
-// Replace the existing getNormalStudentsForAssign with this:
-// Req. 30
-exports.getNormalStudentsForAssign = async (req, res, next) => {
-  try {
-    const students = await Student.find({ studentType: 'NORMAL' })
-      .populate('user', 'fullName email')
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } }); // Added advisor populate
-    
-    const schedules = await ProcessedSchedule.find({});
-    const scheduleMap = {};
-    schedules.forEach(s => { scheduleMap[s.student.toString()] = s; });
-
-    const result = students.map(st => {
-      const schedule = scheduleMap[st._id.toString()];
-      return {
-        _id: st._id,
-        studentId: st.studentId,
-        fullName: st.user?.fullName || 'N/A',
-        major: st.major,
-        semester: st.currentSemester,
-        gpa: st.gpa, // Added
-        standing: st.academicStanding, // Added
-        advisor: st.advisor?.user?.fullName || 'None', // Added
-        studyGroup: st.studyGroup,
-        isAssigned: !!schedule,
-      };
-    });
-
-    return successResponse(res, result, 'Fetched students for assignment');
-  } catch (e) { next(e); }
-};
 // Req. 30
 exports.getAvailableGroups = async (req, res, next) => {
   try {
@@ -276,91 +245,6 @@ exports.getAvailableGroups = async (req, res, next) => {
       label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${(t.slots || []).map(s => s.courseCode).filter(Boolean).join(', ')}`
     }));
     return successResponse(res, groups, 'Fetched groups');
-  } catch (e) { next(e); }
-};
-
-//bulking the thing 
-// Req. 30
-exports.bulkAssignGroup = async (req, res, next) => {
-  try {
-    const { studyGroup, term, limit = 30, major, semester } = req.body;
-    
-    // 1. Find the template using ONLY the group and term (safest way)
-    // Using $or to match whether the DB stores it as a String "1" or Number 1
-    const tpl = await ScheduleTemplate.findOne({ 
-      term,
-      $or: [
-        { studyGroup: studyGroup },
-        { studyGroup: Number(studyGroup) }
-      ]
-    });
-
-    if (!tpl) return errorResponse(res, 'No template found for that group/term', 404);
-
-    // 2. Find the students
-    const query = { studentType: 'NORMAL' };
-    // Case-insensitive match for major (so 'cs' matches 'CS')
-    if (major) query.major = { $regex: new RegExp(`^${major}$`, 'i') }; 
-    // Ensure semester is a number
-    if (semester) query.currentSemester = Number(semester);
-
-    const students = await Student.find(query).limit(Number(limit));
-
-    if (students.length === 0) {
-      return errorResponse(res, 'No students found matching criteria', 404);
-    }
-
-    // 3. Loop and assign
-    for (const student of students) {
-      student.studyGroup = studyGroup;
-      setWorkflowStatus(student, 'Schedule Assigned');
-      student.blockingStep = 'None'; 
-      await student.save();
-
-      await ProcessedSchedule.findOneAndUpdate(
-        { student: student._id, term },
-        {
-          $set: {
-            studyGroup,
-            slots: tpl.slots, // Includes Lecture, Tutorial, and Lab
-            scheduleStatus: 'Processed',
-          },
-        },
-        { upsert: true, new: true }
-      );
-      for (const slot of tpl.slots) {
-        if (slot.slotId) {
-          await CourseSlot.updateOne(
-            { _id: slot.slotId },
-            { $inc: { assignedCount: 1 } }
-          );
-        }
-      }
-
-      // Requirement 123 — Automatically record schedule processing in ActivityLog
-      const staffUserId = req.user?.id || req.user?._id;
-      if (staffUserId) {
-        const ActivityLog = require('../models/ActivityLog');
-        await ActivityLog.create({
-          studentId: student._id,
-          action: 'PROCESSED',
-          scheduleVersion: 1,
-          userId: staffUserId,
-          actionDate: new Date(),
-          scheduleSnapshot: {
-            term,
-            studyGroup: String(studyGroup),
-            slots: tpl.slots || [],
-          },
-        });
-      }
-    }
-
-    return successResponse(
-      res,
-      { assignedCount: students.length, group: studyGroup },
-      `Successfully assigned ${students.length} students to Group ${studyGroup}`
-    );
   } catch (e) { next(e); }
 };
 

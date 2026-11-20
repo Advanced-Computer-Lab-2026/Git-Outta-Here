@@ -37,6 +37,6 @@ router.post('/advising-requests/:id/decision', auth, role(['ADVISOR', 'COORDINAT
   }
 });
 
-router.get('/', auth, controller.getAll);
+router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 
 module.exports = router;

@@ -1,0 +1,54 @@
+# Slot-Change and Mandatory-Removal Requests API
+
+The decision side of two request types: single-slot change requests (Req. 40-48) and mandatory-course removal requests (Req. 64-69). Students create slot-change requests through `/api/schedules/slots/...` (see [scheduling.md](scheduling.md)); advisors create removal requests through `POST /api/advisors/students/:studentIdentifier/request-mandatory-course-removal` (see [advisors.md](advisors.md)).
+
+## General Information
+- **Base URLs**: `/api/slot-changes` and `/api/mandatory-courses`
+- **Auth Header**: Required (JWT).
+- **Controllers**: `slotChangeController.js`, `mandatoryCourseController.js`; **Services**: `slotChangeService.js`, `advisingService.js` (`processRemovalRequest`); **Models**: `SlotChangeRequest`, `MandatoryCourseRemovalRequest`.
+- Routes with roles: [endpoint_index.md](endpoint_index.md).
+
+---
+
+## Slot-change requests (`/api/slot-changes`)
+
+Statuses: `Pending`, `Approved`, `Rejected`, `Withdrawn`. A pending request is rejected automatically (with an expiry note in `advisorResponse`) once its term's advising deadline has passed; this is checked when requests are listed, opened or decided, and by a scheduler every 15 minutes.
+
+### `GET /advising-requests` (ADVISOR, COORDINATOR, Req. 43-45)
+Requests of **advising** students. An advisor sees only their assigned students; a coordinator sees all.
+- **Query** (all optional, combinable): `query` (student ID, student name or course code), `status`, `advisor` (an advisor id or `me`), `course` (course code, exact), `date` (submission day, `YYYY-MM-DD`).
+- **Returns**: `200` array of `{ _id, studentId, studentName, advisorName, courseCode, componentType, currentGroup, preferenceNote, status, advisorResponse, submittedAt }`, newest first.
+
+### `GET /advising-requests/:id` (ADVISOR, COORDINATOR, Req. 46)
+Details of one request with the student's current slot and the alternative slots of the same course and component.
+- **Returns**: `{ request, schedule: { kind, term, slots }, currentSlot, alternatives: [{ slotId, groupNumber, day, startTime, endTime, room, maxCapacity, assignedCount, remainingCapacity, isAvailable, hasClash, clashWith }] }`. `isAvailable` is false when no seat is left; `hasClash` marks a timetable clash with the rest of the schedule.
+- **Errors**: `403` an advisor who is not assigned to the student; `404` request not found.
+
+### `POST /advising-requests/:id/decision` (ADVISOR, COORDINATOR, Req. 47-48)
+- **Body**: `{ "decision": "approve" | "reject", "responseNote": "optional", "replacementSlotId": "required to approve" }`.
+- **Reject**: status `Rejected`, the note is stored, the schedule is unchanged. If it was the student's last pending request, the workflow status returns to `Ready for Student Review`.
+- **Approve**: the replacement slot must be of the same component type, belong to a published offering, have a free seat and not clash with the schedule. The seat of the new slot is reserved atomically, the seat of the slot being left is released, the schedule (draft or processed) is updated and the previous slot is recorded. The student is notified either way.
+- **Errors**: `400` invalid decision, missing replacement, wrong type, unpublished offering, clash, or the request is not pending; `403` advisor not assigned to the student; `404` request, schedule or slot not found; `409` the replacement slot is full.
+
+### `GET /` (COORDINATOR)
+Pending slot-change requests with the student's name (used by the coordinator's Pending Work page).
+
+---
+
+## Mandatory-course removal requests (`/api/mandatory-courses`)
+
+Statuses: `PENDING`, `APPROVED`, `REJECTED`. All routes are COORDINATOR only.
+
+### `GET /requests` (Req. 65-67)
+List with search and filters.
+- **Query**: `q` (student ID, student or advisor name or email, course code or name), `advisorId`, `status`, `date` (`YYYY-MM-DD`) or `from`/`to` (submission range), `page` (default 1), `limit` (default 100, max 500).
+- **Returns**: `{ items: [{ id, status, reason, submittedAt, responseNote, respondedAt, student, course, advisor }], total, page, pageSize, totalPages }`.
+
+### `GET /requests/:id` (Req. 68)
+One request with the student (`studentId`, `fullName`, `gucEmail`, `faculty`, `major`, `currentSemester`, `gpa`, `academicStanding`), the course (with `prerequisites`) and the advisor. **Errors**: `400` invalid id; `404`.
+
+### `PATCH /requests/:id/respond` (Req. 69)
+- **Body**: `{ "status": "APPROVED" | "REJECTED", "note": "required" }`.
+- **Rules**: the note is required; only a `PENDING` request can be decided.
+- **Effect**: the decision, note, time and coordinator are stored and the student's workflow status is recalculated. On approval the course is removed from every draft of the student, the seats of its slots are released, and the course can no longer be re-added to a schedule.
+- **Errors**: `400` invalid status, missing note or already decided; `404` request not found.

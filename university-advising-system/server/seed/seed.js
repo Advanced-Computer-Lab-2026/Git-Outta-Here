@@ -28,6 +28,7 @@ const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
+const Notification = require('../models/Notification');
 const WalletTransaction = require('../models/WalletTransaction');
 const GraduationPlan = require('../models/GraduationPlan');
 const ExitExamRequest = require('../models/ExitExamRequest');
@@ -50,6 +51,7 @@ const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
+const notificationsData = require('./data/notifications.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -138,7 +140,7 @@ function activeTermDates(now = new Date()) {
     teachingStart: startOfDay(-60),
     teachingEnd: startOfDay(45),
     termEnd: startOfDay(60),
-    advisingDeadline: endOfDay(14),
+    advisingDeadline: endOfDay(6), // inside the 7-day reminder window, so the Req. 121 reminder can be demonstrated
     scheduleSwapDeadline: endOfDay(30),
   };
 }
@@ -926,6 +928,28 @@ async function seed() {
       }
     }
     console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
+
+    // 12b. Demo notifications for the five main accounts (Reqs 5, 117-121), so the bell has content to show
+    const notificationUsers = await User.find({ email: { $in: [...new Set(notificationsData.map((n) => n.userEmail))] } }).select('_id email');
+    const notificationUserByEmail = new Map(notificationUsers.map((u) => [u.email, u]));
+    const notificationPayloads = notificationsData
+      .filter((n) => notificationUserByEmail.has(n.userEmail))
+      .map((n) => {
+        const createdAt = new Date(Date.now() - n.hoursAgo * 60 * 60 * 1000);
+        return {
+          userId: notificationUserByEmail.get(n.userEmail)._id,
+          type: n.type,
+          title: n.title,
+          message: n.message,
+          isRead: n.isRead,
+          readAt: n.isRead ? createdAt : null,
+          metadata: { seed: 'profile-notifications' },
+          createdAt,
+          updatedAt: createdAt,
+        };
+      });
+    await Notification.insertMany(notificationPayloads);
+    console.log(`Inserted ${notificationPayloads.length} demo notifications`);
 
     // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];

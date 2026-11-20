@@ -11,18 +11,20 @@ Handles the assignment, retrieval, and modification of student schedules.
 ## Endpoints
 
 ### 1. `POST /assign-group`
-Assigns a normal student to a standard schedule group based on a template.
+Assigns (or reassigns) a normal student to a standard schedule group based on a template (Req. 30).
 - **Auth**: **Coordinator only**.
 - **Request Body**:
   ```json
-  {
-    "studentId": "64-12345",
-    "studyGroup": "1",
-    "term": "TERM_ID"
-  }
+  { "studentId": "64-20001", "studyGroup": "1", "term": "Winter 2026" }
   ```
-- **Response**: `200 OK` with the updated student record and the `ProcessedSchedule`.
-- **Error Codes**: `404 Not Found` if the student or the corresponding template for their major/semester is not found.
+  `term` is the term name.
+- **Logic**: finds the template of the student's major and semester for the group and term. A student without a schedule gets the template's slots as a `Processed` schedule, workflow status `Schedule Assigned` and an audit entry; the seat of every slot is reserved atomically. A student already in another group is moved: the new seats are reserved first, then the old ones are released. Assigning the group the student is already in changes nothing.
+- **Response**: `200 OK` with `{ student: { id, studyGroup }, schedule }`.
+- **Error Codes**: `400` missing field; `404` the student is not a normal student, or no template exists; `409` the group has no seats left.
+
+### 1b. `GET /available-groups`
+- **Auth**: Coordinator only. **Query**: `term`, `major`, `semester` (all optional).
+- **Response**: `200 OK` with templates as `{ _id, studyGroup, major, semester, term, slots, label }`.
 
 ### 2. `GET /:studentId/weekly`
 Retrieves the processed weekly calendar for a student.
@@ -80,7 +82,7 @@ Withdraws the student's own pending slot-change request.
 - **Auth**: `STUDENT` (advising student).
 - **Logic**: Only a `Pending` request may be withdrawn. Sets the status to `Withdrawn`, restores the student's workflow to `Ready for Student Review`, and sends the assigned advisor a `SLOT_CHANGE / WITHDRAWN` notification (Req. 119).
 - **Response**: `200 OK` with an empty data object.
-- **Error Codes**: `400` when the request is missing or not `Pending`.
+- **Error Codes**: `400` when the request is missing or not `Pending`; `403` when the request belongs to another student.
 
 ### 8. `POST /reminders/evaluate`
 Sends advising-deadline reminders (Req. 121) for assigned schedules that remain open before the advising deadline. Delegates to the advising reminder service (mail + in-app notification pair).
@@ -104,12 +106,49 @@ Sends advising-deadline reminders (Req. 121) for assigned schedules that remain 
 - **Error Codes**: `400` for an invalid `termId`; `401` without a JWT; `403` for a role without coordinator/administrator rights; `404` when no term matches the selector.
 
 
-## Swap and slot-change rules
+### 9. `POST /swaps` (Req. 35)
+A normal student asks to swap their whole schedule for the schedule of another group.
+- **Auth**: `STUDENT` (normal students; others get `403`).
+- **Body**: `{ "desiredGroups": ["2", "3"] }`.
+- **Logic**: needs a `Processed` schedule; the swap deadline of the term must not have passed; a student may have one open request. Only groups of the same term whose templates have exactly the same course-code set are kept; if none remain the request is refused. Creates an `Open` request with the student's current group, sets the workflow status `Swap Request Open` and notifies the student and students with a matching open request.
+- **Response**: `201 Created` with the request.
+- **Error Codes**: `400` no valid desired group, no processed schedule, an open request already exists, or the deadline passed; `403` not a normal student.
 
-- `GET /api/schedules/swaps/eligible`: open requests of the same term and course set whose requester wants the viewer's group (the viewer needs no swap request of their own).
-- `POST /api/schedules/slots/request`: `400` when the course/component/group is not in the student's schedule.
-- `PATCH /api/schedules/slots/:id/withdraw`: `403` for another student's request.
-- `GET/POST /api/slot-changes/advising-requests/:id[/decision]`: `403` for an advisor who is not assigned to the student; approval releases the seat of the slot the student leaves.
-- `POST /api/preferences/submit`: `403` for normal students; `400` from the advising deadline onwards.
-- Bachelor project (`add-bachelor-project`): Winter/Spring terms only; core and humanities limits are enforced; a pending extra-hours request for BACH801 is raised.
-- Mandatory removal: the reason must be first makeup, second makeup (1-2 failed courses) or deferral (>157 completed hours or a restricted pair); a decided request cannot be decided again (`400`).
+### 10. `GET /swaps/my` (Req. 38)
+The student's own swap requests, newest first. An `Open` request whose term's swap deadline has passed is set to `Expired` (workflow status `Swap Expired`) when listed. **Error Codes**: `403` not a normal student.
+
+### 11. `GET /swaps/eligible` (Req. 36)
+Open requests of the same term whose requester wants the viewer's group and has exactly the viewer's course set; the viewer needs no swap request of their own. The requester's identity is not returned.
+- **Response**: `200 OK` with `[{ _id, requesterGroup, desiredGroups, term, createdAt, requesterSchedule }]`.
+- **Error Codes**: `400` the viewer has no processed schedule; `403` not a normal student.
+
+### 12. `PATCH /swaps/:id/complete` (Req. 37)
+The viewer accepts an eligible open request and both students exchange groups and schedules.
+- **Logic**: the request must still be `Open`, not the viewer's own, in the same term, before the deadline, with the viewer's group among its desired groups and identical course sets. The request is claimed atomically (a second caller gets `409`); both schedules, groups and workflow statuses (`Swap Completed`) are updated and rolled back if a save fails; the other open requests of both students are closed; both students are notified.
+- **Response**: `200 OK`. **Error Codes**: `400` any rule above; `403` not a normal student; `409` already completed by another student.
+
+### 13. `PATCH /swaps/:id/withdraw` (Req. 39)
+Withdraws the student's own `Open` request before the swap deadline; workflow status `Swap Withdrawn`.
+- **Error Codes**: `400` not open or deadline passed; `403` not the owner; `404`.
+
+### 14. `GET /slots/my` (Req. 41)
+The student's slot-change requests with the replacement slot and the course name, newest first.
+
+### 15. `POST /:studentId/accept` (Req. 80, 81)
+An advising student accepts the schedule under review.
+- **Auth**: `STUDENT`, only for their own student ID (`403` otherwise).
+- **Logic**: refused while a slot-change request is pending; the schedule must be `Ready for Student Review`. It becomes `Ready to Process` and the student's workflow status `Ready to Process` (blocking step `Ready for advisor/coordinator processing`).
+- **Response**: `200 OK` with `{ schedule, workflowStatus }`. **Error Codes**: `400` pending requests or the schedule is not awaiting review; `403`; `404`.
+
+---
+
+## Scheduling preferences (`/api/preferences`, Req. 57)
+
+### `POST /api/preferences/submit`
+- **Auth**: any logged-in user with a student profile; only advising students may submit (`403` for normal students, `404` without a student profile).
+- **Body** (all optional): `termId`, `preferredDaysOff`, `preferredDaysToAttend`, `avoidedDays`, `preferredTimeSlots`, `avoidedTimeRanges`, `preferredGroups`, `priorityOrder` (arrays), `notes`.
+- **Logic**: the caller's own student record is always used. Preferences cannot be submitted from the advising deadline of the term onwards (`400`). A first submission creates the record, later ones replace it (status `SUBMITTED`). Preferences never change the schedule rules.
+- **Response**: `200 OK` with the preference record.
+
+### `GET /api/preferences/my`
+The caller's latest preference record, or `null`.

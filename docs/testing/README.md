@@ -71,12 +71,8 @@ The tests found 37 backend bugs; all are fixed and each has a normal passing tes
 - Tests that depend on a deadline create or move term dates themselves; the seeded ACTIVE term's dates are relative to the day the seed runs.
 - `submitPlan` skips the "every remaining course assigned" check when `NODE_ENV` is `test`; the graduation tests switch `config.NODE_ENV` to `development` to exercise the real rule (see BUG-028).
 
-## 4. Manual seeding helpers (for hand testing, not for Jest)
+## 4. Seed data for manual testing
 
-`university-advising-system/server/seed/scripts/` holds helpers for a real development database: `seedProfiles.js` (prints JWT tokens), `seedNotifications.js`, `seedTranscripts.js`, `seedWallet.js`, `seedTestingStudent.js`, `linkTemplateSlots.js`, `resetProbationDemo.js`, `resetAdvisingReminderDemo.js`. Run them from the repo root, for example:
-
-```powershell
-node university-advising-system/server/seed/scripts/seedProfiles.js
-```
+Everything needed for hand testing comes from the single seed script (`npm run seed`, which empties the collections first): the five main accounts, advising and normal students, schedules, wallets, extra-hours requests, transcripts, probation history and demo notifications for the five main accounts. To repeat a demo (for example the probation warning or the advising-deadline reminder), run the seed again. The active term's advising deadline is seeded 6 days ahead, inside the 7-day reminder window, so the Req. 121 reminder can be triggered with `POST /api/schedules/reminders/evaluate`.
 
 The full seed (`npm run seed`) and its accounts are described in [SEED_DATA_SUMMARY.md](SEED_DATA_SUMMARY.md).

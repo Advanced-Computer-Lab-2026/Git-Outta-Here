@@ -12,7 +12,8 @@ Handles student-specific academic records and transcript generation.
 - `GET /transcript/:studentIdentifier/:academicYear/pdf` $\rightarrow$ `studentController.downloadStudentTranscriptPDF` (Streams a PDF transcript).
 - `GET /filter` $\rightarrow$ `studentController.filter` (Advanced student search by major, semester, advisor, etc.).
 - `GET /search` $\rightarrow$ `studentController.search` (Search by student ID, name, or email).
-- `GET /:id` $\rightarrow$ `studentController.getById` (Fetches detailed student profile including advisor history).
+- `GET /:id` → `studentController.getById` (COORDINATOR, ADMINISTRATOR: detailed student profile including advisor history).
+- `GET /advising-details/:id` → `studentController.getAdvisingDetails` (ADVISOR, COORDINATOR, ADMINISTRATOR: allowance, schedule status, bachelor-project eligibility).
 - `PATCH /:id/advisor` $\rightarrow$ `studentController.assignAdvisor` (Coordinator only: assigns an advisor to a student).
 
 #### `advisorRoutes.js` (Student-related endpoints)
@@ -23,6 +24,7 @@ Provides advisor-specific views of student data.
 - `GET /advising-students/:id` $\rightarrow$ `advisorController.getAdvisingStudentDetails`.
 - `GET /scheduling-preferences/:studentIdentifier` $\rightarrow$ `advisorController.getStudentSchedulingPreferences` (Fetches latest submitted preference record).
 - `GET /mandatory-candidates/:studentIdentifier` $\rightarrow$ `advisorController.getMandatoryCourseCandidates` (Identifies failed or unattended mandatory courses).
+- `GET /students/:studentIdentifier/profile` → `studentController.getAdvisingStudentProfile` (ADVISOR: profile of an advising student). The drafting routes are documented in `advising_workflow.md`.
 
 #### `graduationRoutes.js`, `exitExamRoutes.js`, `mandatoryCourseRoutes.js`
 Handle the specialized requests associated with graduation.
@@ -47,7 +49,7 @@ The primary handler for academic records and student management.
   - **Logic**: Calls `buildTranscriptData` and pipes the result to `createTranscriptPDF` for a direct PDF stream download.
 - `assignAdvisor(req, res, next)`
   - **Logic**: 
-    1. Validates that both student and advisor are `ACTIVE`.
+    1. Validates that the student is `ACTIVE` and an `ADVISING` student and that the advisor, its user and its staff registration are `ACTIVE`.
     2. Updates `student.advisor`.
     3. Updates `student.advisorHistory` to track the transition.
     4. Creates a `ScheduleActivity` audit log entry.
@@ -63,14 +65,20 @@ The primary handler for academic records and student management.
     1. Identifies failed courses (status `FAILED` or grade `F/FF`) that haven't been waived via an approved `MandatoryCourseRemovalRequest`.
     2. Identifies unattended mandatory courses (required courses for the major that have never been attempted).
 - `requestMandatoryCourseRemoval(req, res, next)`
-  - **Logic**: Resolves the advisor and student from the route identifier, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
+  - **Logic**: Resolves the advisor and student from the route identifier, checks the reason with `advisingService.validateRemovalReason`, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
   - **Returns**: `200 OK` with the created request.
 
-#### `graduationController.js` (Req. 120)
-- `submitPlan(req, res, next)`: validates that every remaining course is assigned or covered by an approved exit exam, sets the plan to `SUBMITTED`, saves it, then sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+#### `graduationController.js` (Req. 103-107, 110-114, 120)
+Contract: [`docs/api/graduation.md`](../../api/graduation.md).
+- `createDraftPlan`, `updateDraftPlan` (Req. 103, 104): run `validatePlannedTerms` (valid and non-past Winter/Spring/Summer terms, offering season, prerequisites in an earlier planned term, per-term credits within `getCreditLimit` = semester allowance + approved extra hours, at most 34) and store the plan as a private `DRAFT`.
+- `deleteDraftPlan`, `updateDraftPlan`, `submitPlan` (Req. 104, 105, 107): only the creating advisor (`isCreatingAdvisor`; others get `404`) and only a draft. `submitPlan` always checks that every remaining core course is assigned or covered by an approved exit-exam request, sets `SUBMITTED` and sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+- `decidePlan` (Req. 113): coordinator decision with a required note (at most 1000 characters); `ACCEPTED` publishes the plan to the student, `REJECTED` returns it to its advisor as a private draft; the decision is kept in `decisionHistory`; the student is notified.
+- `getAll`, `getSubmitted`, `getById`, `getMyPlan` (Req. 106, 110-112, 114): visibility, filters and search through `graduationPlanQueryService.js` (`buildListFilter`, `findPlans`, `countByStatus`, `denyPlanAccess`).
 
-#### `exitExamController.js` (Req. 120)
-- `createExitExamRequest(req, res, next)`: creates a `PENDING` exit-exam request, then sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
+#### `exitExamController.js` (Req. 108, 109, 115, 120)
+- `createExitExamRequest`: only for a student with exactly one failed course and only for that course; creates a `PENDING` request and sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
+- `updateExitExamDecision`: coordinator decision; only a `PENDING` request; notifies the student.
+- `getAllExitExamRequests` (advisors see their own), `getMyExitExamRequests` (student).
 
 ### 4. Models
 - **`Student.js`**: The student profile.

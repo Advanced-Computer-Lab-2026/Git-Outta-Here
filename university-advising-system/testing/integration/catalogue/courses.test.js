@@ -146,7 +146,7 @@ describe('Req 128: import courses from CSV', () => {
   });
 
   test('the repository sample files behave as named (valid imports, invalid is refused)', async () => {
-    const dir = path.resolve(__dirname, '..', '..', '..');
+    const dir = path.resolve(__dirname, '..', '..', 'data');
     const valid = await upload(fs.readFileSync(path.join(dir, 'valid_test_courses.csv'), 'utf8'));
     expect(valid.status).toBe(201);
     const invalid = await upload(fs.readFileSync(path.join(dir, 'invalid_test_courses.csv'), 'utf8'));

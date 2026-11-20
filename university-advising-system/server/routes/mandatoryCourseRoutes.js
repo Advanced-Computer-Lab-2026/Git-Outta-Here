@@ -10,6 +10,5 @@ router.get('/requests', auth, role(['COORDINATOR']), controller.listRequests);
 router.get('/requests/:id', auth, role(['COORDINATOR']), controller.getRequestById);
 router.patch('/requests/:id/respond', auth, role(['COORDINATOR']), controller.respondToRequest);
 
-router.put('/:id/respond', auth, controller.respondToRequest);
 
 module.exports = router;

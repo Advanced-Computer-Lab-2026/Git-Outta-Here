@@ -6,7 +6,7 @@ An academic advising and course-scheduling platform that connects students, advi
 Managing academic schedules and degree audits by hand is error-prone and slow. This project automates the scheduling of "Normal" students through study-group templates and gives "Advising" students a structured pipeline: the advisor builds a draft, the student reviews it, the coordinator approves extra hours and graduation plans, and the schedule is processed. A virtual wallet for extra-hours payments, live notifications and an audit trail keep every decision visible.
 
 ## 🚧 Build Status
-The backend builds and all **827 Jest tests in 40 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
+The backend builds and all **830 Jest tests in 40 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
 
 - **Client has no automated tests.** The UI was checked by hand and with screenshot comparisons during the style refactor; the payment receipt screen (`PaymentReceipt.jsx`) was not covered by those comparisons.
 - **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
@@ -189,7 +189,7 @@ All backend tests are in `university-advising-system/testing/` (Jest + Supertest
 ```bash
 npm test
 ```
-Result: 40 suites, 827 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Examples:
+Result: 40 suites, 830 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Examples:
 
 | Test | What it checks | File |
 | :--- | :--- | :--- |
@@ -227,11 +227,13 @@ The client (`university-advising-system/client/src`) is organized so that look a
 - **No inline styles**: values that come from data are passed as CSS custom properties.
 - **Shared building blocks**: `Table`, `SearchBar`, `Filter`, `FilterDrawer` and `Modal` in `components/common/`.
 
-See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [docs/frontend/page_map.md](docs/frontend/page_map.md) for every route with its components and services, and `university-advising-system/UI_UX_DESIGN_GUIDELINES.md` for the design rules.
+See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [docs/frontend/page_map.md](docs/frontend/page_map.md) for every route with its components and services, and `agents/UI_UX_DESIGN_GUIDELINES.md` for the design rules.
 
 ## 📂 Project Structure
 ```text
 .
+├── AGENTS.md                   # Instructions for AI agents (no git commands, keep docs updated)
+├── agents/                     # UI/UX design guidelines referenced by AGENTS.md
 ├── docs/                       # Comprehensive Technical Documentation
 │   ├── api/                    # Detailed REST API specifications
 │   ├── file_details/           # Deep dive into client and server logic
@@ -243,8 +245,6 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
     ├── client/                 # React frontend (Vite)
     │   └── src/                # components, pages, routes, services, styles, context, hooks, utils
     ├── server/                 # Node.js/Express backend API
-    ├── testing/                # Jest tests, test master workbook, bug and status reports
-    ├── UI_UX_DESIGN_GUIDELINES.md  # Design system and UX rules
-    └── refactor-reference/     # Screenshots and tooling used to verify the frontend refactor
+    └── testing/                # Jest tests, test master workbook and bug report
 ```
 

@@ -63,6 +63,12 @@ Assigns a new advisor to a student.
 - **Response**: `200 OK` with `{ "studentId": "...", "advisorId": "..." }`. If the advisor is already assigned, the response is idempotent and no new notification is created.
 
 
+### 8. `GET /advising-details/:id`
+Advising summary of one student (Req. 53, 59).
+- **Auth**: ADVISOR, COORDINATOR or ADMINISTRATOR. `:id` is a Mongo id or student ID.
+- **Response**: `200 OK` `{ studentId, advisingReason, creditHourAllowance, scheduleStatus, bachelorProjectEligibility }` (`scheduleStatus` is the workflow status, `Not Started` when none; the allowance follows the semester table with the probation reduction).
+- **Error Codes**: `404` student not found.
+
 ## Access rules and validation
 
 - `GET /api/students`, `/filter`, `/search` and `/:id`: COORDINATOR or ADMINISTRATOR only (advisors use `GET /api/advisors/students/:id/profile` for advising students). `PUT /api/users/status`, terms and courses writes: ADMINISTRATOR only. Advisor add/remove/lookup: COORDINATOR only.

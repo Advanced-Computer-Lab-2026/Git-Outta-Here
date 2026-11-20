@@ -1,70 +1,66 @@
 # Financials & Wallet Management
 
-This section describes the logic for handling credit overload (extra hours) requests, tuition/fee payments, and the student's virtual wallet system.
+Trace for the extra-hours (credit overload) workflow, payments, deferred charges and the student's virtual wallet. HTTP contract, bodies and status codes: [`docs/api/payments.md`](../../api/payments.md).
 
-## Related Files
+## Trace: Route -> Middleware -> Controller -> Model
 
 ### 1. Routes
-#### `extraHoursRoutes.js`
-Handles requests for credit overloads.
-- `POST /` $\rightarrow$ `extraHoursController.create` (advisor petition; notifies active coordinators).
-- `GET /` $\rightarrow$ `extraHoursController.getAll` (students see their own, advisors see their own petitions, coordinators see all).
-- `GET /my` $\rightarrow$ `extraHoursController.getMyRequests`
-- `GET /financials` $\rightarrow$ `extraHoursController.getFinancialRecords` (Coordinator / Administrator)
-- `GET /:id` $\rightarrow$ `extraHoursController.getById`
-- `PUT /:id` $\rightarrow$ `extraHoursController.update` (Coordinator decision)
-- `PATCH /:id/cancel` $\rightarrow$ `extraHoursController.cancelRequest` (Req. 96 / 102 / 120; withdraws a pending request or cancels an approved one and flags a settled request for reversal)
-- `POST /:id/refund` $\rightarrow$ `extraHoursController.refundOrCancel` (Coordinator / Administrator reversal)
-- `POST /:id/settlement-choice` $\rightarrow$ `extraHoursController.chooseSettlement`
-- `POST /:id/pay` $\rightarrow$ `extraHoursController.payRequest`
+#### `extraHoursRoutes.js` (`/api/extra-hours`)
+All routes pass `authMiddleware`; `roleMiddleware` is applied as shown.
+- `POST /` (ADVISOR) -> `extraHoursController.create`
+- `GET /` (STUDENT, ADVISOR, COORDINATOR) -> `getAll` (students see their own, advisors the requests they made, coordinators all, with filters)
+- `GET /my` (STUDENT) -> `getMyRequests`; `GET /my/settlements` (STUDENT) -> `getMySettlementHistory`
+- `GET /financials` (COORDINATOR, ADMINISTRATOR) -> `getFinancialRecords`
+- `GET /:id` (STUDENT, ADVISOR, COORDINATOR) -> `getById`
+- `PUT /:id` (COORDINATOR) -> `update` (decision)
+- `PUT /:id/withdraw` (ADVISOR) -> `withdrawRequest`
+- `PATCH /:id/cancel` (ADVISOR, STUDENT, COORDINATOR) -> `cancelRequest`
+- `POST /:id/refund` (COORDINATOR, ADMINISTRATOR) -> `refundOrCancel`
+- `POST /:id/settlement-choice` (STUDENT) -> `chooseSettlement`
+- `POST /:id/pay` (STUDENT) -> `payRequest`
+- `GET /:id/document`, `GET /:id/document/pdf`, `GET /:id/history` (any logged-in user; students are limited to their own) -> `getSettlementDocument`, `downloadSettlementDocumentPDF`, `getRequestHistory`
 
-#### `paymentRoutes.js`
-Handles the processing of payments for fees and extra hours.
-- `GET /` $\rightarrow$ `paymentController.getAll`
-- `GET /:id` $\rightarrow$ `paymentController.getById`
-- `POST /` $\rightarrow$ `paymentController.create`
-- `PUT /:id` $\rightarrow$ `paymentController.update`
-- `DELETE /:id` $\rightarrow$ `paymentController.remove`
+#### `paymentRoutes.js` (`/api/payments`)
+- `GET /:id/pdf` -> `paymentController.downloadReceiptPDF` (a student can download only their own receipt).
 
-#### `walletRoutes.js`
-Manages the virtual wallet and transaction ledger.
-- `GET /history/:studentId` $\rightarrow$ `walletController.getWalletHistory` (Fetches balance and transaction list).
-- `GET /` $\rightarrow$ `walletController.getAll`
-- `GET /:id` $\rightarrow$ `walletController.getById`
-- `POST /` $\rightarrow$ `walletController.create`
-- `PUT /:id` $\rightarrow$ `walletController.update`
-- `DELETE /:id` $\rightarrow$ `walletController.remove`
+#### `deferredChargeRoutes.js` (`/api/deferred-charges`)
+- `GET /my` (STUDENT) -> `getMyDeferredCharges`; `GET /` (COORDINATOR, ADMINISTRATOR) -> `getAllDeferredCharges`; `GET /:id/pdf` -> `downloadConfirmationPDF`.
+
+#### `walletRoutes.js` (`/api/wallet`)
+- `GET /history/:studentId` (STUDENT, COORDINATOR, ADMINISTRATOR) -> `walletController.getWalletHistory`.
 
 ### 2. Controllers
 #### `extraHoursController.js`
-Implements the extra-hours lifecycle: advisor petition, coordinator decision, settlement, payment/deferral, cancellation and financial reversal.
-- `create(req, res, next)`: validates the petition, computes itemized pricing, saves a `PENDING` request, then fans out `EXTRA_HOURS / SUBMITTED` to all active coordinators (Req. 120).
-- `cancelRequest(req, res, next)`: `PENDING` requests become `WITHDRAWN`; `APPROVED` requests become `CANCELLED`. If the settlement is `PAID` or `DEFERRED`, the settlement is preserved and `REFUND / REVERSAL_REQUESTED` is sent to every active coordinator. Unsettled cancellations move `settlementStatus` to `CANCELLED` directly because no money needs reversing.
-- `refundOrCancel(req, res, next)`: performs the actual wallet refund or deferred-charge cancellation, revokes the related courses, appends `refundHistory`, and notifies the student.
+- `create(req, res, next)` (Req. 83): requires the caller to be the student's assigned advisor, rejects probation students, enforces the extra-hour limit (3 hours above the semester allowance, or 34 in total for semesters 9-10; the allowance comes from `advisingService.calculateCreditHourAllowance`), prices each course (EGP 800 new, EGP 1,000 repeated), saves a `PENDING` request, recalculates the student's workflow status and notifies the coordinators.
+- `getAll`, `getMyRequests`, `getMySettlementHistory`, `getFinancialRecords`, `getById` (Req. 84-90, 97, 101): read models; students are always scoped to their own records.
+- `update(req, res, next)` (Req. 87): coordinator decision; only a `PENDING` request; approval sets `settlementStatus` to `Awaiting Payment Choice`; notifies the student.
+- `withdrawRequest` (Req. 96): the requesting advisor withdraws a `PENDING` request.
+- `cancelRequest` (Req. 98-101): `PENDING` becomes `WITHDRAWN`, `APPROVED` becomes `CANCELLED`. A `Paid` or deferred settlement is left in place and a `REFUND / REVERSAL_REQUESTED` notification is sent to every active coordinator; an unsettled one becomes `Cancelled`.
+- `chooseSettlement` (Req. 90-92): `INSTALLMENT` creates the `DeferredCharge`, sets `Deferred to Next Installment`, activates the hours and sends `DEFERRED_CHARGE / DEFERRED`; `PAY_NOW` only confirms the choice.
+- `payRequest` (Req. 91, 93): wallet payment (debit, `WalletTransaction`, `Payment`) or sandbox gateway payment; a declined test card records `Failed` and answers `402`; success sets `Paid`, activates the hours and sends `PAYMENT / PAID`.
+- `refundOrCancel` (Req. 102): only for a `CANCELLED` request; credits the wallet (`Paid`) or cancels the deferred charge, removes the courses from draft and processed schedules, takes the activated hours back from `student.approvedExtraHours`, appends `refundHistory`, notifies the student.
+- `getSettlementDocument`, `downloadSettlementDocumentPDF`, `getRequestHistory` (Req. 94, 95): financial document and decision timeline (`buildDecisionTimeline`).
 
 #### `paymentController.js`
-Lists payments (`getAll`), returns one (`getById`) and streams the receipt PDF (`downloadReceiptPDF`).
+`downloadReceiptPDF` builds the receipt data and streams it through `utils/receiptPdf.js`.
+
+#### `deferredChargeController.js`
+`getMyDeferredCharges` (outstanding charges of the student), `getAllDeferredCharges` (staff list), `downloadConfirmationPDF` (confirmation PDF via `utils/receiptPdf.js`).
 
 #### `walletController.js`
-Handles the financial state of the student.
-- `getWalletHistory(req, res, next)`
-  - **Logic**: 
-    1. Finds the `Student` record using the `studentId` (string).
-    2. Locates the `Wallet` linked to the student's `User` ObjectId.
-    3. Fetches all `WalletTransaction` records linked to that wallet, sorted by `createdAt` (newest first).
-  - **Returns**: `{ balance, transactions }`.
+`getWalletHistory(req, res, next)`: a student may only read their own wallet; finds the `Student` by student ID, the `Wallet` by the student's user id and the `WalletTransaction` records newest first. Returns `{ balance, transactions }`, or an empty wallet when the student or wallet does not exist.
 
 ### 3. Services
+The financial rules live in the controllers; `advisingService.calculateCreditHourAllowance` supplies the allowance, `advisingService.refreshWorkflowStatus` recalculates the student's workflow status after every change, and `notificationService` / `notificationTemplates` send the notifications.
 
 ### 4. Models
-- **`ExtraHoursRequest.js`**: Request for additional credit hours.
-- **`Payment.js`**: Record of a completed financial transaction.
-- **`Wallet.js`**: Stores the current balance for a student.
-- **`WalletTransaction.js`**: The ledger of all credits and debits applied to a wallet.
-- **`DeferredCharge.js`**: Records pending charges that have not yet been paid.
+- **`ExtraHoursRequest.js`**: the request, itemized cost, `status`, `settlementOption`, `settlementStatus`, `isApplied`, `refundHistory`, `decisionHistory`.
+- **`Payment.js`**: a completed payment (method, reference, amount, gateway metadata without card numbers).
+- **`Wallet.js`**, **`WalletTransaction.js`**: balance and ledger (`payment`, `debit`, `refund`).
+- **`DeferredCharge.js`**: a charge added to the next installment (`OUTSTANDING` or `CANCELLED`, with an installment reference).
 
 ## Functionality Summary
-The financial system operates as a virtual ledger:
-1.  **Wallet-Centric**: Every student has a `Wallet` that tracks their current balance.
-2.  **Transaction History**: Every change to the balance is recorded as a `WalletTransaction`, providing a full audit trail.
-3.  **Extra Hours Workflow**: Students request extra hours $\rightarrow$ Admin/Advisor approves $\rightarrow$ A charge is created (potentially as a `DeferredCharge`) $\rightarrow$ Payment is made $\rightarrow$ Wallet balance is updated.
+1. An advisor requests extra hours for an assigned student; the coordinator approves or rejects once.
+2. The student chooses to pay now (wallet or card) or defer to the next installment; paying or deferring activates the hours.
+3. A cancelled settled request is reversed by the coordinator: money back to the wallet (or the deferred charge cancelled), courses and hours revoked.
+4. Every change is recorded in `decisionHistory` and, for money, in the wallet ledger.

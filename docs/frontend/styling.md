@@ -1,6 +1,6 @@
 # Styling Conventions
 
-How the client's CSS is organized and the rules to follow when adding or changing UI. These rules came out of the frontend refactor; the design guidance itself is in `university-advising-system/UI_UX_DESIGN_GUIDELINES.md`.
+How the client's CSS is organized and the rules to follow when adding or changing UI. These rules came out of the frontend refactor; the design guidance itself is in `agents/UI_UX_DESIGN_GUIDELINES.md`.
 
 ## 1. Where styles live
 
@@ -76,16 +76,13 @@ Inline styles always beat normal rules, so a few classes that replaced inline st
 
 ## 7. Verifying a styling change
 
-Tools are in `university-advising-system/refactor-reference/tools/` (they need `playwright-core`, `pngjs` and `pixelmatch@5` installed outside the project, local Chrome, the server on port 5000, the client on port 5173 and the seeded database):
+The reusable tools are in `tools/` (see [`tools/README.md`](../../tools/README.md)). `domstyles.mjs` needs `playwright-core` installed outside the project, a local Chrome, the server on port 5000, the client on port 5173 and the seeded database.
 
 | Script | Use |
 | :--- | :--- |
-| `domstyles.mjs` + `domcmp.mjs` | Per-element computed-style snapshot of 77 page states, compared with the baseline in `before/_dom-styles.json`. Class-name agnostic, so it proves that moving a style did not change the result. Set `EXPLAIN=<baseline.json>` to see the CSS rules behind each difference. |
-| `capture.mjs` + `pixdiff.mjs` | Screenshots of 56 pages (all roles, overlays, filter drawers) and a pixel diff against `before/` or `after/`. |
-| `tables.mjs`, `controls.mjs` | Table and button/control baselines. |
+| `domstyles.mjs` + `domcmp.mjs` | Per-element computed-style snapshot of many page states. Take a snapshot before the change and one after, then compare them with `domcmp.mjs`. It is class-name agnostic, so it proves that moving a style did not change the result. |
 | `dead-css.mjs` | Lists (or removes with `--write`) rules whose classes appear in no source file. |
-| `inline-to-css2.mjs` | Moves inline style props into classes. |
-| `gen-client-tree.mjs`, `gen-page-map.mjs` | Regenerate `docs/file_structure/client_structure.md` and `docs/frontend/page_map.md`. |
+| `gen-client-tree.mjs`, `gen-page-map.mjs`, `verifydocs.mjs` | Regenerate and check `docs/file_structure/client_structure.md` and `docs/frontend/page_map.md`. |
 
 ## 8. Known leftovers
 

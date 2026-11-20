@@ -24,6 +24,7 @@ exports.updateStatus = async (req, res, next) => {
     }
     
     const updatedUser = await User.findByIdAndUpdate(req.body.id, { status: req.body.status }, { new: true });
+    if (!updatedUser) return errorResponse(res, 'User not found', 404);
     return successResponse(res, updatedUser, 'Status updated successfully');
   } catch (err) {
     next(err);

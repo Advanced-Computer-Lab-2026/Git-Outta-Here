@@ -55,7 +55,7 @@ DATA = {
     '2': 'ahmed.ali@student.guc.edu.eg (OTP goes to the console/mail fallback); non-GUC email: someone@gmail.com',
     '3': 'Any seeded account; token from POST /api/auth/login',
     '4': 'Student ahmed.ali (64-10001) and sara.hassan (64-10002) for the IDOR check; advisor mina.abdelmassih; coordinator ' + COORD[0],
-    '5': 'Any account with notifications (run seed/scripts/seedNotifications.js or create via events); second user for the leak check',
+    '5': 'Any account with notifications (seeded demo notifications for the five main accounts, or create via events); second user for the leak check',
     '6': 'Coordinator ' + COORD[0] + ' / ' + COORD[1] + '; Administrator ' + ADMIN[0] + ' / ' + ADMIN[1],
     '7': 'Coordinator; search 64-10001, "Ahmed", "ahmed.ali@student.guc.edu.eg", garbage "zzzz"',
     '8': 'Coordinator; filters: type ADVISING/NORMAL, advisor Mina Abdelmassih, major CS/DMET, semester 3/5/7/9, standing PROBATION, status Draft/Processed',
@@ -168,17 +168,17 @@ DATA = {
     '115': 'Student 64-10005; exit-exam request',
     '116': 'Student 64-20001 (processed schedule); Google OAuth is mocked in tests; term Winter 2026 teaching dates',
     '117': 'Normal 64-20001 (swap events); advising 64-10002 (review/slot events); events via notificationService',
-    '118': 'Salma 64-10003 (Winter 2025 PROBATION in standing history); run seed/scripts/resetProbationDemo.js for the manual demo',
+    '118': 'Salma 64-10003 (Winter 2025 PROBATION in standing history); run npm run seed again to repeat the manual demo',
     '119': 'Advisor mina; assignment, slot-change submit/withdraw for 64-10001',
     '120': 'Coordinator; graduation plan submitted, exit exam, removal, extra hours, reversal',
-    '121': 'Advisor mina / coordinator; open schedule of 64-10002; run seed/scripts/resetAdvisingReminderDemo.js for the manual demo',
+    '121': 'Advisor mina / coordinator; open schedule of 64-10002; advising deadline is seeded 6 days ahead (inside the reminder window); run npm run seed again to repeat the demo',
     '122': 'Coordinator; all seeded workflow states plus factory states',
     '123': 'Coordinator / Administrator; seeded activity logs from studentSchedules.json; process/reopen 64-10001',
     '124': 'Coordinator; action type PROCESSED/REOPENED, date range',
     '125': 'Coordinator; student ID, staff name or email',
     '126': 'Coordinator; export current history view',
     '127': 'Coordinator; export filtered financial records',
-    '128': 'Administrator; valid_test_courses.csv and invalid_test_courses.csv (repo root of university-advising-system)',
+    '128': 'Administrator; valid_test_courses.csv and invalid_test_courses.csv (testing/data)',
 }
 OVERRIDES = {
     'TC-005': 'hossam.medhat@student.guc.edu.eg / ' + PW + ' (INACTIVE) and filius.flitwick@guc.edu.eg / Advisor@123 (INACTIVE)',
@@ -299,7 +299,7 @@ def main():
         'Automation status comes from scanning testing/**/*.test.js for TC-xxx tokens in test names.',
         'Run the tests: npm --prefix server run test  (in-memory MongoDB, seeded with server/seed/seed.js; no dev data is touched).',
         'Test Accounts and Seed Reference list the exact users, passwords and IDs. State-specific data (pending requests, full slots, wallets) is built by the test factories, as noted per case.',
-        'Statuses follow requirements.xlsx (see testing/STATUS_CHANGE_LOG.md).',
+        'Statuses follow requirements.xlsx (server/constants/statuses.js).',
     ]:
         readme.append([line])
     readme.column_dimensions['A'].width = 160

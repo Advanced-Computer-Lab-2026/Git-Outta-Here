@@ -43,12 +43,6 @@ export const studentService = {
     return response.data.data;
   },
   
-  // In studentService.js
-  getPendingSwapRequests: async () => {
-    // There's no coordinator endpoint for swaps yet. We'll add it in step 2.
-    try { return await api.get('/swaps'); } 
-    catch { return { data: [] }; }
-  },
   getPendingExitExamRequests: async () => {
     // Your server mounts this at /api/exit-exams
     try { return await api.get('/exit-exams'); } 

@@ -6,7 +6,7 @@ const controller = require('../controllers/userController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
 
-router.get('/', auth, controller.getAll);
+router.get('/', auth, role(['ADMINISTRATOR']), controller.getAll);
 
 router.put('/status', auth, role(['ADMINISTRATOR']), controller.updateStatus);
 

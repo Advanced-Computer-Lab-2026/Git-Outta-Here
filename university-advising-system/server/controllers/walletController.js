@@ -7,52 +7,6 @@ const Student = require('../models/Student');
 
 // Controller: Student wallet balance and transaction ledger
 
-// CREATE WALLET (For testing or initialization)
-exports.create = async (req, res, next) => {
-  try {
-    const { student, balance } = req.body;
-
-    if (!student) {
-      return errorResponse(res, 'Student User ID is required', 400);
-    }
-
-    // Check if wallet already exists
-    const existing = await Wallet.findOne({ student });
-    if (existing) {
-      return errorResponse(res, 'Wallet already exists for this user', 400);
-    }
-
-    const wallet = await Wallet.create({
-      student,
-      balance: balance || 0,
-      status: 'ACTIVE'
-    });
-
-    return successResponse(res, wallet, 'Wallet created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-// GET WALLET BY USER ID (Directly via User ID)
-// Req. 89
-exports.getWalletByUserId = async (req, res, next) => {
-  try {
-    const { userId } = req.params;
-    
-    const wallet = await Wallet.findOne({ student: userId });
-    if (!wallet) {
-      return successResponse(res, { balance: 0, transactions: [] }, 'Wallet not created yet');
-    }
-
-    const transactions = await WalletTransaction.find({ wallet: wallet._id }).sort({ createdAt: -1 });
-
-    return successResponse(res, { balance: wallet.balance, transactions }, 'Wallet fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
 // GET WALLET HISTORY (Via Student String ID e.g., '64-10002')
 // Req. 89
 exports.getWalletHistory = async (req, res, next) => {
@@ -91,24 +45,3 @@ exports.getWalletHistory = async (req, res, next) => {
     next(err);
   }
 };
-
-// DUMMY STUBS (Kept to prevent server crashes if other files call them)
-exports.getAll = async (req, res, next) => {
-  try {
-    const wallets = await Wallet.find().populate('student', 'fullName email');
-    return successResponse(res, wallets, 'Fetched all wallets');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    const wallet = await Wallet.findById(req.params.id);
-    if (!wallet) return errorResponse(res, 'Wallet not found', 404);
-    return successResponse(res, wallet, 'Fetched wallet');
-  } catch (err) {
-    next(err);
-  }
-};
-

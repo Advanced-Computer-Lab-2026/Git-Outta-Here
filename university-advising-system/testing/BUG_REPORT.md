@@ -1,6 +1,6 @@
 # Backend Bug Report (found while writing the tests, all fixed)
 
-The tests found 37 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (826 tests, in-memory MongoDB, nothing touches real data).
+The tests found 37 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (830 tests, in-memory MongoDB, nothing touches real data).
 
 ## Summary
 
@@ -52,6 +52,13 @@ The tests found 37 backend bugs. Each was first registered as a known failing te
 | BUG-035 | Advisors | 14 | TC-227 | After reassignment the previous advisor could still edit the draft. | Low | New `assignedAdvisorMiddleware` on the draft write routes: an advisor edits only their own students' drafts (coordinators unaffected). |
 | BUG-036 | Bachelor project | 60 | TC-411 | The project did not go through the extra-hours flow. | Medium | Adding it raises a `PENDING` extra-hours request for BACH801 (6 hours at EGP 800), once per term. |
 | BUG-037 | Extra hours | 93, 95 | TC-439 | A declined payment never became `Failed`. | Low | A declined card sets `settlementStatus` to `Failed` and records `PAYMENT_FAILED`; the student can retry or defer (`Failed` still counts as awaiting payment in the workflow status). |
+
+## Access-control hardening done afterwards
+
+While documenting every route, endpoints that were unused by the client and open to any logged-in user were removed or restricted:
+
+- Removed `POST /api/wallet` (anyone could create a wallet with any balance), `GET /api/wallet` and `GET /api/wallet/:id`, `GET /api/payments` and `GET /api/payments/:id` (listed every wallet and payment), `POST /api/deferred-charges` (anyone could defer anyone's approved request; deferral is done by `POST /api/extra-hours/:id/settlement-choice`), `GET /api/swaps` (listed every open swap with requester names), `PUT /api/mandatory-courses/:id/respond` (any user could decide a removal request; the coordinator route is `PATCH /requests/:id/respond`), `POST /api/schedules/bulk-assign` (assigned students without reserving seats) and `GET /api/schedules/normal-students`, and the placeholder create/update/delete endpoints that returned success without doing anything.
+- Restricted `GET /api/users` to ADMINISTRATOR and `GET /api/slot-changes` to COORDINATOR; `PUT /api/users/status` now answers `404` for an unknown user.
 
 ## Behaviour changes to be aware of
 

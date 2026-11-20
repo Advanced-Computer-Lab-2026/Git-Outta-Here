@@ -13,21 +13,6 @@ const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
 
-// Controller: Course swap requests workflow
-exports.getAll = async (req, res, next) => {
-  try {
-    const requests = await SwapRequest.find({ status: 'Open' })
-      .populate({
-        path: 'requester',
-        select: 'studentId user studentType',
-        populate: { path: 'user', select: 'fullName email' }
-      });
-    return successResponse(res, requests, 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
 // Req. 38 ... view my submitted requests
 exports.getMySwapRequests = async (req, res, next) => {
   try {

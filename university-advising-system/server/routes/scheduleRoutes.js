@@ -9,8 +9,6 @@ const role = require('../middleware/roleMiddleware');
 
 // Req. 30 — assign group (coordinator only)
 router.post('/assign-group', auth, role(['COORDINATOR']), controller.assignGroup);
-router.post('/bulk-assign', auth, role(['COORDINATOR']), controller.bulkAssignGroup);
-router.get('/normal-students', auth, role(['COORDINATOR']), controller.getNormalStudentsForAssign);
 router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvailableGroups);
 
 // Req. 121 — advising deadline reminders (mail + notification) before the advising deadline.

@@ -34,7 +34,6 @@ const ROUTES = [
   ['TC-370', 27, 'patch', `/api/offerings/${ID}/publish`, ['ADMINISTRATOR']],
   ['TC-376', 28, 'post', '/api/templates', ['COORDINATOR']],
   ['TC-376', 30, 'post', '/api/schedules/assign-group', ['COORDINATOR']],
-  ['TC-376', 30, 'get', '/api/schedules/normal-students', ['COORDINATOR']],
   ['TC-385', 35, 'post', '/api/schedules/swaps', ['STUDENT']],
   ['TC-395', 50, 'get', '/api/advisors/advising-students', ['ADVISOR']],
   ['TC-395', 51, 'get', '/api/advisors/advising-students/search?query=a', ['ADVISOR']],
@@ -59,6 +58,8 @@ const ROUTES = [
   ['X-02', 121, 'post', '/api/schedules/reminders/evaluate', ['COORDINATOR', 'ADMINISTRATOR']],
   ['X-02', 116, 'get', '/api/calendar/status', ['STUDENT']],
   ['X-02', 94, 'get', '/api/deferred-charges', ['COORDINATOR', 'ADMINISTRATOR']],
+  ['X-02', 10, 'get', '/api/users', ['ADMINISTRATOR']],
+  ['X-02', 47, 'get', '/api/slot-changes', ['COORDINATOR']],
 ];
 
 // Routes that currently let a denied role through: `${method} ${url}|${role}` is added after the first run.
