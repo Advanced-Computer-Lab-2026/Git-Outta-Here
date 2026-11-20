@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
@@ -45,17 +45,6 @@ function getAllowedSemesters(offeringSeasons) {
   return [];
 }
 
-function normalizeCourses(response) {
-  if (Array.isArray(response?.data)) return response.data;
-  if (Array.isArray(response)) return response;
-  if (Array.isArray(response?.courses)) return response.courses;
-  return [];
-}
-
-function displayList(value, fallback = '—') {
-  return Array.isArray(value) && value.length ? value.join(', ') : fallback;
-}
-
 function normalizePrerequisites(prerequisites, courses) {
   if (!Array.isArray(prerequisites)) return [];
   return prerequisites
@@ -64,78 +53,341 @@ function normalizePrerequisites(prerequisites, courses) {
         ? prerequisite
         : prerequisite?.courseCode || prerequisite?.course?.courseCode;
       if (typeof prerequisiteCode === 'string') {
-        return courses.find(
+        return courses?.find?.(
           (course) => course.courseCode?.toLowerCase() === prerequisiteCode.toLowerCase()
         )?.courseCode || prerequisiteCode;
       }
       const prerequisiteId = prerequisite?._id || prerequisite?.id || prerequisite?.course;
-      return courses.find((course) => String(course._id) === String(prerequisiteId))?.courseCode || '';
+      return courses?.find?.((course) => String(course._id) === String(prerequisiteId))?.courseCode || '';
     })
     .filter(Boolean);
 }
 
-function getContactHourSplit(creditHours, courses, selectedCourse) {
-  if (creditHours <= 2) {
-    return { lectureHours: creditHours, tutorialHours: 0, labHours: 0 };
+function getCourseCodeNumber(code) {
+  if (!code || typeof code !== 'string') return null;
+  const match = code.match(/\d+/);
+  return match ? parseInt(match[0], 10) : null;
+}
+
+function isGermanCourse(course) {
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  const name = (course?.courseName || '').toLowerCase().trim();
+  return code.startsWith('DE') || name.includes('german');
+}
+
+function isEnglishCourse(course) {
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  const name = (course?.courseName || '').toLowerCase().trim();
+  const prefixes = ['AS', 'SM', 'CPS', 'RPW'];
+  return prefixes.some((p) => code.startsWith(p))
+    || name.includes('english')
+    || name.includes('communication')
+    || name.includes('scientific method')
+    || name.includes('research paper');
+}
+
+function isHumanitiesCourse(course) {
+  if (course?.courseType === 'huma') return true;
+  const code = (course?.courseCode || '').toUpperCase().trim();
+  return code.startsWith('DE')
+    || code.startsWith('HUMA')
+    || code.startsWith('SEM')
+    || code.startsWith('MNGT')
+    || isGermanCourse(course)
+    || isEnglishCourse(course);
+}
+
+function getContactHourSplit(creditHours, courses = [], selectedCourse = null) {
+  const ch = Number(creditHours);
+  switch (ch) {
+    case 6:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 2 };
+    case 4:
+      return { lectureHours: 2, tutorialHours: 2, labHours: 0 };
+    case 8:
+      return { lectureHours: 4, tutorialHours: 4, labHours: 0 };
+    case 5:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 0 };
+    case 3:
+      return { lectureHours: 1, tutorialHours: 2, labHours: 0 };
+    case 2:
+      return { lectureHours: 2, tutorialHours: 0, labHours: 0 };
+    case 7:
+      return { lectureHours: 3, tutorialHours: 2, labHours: 2 };
+    case 1:
+      return { lectureHours: 1, tutorialHours: 0, labHours: 0 };
+    default: {
+      if (Array.isArray(courses) && courses.length > 0) {
+        const splits = new Map();
+        courses.forEach((course) => {
+          if (
+            (selectedCourse?._id && String(course._id) === String(selectedCourse._id))
+            || Number(course.creditHours) !== ch
+          ) return;
+          const split = {
+            lectureHours: Number(course.lectureHours || 0),
+            tutorialHours: Number(course.tutorialHours || 0),
+            labHours: Number(course.labHours || 0),
+          };
+          const values = Object.values(split);
+          if (
+            values.some((value) => !Number.isFinite(value) || value < 0)
+            || values.reduce((total, value) => total + value, 0) > ch
+          ) return;
+          const key = values.join(':');
+          splits.set(key, (splits.get(key) || 0) + 1);
+        });
+
+        const mostCommon = [...splits.entries()].sort((first, second) => second[1] - first[1])[0];
+        const totalCourses = [...splits.values()].reduce((total, count) => total + count, 0);
+        if (mostCommon && mostCommon[1] > totalCourses / 2) {
+          const [lectureHours, tutorialHours, labHours] = mostCommon[0].split(':').map(Number);
+          return { lectureHours, tutorialHours, labHours };
+        }
+      }
+
+      const lectureHours = Math.ceil(ch / 2);
+      return {
+        lectureHours,
+        tutorialHours: Math.max(0, ch - lectureHours),
+        labHours: 0,
+      };
+    }
   }
+}
 
-  const splits = new Map();
-  courses.forEach((course) => {
-    if (
-      (selectedCourse?._id && String(course._id) === String(selectedCourse._id))
-      || Number(course.creditHours) !== creditHours
-    ) return;
-    const split = {
-      lectureHours: Number(course.lectureHours || 0),
-      tutorialHours: Number(course.tutorialHours || 0),
-      labHours: Number(course.labHours || 0),
-    };
-    const values = Object.values(split);
-    if (
-      values.some((value) => !Number.isFinite(value) || value < 0)
-      || values.reduce((total, value) => total + value, 0) > creditHours
-    ) return;
-    const key = values.join(':');
-    splits.set(key, (splits.get(key) || 0) + 1);
-  });
-
-  const mostCommon = [...splits.entries()].sort((first, second) => second[1] - first[1])[0];
-  const totalCourses = [...splits.values()].reduce((total, count) => total + count, 0);
-  if (mostCommon && mostCommon[1] > totalCourses / 2) {
-    const [lectureHours, tutorialHours, labHours] = mostCommon[0].split(':').map(Number);
-    return { lectureHours, tutorialHours, labHours };
+function getRecommendedSemesters(courseCode, offeringSeasons = []) {
+  if (Array.isArray(offeringSeasons) && offeringSeasons.length === 1 && offeringSeasons[0] === 'Summer') {
+    return [];
   }
+  const num = getCourseCodeNumber(courseCode);
+  if (!num) return [1];
+  let baseSemester = 1;
+  if (num >= 100 && num <= 1099) {
+    baseSemester = Math.floor(num / 100);
+  } else if (num >= 1 && num <= 10) {
+    baseSemester = num;
+  }
+  baseSemester = Math.max(1, Math.min(10, baseSemester));
 
-  const lectureHours = Math.ceil(creditHours / 2);
+  const seasons = Array.isArray(offeringSeasons) ? offeringSeasons : [];
+  const hasWinter = seasons.includes('Winter');
+  const hasSpring = seasons.includes('Spring');
+
+  if (hasWinter && !hasSpring) {
+    return [baseSemester % 2 === 1 ? baseSemester : Math.max(1, baseSemester - 1)];
+  }
+  if (hasSpring && !hasWinter) {
+    return [baseSemester % 2 === 0 ? baseSemester : Math.min(10, baseSemester + 1)];
+  }
+  return [baseSemester];
+}
+
+function normalizeCourseItem(course) {
+  if (!course || typeof course !== 'object') return course;
+  const rawSemesters = course.recommendedSemester || course.recommendedSemesters || [];
+  const semList = Array.isArray(rawSemesters)
+    ? rawSemesters.map(Number).filter((s) => Number.isInteger(s) && s >= 1 && s <= 10)
+    : [Number(rawSemesters)].filter((s) => Number.isInteger(s) && s >= 1 && s <= 10);
+  const seasons = Array.isArray(course.offeringSeason) ? course.offeringSeason : [];
+  const resolvedSemesters = semList.length > 0 ? semList : getRecommendedSemesters(course.courseCode, seasons);
+
+  const creditHours = Number(course.creditHours || 0);
+  const hasHours = [course.lectureHours, course.tutorialHours, course.labHours]
+    .some((h) => h !== undefined && h !== null && Number(h) > 0);
+  const defaultHours = !hasHours && creditHours > 0 ? getContactHourSplit(creditHours) : null;
+
   return {
-    lectureHours,
-    tutorialHours: creditHours - lectureHours,
-    labHours: 0,
+    ...course,
+    recommendedSemester: resolvedSemesters,
+    recommendedSemesters: resolvedSemesters,
+    lectureHours: hasHours ? Number(course.lectureHours ?? 0) : (defaultHours?.lectureHours ?? 0),
+    tutorialHours: hasHours ? Number(course.tutorialHours ?? 0) : (defaultHours?.tutorialHours ?? 0),
+    labHours: hasHours ? Number(course.labHours ?? 0) : (defaultHours?.labHours ?? 0),
   };
 }
 
-function CourseDetail({ label, value }) {
+function normalizeCourses(response) {
+  let list = [];
+  if (Array.isArray(response?.data)) list = response.data;
+  else if (Array.isArray(response)) list = response;
+  else if (Array.isArray(response?.courses)) list = response.courses;
+  return list.map(normalizeCourseItem);
+}
+
+const majorLabels = { CS: 'CS', DMET: 'DMET', BOTH: 'CS & DMET' };
+
+const prerequisiteCode = (prerequisite) => (
+  typeof prerequisite === 'string' ? prerequisite : prerequisite?.courseCode || ''
+).trim();
+
+const sameCode = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+// Course details in the catalog. Flat on purpose: no chips, pills or boxed items
+// inside the modal, and short enough that the modal never scrolls.
+function CourseDetailsView({ course, courses, canOffer, onOpenCourse, onOffer }) {
+  const contact = [
+    ['Lecture', Number(course.lectureHours) || 0],
+    ['Tutorial', Number(course.tutorialHours) || 0],
+    ['Lab', Number(course.labHours) || 0],
+  ];
+  const offered = seasons.filter((season) => (course.offeringSeason || []).includes(season));
+  const semesters = (Array.isArray(course.recommendedSemester) ? course.recommendedSemester : [])
+    .map(Number)
+    .sort((a, b) => a - b);
+  const schedule = [
+    offered.join(', '),
+    semesters.length ? `Semester ${semesters.join(', ')}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const findCourse = (courseCode) => courses.find((item) => item.courseCode && sameCode(item.courseCode.trim(), courseCode));
+  const prerequisites = (Array.isArray(course.prerequisites) ? course.prerequisites : [])
+    .map(prerequisiteCode)
+    .filter(Boolean)
+    .map((prerequisite) => ({ code: prerequisite, course: findCourse(prerequisite) }));
+
+  // Plain text links. With more than 2, codes only (name in the tooltip) so the line stays short.
+  const renderCourseLinks = (links) => {
+    if (links.length === 0) return <span className="admin-courses__view-muted">None</span>;
+    const withNames = links.length <= 2;
+    return (
+      <span className="admin-courses__view-links">
+        {links.map(({ code: linkCode, course: linked }, index) => (
+          <React.Fragment key={linkCode}>
+            {index > 0 && <span className="admin-courses__view-sep">, </span>}
+            {linked ? (
+              <button
+                type="button"
+                className="admin-courses__view-link"
+                onClick={() => onOpenCourse(linked)}
+                title={`${linked.courseCode} · ${linked.courseName}`}
+              >
+                {linked.courseCode}
+              </button>
+            ) : (
+              <span className="admin-courses__view-code">{linkCode}</span>
+            )}
+            {withNames && linked && <span className="admin-courses__view-link-name"> {linked.courseName}</span>}
+          </React.Fragment>
+        ))}
+      </span>
+    );
+  };
+
   return (
-    <div className="admin-courses__detail">
-      <dt>{label}</dt>
-      <dd>{value === null || value === undefined || value === '' ? '—' : value}</dd>
+    <div className="admin-courses__view">
+      {/* Hours as four big numbers side by side, split by thin dividers. */}
+      <dl className="admin-courses__view-stats">
+        <div className="is-credit">
+          <dd>{course.creditHours ?? '—'}</dd>
+          <dt>Credit hours</dt>
+        </div>
+        {contact.map(([label, hours]) => (
+          <div key={label}>
+            <dd>{hours}</dd>
+            <dt>{label}</dt>
+          </div>
+        ))}
+      </dl>
+
+      <dl className="admin-courses__view-list">
+        <div>
+          <dt>Type</dt>
+          <dd>{courseTypes[course.courseType] || course.courseType || '—'}</dd>
+        </div>
+        <div>
+          <dt>Major</dt>
+          <dd>{majorLabels[course.major] || course.major || '—'}</dd>
+        </div>
+        <div>
+          <dt>Offered</dt>
+          <dd>{schedule || <span className="admin-courses__view-muted">Not set</span>}</dd>
+        </div>
+        <div>
+          <dt>Prerequisites</dt>
+          <dd>{renderCourseLinks(prerequisites)}</dd>
+        </div>
+      </dl>
+
+      {canOffer && (
+        <div className="admin-courses__view-actions">
+          <button type="button" className="admin-courses__submit is-dark" onClick={() => onOffer(course)}>
+            Offer Course
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function CourseField({ id, label, children, wide = false, group = false }) {
+// Row action icons, drawn like the other admin icon buttons (16px, round strokes).
+const iconProps = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
+
+const PenIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 6h18" />
+    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6" />
+    <path d="M14 11v6" />
+  </svg>
+);
+
+function CourseField({ id, label, children, wide = false, span2 = false, group = false, error = '', hint = '' }) {
+  const spanClass = wide ? ' is-wide' : span2 ? ' is-span-2' : '';
+  const messageId = `${id}-message`;
+  const className = `admin-courses__field${spanClass}${error ? ' is-invalid' : ''}`;
+  const hasMessage = Boolean(error || hint);
+  // Point the control at its message so screen readers read it with the field.
+  // A group (dropdown or several inputs) only gets the description, not aria-invalid.
+  const control = hasMessage && React.isValidElement(children)
+    ? React.cloneElement(children, {
+      'aria-describedby': messageId,
+      ...(error && !group ? { 'aria-invalid': true } : {}),
+    })
+    : children;
+  // The message line is always there (empty when there is nothing to say), so an
+  // error never changes the row height and the fields beside it stay aligned.
+  const message = (
+    <span
+      id={hasMessage ? messageId : undefined}
+      className={`admin-courses__field-message${error ? ' is-error' : ''}`}
+      title={error || hint || undefined}
+    >
+      {error || hint}
+    </span>
+  );
   if (group) {
     return (
-      <div className={`admin-courses__field${wide ? ' is-wide' : ''}`}>
+      <div className={className}>
         <span id={`${id}-label`}>{label}</span>
-        {children}
+        {control}
+        {message}
       </div>
     );
   }
   return (
-    <label className={`admin-courses__field${wide ? ' is-wide' : ''}`} htmlFor={id}>
+    <label className={className} htmlFor={id}>
       <span>{label}</span>
-      {children}
+      {control}
+      {message}
     </label>
   );
 }
@@ -160,6 +412,10 @@ export default function CoursesPage() {
   const [formData, setFormData] = useState(emptyCourse);
   const [prerequisiteSearch, setPrerequisiteSearch] = useState('');
   const [formError, setFormError] = useState('');
+  // Validation messages shown under each field, keyed by field name.
+  const [fieldErrors, setFieldErrors] = useState({});
+  // Create/Edit Course page is split into 1 = Course details, 2 = Prerequisites.
+  const [formStep, setFormStep] = useState(1);
   const [actionError, setActionError] = useState('');
   const { showSuccess } = useToast();
   const [saving, setSaving] = useState(false);
@@ -171,7 +427,7 @@ export default function CoursesPage() {
     setLoading(true);
     setLoadError('');
     try {
-      setCourses(normalizeCourses(await courseService.getAll()));
+      setCourses(normalizeCourses(await courseService.getAll({ includeInactive: true })));
     } catch (err) {
       console.error('Fetch error:', err);
       setLoadError(err.response?.data?.message || 'Could not load the course catalog. Please try again.');
@@ -191,13 +447,36 @@ export default function CoursesPage() {
       setFormError('');
       setModalType('create');
       setIsModalOpen(false);
+      setPrerequisiteSearch('');
+      setFormStep(1);
+      setFieldErrors({});
     }
   }, [isCreatePage]);
 
+  // The catalog can reload while the edit page is open; fill the form only once per
+  // course so a reload doesn't throw away what the admin has typed or the current step.
+  const filledEditCourseIdRef = useRef(null);
+
   useEffect(() => {
-    if (!isEditPage || loading || authLoading || loadError) return;
-    const course = courses.find((item) => String(item._id) === String(courseId));
+    if (!isEditPage) {
+      filledEditCourseIdRef.current = null;
+      return;
+    }
+    if (loading || authLoading || loadError) return;
+    if (!courseId) {
+      setActionError('No course specified to edit.');
+      return;
+    }
+    const cleanId = decodeURIComponent(String(courseId)).trim().toLowerCase();
+    const course = courses.find((item) =>
+      String(item._id) === String(courseId)
+      || String(item.id) === String(courseId)
+      || item.courseCode?.trim().toLowerCase() === cleanId
+    );
     if (!course) {
+      if (courses.length === 0) {
+        return;
+      }
       setActionError('Could not find this course in the catalog.');
       return;
     }
@@ -205,19 +484,31 @@ export default function CoursesPage() {
       ? course.offeringSeason.filter((season) => seasons.includes(season))
       : [];
     const allowedSemesters = getAllowedSemesters(offeringSeason);
+    const hasExistingHours = [course.lectureHours, course.tutorialHours, course.labHours]
+      .some((hours) => hours !== undefined && hours !== null && Number(hours) > 0);
+    const defaultHours = getContactHourSplit(Number(course.creditHours), courses, course);
+    const resolvedSemesters = Array.isArray(course.recommendedSemester) && course.recommendedSemester.length > 0
+      ? course.recommendedSemester.filter((semester) => allowedSemesters.includes(semester))
+      : getRecommendedSemesters(course.courseCode, offeringSeason);
+    if (filledEditCourseIdRef.current === String(course._id)) return;
+    filledEditCourseIdRef.current = String(course._id);
     setSelectedCourse(course);
     setFormData({
       ...emptyCourse,
       ...course,
-      recommendedSemester: Array.isArray(course.recommendedSemester)
-        ? course.recommendedSemester.filter((semester) => allowedSemesters.includes(semester))
-        : [],
+      lectureHours: hasExistingHours ? (course.lectureHours ?? 0) : defaultHours.lectureHours,
+      tutorialHours: hasExistingHours ? (course.tutorialHours ?? 0) : defaultHours.tutorialHours,
+      labHours: hasExistingHours ? (course.labHours ?? 0) : defaultHours.labHours,
+      recommendedSemester: resolvedSemesters,
       offeringSeason,
       prerequisites: normalizePrerequisites(course.prerequisites, courses),
       faculty: 'MET',
     });
     setModalType('edit');
     setIsModalOpen(false);
+    setPrerequisiteSearch('');
+    setFormStep(1);
+    setFieldErrors({});
     setActionError('');
   }, [authLoading, courseId, courses, isEditPage, loadError, loading]);
 
@@ -251,6 +542,15 @@ export default function CoursesPage() {
     if (!saving) setIsModalOpen(false);
   };
 
+  const clearFieldErrors = (...fields) => {
+    setFieldErrors((current) => {
+      if (!fields.some((field) => current[field])) return current;
+      const next = { ...current };
+      fields.forEach((field) => delete next[field]);
+      return next;
+    });
+  };
+
   const updateFormField = (event) => {
     const { name, value, type } = event.target;
     const updatedValue = type === 'number' ? (value === '' ? '' : Number(value)) : value;
@@ -262,6 +562,10 @@ export default function CoursesPage() {
         : {}),
     }));
     setFormError('');
+    clearFieldErrors(
+      name,
+      ...(['creditHours', 'lectureHours', 'tutorialHours', 'labHours'].includes(name) ? ['contactHours'] : []),
+    );
   };
 
   const toggleOfferingSeason = (season, checked) => {
@@ -277,6 +581,7 @@ export default function CoursesPage() {
       };
     });
     setFormError('');
+    clearFieldErrors('offeringSeason', 'recommendedSemester');
   };
 
   const toggleRecommendedSemester = (semester, checked) => {
@@ -287,6 +592,7 @@ export default function CoursesPage() {
         : current.recommendedSemester.filter((item) => item !== semester),
     }));
     setFormError('');
+    clearFieldErrors('recommendedSemester');
   };
 
   const togglePrerequisite = (courseCode, checked) => {
@@ -295,10 +601,11 @@ export default function CoursesPage() {
         (code) => code.toLowerCase() === courseCode.toLowerCase()
       );
       if (checked && !selected && current.prerequisites.length >= 3) {
-        setFormError('Select no more than three prerequisite courses.');
+        setFieldErrors((errors) => ({ ...errors, prerequisites: 'Select no more than 3 courses.' }));
         return current;
       }
       setFormError('');
+      clearFieldErrors('prerequisites');
       return {
         ...current,
         prerequisites: checked
@@ -308,55 +615,92 @@ export default function CoursesPage() {
     });
   };
 
+  // Checks for step 1 (everything except prerequisites). Returns { fieldName: message }
+  // so each message can be shown under its own field.
+  const getDetailsErrors = () => {
+    const errors = {};
+
+    const trimmedCode = String(formData.courseCode || '').trim();
+    const trimmedName = String(formData.courseName || '').trim();
+    const normalizedCode = trimmedCode.toLowerCase();
+    const normalizedName = trimmedName.toLowerCase();
+
+    if (!trimmedCode) {
+      errors.courseCode = 'Enter a course code, e.g. CSEN 401.';
+    } else if (!selectedCourse || selectedCourse.courseCode?.trim().toLowerCase() !== normalizedCode) {
+      const duplicate = courses.find(
+        (course) => course._id !== selectedCourse?._id && course.courseCode?.trim().toLowerCase() === normalizedCode
+      );
+      if (duplicate) errors.courseCode = `${duplicate.courseCode} already exists. Use another code.`;
+    }
+
+    if (!trimmedName) {
+      errors.courseName = 'Enter the course name.';
+    } else if (!selectedCourse || selectedCourse.courseName?.trim().toLowerCase() !== normalizedName) {
+      const duplicate = courses.find(
+        (course) => course._id !== selectedCourse?._id && course.courseName?.trim().toLowerCase() === normalizedName
+      );
+      if (duplicate) errors.courseName = `Already used by ${duplicate.courseCode}.`;
+    }
+
+    const rawCredits = formData.creditHours;
+    const parsedCredits = Number(rawCredits);
+    const creditsValid = Number.isInteger(parsedCredits) && parsedCredits >= 1 && parsedCredits <= 8;
+    if (rawCredits === '' || rawCredits === null || rawCredits === undefined || !creditsValid) {
+      errors.creditHours = 'Use a whole number from 1 to 8.';
+    }
+
+    const hourValues = ['lectureHours', 'tutorialHours', 'labHours'].map((field) => Number(formData[field] || 0));
+    const totalContact = hourValues.reduce((total, hours) => total + hours, 0);
+    if (hourValues.some((hours) => !Number.isFinite(hours) || hours < 0)) {
+      errors.contactHours = "Hours can't be negative.";
+    } else if (creditsValid && totalContact > parsedCredits) {
+      errors.contactHours = `Total is ${totalContact}, more than the ${parsedCredits} credit hours. Lower them.`;
+    }
+
+    if (!Array.isArray(formData.offeringSeason) || formData.offeringSeason.length === 0) {
+      errors.offeringSeason = 'Select at least one season.';
+    } else {
+      const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
+      const invalidSemesters = (formData.recommendedSemester || []).filter(
+        (semester) => !allowedSemesters.includes(Number(semester))
+      );
+      if (invalidSemesters.length > 0) {
+        errors.recommendedSemester = `Semester ${invalidSemesters.join(', ')} doesn't match the season.`;
+      }
+    }
+
+    return errors;
+  };
+
+  const goToPrerequisitesStep = () => {
+    const errors = getDetailsErrors();
+    setFieldErrors(errors);
+    setFormError('');
+    if (Object.keys(errors).length > 0) return false;
+    setFormStep(2);
+    return true;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!formData.courseCode.trim() || !formData.courseName.trim()) {
-      setFormError('Enter both a course code and course name.');
+    // On the page, Enter or Next on step 1 moves to step 2 instead of saving.
+    if (isFormPage && formStep === 1) {
+      goToPrerequisitesStep();
       return;
     }
-    const normalizedCode = formData.courseCode.trim().toLowerCase();
-    const normalizedName = formData.courseName.trim().toLowerCase();
-    const codeChanged = !selectedCourse
-      || selectedCourse.courseCode?.trim().toLowerCase() !== normalizedCode;
-    const nameChanged = !selectedCourse
-      || selectedCourse.courseName?.trim().toLowerCase() !== normalizedName;
-    const duplicateCourse = courses.find((course) =>
-      course._id !== selectedCourse?._id
-      && (
-        (codeChanged && course.courseCode?.trim().toLowerCase() === normalizedCode)
-        || (nameChanged && course.courseName?.trim().toLowerCase() === normalizedName)
-      )
-    );
-    if (duplicateCourse) {
-      setFormError('A course with this course code or name already exists.');
+
+    const detailsErrors = getDetailsErrors();
+    const prerequisiteError = Array.isArray(formData.prerequisites) && formData.prerequisites.length > 3
+      ? 'Select no more than 3 courses.'
+      : '';
+    const allErrors = prerequisiteError ? { ...detailsErrors, prerequisites: prerequisiteError } : detailsErrors;
+    setFieldErrors(allErrors);
+    if (Object.keys(detailsErrors).length > 0) {
+      if (isFormPage) setFormStep(1);
       return;
     }
-    if (!Number.isInteger(Number(formData.creditHours)) || Number(formData.creditHours) < 1 || Number(formData.creditHours) > 8) {
-      setFormError('Credit hours must be a whole number from 1 to 8.');
-      return;
-    }
-    const hourValues = ['lectureHours', 'tutorialHours', 'labHours'].map((field) => Number(formData[field] || 0));
-    if (hourValues.some((hours) => !Number.isFinite(hours) || hours < 0)) {
-      setFormError('Lecture, tutorial, and lab hours cannot be negative.');
-      return;
-    }
-    if (hourValues.reduce((total, hours) => total + hours, 0) > Number(formData.creditHours)) {
-      setFormError('The total of lecture, tutorial, and lab hours cannot exceed credit hours.');
-      return;
-    }
-    if (formData.offeringSeason.length === 0) {
-      setFormError('Select at least one offering season.');
-      return;
-    }
-    const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
-    if (formData.recommendedSemester.some((semester) => !allowedSemesters.includes(Number(semester)))) {
-      setFormError('Winter courses can only use odd semesters, and Spring courses can only use even semesters.');
-      return;
-    }
-    if (formData.prerequisites.length > 3) {
-      setFormError('Select no more than three prerequisite courses.');
-      return;
-    }
+    if (prerequisiteError) return;
 
     setSaving(true);
     setFormError('');
@@ -384,7 +728,9 @@ export default function CoursesPage() {
       }
     } catch (err) {
       console.error('Course save error:', err);
-      setFormError(err.response?.data?.message || 'Could not save this course. Please try again.');
+      const details = err.response?.data?.details;
+      const msg = err.response?.data?.message || err.message || 'Could not save this course. Please verify all course details and try again.';
+      setFormError(Array.isArray(details) && details.length > 0 ? `${msg}\n• ${details.join('\n• ')}` : msg);
     } finally {
       setSaving(false);
     }
@@ -430,27 +776,35 @@ export default function CoursesPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      render: (_, course) => (
-        <div className="admin-courses__row-actions">
-          {user?.role === 'administrator' && (
-            <>
-              <button type="button" className="admin-courses__small-button is-primary" onClick={() => openEditPage(course)}>
-                Edit
-              </button>
-              <button
-                type="button"
-                className="admin-courses__small-button is-danger"
-                onClick={() => {
-                  setActionError('');
-                  setCourseToDelete(course);
-                }}
-              >
-                Delete
-              </button>
-            </>
-          )}
-        </div>
-      ),
+      align: 'center',
+      render: (_, course) => {
+        const label = course.courseCode || course.courseName || 'course';
+        return user?.role === 'administrator' ? (
+          <div className="admin-courses__row-actions" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              className="admin-courses__icon-button"
+              onClick={() => openEditPage(course)}
+              title="Edit"
+              aria-label={`Edit ${label}`}
+            >
+              <PenIcon />
+            </button>
+            <button
+              type="button"
+              className="admin-courses__icon-button is-danger"
+              onClick={() => {
+                setActionError('');
+                setCourseToDelete(course);
+              }}
+              title="Delete"
+              aria-label={`Delete ${label}`}
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        ) : null;
+      },
     },
   ];
 
@@ -458,194 +812,346 @@ export default function CoursesPage() {
     ? 'Create Course'
     : modalType === 'edit'
       ? `Edit ${selectedCourse?.courseCode || 'Course'}`
-      : 'Course Details';
+      : selectedCourse ? (
+        // Course details title: the code (olive) and the name on one line, same size.
+        <>
+          {selectedCourse.courseCode && <span className="admin-courses__view-title-code">{selectedCourse.courseCode}</span>}
+          {selectedCourse.courseName || 'Course Details'}
+        </>
+      ) : 'Course Details';
   const isSummerOnly = formData.offeringSeason.length === 1 && formData.offeringSeason[0] === 'Summer';
   const allowedSemesters = getAllowedSemesters(formData.offeringSeason);
+  const currentCodeNum = getCourseCodeNumber(formData.courseCode);
+  const currentIsHuma = formData.courseType === 'huma' || isHumanitiesCourse(formData);
+  const currentIsGerman = isGermanCourse(formData);
+  const currentIsEnglish = isEnglishCourse(formData);
   const prerequisiteQuery = prerequisiteSearch.trim().toLowerCase();
-  const availablePrerequisites = courses.filter((course) => {
-    if (String(course._id) === String(selectedCourse?._id)) return false;
-    return !prerequisiteQuery
-      || course.courseCode?.toLowerCase().includes(prerequisiteQuery)
-      || course.courseName?.toLowerCase().includes(prerequisiteQuery);
-  });
+  // A prerequisite must be taken before this course, so only courses recommended
+  // for an earlier semester than this course's earliest semester are listed.
+  const earliestSemester = !isSummerOnly && formData.recommendedSemester.length
+    ? Math.min(...formData.recommendedSemester.map(Number))
+    : null;
+  const availablePrerequisites = useMemo(() => {
+    return courses
+      .filter((course) => {
+        if (
+          String(course._id) === String(selectedCourse?._id)
+          || (formData.courseCode && course.courseCode?.trim().toLowerCase() === formData.courseCode.trim().toLowerCase())
+        ) {
+          return false;
+        }
+
+        const isSelected = formData.prerequisites.some(
+          (code) => code.toLowerCase() === course.courseCode?.toLowerCase()
+        );
+
+        if (currentCodeNum !== null && !isSelected) {
+          const courseNum = getCourseCodeNumber(course.courseCode);
+          if (courseNum === null || courseNum >= currentCodeNum) {
+            return false;
+          }
+        }
+
+        if (earliestSemester !== null && !isSelected) {
+          const candidateSemesters = (course.recommendedSemester || course.recommendedSemesters || [])
+            .map(Number)
+            .filter((semester) => !Number.isNaN(semester));
+          if (candidateSemesters.length && Math.min(...candidateSemesters) >= earliestSemester) {
+            return false;
+          }
+        }
+
+        const candidateIsHuma = isHumanitiesCourse(course);
+        if (!currentIsHuma) {
+          if (candidateIsHuma && !isSelected) return false;
+        } else {
+          if (!candidateIsHuma && !isSelected) return false;
+          if (currentIsGerman && !isGermanCourse(course) && !isSelected) return false;
+          if (currentIsEnglish && !isEnglishCourse(course) && !isSelected) return false;
+        }
+
+        if (prerequisiteQuery) {
+          const matchesCode = course.courseCode?.toLowerCase().includes(prerequisiteQuery);
+          const matchesName = course.courseName?.toLowerCase().includes(prerequisiteQuery);
+          if (!matchesCode && !matchesName) return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        const aSelected = formData.prerequisites.some((code) => code.toLowerCase() === a.courseCode?.toLowerCase());
+        const bSelected = formData.prerequisites.some((code) => code.toLowerCase() === b.courseCode?.toLowerCase());
+        if (aSelected && !bSelected) return -1;
+        if (!aSelected && bSelected) return 1;
+        const aNum = getCourseCodeNumber(a.courseCode) || 0;
+        const bNum = getCourseCodeNumber(b.courseCode) || 0;
+        if (aNum !== bNum) return aNum - bNum;
+        return (a.courseCode || '').localeCompare(b.courseCode || '');
+      });
+  }, [
+    courses,
+    currentCodeNum,
+    currentIsEnglish,
+    currentIsGerman,
+    currentIsHuma,
+    earliestSemester,
+    formData.courseCode,
+    formData.prerequisites,
+    prerequisiteQuery,
+    selectedCourse?._id,
+  ]);
+  const isPrerequisiteSelected = (courseCode) => formData.prerequisites.some(
+    (code) => code.toLowerCase() === courseCode?.toLowerCase()
+  );
   const courseForm = (
     <form className="admin-courses__form" onSubmit={handleSubmit} noValidate>
-      <div className="admin-courses__form-grid">
-        <CourseField id="course-code" label="Course Code">
-          <input id="course-code" name="courseCode" value={formData.courseCode} onChange={updateFormField} placeholder="e.g. CSEN 401" />
-        </CourseField>
-        <CourseField id="course-name" label="Course Name">
-          <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name" />
-        </CourseField>
-        <CourseField id="course-type" label="Course Type">
-          <select id="course-type" name="courseType" value={formData.courseType} onChange={updateFormField}>
-            <option value="core">Core</option>
-            <option value="elective">Elective</option>
-            <option value="huma">Humanities</option>
-          </select>
-        </CourseField>
-        <CourseField id="faculty" label="Faculty">
-          <input id="faculty" name="faculty" value="MET" readOnly aria-readonly="true" />
-        </CourseField>
-        <CourseField id="major" label="Major">
-          <select id="major" name="major" value={formData.major} onChange={updateFormField}>
-            <option value="CS">CS</option>
-            <option value="DMET">DMET</option>
-            <option value="BOTH">Both</option>
-          </select>
-        </CourseField>
-        <CourseField id="credit-hours" label="Credit Hours">
-          <input id="credit-hours" type="number" min="1" max="8" step="1" name="creditHours" value={formData.creditHours} onChange={updateFormField} placeholder="2" />
-        </CourseField>
-        <CourseField id="offering-seasons" label="Offering Seasons" group>
-          <details
-            id="offering-seasons"
-            className="admin-courses__prerequisite-dropdown"
-            aria-labelledby="offering-seasons-label"
-          >
-            <summary>
-              <span>
-                {formData.offeringSeason.length
-                  ? formData.offeringSeason.join(', ')
-                  : 'Select offering seasons'}
-              </span>
-            </summary>
-            <div className="admin-courses__prerequisite-options">
-              {seasons.map((season) => (
-                <label key={season}>
-                  <input
-                    type="checkbox"
-                    checked={formData.offeringSeason.includes(season)}
-                    onChange={(event) => toggleOfferingSeason(season, event.target.checked)}
-                  />
-                  <span>{season}</span>
-                </label>
-              ))}
-            </div>
-          </details>
-        </CourseField>
-        <CourseField id="recommended-semesters" label="Recommended Semester(s)" group>
-          <details
-            id="recommended-semesters"
-            className={`admin-courses__prerequisite-dropdown${isSummerOnly ? ' is-disabled' : ''}`}
-            aria-labelledby="recommended-semesters-label"
-          >
-            <summary onClick={(event) => {
-              if (isSummerOnly) event.preventDefault();
-            }}>
-              <span>
-                {isSummerOnly
-                  ? 'Not required for Summer'
-                  : formData.recommendedSemester.length
-                    ? formData.recommendedSemester.join(', ')
-                    : 'Select semesters'}
-              </span>
-            </summary>
-            {!isSummerOnly && (
-              <div className="admin-courses__prerequisite-options admin-courses__semester-options">
-                {allowedSemesters.map((semester) => (
-                  <label key={semester}>
+      {isFormPage && (
+        <ol className="admin-courses__steps" aria-label="Course form steps">
+          {[
+            [1, 'Course details'],
+            [2, 'Prerequisites'],
+          ].map(([step, label]) => {
+            // Opening step 2 runs the same checks as Next.
+            return (
+              <li key={step} className={`admin-courses__step${formStep === step ? ' is-current' : ''}${formStep > step ? ' is-done' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => (step === 1 ? setFormStep(1) : goToPrerequisitesStep())}
+                  disabled={saving}
+                  aria-current={formStep === step ? 'step' : undefined}
+                >
+                  <span className="admin-courses__step-number" aria-hidden="true">{step}</span>
+                  <span>{label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {(!isFormPage || formStep === 1) && (
+        <>
+          <div className="admin-courses__form-grid">
+            <CourseField id="course-code" label="Course Code" error={fieldErrors.courseCode}>
+              <input id="course-code" name="courseCode" value={formData.courseCode} onChange={updateFormField} placeholder="e.g. CSEN 401" />
+            </CourseField>
+            <CourseField id="course-name" label="Course Name" error={fieldErrors.courseName}>
+              <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name" />
+            </CourseField>
+            <CourseField id="course-type" label="Course Type">
+              <select id="course-type" name="courseType" value={formData.courseType} onChange={updateFormField}>
+                <option value="core">Core</option>
+                <option value="elective">Elective</option>
+                <option value="huma">Humanities</option>
+              </select>
+            </CourseField>
+            <CourseField id="major" label="Major">
+              <select id="major" name="major" value={formData.major} onChange={updateFormField}>
+                <option value="CS">CS</option>
+                <option value="DMET">DMET</option>
+                <option value="BOTH">Both</option>
+              </select>
+            </CourseField>
+            <CourseField id="offering-seasons" label="Offering Seasons" group error={fieldErrors.offeringSeason}>
+              <details
+                id="offering-seasons"
+                className="admin-courses__prerequisite-dropdown"
+                aria-labelledby="offering-seasons-label"
+              >
+                <summary>
+                  <span>
+                    {formData.offeringSeason.length
+                      ? formData.offeringSeason.join(', ')
+                      : 'Select offering seasons'}
+                  </span>
+                </summary>
+                <div className="admin-courses__prerequisite-options">
+                  {seasons.map((season) => (
+                    <label key={season}>
+                      <input
+                        type="checkbox"
+                        checked={formData.offeringSeason.includes(season)}
+                        onChange={(event) => toggleOfferingSeason(season, event.target.checked)}
+                      />
+                      <span>{season}</span>
+                    </label>
+                  ))}
+                </div>
+              </details>
+            </CourseField>
+            <CourseField id="recommended-semesters" label="Recommended Semester(s)" group error={fieldErrors.recommendedSemester}>
+              <details
+                id="recommended-semesters"
+                className={`admin-courses__prerequisite-dropdown${isSummerOnly ? ' is-disabled' : ''}`}
+                aria-labelledby="recommended-semesters-label"
+              >
+                <summary onClick={(event) => {
+                  if (isSummerOnly) event.preventDefault();
+                }}>
+                  <span>
+                    {isSummerOnly
+                      ? 'Not required for Summer'
+                      : formData.recommendedSemester.length
+                        ? formData.recommendedSemester.join(', ')
+                        : 'Select semesters'}
+                  </span>
+                </summary>
+                {!isSummerOnly && (
+                  <div className="admin-courses__prerequisite-options admin-courses__semester-options">
+                    {allowedSemesters.map((semester) => (
+                      <label key={semester}>
+                        <input
+                          type="checkbox"
+                          checked={formData.recommendedSemester.includes(semester)}
+                          onChange={(event) => toggleRecommendedSemester(semester, event.target.checked)}
+                        />
+                        <span>{semester}</span>
+                      </label>
+                    ))}
+                    {allowedSemesters.length === 0 && (
+                      <span className="admin-courses__prerequisite-empty">Select a season first.</span>
+                    )}
+                  </div>
+                )}
+              </details>
+            </CourseField>
+            <CourseField id="credit-hours" label="Credit Hours" error={fieldErrors.creditHours}>
+              <input
+                id="credit-hours"
+                type="number"
+                min="1"
+                max="8"
+                step="1"
+                name="creditHours"
+                value={formData.creditHours}
+                onChange={updateFormField}
+                placeholder="e.g. 4"
+              />
+            </CourseField>
+            {/* Lecture, tutorial and lab as one field, so the grid stays 3 x 3 with no gaps. */}
+            <CourseField
+              id="contact-hours"
+              label="Weekly Contact Hours"
+              group
+              span2
+              error={fieldErrors.contactHours}
+              hint="Filled in from the credit hours. You can change them."
+            >
+              <div className="admin-courses__contact-hours" role="group" aria-labelledby="contact-hours-label">
+                {[
+                  ['lectureHours', 'Lecture'],
+                  ['tutorialHours', 'Tutorial'],
+                  ['labHours', 'Lab'],
+                ].map(([field, label]) => (
+                  <label className="admin-courses__contact-segment" htmlFor={`hours-${field}`} key={field}>
+                    <span>{label}</span>
                     <input
-                      type="checkbox"
-                      checked={formData.recommendedSemester.includes(semester)}
-                      onChange={(event) => toggleRecommendedSemester(semester, event.target.checked)}
+                      id={`hours-${field}`}
+                      type="number"
+                      min="0"
+                      name={field}
+                      value={formData[field] ?? 0}
+                      placeholder="0"
+                      onChange={updateFormField}
+                      aria-invalid={fieldErrors.contactHours ? true : undefined}
                     />
-                    <span>{semester}</span>
                   </label>
                 ))}
-                {allowedSemesters.length === 0 && (
-                  <span className="admin-courses__prerequisite-empty">Select a season first.</span>
-                )}
               </div>
-            )}
-          </details>
-        </CourseField>
-        <CourseField id="prerequisites" label="Prerequisites" group>
-          <details
-            id="prerequisites"
-            className="admin-courses__prerequisite-dropdown"
-            aria-labelledby="prerequisites-label"
-          >
-            <summary>
-              <span>
-                {formData.prerequisites.length
-                  ? `${formData.prerequisites.length} selected`
-                  : 'Select prerequisites'}
-              </span>
-            </summary>
-            <div className="admin-courses__prerequisite-options">
+            </CourseField>
+          </div>
+        </>
+      )}
+
+      {(!isFormPage || formStep === 2) && (
+        <section className="admin-courses__section admin-courses__prerequisites-section">
+          {/* Search and the "0 / 3 selected" counter share one row. */}
+          <div className="admin-courses__prereq-search-row">
+            <div className="admin-courses__prereq-search">
               <input
                 type="search"
                 className="admin-courses__prerequisite-search"
                 value={prerequisiteSearch}
                 onChange={(event) => setPrerequisiteSearch(event.target.value)}
-                placeholder="Search course code or name"
-                aria-label="Search prerequisite courses by course code or name"
+                placeholder="Search eligible courses by code or name…"
+                aria-label="Search prerequisite courses"
               />
-              {availablePrerequisites.map((course) => (
-                <label key={course._id}>
-                  <input
-                    type="checkbox"
-                    checked={formData.prerequisites.some(
-                      (code) => code.toLowerCase() === course.courseCode.toLowerCase()
-                    )}
-                    disabled={
-                      formData.prerequisites.length >= 3
-                      && !formData.prerequisites.some(
-                        (code) => code.toLowerCase() === course.courseCode.toLowerCase()
-                      )
-                    }
-                    onChange={(event) => togglePrerequisite(course.courseCode, event.target.checked)}
-                  />
-                  <span>{course.courseCode} — {course.courseName}</span>
-                </label>
-              ))}
-              {availablePrerequisites.length === 0 && (
-                <span className="admin-courses__prerequisite-empty">
-                  {prerequisiteQuery ? 'No matching courses found.' : 'No other courses are available.'}
-                </span>
+              {prerequisiteSearch && (
+                <button
+                  type="button"
+                  className="admin-courses__search-clear"
+                  onClick={() => setPrerequisiteSearch('')}
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  ×
+                </button>
               )}
             </div>
-          </details>
-        </CourseField>
-      </div>
-      <section className="admin-courses__hours">
-        <h3>Weekly Contact Hours</h3>
-        <div className="admin-courses__hours-grid">
-          {[
-            ['lectureHours', 'Lecture'],
-            ['tutorialHours', 'Tutorial'],
-            ['labHours', 'Lab'],
-          ].map(([field, label]) => (
-            <CourseField id={`hours-${field}`} label={label} key={field}>
-              <input
-                id={`hours-${field}`}
-                type="number"
-                min="0"
-                name={field}
-                value={formData[field] ?? 0}
-                placeholder={field === 'lectureHours' ? '2' : '0'}
-                onChange={updateFormField}
-              />
-            </CourseField>
-          ))}
-        </div>
-      </section>
-      {formError && <div className="admin-courses__form-error" role="alert">{formError}</div>}
+            <span className="admin-courses__prereq-counter-text" aria-live="polite">
+              {formData.prerequisites.length} / 3 selected
+            </span>
+          </div>
+
+          {/* Two courses per row so the short code + name pairs use the full width. */}
+          <div className="admin-courses__prereq-grid" role="group" aria-label="Eligible prerequisite courses">
+            {availablePrerequisites.map((course) => {
+              const isSelected = isPrerequisiteSelected(course.courseCode);
+              const isDisabled = !isSelected && formData.prerequisites.length >= 3;
+              return (
+                <label
+                  key={course._id}
+                  className={`admin-courses__prereq-grid-item${isSelected ? ' is-selected' : ''}${isDisabled ? ' is-disabled' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    disabled={isDisabled}
+                    onChange={(event) => togglePrerequisite(course.courseCode, event.target.checked)}
+                  />
+                  <span className="admin-courses__prereq-grid-code">{course.courseCode}</span>
+                  <span className="admin-courses__prereq-grid-name" title={course.courseName}>{course.courseName}</span>
+                </label>
+              );
+            })}
+            {availablePrerequisites.length === 0 && (
+              <div className="admin-courses__prereq-grid-empty">
+                {prerequisiteQuery
+                  ? 'No matching courses found.'
+                  : earliestSemester !== null
+                    ? `No eligible courses from semesters before ${earliestSemester}.`
+                    : 'No eligible courses available with lower codes.'}
+              </div>
+            )}
+          </div>
+          {fieldErrors.prerequisites && (
+            <span className="admin-courses__field-error" role="alert">{fieldErrors.prerequisites}</span>
+          )}
+        </section>
+      )}
+      {formError && <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>{formError}</div>}
       <div className="admin-courses__modal-actions">
+        {/* Step 2 has no Back button: the "Course details" step at the top goes back. */}
+        {!(isFormPage && formStep === 2) && (
+          <button
+            type="button"
+            className="admin-courses__secondary"
+            onClick={() => {
+              if (isFormPage) navigate('/admin/courses');
+              else closeModal();
+            }}
+            disabled={saving}
+          >
+            Cancel
+          </button>
+        )}
         <button
-          type="button"
-          className="admin-courses__secondary"
-          onClick={() => {
-            if (isFormPage) navigate('/admin/courses');
-            else closeModal();
-          }}
+          type="submit"
+          className="admin-courses__submit is-dark"
           disabled={saving}
         >
-          Cancel
-        </button>
-        <button type="submit" className="admin-courses__submit" disabled={saving}>
-          {saving ? 'Saving…' : modalType === 'create' ? 'Create Course' : 'Save Changes'}
+          {isFormPage && formStep === 1
+            ? 'Next'
+            : saving ? 'Saving…' : modalType === 'create' ? 'Create' : 'Save Changes'}
         </button>
       </div>
     </form>
@@ -653,28 +1159,23 @@ export default function CoursesPage() {
 
   return (
     <div className="admin-courses">
-      <header className="admin-courses__heading">
-        <div>
-          <h2>{isCreatePage ? 'Create New Course' : isEditPage ? 'Edit Course' : 'Course Catalog'}</h2>
+      {!isFormPage && user?.role === 'administrator' ? (
+        <div className="admin-courses__toolbar">
+          <button
+            type="button"
+            className="admin-courses__import"
+            onClick={() => {
+              setActionError('');
+              setIsImportModalOpen(true);
+            }}
+          >
+            Import Courses
+          </button>
+          <button type="button" className="admin-courses__create" onClick={openCreatePage}>
+            Create Course
+          </button>
         </div>
-        {!isFormPage && user?.role === 'administrator' ? (
-          <div className="admin-courses__heading-actions">
-            <button
-              type="button"
-              className="admin-courses__import"
-              onClick={() => {
-                setActionError('');
-                setIsImportModalOpen(true);
-              }}
-            >
-              Import Courses
-            </button>
-            <button type="button" className="admin-courses__create" onClick={openCreatePage}>
-              Create New Course
-            </button>
-          </div>
-        ) : null}
-      </header>
+      ) : null}
 
       {isFormPage ? (
         <section className="admin-courses__create-page-card" aria-label={isCreatePage ? 'New course details' : 'Edit course details'}>
@@ -682,7 +1183,17 @@ export default function CoursesPage() {
           {isEditPage && loadError && <div className="admin-courses__notice is-error" role="alert">{loadError}</div>}
           {isEditPage && !loadError && (authLoading || loading) ? (
             <div className="admin-courses__state">Loading course details…</div>
-          ) : isEditPage && (loadError || !selectedCourse) ? null : (
+          ) : isEditPage && (loadError || !selectedCourse) ? (
+            <div className="admin-courses__modal-actions" style={{ marginTop: '16px', justifyContent: 'flex-start' }}>
+              <button
+                type="button"
+                className="admin-courses__secondary"
+                onClick={() => navigate('/admin/courses')}
+              >
+                ← Back to Courses Catalog
+              </button>
+            </div>
+          ) : (
             courseForm
           )}
         </section>
@@ -748,32 +1259,16 @@ export default function CoursesPage() {
         isOpen={isModalOpen && !isFormPage}
         onClose={closeModal}
         title={modalTitle}
-        className={`admin-courses__modal${modalType === 'view' ? ' admin-courses__modal--details' : ''}`}
+        className={`admin-courses__modal${modalType === 'view' ? ' admin-courses__modal--details admin-courses__modal--course' : ''}`}
       >
         {modalType === 'view' && selectedCourse ? (
-          <div className="admin-courses__view">
-            <dl className="admin-courses__details-grid">
-              <CourseDetail
-                label="Course Code - Course Name"
-                value={`${selectedCourse.courseCode || '—'} - ${selectedCourse.courseName || '—'}`}
-              />
-              <CourseDetail label="Course Type" value={courseTypes[selectedCourse.courseType] || selectedCourse.courseType} />
-              <CourseDetail label="Faculty" value={selectedCourse.faculty} />
-              <CourseDetail label="Major" value={selectedCourse.major} />
-              <CourseDetail label="Offering Seasons" value={displayList(selectedCourse.offeringSeason)} />
-              <CourseDetail label="Recommended Semesters" value={displayList(selectedCourse.recommendedSemester)} />
-              <CourseDetail label="Credit Hours" value={selectedCourse.creditHours} />
-              <CourseDetail label="Prerequisites" value={displayList(selectedCourse.prerequisites, 'None')} />
-            </dl>
-            <section className="admin-courses__hours">
-              <h3>Weekly Contact Hours</h3>
-              <dl>
-                <CourseDetail label="Lecture" value={selectedCourse.lectureHours ?? 0} />
-                <CourseDetail label="Tutorial" value={selectedCourse.tutorialHours ?? 0} />
-                <CourseDetail label="Lab" value={selectedCourse.labHours ?? 0} />
-              </dl>
-            </section>
-          </div>
+          <CourseDetailsView
+            course={selectedCourse}
+            courses={courses}
+            canOffer={user?.role === 'administrator'}
+            onOpenCourse={openViewModal}
+            onOffer={(course) => navigate(`/admin/offerings/new?courseId=${course._id}&from=courses`)}
+          />
         ) : courseForm}
       </Modal>
 

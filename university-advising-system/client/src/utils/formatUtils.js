@@ -34,7 +34,7 @@ export function formatStudentType(value) {
 export function formatAcademicStanding(value) {
   if (!value) return '—';
   const normalized = String(value).trim().toUpperCase();
-  if (normalized === 'GOOD_ACADEMIC_STANDING') return 'Good Standing';
+  if (normalized === 'GOOD_ACADEMIC_STANDING') return 'Good Academic Standing';
   if (normalized === 'WARNING') return 'Warning';
   if (normalized === 'PROBATION') return 'Probation';
   return formatTitleWords(normalized);
@@ -135,4 +135,9 @@ export function formatPreferredTimeSlots(slots, emptyFallback = 'None') {
   if (!Array.isArray(slots) || slots.length === 0) return emptyFallback;
   const normalized = [...new Set(slots.map(formatPreferredSlotLabel).filter(Boolean))];
   return normalized.length > 0 ? normalized.join(', ') : emptyFallback;
+}
+
+// Rooms are stored like "C7.101 LAB"; the word LAB is not shown to users.
+export function formatRoom(room) {
+  return String(room ?? '').replace(/\blab\b/gi, '').replace(/\s+/g, ' ').trim();
 }

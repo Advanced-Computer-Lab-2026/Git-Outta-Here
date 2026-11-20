@@ -1,0 +1,88 @@
+/* Scheduling history page for one student (admin). Account-profile theme tokens. */
+.admin-student-history {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-student-history__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-student-history__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-student-history__copy h2 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.admin-student-history__copy p {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.admin-student-history__back {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.admin-student-history__back:hover {
+  background: #faf3e5;
+}
+
+.admin-student-history__back:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+.admin-student-history__by {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-student-history__by span {
+  color: #7c7767;
+  font-size: 12px;
+}
+
+.admin-student-history__state {
+  padding: 16px 24px;
+  color: #7c7767;
+  font-size: 15px;
+}
+
+.admin-student-history__state.is-error {
+  padding: 16px 24px;
+  border: 1px solid #ffb4ab;
+  border-radius: 8px;
+  background: #ffdad6;
+  color: #93000a;
+  font-weight: 550;
+}

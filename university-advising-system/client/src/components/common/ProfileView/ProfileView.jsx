@@ -5,19 +5,19 @@ import './ProfileView.css';
 
 const STAFF_ROLE_CONFIG = {
   advisor: {
-    title: 'Advisor Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Details',
     roleLabel: 'Advisor',
     accessScope: 'Student Academic Advising',
   },
   coordinator: {
-    title: 'Coordinator Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Details',
     roleLabel: 'Coordinator',
     accessScope: 'Advising & Schedule Coordination',
   },
   administrator: {
-    title: 'Administrator Profile',
+    title: 'My Profile',
     sectionTitle: 'Account Overview',
     roleLabel: 'Administrator',
     accessScope: 'System & Catalog Administration',
@@ -193,7 +193,19 @@ export function ProfileView({
                     {getInitials(header.name)}
                   </div>
                   <div className="profile-dossier__identity-copy">
-                    <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                    <div className="profile-dossier__title-row">
+                      <h3 className="profile-dossier__name">{header.name || '—'}</h3>
+                      {header.status && (
+                        <span
+                          className={`profile-dossier__status-text ${
+                            header.status.isActive ? 'is-active' : 'is-inactive'
+                          }`}
+                        >
+                          <span className="profile-dossier__status-dot" aria-hidden="true" />
+                          {header.status.label}
+                        </span>
+                      )}
+                    </div>
                     <p className="profile-dossier__email">{header.email || '—'}</p>
                   </div>
                 </div>
@@ -274,7 +286,6 @@ export function StaffProfileView({ roleKey }) {
           ? {
               name: profile.name || config.roleLabel,
               email: profile.email,
-              chips: [{ label: roleDisplay, tone: 'accent' }],
             }
           : null
       }

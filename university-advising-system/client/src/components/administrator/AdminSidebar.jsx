@@ -9,16 +9,14 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/admin/dashboard', label: 'Dashboard' },
-      {to: '/admin/activity', label: 'Activity History'}
+      { to: '/admin/activity', label: 'Activity History' },
     ],
-     
   },
   {
-    label: 'People',
+    label: 'Staff & Students',
     items: [
+      { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
-      { to: '/admin/users', label: 'User Accounts', match: ['/admin/users', '/admin/user-accounts'] },
-      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
     ],
   },
   {
@@ -29,6 +27,12 @@ const navigationGroups = [
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
     ],
   },
+  {
+    label: 'Financials & Fees',
+    items: [
+      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financial', match: ['/admin/extra-hours-financials'] },
+    ],
+  },
 ];
 
 function isItemActive(pathname, item) {
@@ -37,24 +41,19 @@ function isItemActive(pathname, item) {
   );
 }
 
-function NavigationGroup({ group, pathname }) {
-  const hasActiveItem = group.items.some((item) => isItemActive(pathname, item));
-  const [isOpen, setIsOpen] = useState(hasActiveItem || group.label === 'Overview');
-
+function NavigationGroup({ group, pathname, isOpen, onToggle }) {
   return (
     <section className="admin-nav-group">
       <button
         type="button"
         className="admin-nav-group__toggle"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={onToggle}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`admin-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`admin-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="admin-nav-group__items">
@@ -80,48 +79,36 @@ export default function AdminSidebar() {
   const { pathname } = useLocation();
   const displayName = user?.name || user?.fullName || user?.email || 'Administrator';
   const sidebarName = formatSidebarName(displayName);
-  const [scrollPosition, setScrollPosition] = useState(0);
+  const activeGroupLabel = navigationGroups.find((group) =>
+    group.items.some((item) => isItemActive(pathname, item))
+  )?.label;
+  // Only one group is expanded at a time, like the coordinator / student sidebars.
+  const [openGroup, setOpenGroup] = useState(activeGroupLabel || 'Overview');
 
   useEffect(() => {
-    let animationFrame = 0;
-    const updateScrollPosition = () => {
-      animationFrame = 0;
-      setScrollPosition(window.innerWidth <= 680 ? 0 : window.scrollY);
-    };
-
-    const handleScroll = () => {
-      if (!animationFrame) animationFrame = window.requestAnimationFrame(updateScrollPosition);
-    };
-
-    updateScrollPosition();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', updateScrollPosition);
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', updateScrollPosition);
-      if (animationFrame) window.cancelAnimationFrame(animationFrame);
-    };
-  }, []);
-
-  const isDesktop = window.innerWidth > 680;
-  const sidebarStyle = isDesktop
-    ? {
-      top: `calc(24px - ${scrollPosition}px)`,
-      height: `calc(100vh - 48px + ${scrollPosition}px)`,
-    }
-    : undefined;
+    if (activeGroupLabel) setOpenGroup(activeGroupLabel);
+  }, [activeGroupLabel, pathname]);
 
   return (
-    <aside className="admin-sidebar" style={sidebarStyle}>
+    <aside className="admin-sidebar">
       <NavLink to="/admin/dashboard" className="admin-sidebar__brand" aria-label="GUC scheduling portal dashboard">
         <img src={gucLogo} alt="GUC" />
         <span>Scheduling Portal</span>
       </NavLink>
 
       <nav className="admin-sidebar__navigation" aria-label="Administrator navigation">
-        {navigationGroups.map((group) => (
-          <NavigationGroup key={group.label} group={group} pathname={pathname} />
-        ))}
+        {navigationGroups.map((group) => {
+          const isOpen = openGroup === group.label;
+          return (
+            <NavigationGroup
+              key={group.label}
+              group={group}
+              pathname={pathname}
+              isOpen={isOpen}
+              onToggle={() => setOpenGroup(isOpen ? null : group.label)}
+            />
+          );
+        })}
       </nav>
 
       <NavLink
@@ -130,10 +117,11 @@ export default function AdminSidebar() {
         aria-label={`Administrator details for ${displayName}`}
       >
         <div className="admin-sidebar__avatar" aria-hidden="true">
-          {displayName.trim().charAt(0).toUpperCase()}
+          {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
         </div>
         <div className="admin-sidebar__identity-copy">
           <strong title={displayName}>{sidebarName}</strong>
+          <span>Administrator</span>
         </div>
       </NavLink>
     </aside>

@@ -4,6 +4,7 @@ import api from '../../../services/api';
 import { advisorService } from '../../../services/advisorService';
 import { coordinatorService } from '../../../services/coordinatorService';
 import { studentService } from '../../../services/studentService';
+import { termService } from '../../../services/termService';
 import { formatDateTime } from '../../../utils/dateUtils';
 import {
   formatAcademicStanding,
@@ -91,6 +92,7 @@ function BachelorProjectModal({
             onClick={onClose}
             disabled={bachelorSubmitting}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
@@ -221,6 +223,7 @@ function AssignAdvisorModal({
             onClick={onClose}
             disabled={Boolean(busyAdvisorId)}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
@@ -312,7 +315,7 @@ function buildDossierSections({
   bachelorSectionProps,
   advisorAction,
 }) {
-  const isAdvising = student.studentType === 'ADVISING';
+  const isAdvising = String(student.studentType || '').trim().toUpperCase() === 'ADVISING';
   const advisor =
     typeof student.advisor === 'object' && student.advisor !== null
       ? student.advisor
@@ -440,6 +443,7 @@ function buildDossierSections({
 
   if (
     isCoordinator &&
+    isAdvising &&
     (draftPreferences || (student.workflowStatus && student.workflowStatus !== 'Not Started'))
   ) {
     sections.push({
@@ -679,6 +683,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         setStudent(data);
         if (data.studentType === 'ADVISING') {
           fetchAdvisingStatus(id);
+          fetchPreferences(id);
         }
       } catch (err) {
         console.error('Error loading student details:', err);
@@ -691,7 +696,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     };
 
     fetchDetails();
-    fetchPreferences(id);
     loadBachelorContext();
 
     return () => {
@@ -741,7 +745,10 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     setCreatingDraft(true);
     setDraftError('');
     try {
-      const result = await coordinatorService.createDraftSchedule(student.studentId, 'Winter 2026');
+      const termBody = await termService.getActive();
+      const currentTermName = termBody?.data?.name;
+      if (!currentTermName) throw new Error('No active term is set.');
+      const result = await coordinatorService.createDraftSchedule(student.studentId, currentTermName);
       const prefs = result?.preferences;
       if (prefs && prefs.hasSubmittedPreferences) {
         setDraftPreferences({
@@ -829,13 +836,17 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     ? {
         name: student.fullName,
         email: student.gucEmail,
-        chips: [
-          ...(student.studentId ? [{ label: `ID · ${student.studentId}`, tone: 'id' }] : []),
-          ...(student.studentType
-            ? [{ label: `${formatStudentType(student.studentType)} Student`, tone: 'accent' }]
-            : []),
-          ...(student.enrollmentStatus ? [{ label: student.enrollmentStatus }] : []),
-        ],
+        status: student.enrollmentStatus
+          ? {
+              label:
+                String(student.enrollmentStatus).toUpperCase() === 'ACTIVE'
+                  ? 'Active'
+                  : String(student.enrollmentStatus).toUpperCase() === 'INACTIVE'
+                    ? 'Inactive'
+                    : student.enrollmentStatus,
+              isActive: String(student.enrollmentStatus).toUpperCase() === 'ACTIVE',
+            }
+          : null,
       }
     : null;
 
@@ -896,6 +907,15 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         >
           Open Schedule Builder
         </button>
+        {student.studentType === 'ADVISING' && (
+          <button
+            type="button"
+            className="student-details__btn student-details__btn--ghost"
+            onClick={() => navigate(`/coordinator/students/${encodeURIComponent(student.studentId || id)}/academic-records`)}
+          >
+            Academic records
+          </button>
+        )}
         {student.studentType === 'ADVISING' && student.workflowStatus !== 'Draft' && (
           <button
             type="button"

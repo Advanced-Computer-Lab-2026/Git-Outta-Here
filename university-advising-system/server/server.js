@@ -11,6 +11,7 @@ const config = require('./config/env');
 const errorHandler = require('./middleware/errorMiddleware');
 const { initRealtime } = require('./socket');
 const probationService = require('./services/probationService');
+const slotChangeRequestService = require('./services/slotChangeRequestService');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -37,6 +38,7 @@ const profileRoutes = require('./routes/profileRoutes');
 const preferenceRoutes = require('./routes/preferenceRoutes');
 const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const probationRoutes = require('./routes/probationRoutes');
+const advisingReminderService = require('./services/advisingReminderService');
 const app = express();
 
 // Database Connection
@@ -98,6 +100,11 @@ if (config.NODE_ENV !== 'test') {
   // Req. 118 — evaluate finished terms on boot and every 6 hours. The service
   // is idempotent (per-term stamp), so restarting the server cannot re-email.
   probationService.startScheduler();
+
+  // Req. 121 — remind assigned advisors / coordinators before the advising
+  // deadline for schedules that remain open (mail + in-app notification).
+  advisingReminderService.startScheduler();
+  slotChangeRequestService.startExpirationScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

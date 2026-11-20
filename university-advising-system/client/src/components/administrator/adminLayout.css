@@ -63,6 +63,12 @@
   padding-top: 24px;
 }
 
+.admin-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .admin-nav-group__toggle {
   width: 100%;
   display: flex;

@@ -1,12 +1,12 @@
 .loginContainer {
-  --ink: #171717;
-  --muted: #737373;
+  --ink: #1e1b13;
+  --muted: #7c7767;
   --border: #e8e6e0;
   --paper: #fff;
   --canvas: #f7f7f4;
   --yellow: #f4e7a1;
   --yellow-border: #e5ce63;
-  --danger: #a12c2c;
+  --danger: #93000a;
 
   position: relative;
   display: flex;
@@ -22,9 +22,10 @@
 
 .hero {
   position: relative;
-  width: 59%;
+  width: calc(66.6667% - 150px);
   min-height: 100vh;
-  flex: 1 1 auto;
+  flex: 0 0 calc(66.6667% - 150px);
+  min-width: 0;
   background-image:
     linear-gradient(135deg, rgba(23, 23, 23, 0.08), rgba(23, 23, 23, 0.16)),
     url('../../assets/images/gucBG.png');
@@ -104,11 +105,15 @@
 .loginPanel {
   position: relative;
   z-index: 1;
-  width: min(520px, 43%);
+  /* White card widened 150px into the hero area; content remains centered. */
+  width: calc(33.3333% + 150px);
+  min-width: 380px;
   min-height: 100vh;
-  flex: 0 0 auto;
+  flex: 0 0 calc(33.3333% + 150px);
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
+  overflow: hidden;
   border-left: 1px solid var(--border);
   border-radius: 0;
   background: var(--paper);
@@ -116,9 +121,12 @@
 }
 
 .loginContent {
-  width: min(100% - 64px, 420px);
+  /* Centred both axes inside the card, never wider than the card itself. */
+  width: 100%;
+  max-width: 440px;
   margin: auto;
-  padding: 48px 0;
+  padding: 48px 40px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -167,10 +175,10 @@
 
 .inputField {
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   padding: 0 14px;
-  border: 1px solid #e1dfd8;
-  border-radius: 10px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
   outline: none;
   background: #fff;
   color: var(--ink);
@@ -180,18 +188,18 @@
 }
 
 .inputField::placeholder {
-  color: #99978f;
+  color: #7c7767;
 }
 
 .inputField:focus {
-  border-color: #c5ad43;
-  outline: 3px solid rgba(244, 231, 161, 0.45);
+  border-color: #6d5e0f;
+  outline: 3px solid rgba(109, 94, 15, 0.18);
   outline-offset: 1px;
 }
 
 .inputField.inputError {
-  border-color: #d98f8f;
-  background: #fffafa;
+  border-color: #ba1a1a;
+  background: #fff;
 }
 
 .inputField.inputError::placeholder {
@@ -212,7 +220,7 @@
 }
 
 .forgotPassword {
-  color: #7b6823;
+  color: #6d5e0f;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -234,9 +242,9 @@
   width: 100%;
   margin-top: 4px;
   padding: 11px 12px;
-  border: 1px solid #f1caca;
-  border-radius: 10px;
-  background: #fff8f8;
+  border: 1px solid #ffb4ab;
+  border-radius: 8px;
+  background: #ffdad6;
   color: var(--danger);
   font-size: 13px;
   line-height: 1.5;
@@ -245,16 +253,16 @@
 
 .signInButton {
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   margin-top: 8px;
   padding: 0 18px;
-  border: 1px solid var(--ink);
-  border-radius: 10px;
-  background: var(--ink);
+  border: 1px solid #171717;
+  border-radius: 6px;
+  background: #171717;
   color: #fff;
   font: inherit;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
@@ -290,7 +298,8 @@
 
 @media (max-width: 900px) {
   .hero {
-    width: 50%;
+    width: calc(58% - 150px);
+    flex-basis: calc(58% - 150px);
   }
 
   .gucBanner {
@@ -308,11 +317,14 @@
   }
 
   .loginPanel {
-    width: min(480px, 50%);
+    width: calc(42% + 150px);
+    min-width: 340px;
+    flex-basis: calc(42% + 150px);
   }
 
   .loginContent {
-    width: min(100% - 48px, 400px);
+    max-width: 400px;
+    padding: 48px 32px;
   }
 }
 
@@ -337,15 +349,17 @@
 
   .loginPanel {
     width: min(100%, 480px);
+    min-width: 0;
     min-height: 0;
+    flex: 0 1 auto;
     border: 1px solid var(--border);
     border-radius: 20px;
     box-shadow: none;
   }
 
   .loginContent {
-    width: min(100% - 40px, 400px);
-    padding: 32px 0;
+    max-width: 400px;
+    padding: 32px 28px;
   }
 
   .gucLogo {
@@ -364,8 +378,7 @@
   }
 
   .loginContent {
-    width: calc(100% - 32px);
-    padding: 24px 0;
+    padding: 24px 20px;
   }
 
   .gucLogo {

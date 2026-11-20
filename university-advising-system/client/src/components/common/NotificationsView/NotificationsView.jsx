@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import '../StudentFilters/StudentsPageStyles.css';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
 
-function formatRelativeTime(dateStr) {
+export function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
   const date = new Date(dateStr);
   const diffMs = Date.now() - date.getTime();
@@ -20,7 +21,7 @@ function formatRelativeTime(dateStr) {
 }
 
 // Req. 117 — notification types map to the page where the student can act on them.
-const STUDENT_ROUTES = {
+export const STUDENT_ROUTES = {
   SWAP_REQUEST: '/student/requests',
   SLOT_CHANGE: '/student/requests',
   SCHEDULE: '/student/schedule',
@@ -34,17 +35,33 @@ const STUDENT_ROUTES = {
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
-const ADVISOR_ROUTES = {
+// Req. 121 — advising-deadline reminders for assigned schedules that remain open
+// deep-link back to the advisor roster / action queue.
+export const ADVISOR_ROUTES = {
   ADVISOR_ASSIGNED: '/advisor/students',
   SLOT_CHANGE: '/advisor/requests/slot-changes',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/advisor/students',
 };
 
-const ROUTES_BY_ROLE = {
+// Req. 120 — coordinator notifications open the exact review queue.
+export const COORDINATOR_ROUTES = {
+  GRADUATION_PLAN: '/coordinator/graduation-plans',
+  EXIT_EXAM: '/coordinator/requests/exit-exams',
+  MANDATORY_REMOVAL: '/coordinator/requests/mandatory-removal',
+  EXTRA_HOURS: '/coordinator/requests/extra-hours',
+  REFUND: '/coordinator/extra-hours-financials',
+  // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
+  ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
+};
+
+export const ROUTES_BY_ROLE = {
   student: STUDENT_ROUTES,
   advisor: ADVISOR_ROUTES,
+  coordinator: COORDINATOR_ROUTES,
 };
 
-const TYPE_LABELS = {
+export const TYPE_LABELS = {
   SWAP_REQUEST: 'Schedule swap',
   SLOT_CHANGE: 'Slot change',
   SCHEDULE: 'Schedule',
@@ -54,7 +71,9 @@ const TYPE_LABELS = {
   REFUND: 'Refund',
   GRADUATION_PLAN: 'Graduation plan',
   EXIT_EXAM: 'Exit exam',
+  MANDATORY_REMOVAL: 'Mandatory removal',
   ADVISOR_ASSIGNED: 'Advisor assignment',
+  ADVISOR_DEADLINE_REMINDER: 'Advising deadline',
   PROBATION_WARNING: 'Academic probation',
 };
 
@@ -94,44 +113,39 @@ export default function NotificationsPage() {
 
   return (
     <section className="notifications-page">
-      <header className="notifications-page__heading">
-        <div>
-          <h2>Notifications</h2>
-          <p className="notifications-page__description">
-            Stay up to date with the latest activity and announcements.
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            className="notifications-page__mark-all"
-            onClick={markAllAsRead}
-          >
-            Mark all as read
-          </button>
-        )}
-      </header>
-
-      {notifications.length > 0 && (
-        <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
-          {['all', 'unread', ...presentTypes].map((value) => {
-            const label = value === 'all'
-              ? 'All'
-              : value === 'unread'
-                ? 'Unread'
-                : humanizeType(value);
-            return (
-              <button
-                key={value}
-                type="button"
-                className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            );
-          })}
+      {(notifications.length > 0 || unreadCount > 0) && (
+        <div className="notifications-page__toolbar">
+          {notifications.length > 0 && (
+            <div className="notifications-page__filters" role="group" aria-label="Filter notifications">
+              {['all', 'unread', ...presentTypes].map((value) => {
+                const label = value === 'all'
+                  ? 'All'
+                  : value === 'unread'
+                    ? 'Unread'
+                    : humanizeType(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="notifications-page__mark-all"
+              onClick={markAllAsRead}
+            >
+              Mark all as read
+            </button>
+          )}
         </div>
       )}
 
@@ -145,27 +159,48 @@ export default function NotificationsPage() {
         <ul className="notifications-page__list">
           {visibleNotifications.map((notification) => (
             <li key={notification._id}>
-              <button
-                type="button"
+              <div
                 className={`notifications-page__item${notification.isRead ? '' : ' is-unread'}`}
                 onClick={() => openNotification(notification)}
-                aria-label={`${notification.isRead ? 'Read' : 'Unread'} notification: ${notification.title}`}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openNotification(notification);
+                  }
+                }}
               >
                 <span className="notifications-page__status" aria-hidden="true" />
                 <span className="notifications-page__copy">
-                  <span className="notifications-page__title">{notification.title}</span>
+                  <span className="notifications-page__title-row">
+                    <span className="notifications-page__title">{notification.title}</span>
+                    <time
+                      className="notifications-page__time"
+                      dateTime={notification.createdAt || undefined}
+                    >
+                      {formatRelativeTime(notification.createdAt)}
+                    </time>
+                    {!notification.isRead && (
+                      <button
+                        type="button"
+                        className="notifications-page__mark-read"
+                        aria-label="Mark as read"
+                        title="Mark as read"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          markAsRead(notification._id);
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </button>
+                    )}
+                  </span>
                   <span className="notifications-page__message">{notification.message}</span>
                 </span>
-                <span className="notifications-page__meta">
-                  <span className="notifications-page__type">{humanizeType(notification.type)}</span>
-                  <time dateTime={notification.createdAt || undefined}>
-                    {formatRelativeTime(notification.createdAt)}
-                  </time>
-                  {!notification.isRead && (
-                    <span className="notifications-page__new">New</span>
-                  )}
-                </span>
-              </button>
+              </div>
             </li>
           ))}
         </ul>

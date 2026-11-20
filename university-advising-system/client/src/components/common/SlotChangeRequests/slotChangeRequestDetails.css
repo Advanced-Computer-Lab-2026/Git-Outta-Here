@@ -10,6 +10,15 @@
   padding: 24px;
 }
 
+.slot-details__profile .profile-dossier__header {
+  align-items: flex-start;
+}
+
+.slot-details__profile .profile-dossier__chips {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
 .slot-details__header {
   display: flex;
   align-items: center;
@@ -46,135 +55,13 @@
   font-weight: 600;
 }
 
-.slot-details__status {
-  padding: 6px 12px;
-  border: 1px solid;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.slot-details__status.is-pending {
-  border-color: var(--admin-warning-border, #f1d895);
-  background: var(--admin-warning-bg, #fef3c7);
-  color: var(--admin-warning, #92400e);
-}
-
-.slot-details__status.is-approved {
-  border-color: var(--admin-success-border, #cce3d2);
-  background: var(--admin-success-bg, #f4fbf5);
-  color: var(--admin-success, #326343);
-}
-
-.slot-details__status.is-rejected {
-  border-color: var(--admin-danger-border, #f1caca);
-  background: var(--admin-danger-bg, #fff8f8);
-  color: var(--admin-danger, #a12c2c);
-}
-
-.slot-details__status.is-withdrawn {
-  border-color: var(--admin-border, #e8e6e0);
-  background: var(--admin-surface-tint, #f7f6f1);
-  color: var(--admin-muted, #737373);
-}
-
-/* ── Request fields: ID/Group/Advisor/Submitted At in one row, then full-width
-       note rows whose value text is right-aligned. ── */
-
 .slot-details__fields {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.slot-details__field-row4 {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 24px;
 }
 
-.slot-details__field-full {
-  display: block;
-}
-
-.slot-details__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0efeb;
-}
-
-/* Note rows: same single-line layout as other rows — label left, value right. */
-.slot-details__field-full .slot-details__row {
-  flex-direction: row;
-  align-items: center;
-}
-
-.slot-details__field-full:last-child .slot-details__row {
-  border-bottom: 0;
-}
-
-.slot-details__row dt {
-  color: var(--admin-muted, #737373);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.slot-details__row dd {
-  margin: 0;
-  color: var(--admin-ink, #171717);
-  font-size: 14px;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-/* ── Current slot block ─────────────────────────────────────────────────── */
-
-.slot-details__current {
-  margin: 16px 0;
-  padding: 16px;
-  border: 1px solid var(--admin-border, #e8e6e0);
-  border-radius: var(--admin-radius-sm, 10px);
-  background: var(--admin-surface-tint, #f7f6f1);
-}
-
-.slot-details__current-title {
-  margin-bottom: 10px;
-  color: var(--admin-muted, #737373);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.slot-details__current-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.slot-details__current-grid > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.slot-details__current-grid span {
-  color: var(--admin-muted, #737373);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.slot-details__current-grid strong {
-  color: var(--admin-ink, #171717);
-  font-size: 14px;
-  font-weight: 600;
+.slot-details__note-field {
+  grid-column: 1 / -1;
 }
 
 .slot-details__missing {
@@ -186,15 +73,28 @@
 /* ── Timetable comparison — reuses admin-slot-schedule (CourseSlotSchedule),
        with selection/current/blocked states layered on top. ─────────────── */
 
-/* Current slot: keeps its normal type-colored card, only the badge turns
-   blue so it reads as "current" next to the alternatives. */
+/* ── State palette ────────────────────────────────────────────────────────
+   Two matching families, built from the same set of tones:
+   • Current  = blue  (fill #eff6ff, stroke #93c5fd, chip #dbeafe, ink #1d4ed8)
+   • Selected = yellow counterpart of every one of those tones
+   So the badges keep visibly alternating (tutorial ≠ group) in both states. */
+
+/* Current slot: blue fill, blue stroke, blue badges. */
+.admin-slot-schedule__card.is-current-slot {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  outline: 2px solid #93c5fd !important;
+  outline-offset: 1px;
+}
+
 .admin-slot-schedule__card.is-current-slot .admin-slot-schedule__type-badge {
   background: #dbeafe !important;
   color: #1d4ed8 !important;
 }
 
 .admin-slot-schedule__card.is-current-slot .admin-slot-schedule__group-badge {
-  background: #dbeafe !important;
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
   color: #1d4ed8 !important;
 }
 
@@ -209,25 +109,39 @@
 .admin-slot-schedule__card.is-selectable-slot:hover {
   transform: translateY(-2px);
   box-shadow: var(--admin-shadow-hover, 0 12px 32px rgba(24, 24, 24, 0.08));
-  outline-color: var(--admin-ink, #171717);
+  outline-color: #b08d1e;
 }
 
 .admin-slot-schedule__card.is-selectable-slot:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.85);
+  outline: 3px solid rgba(197, 173, 67, 0.85);
   outline-offset: 3px;
 }
 
-/* Selected replacement: dark fill. */
+/* Selected replacement: yellow counterpart of the current-slot blues. */
 .admin-slot-schedule__card.is-selected-slot {
-  background: var(--admin-yellow, #f4e7a1) !important;
-  outline: 3px solid var(--admin-ink, #171717) !important;
+  background: #fdf7e0 !important;
+  border-color: #e0cb6e !important;
+  outline: 3px solid #d4b63f !important;
+  outline-offset: 1px;
+  box-shadow: 0 4px 14px rgba(176, 141, 30, 0.22) !important;
+}
+
+.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__type-badge {
+  background: #f6e9ae !important;
+  color: #6b5610 !important;
+}
+
+.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__group-badge {
+  background: #fdf7e0 !important;
+  border-color: #e0cb6e !important;
+  color: #6b5610 !important;
 }
 
 /* Full / timetable clash: dimmed, not clickable. */
 .admin-slot-schedule__card.is-blocked-slot {
-  opacity: 0.5;
+  opacity: 0.6;
   cursor: not-allowed;
-  filter: grayscale(0.6);
+  filter: grayscale(0.5);
 }
 
 .admin-slot-schedule__card.is-blocked-slot .admin-slot-schedule__card-row--capacity .admin-slot-schedule__value {
@@ -235,63 +149,28 @@
   font-weight: 650;
 }
 
-/* Compatibility: keep the old state hooks harmless if still referenced. */
-.slot-details__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  margin-top: 16px;
+.slot-details__history-badge {
+  padding: 3px 7px;
+  border: 1px solid #e8e6e0;
+  border-radius: 999px;
+  background: #fff;
+  color: #62615c;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.slot-details__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--admin-muted, #737373);
-  font-size: 13px;
-}
-
-.slot-details__swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1px solid var(--admin-border, #e8e6e0);
-}
-
-.slot-details__swatch.is-current {
-  background: #dbeafe;
+.admin-slot-schedule__card.is-current-slot .slot-details__history-badge {
   border-color: #93c5fd;
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
-.slot-details__swatch.is-open {
-  background: var(--admin-yellow, #f4e7a1);
-  border-color: var(--admin-yellow-strong, #c5ad43);
-}
-
-.slot-details__swatch.is-selected {
-  background: var(--admin-ink, #171717);
-  border-color: var(--admin-ink, #171717);
-}
-
-.slot-details__swatch.is-blocked {
-  background: var(--admin-surface-tint, #f7f6f1);
-  border-color: var(--admin-danger-border, #f1caca);
-}
-
-/* Card state highlights inside the shared timetable. */
-.admin-slot-schedule__card.is-current-slot {
-  outline: 2px solid #93c5fd;
-  background: #eff6ff;
-}
-
-.admin-slot-schedule__card.is-selected-slot {
-  outline: 2px solid var(--admin-ink, #171717);
-  background: var(--admin-yellow, #f4e7a1);
-}
-
-.admin-slot-schedule__card.is-blocked-slot {
-  opacity: 0.55;
-  cursor: not-allowed;
+.admin-slot-schedule__card.is-selected-slot .slot-details__history-badge {
+  border-color: #e0cb6e;
+  background: #f6e9ae;
+  color: #6b5610;
 }
 
 /* ── Decision block ─────────────────────────────────────────────────────── */
@@ -321,12 +200,6 @@
   border-color: var(--admin-yellow-strong, #c5ad43);
   outline: 3px solid rgba(244, 231, 161, 0.45);
   outline-offset: 2px;
-}
-
-.slot-details__hint {
-  margin: 10px 0 0;
-  color: var(--admin-muted, #737373);
-  font-size: 13px;
 }
 
 .slot-details__actions {
@@ -390,14 +263,6 @@
 
 @media (max-width: 760px) {
   .slot-details__fields {
-    grid-template-columns: 1fr;
-  }
-
-  .slot-details__current-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .slot-details__field-row4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -407,5 +272,11 @@
 
   .slot-details__actions .admin-ui-pill {
     width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .slot-details__fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

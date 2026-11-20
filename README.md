@@ -16,11 +16,14 @@ Managing academic schedules and degree audits manually is error-prone and time-c
 - **Advisor Workspace**: 
     - Comprehensive advisee roster with workflow status tracking.
     - Live notifications when an advising student is assigned, or when an assigned student submits or withdraws a slot-change request.
+    - Email + in-app reminders (advising-deadline reminders) before the advising deadline for assigned schedules that remain open (Req. 121).
     - Interactive schedule builder with real-time conflict detection.
     - Approval queues for course removals and graduation plans.
 - **Coordinator Dashboard**: 
     - Advisor-student assignment management.
     - Department-wide financial records and extra-hours approval flow.
+    - Live notifications when a graduation plan is submitted or an exit-exam, mandatory-removal, extra-hours or financial-reversal request needs action.
+    - Email + in-app advising-deadline reminders before the advising deadline for assigned schedules that remain open (Req. 121).
     - System-wide activity history for auditing.
 - **Administrator Console**: 
     - Academic term lifecycle management (start/end dates, deadlines).

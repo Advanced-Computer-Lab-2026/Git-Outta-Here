@@ -11,7 +11,8 @@ Handles payments for extra hours and the student's virtual wallet balance.
 ## Wallet Endpoints (`/api/wallet`)
 
 ### 1. `GET /history/:studentId`
-Fetches the wallet balance and a chronological ledger of all transactions.
+Fetches the wallet balance and a chronological ledger of all transactions (newest first). Each entry has `amount`, `type` (`payment`, `debit` or `refund`), `createdAt`, `relatedRequest` and `resultingBalance`.
+- **Auth**: Required. A student can only request their own student ID (`403` otherwise); a Coordinator or Administrator can look up any student; other roles get `403`.
 - **Response**:
   ```json
   {
@@ -19,7 +20,7 @@ Fetches the wallet balance and a chronological ledger of all transactions.
     "data": {
       "balance": 150.00,
       "transactions": [
-        { "_id": "...", "amount": 50, "type": "credit", "createdAt": "..." },
+        { "_id": "...", "amount": 50, "type": "refund", "relatedRequest": "...", "resultingBalance": 200, "createdAt": "..." },
         ...
       ]
     },
@@ -36,8 +37,21 @@ Fetches the wallet balance and a chronological ledger of all transactions.
 
 ### `POST /api/extra-hours`
 Creates a request for additional credit hours.
-- **Auth**: Required.
-- **Response**: `201 Created`.
+- **Auth**: Required (`ADVISOR`).
+- **Response**: `201 Created`. Active coordinators receive an `EXTRA_HOURS / SUBMITTED` notification (Req. 120).
+
+### `PATCH /api/extra-hours/:id/cancel`
+Withdraws a `PENDING` request (sets `status` to `WITHDRAWN`) or cancels an `APPROVED` request (sets `status` to `CANCELLED`).
+- **Auth**: `ADVISOR` (only the requesting advisor), `STUDENT` (only the request owner), or `COORDINATOR`.
+- **Body**: `{ "reason": "optional note" }`
+- **Settled requests**: when `settlementStatus` is `PAID` or `DEFERRED`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification. Nothing is refunded yet — the coordinator completes the reversal through `POST /api/extra-hours/:id/refund`.
+- **Errors**: `400` if the request is already closed or reversed; `403` if the caller does not own the request; `404` if it does not exist.
+- **Response**: `200 OK` with the updated request.
+
+### `POST /api/extra-hours/:id/refund`
+Refunds a paid extra-hours charge to the student wallet or cancels an unpaid deferred charge, then revokes the related courses and records the reversal in `refundHistory`.
+- **Auth**: `COORDINATOR` or `ADMINISTRATOR`.
+- **Response**: `200 OK` with the updated request.
 
 ### `POST /api/payments`
 Processes a payment for fees or extra hours.

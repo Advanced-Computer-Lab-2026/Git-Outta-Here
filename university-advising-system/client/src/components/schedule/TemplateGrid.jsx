@@ -1,0 +1,86 @@
+import React, { useMemo } from 'react';
+import './adminSchedule.css';
+
+// Same day order and time rows as the student's WeeklySchedule grid.
+export const GRID_DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+export const GRID_SLOTS = [
+  { start: '08:15', end: '09:45' },
+  { start: '10:00', end: '11:30' },
+  { start: '11:45', end: '13:15' },
+  { start: '13:45', end: '15:15' },
+  { start: '15:45', end: '17:15' },
+];
+
+const keyOf = (slot, idx) => String(slot.slotId || slot._id || `${slot.courseCode}-${slot.componentType}-${idx}`);
+
+/**
+ * Renders a weekly grid using the same markup and `admin-schedule__*` classes as
+ * WeeklySchedule. Each cell may hold several slots; `renderSlot` decides how
+ * a slot is drawn so the grid can serve both the "available" and "draft" views.
+ */
+export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule' }) {
+  const cellSlots = (day, row) =>
+    slots.filter((s) => s.day === day && s.startTime === row.start && s.endTime === row.end);
+
+  const dayHasSlots = useMemo(() => {
+    const map = {};
+    GRID_DAYS.forEach((day) => {
+      map[day] = GRID_SLOTS.some((row) =>
+        slots.some((s) => s.day === day && s.startTime === row.start && s.endTime === row.end)
+      );
+    });
+    return map;
+  }, [slots]);
+
+  const hasAny = slots.length > 0;
+
+  return (
+    <div className="admin-schedule__table-scroll">
+      <table className="admin-schedule__table" aria-label={ariaLabel}>
+        <thead>
+          <tr>
+            <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
+            {GRID_SLOTS.map((row, idx) => (
+              <th key={idx} scope="col">
+                {row.start} – {row.end}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {GRID_DAYS.map((day) => {
+            const isDayOff = hasAny && !dayHasSlots[day];
+            return (
+              <tr key={day}>
+                <th scope="row" className="admin-schedule__day">{day}</th>
+                {isDayOff ? (
+                  <td className="is-day-off" colSpan={GRID_SLOTS.length}>
+                    <span className="admin-schedule__day-off-label">Free</span>
+                  </td>
+                ) : (
+                  GRID_SLOTS.map((row, idx) => {
+                    const inCell = cellSlots(day, row);
+                    return (
+                      <td key={idx} className={inCell.length ? 'is-booked' : undefined}>
+                        {inCell.length > 0 && (
+                          <div className="admin-slot-schedule__stack">
+                            {inCell.map((slot, i) => (
+                              <React.Fragment key={keyOf(slot, i)}>
+                                {i > 0 && <div className="admin-slot-schedule__divider" aria-hidden="true" />}
+                                {renderSlot(slot)}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

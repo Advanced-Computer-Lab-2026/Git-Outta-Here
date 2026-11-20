@@ -3,6 +3,7 @@ const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const User = require('../models/User');
+const slotChangeRequestService = require('../services/slotChangeRequestService');
 
 /**
  * Req: View / search / filter advising-student slot-change requests.
@@ -13,7 +14,7 @@ const User = require('../models/User');
  *
  * Query parameters (all optional, composable):
  *  - query        search by student ID, student name, or course code
- *  - status       Pending | Approved | Rejected | Withdrawn
+ *  - status       Pending | Approved | Rejected | Withdrawn | Expired
  *  - advisor      Advisor _id, or 'me' (resolves the logged-in advisor)
  *  - course       course code filter
  *  - date         submission date — exact-day match on createdAt (ISO date)
@@ -21,6 +22,7 @@ const User = require('../models/User');
 exports.listAdvisingRequests = async (req, res, next) => {
   try {
     const { query, status, advisor, course, date } = req.query;
+    await slotChangeRequestService.expirePastDeadlineRequests();
 
     // ── 1. Resolve the visible advising-student set based on role ──────────
     let studentFilter = { studentType: 'ADVISING' };
@@ -120,7 +122,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await SlotChangeRequest.find({ status: 'Pending' })
       .populate({
         path: 'student',
-        select: 'studentId user',
+        select: 'studentId user studentType',
         populate: { path: 'user', select: 'fullName email' },
       });
     return successResponse(res, requests, 'Fetched successfully');

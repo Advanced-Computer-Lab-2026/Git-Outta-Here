@@ -19,6 +19,7 @@ export default function ToastContainer({ toast, onDismiss }) {
           className="app-toast__close"
           onClick={onDismiss}
           aria-label="Close notification"
+          title="Close"
         >
           &times;
         </button>

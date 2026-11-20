@@ -6,6 +6,11 @@ const path = require('path');
  * Req. 117 — student notifications for lifecycle events.
  * Req. 119 — advisor notifications for assignments and advisee slot-change
  * submissions/withdrawals.
+ * Req. 120 — coordinator notifications for graduation-plan, exit-exam,
+ * mandatory-removal and extra-hours action requests plus pending financial
+ * reversals.
+ * Req. 121 — advisor/coordinator reminders for assigned advising schedules that
+ * remain open before the advising deadline (mail + notification).
  *
  * Part A runs without a server or database: it exercises the notification
  * templates (type, event, wording, privacy).
@@ -86,6 +91,32 @@ function testTemplates() {
     'utils',
     'notificationEvents.js'
   ));
+  const { TYPE_AUDIENCE } = require(path.join(
+    __dirname,
+    '..',
+    'university-advising-system',
+    'server',
+    'utils',
+    'notificationEvents.js'
+  ));
+  const notificationService = require(path.join(
+    __dirname,
+    '..',
+    'university-advising-system',
+    'server',
+    'services',
+    'notificationService.js'
+  ));
+
+  check('coordinator dispatcher exists as an internal service helper', () => {
+    assert.strictEqual(typeof notificationService.notifyCoordinators, 'function');
+  });
+
+  check('mandatory-removal type targets advising students and all money types stay open', () => {
+    assert.deepStrictEqual(TYPE_AUDIENCE[TYPE.MANDATORY_REMOVAL], ['ADVISING']);
+    assert.ok(TYPE_AUDIENCE[TYPE.REFUND].includes('NORMAL'));
+    assert.ok(TYPE_AUDIENCE[TYPE.REFUND].includes('ADVISING'));
+  });
 
   const swapOpen = templates.swapRequestOpened({
     requesterGroup: '3',
@@ -159,6 +190,83 @@ function testTemplates() {
     assert.match(advisorWithdrawn.message, /withdrew/);
   });
 
+  const coordinatorPlan = templates.coordinatorGraduationPlanSubmitted({
+    studentId: '64-12345',
+    advisorName: 'Dr. Maya',
+    termCount: 3,
+  });
+  const coordinatorExitExam = templates.coordinatorExitExamSubmitted({
+    studentId: '64-12345',
+    advisorName: 'Dr. Maya',
+    courseCode: 'CSEN 402',
+  });
+  const coordinatorRemoval = templates.coordinatorMandatoryRemovalSubmitted({
+    studentId: '64-12345',
+    advisorName: 'Dr. Maya',
+    courseCode: 'CSEN 301',
+  });
+  const coordinatorExtraHours = templates.coordinatorExtraHoursSubmitted({
+    studentId: '64-12345',
+    advisorName: 'Dr. Maya',
+    hours: 3,
+  });
+  check('coordinator action requests use domain types with SUBMITTED', () => {
+    assert.strictEqual(coordinatorPlan.type, TYPE.GRADUATION_PLAN);
+    assert.strictEqual(coordinatorPlan.metadata.event, EVENT.SUBMITTED);
+    assert.strictEqual(coordinatorExitExam.type, TYPE.EXIT_EXAM);
+    assert.strictEqual(coordinatorExitExam.metadata.event, EVENT.SUBMITTED);
+    assert.strictEqual(coordinatorRemoval.type, TYPE.MANDATORY_REMOVAL);
+    assert.strictEqual(coordinatorRemoval.metadata.event, EVENT.SUBMITTED);
+    assert.strictEqual(coordinatorExtraHours.type, TYPE.EXTRA_HOURS);
+    assert.strictEqual(coordinatorExtraHours.metadata.event, EVENT.SUBMITTED);
+  });
+
+  check('coordinator request copy names the course and the advisor', () => {
+    assert.match(coordinatorExitExam.message, /CSEN 402/);
+    assert.match(coordinatorRemoval.message, /CSEN 301/);
+    assert.match(coordinatorPlan.message, /Dr\. Maya/);
+    assert.match(coordinatorExtraHours.message, /3 extra credit hours/);
+  });
+
+  const reversalRequest = templates.coordinatorRefundReversalRequested({
+    studentId: '64-12345',
+    amount: 2400,
+    settlementStatus: 'PAID',
+  });
+  const deferredReversalRequest = templates.coordinatorRefundReversalRequested({
+    studentId: '64-12345',
+    amount: 2400,
+    settlementStatus: 'DEFERRED',
+  });
+  check('financial reversal uses REFUND / REVERSAL_REQUESTED', () => {
+    assert.strictEqual(reversalRequest.type, TYPE.REFUND);
+    assert.strictEqual(reversalRequest.metadata.event, EVENT.REVERSAL_REQUESTED);
+    assert.match(reversalRequest.message, /EGP 2,400/);
+    assert.match(reversalRequest.message, /Refund the paid amount/);
+    assert.match(deferredReversalRequest.message, /Cancel the unpaid deferred charge/);
+  });
+
+  const advisorDeadline = templates.advisorDeadlineReminder({
+    studentId: '64-12345',
+    term: 'Winter 2026',
+    advisorName: 'Dr. Maya',
+    daysBefore: 7,
+  });
+  check('advisor deadline reminders use ADVISOR_DEADLINE_REMINDER / REMINDER', () => {
+    assert.strictEqual(advisorDeadline.type, TYPE.ADVISOR_DEADLINE_REMINDER);
+    assert.strictEqual(advisorDeadline.metadata.event, EVENT.REMINDER);
+    assert.strictEqual(advisorDeadline.type, 'ADVISOR_DEADLINE_REMINDER');
+    assert.strictEqual(advisorDeadline.metadata.event, 'REMINDER');
+  });
+
+  check('advisor deadline reminder nudges the advisor before the advising deadline', () => {
+    assert.match(advisorDeadline.title, /Advising deadline approaching/i);
+    assert.match(advisorDeadline.message, /64-12345/);
+    assert.match(advisorDeadline.message, /Winter 2026/);
+    assert.match(advisorDeadline.message, /still has an open advising schedule/i);
+    assert.match(advisorDeadline.message, /before it passes/i);
+  });
+
   const reopened = templates.scheduleReopened({ term: 'Winter 2026', reason: 'Timetable fix' });
   check('reopened schedule includes the reason', () => {
     assert.strictEqual(reopened.type, TYPE.SCHEDULE);
@@ -216,6 +324,9 @@ function testTemplates() {
       templates.extraHoursRejected({ hours: 3, note: 'Over limit' }),
       templates.swapCompleted({ newGroup: '5', previousGroup: '3', term: 'Winter 2026' }),
       advisorAssigned, advisorSubmitted, advisorWithdrawn,
+      advisorDeadline,
+      coordinatorPlan, coordinatorExitExam, coordinatorRemoval,
+      coordinatorExtraHours, reversalRequest, deferredReversalRequest,
     ];
     for (const template of all) {
       assert.ok(template.title && template.title.length > 0, 'title missing');
@@ -300,7 +411,7 @@ async function testHttpContract() {
 }
 
 (async () => {
-  console.log('Req. 117 / 119 — notification events\n');
+  console.log('Req. 117 / 119 / 120 / 121 — notification events\n');
   testTemplates();
   await testHttpContract();
 

@@ -17,8 +17,12 @@ const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const DraftSchedule = require('../models/DraftSchedule');
+const ActivityLog = require('../models/ActivityLog');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const Payment = require('../models/Payment');
+const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
@@ -37,13 +41,13 @@ const academicTermData = require('./data/academicTerm.json');
 const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
-const extraHoursData2 = require('./data/extraHours2.json');
-const swapData = require('./data/swapRequest.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
+const { buildSlotIndex, linkSlots } = require('../utils/slotLinking');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
+const walletsData = require('./data/wallets.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -262,169 +266,154 @@ async function seedNormalStudents() {
 
 /**
  * 6. Transcripts / Academic Records Seeding
+ * Deterministic, progression-correct completed history:
+ * - Completed per student for semesters < currentSemester with year+season taken
+ * - Winter (odd sem) / Spring (even sem); Summer reserved for retakes
+ * - Current courses are derived from processed schedules at read time (grades "-")
  */
 async function seedTranscripts() {
-  const allStudents = await Student.find({});
-  // const allCourses = await Course.find({ status: 'ACTIVE' }).lean();
+  const allStudents = await Student.find({}).populate({ path: 'user', select: 'email' }).lean();
   const allCourses = await Course.find({}).lean();
-  const transcriptStudentEmails = new Set(transcriptData.map((transcript) => transcript.studentEmail));
-  const studentsByEmail = new Map(
-    (await User.find({ email: { $in: [...transcriptStudentEmails] } }).select('_id email'))
-      .map((user) => [user.email, user._id])
-  );
-  const studentIdsByUserId = new Map(allStudents.map((student) => [student.user.toString(), student]));
-  const transcriptUserIds = new Set([...studentsByEmail.values()].map((userId) => userId.toString()));
-  const coursesByCode = new Map(allCourses.map((course) => [course.courseCode, course]));
-
-  if (allCourses.length === 0) {
-    console.warn('No active courses found. Skipping transcript seeding.');
-    return;
-  }
-
-  const passingGrades = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
-  const recordsToInsert = transcriptData.flatMap(({ studentEmail, records }) => {
-    const userId = studentsByEmail.get(studentEmail);
-    if (!userId) {
-      throw new Error(`Transcript fixture user not found: ${studentEmail}`);
+  const coursesById = new Map(allCourses.map((c) => [c._id.toString(), c]));
+  const processed = await ProcessedSchedule.find({}).lean();
+  const processedByStudent = new Map();
+  processed.forEach((p) => {
+    const key = p.student.toString();
+    const prev = processedByStudent.get(key);
+    if (!prev || new Date(p.updatedAt || p.createdAt || 0) >= new Date(prev.updatedAt || prev.createdAt || 0)) {
+      processedByStudent.set(key, p);
     }
-    const student = studentIdsByUserId.get(userId.toString());
-    if (!student) {
-      throw new Error(`Transcript fixture student not found: ${studentEmail}`);
-    }
-
-    return records.map((record) => {
-      const course = coursesByCode.get(record.courseCode);
-      if (!course) {
-        throw new Error(`Transcript fixture course not found or inactive: ${record.courseCode}`);
-      }
-      if (course.major !== 'BOTH' && course.major !== student.major) {
-        throw new Error(`Transcript course ${record.courseCode} is not valid for ${studentEmail}`);
-      }
-
-      return {
-        student: student._id,
-        course: course._id,
-        semester: record.semester,
-        academicYear: record.academicYear,
-        termSeason: record.termSeason,
-        status: record.status,
-        grade: record.grade,
-      };
-    });
   });
 
-  for (const student of allStudents) {
-    if (transcriptUserIds.has(student.user.toString())) continue;
+  const passingGrades = ['A', 'A-', 'B+', 'B', 'B-', 'C+'];
+  const recordsToInsert = [];
 
-    const currentSem = student.currentSemester || 1;
-    // Map to track unique combinations of (courseId, academicYear, termSeason)
-    const registeredKeys = new Set();
-    // Track courses the student failed and needs to retake
-    const pendingFailedCourses = [];
+  const normMajor = (s) => (s && s.major) || 'CS';
+  const eligibleFor = (student, sem) => allCourses.filter((c) => {
+    if (c.status !== 'ACTIVE') return false;
+    if (!(c.major === 'BOTH' || c.major === normMajor(student))) return false;
+    if (student.faculty && c.faculty && c.faculty !== student.faculty) return false;
+    const rec = Array.isArray(c.recommendedSemester) && c.recommendedSemester.length ? c.recommendedSemester : (c.recommendedSemesters || []);
+    if (!rec.map(Number).includes(Number(sem))) return false;
+    const seasons = Array.isArray(c.offeringSeason) ? c.offeringSeason : [];
+    if (seasons.length === 1 && seasons[0] === 'Summer') return false;
+    const expected = Number(sem) % 2 === 1 ? 'Winter' : 'Spring';
+    return seasons.length === 0 || seasons.includes(expected) || (seasons.includes('Winter') && seasons.includes('Spring'));
+  }).sort((a, b) => String(a.courseCode).localeCompare(String(b.courseCode)));
 
-    const eligibleCourses = allCourses.filter(
-      (c) => c.major === 'BOTH' || c.major === student.major
-    );
+  const acadYearFor = (currentSem, sem) => {
+    const curIdx = Math.floor((Number(currentSem || 1) - 1) / 2);
+    const idx = Math.floor((Number(sem) - 1) / 2);
+    const start = 2026 - (curIdx - idx); // anchor so currentSem maps near 2026-2027
+    return `${start}-${start + 1}`;
+  };
 
-    // Higher fail rate for advising students / probation students
-    const isProbationOrAdvising = student.academicStanding === 'PROBATION' || student.gpa < 2.0;
+  const transcriptMap = new Map();
+  (transcriptData || []).forEach((t) => {
+    transcriptMap.set(String(t.studentEmail || '').toLowerCase(), t.records);
+  });
+  const coursesByCode = new Map(allCourses.map((c) => [c.courseCode.trim().toUpperCase(), c]));
 
-    // 1. Process Past Completed Semesters (sem < currentSem)
-    for (let sem = 1; sem < currentSem; sem++) {
-      const yearOffset = Math.floor((sem - 1) / 2);
-      const startYear = 2023 - (Math.ceil(currentSem / 2) - yearOffset);
-      const academicYear = `${startYear}-${startYear + 1}`; // Using hyphens
-      const termSeason = sem % 2 === 1 ? 'WINTER' : 'SPRING';
-
-      // Pick regular new courses for this semester
-      const semCourses = eligibleCourses.filter((c) => {
-        const recSems = Array.isArray(c.recommendedSemester)
-          ? c.recommendedSemester
-          : c.recommendedSemesters || [];
-        return recSems.includes(sem);
-      }).slice(0, 4);
-
-      // Mix in any pending failed course retakes from earlier semesters
-      const retakeCourse = pendingFailedCourses.shift();
-      const coursesToAssign = retakeCourse ? [retakeCourse, ...semCourses] : semCourses;
-
-      for (const course of coursesToAssign) {
-        const courseId = course._id.toString();
-        const recordKey = `${courseId}_${academicYear}_${termSeason}`;
-
-        if (registeredKeys.has(recordKey)) continue;
-
-        // Decide whether this attempt is a Fail ('F') or Pass
-        // ~35% failure chance for probation/advising students, ~5% for normal students
-        const shouldFail = isProbationOrAdvising ? Math.random() < 0.35 : Math.random() < 0.05;
-
-        if (shouldFail) {
+  allStudents.forEach((student) => {
+    const email = String((student.user && student.user.email) || student.email || '').toLowerCase();
+    if (transcriptMap.has(email)) {
+      const records = transcriptMap.get(email) || [];
+      records.forEach((r) => {
+        const course = coursesByCode.get(String(r.courseCode).trim().toUpperCase());
+        if (course) {
           recordsToInsert.push({
             student: student._id,
             course: course._id,
-            semester: sem,
-            academicYear: academicYear,
-            termSeason: termSeason,
-            status: 'COMPLETED',
-            grade: 'F',
-          });
-          // Queue this course to be retaken in a later term
-          pendingFailedCourses.push(course);
-        } else {
-          recordsToInsert.push({
-            student: student._id,
-            course: course._id,
-            semester: sem,
-            academicYear: academicYear,
-            termSeason: termSeason,
-            status: 'COMPLETED',
-            grade: passingGrades[Math.floor(Math.random() * passingGrades.length)],
+            semester: r.semester,
+            academicYear: r.academicYear,
+            termSeason: r.termSeason,
+            status: r.status,
+            grade: r.grade,
           });
         }
+      });
+      return;
+    }
 
-        registeredKeys.add(recordKey);
+    const currentSem = Number(student.currentSemester || 1);
+    const passed = new Set();
+    const failedQueue = [];
+    const keyOf = (courseId, year, season) => `${courseId}_${year}_${season}`;
+    const seen = new Set();
+
+    // Completed history for semesters before current
+    for (let sem = 1; sem < currentSem; sem++) {
+      const year = acadYearFor(currentSem, sem);
+      const season = sem % 2 === 1 ? 'WINTER' : 'SPRING';
+      const planned = eligibleFor(student, sem).slice(0, 5);
+      // include one retake from previous failures in Summer of same/next year when possible
+      const toTake = [...planned];
+
+      // deterministic failure cases for consistent histories
+      const email = String((student.user && student.user.email) || student.email || '').toLowerCase();
+      let forceFailCode = null;
+      if (email === 'ahmed.ali@student.guc.edu.eg' && sem === 1) forceFailCode = 'EDPT 201';
+      else if (student.academicStanding === 'PROBATION' && sem === 1 && planned[0]) forceFailCode = planned[0].courseCode;
+
+      if (forceFailCode) {
+        const forcedCourse = eligibleFor(student, sem).find((c) => c.courseCode === forceFailCode);
+        if (forcedCourse && !toTake.some((c) => c.courseCode === forceFailCode)) {
+          toTake.push(forcedCourse);
+        }
+      }
+
+      toTake.forEach((course, idx) => {
+        const cKey = keyOf(course._id.toString(), year, season);
+        if (seen.has(cKey)) return;
+        seen.add(cKey);
+        const isFail = forceFailCode && course.courseCode === forceFailCode;
+        const grade = isFail ? 'F' : passingGrades[(idx + sem) % passingGrades.length];
+        recordsToInsert.push({
+          student: student._id,
+          course: course._id,
+          semester: sem,
+          academicYear: year,
+          termSeason: season,
+          status: 'COMPLETED',
+          grade,
+        });
+        if (isFail) failedQueue.push({ course, failedSem: sem });
+        else passed.add(course._id.toString());
+      });
+
+      // schedule Summer retakes for failed courses, except those retaken in current term
+      while (failedQueue.length) {
+        const item = failedQueue.shift();
+        const { course } = item;
+        if (passed.has(course._id.toString())) continue;
+        // Ahmed retakes failed EDPT 201 in current Winter 2026 (semester 3), not as a passed summer retake
+        if (email === 'ahmed.ali@student.guc.edu.eg' && course.courseCode === 'EDPT 201') continue;
+        const retakeYear = acadYearFor(currentSem, sem);
+        const cKey = keyOf(course._id.toString(), retakeYear, 'SUMMER');
+        if (seen.has(cKey)) continue;
+        seen.add(cKey);
+        recordsToInsert.push({
+          student: student._id,
+          course: course._id,
+          semester: sem,
+          academicYear: retakeYear,
+          termSeason: 'SUMMER',
+          status: 'COMPLETED',
+          grade: 'C',
+        });
+        passed.add(course._id.toString());
       }
     }
 
-    // 2. Process Current Semester (In-Progress / Retakes)
-    const currentYearOffset = Math.floor((currentSem - 1) / 2);
-    const currentStartYear = 2023 - (Math.ceil(currentSem / 2) - currentYearOffset);
-    const currentAcademicYear = `${currentStartYear}-${currentStartYear + 1}`;
-    const currentTermSeason = currentSem % 2 === 1 ? 'WINTER' : 'SPRING';
-
-    // Current fresh courses
-    const currentSemCourses = eligibleCourses.filter((c) => {
-      const recSems = Array.isArray(c.recommendedSemester)
-        ? c.recommendedSemester
-        : c.recommendedSemesters || [];
-      return recSems.includes(currentSem);
-    }).slice(0, 4);
-
-    // Combine remaining retakes with new courses
-    const currentCoursesToAssign = [...pendingFailedCourses, ...currentSemCourses];
-
-    for (const course of currentCoursesToAssign) {
-      const courseId = course._id.toString();
-      const recordKey = `${courseId}_${currentAcademicYear}_${currentTermSeason}`;
-
-      if (registeredKeys.has(recordKey)) continue;
-
-      recordsToInsert.push({
-        student: student._id,
-        course: course._id,
-        semester: currentSem,
-        academicYear: currentAcademicYear,
-        termSeason: currentTermSeason,
-        status: 'CURRENT',
-      });
-
-      registeredKeys.add(recordKey);
-    }
-  }
+    // Do not seed CURRENT records: "Current" is read from processed/completed schedule courses.
+    // (Processed schedules are seeded separately; API derives current list.)
+  });
 
   if (recordsToInsert.length > 0) {
     await AcademicRecord.insertMany(recordsToInsert);
-    console.log(`Inserted ${recordsToInsert.length} academic records across ${allStudents.length} students (including failed course records)`);
+    console.log(`Inserted ${recordsToInsert.length} deterministic academic records for ${allStudents.length} students`);
+  } else {
+    console.log('No academic records inserted');
   }
 }
 
@@ -460,7 +449,7 @@ async function seedStaffUsers(staffMap) {
  * 8. Course Offerings
  */
 async function seedCourseOfferings(termMap, adminMap) {
-  const allCourses = await Course.find({ status: 'ACTIVE' }, 'courseCode _id').lean();
+  const allCourses = await Course.find({}, 'courseCode _id').lean();
   const courseCodeMap = {};
   allCourses.forEach((c) => {
     courseCodeMap[c.courseCode] = c._id;
@@ -503,6 +492,9 @@ async function seedCourseOfferings(termMap, adminMap) {
  * 9. Course Slots
  */
 async function seedCourseSlots(termMap, offeringMap) {
+  const allOfferings = await CourseOffering.find({}).lean();
+  const offeringById = new Map(allOfferings.map((o) => [String(o._id), o]));
+
   const slotPayloads = courseSlotData
     .map((s) => {
       const offeringId = offeringMap[new mongoose.Types.ObjectId(s.offeringId).toString()];
@@ -510,6 +502,12 @@ async function seedCourseSlots(termMap, offeringMap) {
         console.warn(`No offering found for offeringId "${s.offeringId}" – skipping slot`);
         return null;
       }
+      const offDoc = offeringById.get(String(offeringId));
+      const offInstructors = Array.isArray(offDoc?.instructors) ? offDoc.instructors : [];
+      const fallbackInstructor = s.type === 'lecture'
+        ? (offInstructors[0] || '')
+        : (offInstructors[1] || offInstructors[0] || '');
+
       return {
         offering: offeringId,
         term: termMap[s.termId] || new mongoose.Types.ObjectId(s.termId),
@@ -519,6 +517,7 @@ async function seedCourseSlots(termMap, offeringMap) {
         startTime: s.startTime,
         endTime: s.endTime,
         room: s.room,
+        instructor: s.instructor || fallbackInstructor,
         maxCapacity: s.maxCapacity,
         assignedCount: s.assignedCount || 0,
       };
@@ -528,11 +527,27 @@ async function seedCourseSlots(termMap, offeringMap) {
   const slots = await CourseSlot.insertMany(slotPayloads);
   console.log(`Inserted ${slots.length} course slots`);
 
-  // Ensure every published course offering has all required component slots seeded
+  // Track occupied (term, day, startTime, room) and (term, day, startTime, instructor)
+  const usedRooms = new Set();
+  const usedInstructors = new Set();
+  for (const sp of slotPayloads) {
+    const termKey = String(sp.term);
+    usedRooms.add(`${termKey}|${sp.day}|${sp.startTime}|${String(sp.room).toUpperCase()}`);
+    const offDoc = offeringById.get(String(sp.offering));
+    const instList = sp.instructor ? [sp.instructor] : (offDoc?.instructors || []);
+    for (const inst of instList) {
+      if (inst) {
+        usedInstructors.add(`${termKey}|${sp.day}|${sp.startTime}|${String(inst).toLowerCase()}`);
+      }
+    }
+  }
+
+  // Ensure every published course offering has all required component slots seeded without location or instructor overlaps
   const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
     .populate('course')
     .lean();
   const autoSlots = [];
+  const allDays = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
   const stdTimes = [
     { startTime: '08:15', endTime: '09:45' },
     { startTime: '10:00', endTime: '11:30' },
@@ -540,6 +555,50 @@ async function seedCourseSlots(termMap, offeringMap) {
     { startTime: '13:45', endTime: '15:15' },
     { startTime: '15:45', endTime: '17:15' },
   ];
+  const lecRooms = Array.from({ length: 20 }, (_, idx) => `H${idx + 1}`);
+  const tutRooms = Array.from({ length: 30 }, (_, idx) => `C5.${201 + idx}`);
+  const labRooms = Array.from({ length: 20 }, (_, idx) => `C7.${101 + idx} LAB`);
+
+  function pickConflictFreeSlot(off, type, groupNumber, preferredDayIdx, preferredTimeIdx, roomPool, maxCapacity) {
+    const termKey = String(off.term);
+    const offInsts = Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors : [''];
+    const orderedInsts = type === 'lecture'
+      ? offInsts
+      : [...offInsts.slice(1), offInsts[0]];
+
+    for (let tOffset = 0; tOffset < stdTimes.length; tOffset++) {
+      const tSlot = stdTimes[(preferredTimeIdx + tOffset) % stdTimes.length];
+      for (let dOffset = 0; dOffset < allDays.length; dOffset++) {
+        const day = allDays[(preferredDayIdx + dOffset) % allDays.length];
+        for (const inst of orderedInsts) {
+          const instKey = `${termKey}|${day}|${tSlot.startTime}|${String(inst).toLowerCase()}`;
+          if (inst && usedInstructors.has(instKey)) continue;
+
+          for (const room of roomPool) {
+            const roomKey = `${termKey}|${day}|${tSlot.startTime}|${String(room).toUpperCase()}`;
+            if (usedRooms.has(roomKey)) continue;
+
+            usedRooms.add(roomKey);
+            if (inst) usedInstructors.add(instKey);
+            return {
+              offering: off._id,
+              term: off.term,
+              type,
+              groupNumber,
+              day,
+              startTime: tSlot.startTime,
+              endTime: tSlot.endTime,
+              room,
+              instructor: inst || '',
+              maxCapacity,
+              assignedCount: 0,
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
 
   for (let i = 0; i < publishedOfferings.length; i++) {
     const off = publishedOfferings[i];
@@ -554,68 +613,22 @@ async function seedCourseSlots(termMap, offeringMap) {
     const needTut = (course.tutorialHours || 0) > 0;
     const needLab = (course.labHours || 0) > 0;
 
-    const tSlot = stdTimes[i % stdTimes.length];
-    const tutSlot = stdTimes[(i + 1) % stdTimes.length];
-    const labSlot = stdTimes[(i + 2) % stdTimes.length];
-
     if (needLec && !hasLec) {
-      autoSlots.push(
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 1,
-          day: 'Saturday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        },
-        {
-          offering: off._id,
-          term: off.term,
-          type: 'lecture',
-          groupNumber: 2,
-          day: 'Monday',
-          startTime: tSlot.startTime,
-          endTime: tSlot.endTime,
-          room: `H${11 + (i % 6)}`,
-          maxCapacity: 250,
-          assignedCount: 0,
-        }
-      );
+      const s1 = pickConflictFreeSlot(off, 'lecture', 1, 0, i % stdTimes.length, lecRooms, 250);
+      const s2 = pickConflictFreeSlot(off, 'lecture', 2, 2, i % stdTimes.length, lecRooms, 250);
+      if (s1) autoSlots.push(s1);
+      if (s2) autoSlots.push(s2);
     }
     if (needTut && !hasTut) {
-      ['Sunday', 'Tuesday', 'Wednesday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'tutorial',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: tutSlot.startTime,
-          endTime: tutSlot.endTime,
-          room: `C5.${201 + ((i + gIdx) % 15)}`,
-          maxCapacity: 30,
-          assignedCount: 0,
-        });
+      [1, 3, 4].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx, (i + 1) % stdTimes.length, tutRooms, 30);
+        if (s) autoSlots.push(s);
       });
     }
     if (needLab && !hasLab) {
-      ['Sunday', 'Tuesday', 'Thursday'].forEach((day, gIdx) => {
-        autoSlots.push({
-          offering: off._id,
-          term: off.term,
-          type: 'lab',
-          groupNumber: gIdx + 1,
-          day,
-          startTime: labSlot.startTime,
-          endTime: labSlot.endTime,
-          room: `C7.${101 + ((i + gIdx) % 10)} LAB`,
-          maxCapacity: 25,
-          assignedCount: 0,
-        });
+      [1, 3, 5].forEach((dayIdx, gIdx) => {
+        const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx, (i + 2) % stdTimes.length, labRooms, 25);
+        if (s) autoSlots.push(s);
       });
     }
   }
@@ -628,16 +641,29 @@ async function seedCourseSlots(termMap, offeringMap) {
 
 async function seed() {
   try {
-    console.log('MONGO_URI =', JSON.stringify(config.MONGO_URI));
-    console.log('Using:', config.MONGO_URI);
-    await mongoose.connect(config.MONGO_URI, {
-      family: 4,
-      serverSelectionTimeoutMS: 45000,
-      connectTimeoutMS: 45000,
-      maxPoolSize: 5,
-      minPoolSize: 0,
-      maxConnecting: 1,
-    });
+    console.log('Using:', String(config.MONGO_URI).replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@'));
+    // Home/ISP routes to Atlas can drop individual attempts; retry the connect
+    // (nothing has been wiped yet at this point, so retrying is safe).
+    const MAX_ATTEMPTS = 6;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await mongoose.connect(config.MONGO_URI, {
+          family: 4,
+          serverSelectionTimeoutMS: 20000,
+          connectTimeoutMS: 20000,
+          socketTimeoutMS: 60000,
+          maxPoolSize: 5,
+          minPoolSize: 0,
+          maxConnecting: 1,
+        });
+        break;
+      } catch (err) {
+        if (attempt >= MAX_ATTEMPTS) throw err;
+        console.log(`Connect attempt ${attempt}/${MAX_ATTEMPTS} failed (${err.code || err.name}); retrying...`);
+        await mongoose.disconnect().catch(() => {});
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
     console.log('Connected to MongoDB');
 
     // 0. Wipe existing data
@@ -669,41 +695,7 @@ async function seed() {
     const offeringMap = await seedCourseOfferings(termMap, adminMap);
     await seedCourseSlots(termMap, offeringMap);
 
-    // await ExtraHoursRequest.insertMany(extraHoursData);
-    // for (const swap of swapData) {
-    //   const email = (swap.requesterEmail || swap.requesterStudentEmail || '').toLowerCase();
-    //   const u = await User.findOne({ email });
-    //   if (u) {
-    //     const student = await Student.findOne({ user: u._id });
-    //     if (student) {
-    //       await SwapRequest.create({
-    //         requester: student._id,
-    //         requesterGroup: swap.requesterGroup || String(student.studyGroup || '1'),
-    //         desiredGroups: swap.desiredGroups && swap.desiredGroups.length ? swap.desiredGroups : ['1'],
-    //         term: swap.term || 'Winter 2027',
-    //         status: ['Open', 'Completed', 'Withdrawn', 'Expired'].includes(swap.status) ? swap.status : 'Open',
-    //         createdAt: swap.createdAt || new Date()
-    //       });
-    //     }
-    //   }
-    // }
-    // console.log('Inserted swap requests');
-
-    // 9. Extra CSV Courses
-    const csvCourses = [
-    //   { courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4, courseType: 'core', recommendedSemester: [1, 2], offeringSeason: ['Winter', 'Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'CSEN 103', courseName: 'Maths', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: ['CSEN 102'] },
-    //   { courseCode: 'CHEMP', courseName: 'Chemistry', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PHY 101', courseName: 'Physics', creditHours: 4, courseType: 'core', recommendedSemester: [1], offeringSeason: ['Winter'], faculty: 'MET', major: 'CS', prerequisites: [] },
-    //   { courseCode: 'PT 101', courseName: 'Production Technology', creditHours: 2, courseType: 'elective', recommendedSemester: [2], offeringSeason: ['Spring'], faculty: 'MET', major: 'CS', prerequisites: [] }
-    ];
-
-    for (const c of csvCourses) {
-      await Course.findOneAndUpdate({ courseCode: c.courseCode }, c, { upsert: true });
-    }
-    console.log('Inserted extra CSV test courses');
-
-    // 10. Scheduling Preferences
+    // 9. Scheduling Preferences
     for (const pref of schedulingPreferencesData) {
       const u = await User.findOne({ email: pref.studentEmail });
       if (u) {
@@ -729,7 +721,16 @@ async function seed() {
     }
     console.log('Inserted scheduling preferences');
 
-    // 11. Fake Student Schedules
+    // 11. Processed Student Schedules
+    // The JSON slots are display copies; link each one to its real CourseSlot (slotId) so seats
+    // are counted, and assigning / moving / removing a student frees and takes the right seats.
+    const slotIndex = await buildSlotIndex([
+      ...new Set(['Winter 2026', ...studentSchedulesData.map((sch) => sch.term).filter(Boolean)]),
+    ]);
+    const linkedSlots = (sch) => linkSlots(sch?.slots || [], sch?.term || 'Winter 2026', slotIndex).slots;
+    const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
+    const activityLogsToInsert = [];
+
     for (const s of studentSchedulesData) {
       const u = await User.findOne({ email: s.studentEmail.toLowerCase() });
       if (u) {
@@ -740,9 +741,9 @@ async function seed() {
             {
               $set: {
                 student: student._id,
-                term: s.term || 'Winter 2027',
-                studyGroup: String(student.studyGroup || '1'),
-                slots: s.slots,
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+                slots: linkedSlots(s),
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
               }
@@ -755,40 +756,156 @@ async function seed() {
             student.statusUpdatedAt = new Date();
             await student.save();
           }
+
+          // Requirements 123-126: Record schedule processing history (normal students only have PROCESSED)
+          if (coordinatorUser && s.scheduleStatus === 'Processed') {
+            activityLogsToInsert.push({
+              studentId: student._id,
+              action: 'PROCESSED',
+              scheduleVersion: 1,
+              userId: coordinatorUser._id,
+              actionDate: new Date('2026-09-01T10:00:00.000Z'),
+              scheduleSnapshot: {
+                term: s.term || 'Winter 2026',
+                studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+                slots: s.slots || [],
+              },
+            });
+          }
         }
       }
     }
-    console.log('Inserted fake student schedules');
+    if (activityLogsToInsert.length > 0) {
+      await ActivityLog.insertMany(activityLogsToInsert);
+      console.log(`Inserted ${activityLogsToInsert.length} schedule activity logs for processed students (Reqs 123-126)`);
+    }
+    console.log(`Inserted ${studentSchedulesData.length} processed student schedules`);
 
-    // 12. Wallet for Ahmed Ali
-    const ahmedUser = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
-    if (ahmedUser) {
-      const ahmedStudent = await Student.findOne({ user: ahmedUser._id });
-      if (ahmedStudent) {
-        const wallet = await Wallet.create({ student: ahmedUser._id, balance: 2500 });
-       await WalletTransaction.insertMany([
-  { 
-    wallet: wallet._id, 
-    amount: 3000, 
-    type: 'payment', 
-    relatedRequest: 'Initial Tuition Payment', 
-    resultingBalance: 3000 
-  },
-  { 
-    wallet: wallet._id, 
-    amount: -500, 
-    type: 'debit', 
-    relatedRequest: 'Course Registration Fee - CSEN 102', 
-    resultingBalance: 2500 
-  },
-]);
+    // Seed draft schedule for Sara Hassan (Req 71, 74)
+    const saraUser = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
+    if (saraUser) {
+      const saraStudent = await Student.findOne({ user: saraUser._id });
+      if (saraStudent) {
+        const edpt201Course = await Course.findOne({ courseCode: 'EDPT 201' });
+        const chemt102Course = await Course.findOne({ courseCode: 'CHEMt 102' });
+        const math301Course = await Course.findOne({ courseCode: 'MATH 301' });
+
+        await DraftSchedule.findOneAndUpdate(
+          { student: saraStudent._id, term: 'Winter 2026' },
+          {
+            $set: {
+              student: saraStudent._id,
+              term: 'Winter 2026',
+              courses: [
+                { course: edpt201Course._id, courseCode: 'EDPT 201', courseName: edpt201Course.courseName, creditHours: 3, isMandatory: true },
+                { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
+                { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
+              ],
+              slots: [
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
+                { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
+              ],
+              status: 'ACTIVE',
+              version: 1
+            }
+          },
+          { upsert: true, new: true }
+        );
+        console.log('Inserted draft schedule for Sara Hassan');
       }
     }
-    console.log('Inserted test wallet for Ahmed Ali');
 
-    // 13. Extra Hours Requests
+    // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
+    const templatesToSeed = [
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'nadia.hassan@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '2',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'mona.sherif@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 1,
+        studyGroup: '3',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'kareem.hany@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 7,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'omar.reda@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'DMET',
+        semester: 3,
+        studyGroup: '1',
+        term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'ali.youssef@student.guc.edu.eg')?.slots || []
+      }
+    ];
+
+    for (const tpl of templatesToSeed) {
+      if (tpl.slots && tpl.slots.length > 0) {
+        // Same linking as the schedules above, so each template knows its seats.
+        tpl.slots = linkSlots(tpl.slots, tpl.term, slotIndex).slots;
+        await ScheduleTemplate.findOneAndUpdate(
+          { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
+          { $set: tpl },
+          { upsert: true, new: true }
+        );
+      }
+    }
+    console.log('Inserted standard schedule templates');
+
+    // 12. Student Wallets & Transactions (Req 89, 91, 94, 102)
+    let walletsCreated = 0;
+    let walletTxCreated = 0;
+    for (const wItem of walletsData) {
+      const studentUser = await User.findOne({ email: wItem.studentEmail.toLowerCase() });
+      if (studentUser) {
+        const wallet = await Wallet.create({
+          student: studentUser._id,
+          balance: wItem.balance ?? 0,
+          status: wItem.status || 'ACTIVE'
+        });
+        walletsCreated++;
+
+        if (Array.isArray(wItem.transactions) && wItem.transactions.length > 0) {
+          const txPayloads = wItem.transactions.map((tx) => ({
+            wallet: wallet._id,
+            amount: tx.amount,
+            type: tx.type,
+            relatedRequest: tx.relatedRequest,
+            resultingBalance: tx.resultingBalance,
+            createdAt: new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+          }));
+          await WalletTransaction.insertMany(txPayloads);
+          walletTxCreated += txPayloads.length;
+        }
+      }
+    }
+    console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
+
+    // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
-    for (const reqItem of extraHoursData2) {
+    const paymentsToInsert = [];
+    const deferredChargesToInsert = [];
+
+    for (const reqItem of extraHoursData) {
       const studentUser = await User.findOne({ email: reqItem.studentEmail.toLowerCase() });
       const advisorUser = await User.findOne({ email: reqItem.advisorEmail.toLowerCase() });
       const termDoc = await AcademicTerm.findOne({ name: reqItem.termName });
@@ -812,8 +929,217 @@ async function seed() {
             }
           }
 
+          const reqId = reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : new mongoose.Types.ObjectId();
+          const totalCost = reqItem.itemizedCost?.totalCost || 0;
+
+          // Build decision history (Req 95)
+          const decisionHistory = [
+            {
+              action: 'SUBMITTED',
+              status: 'Submitted',
+              actor: {
+                user: advisorUser._id,
+                role: 'ADVISOR',
+                name: advisorUser.fullName || 'Academic Advisor'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 7),
+              note: `Advisor petitioned for extra credit hours across ${resolvedCourses.length} course(s).`,
+              metadata: {
+                requestedCreditHours: reqItem.requestedCreditHours,
+                totalCost
+              }
+            }
+          ];
+
+          if (reqItem.status === 'APPROVED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_APPROVED',
+              title: 'Coordinator Decision',
+              status: 'Approved',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: 'Approved overload for winter semester.',
+              metadata: { decision: 'APPROVED' }
+            });
+
+            if (reqItem.settlementStatus === 'PAID') {
+              const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
+              const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
+              decisionHistory.push({
+                action: pMethod === 'GATEWAY' ? 'PAID_GATEWAY' : 'PAID_WALLET',
+                title: 'Overload Fee Paid & Settled',
+                status: 'Paid',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 2),
+                note: `Payment completed via ${pMethod === 'GATEWAY' ? 'Payment Gateway (Card)' : 'Student Digital Wallet'}. Reference: ${pRef}.`,
+                metadata: {
+                  paymentMethod: pMethod,
+                  transactionReference: pRef
+                }
+              });
+
+              decisionHistory.push({
+                action: 'HOURS_ACTIVATED',
+                title: 'Hours Activated on Schedule',
+                status: 'Active',
+                actor: {
+                  role: 'SYSTEM',
+                  name: 'Academic System'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 2 + 1000),
+                note: 'The extra credit hours are active on student schedule.',
+                metadata: {
+                  activatedCreditHours: reqItem.requestedCreditHours
+                }
+              });
+
+              // Seed Payment document (Req 94)
+              paymentsToInsert.push({
+                student: studentDoc._id,
+                extraHoursRequest: reqId,
+                amount: totalCost,
+                currency: 'EGP',
+                paymentMethod: pMethod,
+                transactionReference: pRef,
+                status: 'COMPLETED',
+                paidAt: new Date(Date.now() - 86400000 * 2),
+                gatewayMetadata: pMethod === 'GATEWAY' ? {
+                  sandbox: true,
+                  cardLast4: '4242',
+                  cardBrand: 'Visa Sandbox',
+                  authorizedAt: new Date(Date.now() - 86400000 * 2)
+                } : undefined
+              });
+            } else if (reqItem.settlementStatus === 'DEFERRED') {
+              const defRef = `DEF-INST-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-5).toUpperCase()}`;
+              decisionHistory.push({
+                action: 'DEFERRED_TO_INSTALLMENT',
+                title: 'Fee Deferred to Next Installment',
+                status: 'Deferred to Next Installment',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 1),
+                note: `Settlement deferred to upcoming university installment. Deferral Reference: ${defRef}.`,
+                metadata: {
+                  installmentReference: defRef
+                }
+              });
+
+              decisionHistory.push({
+                action: 'HOURS_ACTIVATED',
+                title: 'Hours Activated on Schedule',
+                status: 'Active',
+                actor: {
+                  role: 'SYSTEM',
+                  name: 'Academic System'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 1 + 1000),
+                note: 'The extra credit hours are active on student schedule.',
+                metadata: {
+                  activatedCreditHours: reqItem.requestedCreditHours
+                }
+              });
+
+              // Seed DeferredCharge document (Req 94)
+              deferredChargesToInsert.push({
+                student: studentDoc._id,
+                extraHoursRequest: reqId,
+                request: reqId,
+                term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
+                amount: totalCost,
+                currency: 'EGP',
+                installmentReference: defRef,
+                status: 'OUTSTANDING',
+                confirmedAt: new Date(Date.now() - 86400000 * 1)
+              });
+            } else if (reqItem.settlementStatus === 'UNSETTLED') {
+              decisionHistory.push({
+                action: 'AWAITING_PAYMENT_CHOICE',
+                title: 'Awaiting Student Payment Choice',
+                status: 'Awaiting Payment Choice',
+                actor: {
+                  user: studentUser._id,
+                  role: 'STUDENT',
+                  name: studentUser.fullName || 'Student'
+                },
+                timestamp: new Date(Date.now() - 86400000 * 4),
+                note: 'Student must choose to Pay Now (Wallet/Card) or Defer to Next Installment.',
+                metadata: {
+                  totalCost,
+                  availableOptions: ['WALLET', 'GATEWAY', 'INSTALLMENT']
+                }
+              });
+            }
+          } else if (reqItem.status === 'REJECTED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_REJECTED',
+              status: 'Rejected',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: reqItem.coordinatorResponse || 'Overload petition rejected by coordinator.',
+              metadata: { decision: 'REJECTED' }
+            });
+          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'REFUNDED') {
+            decisionHistory.push({
+              action: 'COORDINATOR_APPROVED',
+              title: 'Coordinator Decision',
+              status: 'Approved',
+              actor: {
+                role: 'COORDINATOR',
+                name: 'Minerva McGonagall'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 5),
+              note: 'Approved overload for winter semester.',
+              metadata: { decision: 'APPROVED' }
+            });
+
+            decisionHistory.push({
+              action: 'PAID_WALLET',
+              title: 'Overload Fee Paid & Settled',
+              status: 'Paid',
+              actor: {
+                user: studentUser._id,
+                role: 'STUDENT',
+                name: studentUser.fullName || 'Student'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 3),
+              note: `Payment completed via Student Digital Wallet. Reference: PAY-WALLET-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}.`,
+              metadata: {
+                paymentMethod: 'WALLET'
+              }
+            });
+
+            decisionHistory.push({
+              action: 'REFUNDED',
+              title: 'Tuition Refunded & Overload Reversed',
+              status: 'Refunded',
+              actor: {
+                role: 'ADMINISTRATOR',
+                name: 'University Bursar'
+              },
+              timestamp: new Date(Date.now() - 86400000 * 1),
+              note: 'Tuition refunded back to student wallet and overload schedule reversed.',
+              metadata: {
+                refundedAmount: totalCost
+              }
+            });
+          }
+
           extraHoursPayloads.push({
-            _id: reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : undefined,
+            _id: reqId,
             student: studentDoc._id,
             advisor: advisorDoc._id,
             term: termDoc ? termDoc._id : (await AcademicTerm.findOne())._id,
@@ -823,7 +1149,11 @@ async function seed() {
             status: reqItem.status || 'PENDING',
             coordinatorResponse: reqItem.coordinatorResponse || '',
             settlementOption: reqItem.settlementOption || 'PENDING',
-            settlementStatus: reqItem.settlementStatus || 'UNSETTLED'
+            settlementStatus: reqItem.settlementStatus || 'UNSETTLED',
+            isApplied: Boolean(reqItem.isApplied),
+            appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
+            refundHistory: reqItem.refundHistory || [],
+            decisionHistory
           });
         }
       }
@@ -834,6 +1164,33 @@ async function seed() {
       console.log(`Inserted ${extraHoursPayloads.length} extra-hours requests`);
     } else {
       console.warn('No extra-hours requests inserted (check student/advisor emails and terms)');
+    }
+
+    if (paymentsToInsert.length > 0) {
+      await Payment.insertMany(paymentsToInsert);
+      console.log(`Inserted ${paymentsToInsert.length} official payment receipts (Req 94)`);
+    }
+
+    if (deferredChargesToInsert.length > 0) {
+      await DeferredCharge.insertMany(deferredChargesToInsert);
+      console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
+    }
+
+    // Update Ahmed Ali's student record: settled extra hours, and a schedule status that matches his processed schedule.
+    // The deferred fee lives on the extra-hours request and deferred charge, not on the schedule status.
+    const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
+    if (ahmedUserDoc) {
+      await Student.findOneAndUpdate(
+        { user: ahmedUserDoc._id },
+        {
+          $set: {
+            approvedExtraHours: 4, // 4 credits (Deferred)
+            workflowStatus: 'Deferred to Next Installment',
+            blockingStep: 'None'
+          }
+        }
+      );
+      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Deferred to Next Installment');
     }
 
     // 14. Graduation Plans (Req 103-107)
@@ -876,7 +1233,14 @@ async function seed() {
             status: planItem.status || 'DRAFT',
             totalRemainingCredits: planItem.totalRemainingCredits,
             plannedTerms: resolvedTerms,
-            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined
+            submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined,
+            coordinatorResponse: planItem.coordinatorResponse || undefined,
+            decidedAt: planItem.decidedAt ? new Date(planItem.decidedAt) : undefined,
+            decisionHistory: (planItem.decisionHistory || []).map((h) => ({
+              decision: h.decision,
+              note: h.note,
+              decidedAt: new Date(h.decidedAt)
+            }))
           });
         }
       }
@@ -906,7 +1270,8 @@ async function seed() {
             courseCode: courseDoc.courseCode,
             reason: exitItem.reason,
             status: exitItem.status || 'PENDING',
-            coordinatorResponse: exitItem.coordinatorResponse || ''
+            coordinatorResponse: exitItem.coordinatorResponse || '',
+            ...(exitItem.createdAt ? { createdAt: new Date(exitItem.createdAt) } : {})
           });
         }
       }

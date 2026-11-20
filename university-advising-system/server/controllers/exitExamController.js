@@ -17,7 +17,7 @@ exports.getAllExitExamRequests = async (req, res, next) => {
     }
 
     const requests = await ExitExamRequest.find(filter)
-      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
       .sort({ createdAt: -1 });
     return successResponse(res, requests, 'Exit exam requests fetched successfully');
@@ -89,6 +89,21 @@ exports.createExitExamRequest = async (req, res, next) => {
       status: 'PENDING'
     });
 
+    // Req. 120 — a pending exit-exam request is coordinator work. Notification
+    // failures must never roll back the request.
+    try {
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorExitExamSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          courseCode: course.courseCode,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator exit-exam dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, request, 'Exit exam request submitted successfully', 201);
   } catch (err) {
     next(err);
@@ -132,8 +147,24 @@ exports.updateExitExamDecision = async (req, res, next) => {
 exports.getAllExitExamRequests = async (req, res, next) => {
   try {
     const requests = await ExitExamRequest.find()
-      .populate({ path: 'student', select: 'studentId major', populate: { path: 'user', select: 'fullName email' } })
+      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
+      .sort({ createdAt: -1 });
+    return successResponse(res, requests, 'Exit exam requests fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req. 115: the exit-exam requests an Advisor submitted for the signed-in student, with status and the Coordinator's response.
+exports.getMyExitExamRequests = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id || req.user._id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+
+    const requests = await ExitExamRequest.find({ student: student._id })
+      .populate({ path: 'course', select: 'courseCode courseName creditHours' })
+      .populate({ path: 'advisor', select: 'user', populate: { path: 'user', select: 'fullName' } })
       .sort({ createdAt: -1 });
     return successResponse(res, requests, 'Exit exam requests fetched successfully');
   } catch (err) {

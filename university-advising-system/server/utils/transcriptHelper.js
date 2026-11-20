@@ -140,5 +140,13 @@ exports.buildTranscriptData = async (studentIdentifier, academicYear, requesting
       firstMakeup: terms.FIRST_MAKEUP,
       secondMakeup: terms.SECOND_MAKEUP,
     },
+    slots: [
+      { key: 'winter', label: `Winter ${String(academicYear).split('-')[0] || academicYear}`, courses: terms.WINTER },
+      { key: 'springMakeup', label: `Spring ${String(academicYear).split('-')[1] || academicYear} Makeup`, courses: terms.FIRST_MAKEUP },
+      { key: 'spring', label: `Spring ${String(academicYear).split('-')[1] || academicYear}`, courses: terms.SPRING },
+      { key: 'summerRound1', label: `Summer ${String(academicYear).split('-')[1] || academicYear} Round 1`, courses: terms.SUMMER },
+      { key: 'summerRound2', label: `Summer ${String(academicYear).split('-')[1] || academicYear} Round 2`, courses: [] },
+      { key: 'summerSeptemberMakeup', label: `Summer ${String(academicYear).split('-')[1] || academicYear} September Makeup`, courses: terms.SECOND_MAKEUP },
+    ],
   };
 };

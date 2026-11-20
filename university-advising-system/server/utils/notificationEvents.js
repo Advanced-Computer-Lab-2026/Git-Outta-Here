@@ -1,5 +1,5 @@
 /**
- * Reqs 117 / 119 — notification vocabulary.
+ * Reqs 117 / 119 / 120 / 121 — notification vocabulary.
  *
  * `type` is the coarse category stored on the Notification document (and used by
  * the `?type=` filter). `event` is the specific lifecycle transition and lives
@@ -8,7 +8,10 @@
  *
  * `TYPE_AUDIENCE` gates student recipients only. Req. 119 advisor events
  * (`ADVISOR_ASSIGNED`, and `SLOT_CHANGE / SUBMITTED|WITHDRAWN`) are delivered
- * with `notificationService.notifyAdvisor`.
+ * with `notificationService.notifyAdvisor`. Req. 120 coordinator events reuse
+ * the same domain types with coordinator-specific events and are delivered with
+ * `notificationService.notifyCoordinators`. Req. 121 advisor/coordinator
+ * deadline reminders reuse the advisor-facing dispatch path.
  *
  * Keep this file in sync with the vocabulary documented in models/Notification.js.
  */
@@ -23,10 +26,16 @@ const TYPE = Object.freeze({
   REFUND: 'REFUND',
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
+  MANDATORY_REMOVAL: 'MANDATORY_REMOVAL',
   // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
   // through the student `TYPE_AUDIENCE` gate.
   ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
   PROBATION_WARNING: 'PROBATION_WARNING',
+  // Req. 121 — advisor/coordinator reminder for an assigned advising schedule
+  // that remains open before the term's advising deadline. Delivered with
+  // `notifyAdvisor` (assigned advisor) or `notifyCoordinators`; never through
+  // the student `TYPE_AUDIENCE` gate.
+  ADVISOR_DEADLINE_REMINDER: 'ADVISOR_DEADLINE_REMINDER',
 });
 
 const EVENT = Object.freeze({
@@ -47,6 +56,12 @@ const EVENT = Object.freeze({
   ASSIGNED: 'ASSIGNED',
   SUBMITTED: 'SUBMITTED',
   WITHDRAWN: 'WITHDRAWN',
+  // Req. 120 — a settled extra-hours request was cancelled and now needs a
+  // coordinator to refund the wallet or cancel the deferred charge.
+  REVERSAL_REQUESTED: 'REVERSAL_REQUESTED',
+  // Req. 121 — advising-deadline reminder for an assigned schedule that remains
+  // open before the advising deadline.
+  REMINDER: 'REMINDER',
 });
 
 /**
@@ -68,10 +83,16 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.REFUND]: ['NORMAL', 'ADVISING'],
   [TYPE.GRADUATION_PLAN]: ['ADVISING'],
   [TYPE.EXIT_EXAM]: ['ADVISING'],
+  [TYPE.MANDATORY_REMOVAL]: ['ADVISING'],
   // Req. 119 — advisor-only type: an empty audience guarantees that even an
   // accidental `notifyStudent` call cannot deliver it to a student.
   [TYPE.ADVISOR_ASSIGNED]: [],
   [TYPE.PROBATION_WARNING]: ['ADVISING'],
+  // Req. 121 — advisor/coordinator-only type: an empty audience guarantees that
+  // even an accidental `notifyStudent` call cannot deliver a deadline reminder
+  // to a student. Advisor delivery goes through `notifyAdvisor` and coordinator
+  // delivery through `notifyCoordinators`, both of which bypass this map.
+  [TYPE.ADVISOR_DEADLINE_REMINDER]: [],
 });
 
 module.exports = { TYPE, EVENT, TYPE_AUDIENCE };

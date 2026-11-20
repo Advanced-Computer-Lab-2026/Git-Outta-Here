@@ -51,9 +51,79 @@ export const advisorService = {
     return Array.isArray(data?.data) ? data.data : (data || []);
   },
 
-  getCourses: async () => {
-    const { data } = await api.get('/courses');
+  getCourses: async (params = {}) => {
+    const { data } = await api.get('/courses', { params });
     return Array.isArray(data?.data) ? data.data : (data || []);
+  },
+
+  /** Courses with published offerings in the current or active term (for slot change request filter). */
+  getSlotChangeCourses: async () => {
+    try {
+      const { data } = await api.get('/courses', { params: { publishedInActiveTerm: 'true' } });
+      const courses = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+      if (courses.length > 0) return courses;
+    } catch {
+      // Fall back to client-side extraction from published offerings in active term
+    }
+    return advisorService.getPublishedOfferingCourses();
+  },
+
+  /** Fallback resolver: fetches active term(s) and published offerings to derive courses. */
+  getPublishedOfferingCourses: async () => {
+    try {
+      const [termsRes, offeringsRes] = await Promise.all([
+        api.get('/terms'),
+        api.get('/offerings', { params: { status: 'published' } }),
+      ]);
+      const terms = Array.isArray(termsRes?.data?.data) ? termsRes.data.data : (Array.isArray(termsRes?.data) ? termsRes.data : []);
+      const offerings = Array.isArray(offeringsRes?.data?.data) ? offeringsRes.data.data : (Array.isArray(offeringsRes?.data) ? offeringsRes.data : []);
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const activeTerms = terms.filter((t) => {
+        const isStatusActive = String(t.status).toUpperCase() === 'ACTIVE';
+        let isDateActive = false;
+        if (t.termStart && t.termEnd) {
+          const start = new Date(t.termStart);
+          start.setHours(0, 0, 0, 0);
+          const end = new Date(t.termEnd);
+          end.setHours(23, 59, 59, 999);
+          isDateActive = today >= start && today <= end;
+        }
+        return isStatusActive || isDateActive;
+      });
+
+      const targetTerms = activeTerms.length > 0 ? activeTerms : (terms.length > 0 ? [terms[0]] : []);
+      const activeTermIds = new Set(targetTerms.map((t) => String(t._id)));
+      const activeTermNames = new Set(targetTerms.map((t) => String(t.name || '').trim().toLowerCase()));
+
+      const seen = new Set();
+      const result = [];
+
+      for (const off of offerings) {
+        if (off.publicationStatus && off.publicationStatus !== 'published') continue;
+        const termId = String(off.term?._id || off.term || '');
+        const termName = String(off.term?.name || '').trim().toLowerCase();
+        if (!activeTermIds.has(termId) && !activeTermNames.has(termName)) continue;
+
+        const courseObj = off.course || {};
+        const code = courseObj.courseCode || off.courseCode;
+        if (!code) continue;
+        const norm = code.trim().toUpperCase();
+        if (!seen.has(norm)) {
+          seen.add(norm);
+          result.push({
+            _id: courseObj._id || off._id,
+            courseCode: code.trim(),
+            courseName: courseObj.courseName || off.courseName || '',
+          });
+        }
+      }
+      return result;
+    } catch {
+      return [];
+    }
   },
 
   // Graduation Plans (Req 103-107)
@@ -77,6 +147,9 @@ export const advisorService = {
   },
   createExtraHoursRequest: async (payload) => {
     return (await api.post('/extra-hours', payload)).data;
+  },
+  withdrawExtraHoursRequest: async (id, reason) => {
+    return (await api.put(`/extra-hours/${id}/withdraw`, { reason })).data;
   },
 
   // Exit Exam Requests (Req 108-109)

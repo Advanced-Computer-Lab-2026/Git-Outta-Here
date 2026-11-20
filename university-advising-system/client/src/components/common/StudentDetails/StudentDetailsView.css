@@ -280,13 +280,28 @@
   font-weight: 650;
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .student-details__modal-close {
-  border: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  color: #737373;
-  font-size: 22px;
+  color: #7c7767;
   line-height: 1;
   cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  font-size: 22px;
+}
+
+.student-details__modal-close:hover:not(:disabled) {
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .student-details__modal-body {

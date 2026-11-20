@@ -41,7 +41,7 @@ university-advising-system/client/
 │   │   │   ├── Modal/Modal.jsx            # Pop-up dialog container
 │   │   │   ├── Navbar/Navbar.jsx          # Top navigation bar
 │   │   │   ├── NotificationBell/NotificationBell.jsx # Notification alert icon
-│   │   │   ├── NotificationsView/NotificationsView.jsx # Shared notification list; role-aware deep links (Reqs 117/119)
+│   │   │   ├── NotificationsView/NotificationsView.jsx # Shared notification list; role-aware deep links (Reqs 117/119/121)
 │   │   │   ├── ProfileView/ProfileView.jsx # User profile display and settings
 │   │   │   ├── SearchBar/SearchBar.jsx     # Global search input
 │   │   │   ├── Sidebar/Sidebar.jsx        # Side navigation menu

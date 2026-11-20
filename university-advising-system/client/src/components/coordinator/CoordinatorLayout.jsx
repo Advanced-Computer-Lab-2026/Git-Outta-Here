@@ -13,47 +13,47 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
-      { to: '/coordinator/activity', label: 'Activity History' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
+      { to: '/coordinator/activity', label: 'Activity History' },
     ],
   },
   {
     key: 'people',
-    label: 'People',
+    label: 'Staff & Students',
     items: [
+      { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/students', label: 'Students' },
-      { to: '/coordinator/advisors', label: 'Manage Advisors' },
-      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
   {
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/coordinator/graduation-plans', label: 'Graduation Oversight' },
-      { to: '/coordinator/financials', label: 'Financial Records' },
-      { to: '/coordinator/schedule-templates', label: 'Schedule Templates' },
-      { to: '/coordinator/assign-groups', label: 'Assign Groups' },
-      { to: '/coordinator/schedule-builder', label: 'Schedule Builder' },
+      { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
+      { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
+      { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
     ],
   },
   {
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/coordinator/requests', label: 'All Requests' },
-      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
-      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removals' },
-      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Course Removal' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours' },
+      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam' },
+    ],
+  },
+  {
+    key: 'financials',
+    label: 'Financials & Fees',
+    items: [
+      { to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' },
     ],
   },
 ];
 
 function isItemActive(pathname, item) {
-  if (item.to === '/coordinator/requests') {
-    return pathname === '/coordinator/requests';
-  }
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
@@ -70,11 +70,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`coordinator-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="coordinator-nav-group__items">
@@ -82,7 +80,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/coordinator/dashboard' || item.to === '/coordinator/requests'}
+              end={item.to === '/coordinator/dashboard'}
               className={() => `coordinator-nav-link${isItemActive(pathname, item) ? ' is-active' : ''}`}
             >
               <span className="coordinator-nav-link__marker" aria-hidden="true" />
@@ -96,27 +94,25 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 }
 
 function getPageTitle(pathname) {
-  return pathname === '/coordinator/dashboard' ? 'Dashboard' : 'Coordinator Portal';
+  if (pathname === '/coordinator/dashboard') return 'Dashboard';
+  if (pathname === '/coordinator/profile') return 'My Profile';
+  if (pathname === '/coordinator/students') return 'Students';
+  if (pathname === '/coordinator/advisors') return 'Advisors';
+  if (pathname === '/coordinator/notifications') return 'Notifications';
+  if (pathname === '/coordinator/schedule-templates') return 'Group Schedules';
+  if (/^\/coordinator\/schedule-templates\/[^/]+\/students$/.test(pathname)) return 'Assign Students';
+  if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
+  return 'Coordinator Portal';
 }
 
 export default function CoordinatorLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
+  // Back always returns to the previous page. With no history (page opened directly), go to the dashboard.
   const handleBack = () => {
-    if (pathname.includes('/schedule-builder')) {
-      if (search && search.includes('studentId')) {
-        navigate('/coordinator/schedule-builder');
-        return;
-      }
-      navigate('/coordinator/dashboard');
-      return;
-    }
-    if (pathname.includes('/students/')) {
-      navigate('/coordinator/students');
-      return;
-    }
-    navigate('/coordinator/dashboard');
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/coordinator/dashboard');
   };
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
@@ -191,40 +187,37 @@ export default function CoordinatorLayout({ children }) {
           aria-label={`Coordinator details for ${displayName}`}
         >
           <div className="coordinator-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="coordinator-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Coordinator</span>
           </div>
         </NavLink>
       </aside>
 
       <div className="coordinator-app__workspace">
-        {/* Only the slot-changes DETAILS route renders its own topbar (back to
-            the list + "Slot Change Request Details"); the list page keeps the
-            shell topbar like every other coordinator page. */}
-        {!/^\/coordinator\/requests\/slot-changes\/[^/]+$/.test(pathname) && (
-          <header className="coordinator-topbar">
-            <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
-              {!isDashboard && (
-                <>
-                  <button
-                    type="button"
-                    className="coordinator-back-button"
-                    onClick={() => navigate('/coordinator/dashboard')}
-                    aria-label="Back to coordinator dashboard"
-                  >
-                    <span aria-hidden="true">←</span>
-                    <span>Back</span>
-                  </button>
-                  <span className="coordinator-topbar__divider" aria-hidden="true" />
-                </>
-              )}
-              <h1>{getPageTitle(pathname)}</h1>
-            </div>
-            <div className="coordinator-topbar__actions">
-              <NotificationBell />
-              <div className="coordinator-profile-menu" ref={profileMenuRef}>
+        <header className="coordinator-topbar">
+          <div className={`coordinator-topbar__page${isDashboard ? ' is-dashboard' : ''}`}>
+            {!isDashboard && (
+              <>
+                <button
+                  type="button"
+                  className="coordinator-back-button"
+                  onClick={handleBack}
+                  aria-label="Back to previous section"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>Back</span>
+                </button>
+                <span className="coordinator-topbar__divider" aria-hidden="true" />
+              </>
+            )}
+            <h1>{getPageTitle(pathname)}</h1>
+          </div>
+          <div className="coordinator-topbar__actions">
+            <NotificationBell />
+            <div className="coordinator-profile-menu" ref={profileMenuRef}>
               <button
                 type="button"
                 className="coordinator-profile-menu__trigger"
@@ -232,7 +225,7 @@ export default function CoordinatorLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="coordinator-profile-menu__card">
@@ -261,9 +254,8 @@ export default function CoordinatorLayout({ children }) {
                 </div>
               )}
             </div>
-            </div>
-          </header>
-        )}
+          </div>
+        </header>
         <main className="coordinator-page-content">{children}</main>
       </div>
       {showLogoutConfirmation && (

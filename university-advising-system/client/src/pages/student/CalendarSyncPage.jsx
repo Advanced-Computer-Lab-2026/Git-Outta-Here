@@ -1,9 +1,143 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Loading from '../../components/common/Loading/Loading';
+import { Notice } from '../../components/administrator/ui';
 import { calendarService } from '../../services/calendarService';
 import { useToast } from '../../context/ToastContext';
-import styles from './CalendarSyncPage.module.css';
+
+/**
+ * Req. 116 - connect the student's account to a third-party calendar using
+ * OAuth and synchronize the processed schedule as recurring events.
+ *
+ * The OAuth authorization code lands on /student/calendar/callback; the same
+ * component handles it because the code is exchanged through the API, never
+ * through a shared secret in the URL.
+ */
+
+const UI = {
+  ink: '#171717',
+  muted: '#737373',
+  border: '#e8e6e0',
+  paper: '#ffffff',
+  canvas: '#f7f7f4',
+  yellow: '#f4e7a1',
+  cardShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
+  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+};
+
+const BORDER = UI.border;
+const CARD_SHADOW = UI.cardShadow;
+
+const SUCCESS_TONE = { background: '#f4fbf5', border: '1px solid #cce3d2', color: '#326343' };
+const WARNING_TONE = { background: '#fef3c7', border: '1px solid #f1d895', color: '#92400e' };
+const NEUTRAL_TONE = { background: '#f7f6f1', border: '1px solid #e8e6e0', color: '#737373' };
+
+const buttonPrimary = {
+  background: UI.yellow,
+  color: UI.ink,
+  border: 'none',
+  padding: '10px 20px',
+  borderRadius: 10,
+  fontWeight: 650,
+  cursor: 'pointer',
+  fontSize: 14,
+  fontFamily: UI.font,
+};
+
+const buttonGhost = {
+  background: '#ffffff',
+  color: '#393939',
+  border: '1px solid #e1dfd8',
+  padding: '10px 20px',
+  borderRadius: 10,
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontSize: 14,
+  fontFamily: UI.font,
+};
+
+const buttonDanger = {
+  background: '#fff8f8',
+  color: '#a12c2c',
+  border: '1px solid #f1caca',
+  padding: '8px 16px',
+  borderRadius: 10,
+  fontWeight: 650,
+  cursor: 'pointer',
+  fontSize: 13,
+  fontFamily: UI.font,
+};
+
+const cardStyle = {
+  background: UI.paper,
+  borderRadius: 20,
+  boxShadow: CARD_SHADOW,
+  border: `1px solid ${BORDER}`,
+  padding: '24px',
+  marginBottom: 24,
+};
+
+const eyebrowStyle = { margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.06em' };
+
+const pageTitleStyle = { margin: 0, fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', fontWeight: 700, lineHeight: 1.15 };
+
+const subtitleStyle = { margin: '8px 0 0', color: UI.muted, fontSize: 15, maxWidth: 640, lineHeight: 1.5 };
+
+const sectionHeaderStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 20 };
+
+const sectionTitleStyle = { margin: 0, fontSize: 18, fontWeight: 650, color: UI.ink };
+
+const pillStyle = (tone) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '5px 12px',
+  borderRadius: 99,
+  border: `1px solid ${tone.border}`,
+  background: tone.background,
+  color: tone.color,
+  fontSize: 12,
+  fontWeight: 700,
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+});
+
+const detailGridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '20px 32px' };
+
+const detailItemStyle = { minWidth: 0 };
+
+const detailLabelStyle = { display: 'block', color: UI.muted, fontSize: 13.5, fontWeight: 550 };
+
+const detailValueStyle = { display: 'block', marginTop: 6, color: UI.ink, fontSize: 16, fontWeight: 600, lineHeight: 1.45, overflowWrap: 'anywhere' };
+
+const helpTextStyle = { margin: 0, fontSize: 14.5, color: UI.muted, lineHeight: 1.55 };
+
+const codeStyle = {
+  fontFamily: 'Courier New, monospace',
+  background: '#f1f1f1',
+  borderRadius: 4,
+  padding: '0.1rem 0.35rem',
+  fontSize: '0.85rem',
+};
+
+const eventListStyle = { display: 'flex', flexDirection: 'column', gap: 10, margin: 0, padding: 0, listStyle: 'none' };
+
+const eventRowStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: 12,
+  flexWrap: 'wrap',
+  padding: '12px 16px',
+  background: UI.canvas,
+  border: `1px solid ${BORDER}`,
+  borderRadius: 12,
+  fontSize: 14,
+};
+
+const eventCourseStyle = { fontWeight: 650, color: UI.ink };
+
+const eventMetaStyle = { color: UI.muted, fontSize: 13 };
 
 const formatDateTime = (value) => {
   if (!value) return 'Never';
@@ -17,14 +151,6 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? 'Not configured' : date.toLocaleDateString();
 };
 
-/**
- * Req. 116 - connect the student's account to a third-party calendar using
- * OAuth and synchronize the processed schedule as recurring events.
- *
- * The OAuth authorization code lands on /student/calendar/callback; the same
- * component handles it because the code is exchanged through the API, never
- * through a shared secret in the URL.
- */
 export default function CalendarSyncPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -181,7 +307,7 @@ export default function CalendarSyncPage() {
 
   if (loading) {
     return (
-      <div className={styles.container}>
+      <div style={{ fontFamily: UI.font, color: UI.ink }}>
         <Loading message="Loading calendar synchronization..." />
       </div>
     );
@@ -192,90 +318,110 @@ export default function CalendarSyncPage() {
   const connected = Boolean(status?.connected);
   const configured = Boolean(provider.configured);
 
+  const connectionTone = connected
+    ? SUCCESS_TONE
+    : status?.status === 'NEEDS_REAUTH'
+      ? WARNING_TONE
+      : NEUTRAL_TONE;
+
+  const connectionBadge = connected
+    ? 'Connected'
+    : status?.status === 'NEEDS_REAUTH'
+      ? 'Reconnect required'
+      : 'Not connected';
+
+  const scheduleStatus = preview?.scheduleStatus;
+  const scheduleTone =
+    String(scheduleStatus || '').toUpperCase() === 'PROCESSED'
+      ? SUCCESS_TONE
+      : String(scheduleStatus || '').toUpperCase() === 'DRAFT'
+        ? NEUTRAL_TONE
+        : preview
+          ? WARNING_TONE
+          : NEUTRAL_TONE;
+
   return (
-    <div className={styles.container}>
-      <h1 className={styles.title}>Calendar Sync</h1>
-      <p className={styles.subtitle}>
-        Connect your Google Calendar and mirror your processed schedule as weekly recurring events for the
-        teaching period. The university never asks for or stores your calendar password.
-      </p>
+    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
+      {/* Page heading */}
+      <div style={{ marginBottom: 24 }}>
+        <p style={eyebrowStyle}>Overview</p>
+        <h1 style={pageTitleStyle}>Calendar Sync</h1>
+        <p style={subtitleStyle}>
+          Connect your Google Calendar and mirror your processed schedule as weekly recurring events for the
+          teaching period. The university never asks for or stores your calendar password.
+        </p>
+      </div>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      {error && <Notice variant="error">{error}</Notice>}
 
-      {status && !configured && (
-        <div className={styles.warningBox}>
-          <strong>Google Calendar is not configured on this server.</strong>
-          An administrator must set <span className={styles.code}>GOOGLE_CLIENT_ID</span>,{' '}
-          <span className={styles.code}>GOOGLE_CLIENT_SECRET</span> and register{' '}
-          <span className={styles.code}>{provider.redirectUri || 'the client callback route'}</span> as an
+      {!configured && (
+        <Notice variant="warning">
+          <strong>Google Calendar is not configured on this server.</strong>{' '}
+          An administrator must set <span style={codeStyle}>GOOGLE_CLIENT_ID</span>,{' '}
+          <span style={codeStyle}>GOOGLE_CLIENT_SECRET</span> and register{' '}
+          <span style={codeStyle}>{provider.redirectUri || 'the client callback route'}</span> as an
           authorized redirect URI in the Google Cloud Console. You can still download the{' '}
-          <span className={styles.code}>.ics</span> file below.
-        </div>
+          <span style={codeStyle}>.ics</span> file below.
+        </Notice>
       )}
 
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2 className={styles.sectionTitle}>Connection</h2>
-          <span
-            className={`${styles.badge} ${
-              connected ? styles.badgeConnected : configured ? styles.badgeOff : styles.badgeWarning
-            }`}
-          >
-            {connected ? 'Connected' : status?.status === 'NEEDS_REAUTH' ? 'Reconnect required' : 'Not connected'}
-          </span>
+      {/* Connection */}
+      <section style={cardStyle}>
+        <div style={sectionHeaderStyle}>
+          <h3 style={sectionTitleStyle}>Connection</h3>
+          <span style={pillStyle(connectionTone)}>{connectionBadge}</span>
         </div>
 
-        <div className={styles.detailGrid}>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Provider</span>
-            <span className={styles.detailValue}>{provider.label || 'Google Calendar'}</span>
+        <div style={detailGridStyle}>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Provider</span>
+            <span style={detailValueStyle}>{provider.label || 'Google Calendar'}</span>
           </div>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Calendar account</span>
-            <span className={styles.detailValue}>{status?.providerAccountEmail || 'Not linked'}</span>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Calendar account</span>
+            <span style={detailValueStyle}>{status?.providerAccountEmail || 'Not linked'}</span>
           </div>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Timezone</span>
-            <span className={styles.detailValue}>{status?.timezone || provider.timezone || 'Africa/Cairo'}</span>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Timezone</span>
+            <span style={detailValueStyle}>{status?.timezone || provider.timezone || 'Africa/Cairo'}</span>
           </div>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Last synchronization</span>
-            <span className={styles.detailValue}>{formatDateTime(status?.lastSyncedAt)}</span>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Last synchronization</span>
+            <span style={detailValueStyle}>{formatDateTime(status?.lastSyncedAt)}</span>
           </div>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Events in calendar</span>
-            <span className={styles.detailValue}>{status?.syncedEventCount || 0}</span>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Events in calendar</span>
+            <span style={detailValueStyle}>{status?.syncedEventCount || 0}</span>
           </div>
-          <div className={styles.detail}>
-            <span className={styles.detailLabel}>Last result</span>
-            <span className={styles.detailValue}>{status?.lastSyncStatus || 'NEVER'}</span>
+          <div style={detailItemStyle}>
+            <span style={detailLabelStyle}>Last result</span>
+            <span style={detailValueStyle}>{status?.lastSyncStatus || 'NEVER'}</span>
           </div>
         </div>
 
-        {status?.lastSyncError && <div className={styles.errorBox}>{status.lastSyncError}</div>}
+        {status?.lastSyncError && <div style={{ marginTop: 18 }}><Notice variant="error">{status.lastSyncError}</Notice></div>}
 
-        {/* <p className={styles.helpText}>
-          Access is granted with the <span className={styles.code}>calendar.events</span> scope only. Revoking
-          the app from your Google account also disconnects it here.
-        </p> */}
-
-        <div className={styles.actions}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 22 }}>
           {connected ? (
             <>
               <button
                 type="button"
-                className={styles.primaryButton}
                 onClick={handleSync}
                 disabled={busy !== null || !preview?.readyToSync}
                 title={preview?.readyToSync ? undefined : preview?.reason || undefined}
+                style={{
+                  ...buttonPrimary,
+                  opacity: busy !== null || !preview?.readyToSync ? 0.5 : 1,
+                  cursor: busy !== null || !preview?.readyToSync ? 'not-allowed' : 'pointer',
+                }}
               >
                 {busy === 'sync' ? 'Synchronizing...' : 'Synchronize schedule'}
               </button>
               <button
                 type="button"
-                className={styles.dangerButton}
                 onClick={handleDisconnect}
                 disabled={busy !== null}
+                style={{ ...buttonDanger, opacity: busy !== null ? 0.5 : 1, cursor: busy !== null ? 'not-allowed' : 'pointer' }}
               >
                 {busy === 'disconnect' ? 'Disconnecting...' : 'Disconnect'}
               </button>
@@ -283,9 +429,13 @@ export default function CalendarSyncPage() {
           ) : (
             <button
               type="button"
-              className={styles.primaryButton}
               onClick={handleConnect}
               disabled={!configured || busy !== null}
+              style={{
+                ...buttonPrimary,
+                opacity: !configured || busy !== null ? 0.5 : 1,
+                cursor: !configured || busy !== null ? 'not-allowed' : 'pointer',
+              }}
             >
               {busy === 'connect' ? 'Redirecting...' : 'Connect Google Calendar'}
             </button>
@@ -293,74 +443,71 @@ export default function CalendarSyncPage() {
 
           <button
             type="button"
-            className={styles.secondaryButton}
             onClick={handleExport}
             disabled={busy !== null || !preview?.readyToSync}
+            style={{
+              ...buttonGhost,
+              opacity: busy !== null || !preview?.readyToSync ? 0.5 : 1,
+              cursor: busy !== null || !preview?.readyToSync ? 'not-allowed' : 'pointer',
+            }}
           >
             {busy === 'export' ? 'Preparing file...' : 'Download .ics'}
           </button>
         </div>
       </section>
 
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2 className={styles.sectionTitle}>Schedule to synchronize</h2>
-          {preview && (
-            <span
-              className={`${styles.badge} ${
-                preview.readyToSync ? styles.badgeConnected : styles.badgeWarning
-              }`}
-            >
-              {preview.scheduleStatus}
-            </span>
-          )}
+      {/* Schedule to synchronize */}
+      <section style={cardStyle}>
+        <div style={sectionHeaderStyle}>
+          <h3 style={sectionTitleStyle}>Schedule to synchronize</h3>
+          {preview && <span style={pillStyle(scheduleTone)}>{scheduleStatus}</span>}
         </div>
 
         {!preview ? (
-          <p className={styles.helpText}>
+          <p style={helpTextStyle}>
             No processed schedule was found for your account yet. Once a schedule is marked{' '}
-            <span className={styles.code}>Processed</span>, it appears here and can be synchronized.
+            <span style={codeStyle}>Processed</span>, it appears here and can be synchronized.
           </p>
         ) : (
           <>
-            <div className={styles.detailGrid}>
-              <div className={styles.detail}>
-                <span className={styles.detailLabel}>Academic term</span>
-                <span className={styles.detailValue}>{preview.termName || preview.term}</span>
+            <div style={detailGridStyle}>
+              <div style={detailItemStyle}>
+                <span style={detailLabelStyle}>Academic term</span>
+                <span style={detailValueStyle}>{preview.termName || preview.term}</span>
               </div>
-              <div className={styles.detail}>
-                <span className={styles.detailLabel}>Study group</span>
-                <span className={styles.detailValue}>{preview.studyGroup || 'Custom schedule'}</span>
+              <div style={detailItemStyle}>
+                <span style={detailLabelStyle}>Study group</span>
+                <span style={detailValueStyle}>{preview.studyGroup || 'Custom schedule'}</span>
               </div>
-              <div className={styles.detail}>
-                <span className={styles.detailLabel}>Weekly slots</span>
-                <span className={styles.detailValue}>{preview.slotCount}</span>
+              <div style={detailItemStyle}>
+                <span style={detailLabelStyle}>Weekly slots</span>
+                <span style={detailValueStyle}>{preview.slotCount}</span>
               </div>
-              <div className={styles.detail}>
-                <span className={styles.detailLabel}>Teaching period</span>
-                <span className={styles.detailValue}>
+              <div style={detailItemStyle}>
+                <span style={detailLabelStyle}>Teaching period</span>
+                <span style={detailValueStyle}>
                   {formatDate(preview.teachingStart)} – {formatDate(preview.teachingEnd)}
                 </span>
               </div>
             </div>
 
-            {preview.reason && <p className={styles.helpText}>{preview.reason}</p>}
+            {preview.reason && <p style={helpTextStyle}>{preview.reason}</p>}
           </>
         )}
 
         {lastSync && (
           <>
-            <p className={styles.helpText}>
-              Last run created {lastSync.eventCount} recurring event(s) in{' '}
-              {lastSync.providerAccountEmail || 'your calendar'} ({lastSync.timezone}).
+            <p style={{ ...helpTextStyle, marginTop: 20 }}>
+              Last run created {lastSync.eventCount} recurring event(s) in {lastSync.providerAccountEmail || 'your calendar'} ({lastSync.timezone}).
             </p>
-            <ul className={styles.eventList}>
+            <ul style={eventListStyle}>
               {lastSync.events.map((event, index) => (
-                <li key={`${event.courseCode}-${event.day}-${event.startTime}-${index}`} className={styles.eventRow}>
+                <li key={`${event.courseCode}-${event.day}-${event.startTime}-${index}`} style={eventRowStyle}>
                   <span>
-                    <strong>{event.courseCode}</strong> <span className={styles.eventMeta}>({event.componentType})</span>
+                    <strong style={eventCourseStyle}>{event.courseCode}</strong>{' '}
+                    <span style={{ ...eventMetaStyle, textTransform: 'capitalize' }}>({event.componentType})</span>
                   </span>
-                  <span className={styles.eventMeta}>
+                  <span style={eventMetaStyle}>
                     {event.day} {event.startTime}–{event.endTime}
                   </span>
                 </li>
@@ -369,11 +516,6 @@ export default function CalendarSyncPage() {
           </>
         )}
       </section>
-
-      {/* <p className={styles.helpText}>
-        Each event includes the course code and name, slot type, time, room and instructor when available.
-        Events repeat weekly until the end of the teaching period.
-      </p> */}
     </div>
   );
 }

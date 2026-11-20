@@ -1,11 +1,13 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { termService } from '../../services/termService';
-import { offeringService } from '../../services/offeringService';
 import Table from '../../components/common/Table/Table';
-import Modal from '../../components/common/Modal/Modal';
+import { isTermActive } from '../../components/administrator/termUtils';
+import TermForm, { suggestTermDates } from '../../components/administrator/TermForm';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminTerms.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 const emptyForm = {
   name: '',
@@ -24,7 +26,7 @@ const dateFields = [
   ['teachingStart', 'Teaching Start Date'],
   ['teachingEnd', 'Teaching End Date'],
   ['advisingDeadline', 'Advising Deadline'],
-  ['scheduleSwapDeadline', 'Schedule Swap Deadline'],
+  ['scheduleSwapDeadline', 'Swap Deadline'],
 ];
 
 function toInputDate(value) {
@@ -43,14 +45,14 @@ function formatDate(value) {
 function normalizeTermName(value) {
   if (typeof value !== 'string') return '';
   const match = value.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
-  if (!match || Number(match[2]) < 2026) return '';
+  if (!match || Number(match[2]) < 2020) return '';
   const season = match[1].toLowerCase();
   return `${season[0].toUpperCase()}${season.slice(1)} ${match[2]}`;
 }
 
 function validateTerm(form) {
   if (!normalizeTermName(form.name)) {
-    return 'Enter a term name as Winter, Spring, or Summer followed by 2026 or a later year (for example, Winter 2026).';
+    return 'Enter a term name as Winter, Spring, or Summer followed by a valid year (for example, Winter 2026).';
   }
   const missingField = dateFields.find(([field]) => !form[field]);
   if (missingField) return `Enter a value for ${missingField[1].toLowerCase()}.`;
@@ -69,40 +71,60 @@ function validateTerm(form) {
   if (new Date(teachingStart) < new Date(termStart)) return 'Teaching Start Date must be on or after Term Start Date.';
   if (new Date(teachingEnd) > new Date(termEnd)) return 'Teaching End Date must be on or before Term End Date.';
   if (new Date(advisingDeadline) <= new Date(termStart)) return 'Advising Deadline must be after Term Start Date.';
-  if (new Date(scheduleSwapDeadline) <= new Date(termStart)) return 'Schedule Swap Deadline must be after Term Start Date.';
+  if (new Date(scheduleSwapDeadline) <= new Date(termStart)) return 'Swap Deadline must be after Term Start Date.';
   return '';
 }
 
-function TermField({ label, value }) {
-  return (
-    <div className="admin-terms__detail">
-      <dt>{label}</dt>
-      <dd>{value || '—'}</dd>
-    </div>
-  );
+// First Winter/Spring/Summer term (this year onward) that doesn't exist yet.
+function nextAvailableTermName(terms) {
+  const currentYear = new Date().getFullYear();
+  for (let y = currentYear; y <= currentYear + 5; y += 1) {
+    for (const season of ['Winter', 'Spring', 'Summer']) {
+      const candidate = `${season} ${y}`;
+      if (!terms.some((t) => normalizeTermName(t.name) === candidate)) return candidate;
+    }
+  }
+  return `Summer ${currentYear}`;
+}
+
+function formFromTerm(term) {
+  return {
+    name: term.name || '',
+    status: term.status || 'ACTIVE',
+    termStart: toInputDate(term.termStart),
+    termEnd: toInputDate(term.termEnd),
+    teachingStart: toInputDate(term.teachingStart),
+    teachingEnd: toInputDate(term.teachingEnd),
+    advisingDeadline: toInputDate(term.advisingDeadline),
+    scheduleSwapDeadline: toInputDate(term.scheduleSwapDeadline),
+  };
 }
 
 export default function TermsPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { id: termId } = useParams();
+  const isCreatePage = location.pathname === '/admin/terms/new';
+  const isEditPage = Boolean(termId) && location.pathname.endsWith('/edit');
+  const isFormPage = isCreatePage || isEditPage;
+
   const { user, loading: authLoading } = useContext(AuthContext);
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const { showSuccess } = useToast();
   const [error, setError] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalType, setModalType] = useState('create');
-  const [selectedTerm, setSelectedTerm] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [targetTermId, setTargetTermId] = useState('');
-  const [duplicateResults, setDuplicateResults] = useState(null);
+  const initializedFor = useRef(null);
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const response = await termService.getAll();
-      setTerms(Array.isArray(response) ? response : (response?.data || []));
+      const list = Array.isArray(response) ? response : (response?.data || []);
+      setTerms(list);
     } catch (err) {
       console.error('Fetch error:', err);
       setError(err.response?.data?.message || 'Could not load academic terms. Please try again.');
@@ -115,86 +137,34 @@ export default function TermsPage() {
     loadTerms();
   }, [loadTerms]);
 
-  const openCreateModal = () => {
-    setSelectedTerm(null);
-    setFormData(emptyForm);
-    setFormError('');
-    setModalType('create');
-    setIsModalOpen(true);
-  };
+  const editedTerm = isEditPage ? terms.find((t) => String(t._id) === String(termId)) : null;
 
-  const openViewModal = (term) => {
-    setSelectedTerm(term);
-    setFormError('');
-    setModalType('view');
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (term) => {
-    setSelectedTerm(term);
-    setFormData({
-      name: term.name || '',
-      status: term.status || 'ACTIVE',
-      termStart: toInputDate(term.termStart),
-      termEnd: toInputDate(term.termEnd),
-      teachingStart: toInputDate(term.teachingStart),
-      teachingEnd: toInputDate(term.teachingEnd),
-      advisingDeadline: toInputDate(term.advisingDeadline),
-      scheduleSwapDeadline: toInputDate(term.scheduleSwapDeadline),
-    });
-    setFormError('');
-    setModalType('edit');
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    if (!saving) setIsModalOpen(false);
-  };
-
-  const handleDuplicateSubmit = async (event) => {
-    event.preventDefault();
-    if (!targetTermId) {
-      setFormError('Please select a target term.');
+  // Fill the form once per page visit, after the term list (needed for the default name and edit data) loads.
+  useEffect(() => {
+    if (!isFormPage) {
+      initializedFor.current = null;
       return;
     }
-    if (selectedTerm?._id === targetTermId) {
-      setFormError('Target term cannot be the same as the source term.');
-      return;
-    }
-
-    setSaving(true);
+    if (loading || initializedFor.current === location.pathname) return;
+    if (isEditPage && !editedTerm) return;
+    initializedFor.current = location.pathname;
     setFormError('');
-    try {
-      const match = selectedTerm?.name?.trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
-      if (!match) {
-        throw new Error(`Invalid source term name format "${selectedTerm?.name}". Expected format: Season YYYY (e.g. Winter 2026).`);
-      }
-
-      const result = await offeringService.duplicate({
-        sourceSeason: match[1],
-        sourceYear: match[2],
-        targetTermId: targetTermId,
-      });
-
-      setDuplicateResults(result.data || result);
-      setModalType('results');
-      showSuccess('Duplication process completed.');
-    } catch (err) {
-      console.error('Duplicate error:', err);
-      setFormError(err.response?.data?.message || err.message || 'Could not duplicate offerings. Please try again.');
-    } finally {
-      setSaving(false);
+    if (isCreatePage) {
+      const name = nextAvailableTermName(terms);
+      setFormData({ ...emptyForm, name, ...suggestTermDates(name) });
+    } else {
+      setFormData(formFromTerm(editedTerm));
     }
-  };
+  }, [isFormPage, isCreatePage, isEditPage, loading, location.pathname, terms, editedTerm]);
 
-  const handleInputChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((current) => ({ ...current, [name]: value }));
-    setFormError('');
+  const openCreatePage = () => navigate('/admin/terms/new');
+  const openEditPage = (id) => navigate(`/admin/terms/${id}/edit`);
+  const backToList = () => {
+    if (!saving) navigate('/admin/terms');
   };
 
   const handleSubmit = async (event) => {
-    event.preventDefault();
+    if (event?.preventDefault) event.preventDefault();
     const validationError = validateTerm(formData);
     if (validationError) {
       setFormError(validationError);
@@ -202,7 +172,7 @@ export default function TermsPage() {
     }
     const normalizedName = normalizeTermName(formData.name);
     const duplicateTerm = terms.find((term) =>
-      term._id !== selectedTerm?._id
+      term._id !== editedTerm?._id
       && normalizeTermName(term.name) === normalizedName
     );
     if (duplicateTerm) {
@@ -212,17 +182,20 @@ export default function TermsPage() {
 
     setSaving(true);
     setFormError('');
-    const submittedForm = { ...formData, name: normalizedName };
+    const submittedForm = {
+      ...formData,
+      name: normalizedName,
+      status: isTermActive({ ...formData, name: normalizedName }) ? 'ACTIVE' : 'INACTIVE',
+    };
     try {
-      if (modalType === 'create') {
+      if (isCreatePage) {
         await termService.createTerm(submittedForm);
       } else {
-        await termService.updateTerm(selectedTerm._id, submittedForm);
+        await termService.updateTerm(editedTerm._id, submittedForm);
       }
-      const response = await termService.getAll();
-      setTerms(Array.isArray(response) ? response : (response?.data || []));
-      setIsModalOpen(false);
-      showSuccess(modalType === 'create' ? 'Academic term created successfully.' : 'Academic term updated successfully.');
+      showSuccess(isCreatePage ? 'Academic term created successfully.' : 'Academic term updated successfully.');
+      navigate('/admin/terms');
+      loadTerms();
     } catch (err) {
       console.error('Submit error:', err);
       setFormError(err.response?.data?.message || 'Could not save the academic term. Please try again.');
@@ -240,12 +213,15 @@ export default function TermsPage() {
     {
       key: 'status',
       title: 'Status',
-      render: (value) => (
-        <span className={`admin-terms__status${value === 'ACTIVE' ? ' is-active' : ' is-inactive'}`}>
-          <span aria-hidden="true" />
-          {value === 'ACTIVE' ? 'Active' : 'Inactive'}
-        </span>
-      ),
+      render: (_, term) => {
+        const active = isTermActive(term);
+        return (
+          <span className={`admin-terms__status${active ? ' is-active' : ' is-inactive'}`}>
+            <span aria-hidden="true" />
+            {active ? 'Active' : 'Inactive'}
+          </span>
+        );
+      },
     },
     { key: 'termStart', title: 'Start Date', render: formatDate },
     { key: 'termEnd', title: 'End Date', render: formatDate },
@@ -253,250 +229,104 @@ export default function TermsPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
+      align: 'center',
       render: (_, term) => (
         <div className="admin-terms__row-actions">
-          <button type="button" className="admin-terms__small-button is-primary" onClick={() => openEditModal(term)}>
-            Edit
+          <button
+            type="button"
+            className="admin-terms__icon-button"
+            aria-label={`Edit ${term.name || 'term'}`}
+            title="Edit"
+            onClick={(e) => {
+              e.stopPropagation();
+              openEditPage(term._id);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
           </button>
         </div>
       ),
     },
   ];
 
-  const modalTitle = modalType === 'create'
-    ? 'Create Academic Term'
-    : modalType === 'edit'
-      ? `Edit ${selectedTerm?.name || 'Academic Term'}`
-      : modalType === 'duplicate'
-        ? `Duplicate Offerings from ${selectedTerm?.name || 'Term'}`
-        : modalType === 'results'
-          ? 'Duplication Results'
-          : 'Academic Term Details';
+  const listError = error ? (
+    <div className="admin-terms__notice is-error" role="alert">
+      <span>{error}</span>
+      <button type="button" className="admin-terms__small-button" onClick={loadTerms}>Try Again</button>
+    </div>
+  ) : null;
+
+  const loadingNotice = (
+    <div className="admin-terms__loading">
+      {authLoading ? 'Authenticating…' : 'Loading academic terms…'}
+    </div>
+  );
+
+  if (isFormPage) {
+    let body;
+    if (listError) {
+      body = listError;
+    } else if (authLoading || loading) {
+      body = loadingNotice;
+    } else if (isEditPage && !editedTerm) {
+      body = (
+        <div className="admin-terms__notice is-error" role="alert">
+          <span>This academic term could not be found.</span>
+          <button type="button" className="admin-terms__small-button" onClick={backToList}>Back to Terms</button>
+        </div>
+      );
+    } else {
+      body = (
+        <TermForm
+          termData={formData}
+          mode={isCreatePage ? 'create' : 'edit'}
+          existingTerms={terms}
+          currentTermId={editedTerm?._id}
+          onChangeField={(field, val) => {
+            setFormData((curr) => ({ ...curr, [field]: val }));
+            setFormError('');
+          }}
+          onSave={handleSubmit}
+          onCancel={backToList}
+          saving={saving}
+          formError={formError}
+        />
+      );
+    }
+
+    return (
+      <div className="admin-terms">
+        <section
+          className="admin-terms__form-card"
+          aria-label={isCreatePage ? 'Create term' : `Edit ${editedTerm?.name || 'term'}`}
+        >
+          {body}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-terms">
-      <header className="admin-terms__heading">
-        <div>
-          <h2>Academic Terms</h2>
-        </div>
-        {user?.role === 'administrator' && (
-          <button type="button" className="admin-terms__create" onClick={openCreateModal}>
-            Create New Term
+      {user?.role === 'administrator' && (
+        <div className="admin-terms__toolbar">
+          <button type="button" className="admin-terms__create" onClick={openCreatePage}>
+            Create Term
           </button>
-        )}
-      </header>
-      {error ? (
-        <div className="admin-terms__notice is-error" role="alert">
-          <span>{error}</span>
-          <button type="button" className="admin-terms__small-button" onClick={loadTerms}>Try Again</button>
         </div>
-      ) : authLoading || loading ? (
-        <div className="admin-terms__loading">
-          {authLoading ? 'Authenticating…' : 'Loading academic terms…'}
-        </div>
-      ) : (
+      )}
+
+      {listError || (authLoading || loading ? loadingNotice : (
         <Table
           columns={columns}
           data={terms}
           keyField="_id"
-          className="admin-terms__table"
-          onRowClick={openViewModal}
+          className="admin-terms__table sf-table"
         />
-      )}
-
-      <Modal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        title={modalTitle}
-        className={`admin-terms__modal${modalType === 'view' ? ' admin-terms__modal--details' : ''}`}
-      >
-        {modalType === 'view' && selectedTerm ? (
-          <div className="admin-terms__view">
-            <dl className="admin-terms__details-grid">
-              <TermField label="Term Name" value={selectedTerm.name} />
-              <TermField label="Status" value={selectedTerm.status === 'ACTIVE' ? 'Active' : 'Inactive'} />
-              <TermField label="Term Start Date" value={formatDate(selectedTerm.termStart)} />
-              <TermField label="Term End Date" value={formatDate(selectedTerm.termEnd)} />
-              <TermField label="Teaching Start Date" value={formatDate(selectedTerm.teachingStart)} />
-              <TermField label="Teaching End Date" value={formatDate(selectedTerm.teachingEnd)} />
-              <TermField label="Advising Deadline" value={formatDate(selectedTerm.advisingDeadline)} />
-              <TermField label="Schedule Swap Deadline" value={formatDate(selectedTerm.scheduleSwapDeadline)} />
-            </dl>
-            <div className="admin-terms__details-actions">
-              <button
-                type="button"
-                className="admin-terms__submit"
-                onClick={() => {
-                  setModalType('duplicate');
-                  setFormError('');
-                  setTargetTermId('');
-                }}
-              >
-                Duplicate Offerings to Another Term
-              </button>
-            </div>
-          </div>
-        ) : modalType === 'results' && duplicateResults ? (
-          <div className="admin-terms__results">
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-success">Created Offerings ({duplicateResults.created?.length || 0})</h4>
-              <div className="admin-terms__results-list" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: '0.5rem',
-                listStyle: 'none',
-                padding: 0
-              }}>
-                {duplicateResults.created?.length > 0 ? (
-                  duplicateResults.created.map((course, idx) => (
-                    <div key={idx} style={{
-                      padding: '0.25rem 0.5rem',
-                      backgroundColor: 'rgba(0,0,0,0.05)',
-                      borderRadius: '4px',
-                      fontSize: '0.9rem'
-                    }}>
-                      {course}
-                    </div>
-                  ))
-                ) : <p className="admin-terms__empty">No offerings were created.</p>}
-              </div>
-            </div>
-
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-warning">Skipped Offerings ({duplicateResults.skipped?.length || 0})</h4>
-              <div className="admin-terms__results-list" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: '0.5rem',
-                listStyle: 'none',
-                padding: 0
-              }}>
-                {duplicateResults.skipped?.length > 0 ? (
-                  duplicateResults.skipped.map((course, idx) => (
-                    <div key={idx} style={{
-                      padding: '0.25rem 0.5rem',
-                      backgroundColor: 'rgba(0,0,0,0.05)',
-                      borderRadius: '4px',
-                      fontSize: '0.9rem'
-                    }}>
-                      {course}
-                    </div>
-                  ))
-                ) : <p className="admin-terms__empty">No offerings were skipped.</p>}
-              </div>
-            </div>
-
-            <div className="admin-terms__results-section">
-              <h4 className="admin-terms__results-title is-error">Conflicts ({duplicateResults.conflicts?.length || 0})</h4>
-              <div className="admin-terms__results-list">
-                {duplicateResults.conflicts?.length > 0 ? (
-                  <ul style={{ paddingLeft: '1.2rem' }}>
-                    {duplicateResults.conflicts.map((conflict, idx) => (
-                      <li key={idx} className="admin-terms__conflict-item" style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>{conflict}</li>
-                    ))}
-                  </ul>
-                ) : <p className="admin-terms__empty">No conflicts found.</p>}
-              </div>
-            </div>
-
-            <div className="admin-terms__modal-actions">
-              <button type="button" className="admin-terms__submit" onClick={closeModal}>
-                Done
-              </button>
-            </div>
-          </div>
-        ) : modalType === 'duplicate' ? (
-          <form className="admin-terms__form" onSubmit={handleDuplicateSubmit} noValidate>
-            <div className="admin-terms__form-grid">
-              <label className="admin-terms__field">
-                <span>Target Academic Term</span>
-                <select
-                  value={targetTermId}
-                  onChange={(e) => setTargetTermId(e.target.value)}
-                  className="admin-terms__input"
-                >
-                  <option value="">Select a term...</option>
-                  {terms
-                    .filter(t => t._id !== selectedTerm?._id)
-                    .map(t => (
-                      <option key={t._id} value={t._id}>{t.name}</option>
-                    ))
-                  }
-                </select>
-              </label>
-              {formError && <div className="admin-terms__form-error" role="alert">{formError}</div>}
-            </div>
-            <div className="admin-terms__modal-actions">
-              <button type="button" className="admin-terms__secondary" onClick={() => setModalType('view')} disabled={saving}>
-                Cancel
-              </button>
-              <button type="submit" className="admin-terms__submit" disabled={saving}>
-                {saving ? 'Duplicating…' : 'Confirm Duplicate'}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <form className="admin-terms__form" onSubmit={handleSubmit} noValidate>
-            <div className="admin-terms__form-grid">
-              <label className="admin-terms__field" htmlFor="term-name">
-                <span>Term Name</span>
-                <input
-                  id="term-name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  placeholder="e.g. Winter 2027"
-                  required
-                />
-              </label>
-              <div className="admin-terms__field admin-terms__status-field">
-                <span>Status</span>
-                <div className="admin-terms__status-toggle" role="group" aria-label="Academic term status">
-                  {[
-                    { label: 'Inactive', value: 'INACTIVE' },
-                    { label: 'Active', value: 'ACTIVE' },
-                  ].map(({ label, value }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={formData.status === value ? 'is-active' : ''}
-                      aria-pressed={formData.status === value}
-                      onClick={() => {
-                        setFormData((current) => ({ ...current, status: value }));
-                        setFormError('');
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {dateFields.map(([field, label]) => (
-                <label className="admin-terms__field" htmlFor={`term-${field}`} key={field}>
-                  <span>{label}</span>
-                  <input
-                    id={`term-${field}`}
-                    type="date"
-                    name={field}
-                    value={formData[field]}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </label>
-              ))}
-              {formError && <div className="admin-terms__form-error" role="alert">{formError}</div>}
-            </div>
-            <div className="admin-terms__modal-actions">
-              <button type="button" className="admin-terms__secondary" onClick={closeModal} disabled={saving}>
-                Cancel
-              </button>
-              <button type="submit" className="admin-terms__submit" disabled={saving}>
-                {saving ? 'Saving…' : modalType === 'create' ? 'Create Term' : 'Save Changes'}
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
+      ))}
     </div>
   );
 }

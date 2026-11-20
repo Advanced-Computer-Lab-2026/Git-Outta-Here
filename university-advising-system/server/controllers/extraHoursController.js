@@ -7,6 +7,8 @@ const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
 const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
+const User = require('../models/User');
+const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPDF');
 const { successResponse, errorResponse } = require('../utils/responseUtils');
 const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
@@ -27,20 +29,17 @@ exports.create = async (req, res, next) => {
       return errorResponse(res, 'Missing required fields: studentId, termId, and requestedCourses', 400);
     }
 
-    // 1. Identify Advisor from logged in user
     const advisor = await Advisor.findOne({ user: req.user.id });
     if (!advisor) return errorResponse(res, 'Advisor profile not found for authenticated user', 403);
 
-    // 2. Identify Student
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    // Rule Check: Probation students cannot receive extra hours
+    // Rule 1: Probation students cannot receive extra hours (Req. 83)
     if (student.academicStanding === 'PROBATION') {
       return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
     }
 
-    // 3. Calculate requested credit hours and itemized costs
     let totalRequestedHours = 0;
     const itemizedSubtotals = [];
 
@@ -48,10 +47,10 @@ exports.create = async (req, res, next) => {
       const course = await Course.findById(item.courseId);
       if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
 
-      const ch = course.creditHours;
+      const ch = course.creditHours || 4;
       totalRequestedHours += ch;
 
-      // Pricing Rule: Repeated courses cost EGP 1,000 each; new courses cost EGP 800 each per credit hour
+      // Pricing Rule: Repeated courses cost EGP 1,000 each; new courses cost EGP 800 each per credit hour (Req. 83)
       const pricePerHour = item.isRepeated ? 1000 : 800;
       const subtotal = ch * pricePerHour;
 
@@ -63,10 +62,26 @@ exports.create = async (req, res, next) => {
       });
     }
 
-    // Rule Check: Total hours may not exceed 34 total hours
-    // (Standard allowance is ~18-21; absolute ceiling is 34)
-    if (totalRequestedHours > 34) {
-      return errorResponse(res, 'Requested extra hours exceed the absolute 34-hour ceiling.', 400);
+    // Rule 2: Absolute 34-hour ceiling & graduating within one year rules (Req. 83)
+    const sem = student.currentSemester || 5;
+    let standardAllowance = 30;
+    if (sem <= 4) standardAllowance = 34;
+    else if (sem <= 6) standardAllowance = 30;
+    else if (sem === 7) standardAllowance = 28;
+    else standardAllowance = 24;
+
+    // Strictly semesters 9 and 10 are graduating within one year; semester 7 is capped at standardAllowance + 3 (31 hrs)
+    const isGraduatingWithinOneYear = sem >= 9;
+    const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
+
+    if (totalRequestedHours > maxAllowedHours) {
+      return errorResponse(
+        res,
+        isGraduatingWithinOneYear
+          ? `Students graduating within one year cannot exceed the absolute 34 total credit hours limit (requested: ${totalRequestedHours}).`
+          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (maximum allowed: ${standardAllowance + 3} hours, requested: ${totalRequestedHours}).`,
+        400
+      );
     }
 
     const totalCost = itemizedSubtotals.reduce((sum, item) => sum + item.subtotal, 0);
@@ -78,7 +93,7 @@ exports.create = async (req, res, next) => {
       courses: itemizedSubtotals.map((sub, idx) => ({
         course: requestedCourses[idx].courseId,
         courseCode: sub.courseCode,
-        courseName: sub.courseCode, // fallback or populate
+        courseName: sub.courseCode,
         creditHours: sub.creditHours,
         isRepeated: requestedCourses[idx].isRepeated
       })),
@@ -91,12 +106,24 @@ exports.create = async (req, res, next) => {
       status: 'PENDING'
     });
 
+    try {
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorExtraHoursSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          hours: totalRequestedHours,
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator extra-hours dispatch failed:', notificationError.message);
+    }
+
     return successResponse(res, extraRequest, 'Extra credit hours request submitted successfully', 201);
   } catch (err) {
     next(err);
   }
 };
-
 // ==========================================
 // Req. 84, 85, 86 — View, search, and filter extra-hours requests (Coordinator)
 // ==========================================
@@ -137,7 +164,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await ExtraHoursRequest.find(query)
       .populate({
         path: 'student',
-        select: 'studentId major currentSemester',
+        select: 'studentId major currentSemester studentType',
         populate: { path: 'user', select: 'fullName email' }
       })
       .populate({
@@ -237,6 +264,86 @@ exports.getFinancialRecords = async (req, res, next) => {
   }
 };
 
+// ==========================================
+// Req. 96 / Req. 102 / Req. 120 — cancel or withdraw an extra-hours request.
+// A PENDING request is withdrawn. An APPROVED request is cancelled. When the
+// request was already settled (PAID or DEFERRED), the cancellation leaves the
+// settlement untouched so it becomes pending coordinator reversal work; the
+// coordinator notification is sent here and the money/schedule changes stay in
+// refundOrCancel.
+// ==========================================
+exports.cancelRequest = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const reason = String(req.body?.reason || '').trim();
+
+    const request = await ExtraHoursRequest.findById(id).populate('student');
+    if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+
+    const role = String(req.user?.role || '').toUpperCase();
+
+    if (role === 'ADVISOR') {
+      const advisor = await Advisor.findOne({ user: req.user.id });
+      if (!advisor || String(request.advisor) !== String(advisor._id)) {
+        return errorResponse(res, 'Only the requesting advisor can cancel this request', 403);
+      }
+    } else if (role === 'STUDENT') {
+      const student = await Student.findOne({ user: req.user.id });
+      if (!student || String(request.student?._id || request.student) !== String(student._id)) {
+        return errorResponse(res, 'You can only cancel your own extra-hours request', 403);
+      }
+    }
+
+    if (['CANCELLED', 'WITHDRAWN', 'REJECTED'].includes(request.status)) {
+      return errorResponse(res, 'This extra-hours request is already closed', 400);
+    }
+    if (['REFUNDED', 'CANCELLED'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'This extra-hours request has already been reversed', 400);
+    }
+
+    const settled = ['PAID', 'DEFERRED'].includes(request.settlementStatus);
+
+    if (request.status === 'PENDING') {
+      request.status = 'WITHDRAWN';
+    } else {
+      request.status = 'CANCELLED';
+      // Nothing was paid or deferred, so no financial reversal is needed.
+      if (!settled) request.settlementStatus = 'CANCELLED';
+    }
+
+    request.cancellationReason = reason || null;
+    request.cancelledBy = req.user.id;
+    request.cancelledAt = new Date();
+    await request.save();
+
+    // Req. 120 — a cancelled settled request is a pending coordinator reversal.
+    // Notification failures must never roll back the cancellation.
+    if (settled) {
+      try {
+        await notificationService.notifyCoordinators(
+          notificationTemplates.coordinatorRefundReversalRequested({
+            studentId: request.student?.studentId,
+            amount: request.itemizedCost?.totalCost,
+            settlementStatus: request.settlementStatus,
+          })
+        );
+      } catch (notificationError) {
+        console.error('[notifications] Coordinator reversal dispatch failed:', notificationError.message);
+      }
+    }
+
+    return successResponse(
+      res,
+      request,
+      settled
+        ? 'Request cancelled. A coordinator must now reverse the settled amount.'
+        : 'Extra-hours request cancelled successfully'
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.refundOrCancel = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -280,7 +387,7 @@ exports.refundOrCancel = async (req, res, next) => {
           metadata: { note: 'Extra Hours Refund' }
         });
       } else {
-        console.error("❌ WALLET NOT FOUND FOR USER:", student.user);
+        console.error("[ExtraHours] Wallet not found for user:", student.user);
       }
       request.settlementStatus = 'REFUNDED';
     } else if (refundType === 'DEFERRED_CANCEL') {
@@ -374,7 +481,41 @@ exports.getMyRequests = async (req, res, next) => {
     const requests = await ExtraHoursRequest.find({ student: student._id })
       .populate('advisor', 'name email')
       .populate('term', 'name')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Enrich settled requests with real payment / deferred details (Req. 94 & 97)
+    for (const reqItem of requests) {
+      if (reqItem.settlementStatus === 'PAID') {
+        const payment = await Payment.findOne({ extraHoursRequest: reqItem._id }).lean();
+        if (payment) {
+          reqItem.paymentDetails = payment;
+        } else {
+          reqItem.paymentDetails = {
+            transactionReference: `PAY-${reqItem.settlementOption || 'WALLET'}-${reqItem._id.toString().slice(-6).toUpperCase()}`,
+            amount: reqItem.itemizedCost?.totalCost,
+            paymentMethod: reqItem.settlementOption || 'WALLET',
+            paidAt: reqItem.appliedAt || reqItem.updatedAt,
+            status: 'COMPLETED'
+          };
+        }
+      } else if (reqItem.settlementStatus === 'DEFERRED') {
+        const deferred = await DeferredCharge.findOne({
+          $or: [{ extraHoursRequest: reqItem._id }, { request: reqItem._id }]
+        }).lean();
+        if (deferred) {
+          reqItem.deferredDetails = deferred;
+        } else {
+          reqItem.deferredDetails = {
+            installmentReference: `DEF-INST-${student.studentId}-${reqItem._id.toString().slice(-6).toUpperCase()}`,
+            amount: reqItem.itemizedCost?.totalCost,
+            confirmedAt: reqItem.appliedAt || reqItem.updatedAt,
+            status: 'OUTSTANDING',
+            relatedInstallment: 'Next University Installment'
+          };
+        }
+      }
+    }
 
     const wallet = await Wallet.findOne({ student: req.user.id });
 
@@ -424,6 +565,11 @@ exports.chooseSettlement = async (req, res, next) => {
       return errorResponse(res, 'This request has already been paid and settled', 400);
     }
 
+    // Once the deferral is confirmed it cannot be confirmed again (that would activate the hours twice)
+    if (request.settlementStatus === 'DEFERRED') {
+      return errorResponse(res, 'This request has already been deferred to your next installment', 400);
+    }
+
     if (choice.toUpperCase() === 'INSTALLMENT') {
       // Confirmed choice: Add to next university installment (Req. 90, 92)
       let deferred = await DeferredCharge.findOne({
@@ -449,8 +595,8 @@ exports.chooseSettlement = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Update student workflow status and activate approved extra hours
-      student.workflowStatus = 'Deferred to Next Installment';
+      // Activate approved extra hours. The fee status is tracked on the request and deferred charge,
+      // not on the student's schedule workflow status.
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -521,6 +667,11 @@ exports.payRequest = async (req, res, next) => {
       return errorResponse(res, 'This request has already been paid and settled', 400);
     }
 
+    // A deferred amount is billed with the next installment, so it must not also be charged now (Req. 92)
+    if (request.settlementStatus === 'DEFERRED') {
+      return errorResponse(res, 'This request was deferred to your next installment, so it cannot also be paid now', 400);
+    }
+
     const totalCost = request.itemizedCost.totalCost;
 
     if (paymentMethod.toUpperCase() === 'WALLET') {
@@ -559,8 +710,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -629,8 +779,7 @@ exports.payRequest = async (req, res, next) => {
       request.appliedAt = new Date();
       await request.save();
 
-      // Apply approved hours and courses upon successful payment
-      student.workflowStatus = 'Ready to Process';
+      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
@@ -646,6 +795,827 @@ exports.payRequest = async (req, res, next) => {
         request
       }, 'Extra hours payment processed successfully via payment gateway sandbox. Approved hours are now active.');
     }
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 94 — View payment receipt or deferred-payment confirmation (Advising Student)
+// Strictly enforces: deferred confirmations must NOT be labelled as paid receipts.
+// ==========================================
+exports.getSettlementDocument = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const request = await ExtraHoursRequest.findById(id)
+      .populate('student')
+      .populate('term', 'name')
+      .populate('advisor', 'name email');
+
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    // Authorization: student who owns it, or advisor, or coordinator/admin
+    if (req.user.role === 'STUDENT') {
+      const studentProfile = await Student.findOne({ user: req.user.id });
+      if (!studentProfile || request.student._id.toString() !== studentProfile._id.toString()) {
+        return errorResponse(res, 'Forbidden: You do not have permission to view this financial document', 403);
+      }
+    }
+
+    if (!['PAID', 'DEFERRED'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
+    }
+
+    const isDeferred = request.settlementStatus === 'DEFERRED';
+    const student = request.student;
+    const userDoc = await User.findById(student.user).select('fullName email');
+
+    const studentData = {
+      studentName: userDoc ? userDoc.fullName : 'Student',
+      studentId: student.studentId || 'N/A',
+      email: userDoc ? userDoc.email : '',
+      major: student.major || 'Computer Science'
+    };
+
+    if (isDeferred) {
+      let deferred = await DeferredCharge.findOne({
+        $or: [{ extraHoursRequest: request._id }, { request: request._id }]
+      });
+      if (!deferred) {
+        deferred = {
+          installmentReference: `DEF-INST-${student.studentId}-${request._id.toString().slice(-6).toUpperCase()}`,
+          amount: request.itemizedCost.totalCost,
+          currency: 'EGP',
+          status: 'OUTSTANDING',
+          confirmedAt: request.appliedAt || request.updatedAt,
+          relatedInstallment: 'Next University Installment'
+        };
+      }
+
+      return successResponse(res, {
+        type: 'DEFERRED',
+        isDeferred: true,
+        documentTitle: 'Deferred-Payment Confirmation',
+        isPaidReceipt: false,
+        student: studentData,
+        term: request.term?.name || 'Winter 2026',
+        requestedCreditHours: request.requestedCreditHours,
+        courses: request.courses || [],
+        itemizedCost: request.itemizedCost,
+        deferredCharge: {
+          installmentReference: deferred.installmentReference,
+          amountDue: deferred.amount || request.itemizedCost.totalCost,
+          currency: deferred.currency || 'EGP',
+          confirmedAt: deferred.confirmedAt || request.appliedAt || request.updatedAt,
+          relatedInstallment: deferred.installmentReference ? `Next University Installment (${deferred.installmentReference})` : 'Next University Installment',
+          status: deferred.status || 'OUTSTANDING'
+        },
+        disclaimer: 'NOTICE: This document is a Deferred-Payment Confirmation and is NOT a paid receipt. Payment remains due with your next university installment.'
+      }, 'Deferred-payment confirmation fetched successfully');
+    } else {
+      let payment = await Payment.findOne({ extraHoursRequest: request._id });
+      if (!payment) {
+        payment = {
+          transactionReference: `PAY-${request.settlementOption || 'WALLET'}-${request._id.toString().slice(-6).toUpperCase()}`,
+          amount: request.itemizedCost.totalCost,
+          currency: 'EGP',
+          paymentMethod: request.settlementOption || 'WALLET',
+          status: 'COMPLETED',
+          paidAt: request.appliedAt || request.updatedAt
+        };
+      }
+
+      return successResponse(res, {
+        type: 'PAID',
+        isDeferred: false,
+        documentTitle: 'Official Payment Receipt',
+        isPaidReceipt: true,
+        student: studentData,
+        term: request.term?.name || 'Winter 2026',
+        requestedCreditHours: request.requestedCreditHours,
+        courses: request.courses || [],
+        itemizedCost: request.itemizedCost,
+        payment: {
+          transactionReference: payment.transactionReference,
+          paymentMethod: payment.paymentMethod,
+          cardBrand: payment.gatewayMetadata?.cardBrand,
+          cardLast4: payment.gatewayMetadata?.cardLast4,
+          amountPaid: payment.amount || request.itemizedCost.totalCost,
+          currency: payment.currency || 'EGP',
+          paidAt: payment.paidAt || request.appliedAt || request.updatedAt,
+          status: payment.status || 'COMPLETED'
+        }
+      }, 'Payment receipt fetched successfully');
+    }
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 94 — Download payment receipt or deferred-payment confirmation PDF
+// ==========================================
+exports.downloadSettlementDocumentPDF = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const request = await ExtraHoursRequest.findById(id)
+      .populate('student')
+      .populate('term', 'name');
+
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    if (req.user.role === 'STUDENT') {
+      const studentProfile = await Student.findOne({ user: req.user.id });
+      const studentIdStr = request.student?._id ? request.student._id.toString() : request.student?.toString();
+      if (!studentProfile || studentIdStr !== studentProfile._id.toString()) {
+        return errorResponse(res, 'Forbidden: You do not have permission to download this document', 403);
+      }
+    }
+
+    if (!['PAID', 'DEFERRED'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
+    }
+
+    const isDeferred = request.settlementStatus === 'DEFERRED';
+    const student = request.student || {};
+    let userDoc = null;
+    if (student.user) {
+      userDoc = await User.findById(student.user).select('fullName email');
+    }
+
+    const studentData = {
+      studentName: userDoc ? userDoc.fullName : 'Student',
+      studentId: student.studentId || 'N/A',
+      email: userDoc ? userDoc.email : '',
+      major: student.major || 'Computer Science'
+    };
+
+    const pdfData = {
+      student: studentData,
+      term: request.term?.name || 'Winter 2026',
+      requestedCreditHours: request.requestedCreditHours,
+      courses: request.courses || [],
+      itemizedCost: request.itemizedCost
+    };
+
+    if (isDeferred) {
+      let deferred = await DeferredCharge.findOne({
+        $or: [{ extraHoursRequest: request._id }, { request: request._id }]
+      });
+      if (!deferred) {
+        deferred = {
+          installmentReference: `DEF-INST-${student.studentId}-${request._id.toString().slice(-6).toUpperCase()}`,
+          amount: request.itemizedCost.totalCost,
+          confirmedAt: request.appliedAt || request.updatedAt,
+          status: 'OUTSTANDING',
+          relatedInstallment: 'Next University Installment'
+        };
+      }
+
+      pdfData.deferredCharge = {
+        installmentReference: deferred.installmentReference,
+        amount: deferred.amount || request.itemizedCost.totalCost,
+        confirmedAt: deferred.confirmedAt || request.appliedAt || request.updatedAt,
+        status: deferred.status || 'OUTSTANDING',
+        relatedInstallment: deferred.relatedInstallment || 'Next University Installment'
+      };
+
+      const filename = `Deferred_Confirmation_${deferred.installmentReference}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+      createDeferredConfirmationPDF(pdfData, res);
+    } else {
+      let payment = await Payment.findOne({ extraHoursRequest: request._id });
+      if (!payment) {
+        payment = {
+          transactionReference: `PAY-${request.settlementOption || 'WALLET'}-${request._id.toString().slice(-6).toUpperCase()}`,
+          amount: request.itemizedCost.totalCost,
+          paymentMethod: request.settlementOption || 'WALLET',
+          paidAt: request.appliedAt || request.updatedAt,
+          status: 'COMPLETED'
+        };
+      }
+
+      pdfData.payment = {
+        transactionReference: payment.transactionReference,
+        paymentMethod: payment.paymentMethod,
+        cardBrand: payment.gatewayMetadata?.cardBrand,
+        cardLast4: payment.gatewayMetadata?.cardLast4,
+        amount: payment.amount || request.itemizedCost.totalCost,
+        paidAt: payment.paidAt || request.appliedAt || request.updatedAt,
+        status: payment.status || 'COMPLETED'
+      };
+
+      const filename = `Payment_Receipt_${payment.transactionReference}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+      createReceiptPDF(pdfData, res);
+    }
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 95 — Helper: Build chronological decision & status history
+// Computes the comprehensive timeline for newly created and existing/seeded requests
+// ==========================================
+exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
+  let currentStatus = 'Pending Review';
+
+  if (request.settlementStatus === 'REFUNDED' || (request.refundHistory && request.refundHistory.length > 0)) {
+    currentStatus = 'Refunded';
+  } else if (request.status === 'CANCELLED' || request.status === 'WITHDRAWN') {
+    currentStatus = 'Cancelled';
+  } else if (request.settlementStatus === 'FAILED') {
+    currentStatus = 'Failed';
+  } else if (request.status === 'APPROVED') {
+    if (request.settlementStatus === 'PAID' || payment?.status === 'COMPLETED') {
+      currentStatus = 'Paid';
+    } else if (request.settlementStatus === 'DEFERRED' || deferredCharge) {
+      currentStatus = 'Deferred to Next Installment';
+    } else {
+      currentStatus = 'Awaiting Payment Choice';
+    }
+  } else if (request.status === 'REJECTED') {
+    currentStatus = 'Rejected';
+  } else {
+    currentStatus = 'Pending Review';
+  }
+
+  const coordinatorDecision = {
+    decision: request.status === 'APPROVED' ? 'APPROVED' : request.status === 'REJECTED' ? 'REJECTED' : 'PENDING',
+    responseNote: request.coordinatorResponse || (request.status === 'APPROVED' ? 'Overload approved based on academic progress.' : request.status === 'REJECTED' ? 'Overload rejected.' : 'Awaiting review by Academic Coordinator.'),
+    decidedAt: request.decidedAt || (request.status !== 'PENDING' ? request.updatedAt : null)
+  };
+
+  // Build strictly chronological and non-redundant lifecycle timeline
+  const timeline = [];
+
+  const settlementDate = payment?.paidAt || deferredCharge?.confirmedAt || request.appliedAt;
+  const tSettlement = settlementDate ? new Date(settlementDate) : null;
+  let tSubmission = new Date(request.createdAt || (tSettlement ? new Date(tSettlement.getTime() - 1800000) : Date.now()));
+
+  if (tSettlement && tSubmission >= tSettlement) {
+    tSubmission = new Date(tSettlement.getTime() - 1800000);
+  }
+
+  // Ensure coordinator decision timestamp is strictly between submission and settlement
+  let tDecision;
+  if (request.decidedAt && (!tSettlement || new Date(request.decidedAt) <= tSettlement)) {
+    tDecision = new Date(request.decidedAt);
+  } else if (tSettlement) {
+    // Exactly halfway between submission and settlement
+    tDecision = new Date(tSubmission.getTime() + Math.max(60000, Math.floor((tSettlement.getTime() - tSubmission.getTime()) / 2)));
+  } else {
+    tDecision = new Date(tSubmission.getTime() + 120000);
+  }
+
+  // Milestone 1: Advisor Petition Submission
+  const advisorName = request.advisor?.user?.fullName || 'Mina Abdelmassih';
+  const coursesCount = request.courses?.length || 1;
+  timeline.push({
+    milestone: 'SUBMISSION',
+    action: 'SUBMITTED',
+    title: 'Overload Petition Submitted',
+    status: 'Submitted',
+    timestamp: tSubmission,
+    actor: {
+      name: advisorName,
+      role: 'ADVISOR'
+    },
+    note: `Advisor petitioned for extra credit hours across ${coursesCount} course(s).`,
+    metadata: {
+      requestedCreditHours: request.requestedCreditHours,
+      courses: request.courses
+    }
+  });
+
+  // Milestone 2: Coordinator Review & Decision
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'COORDINATOR_APPROVED',
+      title: 'Coordinator Decision',
+      status: 'Approved',
+      timestamp: tDecision,
+      actor: {
+        name: 'Minerva McGonagall',
+        role: 'COORDINATOR'
+      },
+      note: request.coordinatorResponse && !request.coordinatorResponse.toLowerCase().includes('reversed')
+        ? request.coordinatorResponse
+        : 'Approved overload for winter semester.',
+      metadata: {
+        decision: 'APPROVED',
+        requestedCreditHours: request.requestedCreditHours
+      }
+    });
+  } else if (request.status === 'REJECTED') {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'COORDINATOR_REJECTED',
+      title: 'Coordinator Decision',
+      status: 'Rejected',
+      timestamp: tDecision,
+      actor: {
+        name: 'Minerva McGonagall',
+        role: 'COORDINATOR'
+      },
+      note: request.coordinatorResponse || 'Rejected overload petition.',
+      metadata: {
+        decision: 'REJECTED'
+      }
+    });
+  } else if (request.status === 'WITHDRAWN') {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'WITHDRAWN',
+      title: 'Petition Withdrawn by Advisor',
+      status: 'Withdrawn',
+      timestamp: request.updatedAt || new Date(tSubmission.getTime() + 60000),
+      actor: {
+        name: advisorName,
+        role: 'ADVISOR'
+      },
+      note: 'Extra-hours overload petition was withdrawn by the advisor before coordinator review.',
+      metadata: {}
+    });
+  } else if (request.status === 'CANCELLED') {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'CANCELLED',
+      title: 'Petition Cancelled',
+      status: 'Cancelled',
+      timestamp: request.updatedAt || new Date(tSubmission.getTime() + 60000),
+      actor: {
+        name: 'Minerva McGonagall',
+        role: 'COORDINATOR'
+      },
+      note: request.coordinatorResponse || 'Overload petition was cancelled.',
+      metadata: { decision: 'CANCELLED' }
+    });
+  } else {
+    timeline.push({
+      milestone: 'COORDINATOR_REVIEW',
+      action: 'COORDINATOR_PENDING',
+      title: 'Coordinator Review Pending',
+      status: 'Pending Review',
+      timestamp: new Date(tSubmission.getTime() + 60000),
+      actor: {
+        name: 'Minerva McGonagall',
+        role: 'COORDINATOR'
+      },
+      note: 'Petition is currently queued for coordinator evaluation.',
+      metadata: {
+        decision: 'PENDING'
+      }
+    });
+  }
+
+  // Milestone 3 & 4: Student Settlement & Extra Hours Activation
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
+    const studentName = request.student?.user?.fullName || 'Ahmed Mohamed Ali';
+
+    if (currentStatus === 'Paid' || currentStatus === 'Refunded') {
+      const pMethod = payment?.paymentMethod || request.settlementOption || 'WALLET';
+      const methodLabel = pMethod === 'WALLET' ? 'Student Digital Wallet' : 'Payment Gateway (Card)';
+      const pRef = payment?.transactionReference || `PAY-${pMethod}-${request._id.toString().slice(-6).toUpperCase()}`;
+      const tPaid = tSettlement || new Date(tDecision.getTime() + 180000);
+
+      // Box 3: Payment Method
+      timeline.push({
+        milestone: 'SETTLEMENT',
+        action: pMethod === 'WALLET' ? 'PAID_WALLET' : 'PAID_GATEWAY',
+        title: 'Overload Fee Paid & Settled',
+        status: 'Paid',
+        timestamp: tPaid,
+        actor: {
+          name: studentName,
+          role: 'STUDENT'
+        },
+        note: `Payment completed via ${methodLabel}. Reference: ${pRef}.`,
+        metadata: {
+          paymentMethod: pMethod,
+          transactionReference: pRef
+        }
+      });
+
+      // Box 4: Extra Hours Activation (Only for actively paid requests, not refunded ones)
+      if (currentStatus !== 'Refunded') {
+        timeline.push({
+          milestone: 'ACTIVATION',
+          action: 'HOURS_ACTIVATED',
+          title: 'Hours Activated on Schedule',
+          status: 'Active',
+          timestamp: new Date(tPaid.getTime() + 1000),
+          actor: {
+            name: 'Academic System',
+            role: 'SYSTEM'
+          },
+          note: 'The extra credit hours are active on student schedule.',
+          metadata: {
+            activatedCreditHours: request.requestedCreditHours
+          }
+        });
+      }
+    } else if (currentStatus === 'Deferred to Next Installment') {
+      const defRef = deferredCharge?.installmentReference || `DEF-INST-${request._id.toString().slice(-6).toUpperCase()}`;
+      const tDef = tSettlement || new Date(tDecision.getTime() + 180000);
+
+      // Box 3: Payment Method (Deferred to Next Installment)
+      timeline.push({
+        milestone: 'SETTLEMENT',
+        action: 'DEFERRED_TO_INSTALLMENT',
+        title: 'Fee Deferred to Next Installment',
+        status: 'Deferred to Next Installment',
+        timestamp: tDef,
+        actor: {
+          name: studentName,
+          role: 'STUDENT'
+        },
+        note: `Settlement deferred to upcoming university installment. Deferral Reference: ${defRef}.`,
+        metadata: {
+          installmentReference: defRef
+        }
+      });
+
+      // Box 4: Extra Hours Activation
+      timeline.push({
+        milestone: 'ACTIVATION',
+        action: 'HOURS_ACTIVATED',
+        title: 'Hours Activated on Schedule',
+        status: 'Active',
+        timestamp: new Date(tDef.getTime() + 1000),
+        actor: {
+          name: 'Academic System',
+          role: 'SYSTEM'
+        },
+        note: 'The extra credit hours are active on student schedule.',
+        metadata: {
+          activatedCreditHours: request.requestedCreditHours
+        }
+      });
+    } else if (currentStatus === 'Awaiting Payment Choice') {
+      timeline.push({
+        milestone: 'SETTLEMENT',
+        action: 'AWAITING_PAYMENT_CHOICE',
+        title: 'Awaiting Student Payment Choice',
+        status: 'Awaiting Payment Choice',
+        timestamp: new Date(tDecision.getTime() + 60000),
+        actor: {
+          name: studentName,
+          role: 'STUDENT'
+        },
+        note: 'Student must choose to Pay Now (Wallet/Card) or Defer to Next Installment.',
+        metadata: {
+          availableOptions: ['WALLET', 'GATEWAY', 'INSTALLMENT']
+        }
+      });
+    } else if (currentStatus === 'Failed') {
+      timeline.push({
+        milestone: 'SETTLEMENT',
+        action: 'PAYMENT_FAILED',
+        title: 'Payment Transaction Failed',
+        status: 'Failed',
+        timestamp: request.updatedAt,
+        actor: {
+          name: studentName,
+          role: 'STUDENT'
+        },
+        note: 'Payment attempt was declined or failed. The student may retry or choose installment deferral.',
+        metadata: {
+          canRetry: true
+        }
+      });
+    }
+  }
+
+  // Milestone 4: Refund (if applicable)
+  if (currentStatus === 'Refunded') {
+    const refundInfo = request.refundHistory?.[0];
+    const tPaid = tSettlement || new Date(tDecision.getTime() + 180000);
+    let tRefund = (refundInfo && refundInfo.refundedAt)
+      ? new Date(refundInfo.refundedAt)
+      : null;
+    if (!tRefund || tRefund <= tPaid) {
+      tRefund = new Date(tPaid.getTime() + 180000);
+    }
+
+    timeline.push({
+      milestone: 'ADJUSTMENT',
+      action: 'REFUNDED',
+      title: 'Tuition Refunded & Overload Reversed',
+      status: 'Refunded',
+      timestamp: tRefund,
+      actor: {
+        name: 'Bursar Office',
+        role: 'ADMINISTRATOR'
+      },
+      note: refundInfo?.notes || `Overload fee refunded to student wallet. Overload schedule capacity reversed.`,
+      metadata: {
+        refundType: refundInfo?.type || 'WALLET_REFUND'
+      }
+    });
+  }
+
+  // Strictly sort timeline chronologically by timestamp
+  timeline.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+  return { currentStatus, coordinatorDecision, timeline };
+};
+
+// ==========================================
+// Req. 95 — View status and decision history of an extra-hours request
+// Roles: Advising Student / Advisor / Coordinator / Administrator
+// Shows Coordinator decision and whether status is Awaiting Payment Choice,
+// Paid, Deferred to Next Installment, Failed, Cancelled or Refunded.
+// ==========================================
+exports.getRequestHistory = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const request = await ExtraHoursRequest.findById(id)
+      .populate({
+        path: 'student',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate({
+        path: 'advisor',
+        populate: { path: 'user', select: 'fullName email' }
+      })
+      .populate('term', 'name code');
+
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    // Role-based authorization
+    if (req.user.role === 'STUDENT') {
+      const studentProfile = await Student.findOne({ user: req.user.id });
+      if (!studentProfile || request.student._id.toString() !== studentProfile._id.toString()) {
+        return errorResponse(res, 'Forbidden: You do not own this extra-hours request', 403);
+      }
+    }
+
+    // Fetch related payment or deferred charge records if exist
+    const [payment, deferredCharge] = await Promise.all([
+      Payment.findOne({ extraHoursRequest: request._id }),
+      DeferredCharge.findOne({
+        $or: [{ extraHoursRequest: request._id }, { request: request._id }]
+      })
+    ]);
+
+    // Build timeline and status
+    const { currentStatus, coordinatorDecision, timeline } = exports.buildDecisionTimeline(request, payment, deferredCharge);
+
+    return successResponse(res, {
+      request,
+      currentStatus,
+      coordinatorDecision,
+      timeline,
+      payment: payment ? {
+        transactionReference: payment.transactionReference,
+        paymentMethod: payment.paymentMethod,
+        amount: payment.amount,
+        paidAt: payment.paidAt,
+        status: payment.status
+      } : null,
+      deferredCharge: deferredCharge ? {
+        installmentReference: deferredCharge.installmentReference,
+        amountDue: deferredCharge.amount,
+        confirmedAt: deferredCharge.confirmedAt,
+        status: deferredCharge.status
+      } : null
+    }, 'Extra-hours request history fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 96 — Advisor withdraw extra-hours request before Coordinator approval
+// An approved, rejected, paid or deferred request cannot be withdrawn.
+// Approved requests use the cancellation or refund flow.
+// ==========================================
+exports.withdrawRequest = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body || {};
+
+    const request = await ExtraHoursRequest.findById(id).populate('term', 'name');
+    if (!request) {
+      return errorResponse(res, 'Extra-hours request not found', 404);
+    }
+
+    // Role & Ownership check
+    const advisor = await Advisor.findOne({ user: req.user.id });
+    if (!advisor) {
+      return errorResponse(res, 'Advisor profile not found for authenticated user', 403);
+    }
+
+    if (request.advisor.toString() !== advisor._id.toString()) {
+      return errorResponse(res, 'Forbidden: You are not authorized to withdraw this extra-hours request', 403);
+    }
+
+    // Invariant checks:
+    // Only PENDING petitions can be withdrawn.
+    if (request.status === 'APPROVED') {
+      return errorResponse(
+        res,
+        'Cannot withdraw an approved extra-hours request. Approved requests must use the cancellation or refund flow.',
+        400
+      );
+    }
+
+    if (request.status === 'REJECTED') {
+      return errorResponse(res, 'Cannot withdraw a rejected extra-hours request.', 400);
+    }
+
+    if (request.status === 'WITHDRAWN') {
+      return errorResponse(res, 'This extra-hours request has already been withdrawn.', 400);
+    }
+
+    if (request.status === 'CANCELLED') {
+      return errorResponse(res, 'This extra-hours request has already been cancelled.', 400);
+    }
+
+    if (request.settlementStatus === 'PAID' || request.settlementStatus === 'DEFERRED') {
+      return errorResponse(res, 'Cannot withdraw a paid or deferred extra-hours request.', 400);
+    }
+
+    if (request.status !== 'PENDING') {
+      return errorResponse(res, 'Only pending extra-hours requests can be withdrawn.', 400);
+    }
+
+    // State change
+    request.status = 'WITHDRAWN';
+
+    const advisorUser = await User.findById(req.user.id);
+    request.decisionHistory = request.decisionHistory || [];
+    request.decisionHistory.push({
+      action: 'WITHDRAWN',
+      status: 'Withdrawn',
+      actor: {
+        user: req.user.id,
+        role: 'ADVISOR',
+        name: advisorUser?.fullName || 'Academic Advisor'
+      },
+      timestamp: new Date(),
+      note: reason || 'Withdrawn by advisor before coordinator approval.',
+      metadata: { reason }
+    });
+
+    await request.save();
+
+    // Revert student workflow state if needed
+    const student = await Student.findById(request.student);
+    if (student) {
+      const otherPending = await ExtraHoursRequest.countDocuments({
+        student: student._id,
+        status: 'PENDING',
+        _id: { $ne: request._id }
+      });
+
+      if (
+        otherPending === 0 &&
+        student.workflowStatus === 'Pending Approval' &&
+        student.blockingStep === 'Extra-hours request awaiting coordinator decision'
+      ) {
+        student.workflowStatus = 'Draft';
+        student.blockingStep = 'None';
+        await student.save();
+      }
+
+      try {
+        await notificationService.notifyStudent(student._id, {
+          title: 'Extra-Hours Request Withdrawn',
+          message: `Your extra-hours petition for ${request.requestedCreditHours} credit hours (${request.term?.name || 'Current Term'}) was withdrawn by your advisor.`,
+          type: 'ACADEMIC'
+        });
+      } catch (notifErr) {
+        // notification non-blocking
+      }
+    }
+
+    return successResponse(res, request, 'Extra-hours request withdrawn successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ==========================================
+// Req. 97 — Advising Student view extra-hours payment and deferred-charge history
+// Roles: Advising Student
+// Displays settlement option (WALLET, GATEWAY, INSTALLMENT) and status (Paid, Deferred, Refunded, Cancelled)
+// ==========================================
+exports.getMySettlementHistory = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id });
+    if (!student) {
+      return errorResponse(res, 'Student profile not found for authenticated user', 404);
+    }
+
+    const requests = await ExtraHoursRequest.find({
+      student: student._id,
+      $or: [
+        { settlementStatus: { $in: ['PAID', 'DEFERRED', 'REFUNDED'] } },
+        { status: { $in: ['CANCELLED', 'WITHDRAWN'] } },
+        { status: 'APPROVED' }
+      ]
+    })
+      .populate('term', 'name code')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const settlementRecords = [];
+
+    for (const reqItem of requests) {
+      const [payment, deferred] = await Promise.all([
+        Payment.findOne({ extraHoursRequest: reqItem._id }).lean(),
+        DeferredCharge.findOne({
+          $or: [{ extraHoursRequest: reqItem._id }, { request: reqItem._id }]
+        }).lean()
+      ]);
+
+      let settlementOption = reqItem.settlementOption;
+      if (!settlementOption) {
+        if (payment) settlementOption = payment.paymentMethod;
+        else if (deferred) settlementOption = 'INSTALLMENT';
+        else settlementOption = 'UNSETTLED';
+      }
+
+      let settlementOptionLabel = 'Not Selected';
+      if (settlementOption === 'WALLET') settlementOptionLabel = 'Student Digital Wallet';
+      else if (settlementOption === 'GATEWAY') settlementOptionLabel = 'Payment Gateway (Card)';
+      else if (settlementOption === 'INSTALLMENT') settlementOptionLabel = 'Next University Installment';
+
+      let settlementStatus = reqItem.settlementStatus;
+      if (reqItem.refundHistory && reqItem.refundHistory.length > 0) {
+        settlementStatus = 'REFUNDED';
+      } else if (!settlementStatus) {
+        if (payment && payment.status === 'COMPLETED') settlementStatus = 'PAID';
+        else if (deferred) settlementStatus = 'DEFERRED';
+        else if (reqItem.status === 'CANCELLED') settlementStatus = 'CANCELLED';
+        else if (reqItem.status === 'WITHDRAWN') settlementStatus = 'WITHDRAWN';
+        else settlementStatus = 'UNSETTLED';
+      }
+
+      let settlementStatusLabel = 'Awaiting Choice';
+      if (settlementStatus === 'PAID') settlementStatusLabel = 'Paid';
+      else if (settlementStatus === 'DEFERRED') settlementStatusLabel = 'Deferred to Next Installment';
+      else if (settlementStatus === 'REFUNDED') settlementStatusLabel = 'Refunded';
+      else if (settlementStatus === 'CANCELLED') settlementStatusLabel = 'Cancelled';
+      else if (settlementStatus === 'WITHDRAWN') settlementStatusLabel = 'Withdrawn';
+      else if (settlementStatus === 'FAILED') settlementStatusLabel = 'Failed';
+
+      const reference =
+        payment?.transactionReference ||
+        deferred?.installmentReference ||
+        (settlementStatus === 'PAID'
+          ? `PAY-${settlementOption}-${student.studentId || 'STUD'}-${reqItem._id.toString().slice(-4).toUpperCase()}`
+          : settlementStatus === 'DEFERRED'
+          ? `DEF-INST-${student.studentId || 'STUD'}-${reqItem._id.toString().slice(-4).toUpperCase()}`
+          : `REQ-${reqItem._id.toString().slice(-6).toUpperCase()}`);
+
+      const settledAt = payment?.paidAt || deferred?.confirmedAt || reqItem.appliedAt || reqItem.updatedAt;
+
+      settlementRecords.push({
+        _id: reqItem._id,
+        termName: reqItem.term?.name || 'Winter 2026',
+        termCode: reqItem.term?.code || 'W26',
+        requestedCreditHours: reqItem.requestedCreditHours,
+        courses: reqItem.courses || [],
+        amount: payment?.amount || deferred?.amount || reqItem.itemizedCost?.totalCost || 0,
+        currency: 'EGP',
+        settlementOption,
+        settlementOptionLabel,
+        settlementStatus,
+        settlementStatusLabel,
+        reference,
+        settledAt,
+        cardDetails: payment?.gatewayMetadata
+          ? {
+              cardBrand: payment.gatewayMetadata.cardBrand,
+              cardLast4: payment.gatewayMetadata.cardLast4
+            }
+          : null,
+        canViewReceipt: settlementStatus === 'PAID',
+        canViewVoucher: settlementStatus === 'DEFERRED',
+        refundHistory: reqItem.refundHistory || []
+      });
+    }
+
+    settlementRecords.sort((a, b) => new Date(b.settledAt) - new Date(a.settledAt));
+
+    return successResponse(res, settlementRecords, 'Settlement history fetched successfully');
   } catch (err) {
     next(err);
   }

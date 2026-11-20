@@ -1,0 +1,313 @@
+/*
+ * Account profile pages only (Student, Advisor, Coordinator, Administrator).
+ * Material gold light roles on a white canvas; 8px spacing scale; 8px card radius.
+ */
+.acct-page {
+  --acct-canvas: #ffffff;
+  --acct-ink: #1e1b13;
+  --acct-body: #4b4739;
+  --acct-muted: #7c7767;
+  --acct-border: #cdc6b4;
+  --acct-primary: #6d5e0f;
+  --acct-primary-container: #f4eddf;
+  --acct-on-primary-container: #1e1b13;
+  --acct-danger: #93000a;
+  --acct-danger-container: #ffdad6;
+  --acct-on-danger-container: #93000a;
+  --acct-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--acct-ink);
+  font-family: var(--acct-font);
+}
+
+.acct-card {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--acct-canvas);
+  border: 1px solid var(--acct-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Identity: avatar, name and email, then 16px before the tabs. */
+.acct-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.acct-identity--in-card {
+  padding: 24px 24px 16px;
+}
+
+.acct-identity__avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--acct-primary-container);
+  color: var(--acct-on-primary-container);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.acct-identity__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acct-identity__name {
+  margin: 0;
+  color: var(--acct-ink);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.acct-identity__meta {
+  margin: 0;
+  color: var(--acct-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Section tabs. The active tab is the primary color with an underline. */
+.acct-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--acct-border);
+}
+
+.acct-tab {
+  margin: 0 0 -1px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--acct-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acct-tab:hover {
+  color: var(--acct-ink);
+}
+
+.acct-tab.is-active {
+  color: var(--acct-primary);
+  border-bottom-color: var(--acct-primary);
+}
+
+/* A single tab (staff) is fixed: selected, not interactive. */
+.acct-tab.is-fixed {
+  cursor: default;
+}
+
+.acct-tab.is-fixed:hover {
+  color: var(--acct-primary);
+}
+
+.acct-tab:focus-visible {
+  outline: 2px solid var(--acct-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.acct-panel {
+  padding: 24px;
+}
+
+.acct-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.acct-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acct-label {
+  color: var(--acct-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.acct-value {
+  margin: 0;
+  color: var(--acct-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.acct-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acct-status__dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.acct-status--danger {
+  color: var(--acct-danger);
+}
+
+.acct-error {
+  padding: 16px 24px;
+  border: 1px solid var(--acct-danger);
+  border-radius: 8px;
+  background: var(--acct-danger-container);
+  color: var(--acct-on-danger-container);
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.acct-skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1ebdc 25%, #e6dfcc 50%, #f1ebdc 75%);
+  background-size: 200% 100%;
+  animation: acct-shimmer 1.4s ease infinite;
+}
+
+@keyframes acct-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/*
+ * Weekly Calendar on the account page. The layout, wording and classes come from the
+ * Weekly Schedule page (adminSchedule.css); these rules only set font sizes and theme colors.
+ */
+.acct-schedule .acct-schedule__card {
+  padding: 24px;
+  border: 1px solid var(--acct-border);
+  border-radius: 8px;
+  background: var(--acct-canvas);
+  box-shadow: none;
+}
+
+.acct-schedule .admin-schedule__calendar-title {
+  color: var(--acct-ink);
+  font-size: 18px;
+}
+
+.acct-schedule .admin-schedule__subtitle {
+  color: var(--acct-muted);
+  font-size: 14px;
+}
+
+.acct-schedule .admin-schedule__table-scroll {
+  border-color: var(--acct-border);
+  border-radius: 8px;
+}
+
+.acct-schedule .admin-schedule__table {
+  color: var(--acct-body);
+  font-size: 14px;
+  font-family: var(--acct-font);
+}
+
+/* Header and day labels keep the Weekly Schedule neutrals (#f7f6f1 band, #62615c text). */
+.acct-schedule .admin-schedule__table th {
+  font-size: 12px;
+}
+
+.acct-schedule .admin-schedule__table td {
+  font-size: 14px;
+}
+
+/* Booked slots keep the soft Weekly Schedule tint (#fcf9ec), not the strong yellow. */
+.acct-schedule .admin-schedule__table td.is-booked {
+  background: #fcf9ec;
+  color: #393939;
+}
+
+/* Free days keep the Weekly Schedule's own fill and text (#fbf5d9 / #6a602d). */
+.acct-schedule .admin-schedule__table td.is-day-off {
+  background: #fbf5d9;
+  color: #6a602d;
+}
+
+/* Same font stack as the rest of the account pages. */
+.acct-schedule,
+.acct-schedule .admin-schedule__table,
+.acct-schedule .admin-schedule__slot {
+  font-family: var(--acct-font);
+}
+
+.acct-schedule .admin-schedule__slot strong {
+  font-size: 14px;
+}
+
+.acct-schedule .admin-schedule__slot span {
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .acct-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .acct-panel {
+    padding: 16px;
+  }
+
+  .acct-identity--in-card {
+    padding: 16px 16px 8px;
+  }
+
+  .acct-tabs {
+    padding: 0 16px;
+    gap: 8px 16px;
+  }
+
+  .acct-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Profile avatar gets the same outline as the tables and filter bar. */
+.acct-identity__avatar {
+  border: 1px solid #cdc6b4;
+}
+
+/* Standing values: colored text, no dot. Green is the theme's active-status green (as on the Users page). */
+.acct-status--active {
+  color: #43664e;
+  font-weight: 600;
+}

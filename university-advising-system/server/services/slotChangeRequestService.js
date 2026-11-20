@@ -25,6 +25,11 @@ const { doSlotsOverlap } = require('./advisingService');
 const notificationService = require('./notificationService');
 const notificationTemplates = require('./notificationTemplates');
 
+const EXPIRATION_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+const EXPIRATION_START_DELAY_MS = 15 * 1000;
+let expirationKickoffHandle = null;
+let expirationIntervalHandle = null;
+
 /** Shape a request the way the shared details view expects. */
 async function formatRequest(request, student) {
   const populatedStudent = student
@@ -46,6 +51,7 @@ async function formatRequest(request, student) {
     preferenceNote: request.preferenceNote || '',
     status: request.status,
     advisorResponse: request.advisorResponse || '',
+    replacementSlotId: request.replacementSlot ? String(request.replacementSlot) : '',
     submittedAt: request.createdAt,
     updatedAt: request.updatedAt,
   };
@@ -58,6 +64,7 @@ async function findCurrentSlot(request, termDoc) {
   const offering = await CourseOffering.findOne({
     ...courseQuery ? { course: { $exists: true } } : {},
     term: termDoc?._id,
+    publicationStatus: 'published',
   }).populate('course').lean();
 
   if (!offering) return null;
@@ -72,6 +79,113 @@ async function resolveLatestTerm() {
   return (await AcademicTerm.findOne().sort({ createdAt: -1 }).lean())
     || (await AcademicTerm.findOne().lean());
 }
+
+function termKey(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+async function findTermByReference(reference) {
+  const value = String(reference || '').trim();
+  if (!value) return null;
+
+  const termByName = await AcademicTerm.findOne({ name: value }).lean();
+  if (termByName) return termByName;
+  if (mongoose.Types.ObjectId.isValid(value)) {
+    return AcademicTerm.findById(value).lean();
+  }
+  return null;
+}
+
+/**
+ * Persist Expired for pending requests whose term's advising deadline has passed.
+ * The schedule lookup covers requests created before term was stored on them.
+ */
+async function expirePastDeadlineRequests(now = new Date()) {
+  const referenceDate = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(referenceDate.getTime())) {
+    throw new Error('A valid date is required to expire slot-change requests');
+  }
+
+  const [expiredTerms, pendingRequests] = await Promise.all([
+    AcademicTerm.find({ advisingDeadline: { $lte: referenceDate } })
+      .select('_id name')
+      .lean(),
+    SlotChangeRequest.find({ status: 'Pending' })
+      .select('_id student term')
+      .lean(),
+  ]);
+  if (!expiredTerms.length || !pendingRequests.length) return 0;
+
+  const expiredTermKeys = new Set();
+  expiredTerms.forEach((term) => {
+    expiredTermKeys.add(termKey(term._id));
+    expiredTermKeys.add(termKey(term.name));
+  });
+
+  const requestsWithoutTerm = pendingRequests.filter((request) => !termKey(request.term));
+  const studentIds = [...new Set(requestsWithoutTerm.map((request) => String(request.student)))];
+  const scheduleTermByStudent = new Map();
+  if (studentIds.length) {
+    const [drafts, processedSchedules] = await Promise.all([
+      DraftSchedule.find({ student: { $in: studentIds } })
+        .sort({ createdAt: -1 })
+        .select('student term')
+        .lean(),
+      ProcessedSchedule.find({ student: { $in: studentIds } })
+        .sort({ createdAt: -1 })
+        .select('student term')
+        .lean(),
+    ]);
+
+    drafts.forEach((schedule) => {
+      const studentId = String(schedule.student);
+      if (schedule.term && !scheduleTermByStudent.has(studentId)) {
+        scheduleTermByStudent.set(studentId, schedule.term);
+      }
+    });
+    processedSchedules.forEach((schedule) => {
+      const studentId = String(schedule.student);
+      if (schedule.term && !scheduleTermByStudent.has(studentId)) {
+        scheduleTermByStudent.set(studentId, schedule.term);
+      }
+    });
+  }
+
+  const expiredRequestIds = pendingRequests
+    .filter((request) => {
+      const requestTerm = request.term || scheduleTermByStudent.get(String(request.student));
+      return expiredTermKeys.has(termKey(requestTerm));
+    })
+    .map((request) => request._id);
+  if (!expiredRequestIds.length) return 0;
+
+  const result = await SlotChangeRequest.updateMany(
+    { _id: { $in: expiredRequestIds }, status: 'Pending' },
+    { $set: { status: 'Expired' } }
+  );
+  return result.modifiedCount ?? result.nModified ?? 0;
+}
+
+function startExpirationScheduler() {
+  if (process.env.NODE_ENV === 'test' || expirationIntervalHandle) return;
+
+  const run = () => expirePastDeadlineRequests().catch((error) => {
+    console.error('[slotChangeRequest] Expiration run failed:', error.message);
+  });
+
+  expirationKickoffHandle = setTimeout(run, EXPIRATION_START_DELAY_MS);
+  if (typeof expirationKickoffHandle.unref === 'function') expirationKickoffHandle.unref();
+  expirationIntervalHandle = setInterval(run, EXPIRATION_CHECK_INTERVAL_MS);
+  if (typeof expirationIntervalHandle.unref === 'function') expirationIntervalHandle.unref();
+}
+
+function stopExpirationScheduler() {
+  if (expirationKickoffHandle) clearTimeout(expirationKickoffHandle);
+  if (expirationIntervalHandle) clearInterval(expirationIntervalHandle);
+  expirationKickoffHandle = null;
+  expirationIntervalHandle = null;
+}
+
 async function findScheduleDoc(studentId, termDoc) {
   // Draft first — advising students work on drafts. Match by the doc's actual
   // term name/id when known, otherwise take the student's most recent one.
@@ -95,6 +209,7 @@ async function findScheduleDoc(studentId, termDoc) {
  * slot in the student's schedule (excluding the slot being replaced).
  */
 exports.getRequestDetails = async (requestId) => {
+  await expirePastDeadlineRequests();
   const request = await SlotChangeRequest.findById(requestId).lean();
   if (!request) {
     const error = new Error('Slot change request not found');
@@ -103,14 +218,23 @@ exports.getRequestDetails = async (requestId) => {
   }
 
   const formatted = await formatRequest(request);
+  const savedReplacementSlot = request.status === 'Approved' && request.replacementSlot
+    ? await CourseSlot.findById(request.replacementSlot).lean()
+    : null;
   // Prefer the term the student's draft schedule actually belongs to, falling
   // back to the most recent term. (Matching a regex over term names picked the
   // wrong term when more than one exists.)
   const studentDraft = await DraftSchedule.findOne({ student: request.student }).sort({ createdAt: -1 }).lean();
-  const termDoc = studentDraft
-    ? ((await AcademicTerm.findOne({ name: studentDraft.term }).lean())
-      || (await resolveLatestTerm()))
-    : (await resolveLatestTerm());
+  const replacementTerm = savedReplacementSlot
+    ? await AcademicTerm.findById(savedReplacementSlot.term).lean()
+    : null;
+  const requestTerm = await findTermByReference(request.term);
+  const termDoc = replacementTerm
+    || requestTerm
+    || (studentDraft
+      ? ((await AcademicTerm.findOne({ name: studentDraft.term }).lean())
+        || (await resolveLatestTerm()))
+      : (await resolveLatestTerm()));
 
   // Student's schedule for this term (draft first — advising students are on drafts).
   const { doc: scheduleDoc, kind: scheduleKind } = await findScheduleDoc(request.student, termDoc);
@@ -123,58 +247,104 @@ exports.getRequestDetails = async (requestId) => {
       && String(s.groupNumber) === String(request.currentGroup)
   ) || null;
 
+  // Resolve the original slot even after approval replaces it in the schedule.
+  let originalCourseSlot = request.previousSlot
+    ? { ...request.previousSlot, _id: request.previousSlot.slotId }
+    : currentSlotEntry?.slotId
+      ? await CourseSlot.findById(currentSlotEntry.slotId).lean()
+      : null;
+  let offeringId = originalCourseSlot?.offering;
+  if (offeringId) {
+    const offeringDoc = await CourseOffering.findById(offeringId).lean();
+    if (!offeringDoc || offeringDoc.publicationStatus !== 'published') {
+      offeringId = null;
+    }
+  }
+  if (!offeringId && termDoc?._id) {
+    const offerings = await CourseOffering.find({ term: termDoc._id, publicationStatus: 'published' })
+      .populate('course', 'courseCode courseName')
+      .lean();
+    const offering = offerings.find(
+      (item) => item.course?.courseCode?.toUpperCase() === request.courseCode.toUpperCase()
+    );
+    offeringId = offering?._id;
+  }
+
+  const sameOfferingSlots = offeringId
+    ? await CourseSlot.find({ offering: offeringId, type: request.componentType }).lean()
+    : [];
+  if (!originalCourseSlot) {
+    originalCourseSlot = sameOfferingSlots.find(
+      (slot) => String(slot.groupNumber) === String(request.currentGroup)
+    ) || null;
+  }
+
   // All candidate slots of the same course+component in the term.
   const candidates = [];
   let currentSlotInfo = null;
 
-  if (currentSlotEntry?.slotId) {
-    const currentCourseSlot = await CourseSlot.findById(currentSlotEntry.slotId).lean();
-    if (currentCourseSlot) {
-      const offeringId = currentCourseSlot.offering;
-      const sameOfferingSlots = await CourseSlot.find({
-        offering: offeringId,
-        type: request.componentType,
-      }).lean();
+  if (originalCourseSlot) {
+    currentSlotInfo = {
+      slotId: originalCourseSlot._id,
+      groupNumber: originalCourseSlot.groupNumber,
+      day: originalCourseSlot.day,
+      startTime: originalCourseSlot.startTime,
+      endTime: originalCourseSlot.endTime,
+      room: originalCourseSlot.room,
+      maxCapacity: originalCourseSlot.maxCapacity,
+      assignedCount: originalCourseSlot.assignedCount || 0,
+      remainingCapacity: Math.max(0, originalCourseSlot.maxCapacity - (originalCourseSlot.assignedCount || 0)),
+    };
 
-      const offering = await CourseOffering.findById(offeringId).populate('course', 'courseCode courseName').lean();
-
-      const otherSlots = scheduleSlots.filter(
-        (s) => !(s.slotId && currentSlotEntry.slotId && String(s.slotId) === String(currentSlotEntry.slotId))
+    let approvedSlot = savedReplacementSlot;
+    if (request.status === 'Approved' && !approvedSlot) {
+      const replacementEntry = scheduleSlots.find(
+        (slot) => String(slot.courseCode).toUpperCase() === request.courseCode.toUpperCase()
+          && slot.componentType === request.componentType
+          && String(slot.groupNumber) !== String(request.currentGroup)
       );
-
-      currentSlotInfo = {
-        slotId: currentCourseSlot._id,
-        groupNumber: currentCourseSlot.groupNumber,
-        day: currentCourseSlot.day,
-        startTime: currentCourseSlot.startTime,
-        endTime: currentCourseSlot.endTime,
-        room: currentCourseSlot.room,
-        maxCapacity: currentCourseSlot.maxCapacity,
-        assignedCount: currentCourseSlot.assignedCount || 0,
-        remainingCapacity: Math.max(0, currentCourseSlot.maxCapacity - (currentCourseSlot.assignedCount || 0)),
-      };
-
-      for (const s of sameOfferingSlots) {
-        if (String(s._id) === String(currentCourseSlot._id)) continue;
-        const remaining = Math.max(0, s.maxCapacity - (s.assignedCount || 0));
-        const clash = otherSlots.find((existing) => doSlotsOverlap(s, existing));
-        candidates.push({
-          slotId: s._id,
-          groupNumber: s.groupNumber,
-          day: s.day,
-          startTime: s.startTime,
-          endTime: s.endTime,
-          room: s.room,
-          maxCapacity: s.maxCapacity,
-          assignedCount: s.assignedCount || 0,
-          remainingCapacity: remaining,
-          isAvailable: remaining > 0,
-          hasClash: Boolean(clash),
-          clashWith: clash
-            ? `${clash.courseCode} (${clash.componentType}) ${clash.day} ${clash.startTime}-${clash.endTime}`
-            : null,
-        });
+      approvedSlot = replacementEntry?.slotId
+        ? await CourseSlot.findById(replacementEntry.slotId).lean()
+        : null;
+      if (!approvedSlot && replacementEntry) {
+        approvedSlot = sameOfferingSlots.find(
+          (slot) => String(slot.groupNumber) === String(replacementEntry.groupNumber)
+        ) || null;
       }
+    }
+    if (approvedSlot) formatted.replacementSlotId = String(approvedSlot._id);
+    const otherSlots = scheduleSlots.filter(
+      (slot) => !(
+        slot.slotId
+        && originalCourseSlot._id
+        && String(slot.slotId) === String(originalCourseSlot._id)
+      )
+    );
+
+    for (const slot of sameOfferingSlots) {
+      const isApprovedReplacement = approvedSlot
+        && String(slot._id) === String(approvedSlot._id);
+      if (String(slot._id) === String(originalCourseSlot._id)) continue;
+      if (request.status === 'Approved' && !isApprovedReplacement) continue;
+
+      const remaining = Math.max(0, slot.maxCapacity - (slot.assignedCount || 0));
+      const clash = approvedSlot ? null : otherSlots.find((existing) => doSlotsOverlap(slot, existing));
+      candidates.push({
+        slotId: slot._id,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        room: slot.room,
+        maxCapacity: slot.maxCapacity,
+        assignedCount: slot.assignedCount || 0,
+        remainingCapacity: remaining,
+        isAvailable: approvedSlot ? true : remaining > 0,
+        hasClash: Boolean(clash),
+        clashWith: clash
+          ? `${clash.courseCode} (${clash.componentType}) ${clash.day} ${clash.startTime}-${clash.endTime}`
+          : null,
+      });
     }
   }
 
@@ -206,6 +376,7 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
     throw error;
   }
 
+  await expirePastDeadlineRequests();
   const request = await SlotChangeRequest.findById(requestId);
   if (!request) {
     const error = new Error('Slot change request not found');
@@ -258,9 +429,10 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
 
   // Same term resolution as the details view: the schedule's own term.
   const scheduleLookup = await findScheduleDoc(request.student, null);
-  const termFromSchedule = scheduleLookup.doc?.term
+  const termFromRequest = await findTermByReference(request.term);
+  const termFromSchedule = termFromRequest || (scheduleLookup.doc?.term
     ? ((await AcademicTerm.findOne({ name: scheduleLookup.doc.term }).lean()) || (await resolveLatestTerm()))
-    : (await resolveLatestTerm());
+    : (await resolveLatestTerm()));
   const termDoc = termFromSchedule;
 
   const student = await Student.findById(request.student);
@@ -292,6 +464,11 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
     error.statusCode = 404;
     throw error;
   }
+  if (newSlot.offering?.publicationStatus !== 'published') {
+    const error = new Error('Selected replacement slot belongs to an unpublished course offering');
+    error.statusCode = 400;
+    throw error;
+  }
 
   if (newSlot.type !== request.componentType) {
     const error = new Error(`Replacement slot must be of type '${request.componentType}'`);
@@ -314,6 +491,9 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
   // Atomic seat reservation — the same final seat cannot be assigned twice.
   // Old seat is released first only if the new seat is a different physical slot.
   const oldSlotId = oldSlotEntry.slotId;
+  const oldCourseSlot = oldSlotId
+    ? await CourseSlot.findById(oldSlotId).lean()
+    : null;
   const isSamePhysicalSlot = oldSlotId && String(oldSlotId) === String(newSlot._id);
 
   if (!isSamePhysicalSlot) {
@@ -336,6 +516,17 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
 
   // Update the schedule document in place.
   const course = newSlot.offering?.course;
+  request.previousSlot = {
+    slotId: oldSlotId,
+    offering: oldCourseSlot?.offering,
+    groupNumber: oldSlotEntry.groupNumber ?? oldCourseSlot?.groupNumber,
+    day: oldSlotEntry.day || oldCourseSlot?.day,
+    startTime: oldSlotEntry.startTime || oldCourseSlot?.startTime,
+    endTime: oldSlotEntry.endTime || oldCourseSlot?.endTime,
+    room: oldSlotEntry.room || oldCourseSlot?.room,
+    maxCapacity: oldCourseSlot?.maxCapacity,
+    assignedCount: oldCourseSlot?.assignedCount,
+  };
   scheduleDoc.slots[slotIndex] = {
     slotId: newSlot._id,
     courseCode: course?.courseCode || oldSlotEntry.courseCode,
@@ -403,3 +594,7 @@ exports.decideRequest = async (requestId, decision, responseNote, replacementSlo
     replacementSlot: scheduleDoc.slots[slotIndex],
   };
 };
+
+exports.expirePastDeadlineRequests = expirePastDeadlineRequests;
+exports.startExpirationScheduler = startExpirationScheduler;
+exports.stopExpirationScheduler = stopExpirationScheduler;

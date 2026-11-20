@@ -1,115 +1,147 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
-
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOTS = [{ start: '08:15', end: '09:45' }, { start: '10:00', end: '11:30' }, { start: '11:45', end: '13:15' }, { start: '13:45', end: '15:15' }, { start: '15:45', end: '17:15' }];
-const UI = { ink: '#171717', muted: '#737373', border: '#e8e6e0', paper: '#ffffff', canvas: '#f7f7f4', yellowStrong: '#e5ce63', yellowDark: '#7b6823', cardShadow: '0 8px 28px rgba(24, 24, 24, 0.045)', font: 'Inter, system-ui, sans-serif' };
-const YELLOW_LIGHT = '#fbf5d9';
-const BORDER = UI.border;
+import Table from '../../components/common/Table/Table';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
+import '../../pages/administrator/adminStudents.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
+  const navigate = useNavigate();
 
   const [courses, setCourses] = useState([]);
   const [totalCH, setTotalCH] = useState(0);
-  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!studentId) return;
-    scheduleService.getRegisteredCourses(studentId).then(r => {
-      const d = r.data || r;
-      setCourses(d.courses || []);
-      setTotalCH(d.totalCreditHours || 0);
+    if (!studentId) {
       setLoading(false);
-    });
+      return;
+    }
+
+    let isMounted = true;
+    setLoading(true);
+    setError('');
+
+    scheduleService
+      .getRegisteredCourses(studentId)
+      .then((res) => {
+        if (!isMounted) return;
+        const data = res?.data || res || {};
+        setCourses(Array.isArray(data.courses) ? data.courses : []);
+        setTotalCH(data.totalCreditHours || 0);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error('Error fetching registered courses:', err);
+        setError(err?.response?.data?.message || err?.message || 'Failed to load registered courses.');
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [studentId]);
 
-  const loadCourseDetail = async (code) => {
-    try {
-      const r = await scheduleService.getCourseSlots(studentId, code);
-      setSelectedCourse(r.data || r);
-    } catch { setSelectedCourse(null); }
-  };
+  const filteredCourses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return courses;
+    return courses.filter(
+      (c) =>
+        (c.courseCode || '').toLowerCase().includes(q) ||
+        (c.courseName || '').toLowerCase().includes(q)
+    );
+  }, [courses, searchQuery]);
 
-  if (loading) return <div style={{ padding: '2rem', color: UI.muted }}>Loading courses...</div>;
+  const columns = [
+    {
+      key: 'courseCode',
+      title: 'Course Code',
+      minWidth: 160,
+      render: (val) => <span style={{ fontWeight: 650, color: '#171717' }}>{val}</span>,
+    },
+    {
+      key: 'courseName',
+      title: 'Course Name',
+      minWidth: 320,
+      render: (val) => val || '—',
+    },
+    {
+      key: 'creditHours',
+      title: (
+        <>
+          Credit Hours <span style={{ fontWeight: 600, color: '#383838' }}>(Total: {totalCH} hrs)</span>
+        </>
+      ),
+      minWidth: 240,
+      render: (val) => `${val ?? 0} hrs`,
+    },
+  ];
 
   return (
-    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Registered Courses</h1>
-        <p style={{ color: UI.muted, fontSize: 15, marginTop: 8 }}>Total: {totalCH} Credit Hours</p>
-      </div>
-
-      <div style={{ background: UI.paper, borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Code</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Course Name</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Credit Hours</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses.map(c => (
-              <tr key={c.courseCode}>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}`, fontWeight: 600 }}>{c.courseCode}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{c.courseName}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{c.creditHours}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
-                  <button onClick={() => loadCourseDetail(c.courseCode)} style={{ background: UI.yellowStrong, padding: '6px 14px', borderRadius: 10, fontWeight: 600, border: 'none', cursor: 'pointer', fontSize: 13 }}>View Slots</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Visual Schedule for Selected Course */}
-      {selectedCourse && (
-        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: UI.cardShadow, border: `1px solid ${BORDER}`, padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 650 }}>{selectedCourse.courseCode} — Assigned Slots Schedule</h3>
-            <button onClick={() => setSelectedCourse(null)} style={{ background: 'none', border: 'none', color: UI.muted, cursor: 'pointer', textDecoration: 'underline' }}>Close</button>
-          </div>
-          
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-              <thead>
-                <tr>
-                  <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Day</th>
-                  {SLOTS.map((row, idx) => (
-                    <th key={idx} style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>{row.start} – {row.end}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {DAYS.map(d => (
-                  <tr key={d}>
-                    <td style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, fontWeight: 650 }}>{d}</td>
-                    {SLOTS.map((row, idx) => {
-                      const slot = (selectedCourse.slots || []).find(s => s.day === d && s.startTime === row.start && s.endTime === row.end);
-                      return (
-                        <td key={idx} style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, borderLeft: `1px solid ${BORDER}`, background: slot ? YELLOW_LIGHT : '#fff', verticalAlign: 'top' }}>
-                          {slot && (
-                            <>
-                              <div style={{ fontWeight: 650, fontSize: 12 }}>{slot.componentType.toUpperCase()}</div>
-                              <div style={{ color: UI.muted, fontSize: 11, marginTop: 2 }}>Group {slot.groupNumber}</div>
-                              <div style={{ color: UI.muted, fontSize: 11 }}>{slot.room}</div>
-                            </>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+    <div className="admin-students" style={{ paddingBottom: '2rem' }}>
+      {/* Search & Filters (same shared bar and tags as the students list) */}
+      <div className="admin-students__filters admin-students__filters--students sf-toolbar">
+        <div className="admin-students__search sf-field sf-field--grow">
+          <label htmlFor="course-search">Search Registered Courses</label>
+          <SearchBar
+            id="course-search"
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search by course code or course name"
+          />
         </div>
+      </div>
+
+      {searchQuery.trim() && (
+        <div className="admin-students__active-filters sf-active">
+          <span className="admin-students__filter-chip sf-chip">
+            Search: {searchQuery.trim()}
+            <button
+              type="button"
+              aria-label="Remove search filter"
+              onClick={() => setSearchQuery('')}
+            >
+              ×
+            </button>
+          </span>
+          <button
+            type="button"
+            className="admin-students__clear-all-chips sf-clear-all"
+            onClick={() => setSearchQuery('')}
+          >
+            Clear All
+          </button>
+        </div>
+      )}
+
+      {error ? (
+        <div className="admin-students__error" role="alert">
+          {error}
+        </div>
+      ) : loading ? (
+        <div className="admin-students__loading">
+          Loading registered courses...
+        </div>
+      ) : (
+        <Table
+          columns={columns}
+          data={filteredCourses}
+          keyField="courseCode"
+          className="admin-students__table sf-table"
+          onRowClick={(row) =>
+            navigate(`/student/registered-courses/${encodeURIComponent(row.courseCode)}`, {
+              state: { course: row },
+            })
+          }
+        />
       )}
     </div>
   );

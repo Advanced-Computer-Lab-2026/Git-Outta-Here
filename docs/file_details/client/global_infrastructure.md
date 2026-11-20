@@ -12,7 +12,7 @@ This section describes the shared frontend components, global state management, 
 ### 2. Common Components (`components/common/`)
 - **Layout**: `Navbar`, `Sidebar`, `Modal`.
 - **Feedback**: `Loading`, `ErrorMessage`, `StatusBadge`, `NotificationBell`.
-- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`).
+- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`).
 - **Data Display**: `Table`, `SearchBar`, `Filter`.
 - **UI Primitives**: `Button`.
 - **Specialized**: `StudentManagement` (Common view for managing student records).

@@ -2,6 +2,7 @@ const { successResponse, errorResponse } = require('../utils/responseUtils');
 const Student = require('../models/Student');
 const SwapRequest = require('../models/SwapRequest');
 const AcademicTerm = require('../models/AcademicTerm');
+const Course = require('../models/Course');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
@@ -16,7 +17,7 @@ exports.getAll = async (req, res, next) => {
     const requests = await SwapRequest.find({ status: 'Open' })
       .populate({
         path: 'requester', // <--- This is what the SwapRequest model uses
-        select: 'studentId user',
+        select: 'studentId user studentType',
         populate: { path: 'user', select: 'fullName email' }
       });
     return successResponse(res, requests, 'Fetched successfully');
@@ -90,8 +91,15 @@ exports.getMySwapRequests = async (req, res, next) => {
 exports.withdrawSwapRequest = async (req, res, next) => {
   try {
     const request = await SwapRequest.findById(req.params.id);
-    
-    if (!request || request.status !== 'Open') {
+    if (!request) return errorResponse(res, 'Swap request not found', 404);
+
+    // Only the student who made the request may withdraw it.
+    const me = await Student.findOne({ user: req.user.id }).select('_id');
+    if (!me || String(request.requester) !== String(me._id)) {
+      return errorResponse(res, 'You can only withdraw your own swap requests', 403);
+    }
+
+    if (request.status !== 'Open') {
       return errorResponse(res, 'Only open requests can be withdrawn', 400);
     }
 
@@ -139,6 +147,7 @@ exports.submitSlotChange = async (req, res, next) => {
       courseCode,
       componentType,
       currentGroup,
+      term: sched.term,
       preferenceNote,
       status: 'Pending' // Default
     });
@@ -166,8 +175,28 @@ exports.getMySlotRequests = async (req, res, next) => {
     const student = await Student.findOne({ user: req.user.id });
     if (!student) return errorResponse(res, 'Student not found', 404);
 
-    const requests = await SlotChangeRequest.find({ student: student._id }).sort({ createdAt: -1 });
-    return successResponse(res, requests, 'My slot requests fetched');
+    const requests = await SlotChangeRequest.find({ student: student._id })
+      .populate('replacementSlot')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const allCourses = await Course.find({}).select('courseCode courseName').lean();
+    const courseMap = new Map();
+    allCourses.forEach((c) => {
+      if (c.courseCode) {
+        courseMap.set(c.courseCode.replace(/\s+/g, '').toUpperCase(), c.courseName);
+      }
+    });
+
+    const enriched = requests.map((r) => {
+      const codeKey = (r.courseCode || '').replace(/\s+/g, '').toUpperCase();
+      return {
+        ...r,
+        courseName: courseMap.get(codeKey) || r.courseCode,
+      };
+    });
+
+    return successResponse(res, enriched, 'My slot requests fetched');
   } catch (e) { next(e); }
 };
 // ==========================================
@@ -373,6 +402,10 @@ exports.completeSwapRequest = async (req, res, next) => {
       return errorResponse(res, 'Request is no longer open or does not exist', 400);
     }
 
+    if (String(request.requester) === String(student._id)) {
+      return errorResponse(res, 'You cannot complete your own swap request', 400);
+    }
+
     const mySched = await ProcessedSchedule
       .findOne({ student: student._id, scheduleStatus: 'Processed' })
       .sort({ updatedAt: -1 });
@@ -403,71 +436,86 @@ exports.completeSwapRequest = async (req, res, next) => {
     if (mySet !== theirSet) {
       return errorResponse(res, 'Course-code sets no longer match exactly', 400);
     }
-    // ATOMIC SWAP (No transaction for standalone MongoDB)
-    try {
-      const myGroup = mySched.studyGroup;
-      const theirGroup = theirSched.studyGroup;
-      const mySlots = mySched.slots;
-      const theirSlots = theirSched.slots;
+    const otherStudent = await Student.findById(request.requester);
+    if (!otherStudent) {
+      return errorResponse(res, 'The requesting student no longer exists', 400);
+    }
 
-      // Swap ProcessedSchedules
+    // Claim the request first. Only one caller can move it from Open to Completed, so if two
+    // students complete the same request at once, the second gets a 409 and nothing is changed.
+    const claimed = await SwapRequest.findOneAndUpdate(
+      { _id: request._id, status: 'Open' },
+      { $set: { status: 'Completed' } },
+      { new: true }
+    );
+    if (!claimed) {
+      return errorResponse(res, 'Another student has already completed this swap request', 409);
+    }
+
+    // Values before the swap, used to undo it if any save fails (standalone MongoDB has no
+    // transactions), so a half-applied swap is never left behind.
+    const myGroup = mySched.studyGroup;
+    const theirGroup = theirSched.studyGroup;
+    const mySlots = mySched.toObject().slots;
+    const theirSlots = theirSched.toObject().slots;
+    const before = {
+      student: { studyGroup: student.studyGroup, workflowStatus: student.workflowStatus, blockingStep: student.blockingStep },
+      other: { studyGroup: otherStudent.studyGroup, workflowStatus: otherStudent.workflowStatus, blockingStep: otherStudent.blockingStep },
+    };
+
+    try {
       mySched.studyGroup = theirGroup;
       mySched.slots = theirSlots;
-
       theirSched.studyGroup = myGroup;
       theirSched.slots = mySlots;
 
-      // Swap Student records
-      const otherStudent = await Student.findById(request.requester);
-      
       student.studyGroup = theirGroup;
       student.workflowStatus = 'Swap Completed';
       student.blockingStep = 'None';
-
       otherStudent.studyGroup = myGroup;
       otherStudent.workflowStatus = 'Swap Completed';
       otherStudent.blockingStep = 'None';
-          request.status = 'Completed';
 
-      // Execute all saves concurrently
-      await Promise.all([
-        mySched.save(),
-        theirSched.save(),
-        student.save(),
-        otherStudent.save(),
-        request.save(),
-        // 👇 NEW: Find EVERY open request for BOTH students and mark them all as Completed
-        SwapRequest.updateMany(
-          { 
-            requester: { $in: [student._id, otherStudent._id] }, 
-            status: 'Open' 
-          },
-          { $set: { status: 'Completed' } }
-        )
+      await mySched.save();
+      await theirSched.save();
+      await student.save();
+      await otherStudent.save();
+    } catch (swapErr) {
+      await Promise.allSettled([
+        ProcessedSchedule.updateOne({ _id: mySched._id }, { $set: { studyGroup: myGroup, slots: mySlots } }),
+        ProcessedSchedule.updateOne({ _id: theirSched._id }, { $set: { studyGroup: theirGroup, slots: theirSlots } }),
+        Student.updateOne({ _id: student._id }, { $set: before.student }),
+        Student.updateOne({ _id: otherStudent._id }, { $set: before.other }),
+        SwapRequest.updateOne({ _id: request._id, status: 'Completed' }, { $set: { status: 'Open' } }),
       ]);
-
-      // Req. 117 — both participants receive confirmation of their new group.
-      await notificationService.notifyStudent(
-        student,
-        notificationTemplates.swapCompleted({
-          newGroup: theirGroup,
-          previousGroup: myGroup,
-          term: request.term,
-        })
-      );
-      await notificationService.notifyStudent(
-        otherStudent,
-        notificationTemplates.swapCompleted({
-          newGroup: myGroup,
-          previousGroup: theirGroup,
-          term: request.term,
-        })
-      );
-
-      return successResponse(res, {}, 'Swap completed successfully');
-    } catch (err) {
-      throw err;
+      throw swapErr;
     }
+
+    // Both students have new groups now, so any other open request either of them had is closed.
+    await SwapRequest.updateMany(
+      { requester: { $in: [student._id, otherStudent._id] }, status: 'Open' },
+      { $set: { status: 'Completed' } }
+    );
+
+    // Req. 117 — both participants receive confirmation of their new group.
+    await notificationService.notifyStudent(
+      student,
+      notificationTemplates.swapCompleted({
+        newGroup: theirGroup,
+        previousGroup: myGroup,
+        term: request.term,
+      })
+    );
+    await notificationService.notifyStudent(
+      otherStudent,
+      notificationTemplates.swapCompleted({
+        newGroup: myGroup,
+        previousGroup: theirGroup,
+        term: request.term,
+      })
+    );
+
+    return successResponse(res, {}, 'Swap completed successfully');
   } catch (e) { next(e); }
 };
 // Req. 42 — Withdraw a pending slot-change request

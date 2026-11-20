@@ -9,6 +9,7 @@
 
   const DraftSchedule = require('../models/DraftSchedule');
   const AcademicTerm = require('../models/AcademicTerm');
+  const advisingReminderService = require('../services/advisingReminderService');
 
   // Controller: Schedule retrieval, generation, and validation
   exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
@@ -60,6 +61,25 @@
         );
       }
     }
+
+      // Requirement 123 — Automatically record schedule processing in ActivityLog
+      const staffUserId = req.user?.id || req.user?._id;
+      if (staffUserId) {
+        const ActivityLog = require('../models/ActivityLog');
+        await ActivityLog.create({
+          studentId: student._id,
+          action: 'PROCESSED',
+          scheduleVersion: 1,
+          userId: staffUserId,
+          actionDate: new Date(),
+          scheduleSnapshot: {
+            term,
+            studyGroup: String(studyGroup),
+            slots: tpl.slots || [],
+          },
+        });
+      }
+
       return successResponse(
         res,
         { student: { id: student._id, studyGroup }, schedule },
@@ -203,7 +223,9 @@
         .sort({ updatedAt: -1 });
       if (!sched) return errorResponse(res, 'No schedule', 404);
 
-      const slots = sched.slots.filter(s => s.courseCode === req.params.courseCode);
+      const normalize = c => (c || '').replace(/\s+/g, '').toUpperCase();
+      const target = normalize(req.params.courseCode);
+      const slots = sched.slots.filter(s => normalize(s.courseCode) === target);
       return successResponse(res, { courseCode: req.params.courseCode, slots }, 'Fetched course slots');
     } catch (e) { next(e); }
   };
@@ -278,12 +300,20 @@
   };
   exports.getAvailableGroups = async (req, res, next) => {
     try {
-      const { term } = req.query;
-      const templates = await ScheduleTemplate.find({ term });
+      const { term, major, semester } = req.query;
+      const query = {};
+      if (term) query.term = term;
+      if (major) query.major = major;
+      if (semester) query.semester = Number(semester);
+      const templates = await ScheduleTemplate.find(query).lean();
       const groups = templates.map(t => ({
         _id: t._id,
         studyGroup: t.studyGroup,
-        label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${t.slots.map(s => s.courseCode).join(', ')}`
+        major: t.major,
+        semester: t.semester,
+        term: t.term,
+        slots: Array.isArray(t.slots) ? t.slots : [],
+        label: `Group ${t.studyGroup} (${t.major} Sem ${t.semester}) - ${(t.slots || []).map(s => s.courseCode).filter(Boolean).join(', ')}`
       }));
       return successResponse(res, groups, 'Fetched groups');
     } catch (e) { next(e); }
@@ -345,6 +375,24 @@
             );
           }
         }
+
+        // Requirement 123 — Automatically record schedule processing in ActivityLog
+        const staffUserId = req.user?.id || req.user?._id;
+        if (staffUserId) {
+          const ActivityLog = require('../models/ActivityLog');
+          await ActivityLog.create({
+            studentId: student._id,
+            action: 'PROCESSED',
+            scheduleVersion: 1,
+            userId: staffUserId,
+            actionDate: new Date(),
+            scheduleSnapshot: {
+              term,
+              studyGroup: String(studyGroup),
+              slots: tpl.slots || [],
+            },
+          });
+        }
       } // 👈 Closes the `for (const student of students)` loop
 
       return successResponse(
@@ -395,6 +443,47 @@
         res,
         { schedule, workflowStatus: student.workflowStatus },
         'Schedule accepted and marked Ready to Process'
+      );
+    } catch (e) {
+      next(e);
+    }
+  };
+
+  // ====================
+  // Req. 121 — advising deadline reminders (mail + notification)
+  // ====================
+  // Reminds the assigned advisor / coordinators before the advising deadline for
+  // assigned schedules that remain open. The scheduler calls the service directly;
+  // these routes expose manual re-runs for coordinators / administrators.
+  exports.evaluateAdvisingReminders = async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const dryRun = body.dryRun === true || body.dryRun === 'true';
+      const now = new Date();
+
+      let summary;
+      if (body.termId || body.term) {
+        const resolved = await advisingReminderService.resolveTerm({
+          termId: body.termId,
+          termName: body.term,
+        });
+        if (resolved.badRequest) return errorResponse(res, resolved.badRequest, 400);
+        if (!resolved.term) {
+          return errorResponse(res, 'Academic term not found. Create it first or pass a valid term/termId.', 404);
+        }
+        summary = await advisingReminderService.evaluateTerm({
+          term: resolved.term,
+          dryRun,
+          now,
+        });
+      } else {
+        summary = await advisingReminderService.runDueReminders({ now, dryRun });
+      }
+
+      return successResponse(
+        res,
+        summary,
+        dryRun ? 'Advising deadline reminder evaluation dry-run completed' : 'Advising deadline reminders evaluated'
       );
     } catch (e) {
       next(e);

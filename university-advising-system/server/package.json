@@ -7,9 +7,16 @@
   "scripts": {
     "start": "node --tls-max-v1.2 server.js",
     "dev": "nodemon server.js",
-    "seed": "node --tls-max-v1.2 seed/seed.js",
+    "seed": "node seed/seed.js",
+    "seed:activity-history": "node --tls-max-v1.2 seed/seedScheduleActivityHistory.js",
     "test:extraHours": "jest tests/extraHours.test.js --detectOpenHandles --forceExit",
-    "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit"
+    "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit",
+    "test:req113-115:unit": "jest tests/graduationDecision.unit.test.js --forceExit",
+    "test:req113-115": "jest tests/graduationDecision.unit.test.js tests/graduationDecision_req113_115.test.js --detectOpenHandles --forceExit",
+    "test:req110-112:unit": "jest tests/graduationPlanQuery.unit.test.js --forceExit",
+    "test:req110-112": "jest tests/graduationPlanQuery.unit.test.js tests/graduationPlans_req110_112.test.js --detectOpenHandles --forceExit",
+    "test:req89-97:unit": "jest tests/req89_97_unit.test.js --forceExit",
+    "test:req89-97": "jest tests/req89_97_unit.test.js tests/req89_97_integration.test.js --detectOpenHandles --forceExit"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -24,7 +31,8 @@
     "nodemailer": "^6.9.13",
     "pdfkit": "^0.15.0",
     "resend": "^6.32.0",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "jest": "^30.5.2",

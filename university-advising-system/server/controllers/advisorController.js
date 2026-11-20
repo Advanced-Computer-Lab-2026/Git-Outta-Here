@@ -22,6 +22,9 @@ const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
 const advisingService = require('../services/advisingService');
+// Req. 120 — coordinator notifications for actionable requests.
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Advisor profile and advisee roster
 
@@ -191,6 +194,18 @@ exports.lookup = async (req, res, next) => {
 };
 
 // Requirement 50 - view a list of advising students
+// Workflow status for advising students. Uses the same calculation as the student details page
+// (advisingService.calculateScheduleStatus), so the list and the details page always agree.
+async function resolveWorkflowMap(students) {
+  const entries = await Promise.all(
+    students.map(async (student) => [
+      student._id.toString(),
+      await advisingService.calculateScheduleStatus(student),
+    ])
+  );
+  return new Map(entries);
+}
+
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING'})
@@ -202,6 +217,7 @@ exports.getAllAdvising = async (req, res, next) => {
         path: 'user',
         select: 'fullName'
       }}).lean();
+    const workflowMap = await resolveWorkflowMap(allAdvising);
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -211,8 +227,9 @@ exports.getAllAdvising = async (req, res, next) => {
         studentID: student.studentId,
         studentName: student.user ? student.user.fullName: 'N/A',
         gucEmail: student.user ? student.user.email: 'N/A',
+        major: student.major || '',
         advisor: advisorName,
-        workflow: student.scheduleStatus,
+        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
         blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt
       };
@@ -272,6 +289,8 @@ exports.searchAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
+    const workflowMap = await resolveWorkflowMap(matchingStudents);
+
     // Format response payload using the populated User documents
     const data = matchingStudents.map((student) => {
       let advisorName = 'Unassigned';
@@ -287,8 +306,9 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         studentID: student.studentId, // Stored as XX-XXXX
         studentName: student.user ? student.user.fullName : 'N/A',
         gucEmail: student.user ? student.user.email : 'N/A',
+        major: student.major || '',
         advisor: advisorName,
-        workflow: student.scheduleStatus || 'N/A',
+        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
         blocking:
           student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
         lastUpdate: student.updatedAt,
@@ -382,17 +402,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       .lean();
 
     // Fetch corresponding active ProcessedSchedule records to resolve workflow status for each student
-    const studentIds = filteredStudents.map((s) => s._id);
-    const schedules = await ProcessedSchedule.find({
-      student: { $in: studentIds },
-      status: 'ACTIVE',
-    }).lean();
-
-    // Map schedule status by student ID string
-    const scheduleMap = new Map();
-    schedules.forEach((sch) => {
-      scheduleMap.set(sch.student.toString(), sch.scheduleStatus);
-    });
+    const scheduleMap = await resolveWorkflowMap(filteredStudents);
     // Map response output
     const data = filteredStudents.map((student) => {
       let advisorName = 'Unassigned';
@@ -571,49 +581,95 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
       .lean();
 
     const completedCourses = [];
-    const currentCourses = [];
     const completedCourseIds = new Set();
     let completedHours = 0;
 
     records.forEach((rec) => {
-      if (!rec.course) return;
-
+      if (!rec.course || !['COMPLETED', 'FAILED', 'UNATTENDED'].includes(rec.status)) return;
       const courseData = {
         courseCode: rec.course.courseCode,
         courseName: rec.course.courseName,
-        creditHours: rec.course.creditHours,
+        creditHours: rec.course.creditHours || 0,
         courseType: rec.course.courseType,
       };
-
-      if (rec.status === 'COMPLETED') {
-        completedCourses.push({
-          ...courseData,
-          grade: rec.grade || 'P',
-          semesterTaken: rec.semester,
-        });
-
-        // Add to completed hours and set of passed courses if not failed
-        if (rec.grade !== 'F' && rec.grade !== 'FF') {
-          completedCourseIds.add(rec.course._id.toString());
-          completedHours += rec.course.creditHours || 0;
-        }
-      } else if (rec.status === 'CURRENT') {
-        currentCourses.push({
-          ...courseData,
-          semester: rec.semester || student.currentSemester,
-        });
+      completedCourses.push({
+        ...courseData,
+        grade: rec.grade || (rec.status === 'FAILED' ? 'F' : rec.status === 'UNATTENDED' ? 'FA' : 'P'),
+        semesterTaken: rec.semester,
+        academicYear: rec.academicYear,
+        termSeason: rec.termSeason,
+      });
+      if (rec.status === 'COMPLETED' && !['F', 'FF', 'FA'].includes(rec.grade)) {
+        completedCourseIds.add(rec.course._id.toString());
+        completedHours += rec.course.creditHours || 0;
       }
     });
 
-    // 4. Calculate Remaining Courses
+    // 4. Current courses: from latest processed/completed schedule (grades "-")
+    let currentCourses = [];
+    const latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .lean();
+    if (latestProcessed && Array.isArray(latestProcessed.slots) && latestProcessed.slots.length > 0) {
+      const seen = new Set();
+      latestProcessed.slots.forEach((slot) => {
+        const code = slot && slot.courseCode;
+        if (!code || seen.has(code)) return;
+        seen.add(code);
+        currentCourses.push({
+          courseCode: code,
+          courseName: slot.courseName || code,
+          creditHours: 0,
+          grade: '-',
+          semester: student.currentSemester || null,
+        });
+      });
+      const codes = currentCourses.map((x) => x.courseCode);
+      if (codes.length) {
+        const currentCourseDocs = await Course.find({ courseCode: { $in: codes } })
+          .select('courseCode courseName creditHours courseType')
+          .lean();
+        const byCode = new Map(currentCourseDocs.map((x) => [x.courseCode, x]));
+        currentCourses = currentCourses.map((x) => {
+          const doc = byCode.get(x.courseCode);
+          return doc
+            ? { ...x, courseName: doc.courseName || x.courseName, creditHours: doc.creditHours || 0, courseType: doc.courseType }
+            : x;
+        });
+      }
+    } else {
+      currentCourses = records
+        .filter((rec) => rec.status === 'CURRENT' && rec.course)
+        .map((rec) => ({
+          courseCode: rec.course.courseCode,
+          courseName: rec.course.courseName,
+          creditHours: rec.course.creditHours || 0,
+          courseType: rec.course.courseType,
+          grade: '-',
+          semester: rec.semester || student.currentSemester || null,
+          academicYear: rec.academicYear,
+          termSeason: rec.termSeason,
+        }));
+    }
+
+    // 5. Remaining courses: every course in the student's entire curriculum
+    // (faculty + major, or BOTH) that has not been passed yet. Failed/unattended
+    // courses are included automatically because they are not in completedCourseIds.
+    // Courses the student is currently enrolled in are excluded.
     const eligibleCourses = await Course.find({
-      status: 'ACTIVE',
       faculty: student.faculty,
       major: { $in: [student.major, 'BOTH'] },
     }).lean();
 
+    const currentCourseCodeSet = new Set(currentCourses.map((c) => c.courseCode));
+    const firstRecommendedSemester = (c) => {
+      const sems = (Array.isArray(c.recommendedSemester) ? c.recommendedSemester : []).map(Number).filter(Number.isFinite);
+      return sems.length ? Math.min(...sems) : 99;
+    };
+
     const remainingCourses = eligibleCourses
-      .filter((c) => !completedCourseIds.has(c._id.toString()))
+      .filter((c) => !completedCourseIds.has(c._id.toString()) && !currentCourseCodeSet.has(c.courseCode))
+      .sort((x, y) => firstRecommendedSemester(x) - firstRecommendedSemester(y) || String(x.courseCode).localeCompare(String(y.courseCode)))
       .map((c) => ({
         courseCode: c.courseCode,
         courseName: c.courseName,
@@ -623,7 +679,88 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
         recommendedSemester: c.recommendedSemester || [],
       }));
 
-    // 5. Structure Output
+    // 6. Group completed courses by academic year and transcript slots for UI
+    const normYear = (y) => String(y || '').replace(/\//g, '-');
+    const yearParts = (y) => {
+      const n = normYear(y);
+      const m = n.match(/^(\d{4})-(\d{4})$/);
+      return m ? { start: m[1], end: m[2] } : { start: n, end: n };
+    };
+    const transcriptLabels = (y) => {
+      const { start, end } = yearParts(y);
+      return [
+        { key: 'winter', label: `Winter ${start}` },
+        { key: 'springMakeup', label: `Spring ${end} Makeup` },
+        { key: 'spring', label: `Spring ${end}` },
+        { key: 'summerRound1', label: `Summer ${end} Round 1` },
+        { key: 'summerRound2', label: `Summer ${end} Round 2` },
+        { key: 'summerSeptemberMakeup', label: `Summer ${end} September Makeup` },
+      ];
+    };
+    const slotForRecord = (rec) => {
+      const v = String(rec.termSeason || '').toUpperCase();
+      if (v === 'WINTER') return 'winter';
+      if (v === 'SPRING') return 'spring';
+      if (v === 'FIRST_MAKEUP') return 'springMakeup';
+      if (v === 'SECOND_MAKEUP') return 'summerSeptemberMakeup';
+      if (v === 'SUMMER') return 'summerRound1';
+      return 'winter';
+    };
+    const gradePoints = { 'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3, 'C+': 2.7, C: 3.0, 'C-': 3.3, 'D+': 3.7, D: 4.0, F: 5.0, FF: 5.0, FA: 5.0 };
+    const completedByYearMap = new Map();
+    completedCourses.forEach((x) => {
+      const year = normYear(x.academicYear) || 'Unknown';
+      if (!completedByYearMap.has(year)) {
+        const slots = {};
+        transcriptLabels(year).forEach((s) => { slots[s.key] = { label: s.label, courses: [] }; });
+        completedByYearMap.set(year, { academicYear: year, slots });
+      }
+      const bucket = completedByYearMap.get(year);
+      const key = slotForRecord(x);
+      if (!bucket.slots[key]) bucket.slots[key] = { label: key, courses: [] };
+      bucket.slots[key].courses.push(x);
+    });
+    const calcTotals = (courses) => {
+      let attempted = 0, earned = 0, qp = 0, graded = 0;
+      (courses || []).forEach((c) => {
+        const hrs = Number(c.creditHours) || 0;
+        attempted += hrs;
+        if (c.grade !== 'F' && c.grade !== 'FF' && c.grade !== 'FA') earned += hrs;
+        const gp = gradePoints[c.grade];
+        if (gp !== undefined) { qp += gp * hrs; graded += hrs; }
+      });
+      return {
+        totalCreditsAttempted: attempted,
+        totalCreditsEarned: earned,
+        gpa: graded > 0 ? Number((qp / graded).toFixed(2)) : 0,
+      };
+    };
+
+    const completedByYear = Array.from(completedByYearMap.values())
+      .sort((a, b) => String(b.academicYear).localeCompare(String(a.academicYear)))
+      .map((y) => ({
+        academicYear: y.academicYear,
+        transcripts: transcriptLabels(y.academicYear).map((s) => {
+          const slot = y.slots[s.key] || { label: s.label, courses: [] };
+          return { ...slot, key: s.key, label: s.label, totals: calcTotals(slot.courses || []) };
+        }),
+      }));
+
+    // Totals (GPA/credit hours) for transcript summary
+    let totalCreditsAttempted = 0;
+    let totalCreditsEarned = 0;
+    let qualityPoints = 0;
+    let gradedCredits = 0;
+    completedCourses.forEach((c) => {
+      const hrs = Number(c.creditHours) || 0;
+      totalCreditsAttempted += hrs;
+      if (c.grade !== 'F' && c.grade !== 'FF') totalCreditsEarned += hrs;
+      const gp = gradePoints[c.grade];
+      if (gp !== undefined) { qualityPoints += gp * hrs; gradedCredits += hrs; }
+    });
+    const calculatedGPA = gradedCredits > 0 ? Number((qualityPoints / gradedCredits).toFixed(2)) : (student.gpa || 0);
+
+    // 7. Structure Output
     const advisorName =
       student.advisor && student.advisor.user && student.advisor.user.fullName
         ? student.advisor.user.fullName
@@ -639,11 +776,15 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
           major: student.major,
           advisor: advisorName,
           gpa: student.gpa || 0,
+          cumulativeGPA: calculatedGPA,
           completedHours: completedHours,
+          totalCreditsAttempted,
+          totalCreditsEarned,
           currentSemester: student.currentSemester || 1,
           studyGroup: student.studyGroup || null,
         },
         completedCourses,
+        completedByYear,
         currentCourses,
         remainingCourses,
       },
@@ -1140,6 +1281,9 @@ exports.addMandatoryCourses = async (req, res, next) => {
       });
 
       if (!slot) return errorResponse(res, `Course slot ${slotId} not found`, 404);
+      if (slot.offering?.publicationStatus !== 'published') {
+        return errorResponse(res, `Cannot add slot for ${slot.offering?.course?.courseCode || 'course'}: Course offering is not published`, 400);
+      }
       if (slot.assignedCount >= slot.maxCapacity) {
         return errorResponse(res, `Slot ${slot.groupNumber} for ${slot.offering.course.courseCode} is full`, 400);
       }
@@ -1376,6 +1520,24 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
       reason: reason,
       status: 'PENDING',
     });
+
+    // Req. 120 — a pending removal request is coordinator work. Notification
+    // failures must never roll back the request.
+    try {
+      const course = mongoose.Types.ObjectId.isValid(courseId)
+        ? await Course.findById(courseId).select('courseCode').lean()
+        : null;
+      const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
+      await notificationService.notifyCoordinators(
+        notificationTemplates.coordinatorMandatoryRemovalSubmitted({
+          studentId: student.studentId,
+          advisorName: advisorWithUser?.user?.fullName || null,
+          courseCode: course?.courseCode || String(courseId),
+        })
+      );
+    } catch (notificationError) {
+      console.error('[notifications] Coordinator removal dispatch failed:', notificationError.message);
+    }
 
     return successResponse(res, removalRequest, 'Removal request submitted successfully');
   } catch (error) {

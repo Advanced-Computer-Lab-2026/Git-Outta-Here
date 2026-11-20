@@ -13,37 +13,22 @@ const normalNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
-    ],
-  },
-  {
-    key: 'academics',
-    label: 'Academics & Schedule',
-    items: [
-        { to: '/student/registered-courses', label: 'Registered Courses' }, 
-      { to: '/student/courses', label: 'Courses & History' },
-      { to: '/student/schedule', label: 'Weekly Schedule' },
-      { to: '/student/transcript', label: 'Transcript' },
-    ],
-  },
-  {
-    key: 'swaps',
-    label: 'Schedule Swaps',
-    items: [
-       { to: '/student/swaps', label: 'Swap Center' },
-    ],
-  },
-  {
-    key: 'financials',
-    label: 'Financials & Fees',
-    items: [
-      { to: '/student/wallet', label: 'Wallet & Transactions' },
-    ],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    items: [
       { to: '/student/calendar', label: 'Calendar Sync' },
+    ],
+  },
+  {
+    key: 'academic',
+    label: 'Academic',
+    items: [
+      { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Manage Requests',
+    items: [
+      { to: '/student/swaps', label: 'Schedule Swap' },
     ],
   },
 ];
@@ -54,31 +39,26 @@ const advisingNavigationGroups = [
     label: 'Overview',
     items: [
       { to: '/student/dashboard', label: 'Dashboard' },
+      { to: '/student/calendar', label: 'Calendar Sync' },
     ],
   },
   {
-    key: 'advising',
-    label: 'Academic Advising',
+    key: 'academic',
+    label: 'Academic',
     items: [
-      { to: '/student/courses', label: 'Courses & History' },
       { to: '/student/schedule', label: 'Weekly Schedule' },
+      { to: '/student/registered-courses', label: 'Registered Courses' },
+      { to: '/student/preferences', label: 'Scheduling Preferences' },
       { to: '/student/graduation', label: 'Graduation Plan' },
-      { to: '/student/preferences', label: 'Preferences' },
+      { to: '/student/academic-records', label: 'Academic Records' },
     ],
   },
   {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
+      { to: '/student/extra-hours', label: 'Extra Hours Financials' },
       { to: '/student/wallet', label: 'Wallet & Receipts' },
-      { to: '/student/extra-hours', label: 'Extra-Hour Requests' },
-    ],
-  },
-  {
-    key: 'settings',
-    label: 'Settings',
-    items: [
-      { to: '/student/calendar', label: 'Calendar Sync' },
     ],
   },
 ];
@@ -105,11 +85,9 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
         onClick={() => setOpenGroupKey(isOpen ? null : group.key)}
       >
         <span>{group.label}</span>
-        {group.items.length > 1 && (
-          <span aria-hidden="true" className={`student-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
-            ›
-          </span>
-        )}
+        <span aria-hidden="true" className={`student-nav-group__chevron${isOpen ? ' is-open' : ''}`}>
+          ›
+        </span>
       </button>
       {isOpen && (
         <div className="student-nav-group__items">
@@ -132,7 +110,7 @@ function NavigationGroup({ group, pathname, openGroupKey, setOpenGroupKey }) {
 
 export default function StudentLayout({ children }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const { logout, user } = useAuth();
   
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
@@ -211,10 +189,11 @@ export default function StudentLayout({ children }) {
           aria-label={`Student details for ${displayName}`}
         >
           <div className="student-sidebar__avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
+            {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
           </div>
           <div className="student-sidebar__identity-copy">
             <strong title={displayName}>{sidebarName}</strong>
+            <span>Student</span>
           </div>
         </NavLink>
       </aside>
@@ -227,8 +206,8 @@ export default function StudentLayout({ children }) {
                 <button
                   type="button"
                   className="student-back-button"
-                  onClick={() => navigate('/student/dashboard')}
-                  aria-label="Back to student dashboard"
+                  onClick={() => (locationKey !== 'default' ? navigate(-1) : navigate('/student/dashboard'))}
+                  aria-label="Go back"
                 >
                   <span aria-hidden="true">←</span>
                   <span>Back</span>
@@ -236,7 +215,7 @@ export default function StudentLayout({ children }) {
                 <span className="student-topbar__divider" aria-hidden="true" />
               </>
             )}
-            <h1>{isDashboard ? 'Dashboard' : 'Student Portal'}</h1>
+            <h1>{isDashboard ? 'Dashboard' : pathname === '/student/profile' ? 'My Profile' : pathname === '/student/notifications' ? 'Notifications' : pathname === '/student/schedule' ? 'My Weekly Schedule' : pathname.startsWith('/student/registered-courses') ? 'Registered Courses' : pathname === '/student/swaps' ? 'Schedule Swap Requests' : pathname === '/student/swaps/request' ? 'Request Swap' : 'Student Portal'}</h1>
           </div>
           <div className="student-topbar__actions">
             <NotificationBell />
@@ -248,7 +227,7 @@ export default function StudentLayout({ children }) {
                 aria-expanded={isProfileMenuOpen}
                 onClick={() => setIsProfileMenuOpen((open) => !open)}
               >
-                {displayName.trim().charAt(0).toUpperCase()}
+                {displayName.trim().split(/\s+/).filter(Boolean).map((part, index, all) => (index === 0 || index === all.length - 1 ? part.charAt(0) : '')).join('').toUpperCase()}
               </button>
               {isProfileMenuOpen && (
                 <div className="student-profile-menu__card">

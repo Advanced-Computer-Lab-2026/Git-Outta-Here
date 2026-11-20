@@ -21,9 +21,9 @@ exports.createOffering = handle(async (req) => ({
 }));
 
 // Requirement 75: View course offerings with published status
-// Needed so Advisors (like Coordinators) only see finalized/published offerings when building schedules
+// Needed so non-administrators (Students, Advisors, Coordinators) only see finalized/published offerings
 exports.getOfferings = handle(async (req) => {
-  const isRestrictedRole = req.user && ['COORDINATOR', 'ADVISOR'].includes(req.user.role);
+  const isRestrictedRole = req.user && req.user.role !== 'ADMINISTRATOR';
   const status = isRestrictedRole ? 'published' : req.query.status;
 
   return {
@@ -33,13 +33,14 @@ exports.getOfferings = handle(async (req) => {
       major: req.query.major,
       semester: req.query.semester,
       status,
+      skipConflicts: req.query.skipConflicts === 'true',
     }),
   };
 });
 
 exports.getOfferingById = handle(async (req) => {
   const details = await offeringService.getOfferingDetails(req.params.id);
-  const isRestrictedRole = req.user && ['COORDINATOR', 'ADVISOR'].includes(req.user.role);
+  const isRestrictedRole = req.user && req.user.role !== 'ADMINISTRATOR';
   if (isRestrictedRole && details.publicationStatus !== 'published') {
     throw new (require('../services/offeringService').ServiceError)(404, 'Course offering not found.');
   }
@@ -73,17 +74,27 @@ exports.createSlot = handle(async (req) => ({
 
 exports.getOfferingSlots = handle(async (req) => {
   const details = await offeringService.getOfferingDetails(req.params.id);
-  if (req.user && req.user.role === 'COORDINATOR' && details.publicationStatus !== 'published') {
+  const isRestrictedRole = req.user && req.user.role !== 'ADMINISTRATOR';
+  if (isRestrictedRole && details.publicationStatus !== 'published') {
     throw new (require('../services/offeringService').ServiceError)(404, 'Course offering not found.');
   }
   return { data: details.slots || [] };
 });
 
 exports.duplicateOfferings = handle(async (req) => {
-  const { sourceYear, sourceSeason, targetTermId } = req.body;
-  if (!sourceYear || !sourceSeason || !targetTermId) {
-    throw new (require('../services/offeringService').ServiceError)(400, 'sourceYear, sourceSeason, and targetTermId are required.');
+  let { sourceYear, sourceSeason, sourceTermId, targetTermId } = req.body;
+  if (!targetTermId) {
+    throw new (require('../services/offeringService').ServiceError)(400, 'targetTermId is required.');
   }
-  const data = await offeringService.duplicateOfferings({ sourceYear, sourceSeason, targetTermId }, req.user._id);
+  if (!sourceTermId && (!sourceYear || !sourceSeason)) {
+    throw new (require('../services/offeringService').ServiceError)(
+      400,
+      'Either sourceTermId or both sourceYear and sourceSeason are required.'
+    );
+  }
+  const data = await offeringService.duplicateOfferings(
+    { sourceYear, sourceSeason, sourceTermId, targetTermId },
+    req.user._id
+  );
   return { status: 200, data };
 });

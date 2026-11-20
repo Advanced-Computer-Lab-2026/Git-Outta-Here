@@ -1,0 +1,135 @@
+/* Schedule swap requests page: only what the shared list / template / schedule styles don't cover. */
+
+/* Toolbar has no label, so the request button sits on the right edge. */
+.swap-page .template-list__create-wrap {
+  margin-left: auto;
+}
+
+.template-list__create:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.template-list__create-wrap .template-list__create:disabled {
+  pointer-events: none; /* the wrapper shows the reason on hover */
+}
+
+/* Carousel: title + action above the card, ‹ schedule › inside it. */
+.swap-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.swap-carousel__card {
+  padding: 20px;
+  border: 1px solid #e8e6e0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.swap-carousel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.swap-carousel__copy {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.swap-carousel__title {
+  color: #171717;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.swap-carousel__meta {
+  color: #737373;
+  font-size: 13px;
+}
+
+.swap-carousel__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The grid takes the middle and scrolls sideways when it doesn't fit. */
+.swap-carousel__grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.swap-carousel__arrow {
+  flex-shrink: 0;
+}
+
+.swap-carousel__arrow:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Request Swap page: + to choose a group, ✓ once chosen; a short label shows on hover. */
+.swap-request__toggle {
+  position: relative;
+}
+
+.swap-request__toggle[data-tip]:hover:not(:disabled)::after,
+.swap-request__toggle[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.swap-request__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.swap-request__footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.swap-request__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.swap-request__cancel {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e1dfd8;
+  border-radius: 10px;
+  background: #fff;
+  color: #393939;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swap-request__cancel:hover {
+  background: #f7f6f1;
+}
+
+

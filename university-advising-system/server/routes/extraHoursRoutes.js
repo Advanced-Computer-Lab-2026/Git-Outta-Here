@@ -20,9 +20,16 @@ router.get('/', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.ge
 // Req. 88 / Req. 90: Advising Student view their own extra-hours requests
 router.get('/my', auth, role(['STUDENT']), controller.getMyRequests);
 
+// Req. 97: Advising Student view extra-hours payment and deferred-charge history
+router.get('/my/settlements', auth, role(['STUDENT']), controller.getMySettlementHistory);
+
 // Financial records (Coordinator / Administrator only)
 router.post('/:id/refund', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.refundOrCancel);
 router.get('/financials', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getFinancialRecords);
+
+// Req. 96 / Req. 102 / Req. 120: Withdraw a pending request or cancel an approved one.
+// Cancelling a settled request leaves it pending coordinator reversal.
+router.patch('/:id/cancel', auth, role(['ADVISOR', 'STUDENT', 'COORDINATOR']), controller.cancelRequest);
 
 // Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
 router.get('/:id', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getById);
@@ -35,6 +42,16 @@ router.post('/:id/settlement-choice', auth, role(['STUDENT']), controller.choose
 
 // Req. 91: Pay approved extra-hours amount now (Advising Student: Wallet or Sandbox Gateway)
 router.post('/:id/pay', auth, role(['STUDENT']), controller.payRequest);
+
+// Req. 94: View & download payment receipt or deferred-payment confirmation (Advising Student, Advisor, Coordinator, Admin)
+router.get('/:id/document', auth, controller.getSettlementDocument);
+router.get('/:id/document/pdf', auth, controller.downloadSettlementDocumentPDF);
+
+// Req. 95: View status and decision history of an extra-hours request (Advising Student, Advisor, Coordinator, Admin)
+router.get('/:id/history', auth, controller.getRequestHistory);
+
+// Req. 96: Advisor withdraw extra-hours request before coordinator approval
+router.put('/:id/withdraw', auth, role(['ADVISOR']), controller.withdrawRequest);
 
 // // Settle payment option for student (Req. 90, 91, 92)
 // router.post('/:id/settle', auth, role(['STUDENT']), controller.settlePayment);

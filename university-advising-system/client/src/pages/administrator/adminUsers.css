@@ -270,14 +270,14 @@
 }
 
 .admin-users__action--secondary {
-  border-color: #e5ce63;
-  background: #f4e7a1;
-  color: #171717;
+  border-color: #e1dfd8;
+  background: #fff;
+  color: #393939;
 }
 
 .admin-users__action--secondary:hover:not(:disabled) {
-  border-color: #d6bd4c;
-  background: #efdc7d;
+  border-color: #e1dfd8;
+  background: #f7f6f1;
   transform: translateY(-1px);
 }
 
@@ -444,4 +444,97 @@
   .admin-users__dialog-actions button {
     width: 100%;
   }
+}
+
+/* ── Theme colors on the Users page: statuses and red buttons ───────────── */
+
+.admin-users .admin-users__status.is-active {
+  color: #43664e;
+}
+
+.admin-users .admin-users__status.is-inactive {
+  color: #7c7767;
+}
+
+.admin-users .admin-users__action--danger,
+.admin-users .admin-users__confirm {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.admin-users .admin-users__action--danger:hover:not(:disabled),
+.admin-users .admin-users__confirm:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+/* ── Theme colors on the Users page: error and success messages ─────────── */
+
+.admin-users .admin-users__notice.is-error,
+.admin-users .admin-users__load-error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.admin-users .admin-users__notice.is-success {
+  border-color: #a9d0b3;
+  background: #c5ecce;
+  color: #2c4e38;
+}
+
+.admin-users .admin-users__dialog-error {
+  color: #93000a;
+}
+
+/* Account status toggle: on = active (theme green), off = inactive. */
+.admin-users__toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex: 0 0 44px;
+  padding: 0;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #e6dfcc;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.admin-users__toggle.is-on {
+  border-color: #43664e;
+  background: #43664e;
+}
+
+.admin-users__toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 150ms ease;
+}
+
+.admin-users__toggle.is-on .admin-users__toggle-knob {
+  transform: translateX(20px);
+}
+
+.admin-users__toggle:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+.admin-users__toggle:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Toggle on-state: the theme's yellow, not the active-status green. */
+.admin-users .admin-users__toggle.is-on {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
 }

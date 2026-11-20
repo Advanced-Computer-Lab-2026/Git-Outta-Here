@@ -19,6 +19,7 @@ const courseSlotSchema = new mongoose.Schema(
     startTime: { type: String, required: true, match: TIME_REGEX },
     endTime: { type: String, required: true, match: TIME_REGEX },
     room: { type: String, required: true, trim: true, uppercase: true },
+    instructor: { type: String, trim: true, default: '' },
     maxCapacity: { type: Number, required: true, min: 1, validate: positiveInt },
     assignedCount: { type: Number, default: 0, min: 0, validate: positiveInt },
   },
@@ -41,8 +42,9 @@ courseSlotSchema.pre('validate', function checkSlot(next) {
 
 // One group number per component type inside an offering.
 courseSlotSchema.index({ offering: 1, type: 1, groupNumber: 1 }, { unique: true });
-// Fast room-conflict lookups within a term.
+// Fast room-conflict and instructor-conflict lookups within a term.
 courseSlotSchema.index({ term: 1, day: 1, room: 1 });
+courseSlotSchema.index({ term: 1, day: 1, instructor: 1 });
 
 courseSlotSchema.statics.SLOT_TYPES = SLOT_TYPES;
 courseSlotSchema.statics.DAYS = DAYS;
