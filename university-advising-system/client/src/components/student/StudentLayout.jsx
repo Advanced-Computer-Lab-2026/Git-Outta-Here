@@ -28,7 +28,7 @@ const normalNavigationGroups = [
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/student/swaps', label: 'Schedule Swap Requests' },
+      { to: '/student/swaps', label: 'Schedule Swap' },
     ],
   },
 ];

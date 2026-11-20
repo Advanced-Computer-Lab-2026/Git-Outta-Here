@@ -357,46 +357,107 @@ exports.remove = async (req, res, next) => {
 };
 
 // Req 128: Import multiple courses from CSV
+// Every message says what is wrong and how to fix it. Row errors come back as
+// { row, courseCode, problems: [...] } so the client can group them per row.
+const REQUIRED_CSV_COLUMNS = ['courseCode', 'courseName', 'creditHours', 'courseType', 'offeringSeason'];
+const VALID_SEASONS = ['Winter', 'Spring', 'Summer'];
+
+const removeUploadedFile = (file) => {
+  if (file && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+};
+
+const quote = (value) => `"${String(value).trim()}"`;
+
 exports.importCSV = async (req, res, next) => {
   if (!req.file) {
-    return errorResponse(res, 'No CSV file uploaded', 400);
+    return errorResponse(res, 'No file selected. Choose a .csv file, then click Upload.', 400);
+  }
+
+  // An Excel workbook (.xlsx) is a zip file and starts with "PK".
+  try {
+    const fd = fs.openSync(req.file.path, 'r');
+    const head = Buffer.alloc(4);
+    fs.readSync(fd, head, 0, 4, 0);
+    fs.closeSync(fd);
+    if (head[0] === 0x50 && head[1] === 0x4b) {
+      removeUploadedFile(req.file);
+      return errorResponse(
+        res,
+        'This looks like an Excel file, not a CSV. In Excel, choose File > Save As > CSV (Comma delimited), then upload the new file.',
+        400
+      );
+    }
+  } catch (err) {
+    removeUploadedFile(req.file);
+    return next(err);
   }
 
   const results = [];
   const errors = [];
   let rowIndex = 1;
+  let responded = false;
 
-  fs.createReadStream(req.file.path)
-    .pipe(csv())
+  const stream = fs.createReadStream(req.file.path);
+  const parser = csv({
+    // Excel adds an invisible BOM before the first header; drop it and stray spaces.
+    mapHeaders: ({ header }) => header.replace(/^﻿/, '').trim(),
+  });
+
+  parser.on('headers', (headers) => {
+    const missing = REQUIRED_CSV_COLUMNS.filter((column) => !headers.includes(column));
+    if (missing.length === 0) return;
+    responded = true;
+    stream.destroy();
+    parser.destroy();
+    removeUploadedFile(req.file);
+    const plural = missing.length > 1;
+    errorResponse(
+      res,
+      `Missing column${plural ? 's' : ''}: ${missing.join(', ')}. The first row must be the header. Add ${plural ? 'these columns' : 'this column'} or check the spelling (it is case-sensitive).`,
+      400
+    );
+  });
+
+  stream
+    .pipe(parser)
     .on('data', (data) => {
+      if (responded) return;
       rowIndex++;
-      let rowErrors = [];
+      const rowErrors = [];
+      const courseCode = (data.courseCode || '').trim();
 
       // Validate required fields
-      if (!data.courseCode || !data.courseCode.trim()) rowErrors.push('Missing courseCode');
-      if (!data.courseName || !data.courseName.trim()) rowErrors.push('Missing courseName');
-      
-      const parsedCreditHours = Number(data.creditHours);
-      if (!data.creditHours || isNaN(parsedCreditHours) || parsedCreditHours < 1 || parsedCreditHours > 8) {
-        rowErrors.push('creditHours must be a valid number between 1 and 8');
+      if (!courseCode) rowErrors.push('Course code is empty. Add a code such as CSEN 401.');
+      if (!data.courseName || !data.courseName.trim()) rowErrors.push("Course name is empty. Add the course's full name.");
+
+      const rawCreditHours = (data.creditHours || '').trim();
+      const parsedCreditHours = Number(rawCreditHours);
+      if (!rawCreditHours) {
+        rowErrors.push('Credit hours is empty. Use a whole number from 1 to 8.');
+      } else if (!Number.isInteger(parsedCreditHours) || parsedCreditHours < 1 || parsedCreditHours > 8) {
+        rowErrors.push(`Credit hours is ${quote(rawCreditHours)}. Use a whole number from 1 to 8.`);
       }
 
-      if (!data.courseType || !['core', 'elective', 'huma'].includes(data.courseType.toLowerCase())) {
-        rowErrors.push('courseType must be core, elective, or huma');
+      const rawCourseType = (data.courseType || '').trim();
+      if (!rawCourseType) {
+        rowErrors.push('Course type is empty. Use core, elective or huma.');
+      } else if (!['core', 'elective', 'huma'].includes(rawCourseType.toLowerCase())) {
+        rowErrors.push(`Course type is ${quote(rawCourseType)}. Use core, elective or huma.`);
       }
 
-      // Validate offeringSeason (STRICT)
+      // Validate offeringSeason (any capitalization, stored as Winter / Spring / Summer)
       let parsedSeasons = [];
       if (!data.offeringSeason || !data.offeringSeason.trim()) {
-         rowErrors.push('Missing offeringSeason');
+        rowErrors.push('Offering season is empty. Use Winter, Spring or Summer. Separate several with commas, e.g. "Winter, Spring".');
       } else {
-         const seasons = data.offeringSeason.split(',').map(s => s.trim());
-         const validSeasons = ['Winter', 'Spring', 'Summer'];
-         if (seasons.some(s => !validSeasons.includes(s))) {
-            rowErrors.push('offeringSeason must be Winter, Spring, or Summer');
-         } else {
-            parsedSeasons = seasons;
-         }
+        const seasons = data.offeringSeason.split(',').map((s) => s.trim()).filter(Boolean);
+        const normalized = seasons.map((s) => VALID_SEASONS.find((v) => v.toLowerCase() === s.toLowerCase()));
+        const invalid = seasons.filter((_, i) => !normalized[i]);
+        if (invalid.length > 0) {
+          rowErrors.push(`Offering season ${invalid.map(quote).join(', ')} isn't valid. Use Winter, Spring or Summer.`);
+        } else {
+          parsedSeasons = [...new Set(normalized)];
+        }
       }
 
       // Validate or auto-calculate recommendedSemesters (e.g., "5,6" or "5")
@@ -409,14 +470,15 @@ exports.importCSV = async (req, res, next) => {
         || data.semester;
 
       if (rawSemesters !== undefined && String(rawSemesters).trim() !== '') {
-        const sems = String(rawSemesters).split(',').map(s => parseInt(s.trim(), 10));
-        if (sems.some(s => isNaN(s) || s < 1 || s > 10)) {
-          rowErrors.push('recommendedSemesters must be numbers between 1 and 10');
+        const parts = String(rawSemesters).split(',').map((s) => s.trim()).filter(Boolean);
+        const invalid = parts.filter((s) => !/^\d+$/.test(s) || Number(s) < 1 || Number(s) > 10);
+        if (invalid.length > 0) {
+          rowErrors.push(`Recommended semester ${invalid.map(quote).join(', ')} isn't valid. Use numbers from 1 to 10, e.g. "5" or "5, 7". Or leave it empty to fill it in automatically.`);
         } else {
-          parsedSemesters = sems;
+          parsedSemesters = parts.map(Number);
         }
-      } else if (data.courseCode && data.courseCode.trim()) {
-        parsedSemesters = getRecommendedSemesters(data.courseCode.trim(), parsedSeasons);
+      } else if (courseCode) {
+        parsedSemesters = getRecommendedSemesters(courseCode, parsedSeasons);
       } else {
         parsedSemesters = [1];
       }
@@ -424,62 +486,76 @@ exports.importCSV = async (req, res, next) => {
       if (parsedSeasons.length > 0 && parsedSemesters.length > 0) {
         const isWinterOnly = parsedSeasons.includes('Winter') && !parsedSeasons.includes('Spring');
         const isSpringOnly = parsedSeasons.includes('Spring') && !parsedSeasons.includes('Winter');
-        if (isWinterOnly && parsedSemesters.some(s => s % 2 === 0)) {
-          rowErrors.push('Winter courses can only use odd semesters');
-        } else if (isSpringOnly && parsedSemesters.some(s => s % 2 === 1)) {
-          rowErrors.push('Spring courses can only use even semesters');
+        const evenSemesters = parsedSemesters.filter((s) => s % 2 === 0);
+        const oddSemesters = parsedSemesters.filter((s) => s % 2 === 1);
+        if (isWinterOnly && evenSemesters.length > 0) {
+          rowErrors.push(`Winter courses run in odd semesters (1, 3, 5…), but this row has ${evenSemesters.join(', ')}. Change the semester or add Spring to the season.`);
+        } else if (isSpringOnly && oddSemesters.length > 0) {
+          rowErrors.push(`Spring courses run in even semesters (2, 4, 6…), but this row has ${oddSemesters.join(', ')}. Change the semester or add Winter to the season.`);
         }
       }
 
       // Validate faculty (default to MET if missing)
       const parsedFaculty = (data.faculty && data.faculty.trim()) || 'MET';
 
-      // Validate major (STRICT)
+      // Validate major (empty means BOTH)
       let parsedMajor = 'BOTH';
-      if (!data.major || !data.major.trim()) {
-         parsedMajor = 'BOTH';
-      } else {
-         parsedMajor = data.major.trim().toUpperCase();
-         if (!['CS', 'DMET', 'BOTH'].includes(parsedMajor)) {
-            rowErrors.push('major must be CS, DMET, or BOTH');
-         }
+      if (data.major && data.major.trim()) {
+        parsedMajor = data.major.trim().toUpperCase();
+        if (!['CS', 'DMET', 'BOTH'].includes(parsedMajor)) {
+          rowErrors.push(`Major is ${quote(data.major)}. Use CS, DMET or BOTH. Or leave it empty for both.`);
+        }
       }
 
       // Process prerequisites
       let parsedPrereqs = [];
       if (data.prerequisites !== undefined) {
-         parsedPrereqs = data.prerequisites.split(',').map(s => s.trim()).filter(Boolean);
+        parsedPrereqs = data.prerequisites.split(',').map((s) => s.trim()).filter(Boolean);
       }
 
-      // Contact hours: auto-calculate from creditHours if not explicitly supplied or if all 0
-      const rawLecture = (data.lectureHours !== undefined && data.lectureHours !== '') ? Number(data.lectureHours) : null;
-      const rawTutorial = (data.tutorialHours !== undefined && data.tutorialHours !== '') ? Number(data.tutorialHours) : null;
-      const rawLab = (data.labHours !== undefined && data.labHours !== '') ? Number(data.labHours) : null;
+      // Contact hours: auto-calculate from creditHours if not supplied or all 0
+      const contactColumns = [
+        ['lectureHours', 'Lecture hours'],
+        ['tutorialHours', 'Tutorial hours'],
+        ['labHours', 'Lab hours'],
+      ];
+      const contact = {};
+      contactColumns.forEach(([key, label]) => {
+        const raw = data[key] !== undefined ? String(data[key]).trim() : '';
+        if (raw === '') {
+          contact[key] = null;
+        } else if (!/^\d+$/.test(raw)) {
+          rowErrors.push(`${label} is ${quote(raw)}. Use a whole number, or leave it empty.`);
+          contact[key] = null;
+        } else {
+          contact[key] = Number(raw);
+        }
+      });
 
-      let lectureHours = rawLecture ?? 0;
-      let tutorialHours = rawTutorial ?? 0;
-      let labHours = rawLab ?? 0;
+      let lectureHours = contact.lectureHours ?? 0;
+      let tutorialHours = contact.tutorialHours ?? 0;
+      let labHours = contact.labHours ?? 0;
 
-      const hasExplicitContactHours = (rawLecture !== null || rawTutorial !== null || rawLab !== null)
-        && (lectureHours > 0 || tutorialHours > 0 || labHours > 0);
+      const hasExplicitContactHours = lectureHours > 0 || tutorialHours > 0 || labHours > 0;
+      const totalContactHours = lectureHours + tutorialHours + labHours;
 
-      if (!hasExplicitContactHours && !isNaN(parsedCreditHours) && parsedCreditHours > 0) {
+      if (!hasExplicitContactHours && Number.isInteger(parsedCreditHours) && parsedCreditHours > 0) {
         const split = getContactHourSplit(parsedCreditHours);
         lectureHours = split.lectureHours;
         tutorialHours = split.tutorialHours;
         labHours = split.labHours;
-      } else if (lectureHours + tutorialHours + labHours > parsedCreditHours) {
-        rowErrors.push('The total of lecture, tutorial, and lab hours cannot exceed credit hours');
+      } else if (hasExplicitContactHours && totalContactHours > parsedCreditHours) {
+        rowErrors.push(`Contact hours (${lectureHours} + ${tutorialHours} + ${labHours} = ${totalContactHours}) are more than the ${rawCreditHours} credit hours. Lower them, or leave all three empty to fill them in automatically.`);
       }
 
       if (rowErrors.length > 0) {
-        errors.push(`Row ${rowIndex}: ${rowErrors.join(', ')}`);
+        errors.push({ row: rowIndex, courseCode, problems: rowErrors });
       } else {
         results.push({
-          courseCode: data.courseCode.trim(),
+          courseCode,
           courseName: data.courseName.trim(),
           creditHours: parsedCreditHours,
-          courseType: data.courseType.toLowerCase(),
+          courseType: rawCourseType.toLowerCase(),
           faculty: parsedFaculty,
           major: parsedMajor,
           recommendedSemester: parsedSemesters,
@@ -494,43 +570,41 @@ exports.importCSV = async (req, res, next) => {
       }
     })
     .on('end', async () => {
-      // Clean up uploaded file
-      fs.unlinkSync(req.file.path);
+      if (responded) return;
+      responded = true;
+      removeUploadedFile(req.file);
 
       if (errors.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'CSV validation failed. No courses were imported.',
-          errors: errors
-        });
+        return errorResponse(res, 'Nothing was imported.', 400, errors);
+      }
+
+      if (results.length === 0) {
+        return errorResponse(res, 'The file has no courses. Add at least one row under the header row.', 400);
       }
 
       try {
-         const bulkOps = results.map(course => ({
-            updateOne: {
-               filter: { courseCode: course.courseCode },
-               update: { $set: course },
-               upsert: true
-            }
-         }));
+        const bulkOps = results.map((course) => ({
+          updateOne: {
+            filter: { courseCode: course.courseCode },
+            update: { $set: course },
+            upsert: true,
+          },
+        }));
 
-         if (bulkOps.length === 0) {
-            return successResponse(res, null, 'CSV file was empty.');
-         }
-
-         const bulkResult = await Course.bulkWrite(bulkOps);
-         return successResponse(res, {
-            matched: bulkResult.matchedCount,
-            inserted: bulkResult.upsertedCount,
-            modified: bulkResult.modifiedCount
-         }, `Successfully imported ${results.length} courses!`, 201);
-
+        const bulkResult = await Course.bulkWrite(bulkOps);
+        return successResponse(res, {
+          matched: bulkResult.matchedCount,
+          inserted: bulkResult.upsertedCount,
+          modified: bulkResult.modifiedCount,
+        }, `Successfully imported ${results.length} courses!`, 201);
       } catch (err) {
-         next(err);
+        next(err);
       }
     })
     .on('error', (err) => {
-       if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-       next(err);
+      if (responded) return;
+      responded = true;
+      removeUploadedFile(req.file);
+      next(err);
     });
 };

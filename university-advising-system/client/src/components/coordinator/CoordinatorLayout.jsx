@@ -19,7 +19,7 @@ const navigationGroups = [
   },
   {
     key: 'people',
-    label: 'People',
+    label: 'Staff & Students',
     items: [
       { to: '/coordinator/advisors', label: 'Advisors' },
       { to: '/coordinator/students', label: 'Students' },
@@ -38,10 +38,10 @@ const navigationGroups = [
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/coordinator/requests/slot-changes', label: 'Slot Change Requests' },
-      { to: '/coordinator/requests/mandatory-removal', label: 'Mandatory Course Removal Requests' },
-      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam Requests' },
+      { to: '/coordinator/requests/slot-changes', label: 'Slot Change' },
+      { to: '/coordinator/requests/mandatory-removal', label: 'Course Removal' },
+      { to: '/coordinator/requests/extra-hours', label: 'Extra Hours' },
+      { to: '/coordinator/requests/exit-exams', label: 'Exit Exam' },
     ],
   },
   {
