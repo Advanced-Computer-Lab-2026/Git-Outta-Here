@@ -375,7 +375,7 @@ export default function AdvisorsPage() {
             columns={columns}
             data={filteredDirectory}
             keyField="_id"
-            className="coordinator-advisors__table sf-table"
+            className="coordinator-advisors__table"
             onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
           />
         )}

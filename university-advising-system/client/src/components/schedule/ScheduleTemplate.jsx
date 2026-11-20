@@ -332,15 +332,14 @@ export default function ScheduleTemplate() {
   );
 
   const listColumns = [
-    { key: 'major', title: 'Major', align: 'center', render: (value) => <span className="coordinator-advisors__name">{value}</span> },
-    { key: 'semester', align: 'center', title: 'Semester', render: (value) => value },
-    { key: 'studyGroup', align: 'center', title: 'Group', render: (value) => value },
-    { key: 'slots', align: 'center', title: 'Slots', render: (_, row) => (row.slots || []).length },
+    { key: 'major', title: 'Major', render: (value) => <span className="coordinator-advisors__name">{value}</span> },
+    { key: 'semester', title: 'Semester', render: (value) => value },
+    { key: 'studyGroup', title: 'Group', render: (value) => value },
+    { key: 'slots', title: 'Slots', render: (_, row) => (row.slots || []).length },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
       render: (_, row) => (
         <div className="template-list__actions">
           <button
@@ -374,7 +373,7 @@ export default function ScheduleTemplate() {
             data={templates}
             keyField="_id"
             onRowClick={(row) => setSearchParams({ edit: row._id })}
-            className="coordinator-advisors__table template-list__table sf-table"
+            className="coordinator-advisors__table template-list__table"
             emptyMessage="No templates yet."
           />
         </div>

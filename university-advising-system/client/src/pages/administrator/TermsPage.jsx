@@ -229,7 +229,6 @@ export default function TermsPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
       render: (_, term) => (
         <div className="admin-terms__row-actions">
           <button
@@ -324,7 +323,7 @@ export default function TermsPage() {
           columns={columns}
           data={terms}
           keyField="_id"
-          className="admin-terms__table sf-table"
+          className="admin-terms__table"
         />
       ))}
     </div>

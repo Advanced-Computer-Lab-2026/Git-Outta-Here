@@ -65,7 +65,6 @@ export default function StudentRegisteredCourses() {
       key: 'courseCode',
       title: 'Course Code',
       minWidth: 160,
-      render: (val) => <span style={{ fontWeight: 650, color: '#171717' }}>{val}</span>,
     },
     {
       key: 'courseName',
@@ -135,7 +134,7 @@ export default function StudentRegisteredCourses() {
           columns={columns}
           data={filteredCourses}
           keyField="courseCode"
-          className="admin-students__table sf-table"
+          className="admin-students__table"
           onRowClick={(row) =>
             navigate(`/student/registered-courses/${encodeURIComponent(row.courseCode)}`, {
               state: { course: row },

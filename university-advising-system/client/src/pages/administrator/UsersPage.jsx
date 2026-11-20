@@ -221,7 +221,7 @@ export default function UsersPage() {
           columns={columns}
           data={filteredUsers}
           keyField="_id"
-          className="admin-users__table sf-table"
+          className="admin-users__table"
         />
       )}
 

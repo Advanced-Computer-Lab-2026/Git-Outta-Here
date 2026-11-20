@@ -236,72 +236,6 @@
   color: #99978f;
 }
 
-.admin-offerings__table {
-  max-width: 100%;
-  overflow-x: auto !important;
-  border: 1px solid #e8e6e0 !important;
-  border-radius: 16px !important;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-offerings__table .data-table__table {
-  min-width: 640px;
-  border-collapse: separate !important;
-  border-spacing: 0;
-  color: #292929;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-offerings__table th {
-  padding: 16px 20px !important;
-  background: #f7f6f1 !important;
-  color: #62615c !important;
-  font-size: 12px !important;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-align: left !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.admin-offerings__table td {
-  max-width: 360px;
-  padding: 16px 20px !important;
-  border-bottom: 1px solid #f0efeb;
-  background: #fff !important;
-  color: #393939;
-  font-size: 14px !important;
-  text-align: left !important;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-
-.admin-offerings__table .data-table__row:last-child td {
-  border-bottom: 0;
-}
-
-.admin-offerings__table .data-table__row {
-  transition: background 140ms ease, box-shadow 140ms ease;
-}
-
-.admin-offerings__table .data-table__row td {
-  transition: background-color 140ms ease;
-}
-
-.admin-offerings__table .data-table__row.is-clickable {
-  cursor: pointer;
-}
-
-.admin-offerings__table .data-table__row:hover td,
-.admin-offerings__table .data-table__row.is-clickable:focus-visible td {
-  background: #f8efd0 !important;
-}
-
-.admin-offerings__table .data-table__row.is-clickable:focus {
-  outline: none;
-}
-
 .admin-offerings__course-code {
   font-weight: 650;
   color: #171717;
@@ -396,6 +330,14 @@
   box-sizing: border-box;
   text-align: center;
   justify-content: center;
+}
+
+.admin-offerings__table .data-table__table {
+  min-width: 640px;
+}
+
+.admin-offerings__table td {
+  max-width: 360px;
 }
 
 .admin-offerings__table th:last-child,
@@ -1643,7 +1585,6 @@
     width: 100%;
   }
 }
-
 
 /* --- Course Slot Schedule & Publication Filter Styles --- */
 .admin-offerings__status-btn-group {
@@ -2992,6 +2933,3 @@ select.admin-slot-modal__filter-input:disabled {
   background: #f0df8b;
   border-color: #d6bd4c;
 }
-
-
-

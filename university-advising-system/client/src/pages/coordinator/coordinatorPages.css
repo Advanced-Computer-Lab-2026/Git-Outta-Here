@@ -103,64 +103,6 @@
 
 /* ── Shared list table (matches adminStudents / adminUsers) ──────────────── */
 
-.coordinator-advisors__table {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  border-color: var(--admin-border) !important;
-  border-radius: var(--admin-radius) !important;
-  box-shadow: var(--admin-shadow-card);
-}
-
-.coordinator-advisors__table .data-table__table {
-  border-collapse: separate !important;
-  border-spacing: 0;
-  color: #292929;
-  font-family: var(--admin-font);
-}
-
-.coordinator-advisors__table th {
-  padding: 16px 20px !important;
-  background: var(--admin-surface-tint) !important;
-  color: var(--admin-faint) !important;
-  font-size: 12px !important;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-align: left !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.coordinator-advisors__table td {
-  padding: 16px 20px !important;
-  border-bottom: 1px solid #f0efeb;
-  background: var(--admin-surface) !important;
-  color: var(--admin-body);
-  font-size: 14px !important;
-  text-align: left !important;
-  vertical-align: middle;
-}
-
-.coordinator-advisors__table .data-table__row:last-child td {
-  border-bottom: 0;
-}
-
-.coordinator-advisors__table .data-table__row td {
-  transition: background-color 140ms ease;
-}
-
-.coordinator-advisors__table .data-table__row.is-clickable {
-  cursor: pointer;
-}
-
-.coordinator-advisors__table .data-table__row.is-clickable:hover td,
-.coordinator-advisors__table .data-table__row.is-clickable:focus-visible td {
-  background: #f8efd0 !important;
-}
-
-.coordinator-advisors__table .data-table__row.is-clickable:focus {
-  outline: none;
-}
-
 .coordinator-advisors__name {
   color: var(--admin-ink);
   font-weight: 600;
@@ -270,12 +212,6 @@
   margin: 4px 0 0;
   color: var(--admin-muted);
   font-size: 13px;
-}
-
-.coordinator-advisors__table--embedded {
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none;
 }
 
 /* ── Advisor details dialog ──────────────────────────────────────────────── */
@@ -389,11 +325,6 @@
 @media (max-width: 700px) {
   .coordinator-advisors__filters {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .coordinator-advisors__table th,
-  .coordinator-advisors__table td {
-    padding: 13px 14px !important;
   }
 
   .coordinator-dialog {

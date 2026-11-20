@@ -522,7 +522,6 @@ export default function AdvisorExtraHoursRequestsPage() {
     {
       title: 'Actions',
       key: 'actions',
-      align: 'center',
       render: (_, req) => (
         <div className="admin-offerings__row-actions">
           {(req.displayStatus || req.status) === 'PENDING' && (

@@ -49,24 +49,6 @@
   transform: none;
 }
 
-.admin-activity-history__table .data-table__row.is-clickable {
-  cursor: pointer;
-  transition: background 140ms ease, box-shadow 140ms ease;
-}
-
-.admin-activity-history__table .data-table__row td {
-  transition: background-color 140ms ease;
-}
-
-.admin-activity-history__table .data-table__row:hover td,
-.admin-activity-history__table .data-table__row.is-clickable:focus-visible td {
-  background: #f8efd0 !important;
-}
-
-.admin-activity-history__table .data-table__row.is-clickable:focus {
-  outline: none;
-}
-
 .admin-activity-details {
   gap: 24px;
 }

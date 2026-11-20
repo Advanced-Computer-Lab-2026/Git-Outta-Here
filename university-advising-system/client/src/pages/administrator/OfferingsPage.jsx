@@ -429,7 +429,6 @@ export default function OfferingsPage() {
       title: 'Actions',
       key: 'actions',
       nowrap: true,
-      align: 'center',
       render: (_, offering) => user?.role === 'administrator' ? (
         <div className="admin-offerings__row-actions">
           <button

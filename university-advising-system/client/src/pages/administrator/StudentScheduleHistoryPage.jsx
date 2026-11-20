@@ -136,7 +136,7 @@ export default function StudentScheduleHistoryPage() {
           columns={columns}
           data={logs}
           keyField="_id"
-          className="admin-student-history__table sf-table"
+          className="admin-student-history__table"
           emptyMessage="No schedule processing or reopening actions recorded yet."
         />
       )}

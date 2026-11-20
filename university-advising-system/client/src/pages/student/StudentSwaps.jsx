@@ -234,7 +234,7 @@ export default function StudentSwaps() {
             columns={columns}
             data={myRows}
             keyField="_id"
-            className="coordinator-advisors__table template-list__table sf-table"
+            className="coordinator-advisors__table template-list__table"
             emptyMessage="You haven't made any swap requests."
           />
         ) : (
@@ -243,7 +243,7 @@ export default function StudentSwaps() {
             columns={eligibleColumns}
             data={eligibleRows}
             keyField="_id"
-            className="coordinator-advisors__table template-list__table sf-table"
+            className="coordinator-advisors__table template-list__table"
             emptyMessage="No students currently want to swap into your group."
           />
         )}

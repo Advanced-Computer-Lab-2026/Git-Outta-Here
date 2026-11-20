@@ -53,23 +53,6 @@
 }
 
 /* Headers start where their data starts. Rows open the template on click. */
-.coordinator-advisors .template-list__table th,
-.coordinator-advisors .template-list__table td,
-.coordinator-advisors .template-list__table td:first-child {
-  text-align: left !important;
-}
-
-.template-list__table .data-table__row.is-clickable {
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.template-list__table .data-table__row.is-clickable:hover,
-.template-list__table .data-table__row.is-clickable:focus-visible {
-  background: #faf3e5;
-  outline: none;
-}
-
 /* Toolbar + table as one block, so the page's 24px section gap doesn't push them apart. */
 .template-list {
   display: flex;
@@ -90,10 +73,6 @@
 }
 
 /* Header starts where the button starts, like the other columns' headers and data. */
-.coordinator-advisors .template-list__table th:last-child {
-  text-align: left !important;
-}
-
 .template-list__table .template-list__actions {
   justify-content: flex-end;
 }
@@ -145,11 +124,6 @@
 .coordinator-advisors .template-students__table .data-table__table {
   table-layout: fixed;
   width: 100%;
-}
-
-.coordinator-advisors .template-students__table th,
-.coordinator-advisors .template-students__table td {
-  text-align: left !important;
 }
 
 .coordinator-advisors .template-students__table th:first-child {

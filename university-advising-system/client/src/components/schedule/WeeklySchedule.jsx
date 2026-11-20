@@ -221,7 +221,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       key: 'actions',
       title: 'Action',
       minWidth: 120,
-      align: 'right',
       render: (_, req) =>
         req.status === 'Pending' ? (
           <button
@@ -419,7 +418,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             columns={slotRequestColumns}
             data={mySlots}
             keyField="_id"
-            className="admin-students__table"
+            className="data-table--card"
             onRowClick={(row) =>
               setSelectedDetailRequest({
                 ...row,

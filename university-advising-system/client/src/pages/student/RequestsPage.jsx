@@ -125,7 +125,6 @@ export default function RequestsPage() {
       key: 'actions',
       title: 'Action',
       minWidth: 120,
-      align: 'right',
       render: (_, req) =>
         req.status === 'Pending' ? (
           <button

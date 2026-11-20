@@ -360,73 +360,6 @@
   color: #a12c2c;
 }
 
-.admin-students__table {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  border-color: #e8e6e0 !important;
-  border-radius: 16px !important;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-students__table .data-table__table {
-  border-collapse: separate !important;
-  border-spacing: 0;
-  color: #292929;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-students__table th {
-  padding: 16px 20px !important;
-  background: #f7f6f1 !important;
-  color: #62615c !important;
-  font-size: 12px !important;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-align: left !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.admin-students__table td {
-  padding: 16px 20px !important;
-  border-bottom: 1px solid #f0efeb;
-  background: #fff !important;
-  color: #393939;
-  font-size: 14px !important;
-  text-align: left !important;
-  vertical-align: middle;
-}
-
-.admin-students__table td:first-child {
-  color: #171717;
-  font-weight: 600;
-}
-
-.admin-students__table .data-table__row:last-child td {
-  border-bottom: 0;
-}
-
-.admin-students__table .data-table__row {
-  transition: background 140ms ease, box-shadow 140ms ease;
-}
-
-.admin-students__table .data-table__row td {
-  transition: background-color 140ms ease;
-}
-
-.admin-students__table .data-table__row.is-clickable {
-  cursor: pointer;
-}
-
-.admin-students__table .data-table__row:hover td,
-.admin-students__table .data-table__row.is-clickable:focus-visible td {
-  background: #f8efd0 !important;
-}
-
-.admin-students__table .data-table__row.is-clickable:focus {
-  outline: none;
-}
-
 @media (max-width: 1020px) {
   .admin-students__filters--students {
     flex-wrap: wrap;
@@ -462,11 +395,6 @@
 
   .admin-students__filter-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-students__table th,
-  .admin-students__table td {
-    padding: 13px 14px !important;
   }
 }
 
@@ -673,4 +601,3 @@
   outline: 3px solid rgba(244, 231, 161, 0.45);
   outline-offset: 2px;
 }
-

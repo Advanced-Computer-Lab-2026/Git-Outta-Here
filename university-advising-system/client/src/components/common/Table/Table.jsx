@@ -1,5 +1,22 @@
 import React from 'react';
+import '../../../styles/components/table.css';
 
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"]';
+
+/** Builds the className and CSS-variable style for a header or body cell from its column definition. */
+function getCellProps(col) {
+  return {
+    className: col.nowrap ? 'data-table__cell--nowrap' : undefined,
+    style: col.minWidth ? { '--cell-min-width': typeof col.minWidth === 'number' ? `${col.minWidth}px` : col.minWidth } : undefined,
+  };
+}
+
+/**
+ * Generic data table.
+ *
+ * columns: [{ key, title, render?(value, row), nowrap?, minWidth? }]
+ * Looks are defined once in styles/components/table.css; every cell is left-aligned.
+ */
 export default function Table({
   columns = [],
   data = [],
@@ -10,23 +27,17 @@ export default function Table({
   rowClassName,
   emptyMessage = 'No records found.',
 }) {
+  const tableStyle = minWidth
+    ? { '--table-min-width': typeof minWidth === 'number' ? `${minWidth}px` : minWidth }
+    : undefined;
+
   return (
-    <div className={`data-table ${className}`} style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#FFFFFF' }}>
-      <table className="data-table__table" style={{ width: '100%', minWidth, borderCollapse: 'collapse', textAlign: 'left', background: '#FFFFFF' }}>
+    <div className={`data-table ${className}`}>
+      <table className="data-table__table" style={tableStyle}>
         <thead>
-          <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-            {columns.map(col => (
-              <th
-                key={col.key}
-                style={{
-                  padding: '0.75rem 1rem',
-                  fontSize: '0.85rem',
-                  color: '#64748b',
-                  textAlign: col.align || 'left',
-                  whiteSpace: col.nowrap ? 'nowrap' : undefined,
-                  minWidth: col.minWidth,
-                }}
-              >
+          <tr>
+            {columns.map((col) => (
+              <th key={col.key} {...getCellProps(col)}>
                 {col.title}
               </th>
             ))}
@@ -35,27 +46,24 @@ export default function Table({
         <tbody>
           {data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>{emptyMessage}</td>
+              <td colSpan={columns.length} className="data-table__empty">{emptyMessage}</td>
             </tr>
           ) : (
-            data.map(row => {
+            data.map((row) => {
               const customRowClass = typeof rowClassName === 'function' ? rowClassName(row) : (rowClassName || '');
-              const rowClasses = [onRowClick ? 'data-table__row is-clickable' : 'data-table__row', customRowClass].filter(Boolean).join(' ');
+              const rowClasses = [onRowClick ? 'data-table__row is-clickable' : 'data-table__row', customRowClass]
+                .filter(Boolean)
+                .join(' ');
               return (
                 <tr
                   key={row[keyField]}
                   className={rowClasses}
-                  style={{ borderBottom: '1px solid #f1f5f9' }}
                   onClick={onRowClick ? (event) => {
-                    if (event.target.closest('button, a, input, select, textarea, [role="button"]')) {
-                      return;
-                    }
+                    if (event.target.closest(INTERACTIVE_SELECTOR)) return;
                     onRowClick(row);
                   } : undefined}
                   onKeyDown={onRowClick ? (event) => {
-                    if (event.target !== event.currentTarget) {
-                      return;
-                    }
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       onRowClick(row);
@@ -64,18 +72,8 @@ export default function Table({
                   tabIndex={onRowClick ? 0 : undefined}
                   aria-label={onRowClick ? `View ${row.fullName || 'record'} details` : undefined}
                 >
-                  {columns.map(col => (
-                    <td
-                      key={col.key}
-                      style={{
-                        padding: '0.75rem 1rem',
-                        fontSize: '0.9rem',
-                        background: 'inherit',
-                        textAlign: col.align || 'left',
-                        whiteSpace: col.nowrap ? 'nowrap' : undefined,
-                        minWidth: col.minWidth,
-                      }}
-                    >
+                  {columns.map((col) => (
+                    <td key={col.key} {...getCellProps(col)}>
                       {col.render ? col.render(row[col.key], row) : row[col.key]}
                     </td>
                   ))}

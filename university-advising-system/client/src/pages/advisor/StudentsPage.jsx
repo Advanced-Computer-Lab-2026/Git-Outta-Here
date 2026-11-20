@@ -309,7 +309,7 @@ export default function AdvisorStudentsPage() {
     modalFilters.pendingRequest.length + modalFilters.academicStanding.length;
 
   const columns = [
-    { key: 'fullName', title: 'Full Name', render: (val) => <span style={{ fontWeight: '500' }}>{val || 'N/A'}</span> },
+    { key: 'fullName', title: 'Full Name', render: (val) => val || 'N/A' },
     { key: 'gucEmail', title: 'Email' },
     { key: 'studentID', title: 'Student ID' },
     { key: 'major', title: 'Major', render: (val) => val || 'N/A' },
@@ -391,7 +391,7 @@ export default function AdvisorStudentsPage() {
           columns={columns}
           data={displayedStudents}
           keyField="_rowId"
-          className="admin-students__table sf-table"
+          className="admin-students__table"
           onRowClick={(row) => navigate(`/advisor/students/${row.studentID}?tab=overview`)}
         />
       )}

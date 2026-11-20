@@ -358,7 +358,7 @@ export default function TemplateStudents() {
             columns={unassignedColumns}
             data={unassigned}
             keyField="_id"
-            className="coordinator-advisors__table template-students__table sf-table"
+            className="coordinator-advisors__table template-students__table"
             emptyMessage={`No unassigned ${template.major} semester ${template.semester} students.`}
           />
         ) : (
@@ -366,7 +366,7 @@ export default function TemplateStudents() {
             columns={assignedColumns}
             data={assigned}
             keyField="_id"
-            className="coordinator-advisors__table template-students__table sf-table"
+            className="coordinator-advisors__table template-students__table"
             emptyMessage="No students are assigned to this group yet."
           />
         )}

@@ -455,7 +455,7 @@ export default function StudentManagement({ role }) {
   };
 
   const columns = [
-    { key: 'fullName', title: 'Full Name', render: (val) => <span style={{ fontWeight: '500' }}>{val}</span> },
+    { key: 'fullName', title: 'Full Name'},
     { key: 'gucEmail', title: 'Email' },
     { key: 'studentId', title: 'Student ID' },
     { key: 'studentType', title: 'Student Type', render: (val) => formatStudentType(val) },
@@ -469,7 +469,6 @@ export default function StudentManagement({ role }) {
     {
       key: 'actions',
       title: 'Actions',
-      align: 'center',
       nowrap: true,
       minWidth: role === 'coordinator' ? 580 : 100,
       render: (_, row) => {
@@ -774,7 +773,7 @@ export default function StudentManagement({ role }) {
           columns={displayedColumns}
           data={visibleStudents}
           keyField="studentId"
-          className="admin-students__table sf-table"
+          className="admin-students__table"
           onRowClick={(row) => navigate(`/${role === 'administrator' ? 'admin' : role}/students/${row._id}`)}
         />
       )}

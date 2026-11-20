@@ -776,7 +776,6 @@ export default function CoursesPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
       render: (_, course) => {
         const label = course.courseCode || course.courseName || 'course';
         return user?.role === 'administrator' ? (
