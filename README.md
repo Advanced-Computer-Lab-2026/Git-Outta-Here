@@ -31,10 +31,20 @@ Managing academic schedules and degree audits manually is error-prone and time-c
     - User account provisioning and role management.
 
 ## 🛠 Tech Stack
-- **Frontend**: React.js, Vite, Axios, Socket.IO Client, React Context API (State Management).
+- **Frontend**: React 18, Vite 5, React Router 6, Axios, Socket.IO Client, React Context API (State Management). Plain CSS organized around shared design tokens (see [Frontend Architecture](#-frontend-architecture)).
 - **Backend**: Node.js, Express.js, Socket.IO, JWT (Authentication), Multer (CSV Uploads).
 - **Database**: MongoDB (Mongoose ODM).
 - **Utilities**: Bcrypt (Password Hashing), JSON Web Tokens, PDFKit (Transcript generation).
+
+## 🎨 Frontend Architecture
+The client (`university-advising-system/client/src`) is organized so that look and behavior live in one place each:
+
+- **One layout for every role**: `components/layout/AppShell.jsx` renders the sidebar, top bar, account menu and logout dialog. A small config per role (`components/layout/roles/`) supplies the navigation, page titles and back behavior.
+- **Centralized styles**: `styles/tokens.css` defines colors, type, radius, shadow and spacing; `styles/components/` holds the shared buttons, tables, filter bar, filter drawer and dialogs. Each page or component keeps only its layout in a `<Name>.css` next to it.
+- **No inline styles**: values that come from data are passed as CSS custom properties.
+- **Shared building blocks**: `Table`, `SearchBar`, `Filter`, `FilterDrawer` and `Modal` in `components/common/`.
+
+See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [docs/frontend/page_map.md](docs/frontend/page_map.md) for every route with its components and services, and `university-advising-system/UI_UX_DESIGN_GUIDELINES.md` for the design rules.
 
 ## 📂 Project Structure
 ```text
@@ -43,11 +53,14 @@ Managing academic schedules and degree audits manually is error-prone and time-c
 │   ├── api/                    # Detailed REST API specifications
 │   ├── file_details/           # Deep dive into client and server logic
 │   ├── file_structure/         # Visual maps of the codebase
-│   ├── frontend/              # Page maps and UI architecture
+│   ├── frontend/               # Page map and styling conventions
 │   └── testing/                # Verification and seeding guides
 └── university-advising-system/ # Main Application Root
-    ├── client/                 # React frontend application
-    └── server/                 # Node.js/Express backend API
+    ├── client/                 # React frontend (Vite)
+    │   └── src/                # components, pages, routes, services, styles, context, hooks, utils
+    ├── server/                 # Node.js/Express backend API
+    ├── UI_UX_DESIGN_GUIDELINES.md  # Design system and UX rules
+    └── refactor-reference/     # Screenshots and tooling used to verify the frontend refactor
 ```
 
 ## ⚙️ Installation & Setup
@@ -76,10 +89,15 @@ Managing academic schedules and degree audits manually is error-prone and time-c
    GOOGLE_REDIRECT_URI=http://localhost:5173/student/calendar/callback
    UNIVERSITY_TIMEZONE=Africa/Cairo
    ```
-4. **Run the application**:
+4. **Seed demo data** (optional, from the repository root; it empties the collections it seeds before inserting, so do not run it against data you want to keep; accounts are listed in `docs/testing/SEED_DATA_SUMMARY.md`):
+   ```bash
+   npm run seed
+   ```
+5. **Run the application** (API on port 5000, client on port 5173):
    ```bash
    npm run dev
    ```
+   Build the client for production with `npm run build`.
 
 ## 🧪 Testing & Verification
 The system includes a standalone test suite to verify core requirements.

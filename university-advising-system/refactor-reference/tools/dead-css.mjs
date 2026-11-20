@@ -83,7 +83,7 @@ const stripPseudoGroups = (sel) => {
 };
 const classesOf = (sel) => [...stripPseudoGroups(sel).matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
 
-const cssFiles = walk(SRC, ['.css']).filter((f) => !/[\/]styles[\/]/.test(f));
+const cssFiles = walk(SRC, ['.css']).filter((f) => !f.split(path.sep).join('/').includes('/styles/')); // shared design-system files are never pruned
 const stats = { files: 0, rules: 0, selectors: 0, bytes: 0 };
 const perFile = [];
 

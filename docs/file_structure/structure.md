@@ -1,55 +1,73 @@
 # Project File Structure
 
-This document provides a visual representation of the project's file organization.
+Top-level layout of the repository. The client and server trees are detailed in [client_structure.md](client_structure.md) and [server_structure.md](server_structure.md).
 
 ```text
 .
-├── docs/                       # Project documentation
-│   └── file_structure/          # File structure documentation
-│       └── structure.md        # This file
-├── university-advising-system/ # Main application root
-│   ├── AI_RULES.md             # Project AI guidelines
-│   ├── client/                 # Frontend application (React)
-│   │   ├── public/             # Static assets
-│   │   └── src/                # Application source code
-│   │       ├── assets/         # Images and icons
-│   │       ├── components/     # Reusable UI components
-│   │       │   ├── administrator/ # Admin-specific components
-│   │       │   ├── advisor/       # Advisor-specific components
-│   │       │   ├── auth/          # Authentication components
-│   │       │   ├── common/        # Shared global components
-│   │       │   ├── coordinator/  # Coordinator-specific components
-│   │       │   ├── extraHours/    # Extra hours and payment components
-│   │       │   ├── graduation/    # Graduation tracking components
-│   │       │   ├── schedule/      # Scheduling and swap components
-│   │       │   └── student/       # Student-specific components
-│   │       ├── context/       # React Context for state management
-│   │       ├── hooks/           # Custom React hooks
-│   │       ├── pages/           # Page-level components (Route views)
-│   │       │   ├── administrator/
-│   │       │   ├── advisor/
-│   │       │   ├── auth/
-│   │       │   ├── coordinator/
-│   │       │   └── student/
-│   │       ├── routes/         # Routing configuration and guards
-│   │       ├── services/        # API service layers
-│   │       ├── utils/           # Helper functions and validators
-│   │       ├── App.jsx        # Main Application component
-│   │       └── main.jsx        # React entry point
-│   ├── server/                 # Backend application (Node.js/Express)
-│   │   ├── config/             # Database and environment configuration
-│   │   ├── controllers/         # Request handlers (Business logic)
-│   │   ├── middleware/          # Express middleware (Auth, Roles, Errors)
-│   │   ├── models/              # MongoDB Mongoose schemas
-│   │   ├── routes/              # API endpoint definitions
-│   │   ├── services/           # Core business logic services
-│   │   ├── seed/                # Database seeding scripts and data
-│   │   ├── utils/               # Backend utility functions
-│   │   ├── validators/         # Request validation logic
-│   │   └── server.js            # Entry point for the backend server
-│   ├── package-lock.json           # Root dependencies lock file
-│   ├── package.json                # Root package configuration
-│   └── README.md                   # Project overview
-├── README.md                   # Project overview
-└── requirements.xlsx           # Project requirements specification
+├── AGENTS.md                           # Project guidelines for AI assistants (includes the documentation sync protocol)
+├── README.md                           # Project overview: motivation, tech stack, installation, features
+├── requirements.xlsx                   # Project requirements specification
+├── diag-slot.js                        # Standalone diagnostic script for slot data
+├── ai-chat-logs/                       # Logs of AI-assisted work, one folder or file per contributor
+├── UI-UX/                              # Design reference images (login page, coordinator dashboard)
+├── tests/                              # Repository-level test scripts
+├── docs/                               # Project documentation
+│   ├── api/                            # HTTP contract per feature (authentication, students, courses, offerings, payments, ...)
+│   ├── file_details/                   # Per-feature trace: route -> controller -> service -> model (server) and page -> component -> service (client)
+│   │   ├── client/                     # Client feature groups
+│   │   └── server/                     # Server feature groups
+│   ├── file_structure/                 # File structure documentation
+│   │   ├── structure.md                # This file
+│   │   ├── client_structure.md         # Every file in client/, generated from the filesystem
+│   │   └── server_structure.md         # Every file in server/
+│   ├── frontend/                       # Frontend documentation
+│   │   ├── page_map.md                 # All pages, URLs and access per role
+│   │   └── styling.md                  # Styling conventions: tokens, shared styles, class naming, inline-style rule
+│   └── testing/                        # Test guide, seed data summary and test scripts
+├── package-lock.json                   # Repository-level lock file
+└── university-advising-system/         # Application workspace (client and server)
+    ├── AI_RULES.md                     # Rules for AI assistants (no pushing without permission)
+    ├── UI_UX_DESIGN_GUIDELINES.md      # UI/UX design system and de-slop guidelines
+    ├── package.json                    # Workspace scripts (dev, build, seed) and workspaces: client, server
+    ├── package-lock.json               # Workspace lock file
+    ├── invalid_test_courses.csv        # Sample course import file that fails validation
+    ├── valid_test_courses.csv          # Sample course import file that passes validation
+    ├── client/                         # Frontend application (React 18 + Vite); see client_structure.md
+    │   ├── public/                     # Static assets
+    │   ├── src/                        # Application source
+    │   │   ├── assets/                 # Images and icons
+    │   │   ├── components/             # Reusable UI, including the shared layout (components/layout)
+    │   │   ├── context/                # React Context providers
+    │   │   ├── hooks/                  # Custom hooks
+    │   │   ├── pages/                  # Route-level pages per role, each with its own stylesheet
+    │   │   ├── routes/                 # Route table and guards
+    │   │   ├── services/               # API service layer
+    │   │   ├── styles/                 # Design tokens, shared component styles, layout styles, optional themes
+    │   │   ├── utils/                  # Helper functions
+    │   │   ├── App.jsx                 # Root component
+    │   │   ├── index.css               # Base resets
+    │   │   └── main.jsx                # Entry point (loads styles/main.css first)
+    │   ├── index.html                  # HTML entry point
+    │   └── vite.config.js              # Vite configuration (dev server proxies /api to the backend)
+    ├── server/                         # Backend application (Node.js / Express / MongoDB); see server_structure.md
+    │   ├── config/                     # Database and environment configuration
+    │   ├── controllers/                # Request handlers
+    │   ├── middleware/                 # Authentication, role and error middleware
+    │   ├── models/                     # Mongoose schemas
+    │   ├── routes/                     # API endpoint definitions
+    │   ├── seed/                       # Seeding scripts and data
+    │   ├── services/                   # Business logic services
+    │   ├── tests/                      # Server test scripts
+    │   ├── uploads/                    # Uploaded files
+    │   ├── utils/                      # Backend helpers
+    │   ├── validators/                 # Request validation
+    │   ├── socket.js                   # Socket.IO setup for live notifications
+    │   └── server.js                   # Backend entry point
+    ├── tests/                          # Workspace-level test scripts
+    └── refactor-reference/             # Evidence and tooling from the frontend refactor
+        ├── before/                     # Baseline screenshots and computed-style snapshots taken before the refactor
+        ├── after/                      # Screenshots and snapshots of the current state
+        ├── tools/                      # Capture, comparison and codemod scripts (Playwright, pixel diff, per-element style diff)
+        ├── README.md                   # Which screenshot shows which standard page
+        └── STAGE3_INVENTORY.md         # CSS and code inventory taken before the refactor
 ```
