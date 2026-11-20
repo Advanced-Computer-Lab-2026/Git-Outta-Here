@@ -119,7 +119,11 @@ const walletHistory = (studentId, token) => {
 };
 const choose = (id, token, choice) => request(app).post(`/api/extra-hours/${id}/settlement-choice`).set(auth(token)).send({ choice });
 const pay = (id, token, body) => request(app).post(`/api/extra-hours/${id}/pay`).set(auth(token)).send(body);
-const refund = (id) => request(app).post(`/api/extra-hours/${id}/refund`).set(auth(sign(coordinatorUser, 'COORDINATOR'))).send({});
+// A request must be cancelled before its payment can be reversed (Req. 102).
+const refund = async (id) => {
+  await request(app).patch(`/api/extra-hours/${id}/cancel`).set(auth(sign(coordinatorUser, 'COORDINATOR'))).send({ reason: 'reversal' });
+  return request(app).post(`/api/extra-hours/${id}/refund`).set(auth(sign(coordinatorUser, 'COORDINATOR'))).send({});
+};
 const history = (id, token) => request(app).get(`/api/extra-hours/${id}/history`).set(auth(token));
 const document = (id, token) => request(app).get(`/api/extra-hours/${id}/document`).set(auth(token));
 const pdf = (id, token) =>
@@ -599,7 +603,7 @@ describe('Req. 93: retry a failed or cancelled gateway payment', () => {
     expect(await walletBalance(A)).toBe(800);
     expect(await approvedHours(A)).toBe(hoursBefore);
     const after = await ExtraHoursRequest.findById(r._id);
-    expect(after.settlementStatus).toBe('Awaiting Payment Choice');
+    expect(after.settlementStatus).toBe('Failed'); // still open: retry or defer
     expect(after.isApplied).toBe(false);
   });
 

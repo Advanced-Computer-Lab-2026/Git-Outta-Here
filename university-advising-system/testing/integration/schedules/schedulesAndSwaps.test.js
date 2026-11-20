@@ -1,5 +1,5 @@
 // Requirements 31-39, 49: weekly schedule, registered courses, whole-schedule swaps
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let nadia; let mona; let kareem; let ahmed; let sara; let coordinator; let advisorMina; let admin;
 beforeAll(async () => {
@@ -151,7 +151,7 @@ describe('Req 35-39: whole-schedule swaps', () => {
     return model('SwapRequest').create({ requester: student._id, requesterGroup: group, desiredGroups: wants, term: 'Winter 2026', status: 'Open' });
   };
 
-  knownBug('BUG-012', 'TC-076: a student whose group is desired sees the request even if they have no swap request of their own', async () => {
+  test('TC-076: a student whose group is desired sees the request even if they have no swap request of their own', async () => {
     const seen = await api.get('/api/schedules/swaps/eligible', mona);
     expect(seen.status).toBe(200);
     expect(seen.body.data.length).toBe(1);

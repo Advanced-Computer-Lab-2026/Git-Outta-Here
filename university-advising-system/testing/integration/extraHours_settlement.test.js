@@ -341,7 +341,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
 
     // Verify request is STILL open and hours are NOT credited
     const reqAfterFail = await ExtraHoursRequest.findById(extraReq._id);
-    expect(reqAfterFail.settlementStatus).toBe('Awaiting Payment Choice');
+    expect(reqAfterFail.settlementStatus).toBe('Failed'); // still open: the student may retry or defer
     expect(reqAfterFail.isApplied).toBe(false);
 
     const studentAfterFail = await Student.findById(studentDoc._id);

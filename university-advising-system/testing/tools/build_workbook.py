@@ -389,14 +389,14 @@ def main():
                         sum(1 for c in cs if c[10] in ('Manual only', 'Dropped')), ', '.join(c[0] for c in cs)])
     write_sheet(wb, 'Traceability', ['Req', 'Cases', 'Automated', 'Pending', 'Manual/Dropped', 'Test IDs'], tr_rows, {'Test IDs': 100})
 
-    # known bugs found by the tests
+    # bugs found by the tests (all fixed): read from BUG_REPORT.md
     bug_rows = []
-    for f in sorted(glob.glob(os.path.join(TESTING, '**', '*.test.js'), recursive=True)):
-        txt = open(f, encoding='utf8').read()
-        for bug, title in re.findall(r"knownBug\('(BUG-\d+)', '((?:[^'\\]|\\.)*)'", txt):
-            cases = ', '.join(sorted(set(re.findall(r'\b(?:TC-\d{3}|DB-\d{2}|X-\d{2})\b', title))))
-            bug_rows.append([bug, title.replace("\\'", "'"), cases, os.path.relpath(f, TESTING).replace(chr(92), '/')])
-    write_sheet(wb, 'Known Bugs', ['Bug', 'Failing expectation', 'Test cases', 'Test file'], bug_rows, {'Failing expectation': 90, 'Test cases': 24, 'Test file': 50})
+    report = open(os.path.join(TESTING, 'BUG_REPORT.md'), encoding='utf8').read()
+    for line in report.splitlines():
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if len(cells) == 7 and re.match(r'BUG-\d+$', cells[0]):
+            bug_rows.append([cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], 'Fixed'])
+    write_sheet(wb, 'Fixed Bugs', ['Bug', 'Area', 'Req', 'Test cases', 'What was wrong', 'Severity', 'Fix', 'Status'], bug_rows, {'What was wrong': 70, 'Fix': 70, 'Test cases': 28})
 
     path = os.path.join(TESTING, 'TEST_MASTER.xlsx')
     wb.save(path)

@@ -1,12 +1,13 @@
 // Requirements 83-88, 95-102: extra-hours request rules, listing, financial records, reversals
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 const F = require('../../helpers/factories');
 
-let mina; let kirollos; let coordinator; let admin; let ahmed; let sara; let layla; let dina;
+let mina; let kirollos; let nourhan; let coordinator; let admin; let ahmed; let sara; let layla; let dina;
 beforeAll(async () => {
   await connect();
   mina = await tokenFor(A.advisorMina.email);
   kirollos = await tokenFor(A.advisorKirollos.email);
+  nourhan = await tokenFor('nourhan.ahmed@guc.edu.eg'); // advisor of 64-10010 (semester 9)
   coordinator = await tokenFor(A.coordinator.email);
   admin = await tokenFor(A.admin.email);
   ahmed = await tokenFor(A.ahmed.email);
@@ -45,7 +46,7 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
     expect(res.status).toBe(404);
   });
 
-  knownBug('BUG-023', 'TC-282, TC-283, TC-151: a student not graduating within one year may add at most 3 hours above the standard allowance (allowance 30: 3 allowed, 4 refused)', async () => {
+  test('TC-282, TC-283, TC-151: a student not graduating within one year may add at most 3 hours above the standard allowance (allowance 30: 3 allowed, 4 refused)', async () => {
     const three = await F.course({ creditHours: 3 });
     const four = await F.course({ creditHours: 4 });
     const ok = await create(kirollos, '64-10008', [three]);
@@ -56,18 +57,18 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
     expect(blocked.status).toBe(400);
   });
 
-  knownBug('BUG-023', 'TC-152, TC-153, TC-281, TC-284: a student graduating within one year may reach the 34-hour maximum but never exceed it (allowance 24: 10 extra allowed, 11 refused)', async () => {
-    const ten = await F.course({ creditHours: 10 });
-    const eleven = await F.course({ creditHours: 11 });
-    const ok = await create(mina, '64-10010', [ten]);
+  test('TC-152, TC-153, TC-281, TC-284: a student graduating within one year may reach the 34-hour maximum but never exceed it (allowance 24: 10 extra allowed, 11 refused)', async () => {
+    const ten = [await F.course({ creditHours: 5 }), await F.course({ creditHours: 5 })];
+    const eleven = [await F.course({ creditHours: 5 }), await F.course({ creditHours: 6 })];
+    const ok = await create(nourhan, '64-10010', ten);
     await model('ExtraHoursRequest').deleteMany({});
-    const blocked = await create(mina, '64-10010', [eleven]);
+    const blocked = await create(nourhan, '64-10010', eleven);
     await model('ExtraHoursRequest').deleteMany({});
     expect(ok.status).toBeLessThan(300);
     expect(blocked.status).toBe(400);
   });
 
-  knownBug('BUG-024', 'TC-433: an advisor who is not assigned to the student cannot request extra hours for them', async () => {
+  test('TC-433: an advisor who is not assigned to the student cannot request extra hours for them', async () => {
     const c = await F.course({ creditHours: 2 });
     const res = await create(kirollos, '64-10001', [c]);
     await model('ExtraHoursRequest').deleteMany({});
@@ -99,7 +100,7 @@ describe('Req 84-87: coordinator list, search, filter, decision', () => {
     expect(none.body.data).toEqual([]);
   });
 
-  knownBug('BUG-025', 'TC-436: a request that was already approved or rejected cannot be decided again', async () => {
+  test('TC-436: a request that was already approved or rejected cannot be decided again', async () => {
     expect((await api.put(`/api/extra-hours/${pending._id}`, coordinator, { status: 'APPROVED', coordinatorResponse: 'ok' })).status).toBe(200);
     const again = await api.put(`/api/extra-hours/${pending._id}`, coordinator, { status: 'REJECTED', coordinatorResponse: 'changed' });
     expect(again.status).toBeGreaterThanOrEqual(400);
@@ -168,7 +169,7 @@ describe('Req 98-102: financial records and reversals', () => {
     expect((await api.get('/api/extra-hours?settlementStatus=Refunded', coordinator)).body.data).toEqual([]);
   });
 
-  knownBug('BUG-026', 'TC-102: a paid request that was never cancelled cannot be refunded', async () => {
+  test('TC-102: a paid request that was never cancelled cannot be refunded', async () => {
     const another = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 1 });
     expect((await api.post(`/api/extra-hours/${another._id}/pay`, ahmed, { paymentMethod: 'WALLET' })).status).toBe(200);
     const res = await api.post(`/api/extra-hours/${another._id}/refund`, coordinator, {});
@@ -190,7 +191,7 @@ describe('Req 98-102: financial records and reversals', () => {
     expect(tx.filter((t) => t.amount === 3200)).toHaveLength(1);
   });
 
-  knownBug('BUG-027', 'TC-178, TC-307: the refund also revokes the extra hours the payment had activated', async () => {
+  test('TC-178, TC-307: the refund also revokes the extra hours the payment had activated', async () => {
     expect((await F.studentDoc('64-10001')).approvedExtraHours).toBe(hoursBeforeRefund - 4);
   });
 

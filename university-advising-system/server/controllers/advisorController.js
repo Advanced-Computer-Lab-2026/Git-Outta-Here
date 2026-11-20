@@ -23,6 +23,7 @@ const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const advisingService = require('../services/advisingService');
 // Req. 120 — coordinator notifications for actionable requests.
 const notificationService = require('../services/notificationService');
@@ -195,8 +196,11 @@ exports.lookup = async (req, res, next) => {
     const { email } = req.query;
     if (!email) return errorResponse(res, 'Email query parameter is required', 400);
     const user = await User.findOne({ email }).select('fullName');
-    if (!user) return errorResponse(res, 'User not found', 404);
-    return successResponse(res, { fullName: user.fullName }, 'User found');
+    if (user) return successResponse(res, { fullName: user.fullName }, 'User found');
+    // Req. 11 — a registered staff member who has no account yet is shown by the registry name.
+    const staff = await RegisteredStaff.findOne({ email: String(email).trim().toLowerCase() }).select('fullName');
+    if (!staff) return errorResponse(res, 'User not found', 404);
+    return successResponse(res, { fullName: staff.fullName }, 'User found');
   } catch (err) { next(err) }
 };
 
@@ -1333,6 +1337,13 @@ exports.addBachelorProject = async (req, res, next) => {
     const { term } = req.body;
 
     if (!term) return errorResponse(res, 'Term is required', 400);
+    // Req. 60 — the project can only be taken in a Winter or Spring term.
+    if (!/^(Winter|Spring)/i.test(String(term).trim())) {
+      const termDoc = mongoose.Types.ObjectId.isValid(term) ? await AcademicTerm.findById(term).select('name').lean() : null;
+      if (!termDoc || !/^(Winter|Spring)/i.test(termDoc.name)) {
+        return errorResponse(res, 'The bachelor project can only be added in a Winter or Spring term', 400);
+      }
+    }
 
     // ---- Student lookup (restored) ----
     const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
@@ -1356,7 +1367,7 @@ exports.addBachelorProject = async (req, res, next) => {
     }
 
     // ---- Bachelor-project constraints ----
-    const validation = advisingService.validateBachelorProjectConstraints(draft.slots);
+    const validation = await advisingService.validateBachelorProjectConstraints(draft.slots);
     if (!validation.valid) return errorResponse(res, validation.message, 400);
 
     // ---- Duplicate guard on BOTH arrays ----
@@ -1400,6 +1411,37 @@ exports.addBachelorProject = async (req, res, next) => {
 
     await draft.save();
 
+    // Req. 60 — the project counts as extra hours: it goes through the extra-hours approval
+    // and payment flow, so a pending request is raised for it.
+    if (bachCourse) {
+      const termDoc = (mongoose.Types.ObjectId.isValid(term) ? await AcademicTerm.findById(term).lean() : null)
+        || await AcademicTerm.findOne({ name: draft.term }).lean();
+      const actingAdvisor = await Advisor.findOne({ user: req.user.id }).select('_id').lean();
+      const advisorId = student.advisor || actingAdvisor?._id;
+      const alreadyRequested = termDoc && await ExtraHoursRequest.exists({
+        student: student._id,
+        term: termDoc._id,
+        'courses.courseCode': 'BACH801',
+        status: { $in: ['PENDING', 'APPROVED'] },
+      });
+      if (termDoc && advisorId && !alreadyRequested) {
+        const hours = bachCourse.creditHours || 6;
+        await ExtraHoursRequest.create({
+          student: student._id,
+          advisor: advisorId,
+          term: termDoc._id,
+          courses: [{ course: bachCourse._id, courseCode: bachCourse.courseCode, courseName: bachCourse.courseName, creditHours: hours, isRepeated: false }],
+          requestedCreditHours: hours,
+          itemizedCost: {
+            totalHours: hours,
+            subtotals: [{ courseCode: bachCourse.courseCode, creditHours: hours, pricePerHour: 800, subtotal: hours * 800 }],
+            totalCost: hours * 800,
+          },
+          status: 'PENDING',
+        });
+      }
+    }
+
     if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
       setWorkflowStatus(student, 'Draft');
       student.blockingStep = 'Draft under revision by advisor';
@@ -1434,6 +1476,9 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
 
     const student = await Student.findOne(lookupQuery);
     if (!student) return errorResponse(res, 'Student not found', 404);
+
+    const reasonCheck = await advisingService.validateRemovalReason(student, reason);
+    if (!reasonCheck.valid) return errorResponse(res, reasonCheck.message, 400);
 
     const removalRequest = await MandatoryCourseRemovalRequest.create({
       student: student._id,

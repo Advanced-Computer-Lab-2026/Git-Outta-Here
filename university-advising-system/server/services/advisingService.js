@@ -171,7 +171,15 @@ const checkBachelorProjectEligibility = async (student) => {
   return true;
 };
 
-const validateBachelorProjectConstraints = (slots) => {
+const validateBachelorProjectConstraints = async (allSlots = []) => {
+  // One course can have several slots (lecture, tutorial, lab): count each course once.
+  const seenCodes = new Set();
+  const slots = allSlots.filter((slot) => {
+    const key = slot.courseCode || String(slot._id);
+    if (seenCodes.has(key)) return false;
+    seenCodes.add(key);
+    return true;
+  });
   if (slots.length > 4) {
     return { valid: false, message: "A student may take up to four courses total including the project. The schedule is already full." };
   }
@@ -179,8 +187,16 @@ const validateBachelorProjectConstraints = (slots) => {
   let coreCount = 0;
   let humanitiesCount = 0;
 
+  // Draft slots carry no course type, so core courses are counted from the catalogue (Req. 60).
+  const codes = [...new Set(slots.map((slot) => slot.courseCode).filter(Boolean))];
+  const catalogue = codes.length
+    ? await Course.find({ courseCode: { $in: codes } }).select('courseCode courseType').lean()
+    : [];
+  const typeByCode = new Map(catalogue.map((c) => [c.courseCode, c.courseType]));
+
   slots.forEach(slot => {
-    if (slot.courseType === 'core') coreCount++;
+    const type = slot.courseType || typeByCode.get(slot.courseCode);
+    if (type === 'core') coreCount++;
 
     const isHumanities = HUMANITIES_COURSE_CODES.includes(slot.courseCode) ||
                          (slot.courseName && slot.courseName.toLowerCase().includes('seminar'));
@@ -231,7 +247,7 @@ const calculateScheduleStatus = async (student) => {
     ExtraHoursRequest.find({
       student: student._id,
       status: 'APPROVED',
-      settlementStatus: { $in: ['Awaiting Payment Choice', 'Deferred to Next Installment'] },
+      settlementStatus: { $in: ['Awaiting Payment Choice', 'Failed', 'Deferred to Next Installment'] },
     }).select('settlementStatus').lean(),
     ProcessedSchedule.findOne({ student: student._id })
       .sort({ updatedAt: -1 })
@@ -247,7 +263,7 @@ const calculateScheduleStatus = async (student) => {
   if (processedStatus === 'Processed') return 'Processed';
   if (pendingSlotChange) return 'Change Request Pending';
   if (pendingExtraHours || pendingRemoval) return 'Pending Approval';
-  if (approvedExtraHours.some((r) => r.settlementStatus === 'Awaiting Payment Choice')) {
+  if (approvedExtraHours.some((r) => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) {
     return 'Awaiting Payment Choice';
   }
   if (processedStatus === 'Ready to Process') return 'Ready to Process';
@@ -303,9 +319,49 @@ const refreshWorkflowStatus = async (studentOrId) => {
   return status;
 };
 
+// Req. 64 — a removal is only valid for first makeup eligibility, second makeup eligibility
+// (one or two failed courses), or deferral (more than 157 completed hours, or a restricted pair).
+const DEFERRAL_HOURS_THRESHOLD = 157;
+const validateRemovalReason = async (student, reason) => {
+  const text = String(reason || '').toLowerCase();
+  if (/first\s+makeup/.test(text)) return { valid: true };
+
+  const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode creditHours').lean();
+
+  if (/second\s+makeup/.test(text)) {
+    const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
+    if (failed.size < 1 || failed.size > 2) {
+      return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
+    }
+    return { valid: true };
+  }
+
+  if (/restricted\s+pair/.test(text)) return { valid: true };
+
+  if (/deferral|157/.test(text)) {
+    const done = new Map();
+    records.forEach((r) => {
+      if (r.status === 'COMPLETED' && r.course) done.set(r.course.courseCode, r.course.creditHours || 0);
+    });
+    const hours = [...done.values()].reduce((a, b) => a + b, 0);
+    if (hours <= DEFERRAL_HOURS_THRESHOLD) {
+      return { valid: false, message: `A deferral needs more than ${DEFERRAL_HOURS_THRESHOLD} completed credit hours (student has ${hours})` };
+    }
+    return { valid: true };
+  }
+
+  return { valid: false, message: 'The reason must be first makeup, second makeup, or a deferral (more than 157 completed hours or a restricted pair)' };
+};
+
 const processRemovalRequest = async (requestId, status, note, respondedById) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
   if (!request) throw new Error('Request not found');
+  // Req. 69 — a request is decided once.
+  if (request.status !== 'PENDING') {
+    const error = new Error(`Request is already ${String(request.status).toLowerCase()}`);
+    error.statusCode = 400;
+    throw error;
+  }
 
   request.status = status;
   request.responseNote = note;
@@ -2427,6 +2483,7 @@ module.exports = {
   calculateScheduleStatus,
   refreshWorkflowStatus,
   processRemovalRequest,
+  validateRemovalReason,
   resolveAcademicTerm,
   getEligibleOtherCourses,
   getUnresolvedMandatoryCourses,

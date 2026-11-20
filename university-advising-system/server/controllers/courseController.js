@@ -354,6 +354,11 @@ exports.update = async (req, res, next) => {
 exports.remove = async (req, res, next) => {
   try {
     const { id } = req.params;
+    // Req. 21 — a course that already has offerings cannot be deleted.
+    const CourseOffering = require('../models/CourseOffering');
+    if (await CourseOffering.exists({ course: id })) {
+      return errorResponse(res, 'This course has offerings and cannot be deleted. Remove its offerings first.', 409);
+    }
     const course = await Course.findByIdAndDelete(id);
     if (!course) 
       return errorResponse(res, "Course not found", 404);
@@ -402,6 +407,7 @@ exports.importCSV = async (req, res, next) => {
 
   const results = [];
   const errors = [];
+  const seenCodes = new Set();
   let rowIndex = 1;
   let responded = false;
 
@@ -436,6 +442,8 @@ exports.importCSV = async (req, res, next) => {
 
       // Validate required fields
       if (!courseCode) rowErrors.push('Course code is empty. Add a code such as CSEN 401.');
+      else if (seenCodes.has(courseCode.toLowerCase())) rowErrors.push(`Course code ${quote(courseCode)} appears more than once in this file. Keep one row per course.`);
+      else seenCodes.add(courseCode.toLowerCase());
       if (!data.courseName || !data.courseName.trim()) rowErrors.push("Course name is empty. Add the course's full name.");
 
       const rawCreditHours = (data.creditHours || '').trim();

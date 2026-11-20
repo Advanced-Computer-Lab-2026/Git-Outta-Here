@@ -1,5 +1,5 @@
 // Requirements 22-27: course offerings, slots, duplication and publication
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let admin;
 let term;

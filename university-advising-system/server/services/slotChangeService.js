@@ -213,11 +213,26 @@ async function findScheduleDoc(studentId, termDoc) {
 }
 
 /**
+ * Req 43, 48: an Advisor may only open or decide requests of the students assigned to them.
+ * Coordinators see every request.
+ */
+async function assertActorMayAccess(request, actor) {
+  if (!actor || actor.role !== 'ADVISOR') return;
+  const advisor = await Advisor.findOne({ user: actor.id }).select('_id').lean();
+  const student = await Student.findById(request.student).select('advisor').lean();
+  if (!advisor || !student || !student.advisor || String(student.advisor) !== String(advisor._id)) {
+    const error = new Error('This request belongs to a student who is not assigned to you');
+    error.statusCode = 403;
+    throw error;
+  }
+}
+
+/**
  * Req 2: current slot vs available alternatives for the same course/component.
  * Each alternative shows remaining seats and whether it clashes with any other
  * slot in the student's schedule (excluding the slot being replaced).
  */
-const getRequestDetails = async (requestId) => {
+const getRequestDetails = async (requestId, actor) => {
   await expirePastDeadlineRequests();
   const request = await SlotChangeRequest.findById(requestId).lean();
   if (!request) {
@@ -225,6 +240,7 @@ const getRequestDetails = async (requestId) => {
     error.statusCode = 404;
     throw error;
   }
+  await assertActorMayAccess(request, actor);
 
   const formatted = await formatRequest(request);
   const savedReplacementSlot = request.status === 'Approved' && request.replacementSlot
@@ -392,6 +408,7 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
     error.statusCode = 404;
     throw error;
   }
+  await assertActorMayAccess(request, actor);
   if (request.status !== 'Pending') {
     const error = new Error(`Request is already ${request.status.toLowerCase()}`);
     error.statusCode = 400;
@@ -499,10 +516,16 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
 
   // Atomic seat reservation — the same final seat cannot be assigned twice.
   // Old seat is released first only if the new seat is a different physical slot.
-  const oldSlotId = oldSlotEntry.slotId;
-  const oldCourseSlot = oldSlotId
-    ? await CourseSlot.findById(oldSlotId).lean()
-    : null;
+  // Draft entries carry no slotId, so the slot being left is found through its offering,
+  // component type and group number.
+  const oldCourseSlot = oldSlotEntry.slotId
+    ? await CourseSlot.findById(oldSlotEntry.slotId).lean()
+    : await CourseSlot.findOne({
+      offering: newSlot.offering?._id,
+      type: request.componentType,
+      groupNumber: String(oldSlotEntry.groupNumber ?? request.currentGroup),
+    }).lean();
+  const oldSlotId = oldCourseSlot?._id || oldSlotEntry.slotId;
   const isSamePhysicalSlot = oldSlotId && String(oldSlotId) === String(newSlot._id);
 
   if (!isSamePhysicalSlot) {

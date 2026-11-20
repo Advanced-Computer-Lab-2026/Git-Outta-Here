@@ -40,7 +40,8 @@ university-advising-system/server/
 │   ├── userController.js                 # General user account management
 │   └── walletController.js               # Manages virtual wallets and balances
 ├── middleware/                           # Request interceptors
-│   ├── authMiddleware.js                 # Validates JWT tokens for authentication
+│   ├── assignedAdvisorMiddleware.js      # An Advisor may only edit the draft of a student assigned to them (Req. 14, 62-82)
+│   ├── authMiddleware.js                 # Validates the JWT and that the user still exists and is ACTIVE
 │   ├── errorMiddleware.js                # Centralized error handling and formatting
 │   ├── roleMiddleware.js                 # Restricts access based on user roles (Admin, Advisor, etc.)
 │   └── validationMiddleware.js           # Validates incoming request bodies using schemas

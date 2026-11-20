@@ -127,7 +127,7 @@ exports.search = async (req, res, next) => {
     const { query } = req.query;
 
     if (!query) {
-      return errorResponse(res, 'Search query is required', 'Bad Request', 400);
+      return errorResponse(res, 'Search query is required', 400);
     }
 
     const students = await Student.aggregate([
@@ -231,6 +231,22 @@ exports.search = async (req, res, next) => {
   }
 };
 
+// Req. 52 — an Advisor opens the profile of an advising student (same payload as Req. 9;
+// the coordinator/administrator route stays closed to advisors, and normal students are not shown).
+exports.getAdvisingStudentProfile = async (req, res, next) => {
+  try {
+    const identifier = req.params.studentIdentifier;
+    const query = mongoose.Types.ObjectId.isValid(identifier) ? { _id: identifier } : { studentId: identifier };
+    const student = await Student.findOne(query).select('studentType').lean();
+    if (!student) return errorResponse(res, 'Student not found', 404);
+    if (student.studentType !== 'ADVISING') return errorResponse(res, 'Only advising students are available to advisors', 403);
+    req.params.id = String(student._id);
+    return exports.getById(req, res, next);
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Req. 9
 exports.getById = async (req, res, next) => {
   try {
@@ -257,7 +273,7 @@ exports.getById = async (req, res, next) => {
       });
 
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
 
     const advisorDetails = student.advisor && student.advisor.user
@@ -539,25 +555,29 @@ exports.assignAdvisor = async (req, res, next) => {
     const { advisorId } = req.body;
 
     if (!advisorId) {
-      return errorResponse(res, 'Advisor ID is required', 'Bad Request', 400);
+      return errorResponse(res, 'Advisor ID is required', 400);
     }
     if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(advisorId)) {
-      return errorResponse(res, 'Student ID or advisor ID is invalid', 'Bad Request', 400);
+      return errorResponse(res, 'Student ID or advisor ID is invalid', 400);
     }
 
     // 1. Validation: Student exists and is active
     const student = await Student.findById(id);
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
     if (student.enrollmentStatus !== 'ACTIVE') {
-      return errorResponse(res, 'Cannot assign advisor to an inactive student', 'Bad Request', 400);
+      return errorResponse(res, 'Cannot assign advisor to an inactive student', 400);
+    }
+    // Req. 14 — only advising students have advisors.
+    if (student.studentType !== 'ADVISING') {
+      return errorResponse(res, 'Advisors can only be assigned to advising students', 400);
     }
 
     // 2. Validation: Advisor exists and is active
     const advisor = await Advisor.findById(advisorId).populate('user');
     if (!advisor) {
-      return errorResponse(res, 'Advisor not found', 'Not Found', 404);
+      return errorResponse(res, 'Advisor not found', 404);
     }
     if (
       advisor.status !== 'ACTIVE'
@@ -565,7 +585,7 @@ exports.assignAdvisor = async (req, res, next) => {
       || advisor.user?.role !== 'ADVISOR'
       || !advisor.user?.registeredStaff
     ) {
-      return errorResponse(res, 'Cannot assign an inactive advisor', 'Bad Request', 400);
+      return errorResponse(res, 'Cannot assign an inactive advisor', 400);
     }
 
     const previousAdvisorId = student.advisor;
@@ -987,7 +1007,7 @@ exports.getAdvisingDetails = async (req, res, next) => {
       ? await Student.findById(id)
       : await Student.findOne({ studentId: id });
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
 
     // 2. Use the advising service to calculate derived values

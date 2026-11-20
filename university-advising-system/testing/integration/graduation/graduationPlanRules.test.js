@@ -1,12 +1,10 @@
 // Requirements 103-109: graduation plan validation, privacy and exit-exam rules
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug, SERVER } = require('../../helpers');
-const config = require(`${SERVER}/config/env`);
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, SERVER } = require('../../helpers');
 
 let mina; let mariam; let coordinator; let dinaToken; let student; let keep; let remaining;
 const STUDENT = '64-10010'; // Dina: semester 9, DMET, advisor Nourhan Ahmed -> plans are created by Mina in these tests
 beforeAll(async () => {
   await connect();
-  config.NODE_ENV = 'development'; // the controller skips the "every remaining course assigned" check when NODE_ENV is "test"
   mina = await tokenFor(A.advisorMina.email);
   mariam = await tokenFor(A.advisorMariam.email);
   coordinator = await tokenFor(A.coordinator.email);
@@ -24,11 +22,11 @@ beforeAll(async () => {
     await model('AcademicRecord').create({ student: student._id, course: c._id, courseCode: c.courseCode, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
   }
   remaining = keep;
+
+  // Req. 108: the student has exactly one failed course, the first remaining one (the only exit-exam candidate).
+  await model('AcademicRecord').create({ student: student._id, course: keep[0]._id, courseCode: keep[0].courseCode, grade: 'F', status: 'FAILED', semester: 8, academicYear: '2025-2026', termSeason: 'SPRING' });
 });
-afterAll(async () => {
-  config.NODE_ENV = 'test';
-  await disconnect();
-});
+afterAll(disconnect);
 
 const term = (courses, over = {}) => ({ termName: 'Winter 2026', termSeason: 'WINTER', academicYear: '2025-2026', courses: courses.map((c) => ({ courseId: String(c._id), isExitExam: Boolean(c.exit) })), ...over });
 const create = (token, plannedTerms) => api.post('/api/graduation', token, { studentId: String(student._id), plannedTerms });
@@ -83,13 +81,13 @@ describe('Req 103 / 106: create and validate a plan', () => {
     expect(res.body.message).toMatch(/exceeds/i);
   });
 
-  knownBug('BUG-029', 'TC-446: the credit limit of a term follows the Req 59 allowance (semester 9 = 24) or an approved higher limit', async () => {
-    const twentySix = await Promise.all([13, 13].map(() => require('../../helpers/factories').course({ creditHours: 13, offeringSeason: ['Winter'] })));
-    const res = await create(mina, [term(twentySix)]);
+  test('TC-446: the credit limit of a term follows the Req 59 allowance (semester 9 = 24) or an approved higher limit', async () => {
+    const twentyEight = await Promise.all([7, 7, 7, 7].map((h) => require('../../helpers/factories').course({ creditHours: h, offeringSeason: ['Winter'] })));
+    const res = await create(mina, [term(twentyEight)]);
     expect(res.status).toBe(400);
   });
 
-  knownBug('BUG-030', 'TC-446: courses must be assigned to the next Winter, Spring or Summer terms (a past term is refused)', async () => {
+  test('TC-446: courses must be assigned to the next Winter, Spring or Summer terms (a past term is refused)', async () => {
     const res = await create(mina, [term(remaining, { termName: 'Winter 2019', academicYear: '2018-2019' })]);
     await reset();
     expect(res.status).toBe(400);
@@ -108,7 +106,7 @@ describe('Req 104-106: update, delete and privacy', () => {
     planId = (await create(mina, [term(remaining)])).body.data._id;
   });
 
-  knownBug('BUG-033', 'TC-313, TC-314: another advisor cannot update or delete a draft they did not create', async () => {
+  test('TC-313, TC-314: another advisor cannot update or delete a draft they did not create', async () => {
     const update = await api.put(`/api/graduation/${planId}`, mariam, { plannedTerms: [term(remaining.slice(0, 1))] });
     const del = await api.del(`/api/graduation/${planId}`, mariam);
     planId = (await create(mina, [term(remaining)])).body.data._id; // the bug let the other advisor delete it
@@ -142,10 +140,17 @@ describe('Req 107-109: exit exams', () => {
     expect((await exitRequest(mina, remaining[0]._id, '')).status).toBe(400);
   });
 
-  knownBug('BUG-031', 'TC-193, TC-448: an exit exam is only allowed for a student with exactly one failed course that cannot be repeated', async () => {
-    const res = await exitRequest(mina, remaining[0]._id);
-    await model('ExitExamRequest').deleteMany({});
-    expect(res.status).toBeGreaterThanOrEqual(400);
+  test('TC-193, TC-448: an exit exam is only allowed for a student with exactly one failed course, and only for that course', async () => {
+    // Dina has one failed course (remaining[0]); another course is refused.
+    expect((await exitRequest(mina, remaining[1]._id)).status).toBe(400);
+    // A student with two failed courses and a student with none are refused.
+    const twoFailed = await model('Student').findOne({ studentId: '64-10102' });
+    const none = await model('Student').findOne({ studentId: '64-10001' });
+    for (const other of [twoFailed, none]) {
+      const res = await api.post('/api/exit-exams', mina, { studentId: String(other._id), courseId: String(remaining[0]._id), reason: 'The course is not offered before graduation.' });
+      expect(res.status).toBe(400);
+    }
+    expect(await model('ExitExamRequest').countDocuments({})).toBe(0);
   });
 
   test('TC-191, TC-310, TC-318, TC-194: after approval the course may be represented by an exit exam when the plan is submitted', async () => {
@@ -170,8 +175,8 @@ describe('Req 107-109: exit exams', () => {
     await reset();
   });
 
-  knownBug('BUG-032', 'TC-451: an exit-exam request that was already decided cannot be decided again', async () => {
-    const request = (await exitRequest(mina, remaining[1]._id)).body.data;
+  test('TC-451: an exit-exam request that was already decided cannot be decided again', async () => {
+    const request = (await exitRequest(mina, remaining[0]._id)).body.data;
     expect((await decide(request._id, 'APPROVED')).status).toBe(200);
     expect((await decide(request._id, 'REJECTED')).status).toBeGreaterThanOrEqual(400);
   });

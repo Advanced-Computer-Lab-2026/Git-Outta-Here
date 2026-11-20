@@ -37,6 +37,11 @@ exports.create = async (req, res, next) => {
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
 
+    // Req. 83 — an advisor can only request extra hours for their own advising students.
+    if (!student.advisor || String(student.advisor) !== String(advisor._id)) {
+      return errorResponse(res, 'You can only request extra hours for students assigned to you', 403);
+    }
+
     // Rule 1: Probation students cannot receive extra hours (Req. 83)
     if (student.academicStanding === 'PROBATION') {
       return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
@@ -64,24 +69,19 @@ exports.create = async (req, res, next) => {
       });
     }
 
-    // Rule 2: Absolute 34-hour ceiling & graduating within one year rules (Req. 83)
-    const sem = student.currentSemester || 5;
-    let standardAllowance = 30;
-    if (sem <= 4) standardAllowance = 34;
-    else if (sem <= 6) standardAllowance = 30;
-    else if (sem === 7) standardAllowance = 28;
-    else standardAllowance = 24;
+    // Rule 2 (Req. 83): extra hours are added on top of the allowance of the student's semester
+    // (Req. 59). Students graduating within one year (semesters 9-10) may reach 34 hours in total;
+    // everyone else may add at most 3 hours.
+    const standardAllowance = advisingService.calculateCreditHourAllowance(student);
+    const isGraduatingWithinOneYear = (student.currentSemester || 0) >= 9;
+    const maxExtraHours = isGraduatingWithinOneYear ? Math.max(0, 34 - standardAllowance) : 3;
 
-    // Strictly semesters 9 and 10 are graduating within one year; semester 7 is capped at standardAllowance + 3 (31 hrs)
-    const isGraduatingWithinOneYear = sem >= 9;
-    const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
-
-    if (totalRequestedHours > maxAllowedHours) {
+    if (totalRequestedHours > maxExtraHours) {
       return errorResponse(
         res,
         isGraduatingWithinOneYear
-          ? `Students graduating within one year cannot exceed the absolute 34 total credit hours limit (requested: ${totalRequestedHours}).`
-          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (maximum allowed: ${standardAllowance + 3} hours, requested: ${totalRequestedHours}).`,
+          ? `Students graduating within one year cannot exceed 34 total credit hours: allowance ${standardAllowance} + at most ${maxExtraHours} extra (requested: ${totalRequestedHours}).`
+          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (requested: ${totalRequestedHours}).`,
         400
       );
     }
@@ -227,6 +227,10 @@ exports.update = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id);
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+    // Req. 87 — a request is decided once.
+    if (request.status !== 'PENDING') {
+      return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
+    }
 
     request.status = status.toUpperCase();
     if (request.status === 'APPROVED') request.settlementStatus = 'Awaiting Payment Choice';
@@ -356,10 +360,14 @@ exports.refundOrCancel = async (req, res, next) => {
     if (!request) return errorResponse(res, 'Request not found', 404);
 
     // 2. Validate status
+    // Req. 102 — only a cancelled request can be reversed.
+    if (request.status !== 'CANCELLED') {
+      return errorResponse(res, 'Only a cancelled request can be refunded. Cancel it first.', 400);
+    }
     if (['Refunded', 'Cancelled'].includes(request.settlementStatus)) {
       return errorResponse(res, 'This request has already been refunded or cancelled', 400);
     }
-    if (!request.settlementStatus || request.settlementStatus === 'Awaiting Payment Choice') {
+    if (!request.settlementStatus || ['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) {
       return errorResponse(res, 'Cannot refund an unpaid request. It must be Paid or Deferred to Next Installment first.', 400);
     }
 
@@ -421,6 +429,15 @@ exports.refundOrCancel = async (req, res, next) => {
         processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
         await processed.save();
       }
+    }
+
+    // Req. 102 — the extra hours the payment had activated are taken back.
+    if (request.isApplied && student) {
+      await Student.updateOne(
+        { _id: student._id },
+        [{ $set: { approvedExtraHours: { $max: [0, { $subtract: [{ $ifNull: ['$approvedExtraHours', 0] }, request.requestedCreditHours] }] } } }]
+      );
+      request.isApplied = false;
     }
 
     // 5. UPDATE HISTORY & SAVE
@@ -723,18 +740,32 @@ exports.payRequest = async (req, res, next) => {
         return errorResponse(res, 'Payment session was cancelled. No charges were made. You may retry payment or select another option.', 400);
       }
 
+      // Req. 93 — a declined payment is recorded on the request as Failed; the student may retry or defer.
+      const declinePayment = async (message) => {
+        request.settlementStatus = 'Failed';
+        request.decisionHistory.push({
+          action: 'PAYMENT_FAILED',
+          status: 'Failed',
+          actor: { user: req.user.id, role: 'STUDENT', name: req.user.fullName },
+          note: message,
+        });
+        await request.save();
+        await advisingService.refreshWorkflowStatus(request.student);
+        return errorResponse(res, message, 402);
+      };
+
       // Stripe Test Mode card decline simulations (Req. 93)
       if (rawCard === '4000000000000002' || safeLast4 === '0002') {
-        return errorResponse(res, 'Your card was declined by the payment gateway. Please try another card or choose installment deferral.', 402);
+        return await declinePayment('Your card was declined by the payment gateway. Please try another card or choose installment deferral.');
       }
       if (rawCard === '4000000000000115' || safeLast4 === '0115') {
-        return errorResponse(res, 'Your card has insufficient funds.', 402);
+        return await declinePayment('Your card has insufficient funds.');
       }
       if (rawCard === '4000000000000069' || safeLast4 === '0069') {
-        return errorResponse(res, "Your card's security code (CVC) is incorrect.", 402);
+        return await declinePayment("Your card's security code (CVC) is incorrect.");
       }
       if (rawCard === '4000000000000010' || safeLast4 === '0010') {
-        return errorResponse(res, 'Your card has expired.', 402);
+        return await declinePayment('Your card has expired.');
       }
 
       // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored

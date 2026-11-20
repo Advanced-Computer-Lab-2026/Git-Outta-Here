@@ -142,6 +142,16 @@ exports.submitSlotChange = async (req, res, next) => {
       return errorResponse(res, 'The advising deadline has passed. You cannot request changes.', 400);
     }
 
+    // Req. 40 — the course (and component / group when given) must be in the student's schedule.
+    const wanted = String(courseCode || '').trim().toUpperCase();
+    const inSchedule = (sched.slots || []).some((slot) =>
+      String(slot.courseCode).toUpperCase() === wanted
+      && (!componentType || slot.componentType === componentType)
+      && (!currentGroup || String(slot.groupNumber) === String(currentGroup)));
+    if (!inSchedule) {
+      return errorResponse(res, 'That course slot is not in your schedule', 400);
+    }
+
     // 3. Save the request
     const request = await SlotChangeRequest.create({
       student: student._id,
@@ -315,7 +325,7 @@ exports.createSwapRequest = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-// REQ. 36 — View open requests eligible to complete (MUTUAL MATCH ONLY)
+// REQ. 36 — View open requests eligible to complete (same term and courses, requester wants my group)
 exports.getEligibleOpenSwaps = async (req, res, next) => {
   try {
     const student = await Student.findOne({ user: req.user.id });
@@ -331,26 +341,13 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
       return errorResponse(res, 'You do not have an assigned group or processed schedule', 400);
     }
 
-    // 1. Find MY active request (if I even have one)
-    const myActiveRequest = await SwapRequest.findOne({ 
-      requester: student._id, 
-      status: 'Open' 
-    });
-
-    // If I haven't requested a swap myself, I shouldn't see anyone else's requests.
-    if (!myActiveRequest) {
-      return successResponse(res, [], 'Eligible swap requests fetched');
-    }
-
-    // 2. Find requests from other students where:
-    // - They want to move to MY group
-    // - I want to move to THEIR group (mutual match)
+    // Req. 36 — a request is shown when the requester wants MY group and has the same
+    // courses in the same term. The viewer does not need a swap request of their own.
     const requests = await SwapRequest.find({
       status: 'Open',
       term: mySched.term,
       requester: { $ne: student._id },
-      desiredGroups: mySched.studyGroup,                     // They want my group
-      requesterGroup: { $in: myActiveRequest.desiredGroups } // They are in a group I want
+      desiredGroups: mySched.studyGroup,
     }).populate('requester', 'user');
 
     const mySet = [...new Set(mySched.slots.map(s => s.courseCode))].sort().join('|');
@@ -379,7 +376,7 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
       }
     }
 
-    return successResponse(res, eligibleRequests, 'Eligible mutual swap requests fetched');
+    return successResponse(res, eligibleRequests, 'Eligible swap requests fetched');
   } catch (e) { next(e); }
 };
 // REQ. 37 — Complete an eligible open swap
@@ -517,7 +514,14 @@ exports.completeSwapRequest = async (req, res, next) => {
 exports.withdrawSlotRequest = async (req, res, next) => {
   try {
     const request = await SlotChangeRequest.findById(req.params.id);
-    
+    // Req. 42 — a student can only withdraw their own request.
+    if (request) {
+      const me = await Student.findOne({ user: req.user.id }).select('_id').lean();
+      if (!me || String(request.student) !== String(me._id)) {
+        return errorResponse(res, 'You can only withdraw your own requests', 403);
+      }
+    }
+
     // Requirement: Only a Pending request may be withdrawn.
     if (!request || request.status !== 'Pending') {
       return errorResponse(res, 'Only pending requests can be withdrawn', 400);

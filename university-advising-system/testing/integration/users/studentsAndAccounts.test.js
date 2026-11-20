@@ -1,6 +1,6 @@
 // Requirements 6-17: student list/search/filter, account activation, advisors, academic terms
 const {
-  ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor, knownBug, getApp, request,
+  ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor, getApp, request,
 } = require('../../helpers');
 const { NORMAL_WORKFLOW_STATUSES, ADVISING_WORKFLOW_STATUSES } = require('../../../server/constants/statuses');
 
@@ -63,7 +63,7 @@ describe('Req 7: search', () => {
     expect(res.body.data).toEqual([]);
   });
 
-  knownBug('BUG-004', 'a search without a query is a 400', async () => {
+  test('a search without a query is a 400', async () => {
     expect((await api.get('/api/students/search', coordinator)).status).toBe(400);
   });
 });
@@ -116,7 +116,7 @@ describe('Req 9: open a student from the results', () => {
     }
   });
 
-  knownBug('BUG-004', 'an unknown student id is a 404', async () => {
+  test('an unknown student id is a 404', async () => {
     expect((await api.get('/api/students/000000000000000000000001', coordinator)).status).toBe(404);
   });
 });
@@ -164,7 +164,7 @@ describe('Req 11 / 12 / 13: add and remove advisors', () => {
     expect(emailSpy).toHaveBeenCalledWith(expect.objectContaining({ template: 'ADVISOR_INVITATION', email: 'severus.snape@guc.edu.eg' }));
   });
 
-  knownBug('BUG-003', 'TC-028: the lookup shows the full name of a registered staff member who has no account yet', async () => {
+  test('TC-028: the lookup shows the full name of a registered staff member who has no account yet', async () => {
     const res = await api.get('/api/advisors/lookup?email=dimitri.blaiddyd@guc.edu.eg', coordinator);
     expect(res.status).toBe(200);
     expect(JSON.stringify(res.body)).toContain('Dimitri Blaiddyd');
@@ -219,14 +219,14 @@ describe('Req 14 / 15: assign or reassign an advisor', () => {
     expect(await model('ExtraHoursRequest').countDocuments({ student: student._id })).toBe(requestsBefore);
   });
 
-  knownBug('BUG-005', 'TC-362: an advisor cannot be assigned to a normal student', async () => {
+  test('TC-362: an advisor cannot be assigned to a normal student', async () => {
     const normal = await model('Student').findOne({ studentId: '64-20001' });
     const mina = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     const res = await api.patch(`/api/students/${normal._id}/advisor`, coordinator, { advisorId: String(mina._id) });
     expect(res.status).toBe(400);
   });
 
-  knownBug('BUG-004', 'an inactive advisor and an inactive student are refused', async () => {
+  test('an inactive advisor and an inactive student are refused', async () => {
     const mina = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     const inactiveStudent = await model('Student').findOne({ studentId: '64-20014' });
     expect((await api.patch(`/api/students/${inactiveStudent._id}/advisor`, coordinator, { advisorId: String(mina._id) })).status).toBe(400);
@@ -257,7 +257,7 @@ describe('Req 16 / 17: academic terms', () => {
     for (const key of ['termStart', 'termEnd', 'teachingStart', 'teachingEnd', 'advisingDeadline', 'scheduleSwapDeadline']) expect(saved[key]).toBeInstanceOf(Date);
   });
 
-  knownBug('BUG-006', 'TC-036, TC-363, TC-364: dates in an impossible order are rejected', async () => {
+  test('TC-036, TC-363, TC-364: dates in an impossible order are rejected', async () => {
     const bad = [
       term({ name: 'Summer 2031', teachingEnd: '2031-05-01', teachingStart: '2031-06-05', termStart: '2031-06-01', termEnd: '2031-09-30', advisingDeadline: '2031-06-20', scheduleSwapDeadline: '2031-06-25' }),
       term({ name: 'Summer 2032', termStart: '2032-06-01', termEnd: '2032-09-30', teachingStart: '2032-06-05', teachingEnd: '2032-08-20', advisingDeadline: '2033-01-01', scheduleSwapDeadline: '2032-06-25' }),
@@ -284,5 +284,17 @@ describe('Req 16 / 17: academic terms', () => {
   test('the active term endpoint returns the ACTIVE term', async () => {
     const res = await api.get('/api/terms/active', admin);
     expect(res.body.data.name).toBe('Winter 2026');
+  });
+});
+
+describe('Req 52: an advisor opens an advising student profile', () => {
+  test('an advisor gets the profile of an advising student, not of a normal student; students and unknown ids are refused', async () => {
+    const mina = await tokenFor(A.advisorMina.email);
+    const ok = await api.get('/api/advisors/students/64-10001/profile', mina);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.studentId).toBe('64-10001');
+    expect((await api.get('/api/advisors/students/64-20001/profile', mina)).status).toBe(403);
+    expect((await api.get('/api/advisors/students/00-00000/profile', mina)).status).toBe(404);
+    expect((await api.get('/api/advisors/students/64-10001/profile', await tokenFor(A.ahmed.email))).status).toBe(403);
   });
 });

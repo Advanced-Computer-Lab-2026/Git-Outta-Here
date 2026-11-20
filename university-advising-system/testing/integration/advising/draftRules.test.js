@@ -1,5 +1,5 @@
 // Requirements 63, 71-72, 74, 76, 80-82: rules enforced while building and processing a draft
-const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let mina; let nadia; let coordinator;
 const STUDENT = '64-10100'; // Seif: semester 7, advisor Mina, no failed or unattended courses (no mandatory courses)

@@ -59,6 +59,10 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
     const studentsWithExtraHours = await ExtraHoursRequest.distinct('student');
     preseededStudent = (await Student.findOne({ studentType: 'ADVISING', currentSemester: { $gte: 3 }, _id: { $nin: studentsWithExtraHours } }))
       || (await Student.findOne({ studentType: 'ADVISING' }));
+    // An advisor only edits the drafts of their own students (Req. 14), so the student is assigned to this advisor.
+    if (preseededAdvisor && preseededStudent) {
+      await Student.updateOne({ _id: preseededStudent._id }, { advisor: preseededAdvisor._id });
+    }
   }, 30000);
 
   afterAll(async () => {

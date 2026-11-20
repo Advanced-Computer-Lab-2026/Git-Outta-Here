@@ -39,50 +39,21 @@ exports.assignGroup = async (req, res, next) => {
     });
     if (!tpl) return errorResponse(res, 'No template for that major/semester/group/term', 404);
 
-    setWorkflowStatus(student, 'Schedule Assigned');
-    student.blockingStep = 'None';
-    student.studyGroup = studyGroup;
-    await student.save();
-
-    const schedule = await ProcessedSchedule.findOneAndUpdate(
-      { student: student._id, term },
-      {
-        $set: {
-          studyGroup,
-          slots: tpl.slots,
-          scheduleStatus: 'Processed',
-        },
-      },
-      { upsert: true, new: true }
-      
-    );
-
-     for (const slot of tpl.slots) {
-    if (slot.slotId) {
-      await CourseSlot.updateOne(
-        { _id: slot.slotId },
-        { $inc: { assignedCount: 1 } }
-      );
-    }
-  }
-
-    // Requirement 123 — Automatically record schedule processing in ActivityLog
+    // Req. 30 — seats are reserved in the new group (and released from the old one when the
+    // student is moved), so a full group is refused and reassigning keeps the counts right.
+    const assignment = require('../services/templateAssignmentService');
     const staffUserId = req.user?.id || req.user?._id;
-    if (staffUserId) {
-      const ActivityLog = require('../models/ActivityLog');
-      await ActivityLog.create({
-        studentId: student._id,
-        action: 'PROCESSED',
-        scheduleVersion: 1,
-        userId: staffUserId,
-        actionDate: new Date(),
-        scheduleSnapshot: {
-          term,
-          studyGroup: String(studyGroup),
-          slots: tpl.slots || [],
-        },
-      });
+    const existing = await ProcessedSchedule.findOne({ student: student._id, term }).lean();
+    if (!existing) {
+      if (!(await assignment.assignStudents(tpl, [student], staffUserId))) {
+        return errorResponse(res, 'This group has no seats left', 409);
+      }
+    } else if (String(existing.studyGroup) !== String(studyGroup)) {
+      if (!(await assignment.move(student._id, existing, tpl, staffUserId))) {
+        return errorResponse(res, 'This group has no seats left', 409);
+      }
     }
+    const schedule = await ProcessedSchedule.findOne({ student: student._id, term });
 
     return successResponse(
       res,

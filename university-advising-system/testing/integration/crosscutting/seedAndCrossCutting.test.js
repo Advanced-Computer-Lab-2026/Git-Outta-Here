@@ -3,7 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const jwt = require('jsonwebtoken');
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, getApp, request, bearer, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, getApp, request, bearer } = require('../../helpers');
 const curriculum = require('../../data/curriculum.json');
 
 beforeAll(connect);
@@ -42,12 +42,12 @@ describe('Seeding checks (DB-01 .. DB-07)', () => {
     expect((await mismatches()).filter((m) => m.endsWith('missing'))).toEqual([]);
   });
 
-  test('DB-07: hours, credit hours and prerequisites match the sheet for every course except the English and German courses', async () => {
+  test('DB-07: hours, credit hours and prerequisites match the sheet for every course', async () => {
     const english = /^(AS 102|SM 101|CPS 402|RPW 401|DE 101|DE 202|DE 303|DE 404):/;
     expect((await mismatches()).filter((m) => !english.test(m))).toEqual([]);
   });
 
-  knownBug('BUG-034', 'DB-07: the English (AS 102, SM 101, CPS 402, RPW 401) and German (DE 101-404) courses carry their lecture hours and prerequisite chain from the sheet', async () => {
+  test('DB-07: the English (AS 102, SM 101, CPS 402, RPW 401) and German (DE 101-404) courses carry their lecture hours and prerequisite chain from the sheet', async () => {
     expect(await mismatches()).toEqual([]);
   });
 

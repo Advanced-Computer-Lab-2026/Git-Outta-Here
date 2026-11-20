@@ -4,6 +4,7 @@ const ExitExamRequest = require('../models/ExitExamRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
+const AcademicRecord = require('../models/AcademicRecord');
 const { successResponse, errorResponse } = require('../utils/response');
 // Req. 117 — exit-exam decision notification
 const notificationService = require('../services/notificationService');
@@ -82,6 +83,18 @@ exports.createExitExamRequest = async (req, res, next) => {
     const course = await Course.findById(courseId);
     if (!course) return errorResponse(res, 'Course not found', 404);
 
+    // Req. 108 — an exit exam is only for a student with exactly one failed course, and only for that course.
+    const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean();
+    const code = (r) => r.course?.courseCode;
+    const passed = new Set(records.filter((r) => r.status === 'COMPLETED' && !['F', 'FF', 'FA'].includes(String(r.grade || '').toUpperCase())).map(code));
+    const failed = new Set(records.filter((r) => (r.status === 'FAILED' || ['F', 'FF', 'FA'].includes(String(r.grade || '').toUpperCase()))).map(code).filter((c) => c && !passed.has(c)));
+    if (failed.size !== 1) {
+      return errorResponse(res, `An exit exam is only possible for a student with exactly one failed course (this student has ${failed.size}).`, 400);
+    }
+    if (!failed.has(course.courseCode)) {
+      return errorResponse(res, 'The exit exam must be for the student\'s one failed course.', 400);
+    }
+
     const request = await ExitExamRequest.create({
       student: student._id,
       advisor: advisor._id,
@@ -124,6 +137,10 @@ exports.updateExitExamDecision = async (req, res, next) => {
 
     const request = await ExitExamRequest.findById(id);
     if (!request) return errorResponse(res, 'Exit exam request not found', 404);
+    // Req. 109 — a request is decided once.
+    if (request.status !== 'PENDING') {
+      return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
+    }
 
     request.status = status.toUpperCase();
     if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;

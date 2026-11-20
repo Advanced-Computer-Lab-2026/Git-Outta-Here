@@ -54,8 +54,9 @@ describe('Extra Hours Seeded Workflow Tests (Requirements 83–88)', () => {
     // }
     coordinatorToken = jwt.sign({ id: coordUser._id, role: 'COORDINATOR' }, JWT_SECRET);
 
-    // 5. Fetch pre-seeded course (CSEN 102)
-    testCourse = await Course.findOne({ courseCode: 'CSEN 102' });
+    // 5. Course used by the tests
+    // A 3-hour course: the most extra hours a student can be given is 3 (Req. 83).
+    testCourse = await Course.create({ courseCode: 'EXTRA 103', courseName: 'Extra Hours Test Course', creditHours: 3, courseType: 'elective', faculty: 'MET', major: 'BOTH', recommendedSemester: [1], offeringSeason: ['Winter'], prerequisites: [], lectureHours: 3, tutorialHours: 0, labHours: 0 });
   }, 20000);
 
   afterAll(async () => {

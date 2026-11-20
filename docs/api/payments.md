@@ -60,3 +60,11 @@ Processes a payment for fees or extra hours.
 
 ### Generic CRUD
 - `GET`, `PUT`, `DELETE` endpoints for both `/api/extra-hours` and `/api/payments`.
+
+## Extra-hours rules
+
+- `POST /api/extra-hours`: only the student's assigned advisor (`403`); at most 3 extra hours, or up to 34 total hours (allowance + extra) for semesters 9-10 (`400`).
+- `PUT /api/extra-hours/:id` and exit-exam decisions: only `PENDING` requests can be decided (`400`).
+- `POST /api/extra-hours/:id/pay`: a declined card answers `402` and sets `settlementStatus` to `Failed` (the student may retry or defer).
+- `POST /api/extra-hours/:id/refund`: only for a `CANCELLED` request; revokes the activated hours.
+- Graduation: planned terms must be valid, current-or-future Winter/Spring/Summer terms within the allowance + approved extra hours; only the creating advisor can update, delete or submit a draft; submission always checks that every remaining core course is assigned or covered by an approved exit exam; an exit exam is only for a student with exactly one failed course (that course).

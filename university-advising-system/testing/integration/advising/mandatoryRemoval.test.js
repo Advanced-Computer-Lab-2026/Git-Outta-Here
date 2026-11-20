@@ -1,5 +1,5 @@
 // Requirements 61, 63, 64-69: mandatory-course candidates and removal requests
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let mariam; let mina; let coordinator; let sara;
 let candidates; let courseA; let courseB;
@@ -18,6 +18,25 @@ beforeAll(async () => {
 afterAll(disconnect);
 
 const request = (token, studentId, courseId, reason) => api.post(`/api/advisors/students/${studentId}/request-mandatory-course-removal`, token, { courseId, reason });
+// Gives a student completed courses worth exactly `hours` credit hours (8 hours per course at most).
+const grantHours = async (studentId, hours) => {
+  const student = await model('Student').findOne({ studentId });
+  const made = [];
+  let left = hours; let n = 0;
+  while (left > 0) {
+    const ch = Math.min(8, left); n += 1; left -= ch;
+    const code = `GRANT ${studentId.slice(-5)}${n}`;
+    const course = await model('Course').create({ courseCode: code, courseName: `Granted ${studentId} ${n}`, creditHours: ch, courseType: 'elective', faculty: 'MET', major: 'BOTH', recommendedSemester: [1], offeringSeason: ['Winter'], prerequisites: [], lectureHours: ch, tutorialHours: 0, labHours: 0 });
+    const record = await model('AcademicRecord').create({ student: student._id, course: course._id, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
+    made.push({ course, record });
+  }
+  return () => Promise.all(made.flatMap(({ course, record }) => [model('AcademicRecord').deleteOne({ _id: record._id }), model('Course').deleteOne({ _id: course._id })]));
+};
+const completedHours = async (studentId) => {
+  const student = await model('Student').findOne({ studentId });
+  const records = await model('AcademicRecord').find({ student: student._id, status: 'COMPLETED' }).populate('course');
+  return [...new Map(records.map((r) => [r.course.courseCode, r.course.creditHours])).values()].reduce((a, b) => a + b, 0);
+};
 const list = (query = '') => api.get(`/api/mandatory-courses/requests${query}`, coordinator);
 
 describe('Req 61: failed and unattended courses are mandatory candidates', () => {
@@ -32,11 +51,13 @@ describe('Req 61: failed and unattended courses are mandatory candidates', () =>
 
 describe('Req 64: request the removal of a mandatory course', () => {
   test('TC-124, TC-415, TC-416, TC-418, TC-420: an advisor submits a request with a reason (first or second makeup, deferral)', async () => {
-    for (const reason of ['First makeup eligibility', 'Second makeup: one failed course', 'Deferral: completed more than 157 hours']) {
+    const revoke = await grantHours('64-10002', 160);
+    for (const reason of ['First makeup eligibility', 'Second makeup: one failed course', 'Deferral: completed more than 157 hours', 'Deferral: restricted pair in the same term']) {
       const res = await request(mariam, '64-10002', courseA.courseId, reason);
       expect(res.status).toBeLessThan(300);
       expect(res.body.data.status).toBe('PENDING');
     }
+    await revoke();
     await model('MandatoryCourseRemovalRequest').deleteMany({});
   });
 
@@ -52,13 +73,13 @@ describe('Req 64: request the removal of a mandatory course', () => {
     }
   });
 
-  knownBug('BUG-021', 'TC-271: a reason that is neither makeup eligibility nor a valid deferral is refused', async () => {
+  test('TC-271: a reason that is neither makeup eligibility nor a valid deferral is refused', async () => {
     const res = await request(mariam, '64-10002', courseA.courseId, 'I simply do not like this course');
     await model('MandatoryCourseRemovalRequest').deleteMany({});
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
-  knownBug('BUG-021', 'TC-417: a second-makeup removal for a student with three failed courses is refused', async () => {
+  test('TC-417: a second-makeup removal for a student with three failed courses is refused', async () => {
     const fares = await api.get('/api/advisors/mandatory-candidates/64-10101', mina);
     const course = fares.body.data.mandatoryCandidates.failedCourses[0];
     const res = await request(mina, '64-10101', course.courseId, 'Second makeup');
@@ -66,12 +87,20 @@ describe('Req 64: request the removal of a mandatory course', () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
-  knownBug('BUG-021', 'TC-419: a deferral removal needs MORE than 157 completed hours (exactly 157 is refused)', async () => {
+  test('TC-419: a deferral removal needs MORE than 157 completed hours (exactly 157 is refused)', async () => {
     const nour = await api.get('/api/advisors/mandatory-candidates/64-10004', await tokenFor(A.advisorKirollos.email));
     const course = nour.body.data.mandatoryCandidates.failedCourses[0];
-    const res = await request(await tokenFor(A.advisorKirollos.email), '64-10004', course.courseId, 'Deferral: completed more than 157 hours');
+    const kirollos = await tokenFor(A.advisorKirollos.email);
+    // The seed gives this student exactly 157 completed hours.
+    expect(await completedHours('64-10004')).toBe(157);
+    const exact = await request(kirollos, '64-10004', course.courseId, 'Deferral: completed more than 157 hours');
     await model('MandatoryCourseRemovalRequest').deleteMany({});
-    expect(res.status).toBeGreaterThanOrEqual(400);
+    const more = await grantHours('64-10004', 1);
+    const over = await request(kirollos, '64-10004', course.courseId, 'Deferral: completed more than 157 hours');
+    await more();
+    await model('MandatoryCourseRemovalRequest').deleteMany({});
+    expect(exact.status).toBeGreaterThanOrEqual(400);
+    expect(over.status).toBeLessThan(300);
   });
 });
 
@@ -143,7 +172,7 @@ describe('Req 65-68: coordinator list, search, filter, open', () => {
     expect(codes).toContain(courseB.courseCode);
   });
 
-  knownBug('BUG-022', 'TC-423: a request that was already approved or rejected cannot be decided again', async () => {
+  test('TC-423: a request that was already approved or rejected cannot be decided again', async () => {
     const res = await api.patch(`/api/mandatory-courses/requests/${r1._id}/respond`, coordinator, { status: 'REJECTED', note: 'Changed my mind' });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect((await model('MandatoryCourseRemovalRequest').findById(r1._id)).status).toBe('APPROVED');

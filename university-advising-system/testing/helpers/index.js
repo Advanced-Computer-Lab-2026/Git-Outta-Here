@@ -61,10 +61,6 @@ const api = {
   del: (url, token, body) => request(getApp()).delete(url).set(token ? bearer(token) : {}).send(body || {}),
 };
 
-// A test that documents a real backend bug: it is expected to FAIL today and will start failing
-// loudly (so it can be switched to a normal test) once the bug is fixed. See testing/BUG_REPORT.md.
-const knownBug = (bugId, name, fn) => test.failing(`${name} [KNOWN BUG ${bugId}]`, fn);
-
 const oid = () => new mongoose.Types.ObjectId();
 
 async function studentByStudentId(studentId) {
@@ -72,5 +68,5 @@ async function studentByStudentId(studentId) {
 }
 
 module.exports = {
-  ACCOUNTS, SERVER, model, service, util, getApp, connect, disconnect, tokenFor, bearer, api, knownBug, oid, studentByStudentId, request,
+  ACCOUNTS, SERVER, model, service, util, getApp, connect, disconnect, tokenFor, bearer, api, oid, studentByStudentId, request,
 };

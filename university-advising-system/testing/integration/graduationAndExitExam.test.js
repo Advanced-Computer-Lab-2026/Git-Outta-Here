@@ -5,6 +5,7 @@ const config = require('../../server/config/env');
 const Student = require('../../server/models/Student');
 const Course = require('../../server/models/Course');
 const ExitExamRequest = require('../../server/models/ExitExamRequest');
+const AcademicRecord = require('../../server/models/AcademicRecord');
 
 describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
   let advisorToken;
@@ -51,6 +52,16 @@ describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
 
     studentId = student._id.toString();
     courseId = course._id.toString();
+
+    // Req. 107/108: the student has finished every core course except MATH 301, which is the one failed course.
+    const records = await AcademicRecord.find({ student: student._id }).populate('course');
+    const passed = new Set(records.filter((r) => r.status === 'COMPLETED').map((r) => String(r.course._id)));
+    await AcademicRecord.deleteMany({ student: student._id, course: course._id });
+    const core = await Course.find({ status: 'ACTIVE', courseType: 'core', major: { $in: [student.major, 'BOTH'] } });
+    for (const c of core.filter((x) => String(x._id) !== courseId && !passed.has(String(x._id)))) {
+      await AcademicRecord.create({ student: student._id, course: c._id, courseCode: c.courseCode, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
+    }
+    await AcademicRecord.create({ student: student._id, course: course._id, courseCode: course.courseCode, grade: 'F', status: 'FAILED', semester: 8, academicYear: '2025-2026', termSeason: 'SPRING' });
   }, 20000); // Increased timeout to 20 seconds for setup hook
 
   afterAll(async () => {
@@ -101,7 +112,7 @@ describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
             termSeason: 'WINTER',
             academicYear: '2025-2026',
             courses: [
-              { courseId: courseId, isExitExam: true }
+              { courseId: courseId, isExitExam: false }
             ]
           }
         ]
@@ -109,7 +120,7 @@ describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.plannedTerms[0].courses[0].isExitExam).toBe(true);
+    expect(res.body.data.plannedTerms[0].courses[0].isExitExam).toBe(false);
   });
 
   // ==========================================

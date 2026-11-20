@@ -1,5 +1,5 @@
 // Remaining cases that do not belong to one feature file
-const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor } = require('../../helpers');
 const F = require('../../helpers/factories');
 
 let admin; let coordinator; let mina; let mariam; let sara; let ahmed;
@@ -31,7 +31,7 @@ describe('Req 4 / 6: who can open which profile', () => {
 });
 
 describe('Req 14: reassigning mid-draft', () => {
-  knownBug('BUG-035', 'TC-227: after the student is reassigned, the previous advisor loses edit access to the draft', async () => {
+  test('TC-227: after the student is reassigned, the previous advisor loses edit access to the draft', async () => {
     const student = await model('Student').findOne({ studentId: '64-10002' });
     const minaAdvisor = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     expect((await api.patch(`/api/students/${student._id}/advisor`, coordinator, { advisorId: String(minaAdvisor._id) })).status).toBe(200);
@@ -60,7 +60,7 @@ describe('Req 16 / 17: deadlines follow the term dates', () => {
   });
 });
 
-describe('Req 74: two advisors save the same draft at once', () => {
+describe('Req 74: two saves of the same draft at once', () => {
   test('TC-276: concurrent saves never leave a half-written or corrupted draft', async () => {
     const student = await model('Student').findOne({ studentId: '64-10006' });
     await model('DraftSchedule').deleteMany({ student: student._id });
@@ -70,7 +70,7 @@ describe('Req 74: two advisors save the same draft at once', () => {
     const mk = (c) => ({ course: String(c._id), courseCode: c.courseCode, courseName: c.courseName, creditHours: c.creditHours });
     await Promise.all([
       api.post('/api/advisors/students/64-10006/draft/save', mariam, { term: 'Winter 2026', courses: [mk(courseA)], slots: [] }),
-      api.post('/api/advisors/students/64-10006/draft/save', mina, { term: 'Winter 2026', courses: [mk(courseB)], slots: [] }),
+      api.post('/api/advisors/students/64-10006/draft/save', mariam, { term: 'Winter 2026', courses: [mk(courseB)], slots: [] }), // two sessions of the assigned advisor
     ]);
     const draft = await model('DraftSchedule').findOne({ student: student._id });
     expect(await model('DraftSchedule').countDocuments({ student: student._id })).toBe(1);
@@ -108,7 +108,7 @@ describe('Req 87-93: extra-hours settlement details', () => {
     expect(await model('Payment').countDocuments({ extraHoursRequest: approved._id, status: 'COMPLETED' })).toBe(0);
   });
 
-  knownBug('BUG-037', 'TC-439: a declined gateway payment is recorded as Failed in the request status history', async () => {
+  test('TC-439: a declined gateway payment is recorded as Failed in the request status history', async () => {
     const approved = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
     await api.post(`/api/extra-hours/${approved._id}/pay`, ahmed, { paymentMethod: 'GATEWAY', testCardNumber: '4000000000000002' });
     expect((await model('ExtraHoursRequest').findById(approved._id)).settlementStatus).toBe('Failed');
@@ -154,11 +154,11 @@ describe('Req 27 / 55 / 60: publication, makeups, bachelor project', () => {
     expect(projectManagement).toBeTruthy();
   });
 
-  knownBug('BUG-036', 'TC-411: the bachelor project is treated as extra hours (an extra-hours request is needed)', async () => {
+  test('TC-411: the bachelor project is treated as extra hours (an extra-hours request is needed)', async () => {
     const student = await model('Student').findOne({ studentId: '64-10100' });
     await model('DraftSchedule').deleteMany({ student: student._id });
     await model('DraftSchedule').create({ student: student._id, term: 'Winter 2026', courses: [], slots: [], status: 'Draft' });
-    expect((await api.post('/api/advisors/students/64-10100/add-bachelor-project', mina, { term: 'Winter 2026' })).status).toBe(200);
+    const addRes = await api.post('/api/advisors/students/64-10100/add-bachelor-project', mina, { term: 'Winter 2026' }); expect(addRes.status).toBe(200);
     expect(await model('ExtraHoursRequest').countDocuments({ student: student._id })).toBeGreaterThan(0);
     expect(service('advisingService')).toBeTruthy();
   });

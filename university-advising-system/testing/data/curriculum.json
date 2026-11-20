@@ -606,7 +606,7 @@
   "lecture": 2,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
+  "total": 2,
   "prerequisites": []
  },
  {
@@ -615,8 +615,10 @@
   "lecture": 2,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 2,
+  "prerequisites": [
+   "AS 102"
+  ]
  },
  {
   "code": "CPS 402",
@@ -624,8 +626,11 @@
   "lecture": 2,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 2,
+  "prerequisites": [
+   "AS 102",
+   "SM 101"
+  ]
  },
  {
   "code": "RPW 401",
@@ -633,8 +638,12 @@
   "lecture": 2,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 2,
+  "prerequisites": [
+   "AS 102",
+   "SM 101",
+   "CPS 402"
+  ]
  },
  {
   "code": "DE 101",
@@ -642,7 +651,7 @@
   "lecture": 4,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
+  "total": 4,
   "prerequisites": []
  },
  {
@@ -651,8 +660,10 @@
   "lecture": 4,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 4,
+  "prerequisites": [
+   "DE 101"
+  ]
  },
  {
   "code": "DE 303",
@@ -660,8 +671,11 @@
   "lecture": 4,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 4,
+  "prerequisites": [
+   "DE 101",
+   "DE 202"
+  ]
  },
  {
   "code": "DE 404",
@@ -669,7 +683,11 @@
   "lecture": 4,
   "tutorial": 0,
   "lab": 0,
-  "total": 0,
-  "prerequisites": []
+  "total": 4,
+  "prerequisites": [
+   "DE 101",
+   "DE 202",
+   "DE 303"
+  ]
  }
 ]

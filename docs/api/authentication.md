@@ -126,3 +126,7 @@ Returns the current authenticated user's profile.
 Semantic logout (stateless JWT).
 - **Auth**: Required (JWT)
 - **Response**: `200 OK`
+
+## Account status on every request
+
+Every protected route answers `401` (`Account is deactivated or no longer exists`) when the token's user is deleted or its `status` is not `ACTIVE`, even if the token itself is still valid.

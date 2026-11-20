@@ -16,7 +16,7 @@ router.get('/advising-requests', auth, role(['ADVISOR', 'COORDINATOR']), control
 // Req: view one request's details + current slot vs alternatives (capacity/clash).
 router.get('/advising-requests/:id', auth, role(['ADVISOR', 'COORDINATOR']), async (req, res, next) => {
   try {
-    const result = await service.getRequestDetails(req.params.id);
+    const result = await service.getRequestDetails(req.params.id, req.user);
     return successResponse(res, result, 'Slot change request details fetched');
   } catch (error) {
     if (error.statusCode) return errorResponse(res, error.message, error.statusCode);

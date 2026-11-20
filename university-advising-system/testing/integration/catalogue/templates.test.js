@@ -1,5 +1,5 @@
 // Requirements 28-30: standard schedule templates and group assignment
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let coordinator;
 let sourceSlots; // real, linked slots copied from the seeded CS semester 1 templates
@@ -35,7 +35,7 @@ describe('Req 28 / 29: create and update a template', () => {
     expect(await model('ScheduleTemplate').countDocuments({ studyGroup: '9' })).toBe(0);
   });
 
-  knownBug('BUG-009', 'TC-237: a template that uses a slot of an unpublished offering is rejected', async () => {
+  test('TC-237: a template that uses a slot of an unpublished offering is rejected', async () => {
     const draft = await model('CourseOffering').findOne({ publicationStatus: 'draft' });
     const draftSlot = await model('CourseSlot').findOne({ offering: draft._id });
     const res = await api.post('/api/templates', coordinator, body({
@@ -77,7 +77,7 @@ describe('Req 30: assign and reassign normal students', () => {
     expect(await seats(sourceSlots.g1)).toEqual(before.map((n) => n + 1));
   });
 
-  knownBug('BUG-010', 'TC-063, TC-239: reassigning regenerates the schedule from the new group and releases the old seats', async () => {
+  test('TC-063, TC-239: reassigning regenerates the schedule from the new group and releases the old seats', async () => {
     const oldBefore = await seats(sourceSlots.g1);
     const newBefore = await seats(sourceSlots.g2);
     const res = await assign('64-20003', '2');
@@ -90,7 +90,7 @@ describe('Req 30: assign and reassign normal students', () => {
     expect(await seats(sourceSlots.g1)).toEqual(oldBefore.map((n) => n - 1));
   });
 
-  knownBug('BUG-011', 'TC-240: assigning into a group whose seats are full is blocked', async () => {
+  test('TC-240: assigning into a group whose seats are full is blocked', async () => {
     await model('CourseSlot').updateOne({ _id: sourceSlots.g1[0].slotId }, [{ $set: { assignedCount: '$maxCapacity' } }]);
     const res = await assign('64-20005', '1');
     expect(res.status).toBeGreaterThanOrEqual(400);

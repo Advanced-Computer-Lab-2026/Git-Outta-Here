@@ -99,6 +99,7 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
       workflowStatus: 'Draft',
       blockingStep: 'Draft under revision by advisor',
       gpa: 2.5,
+      advisor: (await Advisor.findOne({ user: advisorUser._id }))?._id,
     });
 
     // 4. Create Prerequisite Course and Main Course

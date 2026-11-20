@@ -105,3 +105,13 @@ Sends advising-deadline reminders (Req. 121) for assigned schedules that remain 
 
 ### 9. Generic CRUD
 - `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` (Standard management of schedule records).
+
+## Swap and slot-change rules
+
+- `GET /api/schedules/swaps/eligible`: open requests of the same term and course set whose requester wants the viewer's group (the viewer needs no swap request of their own).
+- `POST /api/schedules/slots/request`: `400` when the course/component/group is not in the student's schedule.
+- `PATCH /api/schedules/slots/:id/withdraw`: `403` for another student's request.
+- `GET/POST /api/slot-changes/advising-requests/:id[/decision]`: `403` for an advisor who is not assigned to the student; approval releases the seat of the slot the student leaves.
+- `POST /api/preferences/submit`: `403` for normal students; `400` from the advising deadline onwards.
+- Bachelor project (`add-bachelor-project`): Winter/Spring terms only; core and humanities limits are enforced; a pending extra-hours request for BACH801 is raised.
+- Mandatory removal: the reason must be first makeup, second makeup (1-2 failed courses) or deferral (>157 completed hours or a restricted pair); a decided request cannot be decided again (`400`).

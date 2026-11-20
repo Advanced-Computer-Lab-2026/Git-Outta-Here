@@ -122,8 +122,8 @@ beforeAll(async () => {
   adv1Token = adv1.token;
   adv2Token = adv2.token;
   noPlansAdvisorToken = noPlansAdvisor.token;
-  coordinatorToken = sign(new mongoose.Types.ObjectId(), 'COORDINATOR');
-  adminToken = sign(new mongoose.Types.ObjectId(), 'ADMINISTRATOR');
+  coordinatorToken = sign((await makeUser(`Req110 Coord ${STAMP}`, `req110.coord.${STAMP}@guc.edu.eg`, 'COORDINATOR'))._id, 'COORDINATOR');
+  adminToken = sign((await makeUser(`Req110 Admin ${STAMP}`, `req110.admin.${STAMP}@guc.edu.eg`, 'ADMINISTRATOR'))._id, 'ADMINISTRATOR');
 
   // Alpha: P1 submitted (Oct 5), P2 accepted (Oct 20), P5 private draft
   await makePlan('P1', { advisor: adv1, student: stu.A, status: 'SUBMITTED', submittedAt: '2026-10-05T10:00:00Z', credits: 24, terms: 3 });

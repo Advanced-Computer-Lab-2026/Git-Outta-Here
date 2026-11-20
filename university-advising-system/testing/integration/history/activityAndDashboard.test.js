@@ -1,5 +1,5 @@
 // Requirements 122-126: pending-work data, schedule activity history, audit immutability
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let mina; let coordinator; let admin; let ahmed;
 beforeAll(async () => {
@@ -32,7 +32,7 @@ describe('Req 122: pending-work data (the dashboard is built from the student an
     expect((await model('Student').findById(student._id)).workflowStatus).toBe(before);
   });
 
-  knownBug('BUG-002', 'TC-462: an advisor cannot open the pending-work data (student list)', async () => {
+  test('TC-462: an advisor cannot open the pending-work data (student list)', async () => {
     expect([401, 403]).toContain((await api.get('/api/students', mina)).status);
   });
 });

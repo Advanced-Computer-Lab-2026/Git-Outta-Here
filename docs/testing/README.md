@@ -42,7 +42,7 @@ The master list of test cases is `testing/TEST_MASTER.xlsx` (468 cases: the 349 
 python -X utf8 university-advising-system/testing/tools/build_workbook.py "C:\path\to\test cases - ACL.xlsx"
 ```
 
-Sheets: Test Cases (with test data, automation status and file), Test Accounts, Seed - Advising Students, Seed - Terms, Seed - Additions, Gap - Resolutions, NFR - DB - Cross-cutting, Traceability (requirement -> cases), Known Bugs.
+Sheets: Test Cases (with test data, automation status and file), Test Accounts, Seed - Advising Students, Seed - Terms, Seed - Additions, Gap - Resolutions, NFR - DB - Cross-cutting, Traceability (requirement -> cases), Fixed Bugs.
 
 ### Folder -> goal
 
@@ -62,9 +62,9 @@ Sheets: Test Cases (with test data, automation status and file), Test Accounts, 
 | `integration/misc` | remaining single cases |
 | `unit` | pure logic and PDF/email rendering, plus the standalone scripts that used to live in `tests/` |
 
-### Known failures
+### Bugs found by the tests
 
-Backend bugs the tests found are registered with `knownBug(...)` (Jest `test.failing`): the run stays green, and the test fails as soon as the bug is fixed. All of them are described in `testing/BUG_REPORT.md`. Manual-only cases (UI layout, browser back button, client-side CSV export) are marked in the workbook.
+The tests found 37 backend bugs; all are fixed and each has a normal passing test. They are listed with their fixes in `testing/BUG_REPORT.md` (and the Fixed Bugs sheet of the workbook). Manual-only cases (UI layout, browser back button, client-side CSV export) are marked in the workbook.
 
 ### Environment notes
 

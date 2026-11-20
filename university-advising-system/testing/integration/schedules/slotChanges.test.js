@@ -1,5 +1,5 @@
 // Requirements 40-48: slot-change requests (student side and Advisor/Coordinator side)
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 let sara; let nour; let coordinator; let mariam; let mina;
 let sourceSlots; let studentSara; let schedule;
@@ -55,7 +55,7 @@ describe('Req 40: request a change to one slot', () => {
     expect([401, 403]).toContain(res.status);
   });
 
-  knownBug('BUG-013', 'TC-389: a request for a course or slot that is not in the student\'s schedule is rejected', async () => {
+  test('TC-389: a request for a course or slot that is not in the student\'s schedule is rejected', async () => {
     const res = await submit(sara, { courseCode: 'ZZZ 999' });
     await model('SlotChangeRequest').deleteMany({ courseCode: 'ZZZ 999' });
     await model('Student').updateOne({ _id: studentSara._id }, { workflowStatus: 'Ready for Student Review' });
@@ -89,7 +89,7 @@ describe('Req 41 / 42: my requests and withdrawing', () => {
     expect(res.body.data[0]).toHaveProperty('courseCode');
   });
 
-  knownBug('BUG-015', 'TC-392: another student cannot withdraw my request', async () => {
+  test('TC-392: another student cannot withdraw my request', async () => {
     const res = await api.patch(`/api/schedules/slots/${requestId}/withdraw`, nour);
     const after = await model('SlotChangeRequest').findById(requestId);
     await model('SlotChangeRequest').updateOne({ _id: requestId }, { status: 'Pending' });
@@ -149,7 +149,7 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
     expect(alternative).toBeTruthy();
   });
 
-  knownBug('BUG-014', 'TC-251, TC-393: an advisor who is not assigned to the student cannot open or decide the request', async () => {
+  test('TC-251, TC-393: an advisor who is not assigned to the student cannot open or decide the request', async () => {
     expect((await api.get(`/api/slot-changes/advising-requests/${requestId}`, mina)).status).toBe(403);
     const res = await api.post(`/api/slot-changes/advising-requests/${requestId}/decision`, mina, { decision: 'reject' });
     expect(res.status).toBe(403);
@@ -163,7 +163,9 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
   });
 
   test('TC-096, TC-254: approving swaps the slot, updates both capacities and keeps the schedule Ready for Student Review', async () => {
-    const oldSlot = await model('CourseSlot').findById(lecture().slotId);
+    // The student also has a draft, which is the schedule the decision edits: its slot is the one that is left.
+    const details = await api.get(`/api/slot-changes/advising-requests/${requestId}`, coordinator);
+    const oldSlot = await model('CourseSlot').findById(details.body.data.currentSlot.slotId);
     const newBefore = await model('CourseSlot').findById(alternative.slotId);
     const res = await api.post(`/api/slot-changes/advising-requests/${requestId}/decision`, mariam, { decision: 'approve', replacementSlotId: String(alternative.slotId), responseNote: 'ok' });
     expect(res.status).toBe(200);
@@ -178,7 +180,7 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
     expect(updated.scheduleStatus).toBe('Ready for Student Review');
   });
 
-  knownBug('BUG-016', 'TC-096: approving also releases the seat of the slot the student leaves', async () => {
+  test('TC-096: approving also releases the seat of the slot the student leaves', async () => {
     expect((await model('CourseSlot').findById(oldSeats.slotId)).assignedCount).toBe(oldSeats.before - 1);
   });
 
@@ -190,7 +192,7 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
   test('TC-098: rejecting leaves the schedule unchanged and stores the optional note', async () => {
     await model('Student').updateOne({ _id: studentSara._id }, { workflowStatus: 'Ready for Student Review' });
     const before = await model('ProcessedSchedule').findById(schedule._id).lean();
-    expect((await submit(sara, { courseCode: lecture().courseCode })).status).toBeLessThan(300);
+    expect((await submit(sara, { courseCode: lecture().courseCode, currentGroup: String(alternative.groupNumber) })).status).toBeLessThan(300);
     const pending = await model('SlotChangeRequest').findOne({ status: 'Pending' });
     const res = await api.post(`/api/slot-changes/advising-requests/${pending._id}/decision`, mariam, { decision: 'reject', responseNote: 'No seats' });
     expect(res.status).toBe(200);

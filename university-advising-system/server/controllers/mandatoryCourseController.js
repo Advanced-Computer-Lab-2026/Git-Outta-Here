@@ -258,6 +258,7 @@ exports.respondToRequest = async (req, res, next) => {
 
     return successResponse(res, updatedRequest, `Request ${normStatus.toLowerCase()} successfully`);
   } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
     next(err);
   }
 };

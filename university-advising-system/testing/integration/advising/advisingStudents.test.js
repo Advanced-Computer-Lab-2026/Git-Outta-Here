@@ -1,5 +1,5 @@
 // Requirements 50-60: advising-student lists, academic history, transcripts, preferences, allowances, bachelor project
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug, getApp, request, bearer } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, getApp, request, bearer } = require('../../helpers');
 
 let mina; let mariam; let coordinator; let admin; let ahmed; let sara; let nadia;
 beforeAll(async () => {
@@ -141,12 +141,12 @@ describe('Req 57 / 58 / 62: scheduling preferences', () => {
     expect(draft.status).toBeLessThan(300);
   });
 
-  knownBug('BUG-018', 'TC-401: a normal student cannot submit scheduling preferences', async () => {
+  test('TC-401: a normal student cannot submit scheduling preferences', async () => {
     const res = await api.post('/api/preferences/submit', nadia, body);
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
-  knownBug('BUG-019', 'TC-110, TC-261: after the advising deadline an update is blocked (also at the exact deadline)', async () => {
+  test('TC-110, TC-261: after the advising deadline an update is blocked (also at the exact deadline)', async () => {
     await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { advisingDeadline: new Date(Date.now() - 60000) });
     const res = await api.post('/api/preferences/submit', ahmed, { ...body, preferredDaysOff: ['Monday'] });
     expect(res.status).toBeGreaterThanOrEqual(400);
@@ -230,13 +230,13 @@ describe('Req 60: bachelor project', () => {
     expect((await add('64-10102')).status).toBe(400);
   });
 
-  knownBug('BUG-020', 'TC-267: a third core course is refused (core courses are counted from the draft slots)', async () => {
+  test('TC-267: a third core course is refused (core courses are counted from the draft slots)', async () => {
     const core = (await model('Course').find({ courseType: 'core' }).limit(3)).map((c) => c.courseCode);
     await makeDraft('64-10011', [slotFor(core[0]), slotFor(core[1]), slotFor(core[2])]);
     expect((await add('64-10011')).status).toBe(400);
   });
 
-  knownBug('BUG-017', 'TC-409: the project can only be taken in a Winter or Spring term (a Summer term is refused)', async () => {
+  test('TC-409: the project can only be taken in a Winter or Spring term (a Summer term is refused)', async () => {
     await model('AcademicTerm').create({ name: 'Summer 2026', status: 'INACTIVE', termStart: new Date('2026-06-01'), termEnd: new Date('2026-09-01'), teachingStart: new Date('2026-06-05'), teachingEnd: new Date('2026-08-20'), advisingDeadline: new Date('2026-06-20'), scheduleSwapDeadline: new Date('2026-06-25') });
     const student = await model('Student').findOne({ studentId: '64-10004' });
     await model('DraftSchedule').create({ student: student._id, term: 'Summer 2026', courses: [], slots: [], status: 'Draft' });

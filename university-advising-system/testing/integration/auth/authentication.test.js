@@ -1,5 +1,5 @@
 // Requirements 1-5: login, password reset, logout, profile, notifications
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, util, knownBug, getApp, request } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, util, getApp, request } = require('../../helpers');
 
 beforeAll(connect);
 afterAll(disconnect);
@@ -61,7 +61,7 @@ describe('Req 1: log in', () => {
     expect((await request(getApp()).post('/api/auth/login').send({})).status).toBe(400);
   });
 
-  knownBug('BUG-001', 'TC-350: a token issued before deactivation stops working after deactivation', async () => {
+  test('TC-350: a token issued before deactivation stops working after deactivation', async () => {
     const token = await tokenFor(A.nadia.email);
     await model('User').updateOne({ email: A.nadia.email }, { status: 'INACTIVE' });
     const res = await api.get('/api/auth/me', token);

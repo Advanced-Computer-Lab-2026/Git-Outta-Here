@@ -2,7 +2,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, knownBug, getApp, request, bearer } = require('../../helpers');
+const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, getApp, request, bearer } = require('../../helpers');
 
 let admin;
 beforeAll(async () => {
@@ -75,7 +75,7 @@ describe('Req 19 / 20 / 21: view, update and delete', () => {
     expect(await model('Course').findById(c._id)).toBeNull();
   });
 
-  knownBug('BUG-007', 'TC-044: a course that has an offering cannot be deleted', async () => {
+  test('TC-044: a course that has an offering cannot be deleted', async () => {
     const offering = await model('CourseOffering').findOne({});
     const res = await api.del(`/api/courses/${offering.course}`, admin);
     expect(res.status).toBeGreaterThanOrEqual(400);
@@ -128,7 +128,7 @@ describe('Req 128: import courses from CSV', () => {
     expect(await model('Course').countDocuments({ courseCode: 'CSV 301' })).toBe(0);
   });
 
-  knownBug('BUG-008', 'TC-345: duplicate course codes inside the file are rejected and nothing is imported', async () => {
+  test('TC-345: duplicate course codes inside the file are rejected and nothing is imported', async () => {
     const res = await upload(csv(['CSV 401,One,6,core,MET,CS,3,Winter,', 'CSV 401,Two,6,core,MET,CS,3,Winter,']));
     expect(res.status).toBe(400);
     expect(await model('Course').countDocuments({ courseCode: 'CSV 401' })).toBe(0);
@@ -140,7 +140,7 @@ describe('Req 128: import courses from CSV', () => {
     expect(res.body.message).toBeTruthy();
   });
 
-  knownBug('BUG-002', 'TC-468: only an administrator may import', async () => {
+  test('TC-468: only an administrator may import', async () => {
     const res = await upload(csv(['CSV 501,Student attempt,6,core,MET,CS,3,Winter,']), await tokenFor(A.nadia.email));
     expect([401, 403]).toContain(res.status);
   });

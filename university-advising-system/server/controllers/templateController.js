@@ -1,5 +1,7 @@
 // Requirements: 28, 29, 30 — standard schedule templates
 
+const mongoose = require('mongoose');
+const CourseSlot = require('../models/CourseSlot');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
@@ -46,6 +48,15 @@ function detectConflict(slots = []) {
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const overlaps = (s1, e1, s2, e2) => toMin(s1) < toMin(e2) && toMin(s2) < toMin(e1);
 
+// Req. 28 — every linked slot must belong to a published offering.
+async function unpublishedSlotMessage(slots = []) {
+  const ids = slots.map((s) => s && s.slotId).filter((id) => mongoose.isValidObjectId(id));
+  if (!ids.length) return null;
+  const found = await CourseSlot.find({ _id: { $in: ids } }).populate('offering', 'publicationStatus').lean();
+  const bad = found.find((slot) => slot.offering?.publicationStatus !== 'published');
+  return bad ? 'A template can only use slots of published course offerings' : null;
+}
+
 // Req. 28 — Create standard schedule template
 // Req. 28 — Coordinator creates a standard schedule template redoing it on correct branch 
 exports.create = async (req, res, next) => {
@@ -56,6 +67,9 @@ exports.create = async (req, res, next) => {
 
     const conflict = detectConflict(slots);
     if (conflict) return errorResponse(res, conflict, 400);
+
+    const unpublished = await unpublishedSlotMessage(slots);
+    if (unpublished) return errorResponse(res, unpublished, 400);
 
     const tpl = await ScheduleTemplate.create({ major, semester, studyGroup, term, slots });
     return successResponse(res, tpl, 'Template created', 201);
@@ -76,6 +90,9 @@ exports.update = async (req, res, next) => {
 
     const conflict = detectConflict(req.body.slots);
     if (conflict) return errorResponse(res, conflict, 400);
+
+    const unpublished = await unpublishedSlotMessage(req.body.slots);
+    if (unpublished) return errorResponse(res, unpublished, 400);
 
     const tpl = await ScheduleTemplate.findByIdAndUpdate(
       req.params.id,

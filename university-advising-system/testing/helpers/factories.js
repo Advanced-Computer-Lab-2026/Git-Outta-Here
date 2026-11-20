@@ -5,7 +5,7 @@ async function course(over = {}) {
   const n = Math.floor(Math.random() * 1e6);
   const creditHours = over.creditHours || 3;
   return model('Course').create({
-    courseCode: `FAC ${n}`, courseName: `Factory course ${n}`, creditHours, courseType: 'core', faculty: 'MET', major: 'CS',
+    courseCode: `FAC ${n}`, courseName: `Factory course ${n}`, creditHours, courseType: 'elective', faculty: 'MET', major: 'CS',
     recommendedSemester: [3], offeringSeason: ['Winter'], prerequisites: [], lectureHours: creditHours, tutorialHours: 0, labHours: 0, ...over,
   });
 }

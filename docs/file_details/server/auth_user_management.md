@@ -85,7 +85,7 @@ Consolidates data from multiple models into a single profile object.
   - **Key Fields**: `email`, `setupInvitationTokenHash` (hashed activation token), `setupInvitationExpiresAt`.
 
 ### 5. Middleware & Validators
-- **`authMiddleware.js`**: Extracts JWT from the `Authorization` header and attaches the decoded user to `req.user`.
+- **`authMiddleware.js`**: Verifies the JWT from the `Authorization` header, loads the user and answers 401 if the account no longer exists or is not `ACTIVE`, then attaches the decoded token to `req.user`.
 - **`authValidator.js`**: Defines `loginSchema`, `forgotPasswordSchema`, and `resetPasswordSchema` (requires 6-digit OTP and minimum password length).
 - **`password.js`**: Provides `hashPassword` and `comparePassword` (bcrypt).
 - **`otp.js`**: Generates a cryptographically secure 6-digit numeric string.

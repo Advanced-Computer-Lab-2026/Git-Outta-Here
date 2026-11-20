@@ -127,8 +127,8 @@ beforeAll(async () => {
   otherAdvisor = await makeAdvisor('Beta');
   for (const letter of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) stu[letter] = await makeStudent(letter);
 
-  coordinatorToken = sign(new mongoose.Types.ObjectId(), 'COORDINATOR');
-  adminToken = sign(new mongoose.Types.ObjectId(), 'ADMINISTRATOR');
+  coordinatorToken = sign((await makeUser(`Req113 Coord ${STAMP}`, `req113.coord.${STAMP}@guc.edu.eg`, 'COORDINATOR'))._id, 'COORDINATOR');
+  adminToken = sign((await makeUser(`Req113 Admin ${STAMP}`, `req113.admin.${STAMP}@guc.edu.eg`, 'ADMINISTRATOR'))._id, 'ADMINISTRATOR');
 }, 180000);
 
 afterAll(async () => {
@@ -362,7 +362,7 @@ describe('Req 114 - an advising student sees their accepted graduation plan', ()
   });
 
   test('a token for a user with no student profile gets a clear refusal', async () => {
-    const res = await request(app).get('/api/graduation/my-plan').set(auth(sign(new mongoose.Types.ObjectId(), 'STUDENT')));
+    const res = await request(app).get('/api/graduation/my-plan').set(auth(sign((await makeUser(`Req113 NoProfile ${STAMP}`, `req113.noprofile.${STAMP}.${Math.random().toString(36).slice(2)}@guc.edu.eg`, 'STUDENT'))._id, 'STUDENT')));
     expect(res.status).toBe(403);
   });
 });
@@ -428,7 +428,7 @@ describe('Req 115 - an advising student sees their exit-exam requests', () => {
   });
 
   test('a token for a user with no student profile gets a clear refusal', async () => {
-    const res = await request(app).get('/api/exit-exams/mine').set(auth(sign(new mongoose.Types.ObjectId(), 'STUDENT')));
+    const res = await request(app).get('/api/exit-exams/mine').set(auth(sign((await makeUser(`Req113 NoProfile ${STAMP}`, `req113.noprofile.${STAMP}.${Math.random().toString(36).slice(2)}@guc.edu.eg`, 'STUDENT'))._id, 'STUDENT')));
     expect(res.status).toBe(403);
   });
 });

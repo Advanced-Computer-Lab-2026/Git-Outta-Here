@@ -24,7 +24,7 @@ exports.createDeferredCharge = async (req, res, next) => {
     if (request.status !== 'APPROVED') {
       return errorResponse(res, 'Only approved requests can be deferred', 400);
     }
-    if (request.settlementStatus && request.settlementStatus !== 'Awaiting Payment Choice') {
+    if (request.settlementStatus && !['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) {
       return errorResponse(res, 'This request has already been settled', 400);
     }
 
