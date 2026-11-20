@@ -198,9 +198,9 @@
 
   html,
   body,
-  .student-app,
-  .student-app__workspace,
-  .student-page-content,
+  .app-shell[data-role='student'],
+  .app-shell[data-role='student'] .app-shell__workspace,
+  .app-shell[data-role='student'] .app-shell__content,
   .weekly-schedule-page {
     min-height: 0 !important;
     height: auto !important;
@@ -209,8 +209,8 @@
     background: #fff !important;
   }
 
-  .student-sidebar,
-  .student-topbar,
+  .app-shell[data-role='student'] .app-sidebar,
+  .app-shell[data-role='student'] .app-topbar,
   .no-print {
     display: none !important;
   }

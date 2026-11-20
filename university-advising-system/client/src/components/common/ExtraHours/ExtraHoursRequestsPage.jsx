@@ -577,27 +577,27 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         {/* Confirmation / alert — same design as the logout confirmation dialog */}
         {dialogState.isOpen && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-decision-title"
               aria-describedby="extra-hours-decision-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-decision-title">{dialogState.title}</h2>
               <p id="extra-hours-decision-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 {dialogState.type === 'confirm' && (
                   <button
                     type="button"
-                    className="admin-logout-confirm-cancel"
+                    className="confirm-dialog__cancel"
                     onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                   >
                     Cancel
@@ -605,7 +605,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 )}
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });

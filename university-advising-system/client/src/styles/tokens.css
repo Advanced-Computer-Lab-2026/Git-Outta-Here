@@ -1,0 +1,94 @@
+/*
+ * Design tokens - the single source of truth for colors, type, radius, shadow and spacing.
+ *
+ * Values are copied exactly from what the app renders today (the `--admin-*` set in
+ * components/administrator/ui/adminUI.css and its role-prefixed copies), so adopting a token
+ * never changes how a page looks. Role/feature prefixes (--admin-, --asb-, --gp-, --sf-,
+ * --sfd-, --acct-) are replaced by these generic names during the CSS standardization stage.
+ *
+ * Optional alternate palettes live in ./themes/ (Material 3 export) and are NOT loaded by default.
+ */
+
+:root {
+  /* ── Text ─────────────────────────────────────────────── */
+  --color-ink: #171717;            /* headings, primary text, primary button fill */
+  --color-body: #393939;           /* paragraph / table body text */
+  --color-muted: #737373;          /* secondary text, placeholders */
+  --color-faint: #62615c;          /* tertiary text */
+  --color-label: #64748b;          /* form / field labels */
+  --color-on-ink: #ffffff;         /* text on --color-ink */
+
+  /* ── Surfaces & borders ───────────────────────────────── */
+  --color-canvas: #f7f7f4;         /* page background */
+  --color-surface: #ffffff;        /* cards, tables, modals */
+  --color-surface-tint: #f7f6f1;   /* table heads, subtle panels */
+  --color-border: #e8e6e0;
+  --color-border-input: #e1dfd8;
+  --color-scrim: rgba(23, 23, 23, 0.48);
+
+  /* ── Accent (yellow) ──────────────────────────────────── */
+  --color-accent: #f4e7a1;
+  --color-accent-hover: #f0df8b;
+  --color-accent-strong: #c5ad43;
+  --color-accent-bright: #e5ce63;  /* administrator pages only */
+  --color-accent-soft: rgba(244, 231, 161, 0.45);
+
+  /* ── Status ───────────────────────────────────────────── */
+  --color-danger: #a12c2c;
+  --color-danger-border: #f1caca;
+  --color-danger-bg: #fff8f8;
+  --color-success: #326343;
+  --color-success-border: #cce3d2;
+  --color-success-bg: #f4fbf5;
+  --color-warning: #92400e;
+  --color-warning-border: #f1d895;
+  --color-warning-bg: #fef3c7;
+
+  /* ── Warm Material-derived family ─────────────────────────
+     Used today by the account/profile pages and the students filter drawer. Kept as its own
+     set (not merged into the neutral set above) so those standard pages render pixel-identical.
+     Merging the two families is an explicit decision, tracked in the Stage 3 report. */
+  --color-ink-warm: #1e1b13;
+  --color-body-warm: #4b4739;
+  --color-muted-warm: #7c7767;
+  --color-border-warm: #cdc6b4;
+  --color-hover-warm: #faf3e5;
+  --color-primary: #6d5e0f;
+  --color-primary-container: #f4eddf;
+  --color-danger-strong: #93000a;
+  --color-danger-container: #ffdad6;
+
+  /* ── Typography ───────────────────────────────────────── */
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-page-title: clamp(24px, 2.5vw, 30px);
+
+  /* ── Radius ───────────────────────────────────────────── */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-pill: 999px;
+
+  /* ── Shadow ───────────────────────────────────────────── */
+  --shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
+  --shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
+  --shadow-overlay: 0 24px 70px rgba(0, 0, 0, 0.2);
+
+  /* ── Spacing ──────────────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+}

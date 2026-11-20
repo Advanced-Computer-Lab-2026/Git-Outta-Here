@@ -1,0 +1,48 @@
+/*
+ * Legacy aliases: the old `--admin-*` variables, now resolved from the shared tokens.
+ *
+ * Every page CSS written before the token layer reads `--admin-*`. They are defined once here, on
+ * the app shell, instead of being copy-pasted into four role stylesheets. As each page stylesheet is
+ * migrated to `--color-*` / `--radius-*` / `--shadow-*` tokens, its aliases become unused and are
+ * deleted from this file. When the file is empty it is removed.
+ */
+
+.app-shell {
+  --admin-ink: var(--color-ink);
+  --admin-body: var(--color-body);
+  --admin-muted: var(--color-muted);
+  --admin-faint: var(--color-faint);
+  --admin-label: var(--color-label);
+  --admin-border: var(--color-border);
+  --admin-border-input: var(--color-border-input);
+  --admin-surface: var(--color-surface);
+  --admin-surface-tint: var(--color-surface-tint);
+  --admin-canvas: var(--color-canvas);
+  --admin-yellow: var(--color-accent);
+  --admin-yellow-strong: var(--color-accent-strong);
+
+  --admin-danger: var(--color-danger);
+  --admin-danger-border: var(--color-danger-border);
+  --admin-danger-bg: var(--color-danger-bg);
+  --admin-success: var(--color-success);
+  --admin-success-border: var(--color-success-border);
+  --admin-success-bg: var(--color-success-bg);
+  --admin-warning: var(--color-warning);
+  --admin-warning-border: var(--color-warning-border);
+  --admin-warning-bg: var(--color-warning-bg);
+
+  --admin-font: var(--font-sans);
+  --admin-radius: var(--radius-xl);
+  --admin-radius-sm: var(--radius-md);
+  --admin-radius-pill: var(--radius-lg);
+  --admin-shadow-card: var(--shadow-card);
+  --admin-shadow-hover: var(--shadow-hover);
+  --admin-gap: var(--space-5);
+  --admin-gap-sm: var(--space-4);
+  --admin-gap-xs: var(--space-2);
+}
+
+/* Administrator pages used a brighter strong-yellow than the other roles. */
+.app-shell[data-role='admin'] {
+  --admin-yellow-strong: var(--color-accent-bright);
+}

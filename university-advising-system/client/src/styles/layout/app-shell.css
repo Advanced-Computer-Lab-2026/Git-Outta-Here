@@ -1,35 +1,149 @@
-.advisor-app {
-  --admin-ink: #171717;
-  --admin-body: #393939;
-  --admin-muted: #737373;
-  --admin-faint: #62615c;
-  --admin-label: #64748b;
-  --admin-border: #e8e6e0;
-  --admin-border-input: #e1dfd8;
-  --admin-surface: #ffffff;
-  --admin-surface-tint: #f7f6f1;
-  --admin-canvas: #f7f7f4;
-  --admin-yellow: #f4e7a1;
-  --admin-yellow-strong: #c5ad43;
-  --admin-danger: #a12c2c;
-  --admin-danger-border: #f1caca;
-  --admin-danger-bg: #fff8f8;
-  --admin-success: #326343;
-  --admin-success-border: #cce3d2;
-  --admin-success-bg: #f4fbf5;
-  --admin-warning: #92400e;
-  --admin-warning-border: #f1d895;
-  --admin-warning-bg: #fef3c7;
-  --admin-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --admin-radius: 16px;
-  --admin-radius-sm: 10px;
-  --admin-radius-pill: 12px;
-  --admin-shadow-card: 0 8px 28px rgba(24, 24, 24, 0.045);
-  --admin-shadow-hover: 0 12px 32px rgba(24, 24, 24, 0.08);
-  --admin-gap: 20px;
-  --admin-gap-sm: 16px;
-  --admin-gap-xs: 8px;
+/* App shell: sidebar, navigation, top bar, page content. */
 
+.app-sidebar__identity {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 4px 0;
+  border-top: 1px solid #f0efeb;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-sidebar__identity:hover .app-sidebar__identity-copy strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.app-sidebar__avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--admin-yellow, #f4e7a1);
+  color: var(--admin-ink, #171717);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.app-sidebar__identity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-sidebar__identity-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sidebar__identity {
+  border-top: 1px solid #e6dfcc;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-sidebar__avatar {
+  border-radius: 8px;
+  background: #f8e287;
+  color: #534600;
+}
+
+.app-sidebar__identity-copy strong {
+  color: #1e1b13;
+}
+
+.app-sidebar__identity-copy span {
+  color: #7c7767;
+}
+
+.app-sidebar__identity-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.app-sidebar__identity-copy span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.app-sidebar__avatar {
+  border: 1px solid #cdc6b4;
+}
+
+.app-sidebar {
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-sidebar__brand {
+  border-bottom: 1px solid #e6dfcc;
+  color: #1e1b13;
+}
+
+.nav-group__toggle {
+  color: #7c7767;
+}
+
+.nav-link {
+  min-height: 40px;
+  border-radius: 6px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.nav-link.is-active .nav-link__marker {
+  border-color: #1e1b13;
+  background: #1e1b13;
+}
+
+.app-sidebar .nav-link.is-active {
+  background: #f4eddf;
+  color: #1e1b13;
+  font-weight: 600;
+}
+
+.app-sidebar .nav-link:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.app-sidebar .nav-link {
+  color: #4b4739;
+}
+
+.app-sidebar__avatar {
+  background: #f4eddf;
+  color: #1e1b13;
+}
+
+.app-shell {
   min-height: 100vh;
   display: flex;
   align-items: stretch;
@@ -42,9 +156,7 @@
   font-family: var(--admin-font);
 }
 
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
-
-.advisor-sidebar {
+.app-sidebar {
   width: 248px;
   flex: 0 0 248px;
   position: fixed;
@@ -62,7 +174,7 @@
   box-shadow: var(--admin-shadow-card);
 }
 
-.advisor-sidebar__brand {
+.app-sidebar__brand {
   min-height: 56px;
   display: flex;
   align-items: center;
@@ -75,13 +187,13 @@
   text-decoration: none;
 }
 
-.advisor-sidebar__brand img {
+.app-sidebar__brand img {
   width: 42px;
   height: 42px;
   object-fit: contain;
 }
 
-.advisor-sidebar__navigation {
+.app-sidebar__navigation {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -89,13 +201,13 @@
   padding-top: 24px;
 }
 
-.advisor-nav-group {
+.nav-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.advisor-nav-group__toggle {
+.nav-group__toggle {
   width: 100%;
   display: flex;
   align-items: center;
@@ -113,24 +225,24 @@
   cursor: pointer;
 }
 
-.advisor-nav-group__chevron {
+.nav-group__chevron {
   font-size: 19px;
   line-height: 12px;
   transform: rotate(90deg);
   transition: transform 160ms ease;
 }
 
-.advisor-nav-group__chevron.is-open {
+.nav-group__chevron.is-open {
   transform: rotate(-90deg);
 }
 
-.advisor-nav-group__items {
+.nav-group__items {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.advisor-nav-link {
+.nav-link {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -144,18 +256,18 @@
   transition: background 150ms ease, color 150ms ease;
 }
 
-.advisor-nav-link:hover {
+.nav-link:hover {
   background: #f7f6f1;
   color: var(--admin-ink);
 }
 
-.advisor-nav-link.is-active {
+.nav-link.is-active {
   background: var(--admin-yellow);
   color: var(--admin-ink);
   font-weight: 650;
 }
 
-.advisor-nav-link__marker {
+.nav-link__marker {
   width: 7px;
   height: 7px;
   flex: 0 0 7px;
@@ -163,14 +275,12 @@
   border-radius: 50%;
 }
 
-.advisor-nav-link.is-active .advisor-nav-link__marker {
+.nav-link.is-active .nav-link__marker {
   border-color: var(--admin-ink);
   background: var(--admin-ink);
 }
 
-/* ── Workspace + topbar ────────────────────────────────────────────────    */
-
-.advisor-app__workspace {
+.app-shell__workspace {
   min-width: 0;
   flex: 1;
   display: flex;
@@ -178,7 +288,7 @@
   margin-left: 272px;
 }
 
-.advisor-topbar {
+.app-topbar {
   min-height: 64px;
   display: flex;
   align-items: center;
@@ -187,18 +297,18 @@
   padding: 0 8px 18px;
 }
 
-.advisor-topbar__page {
+.app-topbar__page {
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.advisor-topbar__page.is-dashboard {
+.app-topbar__page.is-dashboard {
   gap: 0;
 }
 
-.advisor-topbar__page h1 {
+.app-topbar__page h1 {
   margin: 0;
   color: var(--admin-ink);
   font-family: var(--admin-font);
@@ -209,13 +319,13 @@
   text-overflow: ellipsis;
 }
 
-.advisor-topbar__divider {
+.app-topbar__divider {
   width: 1px;
   height: 24px;
   background: var(--admin-border);
 }
 
-.advisor-back-button {
+.back-button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -230,51 +340,61 @@
   cursor: pointer;
 }
 
-.advisor-back-button span:first-child {
+.back-button span:first-child {
   font-size: 17px;
   line-height: 12px;
 }
 
-.advisor-topbar__actions {
+.app-topbar__actions {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.advisor-page-content {
+.app-shell__content {
   min-width: 0;
   padding: 12px 8px 24px;
 }
 
-.advisor-page-content > * {
+.app-shell__content > * {
   max-width: 100%;
 }
 
+/* Administrator-only behaviour kept from the old admin shell: the content area stretches to the
+   full workspace height, and the actions group may shrink. */
+.app-shell[data-role='admin'] .app-shell__content {
+  flex: 1;
+}
+
+.app-shell[data-role='admin'] .app-topbar__actions {
+  min-width: 0;
+}
+
 @media (max-width: 900px) {
-  .advisor-app {
+  .app-shell {
     gap: 16px;
     padding: 16px;
   }
 
-  .advisor-sidebar {
+  .app-sidebar {
     width: 216px;
     flex-basis: 216px;
     left: 16px;
   }
 
-  .advisor-app__workspace {
+  .app-shell__workspace {
     margin-left: 232px;
   }
 }
 
 @media (max-width: 680px) {
-  .advisor-app {
+  .app-shell {
     flex-direction: column;
     padding: 12px;
   }
 
-  .advisor-sidebar {
+  .app-sidebar {
     width: 100%;
     flex: 0 0 auto;
     align-self: stretch;
@@ -285,65 +405,65 @@
     padding: 12px;
   }
 
-  .advisor-app__workspace {
+  .app-shell__workspace {
     margin-left: 0;
   }
 
-  .advisor-sidebar__brand {
+  .app-sidebar__brand {
     min-height: 44px;
     padding: 0 4px 10px;
   }
 
-  .advisor-sidebar__brand img {
+  .app-sidebar__brand img {
     width: 34px;
     height: 34px;
   }
 
-  .advisor-sidebar__navigation {
+  .app-sidebar__navigation {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding-top: 12px;
   }
 
-  .advisor-nav-group__toggle {
+  .nav-group__toggle {
     padding: 4px 6px 8px;
     font-size: 10px;
   }
 
-  .advisor-nav-link {
+  .nav-link {
     min-height: 36px;
     gap: 7px;
     padding: 0 7px;
     font-size: 11px;
   }
 
-  .advisor-sidebar__identity {
+  .app-sidebar__identity {
     margin-top: 12px;
     padding-top: 12px;
   }
 
-  .advisor-topbar {
+  .app-topbar {
     min-height: 56px;
     padding: 0 4px 12px;
   }
 
-  .advisor-topbar__page,
-  .advisor-topbar__actions {
+  .app-topbar__page,
+  .app-topbar__actions {
     gap: 9px;
   }
 
-  .advisor-topbar h1 {
+  .app-topbar h1 {
     font-size: 14px;
   }
 
-  .advisor-back-button {
+  .back-button {
     gap: 5px;
     padding: 8px;
     font-size: 12px;
   }
 
-  .advisor-page-content {
+  .app-shell__content {
     padding: 8px 2px 16px;
   }
 }

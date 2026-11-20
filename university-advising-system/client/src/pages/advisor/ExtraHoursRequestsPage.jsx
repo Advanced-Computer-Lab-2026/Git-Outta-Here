@@ -765,33 +765,33 @@ export default function AdvisorExtraHoursRequestsPage() {
         {/* Submit confirmation — same design as the logout confirmation dialog */}
         {dialogState.isOpen && dialogState.type === 'confirm' && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-submit-title"
               aria-describedby="extra-hours-submit-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-submit-title">Submit petition?</h2>
               <p id="extra-hours-submit-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 <button
                   type="button"
-                  className="admin-logout-confirm-cancel"
+                  className="confirm-dialog__cancel"
                   onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => {
                     const cb = dialogState.onConfirm;
                     setDialogState({ ...dialogState, isOpen: false });
@@ -808,26 +808,26 @@ export default function AdvisorExtraHoursRequestsPage() {
         {/* Alerts (validation / errors) — same design as the logout confirmation dialog */}
         {dialogState.isOpen && dialogState.type !== 'confirm' && (
           <div
-            className="admin-logout-confirm-backdrop"
+            className="confirm-dialog__backdrop"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
             }}
           >
             <section
-              className="admin-logout-confirm-card"
+              className="confirm-dialog"
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="extra-hours-alert-title"
               aria-describedby="extra-hours-alert-description"
             >
-              <div className="admin-logout-confirm-icon" aria-hidden="true">!</div>
-              <p className="admin-logout-confirm-eyebrow">Extra Credit Hours</p>
+              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
+              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
               <h2 id="extra-hours-alert-title">{dialogState.title}</h2>
               <p id="extra-hours-alert-description">{dialogState.message}</p>
-              <div className="admin-logout-confirm-actions">
+              <div className="confirm-dialog__actions">
                 <button
                   type="button"
-                  className="admin-logout-confirm-submit"
+                  className="confirm-dialog__submit"
                   onClick={() => setDialogState({ ...dialogState, isOpen: false })}
                 >
                   OK
