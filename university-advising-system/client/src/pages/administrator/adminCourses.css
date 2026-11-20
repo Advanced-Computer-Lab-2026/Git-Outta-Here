@@ -66,84 +66,9 @@
   gap: 10px;
 }
 
-.admin-courses__create,
-.admin-courses__import,
-.admin-courses__submit,
-.admin-courses__secondary,
-.admin-courses__small-button,
-.admin-courses__delete-confirm {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
 /* Toolbar buttons: same dark button as Create Term on the Academic Terms page. */
-.admin-courses__create:hover,
-.admin-courses__import:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
-.admin-courses__submit {
-  border-color: #e5ce63;
-  background: #f4e7a1;
-  color: #171717;
-}
-
-.admin-courses__submit:hover {
-  border-color: #d6bd4c;
-  background: #efdc7d;
-  transform: translateY(-1px);
-}
 
 /* Next, Create and Save Changes on the course page: dark, like Create Course in the toolbar. */
-.admin-courses__submit.is-dark {
-  border-color: #171717;
-  background: #171717;
-  color: #fff;
-}
-
-.admin-courses__submit.is-dark:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
-.admin-courses__secondary {
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #393939;
-}
-
-.admin-courses__secondary:hover,
-.admin-courses__small-button:hover {
-  background: #f7f6f1;
-}
-
-.admin-courses__secondary:hover {
-  transform: translateY(-1px);
-}
-
-.admin-courses__small-button {
-  min-height: 34px;
-  padding: 0 12px;
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #393939;
-  font-size: 12px;
-}
 
 .admin-courses__small-button.is-primary {
   min-height: 40px;
@@ -160,8 +85,7 @@
   transform: translateY(-1px);
 }
 
-.admin-courses__small-button.is-danger,
-.admin-courses__delete-confirm {
+.admin-courses__small-button.is-danger {
   min-height: 40px;
   padding: 0 16px;
   border-color: #e7bcbc;
@@ -173,20 +97,10 @@
   font-size: 13px;
 }
 
-.admin-courses__small-button.is-danger:hover,
-.admin-courses__delete-confirm:hover {
+.admin-courses__small-button.is-danger:hover {
   border-color: #d98f8f;
   background: #fff0f0;
   transform: translateY(-1px);
-}
-
-.admin-courses__create:disabled,
-.admin-courses__submit:disabled,
-.admin-courses__secondary:disabled,
-.admin-courses__delete-confirm:disabled {
-  opacity: 0.65;
-  cursor: wait;
-  transform: none;
 }
 
 .admin-courses__filters {
@@ -1315,93 +1229,145 @@
   line-height: 1.6;
 }
 
-.admin-courses__delete-confirm:hover {
-  transform: translateY(-1px);
-}
-
 @media (max-width: 700px) {
   .admin-courses__heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .admin-courses__filters {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: 16px;
-  }
-
-  .admin-courses__modal .modal-dialog,
-  .admin-courses__confirm-card {
-    padding: 22px !important;
-  }
-
-  .admin-courses__modal--details .modal-dialog {
-    padding: 20px !important;
-  }
-
-  .admin-courses__create-page-card {
-    padding: 20px;
-  }
-
-  .admin-courses__form-grid,
-  .admin-courses__details-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-courses__create-page-card .admin-courses__form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-courses__create-page-card .admin-courses__hours {
-    width: var(--course-control-width);
-  }
-
-  .admin-courses__field.is-wide,
-  .admin-courses__field.is-span-2 {
-    grid-column: 1 / -1;
-  }
-
-  .admin-courses__contact-hours {
-    height: auto;
-  }
-
-  .admin-courses__contact-segment {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    padding: 6px 8px;
-  }
-
-  .admin-courses__field .admin-courses__contact-segment input {
-    width: 100%;
-  }
+        align-items: flex-start;
+        flex-direction: column;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__filters {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        padding: 16px;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__modal .modal-dialog,
+      .admin-courses__confirm-card {
+        padding: 22px !important;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__modal--details .modal-dialog {
+        padding: 20px !important;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__create-page-card {
+        padding: 20px;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__form-grid,
+      .admin-courses__details-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__create-page-card .admin-courses__form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__create-page-card .admin-courses__hours {
+        width: var(--course-control-width);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__field.is-wide,
+      .admin-courses__field.is-span-2 {
+        grid-column: 1 / -1;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__contact-hours {
+        height: auto;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__contact-segment {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 6px 8px;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__field .admin-courses__contact-segment input {
+        width: 100%;
+      }
 }
 
 @media (min-width: 701px) and (max-width: 1100px) {
   /* The course form keeps 3 columns here: 2 columns would leave Credit Hours alone on a row. */
-
-  .admin-courses__create-page-card .admin-courses__hours {
-    width: calc(2 * var(--course-control-width) + 14px);
-  }
+    
+      .admin-courses__create-page-card .admin-courses__hours {
+        width: calc(2 * var(--course-control-width) + 14px);
+      }
 }
 
 @media (max-width: 520px) {
   .admin-courses__filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-courses__hours-grid,
-  .admin-courses__hours dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-courses__modal-actions {
-    flex-direction: column-reverse;
-  }
-
-  .admin-courses__modal-actions button {
-    width: 100%;
-  }
+        grid-template-columns: minmax(0, 1fr);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__hours-grid,
+      .admin-courses__hours dl {
+        grid-template-columns: minmax(0, 1fr);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__modal-actions {
+        flex-direction: column-reverse;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__modal-actions button {
+        width: 100%;
+      }
 }
 
 /* Prerequisites list: plain rows straight on the page card (no card of its own, so
@@ -1494,22 +1460,34 @@
 
 @media (max-width: 700px) {
   .admin-courses__prereq-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-courses__prereq-grid-item:nth-of-type(odd) {
-    border-right: 0;
-  }
-
-  /* One column: only the very first row has no top line. */
-  .admin-courses__prereq-grid-item:nth-of-type(2) {
-    border-top: 1px solid #f0efeb;
-  }
-
-  .admin-courses__prereq-grid-item {
-    grid-template-columns: 16px 84px minmax(0, 1fr);
-    gap: 12px;
-  }
+        grid-template-columns: minmax(0, 1fr);
+      }
+  
+  
+    
+    
+    
+      .admin-courses__prereq-grid-item:nth-of-type(odd) {
+        border-right: 0;
+      }
+  
+  
+    
+    
+    
+      /* One column: only the very first row has no top line. */
+      .admin-courses__prereq-grid-item:nth-of-type(2) {
+        border-top: 1px solid #f0efeb;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__prereq-grid-item {
+        grid-template-columns: 16px 84px minmax(0, 1fr);
+        gap: 12px;
+      }
 }
 
 /* Row actions in the catalog: Edit (pen) and Delete (trash) icon buttons,
@@ -1518,38 +1496,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.admin-courses__icon-button {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: #7c7767;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.admin-courses__icon-button:hover {
-  border-color: #cdc6b4;
-  background: #faf3e5;
-  color: #1e1b13;
-}
-
-.admin-courses__icon-button.is-danger:hover {
-  border-color: #e7bcbc;
-  background: #fff0f0;
-  color: #b42318;
-}
-
-.admin-courses__icon-button:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
 }
 
 /* ── Course details modal ─────────────────────────────────────────────────
@@ -1696,21 +1642,33 @@
 
 @media (max-width: 520px) {
   .admin-courses__view-list > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-
-  .admin-courses__view-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 16px;
-  }
-
-  .admin-courses__view-stats > div:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .admin-courses__view-actions .admin-courses__submit {
-    width: 100%;
-  }
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__view-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 16px;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__view-stats > div:nth-child(3) {
+        padding-left: 0;
+        border-left: 0;
+      }
+  
+  
+    
+    
+    
+      .admin-courses__view-actions .admin-courses__submit {
+        width: 100%;
+      }
 }

@@ -1998,7 +1998,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             {currentView === 'PLANNING' ? (
               <button
                 type="button"
-                className="asb-btn-primary"
+                className="btn btn--primary asb-btn-primary"
                 onClick={() => setCurrentView('SCHEDULE')}
                 disabled={draftedCoursesList.length === 0}
                 title="Proceed to Weekly Timetable & Course Offerings"
@@ -2008,7 +2008,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             ) : (
               <button
                 type="button"
-                className="asb-btn-neutral"
+                className="btn btn--secondary asb-btn-neutral"
                 onClick={() => {
                   if (!hasUnsavedChanges) {
                     setChangingSlot(null);
@@ -2102,7 +2102,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {(userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && hasRemovableMandatoryCourses && (
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary"
                   onClick={() => {
                     setRemovalError('');
                     setRemovalReason('');
@@ -2573,7 +2573,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               >
                 <button
                   type="button"
-                  className="asb-btn-outline"
+                  className="btn btn--secondary asb-btn-outline"
                   onClick={() => setRemovalModalOpen(false)}
                   disabled={removalSubmitting}
                 >
@@ -2581,7 +2581,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 </button>
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary"
                   onClick={handleSubmitRemovalRequest}
                   disabled={!canSubmit}
                   style={{ opacity: canSubmit ? 1 : 0.55, cursor: canSubmit ? 'pointer' : 'not-allowed' }}
@@ -3323,7 +3323,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {!['Ready for Student Review', 'Ready to Process', 'Processed'].includes(student?.workflowStatus) && (
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary"
                   onClick={handleMarkReadyForReview}
                   disabled={processingAction || validating}
                   title="Requirement 80: Validate and mark ready for student review"
@@ -3334,7 +3334,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {student?.workflowStatus === 'Ready to Process' && (
                 <button
                   type="button"
-                  className="asb-btn-dark"
+                  className="btn btn--primary asb-btn-dark"
                   onClick={handleProcessSchedule}
                   disabled={processingAction}
                   title="Requirement 81: Finalize & lock schedule"
@@ -3418,7 +3418,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             </div>
 
             <div className="asb-modal-foot">
-              <button type="button" className="asb-btn-outline" onClick={() => setChangeModalOpen(false)}>
+              <button type="button" className="btn btn--secondary asb-btn-outline" onClick={() => setChangeModalOpen(false)}>
                 Cancel
               </button>
               <button
@@ -3554,7 +3554,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               </div>
 
               <div className="asb-modal-foot" style={{ padding: '10px 18px' }}>
-                <button type="button" className="asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
+                <button type="button" className="btn btn--primary asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
                   Close
                 </button>
               </div>
@@ -3711,7 +3711,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             </div>
 
             <div className="asb-modal-foot">
-              <button type="button" className="asb-btn-dark" onClick={() => setHistoryModalOpen(false)}>
+              <button type="button" className="btn btn--primary asb-btn-dark" onClick={() => setHistoryModalOpen(false)}>
                 Close
               </button>
             </div>

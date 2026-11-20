@@ -441,7 +441,7 @@ export default function OfferingFormModal({
           </div>
           <button
             type="button"
-            className="admin-courses__small-button"
+            className="btn btn--primary admin-courses__small-button"
             style={{ borderColor: '#ef4444', color: '#b91c1c', background: '#fff' }}
             onClick={() => {
               if (onClose) onClose();
@@ -521,7 +521,7 @@ export default function OfferingFormModal({
                   <span>No matching instructors found.</span>
                   <button
                     type="button"
-                    className="admin-courses__small-button"
+                    className="btn btn--primary admin-courses__small-button"
                     onClick={() => {
                       const trimmed = instructorSearch.trim();
                       if (trimmed && !formData.instructors?.includes(trimmed)) {
@@ -554,14 +554,14 @@ export default function OfferingFormModal({
       <div className="admin-courses__modal-actions">
         <button
           type="button"
-          className="admin-courses__secondary"
+          className="btn btn--secondary admin-courses__secondary"
           onClick={onClose}
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="admin-courses__submit"
+          className="btn btn--accent admin-courses__submit"
           disabled={checkingExisting}
         >
           {isEditing ? 'Save Changes' : 'Create Offering'}

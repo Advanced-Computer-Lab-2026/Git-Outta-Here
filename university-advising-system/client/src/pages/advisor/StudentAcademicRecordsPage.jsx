@@ -214,7 +214,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
           <p>{isStudentViewer ? 'Academic' : 'People'}</p>
           <h2>Academic Records</h2>
         </header>
-        <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
+        <button type="button" className="btn btn--secondary" onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
           Download as PDF
         </button>
       </div>
@@ -256,7 +256,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
                   <button
                     key={tab}
                     type="button"
-                    className={`btn-secondary view-section-btn ${historyTab === tab ? 'active' : ''}`}
+                    className={`chip${historyTab === tab ? ' is-active' : ''}`}
                     style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
                     onClick={() => setHistoryTab(tab)}
                   >

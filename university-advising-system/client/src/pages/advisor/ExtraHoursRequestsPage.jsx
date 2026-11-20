@@ -14,7 +14,6 @@ import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import './extraHoursRequestsPage.css';
 
 /** Sort key: course code alphabetically by prefix, then numerically by number. */
@@ -525,7 +524,7 @@ export default function AdvisorExtraHoursRequestsPage() {
       render: (_, req) => (
         <div className="admin-offerings__row-actions">
           {(req.displayStatus || req.status) === 'PENDING' && (
-            <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(req)}>
+            <button type="button" className="btn btn--accent admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(req)}>
               Withdraw
             </button>
           )}
@@ -572,7 +571,7 @@ export default function AdvisorExtraHoursRequestsPage() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary"
                 disabled={withdrawLoading}
                 onClick={() => setWithdrawingRequest(null)}
                 style={{ borderRadius: 6, padding: '8px 16px', fontSize: '13px' }}
@@ -610,13 +609,13 @@ export default function AdvisorExtraHoursRequestsPage() {
             <p>{dialogState.message}</p>
             <div className="admin-modal-actions" style={{ justifyContent: 'center', gap: '8px' }}>
               {dialogState.type === 'confirm' && (
-                <button type="button" className="btn-secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
+                <button type="button" className="btn btn--secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
                   Cancel
                 </button>
               )}
               <button
                 type="button"
-                className="btn-primary"
+                className="btn btn--primary"
                 onClick={() => {
                   const cb = dialogState.onConfirm;
                   setDialogState({ ...dialogState, isOpen: false });
@@ -640,7 +639,7 @@ export default function AdvisorExtraHoursRequestsPage() {
             <h2>Request Extra Hours</h2>
           </div>
           <div className="admin-offerings__heading-actions">
-            <button type="button" className="admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
+            <button type="button" className="btn btn--accent admin-offerings__create" onClick={handleSubmitRequestClick} disabled={actionLoading}>
               {actionLoading ? 'Submitting...' : 'Submit Petition'}
             </button>
           </div>
@@ -857,7 +856,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           </div>
           {statusKey === 'PENDING' && (
             <div className="admin-offerings__heading-actions">
-              <button type="button" className="admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(request)}>
+              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger" onClick={() => handleOpenWithdrawModal(request)}>
                 Withdraw
               </button>
             </div>
@@ -936,7 +935,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           <h2>Extra Hours Requests</h2>
         </div>
         <div className="admin-offerings__heading-actions">
-          <button type="button" className="admin-offerings__create" onClick={handleOpenCreateWorkspace}>
+          <button type="button" className="btn btn--accent admin-offerings__create" onClick={handleOpenCreateWorkspace}>
             Request Extra Hours
           </button>
         </div>
@@ -948,8 +947,8 @@ export default function AdvisorExtraHoursRequestsPage() {
         </div>
       )}
 
-      <section className="admin-offerings__filters sf-toolbar" aria-label="Extra credit hours request filters">
-        <div className="sf-field sf-field--grow">
+      <section className="admin-offerings__filters filter-bar" aria-label="Extra credit hours request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="extra-hours-requests-search">Search</label>
           <input
             id="extra-hours-requests-search"
@@ -960,7 +959,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={selectedDecision ? 1 : 0} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
@@ -977,20 +976,20 @@ export default function AdvisorExtraHoursRequestsPage() {
       />
 
       {(searchQuery.trim() || selectedDecision) && (
-        <div className="sf-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {selectedDecision && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {DECISION_STATUS_OPTIONS.find((option) => option.value === selectedDecision)?.label || selectedDecision}
               <button type="button" aria-label="Remove decision status filter" onClick={() => setSelectedDecision('')}>×</button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>

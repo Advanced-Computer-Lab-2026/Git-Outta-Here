@@ -223,7 +223,7 @@ export default function StudentDetailsPage() {
       {canBuildSchedule && (
         <button
           type="button"
-          className="btn-primary"
+          className="btn btn--primary"
           onClick={() => navigate(`/advisor/schedule-builder?studentId=${encodeURIComponent(studentKey)}`)}
         >
           Build schedule
@@ -231,7 +231,7 @@ export default function StudentDetailsPage() {
       )}
       <button
         type="button"
-        className="btn-secondary"
+        className="btn btn--secondary"
         style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }}
         onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
       >

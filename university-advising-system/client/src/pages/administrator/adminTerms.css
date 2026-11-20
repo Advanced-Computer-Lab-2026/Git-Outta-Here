@@ -13,67 +13,7 @@
   gap: 12px;
 }
 
-.admin-terms__create,
-.admin-terms__secondary,
-.admin-terms__small-button {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
 /* Same dark button as Create Template on the schedule templates page. */
-.admin-terms__create {
-  white-space: nowrap;
-}
-
-.admin-terms__create:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
-.admin-terms__create:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: 2px;
-}
-
-.admin-terms__secondary {
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #393939;
-}
-
-.admin-terms__secondary:hover,
-.admin-terms__small-button:hover {
-  background: #f7f6f1;
-}
-
-.admin-terms__small-button {
-  min-height: 34px;
-  padding: 0 8px;
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #393939;
-  font-size: 12px;
-}
-
-.admin-terms__create:disabled,
-.admin-terms__secondary:disabled {
-  opacity: 0.65;
-  cursor: wait;
-  transform: none;
-}
 
 /* Actions column hugs the edit icon at the row's end. */
 .admin-terms__table th:last-child,
@@ -112,31 +52,6 @@
 
 /* Edit: pencil icon, same as the icon buttons on the coordinator Advisors page:
    no outline, grey icon, outlined and darker on hover. The browser's title tooltip says "Edit". */
-.admin-terms__icon-button {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: #7c7767;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.admin-terms__icon-button:hover {
-  border-color: #cdc6b4;
-  background: #faf3e5;
-  color: #1e1b13;
-}
-
-.admin-terms__icon-button:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-}
 
 .admin-terms__row-actions {
   display: flex;

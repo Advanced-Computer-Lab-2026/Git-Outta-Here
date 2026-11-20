@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import '../../common/StudentFilters/StudentsPageStyles.css';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
@@ -140,7 +139,7 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <button
               type="button"
-              className="notifications-page__mark-all"
+              className="btn btn--primary notifications-page__mark-all"
               onClick={markAllAsRead}
             >
               Mark all as read

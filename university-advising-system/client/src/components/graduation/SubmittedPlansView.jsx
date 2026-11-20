@@ -4,7 +4,6 @@ import { STATUS_META, advisorName, displayStatus, formatDate, isReturned, planSu
 import PlanDetailsDrawer from './PlanDetailsDrawer';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import './graduationPlans.css';
 
 const PAGE_SIZE = 20;
@@ -240,7 +239,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={activeFilterCount} onClick={() => setFiltersOpen(true)} />
         </div>
       </div>
@@ -257,26 +256,26 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
       />
 
       {hasActiveFilters && (
-        <div className="sf-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {q && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {q}
               <button type="button" aria-label="Remove search" onClick={() => { setSearchInput(''); setQ(''); setPage(1); }}>×</button>
             </span>
           )}
           {status !== 'ALL' && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {STATUS_META[status]?.label}
               <button type="button" aria-label="Remove status filter" onClick={() => changeStatus('ALL')}>×</button>
             </span>
           )}
           {advisorId && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Advisor: {advisorLabel}
               <button type="button" aria-label="Remove advisor filter" onClick={() => changeAdvisor('')}>×</button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={() => { clearAll(); setDraftFilters({ planStatus: [], advisor: [] }); }}>Clear All</button>
+          <button type="button" className="active-filters__clear" onClick={() => { clearAll(); setDraftFilters({ planStatus: [], advisor: [] }); }}>Clear All</button>
         </div>
       )}
 

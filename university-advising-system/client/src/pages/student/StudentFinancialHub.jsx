@@ -403,7 +403,7 @@ export default function StudentFinancialHub({ mode }) {
             {canDownload && (
               <button
                 type="button"
-                className="btn-secondary student-eh__action"
+                className="btn btn--secondary student-eh__action"
                 onClick={() => handleDownloadRequestPdf(req)}
                 disabled={downloadingDetailsPdf}
               >
@@ -411,7 +411,7 @@ export default function StudentFinancialHub({ mode }) {
               </button>
             )}
             {awaiting && (
-              <button type="button" className="btn-primary student-eh__action" onClick={() => openPayment(req)}>
+              <button type="button" className="btn btn--primary student-eh__action" onClick={() => openPayment(req)}>
                 Pay / Defer
               </button>
             )}
@@ -540,7 +540,7 @@ export default function StudentFinancialHub({ mode }) {
               <button
                 key={filterOption.key}
                 type="button"
-                className={`btn-secondary view-section-btn ${extraHoursFilter === filterOption.key ? 'active' : ''}`}
+                className={`chip${extraHoursFilter === filterOption.key ? ' is-active' : ''}`}
                 style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
                 onClick={() => setExtraHoursFilter(filterOption.key)}
               >

@@ -647,8 +647,8 @@ export default function StudentManagement({ role }) {
 
   return (
     <div className="admin-students">
-      <div className="admin-students__filters admin-students__filters--students sf-toolbar">
-        <div className="admin-students__search sf-field sf-field--grow">
+      <div className="admin-students__filters admin-students__filters--students filter-bar">
+        <div className="admin-students__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="student-directory-search">Search Students</label>
           <SearchBar
             id="student-directory-search"
@@ -658,7 +658,7 @@ export default function StudentManagement({ role }) {
           />
         </div>
         <Filter
-          className="admin-students__type-filter sf-field sf-field--fixed"
+          className="admin-students__type-filter filter-bar__field filter-bar__field--fixed"
           label="Type"
           options={[
             { label: 'All', value: '' },
@@ -669,7 +669,7 @@ export default function StudentManagement({ role }) {
           onChange={(val) => handleMainFilterChange('studentType', val)}
         />
         <Filter
-          className="admin-students__major-filter sf-field sf-field--fixed"
+          className="admin-students__major-filter filter-bar__field filter-bar__field--fixed"
           label="Major"
           options={[
             { label: 'All', value: '' },
@@ -679,7 +679,7 @@ export default function StudentManagement({ role }) {
           selected={filters.major}
           onChange={(value) => handleMainFilterChange('major', value)}
         />
-        <div className="admin-students__filter-actions sf-actions">
+        <div className="admin-students__filter-actions filter-bar__actions">
           <StudentFilterTrigger
             count={activeModalFiltersCount}
             onClick={() => setIsFilterPanelOpen(true)}
@@ -688,9 +688,9 @@ export default function StudentManagement({ role }) {
       </div>
 
       {hasAnyActiveFilter && (
-        <div className="admin-students__active-filters sf-active">
+        <div className="admin-students__active-filters active-filters">
           {searchQuery.trim() && (
-            <span className="admin-students__filter-chip sf-chip">
+            <span className="admin-students__filter-chip active-filters__chip">
               Search: {searchQuery.trim()}
               <button
                 type="button"
@@ -702,7 +702,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.studentType && (
-            <span className="admin-students__filter-chip sf-chip">
+            <span className="admin-students__filter-chip active-filters__chip">
               Type: {formatStudentType(filters.studentType)}
               <button
                 type="button"
@@ -714,7 +714,7 @@ export default function StudentManagement({ role }) {
             </span>
           )}
           {filters.major && (
-            <span className="admin-students__filter-chip sf-chip">
+            <span className="admin-students__filter-chip active-filters__chip">
               Major: {filters.major}
               <button
                 type="button"
@@ -727,7 +727,7 @@ export default function StudentManagement({ role }) {
           )}
           {optionalFilterDefinitions.flatMap(({ key, label }) =>
             (filters[key] || []).map((val) => (
-              <span key={`${key}-${val}`} className="admin-students__filter-chip sf-chip">
+              <span key={`${key}-${val}`} className="admin-students__filter-chip active-filters__chip">
                 {label}: {getOptionLabel(key, val)}
                 <button
                   type="button"
@@ -739,7 +739,7 @@ export default function StudentManagement({ role }) {
               </span>
             ))
           )}
-          <button type="button" className="admin-students__clear-all-chips sf-clear-all" onClick={handleClearFilters}>
+          <button type="button" className="admin-students__clear-all-chips active-filters__clear" onClick={handleClearFilters}>
             Clear All
           </button>
         </div>

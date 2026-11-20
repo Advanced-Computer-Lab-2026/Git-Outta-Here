@@ -3,7 +3,6 @@ import { coordinatorService } from '../../services/coordinatorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function CoordinatorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -134,8 +133,8 @@ export default function CoordinatorExitExamRequestsPage() {
         </div>
       </div>
 
-      <section className="extra-hours-toolbar sf-toolbar" aria-label="Exit exam filters">
-        <div className="sf-field sf-field--grow">
+      <section className="extra-hours-toolbar filter-bar" aria-label="Exit exam filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="exit-exam-search">Search</label>
           <input
             id="exit-exam-search"
@@ -146,26 +145,26 @@ export default function CoordinatorExitExamRequestsPage() {
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
 
       {(searchQuery.trim() || selectedDecisions.length > 0) && (
-        <div className="sf-active">
+        <div className="active-filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {selectedDecisions.map((dec) => (
-            <span key={dec} className="sf-chip">
+            <span key={dec} className="active-filters__chip">
               Status: {DECISION_STATUS_LABELS[dec] || dec}
               <button type="button" aria-label={`Remove status filter ${DECISION_STATUS_LABELS[dec] || dec}`} onClick={() => setSelectedDecisions(selectedDecisions.filter((item) => item !== dec))}>×</button>
             </span>
           ))}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
@@ -214,7 +213,7 @@ export default function CoordinatorExitExamRequestsPage() {
                   <td className="text-right">
                     <button
                       type="button"
-                      className="btn-primary-sm"
+                      className="btn btn--primary btn--xs"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleOpenReviewModal(req);
@@ -313,8 +312,8 @@ export default function CoordinatorExitExamRequestsPage() {
               </div>
 
               <div className="admin-modal-actions" style={{ marginTop: '14px' }}>
-                <button type="button" className="btn-secondary" onClick={() => setSelectedRequest(null)}>Cancel</button>
-                <button type="submit" className="btn-primary" disabled={actionLoading}>
+                <button type="button" className="btn btn--secondary" onClick={() => setSelectedRequest(null)}>Cancel</button>
+                <button type="submit" className="btn btn--primary" disabled={actionLoading}>
                   {actionLoading ? 'Saving...' : 'Submit Decision'}
                 </button>
               </div>

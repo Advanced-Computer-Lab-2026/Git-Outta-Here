@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './StudentFilterDrawer.css';
-import './StudentsPageStyles.css';
 
 // Groups with more options than this get a search box and a "Show all" toggle, instead of a long scroll.
 const PREVIEW_COUNT = 6;

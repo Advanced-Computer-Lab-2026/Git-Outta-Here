@@ -3,7 +3,6 @@ import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function AdvisorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -208,8 +207,8 @@ export default function AdvisorExitExamRequestsPage() {
             <p style={{ fontSize: '12px', margin: 0 }}>Restricted to students with an active graduation plan created or being created.</p>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button type="button" className="btn-secondary" onClick={() => setViewMode('LIST')}>Cancel / Back</button>
-            <button type="button" className="btn-primary" onClick={handleCreateRequest} disabled={actionLoading}>
+            <button type="button" className="btn btn--secondary" onClick={() => setViewMode('LIST')}>Cancel / Back</button>
+            <button type="button" className="btn btn--primary" onClick={handleCreateRequest} disabled={actionLoading}>
               {actionLoading ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>
@@ -261,7 +260,7 @@ export default function AdvisorExitExamRequestsPage() {
                     </div>
                     <button
                       type="button"
-                      className="btn-secondary btn-sm-action"
+                      className="btn btn--secondary btn--xs"
                       onClick={() => setSelectedCourse(c)}
                     >
                       Select
@@ -315,7 +314,7 @@ export default function AdvisorExitExamRequestsPage() {
               <h3>{dialogState.title}</h3>
               <p>{dialogState.message}</p>
               <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-                <button type="button" className="btn-primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
+                <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
               </div>
             </div>
           </div>
@@ -333,13 +332,13 @@ export default function AdvisorExitExamRequestsPage() {
           <h2 style={{ margin: 0 }}>Exit Exam Requests</h2>
           <p style={{ margin: '4px 0 0', color: '#64748b' }}>Showing exit exam petitions for students with an active graduation plan created or being created.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
+        <button type="button" className="btn btn--primary" onClick={handleOpenCreateWorkspace}>
           + Request Exit Exam
         </button>
       </div>
 
-      <section className="extra-hours-toolbar sf-toolbar" aria-label="Exit exam filters">
-        <div className="sf-field sf-field--grow">
+      <section className="extra-hours-toolbar filter-bar" aria-label="Exit exam filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="exit-exam-search">Search</label>
           <input
             id="exit-exam-search"
@@ -350,26 +349,26 @@ export default function AdvisorExitExamRequestsPage() {
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={selectedDecisions.length} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
 
       {(searchStudentId.trim() || selectedDecisions.length > 0) && (
-        <div className="sf-active">
+        <div className="active-filters">
           {searchStudentId.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchStudentId.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchStudentId('')}>×</button>
             </span>
           )}
           {selectedDecisions.map((dec) => (
-            <span key={dec} className="sf-chip">
+            <span key={dec} className="active-filters__chip">
               Status: {DECISION_STATUS_LABELS[dec] || dec}
               <button type="button" aria-label={`Remove status filter ${DECISION_STATUS_LABELS[dec] || dec}`} onClick={() => setSelectedDecisions(selectedDecisions.filter((item) => item !== dec))}>×</button>
             </span>
           ))}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
@@ -396,7 +395,7 @@ export default function AdvisorExitExamRequestsPage() {
                 <td colSpan="5">
                   <div className="empty-state-box">
                     <p style={{ margin: '0 0 10px 0' }}>No exit exam requests found for students with graduation plans.</p>
-                    <button type="button" className="btn-primary" onClick={handleOpenCreateWorkspace}>
+                    <button type="button" className="btn btn--primary" onClick={handleOpenCreateWorkspace}>
                       Request Exit Exam Now
                     </button>
                   </div>
@@ -446,7 +445,7 @@ export default function AdvisorExitExamRequestsPage() {
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
             <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-              <button type="button" className="btn-primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
+              <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
             </div>
           </div>
         </div>

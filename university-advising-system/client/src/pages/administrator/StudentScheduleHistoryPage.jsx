@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import activitylogService from '../../services/activitylogService';
 import Table from '../../components/common/Table/Table';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import './adminStudentDetails.css';
 import './StudentScheduleHistoryPage.css';
 

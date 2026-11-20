@@ -26,60 +26,6 @@
 }
 
 /* 3. Pill button — primary (yellow), neutral, danger variants. */
-.admin-ui-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-pill);
-  font-family: var(--admin-font);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
-}
-
-.admin-ui-pill--primary {
-  background: var(--admin-yellow);
-  color: var(--admin-ink);
-  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
-}
-
-.admin-ui-pill--primary:hover {
-  background: #f0df8b;
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(24, 24, 24, 0.1);
-}
-
-.admin-ui-pill--neutral {
-  background: var(--admin-surface);
-  color: var(--admin-body);
-}
-
-.admin-ui-pill--neutral:hover {
-  background: var(--admin-surface-tint);
-  transform: translateY(-1px);
-}
-
-.admin-ui-pill--danger {
-  border-color: var(--admin-danger-border);
-  background: var(--admin-danger-bg);
-  color: var(--admin-danger);
-}
-
-.admin-ui-pill--danger:hover {
-  border-color: #d98f8f;
-  background: #fff0f0;
-  transform: translateY(-1px);
-}
-
-.admin-ui-pill:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.45);
-  outline-offset: 2px;
-}
 
 /* 4. Page heading — eyebrow + big title, used on dashboard and list pages. */
 .admin-ui-heading {

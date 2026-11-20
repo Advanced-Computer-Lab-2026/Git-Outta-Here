@@ -433,7 +433,7 @@ export default function OfferingsPage() {
         <div className="admin-offerings__row-actions">
           <button
             type="button"
-            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
+            className={`btn btn--accent admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
             onClick={(e) => {
               e.stopPropagation();
               handleQuickToggleStatus(offering);
@@ -462,7 +462,7 @@ export default function OfferingsPage() {
           <div className="admin-offerings__heading-actions">
             <button
               type="button"
-              className="admin-offerings__secondary-action"
+              className="btn btn--secondary admin-offerings__secondary-action"
               onClick={() => {
                 setDuplicateError('');
                 setDuplicateResults(null);
@@ -475,7 +475,7 @@ export default function OfferingsPage() {
             </button>
             <button
               type="button"
-              className="admin-offerings__create"
+              className="btn btn--accent admin-offerings__create"
               onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
             >
               Create Offering
@@ -795,7 +795,7 @@ export default function OfferingsPage() {
               <div className="admin-offerings__dup-actions">
                 <button
                   type="button"
-                  className="admin-offerings__secondary"
+                  className="btn btn--secondary admin-offerings__secondary"
                   onClick={() => setIsDuplicateModalOpen(false)}
                   disabled={duplicating}
                 >
@@ -803,7 +803,7 @@ export default function OfferingsPage() {
                 </button>
                 <button
                   type="submit"
-                  className={`admin-offerings__create ${duplicating ? 'is-loading' : ''}`}
+                  className={`btn btn--accent admin-offerings__create ${duplicating ? 'is-loading' : ''}`}
                   disabled={duplicating || !sourceTermId}
                 >
                   {duplicating ? (
@@ -908,7 +908,7 @@ export default function OfferingsPage() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={() => setOfferingToDelete(null)}
                 disabled={deleting}
               >

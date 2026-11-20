@@ -3,7 +3,6 @@ import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/common/StudentFilters/StudentFilterDrawer';
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
 import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
@@ -465,15 +464,15 @@ export default function AdvisorGraduationPlansPage() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button type="button" className="btn-secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
+            <button type="button" className="btn btn--secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
             {!isReadOnly && (
               <>
-                <button type="button" className="btn-secondary" onClick={handleSaveDraft} disabled={actionLoading}>Save Draft</button>
-                <button type="button" className="btn-primary" onClick={handleSaveAndSubmit} disabled={actionLoading}>Submit Plan</button>
+                <button type="button" className="btn btn--secondary" onClick={handleSaveDraft} disabled={actionLoading}>Save Draft</button>
+                <button type="button" className="btn btn--primary" onClick={handleSaveAndSubmit} disabled={actionLoading}>Submit Plan</button>
               </>
             )}
             {activePlan && activePlan.status === 'DRAFT' && (
-              <button type="button" className="btn-secondary" style={{ color: '#e74c3c', borderColor: '#f1caca', background: '#fff8f8', padding: '0 10px' }} onClick={() => { setViewMode('ROSTER'); handleDeletePlan(activePlan._id); }}>
+              <button type="button" className="btn btn--danger" onClick={() => { setViewMode('ROSTER'); handleDeletePlan(activePlan._id); }}>
                 {trashIconSvg}
               </button>
             )}
@@ -495,7 +494,7 @@ export default function AdvisorGraduationPlansPage() {
                 </button>
               ))}
               {!isReadOnly && (
-                <button type="button" onClick={handleAddTermToRoadmap} className="btn-secondary term-add-btn">+ Add Term</button>
+                <button type="button" onClick={handleAddTermToRoadmap} className="btn btn--secondary btn--xs">+ Add Term</button>
               )}
             </div>
           </div>
@@ -533,7 +532,7 @@ export default function AdvisorGraduationPlansPage() {
           <div className="active-term-metrics">
             <span className="badge-hours">{activeTermTotalCredits} / {studentCreditLimit} Credits limit</span>
             {!isReadOnly && plannedTerms.length > 1 && (
-              <button type="button" onClick={() => handleRemoveTerm(activeTermIndex)} className="btn-danger term-remove-btn">Remove Term</button>
+              <button type="button" onClick={() => handleRemoveTerm(activeTermIndex)} className="btn btn--danger term-remove-btn">Remove Term</button>
             )}
           </div>
         </div>
@@ -553,7 +552,7 @@ export default function AdvisorGraduationPlansPage() {
                         <strong>{c.courseCode}</strong>
                         <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr | Seasons: {(c.offeringSeason || []).join(', ') || 'Any'}</span>
                       </div>
-                      <button type="button" className="btn-secondary btn-sm-action" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
+                      <button type="button" className="btn btn--secondary btn--xs" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
                     </div>
                   ))
                 )}
@@ -596,7 +595,7 @@ export default function AdvisorGraduationPlansPage() {
               <h3>{dialogState.title}</h3>
               <p>{dialogState.message}</p>
               <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-                <button type="button" className="btn-primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
+                <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
               </div>
             </div>
           </div>
@@ -613,8 +612,8 @@ export default function AdvisorGraduationPlansPage() {
         <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
       </div>
 
-      <section className="admin-students__filters admin-students__filters--students sf-toolbar" aria-label="Graduation plan filters">
-        <div className="sf-field sf-field--grow">
+      <section className="admin-students__filters admin-students__filters--students filter-bar" aria-label="Graduation plan filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="graduation-plan-search">Search</label>
           <input
             id="graduation-plan-search"
@@ -625,26 +624,26 @@ export default function AdvisorGraduationPlansPage() {
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
 
       {(searchQuery.trim() || selectedStatuses.length > 0) && (
-        <div className="sf-active">
+        <div className="active-filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {selectedStatuses.map((status) => (
-            <span key={status} className="sf-chip">
+            <span key={status} className="active-filters__chip">
               Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}
               <button type="button" aria-label={`Remove status filter ${status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}`} onClick={() => setSelectedStatuses(selectedStatuses.filter((item) => item !== status))}>×</button>
             </span>
           ))}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
@@ -686,9 +685,9 @@ export default function AdvisorGraduationPlansPage() {
                   const hasDraft = planStatus === 'DRAFT';
                   const isSubmittedOrLocked = planStatus && planStatus !== 'NO_PLAN' && !hasDraft;
                   let actionLabel = 'Create Plan';
-                  let actionClassName = 'btn-primary';
-                  if (hasDraft) { actionLabel = 'Edit Plan'; actionClassName = 'btn-secondary'; }
-                  else if (isSubmittedOrLocked) { actionLabel = 'View Plan'; actionClassName = 'btn-secondary'; }
+                  let actionClassName = 'btn btn--primary';
+                  if (hasDraft) { actionLabel = 'Edit Plan'; actionClassName = 'btn btn--secondary'; }
+                  else if (isSubmittedOrLocked) { actionLabel = 'View Plan'; actionClassName = 'btn btn--secondary'; }
 
                   return (
                     <tr key={row.studentId} className="clickable-row" onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)} title={`Click to ${actionLabel.toLowerCase()}`}>
@@ -744,7 +743,7 @@ export default function AdvisorGraduationPlansPage() {
             <h3>{dialogState.title}</h3>
             <p>{dialogState.message}</p>
             <div className="admin-modal-actions" style={{ justifyContent: 'center' }}>
-              <button type="button" className="btn-primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
+              <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
             </div>
           </div>
         </div>

@@ -12,7 +12,6 @@ import '../ProfileView/ProfileView.css';
 import './extraHoursRequestDetails.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
 import '../../common/StudentFilters/StudentFilterDrawer.css';
-import '../../common/StudentFilters/StudentsPageStyles.css';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [
@@ -640,8 +639,8 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         </div>
       )}
 
-      <section className="slot-requests__filters sf-toolbar" aria-label="Extra credit hours request filters">
-        <div className="sf-field sf-field--grow">
+      <section className="slot-requests__filters filter-bar" aria-label="Extra credit hours request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="extra-hours-requests-search">Search</label>
           <input
             id="extra-hours-requests-search"
@@ -652,7 +651,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
@@ -669,38 +668,38 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       />
 
       {hasFilters && (
-        <div className="sf-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {selectedAdvisor && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Advisor: {advisorFilterLabel(selectedAdvisor)}
               <button type="button" aria-label="Remove advisor filter" onClick={() => setSelectedAdvisor('')}>×</button>
             </span>
           )}
           {selectedDecision && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Decision Status: {DECISION_STATUS_OPTIONS.find((option) => option.value === selectedDecision)?.label || selectedDecision}
               <button type="button" aria-label="Remove decision status filter" onClick={() => setSelectedDecision('')}>×</button>
             </span>
           )}
           {selectedSettlementOption && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Settlement Option: {SETTLEMENT_OPTION_OPTIONS.find((option) => option.value === selectedSettlementOption)?.label || selectedSettlementOption}
               <button type="button" aria-label="Remove settlement option filter" onClick={() => setSelectedSettlementOption('')}>×</button>
             </span>
           )}
           {selectedSettlementStatus && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Settlement Status: {SETTLEMENT_STATUS_OPTIONS.find((option) => option.value === selectedSettlementStatus)?.label || selectedSettlementStatus}
               <button type="button" aria-label="Remove settlement status filter" onClick={() => setSelectedSettlementStatus('')}>×</button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>

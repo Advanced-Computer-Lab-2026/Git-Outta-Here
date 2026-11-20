@@ -16,7 +16,7 @@ function OverviewCard({ title, total, action, onClick }) {
     <div className="admin-dashboard-overview-card">
       <h2>{title}</h2>
       <p className="admin-dashboard-overview-card__total">{formatCount(total)}</p>
-      <button type="button" className="admin-dashboard-column__action" onClick={onClick}>
+      <button type="button" className="btn btn--accent admin-dashboard-column__action" onClick={onClick}>
         {action}
       </button>
     </div>
@@ -31,7 +31,7 @@ function SummaryCard({ term, onManage, students, advisors, navigate }) {
         <p className="admin-dashboard-term__value">
           {term ? term.name : 'No active term'}
         </p>
-        <button type="button" className="admin-dashboard-column__action" onClick={onManage}>
+        <button type="button" className="btn btn--accent admin-dashboard-column__action" onClick={onManage}>
           Manage Term
         </button>
       </div>

@@ -330,10 +330,10 @@ export default function PreferencesPage() {
           <h2>Scheduling Preferences</h2>
         </header>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={openRankModal}>
+          <button type="button" className="btn btn--secondary" onClick={openRankModal}>
             Rank Preferences
           </button>
-          <button type="button" className={`btn-secondary ${styles.clearAllBtn}`} style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleClearAll} disabled={fetching}>
+          <button type="button" className={`btn btn--secondary ${styles.clearAllBtn}`} onClick={handleClearAll} disabled={fetching}>
             Clear All
           </button>
         </div>
@@ -462,7 +462,7 @@ export default function PreferencesPage() {
             {errorMessage ? <div className="admin-students__error" role="alert">{errorMessage}</div> : null}
 
             <div className={styles.actions}>
-              <button type="submit" className="btn-primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
+              <button type="submit" className="btn btn--primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
             </div>
           </form>
         )}

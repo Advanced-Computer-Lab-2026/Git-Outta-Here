@@ -202,7 +202,7 @@ export default function ScheduleActivityHistory({ role }) {
         </div>
         <button
           type="button"
-          className="admin-activity-history__export"
+          className="btn btn--accent admin-activity-history__export"
           onClick={() => exportCsv(logs)}
           disabled={loading || logs.length === 0}
         >
@@ -210,8 +210,8 @@ export default function ScheduleActivityHistory({ role }) {
         </button>
       </header>
 
-      <section className="admin-users__filters admin-activity-history__filters sf-toolbar" aria-label="Schedule activity filters">
-        <div className="admin-users__filter-field admin-activity-history__search sf-field sf-field--grow">
+      <section className="admin-users__filters admin-activity-history__filters filter-bar" aria-label="Schedule activity filters">
+        <div className="admin-users__filter-field admin-activity-history__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="activity-history-search">Search activity</label>
           <input
             id="activity-history-search"
@@ -221,7 +221,7 @@ export default function ScheduleActivityHistory({ role }) {
             placeholder="Student ID, staff name, or GUC email"
           />
         </div>
-        <div className="admin-users__filter-field sf-field sf-field--fixed">
+        <div className="admin-users__filter-field filter-bar__field filter-bar__field--fixed">
           <label htmlFor="activity-history-action">Action Type:</label>
           <select
             id="activity-history-action"
@@ -256,9 +256,9 @@ export default function ScheduleActivityHistory({ role }) {
       </section>
 
       {hasFilters && (
-        <div className="admin-activity-history__active-filters sf-active" aria-label="Active filters">
+        <div className="admin-activity-history__active-filters active-filters" aria-label="Active filters">
           {search.trim() && (
-            <span className="admin-users__filter-chip sf-chip">
+            <span className="admin-users__filter-chip active-filters__chip">
               Search: {search.trim()}
               <button
                 type="button"
@@ -270,7 +270,7 @@ export default function ScheduleActivityHistory({ role }) {
             </span>
           )}
           {action && (
-            <span className="admin-users__filter-chip sf-chip">
+            <span className="admin-users__filter-chip active-filters__chip">
               Action: {action === 'PROCESSED' ? 'Processed' : 'Reopened'}
               <button
                 type="button"
@@ -282,7 +282,7 @@ export default function ScheduleActivityHistory({ role }) {
             </span>
           )}
           {startDate && (
-            <span className="admin-users__filter-chip sf-chip">
+            <span className="admin-users__filter-chip active-filters__chip">
               Start Date: {formatDate(startDate)}
               <button
                 type="button"
@@ -294,7 +294,7 @@ export default function ScheduleActivityHistory({ role }) {
             </span>
           )}
           {endDate && (
-            <span className="admin-users__filter-chip sf-chip">
+            <span className="admin-users__filter-chip active-filters__chip">
               End Date: {formatDate(endDate)}
               <button
                 type="button"
@@ -305,7 +305,7 @@ export default function ScheduleActivityHistory({ role }) {
               </button>
             </span>
           )}
-          <button type="button" className="admin-users__clear-all-chips sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="admin-users__clear-all-chips active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>

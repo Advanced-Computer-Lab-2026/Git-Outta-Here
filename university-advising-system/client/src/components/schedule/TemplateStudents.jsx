@@ -4,7 +4,6 @@ import { templateService } from '../../services/templateService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../common/Table/Table';
 import { Notice } from '../administrator/ui';
-import '../common/StudentFilters/StudentsPageStyles.css';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../common/ProfileView/AccountProfileView.css';
 import '../../pages/administrator/adminOfferings.css';
@@ -252,7 +251,7 @@ export default function TemplateStudents() {
         <div className="template-list__actions">
           <button
             type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--icon"
+            className="icon-btn icon-btn--lg"
             disabled={busy || noSeats}
             title={noSeats ? 'No seats left' : 'Assign to this group'}
             aria-label={`Assign ${row.fullName} to this group`}
@@ -284,7 +283,7 @@ export default function TemplateStudents() {
           >
             <button
               type="button"
-              className="coordinator-advisor__action coordinator-advisor__action--icon template-students__move"
+              className="icon-btn icon-btn--lg template-students__move"
               disabled={busy || !!moveDisabledReason}
               aria-label={`Move ${row.fullName} to another group`}
               onClick={() => openMove(row)}
@@ -294,7 +293,7 @@ export default function TemplateStudents() {
           </span>
           <button
             type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--icon coordinator-advisor__action--remove"
+            className="icon-btn icon-btn--lg"
             disabled={busy}
             title="Remove from this group"
             aria-label={`Remove ${row.fullName} from this group`}
@@ -325,7 +324,7 @@ export default function TemplateStudents() {
           </div>
           <button
             type="button"
-            className="template-list__create template-students__bulk"
+            className="btn btn--primary template-list__create template-students__bulk"
             disabled={busy}
             onClick={openBulk}
           >
@@ -393,7 +392,7 @@ export default function TemplateStudents() {
               <div className="template-students__stepper" role="group" aria-label="Number of students">
                 <button
                   type="button"
-                  className="admin-offerings__secondary"
+                  className="btn btn--secondary admin-offerings__secondary"
                   aria-label="One fewer student"
                   disabled={busy || bulkCount <= 1}
                   onClick={() => stepBulk(-1)}
@@ -403,7 +402,7 @@ export default function TemplateStudents() {
                 <span className="template-students__stepper-value" aria-live="polite">{bulkCount}</span>
                 <button
                   type="button"
-                  className="admin-offerings__secondary"
+                  className="btn btn--secondary admin-offerings__secondary"
                   aria-label="One more student"
                   disabled={busy || bulkCount >= bulkMax}
                   onClick={() => stepBulk(1)}
@@ -415,7 +414,7 @@ export default function TemplateStudents() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={closeBulk}
                 disabled={busy}
               >
@@ -477,7 +476,7 @@ export default function TemplateStudents() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={closeMove}
                 disabled={busy}
               >
@@ -517,7 +516,7 @@ export default function TemplateStudents() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={() => setToRemove(null)}
                 disabled={busy}
               >

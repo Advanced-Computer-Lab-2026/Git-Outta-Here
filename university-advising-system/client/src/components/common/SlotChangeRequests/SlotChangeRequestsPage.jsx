@@ -4,7 +4,6 @@ import { PageHeading, Notice, StateBlock } from '../../administrator/ui';
 import SlotChangeStatus from './SlotChangeStatus';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
 import '../../common/StudentFilters/StudentFilterDrawer.css';
-import '../../common/StudentFilters/StudentsPageStyles.css';
 import './slotChangeRequests.css';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
@@ -251,8 +250,8 @@ export default function SlotChangeRequestsPage({
 
       {error && <Notice variant="error">{error}</Notice>}
 
-      <section className="slot-requests__filters sf-toolbar" aria-label="Slot change request filters">
-        <div className="sf-field sf-field--grow">
+      <section className="slot-requests__filters filter-bar" aria-label="Slot change request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="slot-search">Search</label>
           <input
             id="slot-search"
@@ -263,7 +262,7 @@ export default function SlotChangeRequestsPage({
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
@@ -280,21 +279,21 @@ export default function SlotChangeRequestsPage({
       />
 
       {hasFilters && (
-        <div className="sf-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {search.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {search.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
             </span>
           )}
           {advisor && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Advisor: {advisorOptions.find((a) => a.value === advisor)?.label || advisor}
               <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
             </span>
           )}
           {course && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Course: {courseOptions.find((c) => c.courseCode === course)?.courseName
                 ? `${course} - ${courseOptions.find((c) => c.courseCode === course).courseName}`
                 : course}
@@ -302,18 +301,18 @@ export default function SlotChangeRequestsPage({
             </span>
           )}
           {status && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {STATUSES.map((s) => (typeof s === 'string' ? { label: s, value: s } : { label: s.label, value: s.value })).find((o) => o.value === status)?.label || status}
               <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
             </span>
           )}
           {date && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Date: {formatDate(date)}
               <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>

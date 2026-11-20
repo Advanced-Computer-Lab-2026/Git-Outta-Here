@@ -329,7 +329,7 @@ export default function TermForm({
         </div>
         <button
           type="button"
-          className="term-form__suggest"
+          className="btn btn--primary term-form__suggest"
           onClick={() => applyDates(suggested)}
           title={`Fill all dates with the usual ${season} schedule`}
         >
@@ -356,10 +356,10 @@ export default function TermForm({
 
       <div className="term-form__footer">
         <div className="term-form__actions">
-          <button type="button" className="admin-terms__secondary" onClick={onCancel} disabled={saving}>
+          <button type="button" className="btn btn--secondary admin-terms__secondary" onClick={onCancel} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="term-form__submit" disabled={!canSave}>
+          <button type="submit" className="btn btn--primary term-form__submit" disabled={!canSave}>
             {saving ? 'Saving…' : mode === 'create' ? 'Create' : 'Save Changes'}
           </button>
         </div>

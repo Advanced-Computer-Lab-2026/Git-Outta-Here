@@ -8,7 +8,6 @@ import { useToast } from '../../context/ToastContext';
 import TemplateGrid from './TemplateGrid';
 import Table from '../common/Table/Table';
 import { Notice } from '../administrator/ui';
-import '../common/StudentFilters/StudentsPageStyles.css';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import './adminSchedule.css';
@@ -363,7 +362,7 @@ export default function ScheduleTemplate() {
         <div className="template-list">
           <div className="template-list__toolbar">
             {activeTerm?.name && <span className="template-list__term">{activeTerm.name}</span>}
-            <button type="button" className="template-list__create" onClick={() => setSearchParams({ new: '1' })}>
+            <button type="button" className="btn btn--primary template-list__create" onClick={() => setSearchParams({ new: '1' })}>
               Create Template
             </button>
           </div>
@@ -381,8 +380,8 @@ export default function ScheduleTemplate() {
 
       {mode !== 'list' && (
         <>
-          <section className="coordinator-advisors__filters sf-toolbar" aria-label="Template details">
-            <div className="sf-field sf-field--grow">
+          <section className="coordinator-advisors__filters filter-bar" aria-label="Template details">
+            <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-major">Major</label>
               <select
                 id="tpl-major"
@@ -396,7 +395,7 @@ export default function ScheduleTemplate() {
                 ))}
               </select>
             </div>
-            <div className="sf-field sf-field--grow">
+            <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-semester">Semester</label>
               <select
                 id="tpl-semester"
@@ -410,7 +409,7 @@ export default function ScheduleTemplate() {
                 ))}
               </select>
             </div>
-            <div className="sf-field sf-field--grow">
+            <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-group">Group number</label>
               <select
                 id="tpl-group"
@@ -450,7 +449,7 @@ export default function ScheduleTemplate() {
             <div className="template-builder__save-row">
               <button
                 type="button"
-                className="admin-offerings__create template-builder__save"
+                className="btn btn--accent admin-offerings__create template-builder__save"
                 disabled={saving || !groupValid || form.slots.length === 0}
                 onClick={save}
               >

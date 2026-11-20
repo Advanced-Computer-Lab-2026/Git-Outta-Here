@@ -319,8 +319,8 @@ export default function AdvisorStudentsPage() {
   return (
     <div className="admin-students">
 
-      <form className="admin-students__filters admin-students__filters--students sf-toolbar" onSubmit={handleSearchSubmit}>
-        <div className="admin-students__search sf-field sf-field--grow">
+      <form className="admin-students__filters admin-students__filters--students filter-bar" onSubmit={handleSearchSubmit}>
+        <div className="admin-students__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="advisor-student-search">Search Students</label>
           <SearchBar
             id="advisor-student-search"
@@ -331,7 +331,7 @@ export default function AdvisorStudentsPage() {
         </div>
 
         <Filter
-          className="admin-students__major-filter sf-field sf-field--fixed"
+          className="admin-students__major-filter filter-bar__field filter-bar__field--fixed"
           label="Major"
           options={[
             { label: 'All', value: '' },
@@ -343,29 +343,29 @@ export default function AdvisorStudentsPage() {
         />
 
         <Filter
-          className="admin-students__type-filter sf-field sf-field--fixed"
+          className="admin-students__type-filter filter-bar__field filter-bar__field--fixed"
           label="Advisor"
           options={advisorOptions}
           selected={filters.advisor}
           onChange={(value) => handleMainFilterChange('advisor', value)}
         />
 
-        <div className="admin-students__filter-actions sf-actions">
+        <div className="admin-students__filter-actions filter-bar__actions">
           <StudentFilterTrigger count={advisorFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </form>
 
       {activeFilters.length > 0 && (
-        <div className="admin-students__active-filters sf-active">
+        <div className="admin-students__active-filters active-filters">
           {activeFilters.map((f) => (
-            <span key={`${f.type}-${f.value || f.label}`} className="admin-students__filter-chip sf-chip">
+            <span key={`${f.type}-${f.value || f.label}`} className="admin-students__filter-chip active-filters__chip">
               {f.label}
               <button type="button" aria-label={`Remove ${f.label}`} onClick={() => removeSingle(f.type, f.value)}>
                 ×
               </button>
             </span>
           ))}
-          <button type="button" className="admin-students__clear-all-chips sf-clear-all" onClick={clearAll}>
+          <button type="button" className="admin-students__clear-all-chips active-filters__clear" onClick={clearAll}>
             Clear All
           </button>
         </div>
@@ -744,7 +744,7 @@ export default function AdvisorStudentsPage() {
 //               <line x1="12" y1="19" x2="12" y2="22"></line>
 //             </svg>
 //           </button>
-//           <button type="submit" className="btn-secondary" style={{ marginLeft: '8px' }}>Search</button>
+//           <button type="submit" className="btn btn--secondary" style={{ marginLeft: '8px' }}>Search</button>
 //         </div>
 
 //         <div className="filter-group">
@@ -760,7 +760,7 @@ export default function AdvisorStudentsPage() {
 
 //           <button
 //             type="button"
-//             className="btn-secondary all-filters-btn"
+//             className="btn btn--secondary all-filters-btn"
 //             onClick={() => { setModalFilters({ ...filterParams }); setIsFilterModalOpen(true); }}
 //           >
 //             All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
@@ -861,7 +861,7 @@ export default function AdvisorStudentsPage() {
 //                 <td colSpan="6">
 //                   <div className="empty-state-box">
 //                     <p>No advising students found matching your criteria.</p>
-//                     <button type="button" className="btn-secondary" onClick={handleResetAll}>
+//                     <button type="button" className="btn btn--secondary" onClick={handleResetAll}>
 //                       Reset Filters
 //                     </button>
 //                   </div>
@@ -1028,12 +1028,12 @@ export default function AdvisorStudentsPage() {
 //             <div className="admin-modal-actions roster-modal-actions">
 //               <button
 //                 type="button"
-//                 className="btn-secondary"
+//                 className="btn btn--secondary"
 //                 onClick={() => setModalFilters({ advisor: modalFilters.advisor, major: [], advisingReason: [], scheduleStatus: [], pendingRequestType: [] })}
 //               >
 //                 Clear All
 //               </button>
-//               <button type="button" className="btn-primary" onClick={handleApplyModalFilters}>
+//               <button type="button" className="btn btn--primary" onClick={handleApplyModalFilters}>
 //                 Apply Filters
 //               </button>
 //             </div>

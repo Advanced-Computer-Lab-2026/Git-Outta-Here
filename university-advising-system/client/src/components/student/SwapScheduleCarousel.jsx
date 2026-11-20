@@ -88,7 +88,7 @@ export default function SwapScheduleCarousel({ items, index, onIndexChange, rend
       <div className="swap-carousel__body swap-carousel__card">
         <button
           type="button"
-          className="coordinator-advisor__action coordinator-advisor__action--icon swap-carousel__arrow"
+          className="icon-btn icon-btn--lg swap-carousel__arrow"
           aria-label="Previous schedule"
           disabled={single}
           onClick={() => go(-1)}
@@ -100,7 +100,7 @@ export default function SwapScheduleCarousel({ items, index, onIndexChange, rend
         </div>
         <button
           type="button"
-          className="coordinator-advisor__action coordinator-advisor__action--icon swap-carousel__arrow"
+          className="icon-btn icon-btn--lg swap-carousel__arrow"
           aria-label="Next schedule"
           disabled={single}
           onClick={() => go(1)}

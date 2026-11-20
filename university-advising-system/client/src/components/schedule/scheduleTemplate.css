@@ -91,31 +91,6 @@
   margin-left: auto;
 }
 
-.template-list__create {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #ffffff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
-}
-
-.template-list__create:hover {
-  border-color: #393939;
-  background: #393939;
-}
-
-.template-list__create:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: 2px;
-}
-
 /* ── Assign students page ── */
 
 /* Both tabs share one column layout, so Name and Student ID don't shift when switching tabs.

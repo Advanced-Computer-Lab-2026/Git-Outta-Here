@@ -1,0 +1,16 @@
+/* Search input rendered by components/common/SearchBar/SearchBar.jsx. */
+
+.search-field {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+}
+
+.search-field__input {
+  width: 100%;
+  padding: 0.55rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-xs);
+  outline: none;
+  font-size: 0.9rem;
+}

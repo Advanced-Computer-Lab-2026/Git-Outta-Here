@@ -5,7 +5,6 @@ import { scheduleService } from '../../services/scheduleService';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import '../../pages/administrator/adminStudents.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
@@ -87,8 +86,8 @@ export default function StudentRegisteredCourses() {
   return (
     <div className="admin-students" style={{ paddingBottom: '2rem' }}>
       {/* Search & Filters (same shared bar and tags as the students list) */}
-      <div className="admin-students__filters admin-students__filters--students sf-toolbar">
-        <div className="admin-students__search sf-field sf-field--grow">
+      <div className="admin-students__filters admin-students__filters--students filter-bar">
+        <div className="admin-students__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="course-search">Search Registered Courses</label>
           <SearchBar
             id="course-search"
@@ -100,8 +99,8 @@ export default function StudentRegisteredCourses() {
       </div>
 
       {searchQuery.trim() && (
-        <div className="admin-students__active-filters sf-active">
-          <span className="admin-students__filter-chip sf-chip">
+        <div className="admin-students__active-filters active-filters">
+          <span className="admin-students__filter-chip active-filters__chip">
             Search: {searchQuery.trim()}
             <button
               type="button"
@@ -113,7 +112,7 @@ export default function StudentRegisteredCourses() {
           </span>
           <button
             type="button"
-            className="admin-students__clear-all-chips sf-clear-all"
+            className="admin-students__clear-all-chips active-filters__clear"
             onClick={() => setSearchQuery('')}
           >
             Clear All

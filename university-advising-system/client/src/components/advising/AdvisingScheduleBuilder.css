@@ -199,98 +199,6 @@
 /* ==========================================================================
    2. BUTTONS (Matching .admin-ui-pill Primitives)
    ========================================================================== */
-.asb-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-yellow-strong);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-yellow);
-  color: var(--asb-ink);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
-  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
-}
-
-.asb-btn-primary:hover:not(:disabled) {
-  background: var(--asb-yellow-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(24, 24, 24, 0.1);
-}
-
-.asb-btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.asb-btn-neutral,
-.asb-btn-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-border-input);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-surface);
-  color: var(--asb-body);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
-}
-
-.asb-btn-neutral:hover:not(:disabled),
-.asb-btn-outline:hover:not(:disabled) {
-  background: var(--asb-surface-tint);
-  transform: translateY(-1px);
-}
-
-.asb-btn-neutral:disabled,
-.asb-btn-outline:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.asb-btn-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-ink);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-ink);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 150ms ease, background 150ms ease;
-}
-
-.asb-btn-dark:hover:not(:disabled) {
-  background: #393939;
-  transform: translateY(-1px);
-}
-
-.asb-btn-dark:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
 
 .asb-btn-danger {
   display: inline-flex;
@@ -430,8 +338,8 @@
 
 @media (max-width: 900px) {
   .asb-hud-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
+      grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 .asb-hud-card {
@@ -469,6 +377,7 @@
   background: var(--asb-warning-bg);
   border-color: var(--asb-warning-border);
 }
+
 .asb-hud-card.warning .asb-hud-card-val {
   color: var(--asb-warning);
 }
@@ -477,6 +386,7 @@
   background: var(--asb-danger-bg);
   border-color: var(--asb-danger-border);
 }
+
 .asb-hud-card.danger .asb-hud-card-val {
   color: var(--asb-danger);
 }
@@ -1244,34 +1154,6 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.asb-clean-table .admin-ui-pill--primary {
-  background: var(--asb-yellow);
-  border: 1px solid var(--asb-yellow-strong);
-  color: var(--asb-ink);
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--primary:hover:not(:disabled) {
-  background: var(--asb-yellow-hover);
-  border-color: var(--asb-yellow-strong);
-  transform: none !important;
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--danger {
-  background: var(--asb-danger-bg);
-  border: 1px solid var(--asb-danger-border);
-  color: var(--asb-danger);
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--danger:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #d98f8f;
-  transform: none !important;
-  box-shadow: none;
-}
-
 .asb-clean-table .admin-ui-pill:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -1423,11 +1305,13 @@
 
 @media (max-width: 520px) {
   .asb-confirm-actions {
-    flex-direction: column-reverse;
-  }
-  .asb-confirm-actions button {
-    width: 100%;
-  }
+      flex-direction: column-reverse;
+    }
+  
+  
+    .asb-confirm-actions button {
+      width: 100%;
+    }
 }
 
 /* ==========================================================================
@@ -1451,4 +1335,3 @@
   align-items: center;
   flex-shrink: 0;
 }
-

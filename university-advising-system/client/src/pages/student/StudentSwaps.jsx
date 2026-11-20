@@ -5,7 +5,6 @@ import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../../components/common/Table/Table';
 import { Notice } from '../../components/administrator/ui';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
@@ -138,7 +137,7 @@ export default function StudentSwaps() {
           {row.status === 'Open' && (
             <button
               type="button"
-              className="coordinator-advisor__action coordinator-advisor__action--icon coordinator-advisor__action--remove"
+              className="icon-btn icon-btn--lg"
               disabled={busy || deadlinePassed}
               title={deadlinePassed ? 'The swap deadline has passed' : 'Withdraw request'}
               aria-label="Withdraw request"
@@ -171,7 +170,7 @@ export default function StudentSwaps() {
         <div className="template-list__actions">
           <button
             type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--icon"
+            className="icon-btn icon-btn--lg"
             disabled={busy || deadlinePassed}
             title={deadlinePassed ? 'The swap deadline has passed' : `Swap into Group ${row.requesterGroup}`}
             aria-label={`Swap into Group ${row.requesterGroup}`}
@@ -218,7 +217,7 @@ export default function StudentSwaps() {
             <span className="template-students__move-wrap template-list__create-wrap" title={requestDisabledReason}>
               <button
                 type="button"
-                className="template-list__create swap-page__request"
+                className="btn btn--primary template-list__create swap-page__request"
                 disabled={busy || !!requestDisabledReason}
                 onClick={() => navigate('/student/swaps/request')}
               >
@@ -259,7 +258,7 @@ export default function StudentSwaps() {
             <h2 id="swap-withdraw-title">Withdraw this swap request?</h2>
             <p>Other students will no longer be able to complete it.</p>
             <div className="admin-offering-confirm__actions">
-              <button type="button" className="admin-offerings__secondary" disabled={busy} onClick={() => setToWithdraw(null)}>
+              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToWithdraw(null)}>
                 Cancel
               </button>
               <button
@@ -288,12 +287,12 @@ export default function StudentSwaps() {
             <h2 id="swap-complete-title">Move to Group {toComplete.requesterGroup}?</h2>
             <p>You will switch schedules with this student.</p>
             <div className="admin-offering-confirm__actions">
-              <button type="button" className="admin-offerings__secondary" disabled={busy} onClick={() => setToComplete(null)}>
+              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToComplete(null)}>
                 Cancel
               </button>
               <button
                 type="button"
-                className="template-list__create"
+                className="btn btn--primary template-list__create"
                 disabled={busy}
                 onClick={async () => {
                   const row = toComplete;

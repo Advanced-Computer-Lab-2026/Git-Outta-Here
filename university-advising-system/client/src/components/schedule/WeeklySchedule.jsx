@@ -257,7 +257,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         <div className="weekly-schedule__card-tools no-print">
           <button
             type="button"
-            className="weekly-schedule__icon-btn"
+            className="icon-btn"
             onClick={handlePrint}
             title="Download as PDF"
             aria-label="Download schedule as PDF"

@@ -311,7 +311,7 @@ function CourseDetailsView({ course, courses, canOffer, onOpenCourse, onOffer })
 
       {canOffer && (
         <div className="admin-courses__view-actions">
-          <button type="button" className="admin-courses__submit is-dark" onClick={() => onOffer(course)}>
+          <button type="button" className="btn btn--primary admin-courses__submit is-dark" onClick={() => onOffer(course)}>
             Offer Course
           </button>
         </div>
@@ -782,7 +782,7 @@ export default function CoursesPage() {
           <div className="admin-courses__row-actions" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"
-              className="admin-courses__icon-button"
+              className="icon-btn"
               onClick={() => openEditPage(course)}
               title="Edit"
               aria-label={`Edit ${label}`}
@@ -791,7 +791,7 @@ export default function CoursesPage() {
             </button>
             <button
               type="button"
-              className="admin-courses__icon-button is-danger"
+              className="icon-btn is-danger"
               onClick={() => {
                 setActionError('');
                 setCourseToDelete(course);
@@ -1133,7 +1133,7 @@ export default function CoursesPage() {
         {!(isFormPage && formStep === 2) && (
           <button
             type="button"
-            className="admin-courses__secondary"
+            className="btn btn--secondary admin-courses__secondary"
             onClick={() => {
               if (isFormPage) navigate('/admin/courses');
               else closeModal();
@@ -1145,7 +1145,7 @@ export default function CoursesPage() {
         )}
         <button
           type="submit"
-          className="admin-courses__submit is-dark"
+          className="btn btn--primary admin-courses__submit is-dark"
           disabled={saving}
         >
           {isFormPage && formStep === 1
@@ -1162,7 +1162,7 @@ export default function CoursesPage() {
         <div className="admin-courses__toolbar">
           <button
             type="button"
-            className="admin-courses__import"
+            className="btn btn--primary admin-courses__import"
             onClick={() => {
               setActionError('');
               setIsImportModalOpen(true);
@@ -1170,7 +1170,7 @@ export default function CoursesPage() {
           >
             Import Courses
           </button>
-          <button type="button" className="admin-courses__create" onClick={openCreatePage}>
+          <button type="button" className="btn btn--primary admin-courses__create" onClick={openCreatePage}>
             Create Course
           </button>
         </div>
@@ -1186,7 +1186,7 @@ export default function CoursesPage() {
             <div className="admin-courses__modal-actions" style={{ marginTop: '16px', justifyContent: 'flex-start' }}>
               <button
                 type="button"
-                className="admin-courses__secondary"
+                className="btn btn--secondary admin-courses__secondary"
                 onClick={() => navigate('/admin/courses')}
               >
                 ← Back to Courses Catalog
@@ -1236,7 +1236,7 @@ export default function CoursesPage() {
       {loadError ? (
         <div className="admin-courses__state is-error" role="alert">
           <span>{loadError}</span>
-          <button type="button" className="admin-courses__small-button" onClick={loadCourses}>Try Again</button>
+          <button type="button" className="btn btn--primary admin-courses__small-button" onClick={loadCourses}>Try Again</button>
         </div>
       ) : authLoading || loading ? (
         <div className="admin-courses__state">
@@ -1315,13 +1315,13 @@ export default function CoursesPage() {
             <div className="admin-courses__modal-actions">
               <button
                 type="button"
-                className="admin-courses__secondary"
+                className="btn btn--secondary admin-courses__secondary"
                 onClick={() => setCourseToDelete(null)}
                 disabled={deleting}
               >
                 Cancel
               </button>
-              <button type="button" className="admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
+              <button type="button" className="btn btn--primary admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
                 {deleting ? 'Deleting…' : 'Delete Course'}
               </button>
             </div>

@@ -41,26 +41,6 @@
   line-height: 1.5;
 }
 
-.notifications-page__mark-all {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.notifications-page__mark-all:hover {
-  background: #faf3e5;
-}
-
-.notifications-page__mark-all:focus-visible,
 .notifications-page__item:focus-visible {
   outline: 3px solid rgba(244, 231, 161, 0.65);
   outline-offset: 2px;
@@ -259,8 +239,6 @@
   white-space: nowrap;
 }
 
-
-
 .notifications-page__empty {
   display: flex;
   min-height: 320px;
@@ -309,27 +287,31 @@
 
 @media (max-width: 600px) {
   .notifications-page__heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .notifications-page__item {
-    gap: 12px;
-    padding: 12px 20px;
-  }
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  
+  
+  
+    .notifications-page__item {
+      gap: 12px;
+      padding: 12px 20px;
+    }
 }
 
 @media (max-width: 420px) {
   .notifications-page__item {
-    flex-wrap: wrap;
-  }
-
-  .notifications-page__meta {
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+      flex-wrap: wrap;
+    }
+  
+  
+  
+    .notifications-page__meta {
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
 }
 
 /* Filter dropdown in the shared filter bar. */
@@ -378,21 +360,6 @@
 }
 
 /* Mark all as read: black pill, same shape as the filter bubbles. */
-.notifications-page__mark-all {
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid #171717;
-  border-radius: 9999px;
-  background: #171717;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.notifications-page__mark-all:hover {
-  border-color: #393939;
-  background: #393939;
-}
 
 /* Per-row mark as read: a small outlined check button. */
 .notifications-page__mark-read {
@@ -416,21 +383,6 @@
 }
 
 /* Mark all as read: original rectangular button, in black. */
-.notifications-page__mark-all {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #171717;
-  border-radius: 10px;
-  background: #171717;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.notifications-page__mark-all:hover {
-  border-color: #393939;
-  background: #393939;
-}
 
 /* Selected filter bubble: black. Unselected bubbles keep their shape and outline. */
 .notifications-page__filter.is-active {

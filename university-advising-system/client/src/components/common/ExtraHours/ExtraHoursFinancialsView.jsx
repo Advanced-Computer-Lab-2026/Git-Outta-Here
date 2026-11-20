@@ -17,7 +17,6 @@ import './extraHoursRequestDetails.css';
 import './extraHoursFinancials.css';
 import StudentFilterDrawer, { StudentFilterTrigger } from '../../common/StudentFilters/StudentFilterDrawer';
 import '../../common/StudentFilters/StudentFilterDrawer.css';
-import '../../common/StudentFilters/StudentsPageStyles.css';
 
 const SETTLEMENT_OPTION_OPTIONS = [
   { value: 'WALLET', label: 'Wallet' },
@@ -365,10 +364,10 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
               This will also revoke the extra hours and remove the courses from the student's schedule. This action cannot be undone.
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
-              <button type="button" className="admin-offerings__secondary-action" onClick={closeRefundFlow}>
+              <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
                 Go Back
               </button>
-              <button type="button" className="admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
+              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
                 Yes, Confirm
               </button>
             </div>
@@ -403,10 +402,10 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
               {refundError}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
-              <button type="button" className="admin-offerings__secondary-action" onClick={closeRefundFlow}>
+              <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
                 Cancel
               </button>
-              <button type="button" className="admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
+              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
                 Try Again
               </button>
             </div>
@@ -434,7 +433,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
             <div className="admin-offerings__heading-actions">
               <button
                 type="button"
-                className="admin-offerings__small-button is-danger"
+                className="btn btn--accent admin-offerings__small-button is-danger"
                 onClick={() => setIsConfirmingRefund(true)}
               >
                 {selectedRecord.settlementStatus === 'PAID' ? 'Refund to Wallet' : 'Cancel Deferred Charge'}
@@ -543,7 +542,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         <div className="admin-offerings__heading-actions">
           <button
             type="button"
-            className="admin-offerings__create"
+            className="btn btn--accent admin-offerings__create"
             onClick={() => exportExtraHoursFinancialCsv(filteredRecords)}
             disabled={loading || filteredRecords.length === 0}
             aria-label="Export filtered extra hours financial records as CSV"
@@ -559,8 +558,8 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         </div>
       )}
 
-      <section className="admin-offerings__filters eh-financials__filters sf-toolbar" aria-label="Extra hours financial record filters">
-        <div className="sf-field sf-field--grow">
+      <section className="admin-offerings__filters eh-financials__filters filter-bar" aria-label="Extra hours financial record filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="extra-hours-financials-search">Search</label>
           <input
             id="extra-hours-financials-search"
@@ -571,7 +570,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
           />
         </div>
 
-        <div className="sf-actions">
+        <div className="filter-bar__actions">
           <StudentFilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
         </div>
       </section>
@@ -588,32 +587,32 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
       />
 
       {hasFilters && (
-        <div className="sf-active" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
           {settlementOption && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Settlement Option: {SETTLEMENT_OPTION_OPTIONS.find((option) => option.value === settlementOption)?.label || settlementOption}
               <button type="button" aria-label="Remove settlement option filter" onClick={() => setSettlementOption('')}>×</button>
             </span>
           )}
           {status && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {STATUS_OPTIONS.find((option) => option.value === status)?.label || status}
               <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
             </span>
           )}
           {dateRange && dateRange !== 'all' && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Date: {DATE_RANGE_OPTIONS.find((option) => option.value === dateRange)?.label || dateRange}
               <button type="button" aria-label="Remove date filter" onClick={() => setDateRange('all')}>×</button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>

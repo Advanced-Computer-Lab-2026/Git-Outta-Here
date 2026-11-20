@@ -7,7 +7,6 @@ import TermForm, { suggestTermDates } from '../../components/administrator/TermF
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminTerms.css';
-import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 const emptyForm = {
   name: '',
@@ -233,7 +232,7 @@ export default function TermsPage() {
         <div className="admin-terms__row-actions">
           <button
             type="button"
-            className="admin-terms__icon-button"
+            className="icon-btn"
             aria-label={`Edit ${term.name || 'term'}`}
             title="Edit"
             onClick={(e) => {
@@ -254,7 +253,7 @@ export default function TermsPage() {
   const listError = error ? (
     <div className="admin-terms__notice is-error" role="alert">
       <span>{error}</span>
-      <button type="button" className="admin-terms__small-button" onClick={loadTerms}>Try Again</button>
+      <button type="button" className="btn btn--primary admin-terms__small-button" onClick={loadTerms}>Try Again</button>
     </div>
   ) : null;
 
@@ -274,7 +273,7 @@ export default function TermsPage() {
       body = (
         <div className="admin-terms__notice is-error" role="alert">
           <span>This academic term could not be found.</span>
-          <button type="button" className="admin-terms__small-button" onClick={backToList}>Back to Terms</button>
+          <button type="button" className="btn btn--primary admin-terms__small-button" onClick={backToList}>Back to Terms</button>
         </div>
       );
     } else {
@@ -312,7 +311,7 @@ export default function TermsPage() {
     <div className="admin-terms">
       {user?.role === 'administrator' && (
         <div className="admin-terms__toolbar">
-          <button type="button" className="admin-terms__create" onClick={openCreatePage}>
+          <button type="button" className="btn btn--primary admin-terms__create" onClick={openCreatePage}>
             Create Term
           </button>
         </div>

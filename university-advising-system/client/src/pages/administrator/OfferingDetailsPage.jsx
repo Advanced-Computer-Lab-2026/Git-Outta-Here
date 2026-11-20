@@ -533,7 +533,7 @@ export default function OfferingDetailsPage() {
             <button
               type="button"
               onClick={loadData}
-              className="admin-offerings__secondary"
+              className="btn btn--secondary admin-offerings__secondary"
             >
               Try Again
             </button>
@@ -903,7 +903,7 @@ export default function OfferingDetailsPage() {
             <div className="admin-offering-confirm__actions">
               <button
                 type="button"
-                className="admin-offerings__secondary"
+                className="btn btn--secondary admin-offerings__secondary"
                 onClick={() => setConfirmation(null)}
               >
                 Cancel
