@@ -194,7 +194,7 @@ const coordinatorExtraHoursSubmitted = ({ studentId, advisorName, hours }) =>
   );
 
 const coordinatorRefundReversalRequested = ({ studentId, amount, settlementStatus }) => {
-  const deferred = String(settlementStatus).toUpperCase() === 'DEFERRED';
+  const deferred = String(settlementStatus).toUpperCase().startsWith('DEFERRED');
   return build(
     TYPE.REFUND,
     EVENT.REVERSAL_REQUESTED,

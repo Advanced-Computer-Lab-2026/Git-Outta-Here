@@ -12,6 +12,7 @@ const CourseSlot = require('../models/CourseSlot');
 const DraftSchedule = require('../models/DraftSchedule');
 const AcademicTerm = require('../models/AcademicTerm');
 const advisingReminderService = require('../services/advisingReminderService');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 // Controller: Schedule retrieval, generation, and validation
 exports.getAll = async (req, res) => successResponse(res, [], 'Fetched successfully');
@@ -38,7 +39,7 @@ exports.assignGroup = async (req, res, next) => {
     });
     if (!tpl) return errorResponse(res, 'No template for that major/semester/group/term', 404);
 
-    student.workflowStatus = 'Schedule Assigned';
+    setWorkflowStatus(student, 'Schedule Assigned');
     student.blockingStep = 'None';
     student.studyGroup = studyGroup;
     await student.save();
@@ -117,7 +118,7 @@ exports.getWeeklySchedule = async (req, res, next) => {
       const hasDraftContent =
         (draft?.courses?.length || 0) > 0 || (draft?.slots?.length || 0) > 0;
       const workflowNotStarted =
-        !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+        !student.workflowStatus || student.workflowStatus === 'Not Started';
 
       if (draft && (hasDraftContent || !workflowNotStarted)) {
         schedule = draft.toObject(); // Convert to plain object so we can add the status
@@ -347,7 +348,7 @@ exports.bulkAssignGroup = async (req, res, next) => {
     // 3. Loop and assign
     for (const student of students) {
       student.studyGroup = studyGroup;
-      student.workflowStatus = 'Schedule Assigned';
+      setWorkflowStatus(student, 'Schedule Assigned');
       student.blockingStep = 'None'; 
       await student.save();
 
@@ -428,7 +429,7 @@ exports.acceptAdvisingSchedule = async (req, res, next) => {
     schedule.scheduleStatus = 'Ready to Process';
     await schedule.save();
 
-    student.workflowStatus = 'Ready to Process';
+    setWorkflowStatus(student, 'Ready to Process');
     student.blockingStep = 'Ready for advisor/coordinator processing';
     await student.save();
 

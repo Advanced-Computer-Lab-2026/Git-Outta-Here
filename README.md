@@ -59,6 +59,7 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
     ├── client/                 # React frontend (Vite)
     │   └── src/                # components, pages, routes, services, styles, context, hooks, utils
     ├── server/                 # Node.js/Express backend API
+    ├── testing/                # Jest tests, test master workbook, bug and status reports
     ├── UI_UX_DESIGN_GUIDELINES.md  # Design system and UX rules
     └── refactor-reference/     # Screenshots and tooling used to verify the frontend refactor
 ```
@@ -100,17 +101,11 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
    Build the client for production with `npm run build`.
 
 ## 🧪 Testing & Verification
-The system includes a standalone test suite to verify core requirements.
-1. **Seed the database**:
-   ```bash
-   node university-advising-system/server/seed/scripts/seedProfiles.js
-   ```
-2. **Export tokens** provided in the console output.
-3. **Run a test script**:
-   ```bash
-   node tests/notification_test.js
-   ```
-For a full list of tests, refer to `docs/testing/README.md`.
+All backend tests are in `university-advising-system/testing/` (Jest). They run against an in-memory MongoDB seeded with `server/seed/seed.js`, so no real data is touched and no `.env` values are needed.
+```bash
+npm --prefix university-advising-system/server run test
+```
+`university-advising-system/testing/TEST_MASTER.xlsx` lists every test case with the accounts and data to use, and `testing/BUG_REPORT.md` lists the backend bugs the tests found. See `docs/testing/README.md` for the full guide.
 
 ## 📖 API Reference
 Full API documentation, including endpoint signatures and request/response schemas, is available in the `docs/api/` directory.

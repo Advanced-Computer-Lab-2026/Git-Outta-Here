@@ -9,6 +9,7 @@ const { successResponse, errorResponse } = require('../utils/response');
 // Req. 117 — deferral notification
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const advisingService = require('../services/advisingService');
 
 // Create a Deferred Charge (Called when student chooses "Defer to Installment")
 // Req. 92
@@ -23,7 +24,7 @@ exports.createDeferredCharge = async (req, res, next) => {
     if (request.status !== 'APPROVED') {
       return errorResponse(res, 'Only approved requests can be deferred', 400);
     }
-    if (request.settlementStatus !== 'UNSETTLED') {
+    if (request.settlementStatus && request.settlementStatus !== 'Awaiting Payment Choice') {
       return errorResponse(res, 'This request has already been settled', 400);
     }
 
@@ -37,8 +38,9 @@ exports.createDeferredCharge = async (req, res, next) => {
 
     // 3. Update the ExtraHoursRequest to reflect the deferral
     request.settlementOption = 'INSTALLMENT';
-    request.settlementStatus = 'DEFERRED';
+    request.settlementStatus = 'Deferred to Next Installment';
     await request.save();
+    await advisingService.refreshWorkflowStatus(request.student);
 
     // Req. 117 — the student is told their fee moved to the next installment.
     await notificationService.notifyStudent(

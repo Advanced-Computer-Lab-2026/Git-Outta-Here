@@ -44,7 +44,7 @@ Creates a request for additional credit hours.
 Withdraws a `PENDING` request (sets `status` to `WITHDRAWN`) or cancels an `APPROVED` request (sets `status` to `CANCELLED`).
 - **Auth**: `ADVISOR` (only the requesting advisor), `STUDENT` (only the request owner), or `COORDINATOR`.
 - **Body**: `{ "reason": "optional note" }`
-- **Settled requests**: when `settlementStatus` is `PAID` or `DEFERRED`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification. Nothing is refunded yet — the coordinator completes the reversal through `POST /api/extra-hours/:id/refund`.
+- **Settled requests**: when `settlementStatus` is `Paid` or `Deferred to Next Installment`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification. Nothing is refunded yet — the coordinator completes the reversal through `POST /api/extra-hours/:id/refund`.
 - **Errors**: `400` if the request is already closed or reversed; `403` if the caller does not own the request; `404` if it does not exist.
 - **Response**: `200 OK` with the updated request.
 

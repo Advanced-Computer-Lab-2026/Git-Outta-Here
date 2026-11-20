@@ -27,6 +27,7 @@ const advisingService = require('../services/advisingService');
 // Req. 120 — coordinator notifications for actionable requests.
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 // Controller: Advisor profile and advisee roster
 
@@ -200,17 +201,6 @@ exports.lookup = async (req, res, next) => {
 };
 
 // Requirement 50 - view a list of advising students
-// Workflow status for advising students. Uses the same calculation as the student details page
-// (advisingService.calculateScheduleStatus), so the list and the details page always agree.
-async function resolveWorkflowMap(students) {
-  const entries = await Promise.all(
-    students.map(async (student) => [
-      student._id.toString(),
-      await advisingService.calculateScheduleStatus(student),
-    ])
-  );
-  return new Map(entries);
-}
 
 // Req. 50
 exports.getAllAdvising = async (req, res, next) => {
@@ -224,7 +214,6 @@ exports.getAllAdvising = async (req, res, next) => {
         path: 'user',
         select: 'fullName'
       }}).lean();
-    const workflowMap = await resolveWorkflowMap(allAdvising);
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -236,8 +225,8 @@ exports.getAllAdvising = async (req, res, next) => {
         gucEmail: student.user ? student.user.email: 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
-        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        workflow: student.workflowStatus || 'Not Started',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt
       };
     });
@@ -296,8 +285,6 @@ exports.searchAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
-    const workflowMap = await resolveWorkflowMap(matchingStudents);
-
     // Format response payload using the populated User documents
     const data = matchingStudents.map((student) => {
       let advisorName = 'Unassigned';
@@ -315,9 +302,8 @@ exports.searchAdvisingStudents = async (req, res, next) => {
         gucEmail: student.user ? student.user.email : 'N/A',
         major: student.major || '',
         advisor: advisorName,
-        workflow: workflowMap.get(student._id.toString()) || student.workflowStatus || 'Not Started',
-        blocking:
-          student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        workflow: student.workflowStatus || 'Not Started',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt,
       };
     });
@@ -367,18 +353,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     // Schedule Status Filter
     if (scheduleStatus) {
-      const matchingSchedules = await ProcessedSchedule.find({
-        scheduleStatus: scheduleStatus,
-        status: 'ACTIVE',
-      }).select('student');
-
-      const studentIdsFromSchedules = matchingSchedules.map((s) => s.student);
-
-      if (studentIdsFromSchedules.length === 0) {
-        return res.status(200).json({ success: true, count: 0, data: [] });
-      }
-
-      queryFilter._id = { $in: studentIdsFromSchedules };
+      queryFilter.workflowStatus = scheduleStatus;
     }
 
     // Pending Request Type Filter using Helper Utility
@@ -408,15 +383,13 @@ exports.filterAdvisingStudents = async (req, res, next) => {
       })
       .lean();
 
-    // Fetch corresponding active ProcessedSchedule records to resolve workflow status for each student
-    const scheduleMap = await resolveWorkflowMap(filteredStudents);
     // Map response output
     const data = filteredStudents.map((student) => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
         advisorName = student.advisor.user.fullName;
       }
-      const workflowStatus = scheduleMap.get(student._id.toString()) || student.workflowStatus || 'Not Started';
+      const workflowStatus = student.workflowStatus || 'Not Started';
 
       return {
         studentID: student.studentId,
@@ -425,7 +398,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
         major: student.major,
         advisor: advisorName,
         workflow: workflowStatus,
-        blocking: student.academicStanding === 'PROBATION' ? 'PROBATION' : 'None',
+        blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt,
       };
     });
@@ -1172,7 +1145,7 @@ exports.createDraftSchedule = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    student.workflowStatus = 'Draft';
+    setWorkflowStatus(student, 'Draft');
     student.blockingStep = 'Draft under revision by advisor';
     student.statusUpdatedAt = new Date();
     await student.save();
@@ -1189,7 +1162,7 @@ exports.createDraftSchedule = async (req, res, next) => {
       {
         $setOnInsert: {
           slots: [],
-          status: 'ACTIVE'
+          status: 'Draft'
         }
       },
       { upsert: true, new: true }
@@ -1260,7 +1233,7 @@ exports.addMandatoryCourses = async (req, res, next) => {
     // 2. Retrieve/Create Draft Schedule
     const draft = await DraftSchedule.findOneAndUpdate(
       { student: student._id, term: term },
-      { $setOnInsert: { slots: [], status: 'ACTIVE' } },
+      { $setOnInsert: { slots: [], status: 'Draft' } },
       { upsert: true, new: true }
     );
 
@@ -1335,8 +1308,8 @@ exports.addMandatoryCourses = async (req, res, next) => {
     );
 
     // Update student workflow status to Draft if not yet started
-    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-      student.workflowStatus = 'Draft';
+    if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
+      setWorkflowStatus(student, 'Draft');
       student.blockingStep = 'Draft under revision by advisor';
       await student.save();
     }
@@ -1427,8 +1400,8 @@ exports.addBachelorProject = async (req, res, next) => {
 
     await draft.save();
 
-    if (['Not Started', 'Not Opened'].includes(student.workflowStatus) || !student.workflowStatus) {
-      student.workflowStatus = 'Draft';
+    if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
+      setWorkflowStatus(student, 'Draft');
       student.blockingStep = 'Draft under revision by advisor';
       await student.save();
     }
@@ -1469,6 +1442,7 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
       reason: reason,
       status: 'PENDING',
     });
+    await advisingService.refreshWorkflowStatus(student);
 
     // Req. 120 — a pending removal request is coordinator work. Notification
     // failures must never roll back the request.

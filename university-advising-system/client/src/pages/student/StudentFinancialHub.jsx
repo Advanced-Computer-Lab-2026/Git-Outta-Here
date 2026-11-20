@@ -26,9 +26,12 @@ const DECISION_DISPLAY = {
 };
 
 const SETTLEMENT_TONES = {
-  PAID: 'approved',
-  DEFERRED: 'rejected',
-  REFUNDED: 'withdrawn',
+  'Awaiting Payment Choice': 'pending',
+  Paid: 'approved',
+  'Deferred to Next Installment': 'rejected',
+  Failed: 'rejected',
+  Cancelled: 'withdrawn',
+  Refunded: 'withdrawn',
 };
 
 function titleCase(value) {
@@ -188,7 +191,7 @@ export default function StudentFinancialHub({ mode }) {
     setDetailsPdfError(null);
     try {
       const ref = requestRef(req._id);
-      const fallbackName = req.settlementStatus === 'DEFERRED'
+      const fallbackName = req.settlementStatus === 'Deferred to Next Installment'
         ? `Deferred_Confirmation_${ref}.pdf`
         : `Payment_Receipt_${ref}.pdf`;
       await extraHoursService.downloadSettlementDocumentPDF(req._id, fallbackName);
@@ -200,14 +203,14 @@ export default function StudentFinancialHub({ mode }) {
   };
 
   const pendingRequests = requests.filter(
-    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED'
+    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment'
   );
   const settledRequests = requests.filter(
-    (r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED'
+    (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment'
   );
 
   const displaySettlements = settlementHistory.length > 0 ? settlementHistory : settledRequests.map((r) => {
-    const isPaid = r.settlementStatus === 'PAID';
+    const isPaid = r.settlementStatus === 'Paid';
     return {
       _id: r._id,
       termName: r.term?.name || 'Winter 2026',
@@ -217,7 +220,7 @@ export default function StudentFinancialHub({ mode }) {
       amount: r.itemizedCost?.totalCost || 0,
       settlementOption: r.settlementOption || (isPaid ? 'WALLET' : 'INSTALLMENT'),
       settlementOptionLabel: r.settlementOption === 'GATEWAY' ? 'Payment Gateway (Card)' : (r.settlementOption === 'WALLET' ? 'Student Digital Wallet' : 'Next University Installment'),
-      settlementStatus: r.settlementStatus || (isPaid ? 'PAID' : 'DEFERRED'),
+      settlementStatus: r.settlementStatus || (isPaid ? 'Paid' : 'Deferred to Next Installment'),
       settlementStatusLabel: isPaid ? 'Paid' : 'Deferred to Next Installment',
       settledAt: isPaid ? r.paymentDetails?.paidAt : r.deferredDetails?.confirmedAt,
       canViewReceipt: isPaid,
@@ -227,9 +230,9 @@ export default function StudentFinancialHub({ mode }) {
 
   const settledCount = displaySettlements.length;
 
-  const isPaidRecord = (r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'Paid';
-  const isDeferredRecord = (r) => r.settlementStatus === 'DEFERRED' || r.settlementStatus === 'Deferred to Next Installment';
-  const isRefundedRecord = (r) => r.settlementStatus === 'REFUNDED' || r.settlementStatus === 'Refunded';
+  const isPaidRecord = (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Paid';
+  const isDeferredRecord = (r) => r.settlementStatus === 'Deferred to Next Installment' || r.settlementStatus === 'Deferred to Next Installment';
+  const isRefundedRecord = (r) => r.settlementStatus === 'Refunded' || r.settlementStatus === 'Refunded';
   const matchesRecordFilter = (r, filter) => {
     if (filter === 'PAID') return isPaidRecord(r);
     if (filter === 'DEFERRED') return isDeferredRecord(r);
@@ -285,22 +288,22 @@ export default function StudentFinancialHub({ mode }) {
   };
   const filteredExtraHoursRequests = requests.filter((r) => {
     if (extraHoursFilter === 'PENDING') {
-      return r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED';
+      return r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
     }
     if (extraHoursFilter === 'SETTLED') {
-      return r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED';
+      return r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment';
     }
     return true;
   });
 
   const isAwaitingPayment = (r) =>
-    r.status === 'APPROVED' && r.settlementStatus !== 'PAID' && r.settlementStatus !== 'DEFERRED';
+    r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
 
   // Status is plain text; only "Awaiting Payment" is coloured because it needs the student to act.
   const getRequestStatus = (req) => {
-    if (req.settlementStatus === 'PAID') return { label: 'Paid', color: '#171717' };
-    if (req.settlementStatus === 'DEFERRED') return { label: 'Deferred', color: '#171717' };
-    if (req.settlementStatus === 'REFUNDED') return { label: 'Refunded', color: '#171717' };
+    if (req.settlementStatus === 'Paid') return { label: 'Paid', color: '#171717' };
+    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', color: '#171717' };
+    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', color: '#171717' };
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', color: '#B45309' };
     if (req.status === 'PENDING') return { label: 'Under Review', color: '#171717' };
     const raw = String(req.status || '');
@@ -309,9 +312,9 @@ export default function StudentFinancialHub({ mode }) {
 
   // Status shown on the list rows and the details header (dot + label, like the other request pages).
   const getRequestDisplay = (req) => {
-    if (req.settlementStatus === 'PAID') return { label: 'Paid', tone: 'approved' };
-    if (req.settlementStatus === 'DEFERRED') return { label: 'Deferred', tone: 'rejected' };
-    if (req.settlementStatus === 'REFUNDED') return { label: 'Refunded', tone: 'withdrawn' };
+    if (req.settlementStatus === 'Paid') return { label: 'Paid', tone: 'approved' };
+    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', tone: 'rejected' };
+    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', tone: 'withdrawn' };
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', tone: 'pending' };
     if (req.status === 'PENDING') return { label: 'Under Review', tone: 'pending' };
     if (req.status === 'REJECTED') return { label: 'Rejected', tone: 'rejected' };
@@ -328,7 +331,7 @@ export default function StudentFinancialHub({ mode }) {
   const extraHoursCounts = {
     ALL: requests.length,
     PENDING: requests.filter(isAwaitingPayment).length,
-    SETTLED: requests.filter((r) => r.settlementStatus === 'PAID' || r.settlementStatus === 'DEFERRED').length
+    SETTLED: requests.filter((r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment').length
   };
 
   const emptyState =
@@ -388,7 +391,7 @@ export default function StudentFinancialHub({ mode }) {
       const settlementTone = SETTLEMENT_TONES[req.settlementStatus] || 'pending';
       const awaiting = isAwaitingPayment(req);
       // Refunded requests have no receipt to download, so the button is hidden.
-      const canDownload = ['PAID', 'DEFERRED'].includes(req.settlementStatus);
+      const canDownload = ['Paid', 'Deferred to Next Installment'].includes(req.settlementStatus);
 
       return (
         <div className="admin-students student-eh__details">
@@ -443,7 +446,7 @@ export default function StudentFinancialHub({ mode }) {
                   value={(
                     <span className={`slot-change-status is-${settlementTone}`}>
                       <span aria-hidden="true"/>
-                      {titleCase(req.settlementStatus) || 'Unsettled'}
+                      {req.settlementStatus || '-'}
                     </span>
                   )}
                 />
@@ -788,7 +791,7 @@ export default function StudentFinancialHub({ mode }) {
                   const isDeferred = isDeferredRecord(r);
                   const isRefunded = isRefundedRecord(r);
                   const isAwaiting = !isPaid && !isDeferred && !isRefunded &&
-                    !['CANCELLED', 'Cancelled', 'WITHDRAWN', 'Withdrawn'].includes(r.settlementStatus);
+                    !['Cancelled', 'Cancelled', 'WITHDRAWN', 'Withdrawn'].includes(r.settlementStatus);
                   const optStyle = getSettlementOptionStyle(r.settlementOptionLabel || r.settlementOption);
                   const statStyle = getSettlementStatusStyle(r.settlementStatusLabel || r.settlementStatus);
                   

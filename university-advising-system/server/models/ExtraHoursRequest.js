@@ -1,6 +1,7 @@
 // Requirements: 83–88, 95, 96 — extra credit hours requests
 
 const mongoose = require('mongoose');
+const { SETTLEMENT_STATUSES } = require('../constants/statuses');
 
 const RequestedCourseSchema = new mongoose.Schema({
   course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
@@ -65,8 +66,8 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   settlementStatus: {
     type: String,
-    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'],
-    default: 'UNSETTLED'
+    enum: [...SETTLEMENT_STATUSES, null],
+    default: null
   },
   isApplied: {
     type: Boolean,

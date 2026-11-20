@@ -90,7 +90,7 @@ exports.getAll = async (req, res, next) => {
                     ]
                   },
                   then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -200,7 +200,7 @@ exports.search = async (req, res, next) => {
                     ]
                   },
                   then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -275,7 +275,7 @@ exports.getById = async (req, res, next) => {
       } else {
         resolvedWorkflowStatus = (resolvedWorkflowStatus && resolvedWorkflowStatus !== 'Schedule Assigned')
           ? resolvedWorkflowStatus
-          : 'Not Assigned';
+          : null;
       }
     } else {
       if (!resolvedWorkflowStatus) {
@@ -454,7 +454,7 @@ exports.filter = async (req, res, next) => {
                     ]
                   },
                   then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -993,7 +993,7 @@ exports.getAdvisingDetails = async (req, res, next) => {
     // 2. Use the advising service to calculate derived values
     const creditHourAllowance = advisingService.calculateCreditHourAllowance(student);
     const isEligibleForBachelorProject = await advisingService.checkBachelorProjectEligibility(student);
-    const scheduleStatus = await advisingService.calculateScheduleStatus(student);
+    const scheduleStatus = student.workflowStatus || 'Not Started';
 
     // 3. Consolidate data
     const advisingDetails = {

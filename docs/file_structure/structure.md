@@ -9,7 +9,6 @@ Top-level layout of the repository. The client and server trees are detailed in 
 ├── requirements.xlsx                   # Project requirements specification
 ├── ai-chat-logs/                       # Logs of AI-assisted work, one folder or file per contributor
 ├── UI-UX/                              # Design reference images (login page, coordinator dashboard)
-├── tests/                              # Repository-level test scripts
 ├── docs/                               # Project documentation
 │   ├── api/                            # HTTP contract per feature (authentication, students, courses, offerings, payments, ...)
 │   ├── file_details/                   # Per-feature trace: route -> controller -> service -> model (server) and page -> component -> service (client)
@@ -18,11 +17,12 @@ Top-level layout of the repository. The client and server trees are detailed in 
 │   ├── file_structure/                 # File structure documentation
 │   │   ├── structure.md                # This file
 │   │   ├── client_structure.md         # Every file in client/, generated from the filesystem
-│   │   └── server_structure.md         # Every file in server/
+│   │   ├── server_structure.md         # Every file in server/
+│   │   └── testing_structure.md        # Every file in testing/
 │   ├── frontend/                       # Frontend documentation
 │   │   ├── page_map.md                 # All pages, URLs and access per role
 │   │   └── styling.md                  # Styling conventions: tokens, shared styles, class naming, inline-style rule
-│   └── testing/                        # Test guide, seed data summary and test scripts
+│   └── testing/                        # Test guide and seed data summary
 ├── package-lock.json                   # Repository-level lock file
 └── university-advising-system/         # Application workspace (client and server)
     ├── AI_RULES.md                     # Rules for AI assistants (no pushing without permission)
@@ -50,19 +50,20 @@ Top-level layout of the repository. The client and server trees are detailed in 
     │   └── vite.config.js              # Vite configuration (dev server proxies /api to the backend)
     ├── server/                         # Backend application (Node.js / Express / MongoDB); see server_structure.md
     │   ├── config/                     # Database and environment configuration
+    │   ├── constants/                  # Status values taken from the requirements
     │   ├── controllers/                # Request handlers
     │   ├── middleware/                 # Authentication, role and error middleware
     │   ├── models/                     # Mongoose schemas
     │   ├── routes/                     # API endpoint definitions
+    │   ├── scripts/                    # One-off maintenance and diagnostic scripts (status migration, diagnostics)
     │   ├── seed/                       # Seeding scripts and data
     │   ├── services/                   # Business logic services
-    │   ├── tests/                      # Server test scripts
     │   ├── uploads/                    # Uploaded files
     │   ├── utils/                      # Backend helpers
     │   ├── validators/                 # Request validation
     │   ├── socket.js                   # Socket.IO setup for live notifications
     │   └── server.js                   # Backend entry point
-    ├── tests/                          # Workspace-level test scripts
+    ├── testing/                        # Jest tests, TEST_MASTER.xlsx, bug and status reports; see testing_structure.md
     └── refactor-reference/             # Evidence and tooling from the frontend refactor
         ├── before/                     # Baseline screenshots and computed-style snapshots taken before the refactor
         ├── after/                      # Screenshots and snapshots of the current state

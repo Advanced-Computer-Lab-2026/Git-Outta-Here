@@ -208,5 +208,35 @@
         "daysAgo": 10
       }
     ]
+  },
+  {
+    "studentId": "64-10103",
+    "studentEmail": "omar.samy@student.guc.edu.eg",
+    "balance": 5000,
+    "status": "ACTIVE",
+    "transactions": [
+      {
+        "amount": 5000,
+        "type": "payment",
+        "relatedRequest": "Initial Tuition Deposit",
+        "resultingBalance": 5000,
+        "daysAgo": 10
+      }
+    ]
+  },
+  {
+    "studentId": "64-10104",
+    "studentEmail": "nadine.karim@student.guc.edu.eg",
+    "balance": 5000,
+    "status": "ACTIVE",
+    "transactions": [
+      {
+        "amount": 5000,
+        "type": "payment",
+        "relatedRequest": "Initial Tuition Deposit",
+        "resultingBalance": 5000,
+        "daysAgo": 10
+      }
+    ]
   }
 ]

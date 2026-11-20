@@ -11,6 +11,7 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 // Req. 117 — swap notifications for normal students
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 // Controller: Course swap requests workflow
 exports.getAll = async (req, res, next) => {
@@ -77,7 +78,7 @@ exports.getMySwapRequests = async (req, res, next) => {
           await reqObj.save();
           
           //new: Update the student's workflow status
-          student.workflowStatus = 'Swap Expired';
+          setWorkflowStatus(student, 'Swap Expired');
           student.blockingStep = 'None';
           await student.save();
         }
@@ -112,7 +113,7 @@ exports.withdrawSwapRequest = async (req, res, next) => {
     await request.save();
     const student = await Student.findById(request.requester);
     if (student) {
-      student.workflowStatus = 'Swap Withdrawn';
+      setWorkflowStatus(student, 'Swap Withdrawn');
       student.blockingStep = 'None';
       await student.save();
     }
@@ -151,7 +152,7 @@ exports.submitSlotChange = async (req, res, next) => {
       preferenceNote,
       status: 'Pending' // Default
     });
-     student.workflowStatus = 'Change Request Pending';
+     setWorkflowStatus(student, 'Change Request Pending');
     student.blockingStep = 'Slot-change request awaiting advisor or coordinator decision';
     await student.save();
 
@@ -258,7 +259,7 @@ exports.createSwapRequest = async (req, res, next) => {
       status: 'Open'
     });
 
-        student.workflowStatus = 'Swap Request Open';
+        setWorkflowStatus(student, 'Swap Request Open');
     student.blockingStep = 'Awaiting swap partner or approval';
     await student.save();
 
@@ -464,10 +465,10 @@ exports.completeSwapRequest = async (req, res, next) => {
       theirSched.slots = mySlots;
 
       student.studyGroup = theirGroup;
-      student.workflowStatus = 'Swap Completed';
+      setWorkflowStatus(student, 'Swap Completed');
       student.blockingStep = 'None';
       otherStudent.studyGroup = myGroup;
-      otherStudent.workflowStatus = 'Swap Completed';
+      setWorkflowStatus(otherStudent, 'Swap Completed');
       otherStudent.blockingStep = 'None';
 
       await mySched.save();
@@ -526,7 +527,7 @@ exports.withdrawSlotRequest = async (req, res, next) => {
     await request.save();
      const student = await Student.findById(request.student);
     if (student) {
-      student.workflowStatus = 'Ready for Student Review';
+      setWorkflowStatus(student, 'Ready for Student Review');
       student.blockingStep = 'Waiting on student review';
       await student.save();
 

@@ -14,7 +14,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
     "currentSemester": 3,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Processed",
     "blockingStep": "None"
   },
@@ -50,8 +50,18 @@
     "gpa": 3.7,
     "academicStanding": "PROBATION",
     "academicStandingHistory": [
-      { "termName": "Winter 2025", "termOrdinal": 6077, "standing": "PROBATION", "gpa": 3.7 },
-      { "termName": "Summer 2026", "termOrdinal": 6079, "standing": "PROBATION", "gpa": 3.7 }
+      {
+        "termName": "Winter 2025",
+        "termOrdinal": 6077,
+        "standing": "PROBATION",
+        "gpa": 3.7
+      },
+      {
+        "termName": "Summer 2026",
+        "termOrdinal": 6079,
+        "standing": "PROBATION",
+        "gpa": 3.7
+      }
     ],
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
@@ -75,7 +85,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "kirollos.emad@guc.edu.eg",
     "currentSemester": 7,
-    "advisingReason": "Overload",
+    "advisingReason": "Unattended courses",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -113,7 +123,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
     "currentSemester": 1,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -151,7 +161,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "kirollos.emad@guc.edu.eg",
     "currentSemester": 5,
-    "advisingReason": "Overload",
+    "advisingReason": "Unattended courses",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -170,7 +180,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
     "currentSemester": 7,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -189,7 +199,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "nourhan.ahmed@guc.edu.eg",
     "currentSemester": 9,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -208,7 +218,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
     "currentSemester": 9,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -227,7 +237,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
     "currentSemester": 7,
-    "advisingReason": "Overload",
+    "advisingReason": "Transfer from another major/university",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -246,7 +256,7 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "mina.abdelmassih@guc.edu.eg",
     "currentSemester": 9,
-    "advisingReason": "Overload",
+    "advisingReason": "More than two failed courses in a season",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   },
@@ -265,7 +275,45 @@
     "enrollmentStatus": "ACTIVE",
     "advisorEmail": "hadwa.hassan@guc.edu.eg",
     "currentSemester": 9,
-    "advisingReason": "Overload",
+    "advisingReason": "Unattended courses",
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
+  },
+  {
+    "fullName": "Omar Samy Fouad",
+    "email": "omar.samy@student.guc.edu.eg",
+    "password": "Password123!",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "studentId": "64-10103",
+    "studentType": "ADVISING",
+    "faculty": "MET",
+    "major": "CS",
+    "gpa": 3.69,
+    "academicStanding": "GOOD_ACADEMIC_STANDING",
+    "enrollmentStatus": "ACTIVE",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "currentSemester": 3,
+    "advisingReason": "Transfer from another major/university",
+    "workflowStatus": "Not Started",
+    "blockingStep": "Draft not created by advisor"
+  },
+  {
+    "fullName": "Nadine Karim Salem",
+    "email": "nadine.karim@student.guc.edu.eg",
+    "password": "Password123!",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "studentId": "64-10104",
+    "studentType": "ADVISING",
+    "faculty": "MET",
+    "major": "DMET",
+    "gpa": 3.8,
+    "academicStanding": "PROBATION",
+    "enrollmentStatus": "ACTIVE",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "currentSemester": 7,
+    "advisingReason": "Probation",
     "workflowStatus": "Not Started",
     "blockingStep": "Draft not created by advisor"
   }

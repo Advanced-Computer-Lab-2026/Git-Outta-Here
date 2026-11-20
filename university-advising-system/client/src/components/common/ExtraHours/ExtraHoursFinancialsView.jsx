@@ -25,10 +25,12 @@ const SETTLEMENT_OPTION_OPTIONS = [
 ];
 
 const STATUS_OPTIONS = [
-  { value: 'UNSETTLED', label: 'Unsettled' },
-  { value: 'PAID', label: 'Paid' },
-  { value: 'DEFERRED', label: 'Deferred' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'Awaiting Payment Choice', label: 'Awaiting Payment Choice' },
+  { value: 'Paid', label: 'Paid' },
+  { value: 'Deferred to Next Installment', label: 'Deferred to Next Installment' },
+  { value: 'Failed', label: 'Failed' },
+  { value: 'Cancelled', label: 'Cancelled' },
+  { value: 'Refunded', label: 'Refunded' },
 ];
 
 const DATE_RANGE_OPTIONS = [
@@ -40,9 +42,12 @@ const DATE_RANGE_OPTIONS = [
 
 // Same tones as the settlement column on the extra credit hours requests pages.
 const SETTLEMENT_TONES = {
-  PAID: 'approved',
-  DEFERRED: 'rejected',
-  REFUNDED: 'withdrawn',
+  'Awaiting Payment Choice': 'pending',
+  Paid: 'approved',
+  'Deferred to Next Installment': 'rejected',
+  Failed: 'rejected',
+  Cancelled: 'withdrawn',
+  Refunded: 'withdrawn',
 };
 
 function titleCase(value) {
@@ -94,7 +99,7 @@ function StatusText({ status }) {
   return (
     <span className={`slot-change-status is-${SETTLEMENT_TONES[status] || 'pending'}`}>
       <span aria-hidden="true"/>
-      {titleCase(status) || 'Unsettled'}
+      {status || '-'}
     </span>
   );
 }
@@ -357,7 +362,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         {refundStatus === 'idle' && (
           <>
             <p className="extra-hours-financials-view__p-1">
-              Are you sure you want to {selectedRecord?.settlementStatus === 'PAID' ? "refund this to the student's wallet" : 'cancel this deferred charge'}?
+              Are you sure you want to {selectedRecord?.settlementStatus === 'Paid' ? "refund this to the student's wallet" : 'cancel this deferred charge'}?
             </p>
             <p className="extra-hours-financials-view__p-2">
               This will also revoke the extra hours and remove the courses from the student's schedule. This action cannot be undone.
@@ -418,7 +423,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
   if (selectedRecord) {
     const hours = Number(selectedRecord.requestedCreditHours) || 0;
     const subtotals = selectedRecord.itemizedCost?.subtotals || [];
-    const canReverse = ['PAID', 'DEFERRED'].includes(selectedRecord.settlementStatus);
+    const canReverse = ['Paid', 'Deferred to Next Installment'].includes(selectedRecord.settlementStatus);
     const studentName = selectedRecord.student?.user?.fullName || 'Unknown student';
 
     return (
@@ -435,7 +440,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
                 className="btn btn--accent admin-offerings__small-button is-danger"
                 onClick={() => setIsConfirmingRefund(true)}
               >
-                {selectedRecord.settlementStatus === 'PAID' ? 'Refund to Wallet' : 'Cancel Deferred Charge'}
+                {selectedRecord.settlementStatus === 'Paid' ? 'Refund to Wallet' : 'Cancel Deferred Charge'}
               </button>
             </div>
           )}

@@ -54,10 +54,8 @@ const INITIAL_FILTERS = {
 };
 
 const DEFAULT_WORKFLOW_STATUSES = [
-  'Not Assigned',
   'Schedule Assigned',
   'Not Started',
-  'Not Opened',
   'Draft',
   'Ready for Student Review',
   'Change Request Pending',
@@ -462,7 +460,7 @@ export default function StudentManagement({ role }) {
     { key: 'major', title: 'Major' },
     { key: 'currentSemester', title: 'Current Semester' },
     { key: 'advisor', title: 'Assigned Advisor', render: (val) => val || 'Not Assigned' },
-    { key: 'workflowStatus', title: 'Workflow Status', render: (val) => <StatusBadge status={val}/> },
+    { key: 'workflowStatus', title: 'Workflow Status', render: (val) => (val ? <StatusBadge status={val}/> : '—') },
     { key: 'blockingStep', title: 'Blocking Step' },
     { key: 'academicStanding', title: 'Academic Standing', render: (val) => formatAcademicStanding(val) },
     { key: 'updatedAt', title: 'Last Update', render: (val) => (val ? new Date(val).toLocaleDateString() : 'N/A') },

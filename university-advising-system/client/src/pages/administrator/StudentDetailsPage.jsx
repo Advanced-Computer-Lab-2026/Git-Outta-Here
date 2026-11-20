@@ -20,7 +20,7 @@ const SLOTS = [
 
 const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
 // Workflow values that mean the student's schedule has not been started yet.
-const NOT_STARTED_STATUSES = ['', 'Not Started', 'Not Assigned'];
+const NOT_STARTED_STATUSES = ['', 'Not Started'];
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -132,7 +132,7 @@ export default function StudentDetailsPage() {
   const advisorObj =
     typeof student.advisor === 'object' && student.advisor !== null ? student.advisor : null;
 
-  const workflowStatus = schedule?.scheduleStatus || student.workflowStatus || 'Not Assigned';
+  const workflowStatus = schedule?.scheduleStatus || student.workflowStatus || '';
   const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(workflowStatus);
 
   // Tabs mirror the student profile page: Account, Academic, and Advisor (advising students only).
@@ -161,7 +161,7 @@ export default function StudentDetailsPage() {
           value: student.studyGroup != null ? `Group ${student.studyGroup}` : null,
         },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
-        { label: 'Schedule status', value: workflowStatus === 'Not Assigned' ? 'Not Assigned' : workflowStatus },
+        { label: 'Schedule status', value: workflowStatus || null },
       ],
     },
   ];

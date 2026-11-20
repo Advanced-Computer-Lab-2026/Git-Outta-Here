@@ -155,7 +155,7 @@ async function unassignMany(tpl, studentIds) {
     releaseSeats(seats),
     Student.updateMany(
       { _id: { $in: ids } },
-      { $set: { workflowStatus: 'Not Assigned', blockingStep: 'None' }, $unset: { studyGroup: '' } }
+      { $set: { workflowStatus: null, blockingStep: 'None' }, $unset: { studyGroup: '' } }
     ),
   ]);
   return schedules.length;

@@ -113,19 +113,19 @@ export default function StudentExtraHoursRequestsPage() {
                   </td>
                   <td>
                     <div className="student-extra-hours-page__div-4">
-                      <span className={`settlement-badge status-${req.settlementStatus?.toLowerCase()}`}>
-                        {req.settlementStatus || 'UNSETTLED'}
+                      <span className={`settlement-badge status-${(req.settlementStatus || 'none').toLowerCase().replace(/ /g, '-')}`}>
+                        {req.settlementStatus || '-'}
                       </span>
                       <span className="sub-text">Option: {req.settlementOption || 'PENDING'}</span>
-                      {['PAID', 'DEFERRED'].includes(req.settlementStatus) && (
+                      {['Paid', 'Deferred to Next Installment'].includes(req.settlementStatus) && (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveReceiptDoc({
-                              type: req.settlementStatus,
-                              isDeferred: req.settlementStatus === 'DEFERRED',
-                              reference: req.settlementStatus === 'PAID'
+                              type: req.settlementStatus === 'Paid' ? 'PAID' : 'DEFERRED',
+                              isDeferred: req.settlementStatus === 'Deferred to Next Installment',
+                              reference: req.settlementStatus === 'Paid'
                                 ? (req.paymentDetails?.transactionReference || `PAY-${req._id.slice(-6).toUpperCase()}`)
                                 : (req.deferredDetails?.installmentReference || `DEF-INST-${req._id.slice(-6).toUpperCase()}`),
                               amount: req.itemizedCost?.totalCost || 0,
@@ -133,12 +133,12 @@ export default function StudentExtraHoursRequestsPage() {
                               hours: req.requestedCreditHours,
                               courses: req.courses || [],
                               requestId: req._id,
-                              method: req.settlementOption === 'WALLET' ? 'Student Digital Wallet' : req.settlementStatus === 'DEFERRED' ? 'Next University Installment' : 'Payment Gateway (Sandbox)'
+                              method: req.settlementOption === 'WALLET' ? 'Student Digital Wallet' : req.settlementStatus === 'Deferred to Next Installment' ? 'Next University Installment' : 'Payment Gateway (Sandbox)'
                             });
                           }}
-                          className="student-extra-hours-page__button-1" style={{ '--color': req.settlementStatus === 'PAID' ? '#166534' : '#334155' }}
+                          className="student-extra-hours-page__button-1" style={{ '--color': req.settlementStatus === 'Paid' ? '#166534' : '#334155' }}
                         >
-                          {req.settlementStatus === 'PAID' ? 'View Receipt' : 'View Confirmation'}
+                          {req.settlementStatus === 'Paid' ? 'View Receipt' : 'View Confirmation'}
                         </button>
                       )}
                     </div>
@@ -159,11 +159,11 @@ export default function StudentExtraHoursRequestsPage() {
           onClose={() => setSelectedRequest(null)}
           userRole="STUDENT"
           onDownloadDocument={(r) => {
-            const isDef = r.settlementStatus === 'DEFERRED';
+            const isDef = r.settlementStatus === 'Deferred to Next Installment';
             setActiveReceiptDoc({
-              type: r.settlementStatus,
+              type: r.settlementStatus === 'Paid' ? 'PAID' : 'DEFERRED',
               isDeferred: isDef,
-              reference: r.settlementStatus === 'PAID'
+              reference: r.settlementStatus === 'Paid'
                 ? (r.paymentDetails?.transactionReference || `PAY-${r._id.slice(-6).toUpperCase()}`)
                 : (r.deferredDetails?.installmentReference || `DEF-INST-${r._id.slice(-6).toUpperCase()}`),
               amount: r.itemizedCost?.totalCost || 0,

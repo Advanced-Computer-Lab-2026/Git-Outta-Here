@@ -1,6 +1,7 @@
 // Requirements: 40–48 — slot-change requests
 
 const mongoose = require('mongoose');
+const { SLOT_CHANGE_STATUSES } = require('../constants/statuses');
 
 const SlotSnapshotSchema = new mongoose.Schema({
   slotId: { type: mongoose.Schema.Types.ObjectId, ref: 'CourseSlot' },
@@ -23,7 +24,7 @@ const SlotChangeRequestSchema = new mongoose.Schema({
   preferenceNote: { type: String },
   status: { 
     type: String, 
-    enum: ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'],
+    enum: SLOT_CHANGE_STATUSES,
     default: 'Pending' 
   },
   advisorResponse: { type: String },

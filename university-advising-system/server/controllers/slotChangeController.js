@@ -16,7 +16,7 @@ const slotChangeService = require('../services/slotChangeService');
  *
  * Query parameters (all optional, composable):
  *  - query        search by student ID, student name, or course code
- *  - status       Pending | Approved | Rejected | Withdrawn | Expired
+ *  - status       Pending | Approved | Rejected | Withdrawn
  *  - advisor      Advisor _id, or 'me' (resolves the logged-in advisor)
  *  - course       course code filter
  *  - date         submission date — exact-day match on createdAt (ISO date)

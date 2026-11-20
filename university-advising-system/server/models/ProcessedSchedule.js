@@ -1,6 +1,7 @@
 // Requirements: 49, 80, 81, 82 — processed student schedules
 
 const mongoose = require('mongoose');
+const { SCHEDULE_STATUSES } = require('../constants/statuses');
 
  // Created when a normal student is assigned to a schedule group.
 // Slots are copied from the group's published template.
@@ -22,7 +23,7 @@ const ProcessedScheduleSchema = new mongoose.Schema({
   term:           { type: String, required: true },
   studyGroup:     String,
   slots:          [SlotSchema],
-  scheduleStatus: { type: String, default: 'Processed' },
+  scheduleStatus: { type: String, enum: SCHEDULE_STATUSES, default: 'Processed' },
   status:         { type: String, default: 'ACTIVE' },
   // Reqs 80, 81, 82 — Track version of processed schedule matching audit activity log
   version:        { type: Number, default: 1 },

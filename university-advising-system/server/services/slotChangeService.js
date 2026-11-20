@@ -22,10 +22,11 @@ const ProcessedSchedule = require('../models/ProcessedSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
-const { doSlotsOverlap } = require('./advisingService');
+const { doSlotsOverlap, refreshWorkflowStatus } = require('./advisingService');
 // Req. 117 — slot-change decisions notify the requesting student.
 const notificationService = require('./notificationService');
 const notificationTemplates = require('./notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 const EXPIRATION_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const EXPIRATION_START_DELAY_MS = 15 * 1000;
@@ -99,9 +100,11 @@ async function findTermByReference(reference) {
 }
 
 /**
- * Persist Expired for pending requests whose term's advising deadline has passed.
+ * Reject (with an "Expired" response note) pending requests whose term's advising deadline has passed.
  * The schedule lookup covers requests created before term was stored on them.
  */
+const EXPIRED_RESPONSE_NOTE = 'Expired: advising deadline passed';
+
 async function expirePastDeadlineRequests(now = new Date()) {
   const referenceDate = now instanceof Date ? now : new Date(now);
   if (Number.isNaN(referenceDate.getTime())) {
@@ -153,18 +156,22 @@ async function expirePastDeadlineRequests(now = new Date()) {
     });
   }
 
-  const expiredRequestIds = pendingRequests
-    .filter((request) => {
-      const requestTerm = request.term || scheduleTermByStudent.get(String(request.student));
-      return expiredTermKeys.has(termKey(requestTerm));
-    })
-    .map((request) => request._id);
+  const expiredRequests = pendingRequests.filter((request) => {
+    const requestTerm = request.term || scheduleTermByStudent.get(String(request.student));
+    return expiredTermKeys.has(termKey(requestTerm));
+  });
+  const expiredRequestIds = expiredRequests.map((request) => request._id);
   if (!expiredRequestIds.length) return 0;
 
   const result = await SlotChangeRequest.updateMany(
     { _id: { $in: expiredRequestIds }, status: 'Pending' },
-    { $set: { status: 'Expired' } }
+    { $set: { status: 'Rejected', advisorResponse: EXPIRED_RESPONSE_NOTE } }
   );
+
+  // Req. 6 — the students no longer have a pending request, so their workflow status moves on.
+  const affectedStudentIds = [...new Set(expiredRequests.map((request) => String(request.student)))];
+  await Promise.all(affectedStudentIds.map((studentId) => refreshWorkflowStatus(studentId)));
+
   return result.modifiedCount ?? result.nModified ?? 0;
 }
 
@@ -403,7 +410,7 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
     if (pendingLeftAfterReject === 0) {
       const studentDoc = await Student.findById(request.student);
       if (studentDoc && studentDoc.workflowStatus === 'Change Request Pending') {
-        studentDoc.workflowStatus = 'Ready for Student Review';
+        setWorkflowStatus(studentDoc, 'Ready for Student Review');
         studentDoc.blockingStep = 'Waiting on student review';
         await studentDoc.save();
       }
@@ -557,11 +564,11 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
   if (pendingLeft === 0) {
     // All requests resolved — schedule can be reviewed/accepted by student and processed downstream.
     if (scheduleKind === 'draft') {
-      scheduleDoc.status = 'READY_FOR_REVIEW';
+      scheduleDoc.status = 'Ready for Student Review';
       await scheduleDoc.save();
     }
     if (student && student.workflowStatus === 'Change Request Pending') {
-      student.workflowStatus = 'Ready for Student Review';
+      setWorkflowStatus(student, 'Ready for Student Review');
       student.blockingStep = 'Waiting on student review';
       await student.save();
     }

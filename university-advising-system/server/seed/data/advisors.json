@@ -40,7 +40,12 @@
     "password": "Password123!",
     "role": "ADVISOR",
     "status": "ACTIVE"
+  },
+  {
+    "name": "Filius Flitwick",
+    "email": "filius.flitwick@guc.edu.eg",
+    "password": "Advisor@123",
+    "role": "ADVISOR",
+    "status": "INACTIVE"
   }
 ]
-
-
