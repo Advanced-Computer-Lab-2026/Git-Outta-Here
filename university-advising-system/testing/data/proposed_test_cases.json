@@ -1,0 +1,1073 @@
+[
+ {
+  "id": "TC-350",
+  "req": "1",
+  "type": "Security",
+  "pre": "Deactivated user holds a still-valid JWT",
+  "steps": "Call any protected endpoint with the old token",
+  "expected": "Rejected (401/403); token no longer works after deactivation",
+  "priority": "High"
+ },
+ {
+  "id": "TC-351",
+  "req": "2",
+  "type": "Validation",
+  "pre": "User holds a valid OTP",
+  "steps": "Set a new password that breaks the password rule (too short)",
+  "expected": "Rejected; password unchanged",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-352",
+  "req": "2",
+  "type": "Negative",
+  "pre": "—",
+  "steps": "Request a password reset for a non-GUC email",
+  "expected": "Rejected; no OTP created or sent",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-353",
+  "req": "5",
+  "type": "Security",
+  "pre": "User A and User B each have notifications",
+  "steps": "User A marks User B's notification as read",
+  "expected": "Denied/not found; B's notification unchanged",
+  "priority": "High"
+ },
+ {
+  "id": "TC-354",
+  "req": "5",
+  "type": "Positive",
+  "pre": "User has several unread notifications",
+  "steps": "Mark all as read",
+  "expected": "All read; unread count 0",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-355",
+  "req": "6",
+  "type": "Security",
+  "pre": "Student / Advisor token",
+  "steps": "Open the all-students list",
+  "expected": "403 (Coordinator/Administrator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-356",
+  "req": "9",
+  "type": "Positive",
+  "pre": "Results include a normal and an advising student",
+  "steps": "Open details of each",
+  "expected": "Type-appropriate details shown for each",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-357",
+  "req": "10",
+  "type": "Security",
+  "pre": "Coordinator / Advisor / Student token",
+  "steps": "Deactivate a user account",
+  "expected": "403 (Administrator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-358",
+  "req": "11",
+  "type": "Security",
+  "pre": "Advisor / Student token",
+  "steps": "Add an advisor",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-359",
+  "req": "11",
+  "type": "Negative",
+  "pre": "Email already belongs to an advisor",
+  "steps": "Add the same advisor again",
+  "expected": "Rejected as duplicate",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-360",
+  "req": "12",
+  "type": "Security",
+  "pre": "Non-Coordinator token",
+  "steps": "Remove an advisor",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-361",
+  "req": "14",
+  "type": "Security",
+  "pre": "Advisor token",
+  "steps": "Reassign an advisor to a student",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-362",
+  "req": "14",
+  "type": "Negative",
+  "pre": "Normal student",
+  "steps": "Assign an advisor",
+  "expected": "Rejected (advising students only)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-363",
+  "req": "16",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Create term with teaching end before teaching start",
+  "expected": "Rejected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-364",
+  "req": "16",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Create term with swap deadline after term end",
+  "expected": "Rejected",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-365",
+  "req": "16",
+  "type": "Negative",
+  "pre": "Term 'Winter 2026' exists",
+  "steps": "Create another term with the same name",
+  "expected": "Rejected (409)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-366",
+  "req": "16/17",
+  "type": "Security",
+  "pre": "Non-admin token",
+  "steps": "Create or update an academic term",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-367",
+  "req": "18",
+  "type": "Validation",
+  "pre": "Admin",
+  "steps": "Create course with invalid course type (not core/elective/huma)",
+  "expected": "Rejected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-368",
+  "req": "18",
+  "type": "Validation",
+  "pre": "Admin",
+  "steps": "Create course with credit hours missing or <= 0",
+  "expected": "Rejected",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-369",
+  "req": "18-21",
+  "type": "Security",
+  "pre": "Non-admin token",
+  "steps": "Create / update / delete a course",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-370",
+  "req": "22",
+  "type": "Security",
+  "pre": "Advisor token",
+  "steps": "Create an offering",
+  "expected": "403 (Administrator only; read allowed)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-371",
+  "req": "24",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Duplicate offerings into a target term that does not exist",
+  "expected": "Rejected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-372",
+  "req": "24",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Duplicate with source term = target term",
+  "expected": "Rejected",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-373",
+  "req": "24",
+  "type": "Rule",
+  "pre": "Source term has published offerings",
+  "steps": "Duplicate, then inspect every copy",
+  "expected": "Every copy is an unpublished draft",
+  "priority": "High"
+ },
+ {
+  "id": "TC-374",
+  "req": "27",
+  "type": "Rule",
+  "pre": "Unpublished offering exists",
+  "steps": "Open schedule creation, graduation planning and slot-change alternatives",
+  "expected": "Offering is absent from all three",
+  "priority": "High"
+ },
+ {
+  "id": "TC-375",
+  "req": "25",
+  "type": "Boundary",
+  "pre": "Slot with 20 assigned, capacity 20",
+  "steps": "Raise capacity to 25",
+  "expected": "Allowed; remaining = 5",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-376",
+  "req": "28",
+  "type": "Security",
+  "pre": "Student / Advisor token",
+  "steps": "Create a schedule template",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-377",
+  "req": "30",
+  "type": "Negative",
+  "pre": "Advising student",
+  "steps": "Assign to a standard schedule group",
+  "expected": "Rejected (normal students only)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-378",
+  "req": "31",
+  "type": "Security",
+  "pre": "Normal student A",
+  "steps": "Request normal student B's weekly schedule by ID",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-379",
+  "req": "31",
+  "type": "Rule",
+  "pre": "Advising student whose processed schedule was reopened",
+  "steps": "View schedule",
+  "expected": "Hidden until Ready for Student Review again",
+  "priority": "High"
+ },
+ {
+  "id": "TC-380",
+  "req": "32",
+  "type": "Security",
+  "pre": "Student A",
+  "steps": "Request B's registered courses",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-381",
+  "req": "49",
+  "type": "Security",
+  "pre": "Student A",
+  "steps": "Download B's processed schedule",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-382",
+  "req": "34",
+  "type": "Rule",
+  "pre": "Normal student with no processed schedule",
+  "steps": "View swap destinations",
+  "expected": "Empty / blocked, no error",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-383",
+  "req": "35",
+  "type": "Negative",
+  "pre": "Normal student",
+  "steps": "Submit swap with a desired group not in the eligible list",
+  "expected": "Rejected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-384",
+  "req": "35",
+  "type": "Negative",
+  "pre": "Normal student",
+  "steps": "Submit swap with no desired group selected",
+  "expected": "Rejected (at least one required)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-385",
+  "req": "35",
+  "type": "Security",
+  "pre": "Advising student",
+  "steps": "Submit a swap request",
+  "expected": "Rejected (normal students only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-386",
+  "req": "36",
+  "type": "Negative",
+  "pre": "Requester or viewer schedule is not processed",
+  "steps": "View open requests",
+  "expected": "Request not visible",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-387",
+  "req": "37",
+  "type": "Security",
+  "pre": "Requester",
+  "steps": "Complete their own request",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-388",
+  "req": "39",
+  "type": "Security",
+  "pre": "Student A",
+  "steps": "Withdraw student B's swap request",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-389",
+  "req": "40",
+  "type": "Negative",
+  "pre": "Advising student, Ready for Review",
+  "steps": "Request change for a slot that is not in their schedule",
+  "expected": "Rejected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-390",
+  "req": "40/81",
+  "type": "Negative",
+  "pre": "Schedule already processed",
+  "steps": "Submit a slot-change request",
+  "expected": "Blocked (no new pre-processing requests)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-391",
+  "req": "40",
+  "type": "Rule",
+  "pre": "Advising student, Ready for Review",
+  "steps": "Submit a request with no note",
+  "expected": "Accepted (note is optional)",
+  "priority": "Low"
+ },
+ {
+  "id": "TC-392",
+  "req": "42",
+  "type": "Security",
+  "pre": "Student A",
+  "steps": "Withdraw student B's slot-change request",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-393",
+  "req": "48",
+  "type": "Security",
+  "pre": "Advisor not assigned to the student",
+  "steps": "Approve or reject the request",
+  "expected": "Denied (Coordinator may decide any)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-394",
+  "req": "48",
+  "type": "Negative",
+  "pre": "Request already decided",
+  "steps": "Decide it again",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-395",
+  "req": "50-53",
+  "type": "Security",
+  "pre": "Student / normal-student token",
+  "steps": "List advising students",
+  "expected": "403 (Advisor only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-396",
+  "req": "53",
+  "type": "Rule",
+  "pre": "Advisor A, student assigned to Advisor B",
+  "steps": "Open the student's advising details",
+  "expected": "Allowed (any Advisor may open)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-397",
+  "req": "54",
+  "type": "Rule",
+  "pre": "Student with remaining courses",
+  "steps": "View academic history",
+  "expected": "Each remaining course shows credit hours, prerequisites and offering season",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-398",
+  "req": "55",
+  "type": "Boundary",
+  "pre": "Academic year with no records",
+  "steps": "Select that year",
+  "expected": "Empty transcript, no error",
+  "priority": "Low"
+ },
+ {
+  "id": "TC-399",
+  "req": "55",
+  "type": "Rule",
+  "pre": "Year containing first and second makeup results",
+  "steps": "View transcript",
+  "expected": "Makeup results listed",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-400",
+  "req": "57",
+  "type": "Rule",
+  "pre": "Advising student, before deadline",
+  "steps": "Submit preferred/avoided days and time ranges, groups, days off, note and priority",
+  "expected": "All fields persisted",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-401",
+  "req": "57",
+  "type": "Negative",
+  "pre": "Normal student",
+  "steps": "Submit preferences",
+  "expected": "Rejected",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-402",
+  "req": "57/58",
+  "type": "Rule",
+  "pre": "Student submits twice",
+  "steps": "Advisor views preferences",
+  "expected": "Only the latest set, with new priority order and last-updated time",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-403",
+  "req": "59",
+  "type": "Rule",
+  "pre": "Probation student, semester 3-4 (allowance 34)",
+  "steps": "View allowance",
+  "expected": "26 (25.5 rounded up)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-404",
+  "req": "59",
+  "type": "Rule",
+  "pre": "Probation student, semester 5-6 (allowance 30)",
+  "steps": "View allowance",
+  "expected": "23 (22.5 rounded up)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-405",
+  "req": "59",
+  "type": "Rule",
+  "pre": "Probation student, semester 7 (allowance 28)",
+  "steps": "View allowance",
+  "expected": "21",
+  "priority": "High"
+ },
+ {
+  "id": "TC-406",
+  "req": "59",
+  "type": "Rule",
+  "pre": "Probation student, semester 8+ (allowance 24)",
+  "steps": "View allowance",
+  "expected": "18",
+  "priority": "High"
+ },
+ {
+  "id": "TC-407",
+  "req": "59",
+  "type": "Boundary",
+  "pre": "Student with GPA 3.69",
+  "steps": "View standing and allowance",
+  "expected": "Not probation; normal allowance",
+  "priority": "High"
+ },
+ {
+  "id": "TC-408",
+  "req": "59",
+  "type": "Rule",
+  "pre": "One student per reason: >2 failed in a season, unattended courses, undeclared major, transfer",
+  "steps": "View advising reason",
+  "expected": "Each reason displayed correctly",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-409",
+  "req": "60",
+  "type": "Negative",
+  "pre": "Eligible student",
+  "steps": "Choose Summer for the bachelor project",
+  "expected": "Rejected (Winter or Spring only)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-410",
+  "req": "60",
+  "type": "Rule",
+  "pre": "Eligible student",
+  "steps": "Add German, Seminar, Introduction to Management, Project Management",
+  "expected": "Counted as humanities toward the 2-humanities limit",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-411",
+  "req": "60",
+  "type": "Rule",
+  "pre": "Bachelor project added",
+  "steps": "Check hours status",
+  "expected": "Treated as extra hours; needs approved extra-hours request",
+  "priority": "High"
+ },
+ {
+  "id": "TC-412",
+  "req": "62",
+  "type": "Security",
+  "pre": "Student token",
+  "steps": "Create a draft schedule",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-413",
+  "req": "63",
+  "type": "Negative",
+  "pre": "Mandatory courses consume all allowed hours",
+  "steps": "Add a non-mandatory course",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-414",
+  "req": "63",
+  "type": "Positive",
+  "pre": "Same, with approved extra hours",
+  "steps": "Add a non-mandatory course",
+  "expected": "Allowed up to the approved extra hours",
+  "priority": "High"
+ },
+ {
+  "id": "TC-415",
+  "req": "64",
+  "type": "Positive",
+  "pre": "Student eligible for first makeup",
+  "steps": "Request removal with a first-makeup reason",
+  "expected": "Request created",
+  "priority": "High"
+ },
+ {
+  "id": "TC-416",
+  "req": "64",
+  "type": "Positive",
+  "pre": "Student with 1-2 failed courses",
+  "steps": "Request removal for second makeup",
+  "expected": "Request created",
+  "priority": "High"
+ },
+ {
+  "id": "TC-417",
+  "req": "64",
+  "type": "Negative",
+  "pre": "Student with 3+ failed courses",
+  "steps": "Request removal for second makeup",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-418",
+  "req": "64",
+  "type": "Positive",
+  "pre": "Student with more than 157 completed hours",
+  "steps": "Request removal as deferral",
+  "expected": "Request created",
+  "priority": "High"
+ },
+ {
+  "id": "TC-419",
+  "req": "64",
+  "type": "Boundary",
+  "pre": "Student with exactly 157 completed hours",
+  "steps": "Request removal as deferral",
+  "expected": "Blocked (needs more than 157)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-420",
+  "req": "64",
+  "type": "Positive",
+  "pre": "Draft would put a restricted CS/Math/Physics pair in the same term",
+  "steps": "Request removal as deferral",
+  "expected": "Request created",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-421",
+  "req": "64",
+  "type": "Security",
+  "pre": "Coordinator token",
+  "steps": "Request a mandatory removal",
+  "expected": "403 (Advisor only)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-422",
+  "req": "65-69",
+  "type": "Security",
+  "pre": "Advisor token",
+  "steps": "Open the removal-request list or respond to a request",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-423",
+  "req": "69",
+  "type": "Negative",
+  "pre": "Request already approved or rejected",
+  "steps": "Decide it again",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-424",
+  "req": "71",
+  "type": "Negative",
+  "pre": "Course with unmet prerequisite",
+  "steps": "Add to draft",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-425",
+  "req": "71",
+  "type": "Negative",
+  "pre": "Course already in draft",
+  "steps": "Add again",
+  "expected": "Blocked",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-426",
+  "req": "71",
+  "type": "Negative",
+  "pre": "Course that would exceed allowed hours with no extra hours",
+  "steps": "Add to draft",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-427",
+  "req": "71",
+  "type": "Negative",
+  "pre": "Course whose offering is unpublished",
+  "steps": "Add to draft",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-428",
+  "req": "72",
+  "type": "Negative",
+  "pre": "Mandatory course in draft",
+  "steps": "Remove via the non-mandatory removal action",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-429",
+  "req": "76-78",
+  "type": "Security",
+  "pre": "Student token",
+  "steps": "Assign / change / remove a slot",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-430",
+  "req": "76",
+  "type": "Negative",
+  "pre": "Slot belongs to another course or an unpublished offering",
+  "steps": "Assign it",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-431",
+  "req": "81",
+  "type": "Rule",
+  "pre": "Schedule already processed",
+  "steps": "Process again (double click)",
+  "expected": "Blocked or idempotent; no duplicate history entry",
+  "priority": "High"
+ },
+ {
+  "id": "TC-432",
+  "req": "82",
+  "type": "Negative",
+  "pre": "Schedule is not processed",
+  "steps": "Reopen",
+  "expected": "Blocked",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-433",
+  "req": "83",
+  "type": "Negative",
+  "pre": "Advisor not assigned to the student",
+  "steps": "Request extra hours",
+  "expected": "Denied",
+  "priority": "High"
+ },
+ {
+  "id": "TC-434",
+  "req": "83",
+  "type": "Negative",
+  "pre": "Advisor",
+  "steps": "Request zero, negative or non-integer hours",
+  "expected": "Rejected",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-435",
+  "req": "87",
+  "type": "Security",
+  "pre": "Advisor / Student token",
+  "steps": "Approve or reject an extra-hours request",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-436",
+  "req": "87",
+  "type": "Negative",
+  "pre": "Request already decided",
+  "steps": "Decide it again",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-437",
+  "req": "90-92",
+  "type": "Negative",
+  "pre": "Request not yet approved",
+  "steps": "Choose a settlement option",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-438",
+  "req": "90",
+  "type": "Negative",
+  "pre": "Settlement already confirmed",
+  "steps": "Choose again",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-439",
+  "req": "91",
+  "type": "Negative",
+  "pre": "Gateway payment fails",
+  "steps": "Inspect request state",
+  "expected": "Hours and courses NOT applied; status Failed",
+  "priority": "High"
+ },
+ {
+  "id": "TC-440",
+  "req": "91",
+  "type": "Security",
+  "pre": "Student B",
+  "steps": "Pay student A's request",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-441",
+  "req": "96",
+  "type": "Security",
+  "pre": "Advisor B",
+  "steps": "Withdraw advisor A's request",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-442",
+  "req": "102",
+  "type": "Security",
+  "pre": "Advisor / Student token",
+  "steps": "Refund or cancel a financial record",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-443",
+  "req": "102",
+  "type": "Rule",
+  "pre": "Paid request refunded",
+  "steps": "View wallet history",
+  "expected": "Reversal credit listed with the related request",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-444",
+  "req": "103",
+  "type": "Negative",
+  "pre": "Plan puts more hours in a term than the limit",
+  "steps": "Submit",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-445",
+  "req": "103",
+  "type": "Rule",
+  "pre": "Plan with a separately approved higher limit",
+  "steps": "Submit",
+  "expected": "Allowed up to the approved limit",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-446",
+  "req": "103",
+  "type": "Negative",
+  "pre": "Course assigned to a term that is not the next Winter/Spring/Summer",
+  "steps": "Submit",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-447",
+  "req": "107",
+  "type": "Negative",
+  "pre": "Exit-exam request was rejected, course left unassigned",
+  "steps": "Submit plan",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-448",
+  "req": "108",
+  "type": "Negative",
+  "pre": "Student with zero failed courses",
+  "steps": "Request exit exam",
+  "expected": "Blocked",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-449",
+  "req": "108",
+  "type": "Security",
+  "pre": "Coordinator / Student token",
+  "steps": "Create an exit-exam request",
+  "expected": "403 (Advisor only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-450",
+  "req": "109",
+  "type": "Security",
+  "pre": "Advisor token",
+  "steps": "Decide an exit-exam request",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-451",
+  "req": "109",
+  "type": "Negative",
+  "pre": "Request already decided",
+  "steps": "Decide again",
+  "expected": "Blocked",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-452",
+  "req": "113",
+  "type": "Security",
+  "pre": "Advisor token",
+  "steps": "Accept or reject a plan",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-453",
+  "req": "113",
+  "type": "Negative",
+  "pre": "Plan is a draft",
+  "steps": "Decide",
+  "expected": "Blocked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-454",
+  "req": "116",
+  "type": "Rule",
+  "pre": "Calendar disconnected",
+  "steps": "Sync",
+  "expected": "Blocked; stored tokens removed",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-455",
+  "req": "116",
+  "type": "Rule",
+  "pre": "Sync run twice",
+  "steps": "Compare events",
+  "expected": "No duplicate events",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-456",
+  "req": "118",
+  "type": "Negative",
+  "pre": "Probation, good standing, probation",
+  "steps": "Evaluate",
+  "expected": "No warning email (not consecutive)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-457",
+  "req": "118",
+  "type": "Rule",
+  "pre": "Third consecutive probation semester, scheduler re-run",
+  "steps": "Evaluate twice",
+  "expected": "No second email for the same term",
+  "priority": "High"
+ },
+ {
+  "id": "TC-458",
+  "req": "118",
+  "type": "Negative",
+  "pre": "Normal student on probation",
+  "steps": "Evaluate",
+  "expected": "No warning email",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-459",
+  "req": "119",
+  "type": "Positive",
+  "pre": "Coordinator assigns an advising student to an advisor",
+  "steps": "Check notifications",
+  "expected": "Advisor notified of the assignment",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-460",
+  "req": "121",
+  "type": "Negative",
+  "pre": "Advising deadline outside the lead window",
+  "steps": "Evaluate reminders",
+  "expected": "No reminder sent",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-461",
+  "req": "121",
+  "type": "Rule",
+  "pre": "Reminder already sent for the term",
+  "steps": "Evaluate again",
+  "expected": "No duplicate reminder",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-462",
+  "req": "122",
+  "type": "Security",
+  "pre": "Advisor / Student token",
+  "steps": "Open the pending-work dashboard",
+  "expected": "403 (Coordinator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-463",
+  "req": "123",
+  "type": "Security",
+  "pre": "Advisor / Student token",
+  "steps": "Open the global activity history",
+  "expected": "403 (Coordinator/Administrator only)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-464",
+  "req": "123",
+  "type": "Rule",
+  "pre": "Schedule is processed",
+  "steps": "Inspect activity history",
+  "expected": "Entry auto-created with the next schedule version",
+  "priority": "High"
+ },
+ {
+  "id": "TC-465",
+  "req": "128",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Import CSV with an invalid course type",
+  "expected": "No rows imported; error names the row and field",
+  "priority": "High"
+ },
+ {
+  "id": "TC-466",
+  "req": "128",
+  "type": "Negative",
+  "pre": "Admin",
+  "steps": "Import an empty or non-CSV file",
+  "expected": "Rejected with a clear message",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-467",
+  "req": "128",
+  "type": "Rule",
+  "pre": "CSV with 3 invalid rows",
+  "steps": "Import",
+  "expected": "All 3 reported, not just the first",
+  "priority": "High"
+ },
+ {
+  "id": "TC-468",
+  "req": "128",
+  "type": "Security",
+  "pre": "Non-admin token",
+  "steps": "Import a CSV",
+  "expected": "403",
+  "priority": "High"
+ }
+]

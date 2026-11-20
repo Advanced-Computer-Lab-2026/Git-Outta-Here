@@ -435,7 +435,7 @@ function buildDossierSections({
       fields: [
         {
           label: 'Workflow Status',
-          value: displayValue(student.workflowStatus || 'Not Assigned'),
+          value: displayValue(student.workflowStatus),
         },
         { label: 'Blocking Step', value: displayValue(student.blockingStep || 'None') },
       ],

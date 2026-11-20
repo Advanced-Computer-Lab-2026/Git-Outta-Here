@@ -1,3 +1,5 @@
+// Requirements: 22–27 — offering slots
+
 const mongoose = require('mongoose');
 
 const SLOT_TYPES = ['lecture', 'tutorial', 'lab'];

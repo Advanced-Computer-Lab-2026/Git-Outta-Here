@@ -82,3 +82,9 @@ Updates course details.
 ### 6. `DELETE /:id`
 Removes a course from the catalog.
 - **Response**: `200 OK` or `404 Not Found`.
+
+## Delete and CSV rules
+
+- `DELETE /api/courses/:id` answers `409` when the course has offerings.
+- `POST /api/courses/import-csv` reports a course code that appears twice in the file as a row error and imports nothing.
+- Templates (`/api/templates`) accept only slots of published offerings (`400` otherwise); `assign-group` answers `409` when the group has no seats left and releases the old group's seats when a student is moved.

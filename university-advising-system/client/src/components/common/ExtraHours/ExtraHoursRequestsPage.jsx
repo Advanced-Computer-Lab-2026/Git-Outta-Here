@@ -28,10 +28,12 @@ const SETTLEMENT_OPTION_OPTIONS = [
 ];
 
 const SETTLEMENT_STATUS_OPTIONS = [
-  { value: 'UNSETTLED', label: 'Unsettled' },
-  { value: 'PAID', label: 'Paid' },
-  { value: 'DEFERRED', label: 'Deferred' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'Awaiting Payment Choice', label: 'Awaiting Payment Choice' },
+  { value: 'Paid', label: 'Paid' },
+  { value: 'Deferred to Next Installment', label: 'Deferred to Next Installment' },
+  { value: 'Failed', label: 'Failed' },
+  { value: 'Cancelled', label: 'Cancelled' },
+  { value: 'Refunded', label: 'Refunded' },
 ];
 
 // Decision label + tone, mirroring the advisor extra hours table.
@@ -44,9 +46,12 @@ const STATUS_DISPLAY = {
 };
 
 const SETTLEMENT_TONES = {
-  PAID: 'approved',
-  DEFERRED: 'rejected',
-  REFUNDED: 'withdrawn',
+  'Awaiting Payment Choice': 'pending',
+  Paid: 'approved',
+  'Deferred to Next Installment': 'rejected',
+  Failed: 'rejected',
+  Cancelled: 'withdrawn',
+  Refunded: 'withdrawn',
 };
 
 function titleCase(value) {
@@ -439,7 +444,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 value={(
                   <span className={`slot-change-status is-${settlementTone}`}>
                     <span aria-hidden="true" />
-                    {titleCase(request.settlementStatus) || 'Unsettled'}
+                    {request.settlementStatus || '-'}
                   </span>
                 )}
               />
@@ -764,7 +769,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                     <td data-label="Settlement">
                       <span className={`slot-change-status is-${settlementTone}`}>
                         <span aria-hidden="true" />
-                        {titleCase(req.settlementStatus) || 'Unsettled'}
+                        {req.settlementStatus || '-'}
                       </span>
                     </td>
                   </tr>

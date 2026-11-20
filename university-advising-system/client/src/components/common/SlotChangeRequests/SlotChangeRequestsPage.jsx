@@ -5,7 +5,7 @@ import SlotChangeStatus from './SlotChangeStatus';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import './slotChangeRequests.css';
 
-const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
+const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
 function formatDate(value) {
   if (!value) return '—';

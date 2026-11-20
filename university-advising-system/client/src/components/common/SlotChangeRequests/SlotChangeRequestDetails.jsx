@@ -92,7 +92,6 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
   const isPending = request.status === 'Pending';
   const isApproved = request.status === 'Approved';
   const isWithdrawn = request.status === 'Withdrawn';
-  const isExpired = request.status === 'Expired';
   const comparisonAlternatives = isApproved
     ? alternatives.filter((alternative) => (
       String(alternative.slotId) === String(request.replacementSlotId)
@@ -106,7 +105,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
     _id: alt.slotId,
     isCurrent: false,
     isSelected: isApproved || selectedSlotId === String(alt.slotId),
-    isBlocked: isExpired || (!isApproved && (!alt.isAvailable || alt.hasClash)),
+    isBlocked: (!isApproved && (!alt.isAvailable || alt.hasClash)),
     isSelectable: isPending && alt.isAvailable && !alt.hasClash,
     historyLabel: isApproved ? 'Approved' : '',
   }));

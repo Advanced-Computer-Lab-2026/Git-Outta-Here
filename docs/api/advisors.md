@@ -1,0 +1,151 @@
+# Advisors and Advising Workflow API
+
+Advisor management (Req. 11-14), the advisor's view of advising students (Req. 50-64) and the advising schedule workflow: build a draft, validate it, send it for student review, process it and reopen it (Req. 70-82, 123).
+
+## General Information
+- **Base URL**: `/api/advisors`
+- **Auth Header**: Required (JWT).
+- **Controller**: `advisorController.js` (HTTP handling); **Service**: `advisingService.js` (rules); **Models**: `Advisor`, `Student`, `DraftSchedule`, `ProcessedSchedule`, `CourseSlot`, `ExtraHoursRequest`, `MandatoryCourseRemovalRequest`, `ActivityLog`.
+- `:studentIdentifier` accepts the student's Mongo `_id` or the student ID (for example `64-10001`). An unknown student is `404 Student not found`.
+- `term` is a term name (`Winter 2026`) or a term `_id`; it comes from the body or the query string, as stated per route.
+- **Draft write routes** (add/remove course, save, slot changes, ready, process, reopen) pass `assignedAdvisorMiddleware`: an ADVISOR may only edit students **assigned to them** (`403` otherwise); COORDINATORs may edit any advising student.
+- **Locked schedule**: while a schedule is `Processed`, every draft edit answers `400` (`Schedule is processed and locked. Reopen the schedule with a reason before making edits.`). Editing a schedule that is `Ready for Student Review` or `Ready to Process` moves it back to `Draft`.
+- The route list with roles is in [endpoint_index.md](endpoint_index.md).
+
+---
+
+## 1. Advisor accounts (Req. 11-14)
+
+### `GET /`
+All advisor profiles with their user. Any logged-in user.
+
+### `GET /registered-staff`
+COORDINATOR. Registered staff (`fullName`, `email`) who have no user account yet, so a coordinator can invite them.
+
+### `GET /lookup?email=`
+COORDINATOR. Name of a person by email: the user's name if an account exists, otherwise the name in the staff registry.
+- **Errors**: `400` missing `email`; `404 User not found`.
+
+### `POST /`
+COORDINATOR. Invites a staff member as advisor (Req. 11, 13).
+- **Body**: `{ "email": "first.last@guc.edu.eg" }`.
+- **Logic**: the address must be a GUC staff address and exist in the staff registry. A new person receives an invitation email with a one-time setup link (valid 24 hours; the account is created when they choose a password). A removed advisor with that address is reactivated instead and notified.
+- **Returns**: `201` `{ fullName }` (invitation) or `200` (reactivated).
+- **Errors**: `400` missing/invalid address or an address that already belongs to an active user; `404` not in the registry; `502` the email could not be sent (the invitation is rolled back).
+
+### `GET /:id`
+Any logged-in user. One advisor with user. **Errors**: `404`.
+
+### `PUT /:id`
+COORDINATOR. Updates advisor fields from the body. **Returns**: `200` with the advisor.
+
+### `DELETE /:id`
+COORDINATOR. Removes an advisor (Req. 12, 13): every assigned student is unassigned and the assignment is closed in `advisorHistory`, the advisor becomes `REMOVED`, the linked user `INACTIVE` (so their token stops working), and an `ADVISOR_REMOVED` email is sent. **Returns**: `200` `{ id }`. **Errors**: `404`.
+
+---
+
+## 2. Advisor's view of students (Req. 50-60)
+
+All below are ADVISOR-only unless noted.
+
+| Route | Purpose | Input | Returns |
+| :--- | :--- | :--- | :--- |
+| `GET /advising-students` | All advising students (Req. 50) | none | `{ success, count, data: [{ studentID, studentName, gucEmail, major, advisor, workflow, blocking, lastUpdate }] }` (`advisor` is `Unassigned` when none; `workflow` defaults to `Not Started`) |
+| `GET /advising-students/search?query=` | Search by student ID, name or email (Req. 51) | `query` required | same list shape; `400` when empty |
+| `GET /advising-students/filter` | Filter (Req. 52) | any of `advisor` (`me` or an advisor id), `major`, `advisingReason`, `scheduleStatus` (workflow status), `pendingRequestType` | same list shape |
+| `GET /advising-students/:id` | Details of one advising student (Req. 53) | id or student ID | `{ studentId, mongoId, fullName, gucEmail, accountStatus, faculty, major, currentSemester, studyGroup, gpa, academicStanding, enrollmentStatus, assignedAdvisor: { advisorId, name, email }, lastUpdated, createdAt }`; `404` when not an advising student |
+| `GET /students/:studentIdentifier/profile` | Profile of an advising student (same payload as `GET /api/students/:id`) | identifier | `200`; `403` for a normal student; `404` |
+| `GET /advisor-students`, `GET /advisees` | Students assigned to the logged-in advisor (a COORDINATOR gets every advising student) | none | array of students with user and advisor |
+| `GET /academic-history/:studentIdentifier` | Academic history (ADVISOR, COORDINATOR, STUDENT) | identifier | see [students.md](students.md) |
+| `GET /transcript/:studentIdentifier/:academicYear` and `/pdf` | Transcript of a year, JSON or PDF (ADVISOR, COORDINATOR, STUDENT) | identifier, year such as `2025-2026` | see [students.md](students.md) |
+| `GET /scheduling-preferences/:studentIdentifier` | The student's latest scheduling preferences (ADVISOR, COORDINATOR) | identifier | `{ studentDetails, hasSubmittedPreferences, lastUpdated, preferences: { preferredDaysOff, preferredDaysToAttend, avoidedDays, preferredTimeSlots, avoidedTimeRanges, preferredGroups, priorityOrder, notes } }`; when none were submitted `hasSubmittedPreferences: false` and `preferences: null` |
+| `GET /mandatory-candidates/:studentIdentifier` | Failed and unattended mandatory courses (ADVISOR, COORDINATOR) | identifier | `{ mandatoryCandidates: { failedCourses, unattendedCourses }, summary: { totalFailedCandidates, totalUnattendedCandidates, ... } }` |
+| `GET /students/:studentIdentifier/activity`, `/history` | Schedule processing and reopening history of the student (ADVISOR, COORDINATOR, Req. 123) | identifier | the activity-log entries, see [activities.md](activities.md) |
+
+---
+
+## 3. Building the draft (Req. 62-82)
+
+Typical order: create the draft, add mandatory courses, add other courses, assign slots, validate, mark ready, then (after the student accepts) process.
+
+### `POST /students/:studentIdentifier/create-draft-schedule` (Req. 62)
+ADVISOR, COORDINATOR. Body `{ "term": "Winter 2026" }` (required, `400` otherwise).
+- **Logic**: sets the student's workflow status to `Draft` (blocking step `Draft under revision by advisor`) and creates an empty draft for the term if none exists.
+- **Returns**: `200` `{ draft, studentDetails: { studentId, fullName, workflowStatus, blockingStep }, preferences }` where `preferences` shows the student's submitted preferences or `hasSubmittedPreferences: false`.
+
+### `GET /students/:studentIdentifier/eligible-courses?term=` and `GET /eligible-courses/:studentIdentifier?term=` (Req. 70)
+Courses the student may add as non-mandatory: not completed, prerequisites met, offered in the term's season, and not a mandatory candidate.
+- **Returns**: `200` `{ studentDetails: { studentId, studentName, major, faculty, currentSemester }, eligibleCourses: [...], ... }`.
+
+### `GET /students/:studentIdentifier/credit-hours?term=` and `GET /credit-hours/:studentIdentifier?term=` (Req. 73)
+Live credit-hour summary.
+- **Returns**: `{ allowedCreditHours, extraCreditHours, totalAllowedHours, selectedCreditHours, remainingCreditHours, isOverLimit, selectedCourses }`.
+- Allowance by semester: 34 (semesters 1-4), 30 (5-6), 28 (7), 24 (8 and later), reduced by 25% rounded up on probation; `extraCreditHours` is the sum of **approved** extra-hours requests of the term.
+
+### `POST /students/:studentIdentifier/add-mandatory-courses` (Req. 63)
+Adds the slots of mandatory courses to the draft. **Body**: `term` and `slotIds` (array) or a single `slotId`.
+- **Logic**: every slot must exist, belong to a **published** offering and have free capacity; a course with an approved removal request cannot be re-added; total credit hours must not exceed the allowance.
+- **Returns**: `200` `{ draft, workflowStatus, remainingAllowance }`.
+- **Errors**: `400` missing term/slots, unpublished offering, full slot, removed course, allowance exceeded; `404` slot or student not found.
+
+### `POST /students/:studentIdentifier/add-bachelor-project` (Req. 60)
+**Body**: `{ "term": "Winter 2026" }`.
+- **Rules**: the term must be a Winter or Spring term; the student must be eligible (all English courses done, all semester 1-6 core courses attempted, at most two failed, project not already completed); the draft may hold at most four courses including the project, at most two core and at most two humanities courses (DE 101/202/303/404, HUMA 1001, MNGT 601 and seminars); the project is added once.
+- **Effect**: adds `BACH801` to the draft and raises a `PENDING` extra-hours request (6 hours at EGP 800) because the project counts as extra hours.
+- **Errors**: `400` term missing or not Winter/Spring, limits exceeded, already added; `403` student not eligible; `404` no draft for the term.
+
+### `POST /students/:studentIdentifier/request-mandatory-course-removal` (Req. 64)
+ADVISOR only. **Body**: `{ "courseId": "...", "reason": "First makeup eligibility" }`.
+- **Rules**: the reason must be a first makeup, a second makeup (the student has one or two failed courses) or a deferral (more than 157 completed credit hours, or a restricted pair). Anything else is refused.
+- **Returns**: `200` the new request (`PENDING`); coordinators are notified.
+- **Errors**: `400` missing fields or invalid reason; `403` no advisor profile; `404` student.
+
+### `POST /students/:studentIdentifier/draft/courses` and `/draft-courses` (Req. 71)
+**Body**: `{ "courseId" | "courseCode", "term" }`. Adds an eligible non-mandatory course to the draft.
+- **Returns**: `201`. **Errors**: `400` course already in the draft, not eligible for the term, or credit limit exceeded (`Allowed: X, Requested: Y`); `404` course.
+
+### `DELETE /students/:studentIdentifier/draft/courses/:courseIdentifier` and `/draft-courses/:courseIdentifier` (Req. 72)
+`term` in the query string or body. Removes a non-mandatory course and releases the seats of its slots.
+- **Errors**: `400` the course is mandatory (use a removal request) or the term is missing; `404` draft or course not in the draft.
+
+### `GET /students/:studentIdentifier/draft?term=` (Req. 74)
+Returns the draft (an unsaved empty draft shape when none exists yet).
+
+### `POST /students/:studentIdentifier/draft/save` and `PUT /students/:studentIdentifier/draft` (Req. 74)
+**Body**: `{ "term", "draftData": { ... } }` (or the draft fields directly). Saves an incomplete draft without full validation. **Returns**: `200` with the saved draft.
+
+### `GET /students/:studentIdentifier/draft/courses/:courseIdentifier/available-slots?term=`, `GET /courses/:courseIdentifier/available-slots` and `/slots` (Req. 75)
+Lecture, tutorial and lab slots of a course with remaining capacity. With a student the course must already be in the student's draft.
+- **Errors**: `400` course not selected in the draft; `404` course, or no published offering in the term.
+
+### `POST /students/:studentIdentifier/draft/slots` and `/draft/courses/:courseIdentifier/slots` (Req. 76)
+**Body**: `{ "term", "slotIds": ["..."] }` (non-empty). Assigns slots to the draft.
+- **Logic**: all slots must belong to one published course that is already in the draft (add it first); no timetable clash among the requested slots or with the rest of the draft; a slot already in the draft is refused; each seat is reserved atomically (`assignedCount + 1` only while below `maxCapacity`) and rolled back if any fails.
+- **Returns**: `201`. **Errors**: `400` unpublished, clash, full, duplicate or mixed courses; `404` slot not found.
+
+### `PUT /students/:studentIdentifier/draft/slots` (Req. 77)
+**Body**: `{ "oldSlotId", "newSlotId", "term", "allowCrossCourse"? }`. Moves a draft slot to another group of the same component type, transferring the seat atomically and re-checking clashes.
+- **Errors**: `400` same slot, different component type, target full, unpublished offering; `404` draft, slot not assigned, target not found.
+
+### `DELETE /students/:studentIdentifier/draft/slots/:slotId` and `/draft/slots` (Req. 78)
+`slotId` in the path, query or body; `term` optional. Removes the slot and releases its seat. **Errors**: `400` missing `slotId`; `404` draft or slot not assigned.
+
+### `GET /students/:studentIdentifier/draft/validate?term=` (Req. 79)
+Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_MANDATORY_COURSE`, `MISSING_REQUIRED_SLOT`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.
+
+### `POST /students/:studentIdentifier/draft/ready-for-review` and `/draft/mark-ready` (Req. 80)
+**Body**: `{ "term" }`. Marks the draft `Ready for Student Review`.
+- **Effect**: workflow status `Ready for Student Review` (blocking step `Waiting on student review`), a read-only `ProcessedSchedule` copy for the student, and a notification to the student.
+- **Errors**: `400` blocking validation issues (the issues are returned in `errors.validationIssues`); `404` no draft.
+
+### `POST /students/:studentIdentifier/draft/process` (Req. 81, 123)
+**Body**: `{ "term" }`. Finalizes the schedule.
+- **Rules**: re-validates; blocked while the student has a pending slot-change request or an unresolved extra-hours approval/payment choice.
+- **Effect**: draft and `ProcessedSchedule` become `Processed`, workflow status `Processed` (blocking step `None`), a `PROCESSED` audit entry is written and the student is notified.
+- **Errors**: `400` with `errors.validationIssues`, `errors.pendingSlotChanges` or `errors.unresolvedExtraHours`; `404` no draft.
+
+### `POST /students/:studentIdentifier/draft/reopen` (Req. 82, 123)
+**Body**: `{ "reason": "text", "term" }`. The reason is mandatory.
+- **Rules**: only a `Processed`, `Ready for Student Review` or `Ready to Process` schedule can be reopened.
+- **Effect**: version number +1, draft back to `Draft`, workflow status `Reopened`, the student no longer sees the schedule, a `REOPENED` audit entry with the reason is written and the student is notified.
+- **Errors**: `400` missing reason or not reopenable; `404` no draft.

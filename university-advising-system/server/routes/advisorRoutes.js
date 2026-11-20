@@ -1,9 +1,11 @@
+// Requirements: 11, 12, 50–64, 70–82 — advisor management and advising schedules
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/advisorController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
-
+const assigned = require('../middleware/assignedAdvisorMiddleware');
 
 //requirement 50 
 router.get('/advising-students', auth, role(['ADVISOR']), controller.getAllAdvising);
@@ -13,7 +15,6 @@ router.get('/advising-students/search', auth, role(['ADVISOR']), controller.sear
 router.get('/advising-students/filter', auth, role(['ADVISOR']),controller.filterAdvisingStudents);
 
 //temp testing without authorization
-// router.get('/advisingstudents', controller.getAllAdvising);
 
 // Req 53 — View specific student's advising details
 router.get('/advising-students/:id', auth, role(['ADVISOR']), controller.getAdvisingStudentDetails);
@@ -40,19 +41,19 @@ router.post('/students/:studentIdentifier/request-mandatory-course-removal', aut
 
 // Requirement 71 — Add an eligible non-mandatory course to an advising student's draft schedule
 // Needed to attach elective or non-mandatory courses to a draft schedule with prerequisite and credit ceiling validation
-router.post('/students/:studentIdentifier/draft/courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addNonMandatoryCourse);
-router.post('/students/:studentIdentifier/draft-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addNonMandatoryCourse);
+router.post('/students/:studentIdentifier/draft/courses', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.addNonMandatoryCourse);
+router.post('/students/:studentIdentifier/draft-courses', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.addNonMandatoryCourse);
 
 // Requirement 72 — Remove a non-mandatory course from an advising student's draft schedule
 // Needed to remove elective courses and automatically release any associated slot capacities
-router.delete('/students/:studentIdentifier/draft/courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeNonMandatoryCourse);
-router.delete('/students/:studentIdentifier/draft-courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeNonMandatoryCourse);
+router.delete('/students/:studentIdentifier/draft/courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeNonMandatoryCourse);
+router.delete('/students/:studentIdentifier/draft-courses/:courseIdentifier', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeNonMandatoryCourse);
 
 // Requirement 74 — Save an advising student's incomplete schedule as a draft and continue editing it later
 // Needed to inspect current partial draft state and persist work without forcing full schedule validation
 router.get('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), controller.getDraftSchedule);
-router.post('/students/:studentIdentifier/draft/save', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
-router.put('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), controller.saveDraftSchedule);
+router.post('/students/:studentIdentifier/draft/save', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.saveDraftSchedule);
+router.put('/students/:studentIdentifier/draft', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.saveDraftSchedule);
 
 // Requirement 75 — Select a chosen course and view its available lecture, tutorial and lab slots with remaining capacities
 // Needed for advisors and coordinators to view categorized available slots (lecture/tutorial/lab) with real-time seat capacities
@@ -62,17 +63,17 @@ router.get('/courses/:courseIdentifier/slots', auth, role(['ADVISOR', 'COORDINAT
 
 // Requirement 76 — Assign a student's lecture, tutorial and lab slots for a selected course
 // Needed to assign slots to a student's draft schedule while atomically locking capacity and preventing timetable collisions
-router.post('/students/:studentIdentifier/draft/courses/:courseIdentifier/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.assignCourseSlots);
-router.post('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.assignCourseSlots);
+router.post('/students/:studentIdentifier/draft/courses/:courseIdentifier/slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.assignCourseSlots);
+router.post('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.assignCourseSlots);
 
 // Requirement 77 — Change a student's assigned lecture, tutorial or lab slot
 // Needed to change an assigned slot to another group of matching component type, atomically transferring capacity and checking overlaps
-router.put('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.changeAssignedSlot);
+router.put('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.changeAssignedSlot);
 
 // Requirement 78 — Remove a student's assigned lecture, tutorial or lab slot
 // Needed to remove an assigned slot from a draft schedule and atomically release its seat capacity back to the offering
-router.delete('/students/:studentIdentifier/draft/slots/:slotId', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
-router.delete('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), controller.removeAssignedSlot);
+router.delete('/students/:studentIdentifier/draft/slots/:slotId', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeAssignedSlot);
+router.delete('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeAssignedSlot);
 
 // Requirement 79 — View all validation issues in a draft schedule before processing
 // Needed to run comprehensive integrity audit (prerequisites, missing mandatory, missing slots, capacity, clashes, hours)
@@ -80,16 +81,16 @@ router.get('/students/:studentIdentifier/draft/validate', auth, role(['ADVISOR',
 
 // Requirement 80 — Mark a completed and valid advising schedule as Ready for Student Review
 // Needed to validate schedule completeness and unlock student review and pre-processing slot-change requests
-router.post('/students/:studentIdentifier/draft/ready-for-review', auth, role(['ADVISOR', 'COORDINATOR']), controller.markScheduleReadyForReview);
-router.post('/students/:studentIdentifier/draft/mark-ready', auth, role(['ADVISOR', 'COORDINATOR']), controller.markScheduleReadyForReview);
+router.post('/students/:studentIdentifier/draft/ready-for-review', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.markScheduleReadyForReview);
+router.post('/students/:studentIdentifier/draft/mark-ready', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.markScheduleReadyForReview);
 
 // Requirement 81 — Process a valid advising schedule
 // Needed to authoritatively finalize schedule, lock registration, clear blocking steps, and log audit activity
-router.post('/students/:studentIdentifier/draft/process', auth, role(['ADVISOR', 'COORDINATOR']), controller.processAdvisingSchedule);
+router.post('/students/:studentIdentifier/draft/process', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.processAdvisingSchedule);
 
 // Requirement 82 — Reopen a processed advising schedule and provide a reason
 // Needed to reopen finalized or reviewed schedule with mandatory justification, bumping version and hiding from student
-router.post('/students/:studentIdentifier/draft/reopen', auth, role(['ADVISOR', 'COORDINATOR']), controller.reopenAdvisingSchedule);
+router.post('/students/:studentIdentifier/draft/reopen', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.reopenAdvisingSchedule);
 
 // Requirement 123 — View schedule processing and reopening history for a selected student
 // Enables Advisors and Coordinators to view that student's schedule audit history directly from student advising details
@@ -105,12 +106,13 @@ router.get('/students/:studentIdentifier/history', auth, role(['ADVISOR', 'COORD
 router.get('/advisor-students', auth, role(['ADVISOR', 'COORDINATOR']), controller.getAdvisorStudents);
 router.get('/advisees', auth, role(['ADVISOR', 'COORDINATOR']), controller.getAdvisorStudents);
 
-router.get('/lookup', auth, controller.lookup);
+router.get('/lookup', auth, role(['COORDINATOR']), controller.lookup);
 router.get('/registered-staff', auth, role(['COORDINATOR']), controller.getUnlinkedRegisteredStaff);
 router.get('/', auth, controller.getAll);
+router.get('/students/:studentIdentifier/profile', auth, role(['ADVISOR']), require('../controllers/studentController').getAdvisingStudentProfile);
 router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
+router.post('/', auth, role(['COORDINATOR']), controller.create);
+router.put('/:id', auth, role(['COORDINATOR']), controller.update);
+router.delete('/:id', auth, role(['COORDINATOR']), controller.remove);
 
 module.exports = router;

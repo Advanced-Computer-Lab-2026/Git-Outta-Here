@@ -1,3 +1,5 @@
+// Requirements: 6–9, 14, 53–56 — student list, details and transcripts
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/studentController');
@@ -21,15 +23,11 @@ router.get(
   controller.downloadStudentTranscriptPDF
 );
 
-router.get('/', auth, controller.getAll);
-router.get('/filter', auth,controller.filter);
-router.get('/search', auth, controller.search);
-router.get('/:id', auth, controller.getById);
+router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
+router.get('/filter', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.filter);
+router.get('/search', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.search);
+router.get('/:id', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
 router.get('/advising-details/:id', auth, role(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), controller.getAdvisingDetails);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 router.patch('/:id/advisor', auth, role(['COORDINATOR']), controller.assignAdvisor);
-
 
 module.exports = router;

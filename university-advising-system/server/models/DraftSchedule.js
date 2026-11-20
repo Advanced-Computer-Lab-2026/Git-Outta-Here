@@ -1,5 +1,8 @@
+// Requirements: 62–82 — advising draft schedules
+
 
 const mongoose = require('mongoose');
+const { SCHEDULE_STATUSES } = require('../constants/statuses');
 
 const SlotSchema = new mongoose.Schema({
   // Reqs 76, 77, 78 — Direct reference to CourseSlot is required to atomically increment/decrement
@@ -35,7 +38,7 @@ const DraftScheduleSchema = new mongoose.Schema({
   slots:          [SlotSchema],
   // Reqs 80, 81, 82 — Track schedule version for processing and reopening audit history
   version:        { type: Number, default: 1 },
-  status:         { type: String, default: 'ACTIVE' }, // e.g., ACTIVE, READY_FOR_REVIEW, FINALIZED
+  status:         { type: String, enum: SCHEDULE_STATUSES, default: 'Draft' },
 }, { timestamps: true });
 
 // Ensure a student has only one active draft per term

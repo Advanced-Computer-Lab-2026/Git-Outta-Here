@@ -267,10 +267,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const [removalSubmitting, setRemovalSubmitting] = useState(false);
   const [removalError, setRemovalError] = useState('');
 
-  // const toggleRemovalReason = (key) => {
-  //   setRemovalReason((prev) => (prev === key ? '' : key));
-  // };
-
   const handleSubmitRemovalRequest = async () => {
     if (!removalCourseId) {
       setRemovalError('Select a course.');

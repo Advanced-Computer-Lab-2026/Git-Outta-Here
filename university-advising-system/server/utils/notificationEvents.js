@@ -1,3 +1,5 @@
+// Requirements: 117–121 — notification type and event catalogue
+
 /**
  * Reqs 117 / 119 / 120 / 121 — notification vocabulary.
  *

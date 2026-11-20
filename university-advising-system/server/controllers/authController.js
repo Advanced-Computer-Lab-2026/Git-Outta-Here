@@ -1,13 +1,16 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 1, 2, 3, 4 — login, password reset, logout, current user
+
+const { successResponse, errorResponse } = require('../utils/response');
 const User = require('../models/User');
-const { hashPassword } = require('../utils/passwordUtils');
+const { hashPassword } = require('../utils/password');
 const authService = require('../services/authService');
 const userProfileService = require('../services/userProfileService');
 const Advisor = require('../models/Advisor');
 const RegisteredStaff = require('../models/RegisteredStaff');
 const crypto = require('crypto');
-const { MIN_PASSWORD_LENGTH } = require('../validators/authValidators');
+const { MIN_PASSWORD_LENGTH } = require('../validators/authValidator');
 
+// Req. 1
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -18,6 +21,7 @@ exports.login = async (req, res, next) => {
   }
 };
 
+// Req. 2
 exports.forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
@@ -32,6 +36,7 @@ exports.forgotPassword = async (req, res, next) => {
   }
 };
 
+// Req. 2
 exports.resetPassword = async (req, res, next) => {
   try {
     const { email, token, newPassword } = req.body;
@@ -118,6 +123,7 @@ exports.setupPassword = async (req, res, next) => {
   }
 };
 
+// Req. 4
 exports.getCurrentUser = async (req, res, next) => {
   try {
     const profile = await userProfileService.buildProfile(req.user.id);
@@ -132,48 +138,8 @@ exports.getCurrentUser = async (req, res, next) => {
 
 // Stateless JWT: the server has nothing to invalidate. This endpoint exists
 // for semantic clarity, audit hooks, and future token-blacklist support.
+// Req. 3
 exports.logout = async (req, res) => {
   return successResponse(res, {}, 'Logged out successfully');
 };
 
-// Controller: User authentication, login, refresh, logout, password recovery
-exports.getAll = async (req, res, next) => {
-  try {
-    return successResponse(res, [], 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};

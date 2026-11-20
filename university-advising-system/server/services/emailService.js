@@ -1,3 +1,5 @@
+// Requirements: 2, 13, 118, 121 — transactional email
+
 const nodemailer = require('nodemailer');
 const config = require('../config/env');
 
@@ -9,7 +11,6 @@ const ordinalWord = (n) => ORDINALS[n] || `${n}th`;
 
 class EmailService {
   constructor() {
-    //this.resend = new Resend(config.RESEND_API_KEY);
 
     // True when Gmail credentials are not configured. In that case, emails
     // are printed to the console instead of being sent — useful in development.

@@ -1,13 +1,5 @@
-// const mongoose = require('mongoose');
+// Requirements: 103–107, 110–114 — graduation plans
 
-// // Approved graduation roadmap mapping remaining required semesters and credits
-// const GraduationPlanSchema = new mongoose.Schema({
-//   name: { type: String, trim: true },
-//   status: { type: String, default: 'ACTIVE' },
-//   metadata: { type: mongoose.Schema.Types.Mixed },
-// }, { timestamps: true });
-
-// module.exports = mongoose.model('GraduationPlan', GraduationPlanSchema);
 const mongoose = require('mongoose');
 
 const PlannedCourseSchema = new mongoose.Schema({

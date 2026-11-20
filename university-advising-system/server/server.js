@@ -1,3 +1,5 @@
+// Requirements: none — application entry point (starts the schedulers for Reqs 118 and 121)
+
 const dns = require('dns');
 const net = require('net');
 if (dns.setDefaultResultOrder) dns.setDefaultResultOrder('ipv4first');
@@ -11,7 +13,7 @@ const config = require('./config/env');
 const errorHandler = require('./middleware/errorMiddleware');
 const { initRealtime } = require('./socket');
 const probationService = require('./services/probationService');
-const slotChangeRequestService = require('./services/slotChangeRequestService');
+const slotChangeService = require('./services/slotChangeService');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -22,7 +24,6 @@ const termRoutes = require('./routes/termRoutes');
 const courseRoutes = require('./routes/courseRoutes');
 const offeringRoutes = require('./routes/offeringRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
-const swapRoutes = require('./routes/swapRoutes');
 const slotChangeRoutes = require('./routes/slotChangeRoutes');
 const mandatoryCourseRoutes = require('./routes/mandatoryCourseRoutes');
 const extraHoursRoutes = require('./routes/extraHoursRoutes');
@@ -33,7 +34,7 @@ const exitExamRoutes = require('./routes/exitExamRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
 const activityRoutes = require('./routes/activityRoutes');
-const templateRoutes = require('./routes/templateRoutes'); // added by ai
+const templateRoutes = require('./routes/templateRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const preferenceRoutes = require('./routes/preferenceRoutes');
 const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
@@ -72,7 +73,6 @@ app.use('/api/terms', termRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/offerings', offeringRoutes);
 app.use('/api/schedules', scheduleRoutes);
-app.use('/api/swaps', swapRoutes);
 app.use('/api/slot-changes', slotChangeRoutes);
 app.use('/api/mandatory-courses', mandatoryCourseRoutes);
 app.use('/api/extra-hours', extraHoursRoutes);
@@ -87,7 +87,7 @@ app.use('/api/preferences', preferenceRoutes); // Req 57
 app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
 // Mount template routes (Req. 28, 29)
-app.use('/api/templates', templateRoutes); //natalie
+app.use('/api/templates', templateRoutes);
 
 // Error Handling Middleware
 app.use(errorHandler);
@@ -104,7 +104,7 @@ if (config.NODE_ENV !== 'test') {
   // Req. 121 — remind assigned advisors / coordinators before the advising
   // deadline for schedules that remain open (mail + in-app notification).
   advisingReminderService.startScheduler();
-  slotChangeRequestService.startExpirationScheduler();
+  slotChangeService.startExpirationScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

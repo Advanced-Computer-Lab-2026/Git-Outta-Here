@@ -35,7 +35,3 @@ Mandatory removal requests are created from the advising schedule builder throug
 1. **Transcript rendering**: the backend's seasonal transcript data becomes a readable table with a PDF download.
 2. **Degree audit**: the gap between the student's academic record and the requirements of the major is shown as completed, current and remaining courses.
 3. **Graduation pipeline**: advisor builds and submits a plan, coordinator decides (Req 113), the student sees the status; exit exam requests follow the same advisor-then-coordinator route.
-
-## Unused files in this area
-
-`components/graduation/GraduationPlan.jsx`, `GraduationProgress.jsx`, `ExitExamRequest.jsx`, `components/advisor/GraduationPlan.jsx`, `components/student/TranscriptView.jsx` and `components/student/CourseList.jsx` have no importer; the pages above replaced them.

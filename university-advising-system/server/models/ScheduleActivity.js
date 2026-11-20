@@ -1,3 +1,5 @@
+// Requirements: none — placeholder schema
+
 const mongoose = require('mongoose');
 
 // Audit trail record for every schedule change, swap, and advisor override

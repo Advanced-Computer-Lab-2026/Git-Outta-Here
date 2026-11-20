@@ -68,7 +68,7 @@ export default function ProfilePage() {
             value: profile.studyGroup != null ? `Group ${profile.studyGroup}` : null,
           },
           { label: 'Academic standing', ...standingField },
-          { label: 'Schedule status', value: profile.scheduleStatus || 'Not Assigned' },
+          { label: 'Schedule status', value: profile.scheduleStatus || null },
         ],
       }
     : null;

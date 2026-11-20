@@ -2,14 +2,10 @@ import api from './api';
 
 export const scheduleService = {
 
-  getMySchedule: async (termId) => (await api.get(`/schedules/my?termId=${termId}`)).data,
-  generateSchedule: async (data) => (await api.post('/schedules/generate', data)).data,
 
   // Req. 30 — assign/reassign a normal student to a schedule group (coordinator)
   assignGroup: async ({ studentId, studyGroup, term }) =>
     (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
-  getNormalStudentsForAssign: async () => (await api.get('/schedules/normal-students')).data,
-  bulkAssignGroup: async (data) => (await api.post('/schedules/bulk-assign', data)).data,
 
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>

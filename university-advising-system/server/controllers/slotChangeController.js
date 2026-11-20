@@ -1,9 +1,11 @@
-const { successResponse } = require('../utils/responseUtils');
+// Requirements: 43–45 — advising slot-change request list
+
+const { successResponse } = require('../utils/response');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const User = require('../models/User');
-const slotChangeRequestService = require('../services/slotChangeRequestService');
+const slotChangeService = require('../services/slotChangeService');
 
 /**
  * Req: View / search / filter advising-student slot-change requests.
@@ -14,7 +16,7 @@ const slotChangeRequestService = require('../services/slotChangeRequestService')
  *
  * Query parameters (all optional, composable):
  *  - query        search by student ID, student name, or course code
- *  - status       Pending | Approved | Rejected | Withdrawn | Expired
+ *  - status       Pending | Approved | Rejected | Withdrawn
  *  - advisor      Advisor _id, or 'me' (resolves the logged-in advisor)
  *  - course       course code filter
  *  - date         submission date — exact-day match on createdAt (ISO date)
@@ -22,7 +24,7 @@ const slotChangeRequestService = require('../services/slotChangeRequestService')
 exports.listAdvisingRequests = async (req, res, next) => {
   try {
     const { query, status, advisor, course, date } = req.query;
-    await slotChangeRequestService.expirePastDeadlineRequests();
+    await slotChangeService.expirePastDeadlineRequests();
 
     // ── 1. Resolve the visible advising-student set based on role ──────────
     let studentFilter = { studentType: 'ADVISING' };
@@ -131,34 +133,3 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};

@@ -31,8 +31,6 @@ The student wallet and extra hours hub, the payment and receipt flow, the adviso
 - `getFinancialRecords()` → `GET /extra-hours/financials`
 - `refundOrCancelRecord(id)` → `POST /extra-hours/:id/refund` (coordinator reversal)
 
-`services/paymentService.js` (`POST /payments/charge`, `GET /payments/verify/:id`) and `services/walletService.js` (`GET /wallet/balance`, `GET /wallet/transactions`) exist; the hub reads wallet history through `api` directly, as shown above.
-
 ## 3. Advisor and coordinator: extra hours requests
 
 | Route | Page | Components | Services |
@@ -55,7 +53,3 @@ Cancelling a `PAID` or `DEFERRED` extra-hours request sends every active coordin
 1.  **Wallet and ledger**: the hub shows the wallet history of the student with timestamps and amounts.
 2.  **Payment workflow**: request extra hours, then the coordinator decision, then the student pays or defers, then a receipt or confirmation is shown and can be downloaded as a PDF.
 3.  **Oversight**: coordinators and administrators search, filter and export the financial records and can reverse a settled charge.
-
-## Unused files in this area
-
-`components/extraHours/Wallet.jsx`, `ExtraHoursRequest.jsx`, `ExtraHoursDetails.jsx`, `pages/student/WalletPage.jsx` (not routed) and `pages/student/StudentExtraHoursPage.jsx` are not part of the routes above.

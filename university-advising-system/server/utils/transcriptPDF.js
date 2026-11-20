@@ -1,3 +1,5 @@
+// Requirements: 56 — transcript PDF
+
 const PDFDocument = require('pdfkit');
 
 const GRADE_POINTS = {

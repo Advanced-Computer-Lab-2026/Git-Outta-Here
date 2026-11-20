@@ -36,7 +36,3 @@ How the course catalog, term offerings and CSV import work in the client. Flows 
 - **Offering control**: assign courses to a term, manage slots, publish or unpublish, duplicate a term's offerings.
 - **CSV import**: bulk upload with validation feedback.
 - **Student view**: own academic history split into completed, current and remaining courses.
-
-## Unused files in this area
-
-`components/administrator/CourseManagement.jsx`, `CourseOfferingManagement.jsx`, `ImportCourses.jsx`, `TermManagement.jsx`, `UserManagement.jsx`, `components/advisor/CourseSelector.jsx` and `components/student/CourseList.jsx` have no importer; the pages above replaced them.

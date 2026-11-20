@@ -1,3 +1,5 @@
+// Requirements: 116 — third-party calendar sync
+
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');

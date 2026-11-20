@@ -1,3 +1,5 @@
+// Requirements: 83–88, 90–102, 127 — extra credit hours requests and settlements
+
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
@@ -8,18 +10,18 @@ const WalletTransaction = require('../models/WalletTransaction');
 const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
 const User = require('../models/User');
-const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPDF');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPdf');
+const { successResponse, errorResponse } = require('../utils/response');
 const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 // Req. 117 — extra-hours, payment, deferral and refund notifications
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
+const advisingService = require('../services/advisingService');
+const { SETTLEMENT_STATUSES } = require('../constants/statuses');
 
-// ==========================================
 // Req. 83 — Request extra credit hours (Advisor)
-// ==========================================
 exports.create = async (req, res, next) => {
   try {
     const { studentId, termId, requestedCourses } = req.body; 
@@ -34,6 +36,11 @@ exports.create = async (req, res, next) => {
 
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
+
+    // Req. 83 — an advisor can only request extra hours for their own advising students.
+    if (!student.advisor || String(student.advisor) !== String(advisor._id)) {
+      return errorResponse(res, 'You can only request extra hours for students assigned to you', 403);
+    }
 
     // Rule 1: Probation students cannot receive extra hours (Req. 83)
     if (student.academicStanding === 'PROBATION') {
@@ -62,24 +69,19 @@ exports.create = async (req, res, next) => {
       });
     }
 
-    // Rule 2: Absolute 34-hour ceiling & graduating within one year rules (Req. 83)
-    const sem = student.currentSemester || 5;
-    let standardAllowance = 30;
-    if (sem <= 4) standardAllowance = 34;
-    else if (sem <= 6) standardAllowance = 30;
-    else if (sem === 7) standardAllowance = 28;
-    else standardAllowance = 24;
+    // Rule 2 (Req. 83): extra hours are added on top of the allowance of the student's semester
+    // (Req. 59). Students graduating within one year (semesters 9-10) may reach 34 hours in total;
+    // everyone else may add at most 3 hours.
+    const standardAllowance = advisingService.calculateCreditHourAllowance(student);
+    const isGraduatingWithinOneYear = (student.currentSemester || 0) >= 9;
+    const maxExtraHours = isGraduatingWithinOneYear ? Math.max(0, 34 - standardAllowance) : 3;
 
-    // Strictly semesters 9 and 10 are graduating within one year; semester 7 is capped at standardAllowance + 3 (31 hrs)
-    const isGraduatingWithinOneYear = sem >= 9;
-    const maxAllowedHours = isGraduatingWithinOneYear ? 34 : Math.min(34, standardAllowance + 3);
-
-    if (totalRequestedHours > maxAllowedHours) {
+    if (totalRequestedHours > maxExtraHours) {
       return errorResponse(
         res,
         isGraduatingWithinOneYear
-          ? `Students graduating within one year cannot exceed the absolute 34 total credit hours limit (requested: ${totalRequestedHours}).`
-          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (maximum allowed: ${standardAllowance + 3} hours, requested: ${totalRequestedHours}).`,
+          ? `Students graduating within one year cannot exceed 34 total credit hours: allowance ${standardAllowance} + at most ${maxExtraHours} extra (requested: ${totalRequestedHours}).`
+          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (requested: ${totalRequestedHours}).`,
         400
       );
     }
@@ -105,6 +107,7 @@ exports.create = async (req, res, next) => {
       },
       status: 'PENDING'
     });
+    await advisingService.refreshWorkflowStatus(student);
 
     try {
       const advisorWithUser = await Advisor.findById(advisor._id).populate('user', 'fullName').lean();
@@ -124,9 +127,7 @@ exports.create = async (req, res, next) => {
     next(err);
   }
 };
-// ==========================================
 // Req. 84, 85, 86 — View, search, and filter extra-hours requests (Coordinator)
-// ==========================================
 exports.getAll = async (req, res, next) => {
   try {
     const { studentId, advisorId, decision, settlementOption, settlementStatus } = req.query;
@@ -159,7 +160,10 @@ exports.getAll = async (req, res, next) => {
 
     if (decision) query.status = decision.toUpperCase();
     if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
-    if (settlementStatus) query.settlementStatus = settlementStatus.toUpperCase();
+    if (settlementStatus) {
+      const wanted = String(settlementStatus).toLowerCase();
+      query.settlementStatus = SETTLEMENT_STATUSES.find((value) => value.toLowerCase() === wanted) || settlementStatus;
+    }
 
     const requests = await ExtraHoursRequest.find(query)
       .populate({
@@ -180,9 +184,7 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 84 (Single view) & Req. 88 — View specific request details / itemized cost (Student / Coordinator)
-// ==========================================
 exports.getById = async (req, res, next) => {
   try {
     const request = await ExtraHoursRequest.findById(req.params.id)
@@ -213,9 +215,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 87 — Approve or reject an extra-hours request (Coordinator)
-// ==========================================
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -227,11 +227,17 @@ exports.update = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id);
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+    // Req. 87 — a request is decided once.
+    if (request.status !== 'PENDING') {
+      return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
+    }
 
     request.status = status.toUpperCase();
+    if (request.status === 'APPROVED') request.settlementStatus = 'Awaiting Payment Choice';
     if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
 
     await request.save();
+    await advisingService.refreshWorkflowStatus(request.student);
 
     // Req. 117 — notify the requesting student of the coordinator's decision.
     const decisionTemplate = request.status === 'APPROVED'
@@ -248,6 +254,7 @@ exports.update = async (req, res, next) => {
   }
 };
 
+// Req. 98, 99, 100, 101, 127
 exports.getFinancialRecords = async (req, res, next) => {
   try {
     const records = await ExtraHoursRequest.find()
@@ -264,14 +271,12 @@ exports.getFinancialRecords = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 96 / Req. 102 / Req. 120 — cancel or withdraw an extra-hours request.
 // A PENDING request is withdrawn. An APPROVED request is cancelled. When the
 // request was already settled (PAID or DEFERRED), the cancellation leaves the
 // settlement untouched so it becomes pending coordinator reversal work; the
 // coordinator notification is sent here and the money/schedule changes stay in
 // refundOrCancel.
-// ==========================================
 exports.cancelRequest = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -297,24 +302,25 @@ exports.cancelRequest = async (req, res, next) => {
     if (['CANCELLED', 'WITHDRAWN', 'REJECTED'].includes(request.status)) {
       return errorResponse(res, 'This extra-hours request is already closed', 400);
     }
-    if (['REFUNDED', 'CANCELLED'].includes(request.settlementStatus)) {
+    if (['Refunded', 'Cancelled'].includes(request.settlementStatus)) {
       return errorResponse(res, 'This extra-hours request has already been reversed', 400);
     }
 
-    const settled = ['PAID', 'DEFERRED'].includes(request.settlementStatus);
+    const settled = ['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus);
 
     if (request.status === 'PENDING') {
       request.status = 'WITHDRAWN';
     } else {
       request.status = 'CANCELLED';
       // Nothing was paid or deferred, so no financial reversal is needed.
-      if (!settled) request.settlementStatus = 'CANCELLED';
+      if (!settled) request.settlementStatus = 'Cancelled';
     }
 
     request.cancellationReason = reason || null;
     request.cancelledBy = req.user.id;
     request.cancelledAt = new Date();
     await request.save();
+    await advisingService.refreshWorkflowStatus(request.student);
 
     // Req. 120 — a cancelled settled request is a pending coordinator reversal.
     // Notification failures must never roll back the cancellation.
@@ -344,6 +350,7 @@ exports.cancelRequest = async (req, res, next) => {
   }
 };
 
+// Req. 102
 exports.refundOrCancel = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -353,30 +360,27 @@ exports.refundOrCancel = async (req, res, next) => {
     if (!request) return errorResponse(res, 'Request not found', 404);
 
     // 2. Validate status
-    if (['REFUNDED', 'CANCELLED'].includes(request.settlementStatus)) {
+    // Req. 102 — only a cancelled request can be reversed.
+    if (request.status !== 'CANCELLED') {
+      return errorResponse(res, 'Only a cancelled request can be refunded. Cancel it first.', 400);
+    }
+    if (['Refunded', 'Cancelled'].includes(request.settlementStatus)) {
       return errorResponse(res, 'This request has already been refunded or cancelled', 400);
     }
-    if (request.settlementStatus === 'UNSETTLED') {
-      return errorResponse(res, 'Cannot refund an unpaid request. It must be PAID or DEFERRED first.', 400);
+    if (!request.settlementStatus || ['Awaiting Payment Choice', 'Failed'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'Cannot refund an unpaid request. It must be Paid or Deferred to Next Installment first.', 400);
     }
 
     const student = request.student;
-    const refundType = request.settlementStatus === 'PAID' ? 'WALLET_REFUND' : 'DEFERRED_CANCEL';
+    const refundType = request.settlementStatus === 'Paid' ? 'WALLET_REFUND' : 'DEFERRED_CANCEL';
 
-    // ====================================================================
     // 3. REVERSE THE MONEY
-    // ====================================================================
-        if (refundType === 'WALLET_REFUND') {
-      console.log("Processing Wallet Refund for Student:", student.studentId);
-      console.log("Looking for Wallet linked to User ID:", student.user);
-      
+    if (refundType === 'WALLET_REFUND') {
       const wallet = await Wallet.findOne({ student: student.user });
       
       if (wallet) {
-        console.log("Wallet found! Old balance:", wallet.balance);
         wallet.balance += request.itemizedCost.totalCost;
         await wallet.save();
-        console.log("Wallet saved! New balance:", wallet.balance);
 
         await WalletTransaction.create({
           wallet: wallet._id,
@@ -389,7 +393,7 @@ exports.refundOrCancel = async (req, res, next) => {
       } else {
         console.error("[ExtraHours] Wallet not found for user:", student.user);
       }
-      request.settlementStatus = 'REFUNDED';
+      request.settlementStatus = 'Refunded';
     } else if (refundType === 'DEFERRED_CANCEL') {
       // Find the DeferredCharge by the request ID and update its status to CANCELLED
       // (We don't delete it, so we keep the audit trail)
@@ -397,12 +401,10 @@ exports.refundOrCancel = async (req, res, next) => {
         { request: request._id },
         { status: 'CANCELLED' }
       );
-      request.settlementStatus = 'CANCELLED';
+      request.settlementStatus = 'Cancelled';
     }
 
-    // ====================================================================
     // 4. REVOKE THE ACADEMICS (Remove courses from schedules)
-    // ====================================================================
     const requestedCourseCodes = request.courses.map(c => c.courseCode);
 
     if (requestedCourseCodes.length > 0) {
@@ -424,9 +426,16 @@ exports.refundOrCancel = async (req, res, next) => {
       }
     }
 
-    // ====================================================================
+    // Req. 102 — the extra hours the payment had activated are taken back.
+    if (request.isApplied && student) {
+      await Student.updateOne(
+        { _id: student._id },
+        [{ $set: { approvedExtraHours: { $max: [0, { $subtract: [{ $ifNull: ['$approvedExtraHours', 0] }, request.requestedCreditHours] }] } } }]
+      );
+      request.isApplied = false;
+    }
+
     // 5. UPDATE HISTORY & SAVE
-    // ====================================================================
     request.status = 'CANCELLED';
 
      if (!request.refundHistory) {
@@ -440,6 +449,7 @@ exports.refundOrCancel = async (req, res, next) => {
     });
 
     await request.save();
+    await advisingService.refreshWorkflowStatus(request.student);
 
     // Req. 117 — reversal confirmation (wallet refund or deferred-charge cancellation).
     await notificationService.notifyStudent(
@@ -455,22 +465,9 @@ exports.refundOrCancel = async (req, res, next) => {
     next(err);
   }
 };
-// ==========================================
 // Delete / Remove stub (if needed)
-// ==========================================
-// exports.remove = async (req, res, next) => {
-//   try {
-//     const request = await ExtraHoursRequest.findByIdAndDelete(req.params.id);
-//     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
-//     return successResponse(res, { id: req.params.id }, 'Extra-hours request deleted successfully');
-//   } catch (err) {
-//     next(err);
-//   }
-// };
 
-// ==========================================
 // Req. 88 / Req. 90: Advising Student view their own extra-hours requests
-// ==========================================
 exports.getMyRequests = async (req, res, next) => {
   try {
     const student = await Student.findOne({ user: req.user.id });
@@ -486,7 +483,7 @@ exports.getMyRequests = async (req, res, next) => {
 
     // Enrich settled requests with real payment / deferred details (Req. 94 & 97)
     for (const reqItem of requests) {
-      if (reqItem.settlementStatus === 'PAID') {
+      if (reqItem.settlementStatus === 'Paid') {
         const payment = await Payment.findOne({ extraHoursRequest: reqItem._id }).lean();
         if (payment) {
           reqItem.paymentDetails = payment;
@@ -499,7 +496,7 @@ exports.getMyRequests = async (req, res, next) => {
             status: 'COMPLETED'
           };
         }
-      } else if (reqItem.settlementStatus === 'DEFERRED') {
+      } else if (reqItem.settlementStatus === 'Deferred to Next Installment') {
         const deferred = await DeferredCharge.findOne({
           $or: [{ extraHoursRequest: reqItem._id }, { request: reqItem._id }]
         }).lean();
@@ -529,11 +526,9 @@ exports.getMyRequests = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 90 — Choose settlement option (Advising Student)
 // Options: 'INSTALLMENT' (deferred to next installment) or 'PAY_NOW'
 // The request remains Awaiting Payment Choice until one option is confirmed.
-// ==========================================
 exports.chooseSettlement = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -561,12 +556,12 @@ exports.chooseSettlement = async (req, res, next) => {
       return errorResponse(res, 'Request is not approved for payment settlement', 400);
     }
 
-    if (request.settlementStatus === 'PAID') {
+    if (request.settlementStatus === 'Paid') {
       return errorResponse(res, 'This request has already been paid and settled', 400);
     }
 
     // Once the deferral is confirmed it cannot be confirmed again (that would activate the hours twice)
-    if (request.settlementStatus === 'DEFERRED') {
+    if (request.settlementStatus === 'Deferred to Next Installment') {
       return errorResponse(res, 'This request has already been deferred to your next installment', 400);
     }
 
@@ -590,7 +585,7 @@ exports.chooseSettlement = async (req, res, next) => {
       }
 
       request.settlementOption = 'INSTALLMENT';
-      request.settlementStatus = 'DEFERRED';
+      request.settlementStatus = 'Deferred to Next Installment';
       request.isApplied = true;
       request.appliedAt = new Date();
       await request.save();
@@ -600,6 +595,7 @@ exports.chooseSettlement = async (req, res, next) => {
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
+      await advisingService.refreshWorkflowStatus(student);
 
       // Req. 117 — deferral is a student-facing financial event.
       await notificationService.notifyStudent(
@@ -630,12 +626,10 @@ exports.chooseSettlement = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 91 — Pay approved extra-hours amount now (Advising Student)
 // Methods: 'WALLET' or 'GATEWAY'
 // Wallet payment requires sufficient balance. Gateway is sandbox without storing card/CVV data.
 // Apply approved hours and courses only after successful payment.
-// ==========================================
 exports.payRequest = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -663,12 +657,12 @@ exports.payRequest = async (req, res, next) => {
       return errorResponse(res, 'Request is not approved for payment', 400);
     }
 
-    if (request.settlementStatus === 'PAID') {
+    if (request.settlementStatus === 'Paid') {
       return errorResponse(res, 'This request has already been paid and settled', 400);
     }
 
     // A deferred amount is billed with the next installment, so it must not also be charged now (Req. 92)
-    if (request.settlementStatus === 'DEFERRED') {
+    if (request.settlementStatus === 'Deferred to Next Installment') {
       return errorResponse(res, 'This request was deferred to your next installment, so it cannot also be paid now', 400);
     }
 
@@ -705,7 +699,7 @@ exports.payRequest = async (req, res, next) => {
       });
 
       request.settlementOption = 'WALLET';
-      request.settlementStatus = 'PAID';
+      request.settlementStatus = 'Paid';
       request.isApplied = true;
       request.appliedAt = new Date();
       await request.save();
@@ -714,6 +708,7 @@ exports.payRequest = async (req, res, next) => {
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
+      await advisingService.refreshWorkflowStatus(student);
 
       // Req. 117 — payment confirmation (wallet).
       await notificationService.notifyStudent(
@@ -740,18 +735,32 @@ exports.payRequest = async (req, res, next) => {
         return errorResponse(res, 'Payment session was cancelled. No charges were made. You may retry payment or select another option.', 400);
       }
 
+      // Req. 93 — a declined payment is recorded on the request as Failed; the student may retry or defer.
+      const declinePayment = async (message) => {
+        request.settlementStatus = 'Failed';
+        request.decisionHistory.push({
+          action: 'PAYMENT_FAILED',
+          status: 'Failed',
+          actor: { user: req.user.id, role: 'STUDENT', name: req.user.fullName },
+          note: message,
+        });
+        await request.save();
+        await advisingService.refreshWorkflowStatus(request.student);
+        return errorResponse(res, message, 402);
+      };
+
       // Stripe Test Mode card decline simulations (Req. 93)
       if (rawCard === '4000000000000002' || safeLast4 === '0002') {
-        return errorResponse(res, 'Your card was declined by the payment gateway. Please try another card or choose installment deferral.', 402);
+        return await declinePayment('Your card was declined by the payment gateway. Please try another card or choose installment deferral.');
       }
       if (rawCard === '4000000000000115' || safeLast4 === '0115') {
-        return errorResponse(res, 'Your card has insufficient funds.', 402);
+        return await declinePayment('Your card has insufficient funds.');
       }
       if (rawCard === '4000000000000069' || safeLast4 === '0069') {
-        return errorResponse(res, "Your card's security code (CVC) is incorrect.", 402);
+        return await declinePayment("Your card's security code (CVC) is incorrect.");
       }
       if (rawCard === '4000000000000010' || safeLast4 === '0010') {
-        return errorResponse(res, 'Your card has expired.', 402);
+        return await declinePayment('Your card has expired.');
       }
 
       // STRICT REQUIREMENT: No card numbers, CVVs or passwords stored
@@ -774,7 +783,7 @@ exports.payRequest = async (req, res, next) => {
       });
 
       request.settlementOption = 'GATEWAY';
-      request.settlementStatus = 'PAID';
+      request.settlementStatus = 'Paid';
       request.isApplied = true;
       request.appliedAt = new Date();
       await request.save();
@@ -783,6 +792,7 @@ exports.payRequest = async (req, res, next) => {
       student.blockingStep = 'None';
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
+      await advisingService.refreshWorkflowStatus(student);
 
       // Req. 117 — payment confirmation (gateway). Only the last four digits are stored.
       await notificationService.notifyStudent(
@@ -800,10 +810,8 @@ exports.payRequest = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 94 — View payment receipt or deferred-payment confirmation (Advising Student)
 // Strictly enforces: deferred confirmations must NOT be labelled as paid receipts.
-// ==========================================
 exports.getSettlementDocument = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -824,11 +832,11 @@ exports.getSettlementDocument = async (req, res, next) => {
       }
     }
 
-    if (!['PAID', 'DEFERRED'].includes(request.settlementStatus)) {
+    if (!['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus)) {
       return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
     }
 
-    const isDeferred = request.settlementStatus === 'DEFERRED';
+    const isDeferred = request.settlementStatus === 'Deferred to Next Installment';
     const student = request.student;
     const userDoc = await User.findById(student.user).select('fullName email');
 
@@ -914,9 +922,7 @@ exports.getSettlementDocument = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 94 — Download payment receipt or deferred-payment confirmation PDF
-// ==========================================
 exports.downloadSettlementDocumentPDF = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -936,11 +942,11 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
       }
     }
 
-    if (!['PAID', 'DEFERRED'].includes(request.settlementStatus)) {
+    if (!['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus)) {
       return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
     }
 
-    const isDeferred = request.settlementStatus === 'DEFERRED';
+    const isDeferred = request.settlementStatus === 'Deferred to Next Installment';
     const student = request.student || {};
     let userDoc = null;
     if (student.user) {
@@ -1024,23 +1030,21 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 95 — Helper: Build chronological decision & status history
 // Computes the comprehensive timeline for newly created and existing/seeded requests
-// ==========================================
 exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   let currentStatus = 'Pending Review';
 
-  if (request.settlementStatus === 'REFUNDED' || (request.refundHistory && request.refundHistory.length > 0)) {
+  if (request.settlementStatus === 'Refunded' || (request.refundHistory && request.refundHistory.length > 0)) {
     currentStatus = 'Refunded';
   } else if (request.status === 'CANCELLED' || request.status === 'WITHDRAWN') {
     currentStatus = 'Cancelled';
-  } else if (request.settlementStatus === 'FAILED') {
+  } else if (request.settlementStatus === 'Failed') {
     currentStatus = 'Failed';
   } else if (request.status === 'APPROVED') {
-    if (request.settlementStatus === 'PAID' || payment?.status === 'COMPLETED') {
+    if (request.settlementStatus === 'Paid' || payment?.status === 'COMPLETED') {
       currentStatus = 'Paid';
-    } else if (request.settlementStatus === 'DEFERRED' || deferredCharge) {
+    } else if (request.settlementStatus === 'Deferred to Next Installment' || deferredCharge) {
       currentStatus = 'Deferred to Next Installment';
     } else {
       currentStatus = 'Awaiting Payment Choice';
@@ -1333,12 +1337,10 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   return { currentStatus, coordinatorDecision, timeline };
 };
 
-// ==========================================
 // Req. 95 — View status and decision history of an extra-hours request
 // Roles: Advising Student / Advisor / Coordinator / Administrator
 // Shows Coordinator decision and whether status is Awaiting Payment Choice,
 // Paid, Deferred to Next Installment, Failed, Cancelled or Refunded.
-// ==========================================
 exports.getRequestHistory = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -1400,11 +1402,9 @@ exports.getRequestHistory = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 96 — Advisor withdraw extra-hours request before Coordinator approval
 // An approved, rejected, paid or deferred request cannot be withdrawn.
 // Approved requests use the cancellation or refund flow.
-// ==========================================
 exports.withdrawRequest = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -1447,7 +1447,7 @@ exports.withdrawRequest = async (req, res, next) => {
       return errorResponse(res, 'This extra-hours request has already been cancelled.', 400);
     }
 
-    if (request.settlementStatus === 'PAID' || request.settlementStatus === 'DEFERRED') {
+    if (request.settlementStatus === 'Paid' || request.settlementStatus === 'Deferred to Next Installment') {
       return errorResponse(res, 'Cannot withdraw a paid or deferred extra-hours request.', 400);
     }
 
@@ -1475,24 +1475,10 @@ exports.withdrawRequest = async (req, res, next) => {
 
     await request.save();
 
-    // Revert student workflow state if needed
+    // Re-derive the student's workflow status now that the pending request is gone
     const student = await Student.findById(request.student);
     if (student) {
-      const otherPending = await ExtraHoursRequest.countDocuments({
-        student: student._id,
-        status: 'PENDING',
-        _id: { $ne: request._id }
-      });
-
-      if (
-        otherPending === 0 &&
-        student.workflowStatus === 'Pending Approval' &&
-        student.blockingStep === 'Extra-hours request awaiting coordinator decision'
-      ) {
-        student.workflowStatus = 'Draft';
-        student.blockingStep = 'None';
-        await student.save();
-      }
+      await advisingService.refreshWorkflowStatus(student);
 
       try {
         await notificationService.notifyStudent(student._id, {
@@ -1511,11 +1497,9 @@ exports.withdrawRequest = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req. 97 — Advising Student view extra-hours payment and deferred-charge history
 // Roles: Advising Student
 // Displays settlement option (WALLET, GATEWAY, INSTALLMENT) and status (Paid, Deferred, Refunded, Cancelled)
-// ==========================================
 exports.getMySettlementHistory = async (req, res, next) => {
   try {
     const student = await Student.findOne({ user: req.user.id });
@@ -1526,7 +1510,7 @@ exports.getMySettlementHistory = async (req, res, next) => {
     const requests = await ExtraHoursRequest.find({
       student: student._id,
       $or: [
-        { settlementStatus: { $in: ['PAID', 'DEFERRED', 'REFUNDED'] } },
+        { settlementStatus: { $in: ['Paid', 'Deferred to Next Installment', 'Refunded'] } },
         { status: { $in: ['CANCELLED', 'WITHDRAWN'] } },
         { status: 'APPROVED' }
       ]
@@ -1549,7 +1533,7 @@ exports.getMySettlementHistory = async (req, res, next) => {
       if (!settlementOption) {
         if (payment) settlementOption = payment.paymentMethod;
         else if (deferred) settlementOption = 'INSTALLMENT';
-        else settlementOption = 'UNSETTLED';
+        else settlementOption = 'PENDING';
       }
 
       let settlementOptionLabel = 'Not Selected';
@@ -1559,29 +1543,22 @@ exports.getMySettlementHistory = async (req, res, next) => {
 
       let settlementStatus = reqItem.settlementStatus;
       if (reqItem.refundHistory && reqItem.refundHistory.length > 0) {
-        settlementStatus = 'REFUNDED';
+        settlementStatus = 'Refunded';
       } else if (!settlementStatus) {
-        if (payment && payment.status === 'COMPLETED') settlementStatus = 'PAID';
-        else if (deferred) settlementStatus = 'DEFERRED';
-        else if (reqItem.status === 'CANCELLED') settlementStatus = 'CANCELLED';
-        else if (reqItem.status === 'WITHDRAWN') settlementStatus = 'WITHDRAWN';
-        else settlementStatus = 'UNSETTLED';
+        if (payment && payment.status === 'COMPLETED') settlementStatus = 'Paid';
+        else if (deferred) settlementStatus = 'Deferred to Next Installment';
+        else if (reqItem.status === 'CANCELLED' || reqItem.status === 'WITHDRAWN') settlementStatus = 'Cancelled';
+        else settlementStatus = reqItem.status === 'APPROVED' ? 'Awaiting Payment Choice' : null;
       }
 
-      let settlementStatusLabel = 'Awaiting Choice';
-      if (settlementStatus === 'PAID') settlementStatusLabel = 'Paid';
-      else if (settlementStatus === 'DEFERRED') settlementStatusLabel = 'Deferred to Next Installment';
-      else if (settlementStatus === 'REFUNDED') settlementStatusLabel = 'Refunded';
-      else if (settlementStatus === 'CANCELLED') settlementStatusLabel = 'Cancelled';
-      else if (settlementStatus === 'WITHDRAWN') settlementStatusLabel = 'Withdrawn';
-      else if (settlementStatus === 'FAILED') settlementStatusLabel = 'Failed';
+      const settlementStatusLabel = settlementStatus || null;
 
       const reference =
         payment?.transactionReference ||
         deferred?.installmentReference ||
-        (settlementStatus === 'PAID'
+        (settlementStatus === 'Paid'
           ? `PAY-${settlementOption}-${student.studentId || 'STUD'}-${reqItem._id.toString().slice(-4).toUpperCase()}`
-          : settlementStatus === 'DEFERRED'
+          : settlementStatus === 'Deferred to Next Installment'
           ? `DEF-INST-${student.studentId || 'STUD'}-${reqItem._id.toString().slice(-4).toUpperCase()}`
           : `REQ-${reqItem._id.toString().slice(-6).toUpperCase()}`);
 
@@ -1607,8 +1584,8 @@ exports.getMySettlementHistory = async (req, res, next) => {
               cardLast4: payment.gatewayMetadata.cardLast4
             }
           : null,
-        canViewReceipt: settlementStatus === 'PAID',
-        canViewVoucher: settlementStatus === 'DEFERRED',
+        canViewReceipt: settlementStatus === 'Paid',
+        canViewVoucher: settlementStatus === 'Deferred to Next Installment',
         refundHistory: reqItem.refundHistory || []
       });
     }

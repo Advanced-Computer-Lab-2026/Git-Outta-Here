@@ -145,14 +145,14 @@ export default function RequestsPage() {
   ];
 
   const getStatusBadge = (req) => {
-    if (req.settlementStatus === 'PAID') {
+    if (req.settlementStatus === 'Paid') {
       return (
         <span className="student-requests-page__span-6">
           Paid
         </span>
       );
     }
-    if (req.settlementStatus === 'DEFERRED') {
+    if (req.settlementStatus === 'Deferred to Next Installment') {
       return (
         <span className="student-requests-page__span-7">
           Deferred to Installment
@@ -283,7 +283,7 @@ export default function RequestsPage() {
           ) : (
             <div className="student-requests-page__div-12">
               {requests.map((req) => {
-                const isApprovedAwaitingChoice = req.status === 'APPROVED' && req.settlementStatus !== 'PAID' && req.settlementStatus !== 'DEFERRED';
+                const isApprovedAwaitingChoice = req.status === 'APPROVED' && req.settlementStatus !== 'Paid' && req.settlementStatus !== 'Deferred to Next Installment';
 
                 return (
                   <div
@@ -341,13 +341,13 @@ export default function RequestsPage() {
                         </button>
                       )}
 
-                      {req.settlementStatus === 'PAID' && (
+                      {req.settlementStatus === 'Paid' && (
                         <span className="student-requests-page__span-19">
                           Paid via {req.settlementOption === 'WALLET' ? 'Wallet' : 'Card'}
                         </span>
                       )}
 
-                      {req.settlementStatus === 'DEFERRED' && (
+                      {req.settlementStatus === 'Deferred to Next Installment' && (
                         <span className="student-requests-page__span-20">
                           Added to next installment
                         </span>

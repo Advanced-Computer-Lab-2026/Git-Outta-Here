@@ -1,24 +1,45 @@
+// Requirements: 103–107, 110–114 — graduation plans
+
 const mongoose = require('mongoose');
-const config = require('../config/env');
 const GraduationPlan = require('../models/GraduationPlan');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const AcademicRecord = require('../models/AcademicRecord');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const AcademicTerm = require('../models/AcademicTerm');
+const advisingService = require('../services/advisingService');
+const { successResponse, errorResponse } = require('../utils/response');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const planQuery = require('../services/graduationPlanQueryService');
 
+// Req. 103 — a planned term may hold the student's credit-hour allowance for their semester
+// (Req. 59: 34 / 30 / 28 / 24, reduced on probation) plus the extra hours approved for them.
 function getCreditLimit(student) {
-  const sem = student?.currentSemester ;
-  const standing = student?.academicStanding || 'GOOD_ACADEMIC_STANDING';
-  let limit = sem >= 8 ? 24 : 28;
-  if (standing === 'PROBATION') {
-    limit = Math.ceil(limit * 0.75);
-  }
-  return limit;
+  const allowance = advisingService.calculateCreditHourAllowance(student || {});
+  return Math.min(34, allowance + (student?.approvedExtraHours || 0));
+}
+
+const SEASON_ORDER = { WINTER: 0, SPRING: 1, SUMMER: 2 };
+
+// Position of a term name such as "Winter 2026" / "Spring 2027" in the academic calendar
+// (Winter starts an academic year; Spring and Summer belong to the year that began the autumn before).
+function termOrder(termName) {
+  const match = String(termName || '').trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return null;
+  const season = match[1].toUpperCase();
+  const year = Number(match[2]);
+  return (season === 'WINTER' ? year : year - 1) * 3 + SEASON_ORDER[season];
+}
+
+// The term the plan starts from: the one in progress, otherwise the active one.
+async function currentTermOrder() {
+  const terms = await AcademicTerm.find().lean();
+  const now = new Date();
+  const current = terms.find((t) => t.termStart && t.termEnd && now >= new Date(t.termStart) && now <= new Date(t.termEnd))
+    || terms.find((t) => t.status === 'ACTIVE');
+  return current ? termOrder(current.name) : null;
 }
 
 async function validatePlannedTerms(student, plannedTerms) {
@@ -32,6 +53,21 @@ async function validatePlannedTerms(student, plannedTerms) {
 
   const studentCreditLimit = getCreditLimit(student);
   const scheduledCourseCodesByTermIndex = {};
+  const startOrder = await currentTermOrder();
+
+  // Req. 103, 107 — planned terms are real Winter / Spring / Summer terms, not in the past.
+  for (const term of plannedTerms) {
+    const order = termOrder(term.termName);
+    if (order === null) {
+      throw new Error(`Term "${term.termName}" is not valid. Use Winter, Spring or Summer followed by the year, e.g. Winter 2026.`);
+    }
+    if (term.termSeason && String(term.termSeason).toUpperCase() !== String(term.termName).trim().split(/\s+/)[0].toUpperCase()) {
+      throw new Error(`Term "${term.termName}" does not match the season ${term.termSeason}.`);
+    }
+    if (startOrder !== null && order < startOrder) {
+      throw new Error(`Term "${term.termName}" is in the past. Courses must be assigned to the current or a future term.`);
+    }
+  }
 
   for (let termIdx = 0; termIdx < plannedTerms.length; termIdx++) {
     const term = plannedTerms[termIdx];
@@ -80,6 +116,13 @@ async function validatePlannedTerms(student, plannedTerms) {
   }
 
   return true;
+}
+
+// Req. 104, 105 — only the advisor who created a plan can change, delete or submit it
+// (anyone else gets "not found", as for reading a private draft, Req. 106).
+async function isCreatingAdvisor(req, plan) {
+  const advisor = await Advisor.findOne({ user: req.user?.id || req.user?._id }).select('_id').lean();
+  return Boolean(advisor && String(plan.advisor) === String(advisor._id));
 }
 
 function handleQueryError(res, err, next) {
@@ -161,6 +204,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 103, 106
 exports.createDraftPlan = async (req, res, next) => {
   try {
     const { studentId, plannedTerms } = req.body;
@@ -229,6 +273,7 @@ exports.createDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 104
 exports.updateDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -236,6 +281,8 @@ exports.updateDraftPlan = async (req, res, next) => {
 
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be updated.', 400);
@@ -288,11 +335,14 @@ exports.updateDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 105
 exports.deleteDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be deleted.', 400);
@@ -305,11 +355,14 @@ exports.deleteDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 107
 exports.submitPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'Plan is already submitted or processed.', 400);
@@ -318,7 +371,7 @@ exports.submitPlan = async (req, res, next) => {
     const student = await Student.findById(plan.student);
     if (!student) return errorResponse(res, 'Student profile not found', 404);
 
-    if (config.NODE_ENV !== 'test') {
+    {
       const studentRecords = await AcademicRecord.find({ student: plan.student }).populate('course');
       const passedCourseIds = new Set(
         studentRecords

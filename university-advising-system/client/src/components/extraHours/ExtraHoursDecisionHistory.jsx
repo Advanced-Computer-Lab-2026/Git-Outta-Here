@@ -42,9 +42,9 @@ export default function ExtraHoursDecisionHistory({
         if (initialRequest) {
           setData({
             request: initialRequest,
-            currentStatus: initialRequest.settlementStatus === 'PAID'
+            currentStatus: initialRequest.settlementStatus === 'Paid'
               ? 'Paid'
-              : initialRequest.settlementStatus === 'DEFERRED'
+              : initialRequest.settlementStatus === 'Deferred to Next Installment'
               ? 'Deferred to Next Installment'
               : initialRequest.status === 'APPROVED'
               ? 'Awaiting Payment Choice'
@@ -93,9 +93,9 @@ export default function ExtraHoursDecisionHistory({
 
   const request = data?.request || initialRequest;
   const currentStatus = data?.currentStatus || (
-    request?.settlementStatus === 'PAID'
+    request?.settlementStatus === 'Paid'
       ? 'Paid'
-      : request?.settlementStatus === 'DEFERRED'
+      : request?.settlementStatus === 'Deferred to Next Installment'
       ? 'Deferred to Next Installment'
       : request?.status === 'APPROVED'
       ? 'Awaiting Payment Choice'
@@ -119,7 +119,7 @@ export default function ExtraHoursDecisionHistory({
 
     setDownloading(true);
     try {
-      const isDef = currentStatus === 'Deferred to Next Installment' || request?.settlementStatus === 'DEFERRED';
+      const isDef = currentStatus === 'Deferred to Next Installment' || request?.settlementStatus === 'Deferred to Next Installment';
       await extraHoursService.downloadSettlementDocumentPDF(
         request._id,
         isDef ? `Deferred_Confirmation_${request._id}.pdf` : `Payment_Receipt_${request._id}.pdf`

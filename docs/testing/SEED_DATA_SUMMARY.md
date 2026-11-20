@@ -22,19 +22,12 @@ server/seed/
 │   ├── extraHours.json
 │   ├── graduationPlans.json
 │   ├── normalStudents.json
+│   ├── notifications.json
 │   ├── registeredStaff.json
 │   ├── schedulingPreferences.json
 │   ├── studentSchedules.json
 │   ├── transcripts.json
 │   └── wallets.json
-└── helping-scripts/               # Standalone helper scripts (run manually when needed)
-    ├── reset_advising_reminder_demo.js
-    ├── reset_probation_demo.js
-    ├── seed_notifications.js
-    ├── seed_profiles.js
-    ├── seed_testing_student.js
-    ├── seed_transcripts.js
-    └── seed_wallet.js
 ```
 
 ---
@@ -43,20 +36,21 @@ server/seed/
 
 | File | Model(s) Populated | Records | Purpose |
 | :--- | :--- | :---: | :--- |
-| `academicTerm.json` | `AcademicTerm` | 3 | `Winter 2026` (`ACTIVE`), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`) |
+| `academicTerm.json` | `AcademicTerm` | 3 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`) |
 | `administrator.json` | `User` (`ADMINISTRATOR`) | 1 | Albus Dumbledore (`albus.dumbledore@guc.edu.eg`) |
 | `coordinator.json` | `User` (`COORDINATOR`) | 1 | Minerva McGonagall (`minerva.mcgonagall@guc.edu.eg`) |
-| `registeredStaff.json` | `RegisteredStaff` | 10 | Pre-registered GUC staff emails |
-| `advisors.json` | `User` (`ADVISOR`) + `Advisor` | 6 | Academic advisors |
-| `advisingStudents.json` | `User` (`STUDENT`) + `Student` | 14 | Advising students (IDs `64-10001` – `64-10102`) |
-| `normalStudents.json` | `User` (`STUDENT`) + `Student` | 14 | Normal students (IDs `64-20001` – `64-20013`, `61-13007`) |
+| `registeredStaff.json` | `RegisteredStaff` | 11 | Pre-registered GUC staff emails |
+| `advisors.json` | `User` (`ADVISOR`) + `Advisor` | 7 | Academic advisors (6 active, `filius.flitwick@guc.edu.eg` is `INACTIVE`) |
+| `advisingStudents.json` | `User` (`STUDENT`) + `Student` | 16 | Advising students (IDs `64-10001` – `64-10104`) |
+| `normalStudents.json` | `User` (`STUDENT`) + `Student` | 15 | Normal students (IDs `64-20001` – `64-20014`, `61-13007`; `64-20014` is `INACTIVE`) |
 | `course.json` | `Course` | 77 | Full MET (CS & DMET) course catalog + prerequisites |
 | `courseOffering.json` | `CourseOffering` | 50 | Published & draft course offerings across terms. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602` |
 | `courseSlot.json` | `CourseSlot` | 185 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5) |
-| `transcripts.json` | `AcademicRecord` | 14 students | Explicit per-student transcript histories (passed & failed courses) |
+| `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses) |
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
-| `wallets.json` | `Wallet` + `WalletTransaction` | 14 | Active `5,000 EGP` wallets for all 14 advising students + ledger transactions |
+| `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
+| `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active `5,000 EGP` wallets for all 16 advising students + ledger transactions |
 | `extraHours.json` | `ExtraHoursRequest` + `DeferredCharge` | 1 | Ahmed Ali's approved & deferred extra-hours request (`3,200 EGP`) |
 | `graduationPlans.json` | `GraduationPlan` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
 | `exitExamRequests.json` | `ExitExamRequest` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
@@ -116,14 +110,14 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 | :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :--- |
 | **1** | `64-20001` | **Nadia Hassan Saleh** | `nadia.hassan@student.guc.edu.eg` | 1 | CS | 1 | 3.42 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | Thursday |
 | **2** | `64-20002` | **Ali Youssef Nasser** | `ali.youssef@student.guc.edu.eg` | 3 | DMET | 1 | 3.68 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | Tuesday, Wednesday, Thursday |
-| **3** | `64-20003` | **Rania Mostafa Ibrahim** | `rania.mostafa@student.guc.edu.eg` | 5 | CS | 5 | 2.91 | `GOOD_ACADEMIC_STANDING` | `Not Assigned` | — |
-| **4** | `64-20004` | **Tarek Samir Ali** | `tarek.samir@student.guc.edu.eg` | 7 | DMET | 7 | 3.14 | `GOOD_ACADEMIC_STANDING` | `Not Assigned` | — |
-| **5** | `64-20005` | **Lina Adel Farouk** | `lina.adel@student.guc.edu.eg` | 9 | CS | 9 | 3.81 | `PROBATION` | `Not Assigned` | — |
+| **3** | `64-20003` | **Rania Mostafa Ibrahim** | `rania.mostafa@student.guc.edu.eg` | 5 | CS | 5 | 2.91 | `GOOD_ACADEMIC_STANDING` | `null` (shown as "—") | — |
+| **4** | `64-20004` | **Tarek Samir Ali** | `tarek.samir@student.guc.edu.eg` | 7 | DMET | 7 | 3.14 | `GOOD_ACADEMIC_STANDING` | `null` (shown as "—") | — |
+| **5** | `64-20005` | **Lina Adel Farouk** | `lina.adel@student.guc.edu.eg` | 9 | CS | 9 | 3.81 | `PROBATION` | `null` (shown as "—") | — |
 | **6** | `64-20006` | **Mahmoud Hassan Ezzat** | `mahmoud.hassan@student.guc.edu.eg` | 1 | DMET | 1 | 3.06 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | Thursday (via template) |
-| **7** | `64-20007` | **Salma Khaled Ramadan** | `salma.khaled@student.guc.edu.eg` | 3 | CS | 3 | 3.59 | `GOOD_ACADEMIC_STANDING` | `Not Assigned` | — |
-| **8** | `64-20008` | **Yasmin Wael Nabil** | `yasmin.wael@student.guc.edu.eg` | 5 | DMET | 5 | 2.73 | `GOOD_ACADEMIC_STANDING` | `Not Assigned` | — |
+| **7** | `64-20007` | **Salma Khaled Ramadan** | `salma.khaled@student.guc.edu.eg` | 3 | CS | 3 | 3.59 | `GOOD_ACADEMIC_STANDING` | `null` (shown as "—") | — |
+| **8** | `64-20008` | **Yasmin Wael Nabil** | `yasmin.wael@student.guc.edu.eg` | 5 | DMET | 5 | 2.73 | `GOOD_ACADEMIC_STANDING` | `null` (shown as "—") | — |
 | **9** | `64-20009` | **Omar Reda Ibrahim** | `omar.reda@student.guc.edu.eg` | 7 | CS | 1 | 3.93 | `PROBATION` | `Schedule Assigned` | Thursday |
-| **10** | `64-20010` | **Heba Mohamed Tarek** | `heba.mohamed@student.guc.edu.eg` | 9 | DMET | 9 | 3.47 | `GOOD_ACADEMIC_STANDING` | `Not Assigned` | — |
+| **10** | `64-20010` | **Heba Mohamed Tarek** | `heba.mohamed@student.guc.edu.eg` | 9 | DMET | 9 | 3.47 | `GOOD_ACADEMIC_STANDING` | `null` (shown as "—") | — |
 | **11** | `64-20011` | **Ziad Ashraf Mahmoud** | `ziad.ashraf@student.guc.edu.eg` | 1 | CS | 1 | 3.50 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | Thursday |
 | **12** | `64-20012` | **Mona Sherif Kamal** | `mona.sherif@student.guc.edu.eg` | 1 | CS | 2 | 3.60 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | Thursday |
 | **13** | `64-20013` | **Kareem Hany Fathy** | `kareem.hany@student.guc.edu.eg` | 1 | CS | 3 | 3.20 | `GOOD_ACADEMIC_STANDING` | `Schedule Assigned` | None (classes Sat–Thu) |
@@ -141,7 +135,7 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 - **How It Works:**
   1. **Automatic Server Boot Scheduler:** 30 seconds after the server starts, `probationService.runDueEvaluations()` evaluates the finished term `Spring 2026` (`termOrdinal: 6078`). Combined with `Winter 2025` (`6077`), Salma reaches **2 consecutive semesters on probation (`streak = 2`)** and automatically receives the `PROBATION_WARNING` email to `salma.elghroury@student.guc.edu.eg` and an in-app notification.
   2. **Manual API Trigger:** Calling `POST /api/probation/evaluate` (which defaults to active term `Winter 2026`, `termOrdinal: 6080`) combines with `Summer 2026` (`6079`) to also trigger the warning email and in-app notification.
-  3. **Reset Helper:** Run `node seed/helping-scripts/reset_probation_demo.js` from `server/` to reset Salma's evaluation and re-demo at any time.
+  3. **Repeating the demo:** run `npm run seed` again to restore Salma's history and clear the evaluation.
 
 ### 6.2 Graduation Plans & Exit Exam Requests (Reqs 103–115)
 - **Pre-Seeded Records:** `graduationPlans.json` (`[]`) and `exitExamRequests.json` (`[]`) are intentionally empty so all requirements 103–115 can be tested live from scratch on **Youssef Ayman Mansour** (`64-10005`, `youssef.ayman@student.guc.edu.eg`, Sem 9 CS, Advisor: **Mina Abdelmassih**).
@@ -186,3 +180,25 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 3. **`CS` · Semester `1` · Group `3`:** 12 slots (`DE 101`, `CSEN 102`, `MATH 103`, `PHYS 101`, `EDPT 201`, `AS 102`)
 4. **`CS` · Semester `7` · Group `1`:** 10 slots (`DMET 502`, `CSEN 701`, `CSEN 702`, `CSEN 703`, `CSEN 704`)
 5. **`DMET` · Semester `3` · Group `1`:** 9 slots (`MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`, `CPS 402`)
+
+---
+
+## 7. Changes made for the test work
+
+| ID | Change |
+| :--- | :--- |
+| S1 | The `Winter 2026` term dates are computed from the day the seed runs, so advising, preference and swap actions are open for hand testing |
+| S2 | Inactive accounts added: student `hossam.medhat@student.guc.edu.eg` (`64-20014`) and advisor `filius.flitwick@guc.edu.eg`, password `Password123!` / `Advisor@123` |
+| S3 | `advisingReason` now uses the Req 59 wording (`Probation`, `More than two failed courses in a season`, `Unattended courses`, `Transfer from another major/university`). "Undeclared major" cannot be seeded because `Student.major` is required |
+| S4 | Advising student `64-10103` Omar Samy Fouad, semester 3, GPA 3.69 (not probation), advisor Hadwa Hassan, `omar.samy@student.guc.edu.eg` |
+| S5 | Advising student `64-10104` Nadine Karim Salem, semester 7, GPA 3.80, `PROBATION`, advisor Nourhan Ahmed, `nadine.karim@student.guc.edu.eg` |
+
+Both new advising students use password `Password123!`, have a 5,000 EGP wallet and a transcript cloned from an existing student.
+
+### Workflow statuses in the seed
+
+Normal students without a schedule have **no status** (`null`, shown as "—"); advising students start at `Not Started`. Ahmed Ali (`64-10001`) is `Processed` (he also has an approved, deferred 4-hour extra-hours request). All values come from `server/constants/statuses.js`.
+
+### Counts used by the tests
+
+16 advising students, 15 normal students, 7 advisor accounts, 1 coordinator, 1 administrator, 77 courses (10 electives). The seed has no slot-change, swap, removal, graduation-plan or exit-exam records: the tests build those states themselves (`testing/helpers/factories.js`).

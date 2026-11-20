@@ -1,3 +1,5 @@
+// Requirements: 117 — real-time notifications
+
 /**
  * Req. 117 — realtime notification delivery (Socket.IO).
  *

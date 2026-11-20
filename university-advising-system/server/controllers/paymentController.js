@@ -1,31 +1,10 @@
+// Requirements: 94 — payment receipts
+
 const Payment = require('../models/Payment');
-const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Student = require('../models/Student');
 const User = require('../models/User');
-const { createReceiptPDF } = require('../utils/receiptPDF');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
-
-// Controller: Tuition and advising payment processing
-exports.getAll = async (req, res, next) => {
-  try {
-    const payments = await Payment.find().sort({ createdAt: -1 });
-    return successResponse(res, payments, 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    const payment = await Payment.findById(req.params.id)
-      .populate('student')
-      .populate('extraHoursRequest');
-    if (!payment) return errorResponse(res, 'Payment not found', 404);
-    return successResponse(res, payment, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
+const { createReceiptPDF } = require('../utils/receiptPdf');
+const { errorResponse } = require('../utils/response');
 
 // Req. 94: Download official payment receipt PDF
 exports.downloadReceiptPDF = async (req, res, next) => {
@@ -86,26 +65,3 @@ exports.downloadReceiptPDF = async (req, res, next) => {
   }
 };
 
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};

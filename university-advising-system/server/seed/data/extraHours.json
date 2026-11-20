@@ -28,7 +28,7 @@
     "status": "APPROVED",
     "coordinatorResponse": "Approved extra hours with deferred billing to next installment.",
     "settlementOption": "INSTALLMENT",
-    "settlementStatus": "DEFERRED",
+    "settlementStatus": "Deferred to Next Installment",
     "isApplied": true
   }
 ]

@@ -726,7 +726,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 2,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "SM 101",
@@ -754,7 +757,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 2,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "CPS 402",
@@ -783,7 +789,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 2,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "RPW 401",
@@ -813,7 +822,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 2,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "DE 101",
@@ -839,7 +851,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 4,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "DE 202",
@@ -867,7 +882,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 4,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "DE 303",
@@ -896,7 +914,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 4,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "DE 404",
@@ -926,7 +947,10 @@
       2,
       3,
       4
-    ]
+    ],
+    "lectureHours": 4,
+    "tutorialHours": 0,
+    "labHours": 0
   },
   {
     "courseCode": "DMET 901",

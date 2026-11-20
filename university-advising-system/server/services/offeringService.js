@@ -1,3 +1,5 @@
+// Requirements: 22–27 — course offering management
+
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
 const AcademicTerm = require('../models/AcademicTerm');

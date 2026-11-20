@@ -878,3 +878,5 @@
 }
 
 .admin-table--static tr:hover td { background: #fff !important; cursor: default; }
+
+.status-failed, .status-awaiting-payment-choice { background: var(--admin-danger-bg); color: var(--admin-danger); border: 1px solid var(--admin-danger-border); }

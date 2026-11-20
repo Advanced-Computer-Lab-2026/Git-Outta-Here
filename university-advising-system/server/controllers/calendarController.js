@@ -1,5 +1,7 @@
+// Requirements: 116 — third-party calendar sync
+
 const calendarService = require('../services/calendarService');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 // Wraps an async action: sends { success, message, data } or a structured error.
 const handle = (action, { status = 200, message = 'Success' } = {}) => async (req, res, next) => {
