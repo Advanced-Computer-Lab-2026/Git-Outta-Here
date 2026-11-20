@@ -42,6 +42,7 @@ const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
+const { buildSlotIndex, linkSlots } = require('../utils/slotLinking');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
@@ -721,6 +722,12 @@ async function seed() {
     console.log('Inserted scheduling preferences');
 
     // 11. Processed Student Schedules
+    // The JSON slots are display copies; link each one to its real CourseSlot (slotId) so seats
+    // are counted, and assigning / moving / removing a student frees and takes the right seats.
+    const slotIndex = await buildSlotIndex([
+      ...new Set(['Winter 2026', ...studentSchedulesData.map((sch) => sch.term).filter(Boolean)]),
+    ]);
+    const linkedSlots = (sch) => linkSlots(sch?.slots || [], sch?.term || 'Winter 2026', slotIndex).slots;
     const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
     const activityLogsToInsert = [];
 
@@ -736,7 +743,7 @@ async function seed() {
                 student: student._id,
                 term: s.term || 'Winter 2026',
                 studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
-                slots: s.slots,
+                slots: linkedSlots(s),
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
               }
@@ -798,7 +805,7 @@ async function seed() {
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
-                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
               ],
@@ -853,6 +860,8 @@ async function seed() {
 
     for (const tpl of templatesToSeed) {
       if (tpl.slots && tpl.slots.length > 0) {
+        // Same linking as the schedules above, so each template knows its seats.
+        tpl.slots = linkSlots(tpl.slots, tpl.term, slotIndex).slots;
         await ScheduleTemplate.findOneAndUpdate(
           { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
           { $set: tpl },
@@ -1225,7 +1234,13 @@ async function seed() {
             totalRemainingCredits: planItem.totalRemainingCredits,
             plannedTerms: resolvedTerms,
             submittedAt: planItem.submittedAt ? new Date(planItem.submittedAt) : undefined,
-            coordinatorResponse: planItem.coordinatorResponse || undefined
+            coordinatorResponse: planItem.coordinatorResponse || undefined,
+            decidedAt: planItem.decidedAt ? new Date(planItem.decidedAt) : undefined,
+            decisionHistory: (planItem.decisionHistory || []).map((h) => ({
+              decision: h.decision,
+              note: h.note,
+              decidedAt: new Date(h.decidedAt)
+            }))
           });
         }
       }
@@ -1255,7 +1270,8 @@ async function seed() {
             courseCode: courseDoc.courseCode,
             reason: exitItem.reason,
             status: exitItem.status || 'PENDING',
-            coordinatorResponse: exitItem.coordinatorResponse || ''
+            coordinatorResponse: exitItem.coordinatorResponse || '',
+            ...(exitItem.createdAt ? { createdAt: new Date(exitItem.createdAt) } : {})
           });
         }
       }

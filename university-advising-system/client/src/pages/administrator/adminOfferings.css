@@ -1922,6 +1922,13 @@
   outline: none;
 }
 
+/* Course offerings grid only: dashed border on hover instead of the yellow fill. */
+.offering-slots-grid .admin-slot-schedule__card:hover,
+.offering-slots-grid .admin-slot-schedule__card:focus-visible {
+  background: transparent;
+  border: 1.5px dashed rgb(124 119 103); /* theme outline */
+}
+
 .admin-slot-schedule__card-header {
   display: flex;
   align-items: center;
@@ -1936,29 +1943,30 @@
   line-height: 1.3;
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .admin-slot-schedule__card-delete {
-  border: none;
-  background: transparent;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1;
-  color: #8c8a82;
-  cursor: pointer;
   width: 24px;
   height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  margin-left: auto;
+  border: 1px solid transparent;
   border-radius: 6px;
-  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+  background: transparent;
+  color: #7c7767;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .admin-slot-schedule__card-delete:hover {
-  color: #dc2626;
-  background: #fee2e2;
-  transform: scale(1.1);
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .admin-slot-schedule__card-delete.is-blocked {
@@ -1967,10 +1975,9 @@
 }
 
 .admin-slot-schedule__card-delete.is-blocked:hover {
-  color: #dc2626;
-  background: #fee2e2;
-  opacity: 0.9;
-  transform: scale(1.1);
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .admin-slot-schedule__meta {
@@ -2687,6 +2694,7 @@
   overflow: hidden;
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .admin-offering-groups__stepper-btn {
   width: 30px;
   height: 32px;
@@ -2695,20 +2703,22 @@
   justify-content: center;
   padding: 0;
   border: 0;
-  background: #fff;
-  color: #171717;
+  background: transparent;
+  color: #7c7767;
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
 
 .admin-offering-groups__stepper-btn:hover:not(:disabled) {
-  background: #f4e7a1;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .admin-offering-groups__stepper-btn:disabled {
-  color: #b8b6ae;
+  color: #cdc6b4;
   cursor: not-allowed;
 }
 

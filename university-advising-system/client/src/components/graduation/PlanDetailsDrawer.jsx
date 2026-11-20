@@ -1,18 +1,20 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { graduationService } from '../../services/graduationService';
 import {
-  STATUS_META,
   advisorName,
+  displayStatus,
   formatDate,
   pluralize,
   studentName
 } from '../../utils/graduationFormat';
 
+const NOTE_LIMIT = 1000;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Read-only view of one graduation plan: who and when, the Coordinator's response, and the term-by-term roadmap.
 // `preview` is the row the user clicked, so the heading appears at once while the courses load.
-export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
+export default function PlanDetailsDrawer({ planId, preview, role, onClose, onDecided }) {
   const titleId = useId();
   const drawerRef = useRef(null);
   const closeRef = useRef(null);
@@ -20,6 +22,12 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+
+  // Req. 113: the Coordinator's decision
+  const [note, setNote] = useState('');
+  const [pendingDecision, setPendingDecision] = useState(null); // 'ACCEPTED' | 'REJECTED' awaiting confirmation
+  const [saving, setSaving] = useState(false);
+  const [decisionError, setDecisionError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,9 +83,37 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
   }, [onClose]);
 
   const shown = plan || preview;
-  const meta = STATUS_META[shown?.status] || { label: shown?.status || '', tone: 'draft' };
+  const meta = displayStatus(shown);
   const student = shown?.student;
   const showAdvisor = role !== 'ADVISOR';
+  const canDecide = role === 'COORDINATOR' && plan?.status === 'SUBMITTED';
+
+  const askToDecide = (decision) => {
+    if (!note.trim()) {
+      setDecisionError('Add a response note before you decide. The advisor and student will see it.');
+      return;
+    }
+    setDecisionError(null);
+    setPendingDecision(decision);
+  };
+
+  const submitDecision = async () => {
+    setSaving(true);
+    setDecisionError(null);
+    try {
+      const updated = await graduationService.decidePlan(plan._id, { decision: pendingDecision, note: note.trim() });
+      onDecided?.(pendingDecision, updated);
+      onClose();
+    } catch (err) {
+      setPendingDecision(null);
+      setDecisionError(
+        err?.response?.status && err.response.status < 500
+          ? err.response?.data?.message || 'The decision could not be saved.'
+          : "Couldn't save the decision. Check your connection and try again."
+      );
+      setSaving(false);
+    }
+  };
 
   return (
     <div
@@ -128,8 +164,25 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
 
           {shown?.coordinatorResponse && (
             <div className="gp-response">
-              <strong>Coordinator&apos;s response</strong>
+              <strong>{shown.status === 'DRAFT' ? 'Returned by the Coordinator' : "Coordinator's response"}</strong>
               {shown.coordinatorResponse}
+            </div>
+          )}
+
+          {plan?.decisionHistory?.length > 1 && (
+            <div className="gp-history">
+              <strong>Earlier decisions</strong>
+              <ul>
+                {[...plan.decisionHistory].reverse().slice(1).map((entry) => (
+                  <li key={`${entry.decidedAt}-${entry.decision}`}>
+                    <span className={`gp-status gp-status--${entry.decision === 'ACCEPTED' ? 'accepted' : 'rejected'}`}>
+                      {entry.decision === 'ACCEPTED' ? 'Accepted' : 'Rejected'}
+                    </span>
+                    <span className="gp-sub">{formatDate(entry.decidedAt)}</span>
+                    <span>{entry.note}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -190,9 +243,68 @@ export default function PlanDetailsDrawer({ planId, preview, role, onClose }) {
         </div>
 
         <footer className="gp-drawer-foot">
-          <button type="button" ref={closeRef} className="gp-btn" onClick={onClose}>
-            Close
-          </button>
+          {canDecide && (
+            <div className="gp-decision">
+              <label htmlFor={`${titleId}-note`} className="gp-decision-label">
+                Response note
+              </label>
+              <textarea
+                id={`${titleId}-note`}
+                className="gp-textarea"
+                rows={3}
+                maxLength={NOTE_LIMIT}
+                value={note}
+                disabled={saving}
+                placeholder="Say why you are accepting or rejecting this plan"
+                onChange={(event) => {
+                  setNote(event.target.value);
+                  if (decisionError) setDecisionError(null);
+                  if (pendingDecision) setPendingDecision(null);
+                }}
+              />
+              <div className="gp-decision-meta">
+                <span>
+                  {pendingDecision === 'REJECTED'
+                    ? 'Rejecting returns the plan to the advisor as a private draft.'
+                    : 'Accepting confirms the student can finish within one year.'}
+                </span>
+                <span>
+                  {note.length}/{NOTE_LIMIT}
+                </span>
+              </div>
+              {decisionError && (
+                <div className="gp-field-error" role="alert">
+                  {decisionError}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="gp-drawer-actions">
+            <button type="button" ref={closeRef} className="gp-btn" onClick={onClose} disabled={saving}>
+              Close
+            </button>
+            {canDecide && !pendingDecision && (
+              <>
+                <button type="button" className="gp-btn" onClick={() => askToDecide('REJECTED')}>
+                  Reject plan
+                </button>
+                <button type="button" className="gp-btn gp-btn--primary" onClick={() => askToDecide('ACCEPTED')}>
+                  Accept plan
+                </button>
+              </>
+            )}
+            {canDecide && pendingDecision && (
+              <>
+                <button type="button" className="gp-btn" onClick={() => setPendingDecision(null)} disabled={saving}>
+                  Back
+                </button>
+                <button type="button" className="gp-btn gp-btn--primary" onClick={submitDecision} disabled={saving}>
+                  {saving ? 'Saving' : pendingDecision === 'ACCEPTED' ? 'Confirm accept' : 'Confirm reject'}
+                </button>
+              </>
+            )}
+          </div>
         </footer>
       </aside>
     </div>

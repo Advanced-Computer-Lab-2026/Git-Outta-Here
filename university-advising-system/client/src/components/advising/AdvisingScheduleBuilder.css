@@ -1192,17 +1192,28 @@
   color: var(--asb-ink);
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .asb-modal-close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  border: none;
-  font-size: 24px;
-  color: var(--asb-muted);
-  cursor: pointer;
+  color: #7c7767;
   line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  font-size: 22px;
 }
 
 .asb-modal-close:hover {
-  color: var(--asb-ink);
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .asb-modal-body {

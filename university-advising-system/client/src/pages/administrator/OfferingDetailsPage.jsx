@@ -756,6 +756,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount - 1)}
                 disabled={targetGroupCount <= 1}
                 aria-label="Decrease group count"
+                title="One group fewer"
               >
                 &minus;
               </button>
@@ -774,6 +775,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount + 1)}
                 disabled={targetGroupCount >= 30}
                 aria-label="Increase group count"
+                title="One more group"
               >
                 +
               </button>
@@ -795,16 +797,18 @@ export default function OfferingDetailsPage() {
           </div>
         )}
 
-        <CourseSlotSchedule
-          slots={slots}
-          onSlotClick={(slot) => {
-            setActionError('');
-            setSlotEditingData(slot);
-            setIsSlotModalOpen(true);
-          }}
-          onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
-          onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
-        />
+        <div className="offering-slots-grid">
+          <CourseSlotSchedule
+            slots={slots}
+            onSlotClick={(slot) => {
+              setActionError('');
+              setSlotEditingData(slot);
+              setIsSlotModalOpen(true);
+            }}
+            onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
+            onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
+          />
+        </div>
       </section>
 
       {/* Add / Edit Slot Modal */}

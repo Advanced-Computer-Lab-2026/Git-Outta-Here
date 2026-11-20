@@ -17,9 +17,9 @@ const navigationGroups = [
   },
   {
     key: 'people',
-    label: 'People',
+    label: 'Students',
     items: [
-      { to: '/advisor/students', label: 'Students' },
+      { to: '/advisor/students', label: 'Advisees' },
     ],
   },
   {
@@ -34,9 +34,9 @@ const navigationGroups = [
     key: 'requests',
     label: 'Manage Requests',
     items: [
-      { to: '/advisor/requests/slot-changes', label: 'Slot Change Requests' },
-      { to: '/advisor/requests/extra-hours', label: 'Extra Hours Requests' },
-      { to: '/advisor/requests/exit-exams', label: 'Exit Exam Requests' },
+      { to: '/advisor/requests/slot-changes', label: 'Slot Change' },
+      { to: '/advisor/requests/extra-hours', label: 'Extra Hours' },
+      { to: '/advisor/requests/exit-exams', label: 'Exit Exam' },
     ],
   },
 ];

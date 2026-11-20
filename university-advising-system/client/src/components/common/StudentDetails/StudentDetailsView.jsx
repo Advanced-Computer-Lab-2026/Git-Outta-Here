@@ -4,6 +4,7 @@ import api from '../../../services/api';
 import { advisorService } from '../../../services/advisorService';
 import { coordinatorService } from '../../../services/coordinatorService';
 import { studentService } from '../../../services/studentService';
+import { termService } from '../../../services/termService';
 import { formatDateTime } from '../../../utils/dateUtils';
 import {
   formatAcademicStanding,
@@ -91,6 +92,7 @@ function BachelorProjectModal({
             onClick={onClose}
             disabled={bachelorSubmitting}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
@@ -221,6 +223,7 @@ function AssignAdvisorModal({
             onClick={onClose}
             disabled={Boolean(busyAdvisorId)}
             aria-label="Close modal"
+            title="Close"
           >
             &times;
           </button>
@@ -742,7 +745,10 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     setCreatingDraft(true);
     setDraftError('');
     try {
-      const result = await coordinatorService.createDraftSchedule(student.studentId, 'Winter 2026');
+      const termBody = await termService.getActive();
+      const currentTermName = termBody?.data?.name;
+      if (!currentTermName) throw new Error('No active term is set.');
+      const result = await coordinatorService.createDraftSchedule(student.studentId, currentTermName);
       const prefs = result?.preferences;
       if (prefs && prefs.hasSubmittedPreferences) {
         setDraftPreferences({

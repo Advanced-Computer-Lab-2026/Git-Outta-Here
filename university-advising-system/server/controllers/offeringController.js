@@ -33,6 +33,7 @@ exports.getOfferings = handle(async (req) => {
       major: req.query.major,
       semester: req.query.semester,
       status,
+      skipConflicts: req.query.skipConflicts === 'true',
     }),
   };
 });

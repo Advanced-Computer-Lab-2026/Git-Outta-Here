@@ -5,6 +5,7 @@ import { scheduleService } from '../../services/scheduleService';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import '../../pages/administrator/adminStudents.css';
+import '../../components/common/StudentFilters/StudentsPageStyles.css';
 
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
@@ -74,25 +75,19 @@ export default function StudentRegisteredCourses() {
     },
     {
       key: 'creditHours',
-      title: 'Credit Hours',
-      minWidth: 140,
+      title: (
+        <>
+          Credit Hours <span style={{ fontWeight: 600, color: '#383838' }}>(Total: {totalCH} hrs)</span>
+        </>
+      ),
+      minWidth: 240,
       render: (val) => `${val ?? 0} hrs`,
     },
   ];
 
   return (
     <div className="admin-students" style={{ paddingBottom: '2rem' }}>
-      <header className="admin-students__heading">
-        <p>Academic</p>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-          <h2>Registered Courses</h2>
-          <span style={{ color: '#383838', fontSize: '18px', fontWeight: 600 }}>
-            · Total: {totalCH} Credit Hours
-          </span>
-        </div>
-      </header>
-
-      {/* Search & Filters */}
+      {/* Search & Filters (same shared bar and tags as the students list) */}
       <div className="admin-students__filters admin-students__filters--students sf-toolbar">
         <div className="admin-students__search sf-field sf-field--grow">
           <label htmlFor="course-search">Search Registered Courses</label>
@@ -105,7 +100,6 @@ export default function StudentRegisteredCourses() {
         </div>
       </div>
 
-      {/* Active Filter Chips */}
       {searchQuery.trim() && (
         <div className="admin-students__active-filters sf-active">
           <span className="admin-students__filter-chip sf-chip">
@@ -141,7 +135,7 @@ export default function StudentRegisteredCourses() {
           columns={columns}
           data={filteredCourses}
           keyField="courseCode"
-          className="admin-students__table"
+          className="admin-students__table sf-table"
           onRowClick={(row) =>
             navigate(`/student/registered-courses/${encodeURIComponent(row.courseCode)}`, {
               state: { course: row },

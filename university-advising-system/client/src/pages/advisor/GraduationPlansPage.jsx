@@ -5,7 +5,7 @@ import StudentFilterDrawer, { StudentFilterTrigger } from '../../components/comm
 import '../../components/common/StudentFilters/StudentFilterDrawer.css';
 import '../../components/common/StudentFilters/StudentsPageStyles.css';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
-import { STATUS_META, statusLabel } from '../../utils/graduationFormat';
+import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
@@ -700,7 +700,7 @@ export default function AdvisorGraduationPlansPage() {
                       <td>
                         {planStatus === 'NO_PLAN'
                           ? <span className="gp-status gp-status--draft">No plan yet</span>
-                          : <span className={`gp-status gp-status--${(STATUS_META[planStatus] || {}).tone || 'draft'}`}>{statusLabel(planStatus)}</span>}
+                          : <span className={`gp-status gp-status--${displayStatus(row.plan).tone}`}>{displayStatus(row.plan).label}</span>}
                       </td>
                       <td>{row.plan ? `${row.plan.totalRemainingCredits} credits` : '—'}</td>
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>

@@ -345,3 +345,43 @@
     min-width: 840px;
   }
 }
+
+
+/* Student's own Weekly Schedule: download icon at the top right inside the white card. */
+.weekly-schedule-print-target.acct-schedule__card {
+  position: relative;
+}
+
+.weekly-schedule__card-tools {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
+.weekly-schedule__icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #7c7767;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.weekly-schedule__icon-btn:hover {
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.weekly-schedule__icon-btn:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}

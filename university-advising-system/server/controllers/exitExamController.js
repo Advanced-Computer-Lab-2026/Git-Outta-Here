@@ -155,3 +155,19 @@ exports.getAllExitExamRequests = async (req, res, next) => {
     next(err);
   }
 };
+
+// Req. 115: the exit-exam requests an Advisor submitted for the signed-in student, with status and the Coordinator's response.
+exports.getMyExitExamRequests = async (req, res, next) => {
+  try {
+    const student = await Student.findOne({ user: req.user.id || req.user._id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+
+    const requests = await ExitExamRequest.find({ student: student._id })
+      .populate({ path: 'course', select: 'courseCode courseName creditHours' })
+      .populate({ path: 'advisor', select: 'user', populate: { path: 'user', select: 'fullName' } })
+      .sort({ createdAt: -1 });
+    return successResponse(res, requests, 'Exit exam requests fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
