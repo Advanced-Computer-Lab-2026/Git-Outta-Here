@@ -38,6 +38,12 @@ router.post('/students/:studentIdentifier/create-draft-schedule', auth, role(['A
 router.post('/students/:studentIdentifier/add-mandatory-courses', auth, role(['ADVISOR', 'COORDINATOR']), controller.addMandatoryCourses);
 router.post('/students/:studentIdentifier/add-bachelor-project', auth, role(['ADVISOR', 'COORDINATOR']), controller.addBachelorProject);
 router.post('/students/:studentIdentifier/request-mandatory-course-removal', auth, role(['ADVISOR']), controller.requestMandatoryCourseRemoval);
+// Req. 69 — Coordinator removes a mandatory course directly; Reqs. 63, 69 — put a removed course back
+router.post('/students/:studentIdentifier/remove-mandatory-course', auth, role(['COORDINATOR']), controller.removeMandatoryCourseDirectly);
+router.post('/students/:studentIdentifier/restore-mandatory-course', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.restoreMandatoryCourse);
+// Reqs. 59, 60 — Bachelor-project eligibility with reasons, and the draft's bachelor decision
+router.get('/students/:studentIdentifier/bachelor-eligibility', auth, role(['ADVISOR', 'COORDINATOR']), controller.getBachelorEligibility);
+router.put('/students/:studentIdentifier/draft/bachelor-decision', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.saveBachelorDecision);
 
 // Requirement 71 — Add an eligible non-mandatory course to an advising student's draft schedule
 // Needed to attach elective or non-mandatory courses to a draft schedule with prerequisite and credit ceiling validation

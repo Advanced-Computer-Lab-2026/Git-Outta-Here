@@ -40,7 +40,12 @@ function formatDate(value) {
 
 
 
-export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false }) {
+/**
+ * accountLook: use the student's own page look (no titles, card with the term heading) for a staff page too.
+ * cardAction: content shown at the card's top right, where the student's download icon sits (for example
+ *   the schedule builder's Reopen button on a processed schedule).
+ */
+export default function WeeklySchedule({ adminView = false, studentId: studentIdOverride, embedded = false, accountLook = false, cardAction = null }) {
   const auth = useAuth() || {};
   const user = auth.user || {};
   const params = useParams();
@@ -197,12 +202,15 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const subtitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: ${schedule.term || '—'}`;
   const showDownload = isStudent && schedule.scheduleStatus === 'Processed';
   // The student's own page uses the account-page look: no titles, download as an icon in the card.
-  const studentView = isStudent && !embedded;
+  const studentView = (isStudent || accountLook) && !embedded;
   const studentTitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}${schedule.term || '—'}`;
 
   const scheduleCard = (
     <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
-      {studentView && showDownload && (
+      {studentView && cardAction && (
+        <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
+      )}
+      {studentView && !cardAction && showDownload && (
         <div className="weekly-schedule__card-tools no-print">
           <button
             type="button"

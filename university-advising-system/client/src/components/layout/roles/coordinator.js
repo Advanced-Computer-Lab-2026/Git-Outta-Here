@@ -1,3 +1,5 @@
+import { scheduleBuilderBackTarget } from './scheduleBuilderBack';
+
 const navigationGroups = [
   {
     key: 'overview',
@@ -70,9 +72,13 @@ const coordinatorShellConfig = {
   endPaths: ['/coordinator/dashboard'],
   syncOpenGroup: false,
   getPageTitle,
-  // Back returns to the previous page. With no history (page opened directly), go to the dashboard.
-  onBack: ({ navigate }) => {
-    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+  // Back returns to the previous page. Inside a student's schedule builder it is the previous builder page
+  // (Slots -> Eligible -> Mandatory -> the student list). With no history (page opened directly), go to the
+  // dashboard.
+  onBack: ({ navigate, pathname, search }) => {
+    const builderTarget = scheduleBuilderBackTarget('/coordinator/schedule-builder', pathname, search);
+    if (builderTarget) navigate(builderTarget);
+    else if (window.history.state && window.history.state.idx > 0) navigate(-1);
     else navigate('/coordinator/dashboard');
   },
   backLabel: 'Back to previous section',

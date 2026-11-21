@@ -235,12 +235,13 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
       assignedCount: 0,
     });
 
-    // Fast batch seed: complete other curriculum core courses once for testStudent
+    // Fast batch seed: complete the other curriculum courses that can be mandatory (core and humanities,
+    // Reqs. 61, 63) once for testStudent, so none of them is left unattended.
     const otherCoreCourses = await Course.find({
       status: 'ACTIVE',
       faculty: testStudent.faculty,
       major: { $in: [testStudent.major, 'BOTH'] },
-      courseType: 'core',
+      courseType: { $in: ['core', 'huma'] },
     });
     const recordsToInsert = otherCoreCourses
       .filter((c) => c.courseCode !== prereqCourse.courseCode)

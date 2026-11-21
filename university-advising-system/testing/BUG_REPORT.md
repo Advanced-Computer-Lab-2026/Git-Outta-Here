@@ -1,6 +1,6 @@
 # Backend Bug Report (found while writing the tests, all fixed)
 
-The tests found 37 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (830 tests, in-memory MongoDB, nothing touches real data).
+The tests found 38 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (845 tests, in-memory MongoDB, nothing touches real data).
 
 ## Summary
 
@@ -8,7 +8,7 @@ The tests found 37 backend bugs. Each was first registered as a known failing te
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
 | High | 11 | 11 |
-| Medium | 19 | 19 |
+| Medium | 20 | 20 |
 | Low | 6 | 6 |
 
 ## Bugs and fixes
@@ -52,6 +52,7 @@ The tests found 37 backend bugs. Each was first registered as a known failing te
 | BUG-035 | Advisors | 14 | TC-227 | After reassignment the previous advisor could still edit the draft. | Low | New `assignedAdvisorMiddleware` on the draft write routes: an advisor edits only their own students' drafts (coordinators unaffected). |
 | BUG-036 | Bachelor project | 60 | TC-411 | The project did not go through the extra-hours flow. | Medium | Adding it raises a `PENDING` extra-hours request for BACH801 (6 hours at EGP 800), once per term. |
 | BUG-037 | Extra hours | 93, 95 | TC-439 | A declined payment never became `Failed`. | Low | A declined card sets `settlementStatus` to `Failed` and records `PAYMENT_FAILED`; the student can retry or defer (`Failed` still counts as awaiting payment in the workflow status). |
+| BUG-038 | Mandatory removal | 64 | TC-469 | An advisor could send any number of `PENDING` requests for the same course, and could request the removal of a course that was already removed. | Medium | `requestMandatoryCourseRemoval` answers 409 while a request for the course is `PENDING` or its approved removal still applies; a new request after a rejection is still allowed (TC-470). |
 
 ## Access-control hardening done afterwards
 
@@ -66,6 +67,12 @@ While documenting every route, endpoints that were unused by the client and open
 - A payment decline leaves the request in settlement status `Failed` instead of `Awaiting Payment Choice` (BUG-037).
 - Extra-hours refunds need a prior cancel (BUG-026); the client flow that cancels first is unchanged.
 - `scripts/migrateStatuses.js` (stored statuses -> requirement values) has still not been run against any real database.
+- A second removal request for a course that already has a `PENDING` request answers 409 (BUG-038).
+- Validation no longer reports mandatory courses left out of the draft (`MISSING_MANDATORY_COURSE` is gone): the advisor chooses how many credit hours the student takes, so they do not block Send for review (TC-480). Adding eligible courses still waits until every mandatory course is added or removed.
+- Changing or removing a draft slot that was saved without its `slotId` (seeded drafts) now works: the entry is matched by course, component and group (TC-479).
+- Reopening a processed schedule that has no draft rebuilds the draft from the processed schedule instead of answering 404 (TC-478).
+- Unattended humanities courses are now mandatory like unattended core courses (TC-477); before, only core courses could be unattended mandatory courses.
+- `GET /api/advisors/mandatory-candidates/:id` now also returns `removal` on every listed course and a `removedCourses` list; the existing fields are unchanged.
 
 ## Other observations (not changed)
 

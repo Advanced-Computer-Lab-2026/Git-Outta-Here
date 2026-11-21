@@ -64,8 +64,9 @@ The primary handler for academic records and student management.
   - **Logic**: 
     1. Identifies failed courses (status `FAILED` or grade `F/FF`) that haven't been waived via an approved `MandatoryCourseRemovalRequest`.
     2. Identifies unattended mandatory courses (required courses for the major that have never been attempted).
+    3. Attaches `removal` (the latest removal request of the course, from `advisingService.getRemovalStatusByCourse`) to every listed course, and returns `removedCourses` for the courses whose approved removal still applies (approvals with `restoredAt` set no longer count) and `failedCourseCodes`. The student and the active term are read together, and the removal history and the removed courses' details (populated on the removals) come in the same parallel batch as the records, curriculum and offerings.
 - `requestMandatoryCourseRemoval(req, res, next)`
-  - **Logic**: Resolves the advisor and student from the route identifier, checks the reason with `advisingService.validateRemovalReason`, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
+  - **Logic**: Resolves the advisor and student from the route identifier, checks the reason with `advisingService.validateRemovalReason`, refuses with `409` when the course already has a `PENDING` request or an approved removal that still applies, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
   - **Returns**: `200 OK` with the created request.
 
 #### `graduationController.js` (Req. 103-107, 110-114, 120)

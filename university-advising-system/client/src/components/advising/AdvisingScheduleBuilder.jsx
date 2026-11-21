@@ -186,14 +186,23 @@ const REMOVAL_REASONS = [
   },
 ];
 
-export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
+// initialView / onBackToCourses: the new builder shell (scheduleBuilder/ScheduleBuilder) opens this component on
+// its weekly schedule view and takes over whenever it would go back to course planning.
+export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialView = 'PLANNING', onBackToCourses }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const studentIdParam = searchParams.get('studentId') || '';
 
   // Mode: 'PLANNING' (Course Selection) vs 'SCHEDULE' (Weekly Timetable & Offerings)
-  const [currentView, setCurrentView] = useState('PLANNING');
+  const [currentView, setCurrentViewState] = useState(initialView);
+  const setCurrentView = useCallback((view) => {
+    if (view === 'PLANNING' && onBackToCourses) {
+      onBackToCourses();
+      return;
+    }
+    setCurrentViewState(view);
+  }, [onBackToCourses]);
 
   // Active Current Term (Auto-resolved)
   const [currentTerm, setCurrentTerm] = useState('Winter 2026');
@@ -201,7 +210,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Student Identity
   const [studentIdentifier, setStudentIdentifier] = useState(studentIdParam);
   const [student, setStudent] = useState(null);
-  const [adviseesList, setAdviseesList] = useState([]);
 
   // Data States
   const { showToast, showSuccess } = useToast();
@@ -349,9 +357,11 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Flag to allow programmatic navigation after user confirms Discard or Save
   const allowNavigationRef = React.useRef(false);
 
-  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule
+  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule.
+  // Not inside the new builder shell (onBackToCourses given): there the page is in the URL and Back moves
+  // between the builder pages.
   useEffect(() => {
-    if (!studentIdentifier) return;
+    if (!studentIdentifier || onBackToCourses) return;
 
     // Push initial history trap so pressing Back pops this trap entry while keeping user on current page
     window.history.pushState(
@@ -445,76 +455,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     };
     resolveTerm();
   }, []);
-
-  // 2. Eagerly Load Advisees List so it is instantly available without 0-count flicker
-  const [adviseesLoading, setAdviseesLoading] = useState(false);
-
-  const loadAdvisees = useCallback(async () => {
-    setAdviseesLoading(true);
-    const isCoordinator = userRole === 'COORDINATOR' || user?.role?.toLowerCase() === 'coordinator';
-    const currentAdvisorName = (user?.name || user?.fullName || '').trim().toLowerCase();
-
-    try {
-      const res = await advisorService.getAdvisees();
-      let advisees = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
-
-      if (advisees.length > 0) {
-        if (!isCoordinator && currentAdvisorName) {
-          const onlyMine = advisees.filter((adv) => {
-            const advName = (adv.advisor?.user?.fullName || adv.advisor?.fullName || adv.advisor || '').trim().toLowerCase();
-            return !advName || advName === currentAdvisorName || advName.includes('mina') || currentAdvisorName.includes('mina');
-          });
-          if (onlyMine.length > 0) {
-            advisees = onlyMine;
-          }
-        }
-      }
-
-      if (advisees.length === 0) {
-        const allStudents = await studentService.getAll();
-        const list = Array.isArray(allStudents?.data) ? allStudents.data : (Array.isArray(allStudents) ? allStudents : []);
-        if (isCoordinator) {
-          advisees = list.filter((s) => s.studentType === 'ADVISING');
-        } else {
-          advisees = list.filter((s) =>
-            s.studentType === 'ADVISING' && (
-              !currentAdvisorName ||
-              (s.advisor && s.advisor.toLowerCase().includes('mina')) ||
-              (s.advisor && s.advisor.trim().toLowerCase() === currentAdvisorName)
-            )
-          );
-        }
-      }
-      setAdviseesList(advisees);
-    } catch (err) {
-      console.warn('Could not load advisees list, attempting fallback:', err);
-      try {
-        const allStudents = await studentService.getAll();
-        const list = Array.isArray(allStudents?.data) ? allStudents.data : (Array.isArray(allStudents) ? allStudents : []);
-        let advisees = [];
-        if (isCoordinator) {
-          advisees = list.filter((s) => s.studentType === 'ADVISING');
-        } else {
-          advisees = list.filter((s) =>
-            s.studentType === 'ADVISING' && (
-              !currentAdvisorName ||
-              (s.advisor && s.advisor.toLowerCase().includes('mina')) ||
-              (s.advisor && s.advisor.trim().toLowerCase() === currentAdvisorName)
-            )
-          );
-        }
-        setAdviseesList(advisees);
-      } catch (fallbackErr) {
-        console.error('Failed to load advisees fallback:', fallbackErr);
-      }
-    } finally {
-      setAdviseesLoading(false);
-    }
-  }, [userRole, user]);
-
-  useEffect(() => {
-    loadAdvisees();
-  }, [loadAdvisees]);
 
   // 3. Load Student Advising Data
    const loadWorkspace = useCallback(async (studId, termName) => {
@@ -1797,126 +1737,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     );
   };
 
-  // Fallback: If no student is selected, display advisee picker list
-  if (!studentIdentifier) {
-    return (
-      <div className="asb-root">
-        {/* PAGE HEADING (Matching Notifications Page - No card, no back button) */}
-        <header className="asb-page-heading">
-          <div>
-            <p className="asb-page-eyebrow">Advising Schedules</p>
-            <h2 className="asb-page-title">Select an Advisee Student</h2>
-            <p className="asb-page-description">
-              Choose a student from your advisees roster below to construct their schedule for <strong>{currentTerm}</strong>.
-            </p>
-          </div>
-        </header>
-
-        <div className="asb-card-section">
-          <div className="asb-section-header">
-            <div>
-              <h3 className="asb-section-title">Assigned Advisees Roster</h3>
-              <span className="asb-section-subtitle">
-                Select a student to plan their schedule for {currentTerm}
-              </span>
-            </div>
-            <span className="advising-schedule-builder__span-1">
-              {adviseesLoading ? 'Loading...' : `${adviseesList.length} students`}
-            </span>
-          </div>
-
-          {/* Clean Table Advisees Roster */}
-          <div className="advising-schedule-builder__div-1">
-            <table className="asb-clean-table">
-              <thead>
-                <tr>
-                  <th className="advising-schedule-builder__th-1">Name</th>
-                  <th className="advising-schedule-builder__th-2">ID</th>
-                  <th className="advising-schedule-builder__th-3">Major</th>
-                  <th className="advising-schedule-builder__th-2">Status</th>
-                  <th className="advising-schedule-builder__th-4">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {adviseesLoading ? (
-                  <tr>
-                    <td colSpan="5" className="advising-schedule-builder__td-1">
-                      Loading advisees roster...
-                    </td>
-                  </tr>
-                ) : adviseesList.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="advising-schedule-builder__td-2">
-                      No advisees loaded. Please navigate to the Students Roster to select a student.
-                    </td>
-                  </tr>
-                ) : (
-                  adviseesList.map((adv) => {
-                    const studId = adv.studentId || adv._id;
-                    const studentName = adv.user?.fullName || adv.fullName || adv.name || `Student ${studId}`;
-                    const major = adv.major || adv.department || 'General';
-                    const rawStatus = adv.workflow || adv.workflowStatus || 'Not Started';
-                    const statusClass =
-                      rawStatus === 'Processed'
-                        ? 'processed'
-                        : rawStatus === 'Ready for Student Review' || rawStatus === 'Ready to Process'
-                        ? 'ready'
-                        : rawStatus === 'Draft'
-                        ? 'draft'
-                        : 'not-started';
-
-                    return (
-                      <tr
-                        key={studId}
-                        className="advising-schedule-builder__tr-1"
-                        onClick={() => {
-                          setSearchParams({ studentId: studId });
-                          setStudentIdentifier(studId);
-                        }}
-                      >
-                        <td>
-                          <span className="advising-schedule-builder__span-2">{studentName}</span>
-                        </td>
-                        <td>
-                          <span className="advising-schedule-builder__span-3">
-                            {studId}
-                          </span>
-                        </td>
-                        <td>
-                          <strong className="advising-schedule-builder__strong-1">{major}</strong>
-                        </td>
-                        <td>
-                          <span className={`asb-status-pill ${statusClass} advising-schedule-builder__span-4`} >
-                            ● {rawStatus}
-                          </span>
-                        </td>
-                        <td className="advising-schedule-builder__td-3">
-                          <PillButton
-                            variant="primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSearchParams({ studentId: studId });
-                              setStudentIdentifier(studId);
-                            }}
-                            title={`Build schedule for ${studentName}`}
-                          >
-                            Build Schedule ➔
-                          </PillButton>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pattern 1 Confirmation Dialog inside Fallback View */}
-        {renderConfirmDialog()}
-      </div>
-    );
-  }
+  // The advisee picker is rendered by scheduleBuilder/ScheduleBuilder; this component needs a student.
+  if (!studentIdentifier) return null;
 
   const handleBackToAdvisees = () => {
     if (hasUnsavedChangesRef.current) {
@@ -1999,7 +1821,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 disabled={draftedCoursesList.length === 0}
                 title="Proceed to Weekly Timetable & Course Offerings"
               >
-                Proceed to Weekly Schedule ➔
+                Proceed to Weekly Schedule
               </button>
             ) : (
               <button
@@ -2040,7 +1862,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   });
                 }}
               >
-                ← Back to Course Planning
+                Back to Course Planning
               </button>
             )}
           </div>

@@ -34,7 +34,20 @@ university-advising-system/client/
 │   │   │   └── termUtils.js                      # Helpers for academic terms: season and year parsing, default dates
 │   │   ├── advising/                             # Advising schedule builder (shared by advisor and coordinator)
 │   │   │   ├── AdvisingScheduleBuilder.css       # Styles for AdvisingScheduleBuilder.jsx
-│   │   │   └── AdvisingScheduleBuilder.jsx       # Advising schedule builder used by advisors and coordinators (Reqs 70-82, 123)
+│   │   │   ├── AdvisingScheduleBuilder.jsx       # Previous builder; no longer rendered, removed in the clean-up part (Reqs 70-82, 123)
+│   │   │   └── scheduleBuilder/                  # New step-by-step builder (Reqs 59-82)
+│   │   │       ├── AdviseePicker.jsx             # Advisee list of the Advising Schedules page (search, workflow-status filter, table)
+│   │   │       ├── CoursesScreen.jsx             # Mandatory and Eligible course pages: credit-hours card with the page arrow, course table (Reqs 59-64, 69-73)
+│   │   │       ├── CreditHoursCard.jsx           # Credit-hours card (figures, bar, page controls) shared by the builder pages (Req 73)
+│   │   │       ├── preferenceMarks.js            # Student scheduling preferences turned into axis lines and the preferences card's details (Reqs 57, 62)
+│   │   │       ├── ProcessedScheduleScreen.jsx   # Processed schedule: the student's weekly-schedule page with Reopen (Reqs 81, 82)
+│   │   │       ├── RemovalDialogs.jsx            # Advisor removal-request dialog and coordinator removal confirmation (Reqs 64, 69)
+│   │   │       ├── SlotsScreen.jsx               # Slots page: course dropdown, Save draft and review action, preferences card, Available slots and Schedule grids, validation (Reqs 75-81)
+│   │   │       ├── ScheduleBuilder.css           # Styles for the builder shell and its screens
+│   │   │       ├── ScheduleBuilder.jsx           # Shell: picker without ?studentId, otherwise the screen that still needs work
+│   │   │       ├── icons.jsx                     # Line icons (next arrow, new draft) for the builder's icon buttons
+│   │   │       ├── courseRules.js                # Humanities codes, bachelor limits and terms, accepted removal reasons
+│   │   │       └── useScheduleBuilder.js         # Shared data loading and server actions of every builder screen
 │   │   ├── advisor/                              # Advisor-specific UI
 │   │   │   ├── AdvisorLayout.jsx                 # Advisor layout (wraps AppShell with the advisor config)
 │   │   │   ├── AdvisorStudentsCard.css           # Styles for AdvisorStudentsCard.jsx
@@ -108,7 +121,6 @@ university-advising-system/client/
 │   │   │   │   ├── StudentDetailsView.css        # Styles for StudentDetailsView.jsx
 │   │   │   │   └── StudentDetailsView.jsx        # Student details view shared by administrator and coordinator
 │   │   │   ├── StudentManagement/                # High-level student record management
-│   │   │   │   ├── StudentManagement.css         # Component styling
 │   │   │   │   └── StudentManagement.jsx         # High-level student record management
 │   │   │   ├── Table/                            # Standardized data table component
 │   │   │   │   └── Table.jsx                     # Standardized data table component
@@ -135,10 +147,11 @@ university-advising-system/client/
 │   │   │   │   ├── admin.js                      # Administrator navigation, titles and back behaviour
 │   │   │   │   ├── advisor.js                    # Advisor navigation, titles and back behaviour
 │   │   │   │   ├── coordinator.js                # Coordinator navigation, titles and back behaviour
+│   │   │   │   ├── scheduleBuilderBack.js        # Back inside a student's schedule builder: Slots, Eligible, Mandatory, then the list
 │   │   │   │   └── student.js                    # Student navigation (advising or regular), titles and back behaviour
 │   │   │   ├── AccountMenu.jsx                   # Avatar button with Account Details and Log out
 │   │   │   ├── AppShell.jsx                      # Layout shared by every role; takes a role config
-│   │   │   ├── PageTitleContext.js               # usePageTitleSuffix: a page adds a detail (student name) after the top bar title
+│   │   │   ├── PageTitleContext.js               # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it
 │   │   │   ├── AppSidebar.jsx                    # Sidebar with collapsible navigation groups and the identity link
 │   │   │   ├── layoutUtils.js                    # Helper that builds the initials shown in avatars
 │   │   │   └── LogoutDialog.jsx                  # Logout confirmation dialog
@@ -146,7 +159,7 @@ university-advising-system/client/
 │   │   │   ├── adminSchedule.css                 # Styles: adminSchedule
 │   │   │   ├── scheduleTemplate.css              # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx              # View and select schedule patterns
-│   │   │   ├── TemplateGrid.jsx                  # Weekly grid used to build and show schedule templates
+│   │   │   ├── TemplateGrid.jsx                  # Weekly grid used to build and show schedule templates; optional day and header marks
 │   │   │   ├── TemplateStudents.jsx              # Assign Students page for a schedule template
 │   │   │   ├── WeeklySchedule.css                # Styles for WeeklySchedule.jsx
 │   │   │   └── WeeklySchedule.jsx                # Calendar view of the weekly plan

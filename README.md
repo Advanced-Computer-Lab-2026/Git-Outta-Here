@@ -48,8 +48,8 @@ Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.
 
 ## 🚀 Features
 - **Student**: weekly schedule and registered courses; whole-schedule swaps and single-slot change requests; advising schedule review; graduation plan and exit-exam status; transcripts (JSON and PDF); wallet, extra-hours payment (wallet, card or installment deferral) and refund history; Google Calendar sync and `.ics` export; live notifications.
-- **Advisor**: advisee roster with workflow status; schedule builder with clash, capacity, prerequisite and credit-limit checks; mandatory-course removal requests; extra-hours requests; bachelor project; scheduling preferences; graduation plans and exit-exam requests; advising-deadline reminders.
-- **Coordinator**: student list, search and filters; advisor management and student-advisor assignment; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals, slot changes, graduation plans and exit exams; financial reversals; activity history.
+- **Advisor**: advisee roster with workflow status; schedule builder with clash, capacity, prerequisite and credit-limit checks; mandatory-course removal requests (one open request per course; a removed course can be put back); extra-hours requests; bachelor project with eligibility reasons and a saved Winter/Spring decision; scheduling preferences; graduation plans and exit-exam requests; advising-deadline reminders.
+- **Coordinator**: student list, search and filters; advisor management and student-advisor assignment; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals (or removing a mandatory course directly), slot changes, graduation plans and exit exams; financial reversals; activity history.
 - **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings; user accounts.
 - **System**: role-based access control, immediate loss of access when an account is deactivated, requirement-driven status values, audit trail, probation evaluation and warnings, email and in-app notifications.
 

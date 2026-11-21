@@ -1,7 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getAuthToken } from '../../services/authStorage';
-import { advisorService } from '../../services/advisorService';
 import { studentService } from '../../services/studentService';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -43,7 +42,6 @@ export default function StudentDetailsPage() {
   const [advisingStatus, setAdvisingStatus] = useState(null);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState('');
-  const [canBuildSchedule, setCanBuildSchedule] = useState(false);
 
   const studentKey = useMemo(
     () => student?.studentId || student?.studentID || id,
@@ -82,21 +80,6 @@ export default function StudentDetailsPage() {
         }
         const studentData = result.data;
         setStudent(studentData);
-
-        try {
-          const mine = await advisorService.getAdvisorStudents();
-          const myList = Array.isArray(mine) ? mine : [];
-          const sid = String(studentData.studentId || studentData.studentID || id);
-          const mongo = String(studentData.mongoId || studentData._id || '');
-          const owned = myList.some((s) => {
-            const sSid = String(s.studentId || s.studentID || s.id || '');
-            const sMongo = String(s._id || s.mongoId || '');
-            return (sid && sSid === sid) || (mongo && sMongo === mongo);
-          });
-          setCanBuildSchedule(owned);
-        } catch {
-          setCanBuildSchedule(false);
-        }
 
         loadAdvisingStatusData();
       } catch (err) {
@@ -221,15 +204,6 @@ export default function StudentDetailsPage() {
 
   const actions = (
     <div className="advisor-student-details-page__div-1">
-      {canBuildSchedule && (
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => navigate(`/advisor/schedule-builder?studentId=${encodeURIComponent(studentKey)}`)}
-        >
-          Build schedule
-        </button>
-      )}
       <button
         type="button"
         className="btn btn--secondary advisor-student-details-page__button-1"

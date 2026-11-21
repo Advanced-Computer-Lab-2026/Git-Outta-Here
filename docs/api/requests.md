@@ -37,7 +37,7 @@ Pending slot-change requests with the student's name (used by the coordinator's 
 
 ## Mandatory-course removal requests (`/api/mandatory-courses`)
 
-Statuses: `PENDING`, `APPROVED`, `REJECTED`. All routes are COORDINATOR only.
+Statuses: `PENDING`, `APPROVED`, `REJECTED`. All routes are COORDINATOR only. An approved removal that was undone (`POST /api/advisors/students/:studentIdentifier/restore-mandatory-course`, see [advisors.md](advisors.md)) keeps `APPROVED` and has `restoredAt`/`restoredBy` set; it no longer removes the course. A coordinator can also remove a course directly with `POST /api/advisors/students/:studentIdentifier/remove-mandatory-course`; that removal is stored here as an approved request (`metadata.source: "COORDINATOR_DIRECT"` when no advisor request existed).
 
 ### `GET /requests` (Req. 65-67)
 List with search and filters.
@@ -50,5 +50,5 @@ One request with the student (`studentId`, `fullName`, `gucEmail`, `faculty`, `m
 ### `PATCH /requests/:id/respond` (Req. 69)
 - **Body**: `{ "status": "APPROVED" | "REJECTED", "note": "required" }`.
 - **Rules**: the note is required; only a `PENDING` request can be decided.
-- **Effect**: the decision, note, time and coordinator are stored and the student's workflow status is recalculated. On approval the course is removed from every draft of the student, the seats of its slots are released, and the course can no longer be re-added to a schedule.
+- **Effect**: the decision, note, time and coordinator are stored and the student's workflow status is recalculated. On approval the course is removed from every draft of the student, the seats of its slots are released, and the course cannot be re-added to a schedule unless the removal is undone.
 - **Errors**: `400` invalid status, missing note or already decided; `404` request not found.

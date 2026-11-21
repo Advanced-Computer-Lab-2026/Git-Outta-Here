@@ -85,6 +85,12 @@
   white-space: nowrap;
 }
 
+/* Column with align: 'center' (for example an actions column). */
+.data-table th.data-table__cell--center,
+.data-table td.data-table__cell--center {
+  text-align: center;
+}
+
 /*
  * Variant: card table. The roomier look this table had before the shared look was introduced
  * (16px radius, soft shadow, 16px / 20px cell padding, yellow row hover). It is kept only where the

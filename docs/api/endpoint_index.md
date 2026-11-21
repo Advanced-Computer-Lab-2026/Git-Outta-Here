@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 173 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 177 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -75,6 +75,10 @@ Details: [advisors.md](advisors.md)
 | POST | `/api/advisors/students/:studentIdentifier/add-mandatory-courses` | ADVISOR, COORDINATOR | `addMandatoryCourses` |
 | POST | `/api/advisors/students/:studentIdentifier/add-bachelor-project` | ADVISOR, COORDINATOR | `addBachelorProject` |
 | POST | `/api/advisors/students/:studentIdentifier/request-mandatory-course-removal` | ADVISOR | `requestMandatoryCourseRemoval` |
+| POST | `/api/advisors/students/:studentIdentifier/remove-mandatory-course` | COORDINATOR | `removeMandatoryCourseDirectly` |
+| POST | `/api/advisors/students/:studentIdentifier/restore-mandatory-course` | ADVISOR, COORDINATOR | `restoreMandatoryCourse` |
+| GET | `/api/advisors/students/:studentIdentifier/bachelor-eligibility` | ADVISOR, COORDINATOR | `getBachelorEligibility` |
+| PUT | `/api/advisors/students/:studentIdentifier/draft/bachelor-decision` | ADVISOR, COORDINATOR | `saveBachelorDecision` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/courses` | ADVISOR, COORDINATOR | `addNonMandatoryCourse` |
 | POST | `/api/advisors/students/:studentIdentifier/draft-courses` | ADVISOR, COORDINATOR | `addNonMandatoryCourse` |
 | DELETE | `/api/advisors/students/:studentIdentifier/draft/courses/:courseIdentifier` | ADVISOR, COORDINATOR | `removeNonMandatoryCourse` |

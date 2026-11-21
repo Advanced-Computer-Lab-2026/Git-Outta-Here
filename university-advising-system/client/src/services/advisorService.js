@@ -161,6 +161,21 @@ export const advisorService = {
   // Requirement 64: Request mandatory course removal
   requestMandatoryCourseRemoval: async (studentId, payload) =>
     (await api.post(`/advisors/students/${studentId}/request-mandatory-course-removal`, payload)).data,
+  // Requirement 69: Coordinator removes a mandatory course directly ({ courseId, note? })
+  removeMandatoryCourseDirectly: async (studentId, payload) =>
+    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/remove-mandatory-course`, payload)).data,
+  // Requirements 63, 69: Put a removed course back on the mandatory list ({ courseId })
+  restoreMandatoryCourse: async (studentId, payload) =>
+    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/restore-mandatory-course`, payload)).data,
+  // Advising student profile (same payload as GET /students/:id); the route advisors may use
+  getAdvisingStudentProfile: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/profile`)).data?.data,
+  // Requirements 59, 60: Bachelor-project eligibility with reasons ({ eligible, reasons })
+  getBachelorEligibility: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/bachelor-eligibility`)).data,
+  // Requirement 60: Save the draft's bachelor decision ({ term, takeProject, projectTerm })
+  saveBachelorDecision: async (studentId, payload) =>
+    (await api.put(`/advisors/students/${encodeURIComponent(studentId)}/draft/bachelor-decision`, payload)).data,
 
   // ====================================================================================
   // Requirements 70-82, 123: Advising Schedule Services
@@ -179,9 +194,10 @@ export const advisorService = {
     })).data,
 
   // Requirement 74: Retrieve draft schedule
-  getDraftSchedule: async (studentId, term) =>
+  // options.withOfferings=false skips the term's offerings and slots (offeringsByCourse) in the response
+  getDraftSchedule: async (studentId, term, { withOfferings = true } = {}) =>
     (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/draft`, {
-      params: term ? { term } : {},
+      params: { ...(term ? { term } : {}), ...(withOfferings ? {} : { offerings: 'false' }) },
     })).data,
 
   // Draft initialization (Req 62)

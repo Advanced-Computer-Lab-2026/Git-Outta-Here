@@ -38,6 +38,7 @@ export default function AppShell({ config, children }) {
   const { pathname, search, key: locationKey, state: locationState } = useLocation();
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  // A string is added after the title; { full } replaces it (see PageTitleContext.js).
   const [titleSuffix, setTitleSuffix] = useState('');
 
   const isDashboard = pathname === config.homePath;
@@ -81,7 +82,11 @@ export default function AppShell({ config, children }) {
                   <span className="app-topbar__divider" aria-hidden="true" />
                 </>
               )}
-              <h1>{titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}</h1>
+              <h1>
+                {titleSuffix && typeof titleSuffix === 'object'
+                  ? titleSuffix.full
+                  : titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}
+              </h1>
             </div>
             <div className="app-topbar__actions">
               <NotificationBell />

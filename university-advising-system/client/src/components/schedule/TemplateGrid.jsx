@@ -17,8 +17,12 @@ const keyOf = (slot, idx) => String(slot.slotId || slot._id || `${slot.courseCod
  * Renders a weekly grid using the same markup and `admin-schedule__*` classes as
  * WeeklySchedule. Each cell may hold several slots; `renderSlot` decides how
  * a slot is drawn so the grid can serve both the "available" and "draft" views.
+ *
+ * Optional marks (used by the advising schedule builder for the student's preferences):
+ * - dayMark(day) -> { className, title } on the day's row
+ * - columnMark(row) -> { className, title } on a time column's header
  */
-export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule' }) {
+export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule', dayMark, columnMark }) {
   const cellSlots = (day, row) =>
     slots.filter((s) => s.day === day && s.startTime === row.start && s.endTime === row.end);
 
@@ -41,7 +45,7 @@ export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Week
           <tr>
             <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
             {GRID_SLOTS.map((row, idx) => (
-              <th key={idx} scope="col">
+              <th key={idx} scope="col" className={columnMark?.(row)?.className} title={columnMark?.(row)?.title}>
                 {row.start} – {row.end}
               </th>
             ))}
@@ -50,8 +54,9 @@ export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Week
         <tbody>
           {GRID_DAYS.map((day) => {
             const isDayOff = hasAny && !dayHasSlots[day];
+            const dayInfo = dayMark?.(day);
             return (
-              <tr key={day}>
+              <tr key={day} className={dayInfo?.className} title={dayInfo?.title}>
                 <th scope="row" className="admin-schedule__day">{day}</th>
                 {isDayOff ? (
                   <td className="is-day-off" colSpan={GRID_SLOTS.length}>
