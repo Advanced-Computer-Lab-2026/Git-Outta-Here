@@ -42,7 +42,11 @@ const navigationGroups = [
   },
 ];
 
-function getPageTitle(pathname) {
+function getPageTitle(pathname, search = '') {
+  if (pathname === '/coordinator/extra-hours-financials') {
+    if (search.includes('view=history')) return 'Extra Hours Financial History';
+    return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
+  }
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';

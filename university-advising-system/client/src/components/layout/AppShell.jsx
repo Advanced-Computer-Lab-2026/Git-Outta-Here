@@ -27,7 +27,7 @@ import '../../styles/components/confirm-dialog.css';
  *   isItemActive(pathname, item, locationState)   locationState: router state, for pages reached from more than one place
  *   endPaths          nav links that must match exactly (NavLink `end`)
  *   syncOpenGroup     re-open the active group whenever the route changes
- *   getPageTitle(pathname)
+ *   getPageTitle(pathname, search)
  *   onBack({ navigate, pathname, search, locationKey, locationState })
  *   backLabel         aria-label of the back button
  *   showTopbar(pathname)            optional, defaults to true
@@ -81,7 +81,7 @@ export default function AppShell({ config, children }) {
                   <span className="app-topbar__divider" aria-hidden="true" />
                 </>
               )}
-              <h1>{titleSuffix ? `${config.getPageTitle(pathname)} · ${titleSuffix}` : config.getPageTitle(pathname)}</h1>
+              <h1>{titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}</h1>
             </div>
             <div className="app-topbar__actions">
               <NotificationBell />

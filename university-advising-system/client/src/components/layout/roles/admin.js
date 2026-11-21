@@ -28,7 +28,7 @@ const navigationGroups = [
     key: 'Financials & Fees',
     label: 'Financials & Fees',
     items: [
-      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financial', match: ['/admin/extra-hours-financials'] },
+      { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
     ],
   },
 ];
@@ -48,7 +48,11 @@ const isActivityDetails = (pathname) => /^\/admin\/activity\/[^/]+$/.test(pathna
 
 function getBackRoute(pathname, search = '') {
   // Extra hours financial record details -> back to the financial records list.
-  if (pathname === '/admin/extra-hours-financials' && search.includes('record=')) return '/admin/extra-hours-financials';
+  if (pathname === '/admin/extra-hours-financials' && search.includes('record=')) {
+    // History of a record -> back to that record's details; details -> back to the list.
+    const recordId = new URLSearchParams(search).get('record');
+    return search.includes('view=history') ? `/admin/extra-hours-financials?record=${recordId}` : '/admin/extra-hours-financials';
+  }
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return '/admin/activity';
   // Scheduling history of one student -> back to that student's details.
   const historyMatch = pathname.match(/^\/admin\/students\/([^/]+)\/history$/);
@@ -58,7 +62,11 @@ function getBackRoute(pathname, search = '') {
   return parentRoutes.find(([prefix]) => pathname.startsWith(prefix))?.[1] || '/admin/dashboard';
 }
 
-function getPageTitle(pathname) {
+function getPageTitle(pathname, search = '') {
+  if (pathname === '/admin/extra-hours-financials') {
+    if (search.includes('view=history')) return 'Extra Hours Financial History';
+    return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
+  }
   if (pathname === '/admin/dashboard') return 'Dashboard';
   if (pathname === '/admin/profile') return 'My Profile';
   if (pathname === '/admin/students') return 'Students';

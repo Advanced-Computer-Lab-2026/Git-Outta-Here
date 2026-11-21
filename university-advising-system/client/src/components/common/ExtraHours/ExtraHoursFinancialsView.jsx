@@ -1,23 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminCard } from '../../administrator/ui';
+import { usePageTitleSuffix } from '../../layout/PageTitleContext';
 import Table from '../Table/Table';
-import Loading from '../Loading/Loading';
-import Modal from '../Modal/Modal';
-import ExtraHoursDecisionHistory from '../../extraHours/ExtraHoursDecisionHistory';
+import SearchBar from '../SearchBar/SearchBar';
+import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
-import './extraHours.css';
-import '../../../pages/administrator/adminOfferings.css';
-import '../SlotChangeRequests/slotChangeRequests.css';
-import '../SlotChangeRequests/slotChangeStatus.css';
-import '../SlotChangeRequests/slotChangeRequestDetails.css';
-import '../ProfileView/ProfileView.css';
-import './extraHoursRequestDetails.css';
+import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
-import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 
-const SETTLEMENT_OPTION_OPTIONS = [
+const ALL = { label: 'All', value: '' };
+
+const SETTLEMENT_OPTIONS = [
+  ALL,
   { value: 'WALLET', label: 'Wallet' },
   { value: 'GATEWAY', label: 'Gateway' },
   { value: 'INSTALLMENT', label: 'Installment' },
@@ -25,6 +20,7 @@ const SETTLEMENT_OPTION_OPTIONS = [
 ];
 
 const STATUS_OPTIONS = [
+  ALL,
   { value: 'Awaiting Payment Choice', label: 'Awaiting Payment Choice' },
   { value: 'Paid', label: 'Paid' },
   { value: 'Deferred to Next Installment', label: 'Deferred to Next Installment' },
@@ -33,22 +29,25 @@ const STATUS_OPTIONS = [
   { value: 'Refunded', label: 'Refunded' },
 ];
 
-const DATE_RANGE_OPTIONS = [
+const DATE_OPTIONS = [
   { value: 'all', label: 'All Time' },
   { value: 'today', label: 'Today' },
   { value: 'week', label: 'Last 7 Days' },
   { value: 'month', label: 'Last 30 Days' },
 ];
 
-// Same tones as the settlement column on the extra credit hours requests pages.
-const SETTLEMENT_TONES = {
+// Paid is the only settled-in-full state (green). Waiting states are olive, Failed is danger red,
+// and records that were closed out (Cancelled, Refunded) are grey.
+const STATUS_TONES = {
+  Paid: 'active',
   'Awaiting Payment Choice': 'pending',
-  Paid: 'approved',
-  'Deferred to Next Installment': 'rejected',
-  Failed: 'rejected',
-  Cancelled: 'withdrawn',
-  Refunded: 'withdrawn',
+  'Deferred to Next Installment': 'pending',
+  Failed: 'danger',
+  Cancelled: 'muted',
+  Refunded: 'muted',
 };
+
+const labelOf = (options, value) => options.find((option) => option.value === value)?.label || value;
 
 function titleCase(value) {
   return String(value || '')
@@ -95,19 +94,12 @@ function formatDate(value, withTime = false) {
     : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function StatusText({ status }) {
-  return (
-    <span className={`slot-change-status is-${SETTLEMENT_TONES[status] || 'pending'}`}>
-      <span aria-hidden="true"/>
-      {status || '-'}
-    </span>
-  );
-}
+const formatAmount = (record) => `EGP ${(record?.itemizedCost?.totalCost || 0).toLocaleString()}`;
 
 /** There is no settlement option until the student chooses one. */
 function settlementOptionLabel(record) {
   const option = record?.settlementOption;
-  return !option || option === 'PENDING' ? '-' : titleCase(option);
+  return !option || option === 'PENDING' ? '—' : titleCase(option);
 }
 
 function getInitials(name) {
@@ -118,26 +110,148 @@ function getInitials(name) {
     : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
 
-function DetailField({ label, value, className = '' }) {
+function StatusText({ status }) {
   return (
-    <div className={`profile-dossier__field ${className}`.trim()}>
-      <dt className="profile-dossier__label">{label}</dt>
-      <dd className="profile-dossier__value">{value || '—'}</dd>
-    </div>
+    <span className={`eh-status is-${STATUS_TONES[status] || 'pending'}`}>
+      <span aria-hidden="true" />
+      {status || '—'}
+    </span>
+  );
+}
+
+// Arrow out of a tray: export. (Import is the same tray with the arrow pointing down.)
+function ExportIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15V3" />
+      <path d="M7 8l5-5 5 5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
+
+function HistoryIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <polyline points="3 4 3 9 8 9" />
+      <polyline points="12 7 12 12 15 14" />
+    </svg>
+  );
+}
+
+// The same wording the decision history shows, as plain text for a table cell.
+function cleanEventNote(note) {
+  if (typeof note !== 'string') return '';
+  if (note.startsWith('Advisor petitioned for ') && note.includes('course(s)')) {
+    const match = note.match(/across (\d+ course\(s\))/);
+    return `Advisor petitioned for extra credit hours across ${match ? match[1] : '1 course(s)'}.`;
+  }
+  if (note.includes('credit hours are active on student schedule') || note.includes('credit hours registered and active') || note.includes('Hours Activated')) {
+    return 'The extra credit hours are active on student schedule.';
+  }
+  if (note.startsWith('Payment of EGP ') || note.startsWith('Payment completed via ')) {
+    return note
+      .replace(/Payment of EGP [\d,]+ completed via /, 'Payment completed via ')
+      .replace(/\s*Approved \+\d+ credit hours are active on student schedule\./, '')
+      .replace(/\s*\+\d+ approved credit hours registered and active in student term schedule\./, '');
+  }
+  if (note.startsWith('Overload tuition of EGP ') || note.startsWith('Settlement deferred to ')) {
+    return note
+      .replace(
+        /Overload tuition of EGP [\d,]+ deferred to upcoming university installment bill\. Reference: ([^\.\s]+).*/,
+        'Settlement deferred to upcoming university installment. Deferral Reference: $1.'
+      )
+      .replace(/\s*Approved \+\d+ credit hours are active on student schedule\./, '');
+  }
+  return note;
+}
+
+/**
+ * Status and decision history of one financial record (Req. 95), on its own page:
+ * one table, newest event first, no boxes inside boxes.
+ */
+function FinancialRecordHistory({ record }) {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  usePageTitleSuffix(record.student?.user?.fullName);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setLoading(true);
+    setError('');
+    extraHoursService
+      .getRequestHistory(record._id)
+      .then((response) => {
+        if (!isCurrent) return;
+        const timeline = Array.isArray(response?.data?.timeline) ? response.data.timeline : [];
+        setEvents([...timeline].reverse().map((event, index) => ({ ...event, _key: index })));
+      })
+      .catch((err) => {
+        if (isCurrent) setError(err.response?.data?.message || 'Could not load the history. Please try again.');
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [record._id, reloadKey]);
+
+  if (error) {
+    return (
+      <div className="eh-financials__state is-error" role="alert">
+        <p>{error}</p>
+        <button type="button" className="btn btn--primary" onClick={() => setReloadKey((key) => key + 1)}>Try Again</button>
+      </div>
+    );
+  }
+
+  if (loading) return <div className="eh-financials__state">Loading history…</div>;
+
+  if (events.length === 0) {
+    return <div className="eh-financials__state">No events have been recorded for this record yet.</div>;
+  }
+
+  // Same look as the notification list: one outlined list, a dot, title with the time beside it, then the text.
+  return (
+    <ul className="eh-financials__events">
+      {events.map((event, index) => {
+        const actor = event.actor?.name === 'Academic Coordinator' ? 'Minerva McGonagall' : event.actor?.name;
+        const title = event.title?.startsWith('Coordinator Decision')
+          ? 'Coordinator Decision'
+          : (event.title || event.status || 'Event');
+        return (
+          <li key={event._key} className={`eh-financials__event${index === 0 ? ' is-latest' : ''}`}>
+            <span className="eh-financials__event-dot" aria-hidden="true" />
+            <div className="eh-financials__event-copy">
+              <div className="eh-financials__event-head">
+                <span className="eh-financials__event-title">{actor ? `${title} · ${actor}` : title}</span>
+                <time className="eh-financials__event-time" dateTime={event.timestamp || undefined}>
+                  {formatDate(event.timestamp, true)}
+                </time>
+              </div>
+              <p className="eh-financials__event-note">{cleanEventNote(event.note) || '—'}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 /**
- * Extra hours financial records for the Coordinator and Administrator portals.
- * The list and the details page follow the advisor Extra Credit Hours Requests
- * page (same header, filter card, table and status styles).
+ * Extra hours financial records for the Coordinator and Administrator portals
+ * (Reqs 98-102): list, search, filter by date / settlement option / status, open a record,
+ * and refund a paid charge or cancel an unpaid deferred charge.
  *
  * Props:
- *  - eyebrow   small label above the title (the sidebar group)
- *  - hiddenColumns  table column keys to leave out (e.g. ['request', 'reference'])
  *  - userRole  role passed to the decision history ('COORDINATOR' | 'ADMINISTRATOR')
  */
-export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees', title, userRole = 'COORDINATOR', hiddenColumns = [] }) {
+export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -146,8 +260,6 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
   const [settlementOption, setSettlementOption] = useState('');
   const [status, setStatus] = useState('');
   const [dateRange, setDateRange] = useState('all');
-  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState({ settlementOption: [], status: [], dateRange: [] });
 
   // Details page: flagged in the URL (?record=<id>) so the shell's Back
   // button (and the browser's) returns to the records list.
@@ -155,6 +267,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
   const selectedRecordId = searchParams.get('record');
 
   // Refund / cancel-deferred-charge flow
+  const [detailTab, setDetailTab] = useState('record'); // 'record' | 'cost'
   const [isConfirmingRefund, setIsConfirmingRefund] = useState(false);
   const [refundStatus, setRefundStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
   const [refundError, setRefundError] = useState('');
@@ -176,79 +289,19 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
     fetchRecords();
   }, []);
 
-  const hasFilters = Boolean(searchQuery || settlementOption || status || dateRange !== 'all');
+  // A different record opens on its first tab.
+  useEffect(() => {
+    setDetailTab('record');
+  }, [selectedRecordId]);
 
-  const activeFilterCount =
-    (Boolean(searchQuery.trim()) ? 1 : 0) +
-    (Boolean(settlementOption) ? 1 : 0) +
-    (Boolean(status) ? 1 : 0) +
-    (Boolean(dateRange && dateRange !== 'all') ? 1 : 0);
+  const hasFilters = Boolean(searchQuery.trim() || settlementOption || status || dateRange !== 'all');
 
   const clearFilters = () => {
     setSearchQuery('');
     setSettlementOption('');
     setStatus('');
     setDateRange('all');
-    setDraftFilters({ settlementOption: [], status: [], dateRange: [] });
   };
-
-  const filterGroups = [
-    {
-      key: 'settlementOption',
-      label: 'Settlement Option',
-      options: SETTLEMENT_OPTION_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      options: STATUS_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
-    },
-    {
-      key: 'dateRange',
-      label: 'Date',
-      options: DATE_RANGE_OPTIONS.map((option) => ({ label: option.label, value: option.value })),
-    },
-  ];
-
-  const selectedFilters = {
-    settlementOption: settlementOption ? [settlementOption] : [],
-    status: status ? [status] : [],
-    dateRange: dateRange && dateRange !== 'all' ? [dateRange] : [],
-  };
-
-  const canApplyFilters =
-    JSON.stringify([...draftFilters.settlementOption].sort()) !== JSON.stringify(selectedFilters.settlementOption.slice().sort()) ||
-    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(selectedFilters.status.slice().sort()) ||
-    JSON.stringify([...draftFilters.dateRange].sort()) !== JSON.stringify(selectedFilters.dateRange.slice().sort());
-
-  const handleToggleFilters = (key, value) => {
-    setDraftFilters((prev) => {
-      const list = prev[key] || [];
-      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-      return { ...prev, [key]: next };
-    });
-  };
-
-  const handleApplyFilters = () => {
-    const settlementOptionValue = draftFilters.settlementOption?.[0];
-    const statusValue = draftFilters.status?.[0];
-    const dateRangeValue = draftFilters.dateRange?.[0];
-    setSettlementOption(settlementOptionValue || '');
-    setStatus(statusValue || '');
-    setDateRange(dateRangeValue || 'all');
-    setIsFilterPanelOpen(false);
-  };
-
-  const handleCloseFilterPanel = () => {
-    setIsFilterPanelOpen(false);
-    setDraftFilters({
-      settlementOption: settlementOption ? [settlementOption] : [],
-      status: status ? [status] : [],
-      dateRange: dateRange && dateRange !== 'all' ? [dateRange] : [],
-    });
-  };
-
-  const handleClearFiltersDraft = () => setDraftFilters({ settlementOption: [], status: [], dateRange: [] });
 
   const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -264,7 +317,7 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
       }
 
       if (query) {
-        // Student ID, request ID, transaction reference or deferred-charge reference.
+        // Req. 99: student ID, request ID, transaction reference or deferred-charge reference.
         const haystack = [
           rec.student?.studentId,
           rec._id,
@@ -302,293 +355,303 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
   };
 
   const closeRefundFlow = () => {
+    if (refundStatus === 'loading') return;
     setIsConfirmingRefund(false);
     setRefundStatus('idle');
     setRefundError('');
   };
 
-  const allColumns = [
+  useEffect(() => {
+    if (!isConfirmingRefund) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeRefundFlow();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  });
+
+  const columns = [
     {
       title: 'Student',
       key: 'studentName',
-      render: (_, rec) => <span className="slot-requests__name">{rec.student?.user?.fullName || 'N/A'}</span>,
-    },
-    {
-      title: 'Student ID',
-      key: 'studentId',
-      render: (_, rec) => <span>{rec.student?.studentId || '—'}</span>,
+      minWidth: 170,
+      render: (_, rec) => rec.student?.user?.fullName || 'N/A',
     },
     {
       title: 'Request',
       key: 'request',
-      render: (_, rec) => <>{requestRef(rec._id)}</>,
+      nowrap: true,
+      render: (_, rec) => requestRef(rec._id),
     },
     {
       title: 'Amount',
       key: 'amount',
-      render: (_, rec) => <>EGP {(rec.itemizedCost?.totalCost || 0).toLocaleString()}</>,
-    },
-    {
-      title: 'Settlement Option',
-      key: 'settlementOption',
-      render: (_, rec) => <>{settlementOptionLabel(rec)}</>,
+      nowrap: true,
+      render: (_, rec) => formatAmount(rec),
     },
     {
       title: 'Reference',
       key: 'reference',
-      render: (_, rec) => <span className="eh-financials__wrap">{settlementReference(rec) || '-'}</span>,
+      render: (_, rec) => <span className="eh-financials__wrap">{settlementReference(rec) || '—'}</span>,
     },
     {
-      title: 'Relevant Date',
+      title: 'Date',
       key: 'relevantDate',
-      render: (_, rec) => <>{formatDate(relevantDate(rec))}</>,
+      nowrap: true,
+      render: (_, rec) => formatDate(relevantDate(rec)),
     },
     {
       title: 'Status',
       key: 'status',
-      render: (_, rec) => <StatusText status={rec.settlementStatus}/>,
+      render: (_, rec) => <StatusText status={rec.settlementStatus} />,
     },
   ];
 
-  const columns = allColumns.filter((column) => !hiddenColumns.includes(column.key));
+  // DETAILS VIEW
+  if (selectedRecordId) {
+    if (loading && !selectedRecord) {
+      return (
+        <section className="acct-page">
+          <div className="acct-skeleton eh-financials__skeleton" aria-busy="true" />
+        </section>
+      );
+    }
 
-  const refundModal = (
-    <Modal
-      isOpen={isConfirmingRefund}
-      onClose={refundStatus === 'loading' ? undefined : closeRefundFlow}
-      title={refundStatus === 'success' ? 'Success' : 'Confirm Reversal'}
-    >
-      <div className="extra-hours-financials-view__div-1">
-        {refundStatus === 'idle' && (
-          <>
-            <p className="extra-hours-financials-view__p-1">
-              Are you sure you want to {selectedRecord?.settlementStatus === 'Paid' ? "refund this to the student's wallet" : 'cancel this deferred charge'}?
-            </p>
-            <p className="extra-hours-financials-view__p-2">
-              This will also revoke the extra hours and remove the courses from the student's schedule. This action cannot be undone.
-            </p>
-            <div className="extra-hours-financials-view__div-2">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
-                Go Back
-              </button>
-              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
-                Yes, Confirm
-              </button>
-            </div>
-          </>
-        )}
-
-        {refundStatus === 'loading' && (
-          <div className="extra-hours-financials-view__div-3">
-            Processing reversal...
+    if (!selectedRecord) {
+      return (
+        <section className="acct-page">
+          <div className="eh-financials__state is-error" role="alert">
+            <p>{error || 'This financial record could not be found.'}</p>
+            <button type="button" className="btn btn--primary" onClick={fetchRecords}>Try Again</button>
           </div>
-        )}
+        </section>
+      );
+    }
 
-        {refundStatus === 'success' && (
-          <>
-            <div className="extra-hours-financials-view__div-4">
-              Reversal Successful
-            </div>
-            <p className="extra-hours-financials-view__p-3">
-              The financial record has been updated and the schedule has been adjusted.
-            </p>
-            <div className="extra-hours-financials-view__div-5">
-              <button type="button" className="btn btn--primary" onClick={closeRefundFlow}>
-                Done
-              </button>
-            </div>
-          </>
-        )}
+    if (searchParams.get('view') === 'history') return <FinancialRecordHistory record={selectedRecord} />;
 
-        {refundStatus === 'error' && (
-          <>
-            <div className="admin-offerings__error extra-hours-financials-view__div-6" role="alert">
-              {refundError}
-            </div>
-            <div className="extra-hours-financials-view__div-2">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary-action" onClick={closeRefundFlow}>
-                Cancel
-              </button>
-              <button type="button" className="btn btn--accent admin-offerings__small-button is-danger eh-financials__confirm" onClick={handleRefundSubmit}>
-                Try Again
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </Modal>
-  );
-
-  // DETAILS VIEW — same layout as the coordinator extra credit hours request details
-  if (selectedRecord) {
     const hours = Number(selectedRecord.requestedCreditHours) || 0;
     const subtotals = selectedRecord.itemizedCost?.subtotals || [];
     const canReverse = ['Paid', 'Deferred to Next Installment'].includes(selectedRecord.settlementStatus);
+    const isPaid = selectedRecord.settlementStatus === 'Paid';
     const studentName = selectedRecord.student?.user?.fullName || 'Unknown student';
+    const reverseLabel = isPaid ? 'Refund to Wallet' : 'Cancel Deferred Charge';
+
+    const receiptColumns = [
+      { title: 'Course', key: 'course', nowrap: true },
+      { title: 'Hours', key: 'hours', nowrap: true },
+      { title: 'Price per hour', key: 'rate', nowrap: true },
+      { title: 'Subtotal', key: 'amount', nowrap: true },
+    ];
+
+    const fields = [
+      { label: 'Student ID', value: selectedRecord.student?.studentId },
+      { label: 'Request', value: requestRef(selectedRecord._id) },
+      { label: 'Requested hours', value: `${hours} ${hours === 1 ? 'hour' : 'hours'}` },
+      { label: 'Amount', value: formatAmount(selectedRecord) },
+      { label: 'Settlement option', value: settlementOptionLabel(selectedRecord) },
+      { label: 'Reference', value: settlementReference(selectedRecord) },
+      { label: 'Date', value: formatDate(relevantDate(selectedRecord), true) },
+    ];
 
     return (
-      <div className="profile-page slot-details">
-        <header className="admin-offerings__heading eh-financials__heading">
-          <div>
-            <p className="admin-offerings__eyebrow">{eyebrow}</p>
-            <h2>Extra Hours Financial Record Details</h2>
-          </div>
-          {canReverse && (
-            <div className="admin-offerings__heading-actions">
-              <button
-                type="button"
-                className="btn btn--accent admin-offerings__small-button is-danger"
-                onClick={() => setIsConfirmingRefund(true)}
-              >
-                {selectedRecord.settlementStatus === 'Paid' ? 'Refund to Wallet' : 'Cancel Deferred Charge'}
-              </button>
+      <section className="acct-page">
+        <article className="acct-card">
+          <div className="acct-identity acct-identity--in-card">
+            <div className="acct-identity__avatar" aria-hidden="true">{getInitials(studentName)}</div>
+            <div className="acct-identity__copy eh-financials__identity-copy">
+              <div className="eh-financials__name-row">
+                <h3 className="acct-identity__name">{studentName}</h3>
+                <StatusText status={selectedRecord.settlementStatus} />
+              </div>
+              <p className="acct-identity__meta">{selectedRecord.student?.user?.email || '—'}</p>
             </div>
-          )}
-        </header>
+          </div>
 
-        <article className="profile-dossier slot-details__profile">
-          <div className="profile-dossier__header">
-            <div className="profile-dossier__identity">
-              <div className="profile-dossier__avatar" aria-hidden="true">
-                {getInitials(studentName)}
-              </div>
-              <div className="profile-dossier__identity-copy">
-                <h3 className="profile-dossier__name">{studentName}</h3>
-                <p className="profile-dossier__email">
-                  {selectedRecord.student?.user?.email || 'Student email unavailable'}
-                </p>
-              </div>
-            </div>
-            <div className="profile-dossier__chips">
-              <StatusText status={selectedRecord.settlementStatus}/>
-            </div>
+          <div className="acct-tabs" role="tablist" aria-label="Record sections">
+            {[['record', 'Record details'], ['cost', 'Itemized cost']].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`eh-tab-${key}`}
+                aria-selected={detailTab === key}
+                aria-controls="eh-tabpanel"
+                tabIndex={detailTab === key ? 0 : -1}
+                className={`acct-tab${detailTab === key ? ' is-active' : ''}`}
+                onClick={() => setDetailTab(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="profile-dossier__section">
-            <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-              <DetailField label="Student ID" value={selectedRecord.student?.studentId}/>
-              <DetailField label="Request" value={requestRef(selectedRecord._id)}/>
-              <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
-              <DetailField label="Amount" value={`EGP ${(selectedRecord.itemizedCost?.totalCost || 0).toLocaleString()}`} />
-              <DetailField label="Settlement Option" value={settlementOptionLabel(selectedRecord)}/>
-              <DetailField label="Transaction / Deferred Charge Reference" value={settlementReference(selectedRecord) || '-'}/>
-              <DetailField label="Relevant Date" value={formatDate(relevantDate(selectedRecord), true)}/>
-              <DetailField label="Status" value={<StatusText status={selectedRecord.settlementStatus}/>} />
-            </dl>
+
+          <div id="eh-tabpanel" role="tabpanel" aria-labelledby={`eh-tab-${detailTab}`} className="acct-panel eh-financials__panel">
+            {detailTab === 'record' ? (
+              <>
+                <dl className="acct-grid">
+                  {fields.map((field) => (
+                    <div key={field.label} className="acct-field">
+                      <dt className="acct-label">{field.label}</dt>
+                      <dd className="acct-value">{field.value || '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            ) : (
+              <>
+                {/* History icon: on the Subtotal header line, at the right edge. */}
+                <button
+                  type="button"
+                  className="icon-btn eh-financials__history-btn"
+                  title="View history"
+                  aria-label="View the status and decision history of this record"
+                  onClick={() => setSearchParams({ record: selectedRecord._id, view: 'history' })}
+                >
+                  <HistoryIcon />
+                </button>
+                {subtotals.length === 0 ? (
+                  <p className="eh-financials__empty">No itemized cost recorded.</p>
+                ) : (
+              <Table
+                columns={receiptColumns}
+                data={[
+                  ...subtotals.map((sub) => ({
+                    key: sub.courseCode,
+                    course: sub.courseCode,
+                    hours: sub.creditHours,
+                    rate: sub.pricePerHour ? `EGP ${Number(sub.pricePerHour).toLocaleString()}` : '—',
+                    amount: `EGP ${(sub.subtotal || 0).toLocaleString()}`,
+                  })),
+                  {
+                    key: 'total',
+                    course: 'Total',
+                    hours,
+                    rate: '',
+                    amount: formatAmount(selectedRecord),
+                    isTotal: true,
+                  },
+                ]}
+                keyField="key"
+                className="eh-financials__receipt"
+                rowClassName={(row) => (row.isTotal ? 'is-total' : '')}
+              />
+                )}
+              </>
+            )}
+
+            {canReverse && (
+              <div className="eh-financials__card-actions">
+                <button type="button" className="eh-financials__reverse" onClick={() => setIsConfirmingRefund(true)}>
+                  {reverseLabel}
+                </button>
+              </div>
+            )}
           </div>
         </article>
 
-        {/* ── Itemized cost receipt ─────────────────────────────────────────── */}
-        <AdminCard className="slot-details__card">
-          <header className="slot-details__header">
-            <div>
-              <p className="slot-details__eyebrow">Payment</p>
-              <h2>Itemized cost</h2>
-            </div>
-          </header>
-          <div className="eh-details__receipt">
-            {subtotals.length === 0 ? (
-              <p className="slot-details__missing">No itemized cost recorded.</p>
-            ) : (
-              subtotals.map((sub) => (
-                <div key={sub.courseCode} className="eh-details__receipt-row">
-                  <div className="eh-details__receipt-item">
-                    <strong>{sub.courseCode}</strong>
-                    <span>
-                      {sub.creditHours} {sub.creditHours === 1 ? 'Hour' : 'Hours'}
-                      {sub.pricePerHour ? ` × EGP ${Number(sub.pricePerHour).toLocaleString()}` : ''}
-                    </span>
+        {isConfirmingRefund && (
+          <div
+            className="confirm-dialog__backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeRefundFlow();
+            }}
+          >
+            <section
+              className="confirm-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="eh-reverse-title"
+              aria-describedby="eh-reverse-description"
+            >
+              {refundStatus === 'success' ? (
+                <>
+                  <h2 id="eh-reverse-title">Charge reversed</h2>
+                  <p id="eh-reverse-description">The record is updated and the student&apos;s schedule has been adjusted.</p>
+                  <div className="confirm-dialog__actions">
+                    <button type="button" className="confirm-dialog__cancel" onClick={closeRefundFlow}>Done</button>
                   </div>
-                  <span className="eh-details__receipt-amount">EGP {(sub.subtotal || 0).toLocaleString()}</span>
-                </div>
-              ))
-            )}
-            <div className="eh-details__receipt-row eh-details__receipt-total">
-              <span>Total ({hours} {hours === 1 ? 'Hour' : 'Hours'})</span>
-              <span className="eh-details__receipt-amount">EGP {(selectedRecord.itemizedCost?.totalCost || 0).toLocaleString()}</span>
-            </div>
+                </>
+              ) : (
+                <>
+                  <h2 id="eh-reverse-title">
+                    {refundStatus === 'error'
+                      ? 'Could not reverse the charge'
+                      : isPaid ? 'Refund this charge to the wallet?' : 'Cancel this deferred charge?'}
+                  </h2>
+                  <p id="eh-reverse-description">
+                    {refundStatus === 'error'
+                      ? refundError
+                      : `The extra hours and the courses added to ${studentName}'s schedule will be revoked. This cannot be undone.`}
+                  </p>
+                  <div className="confirm-dialog__actions">
+                    <button type="button" className="confirm-dialog__cancel" onClick={closeRefundFlow} disabled={refundStatus === 'loading'}>
+                      Go Back
+                    </button>
+                    <button type="button" className="confirm-dialog__submit" onClick={handleRefundSubmit} disabled={refundStatus === 'loading'}>
+                      {refundStatus === 'loading' ? 'Processing…' : refundStatus === 'error' ? 'Try Again' : reverseLabel}
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
           </div>
-        </AdminCard>
-
-        {/* ── Decision & status history (most recent first) ─────────────────── */}
-        <AdminCard className="slot-details__card">
-          <header className="slot-details__header">
-            <div>
-              <p className="slot-details__eyebrow">History</p>
-              <h2>Decision and status history</h2>
-            </div>
-          </header>
-          <div className="eh-details__history">
-            <ExtraHoursDecisionHistory
-              isModal={false}
-              requestId={selectedRecord._id}
-              request={selectedRecord}
-              userRole={userRole}
-              hideHeading
-              newestFirst
-              actorInTitle
-            />
-          </div>
-        </AdminCard>
-
-        {refundModal}
-      </div>
+        )}
+      </section>
     );
   }
 
   // LIST VIEW
+  const emptyMessage = hasFilters
+    ? 'No financial records match these filters.'
+    : 'There are no extra hours financial records yet.';
+
   return (
-    <div className="admin-offerings">
-      <header className="admin-offerings__heading eh-financials__heading">
-        <div>
-          <p className="admin-offerings__eyebrow">{eyebrow}</p>
-          <h2>{title || 'Extra Hours Financials'}</h2>
-        </div>
-        <div className="admin-offerings__heading-actions">
-          <button
-            type="button"
-            className="btn btn--accent admin-offerings__create"
-            onClick={() => exportExtraHoursFinancialCsv(filteredRecords)}
-            disabled={loading || filteredRecords.length === 0}
-            aria-label="Export filtered extra hours financial records as CSV"
-          >
-            Export CSV
-          </button>
-        </div>
-      </header>
-
-      {error && (
-        <div className="admin-offerings__error" role="alert">
-          {error}
-        </div>
-      )}
-
-      <section className="admin-offerings__filters eh-financials__filters filter-bar" aria-label="Extra hours financial record filters">
+    <div className="eh-financials">
+      <div className="filter-bar" aria-label="Extra hours financial record filters">
         <div className="filter-bar__field filter-bar__field--grow">
-          <label htmlFor="extra-hours-financials-search">Search</label>
-          <input
+          <label htmlFor="extra-hours-financials-search">Search records</label>
+          <SearchBar
             id="extra-hours-financials-search"
-            type="search"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by student ID, request ID or reference"
+            onChange={setSearchQuery}
+            placeholder="Student ID, request ID, or reference"
           />
         </div>
-
+        <Filter
+          className="filter-bar__field filter-bar__field--wide"
+          label="Status"
+          options={STATUS_OPTIONS}
+          selected={status}
+          onChange={setStatus}
+        />
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Settlement"
+          options={SETTLEMENT_OPTIONS}
+          selected={settlementOption}
+          onChange={setSettlementOption}
+        />
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Date"
+          options={DATE_OPTIONS}
+          selected={dateRange}
+          onChange={setDateRange}
+        />
         <div className="filter-bar__actions">
-          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)}/>
+          <button
+            type="button"
+            className="icon-btn filter-bar__icon-btn"
+            onClick={() => exportExtraHoursFinancialCsv(filteredRecords)}
+            disabled={loading || filteredRecords.length === 0}
+            title="Export CSV"
+            aria-label="Export the displayed financial records as CSV"
+          >
+            <ExportIcon />
+          </button>
         </div>
-      </section>
-
-      <FilterDrawer
-        isOpen={isFilterPanelOpen}
-        onClose={handleCloseFilterPanel}
-        groups={filterGroups}
-        selected={selectedFilters}
-        onToggle={handleToggleFilters}
-        onApply={handleApplyFilters}
-        onClear={handleClearFiltersDraft}
-        canApply={canApplyFilters}
-      />
+      </div>
 
       {hasFilters && (
         <div className="active-filters" aria-label="Active filters">
@@ -598,21 +661,21 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
               <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
             </span>
           )}
-          {settlementOption && (
-            <span className="active-filters__chip">
-              Settlement Option: {SETTLEMENT_OPTION_OPTIONS.find((option) => option.value === settlementOption)?.label || settlementOption}
-              <button type="button" aria-label="Remove settlement option filter" onClick={() => setSettlementOption('')}>×</button>
-            </span>
-          )}
           {status && (
             <span className="active-filters__chip">
-              Status: {STATUS_OPTIONS.find((option) => option.value === status)?.label || status}
+              Status: {labelOf(STATUS_OPTIONS, status)}
               <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
             </span>
           )}
-          {dateRange && dateRange !== 'all' && (
+          {settlementOption && (
             <span className="active-filters__chip">
-              Date: {DATE_RANGE_OPTIONS.find((option) => option.value === dateRange)?.label || dateRange}
+              Settlement: {labelOf(SETTLEMENT_OPTIONS, settlementOption)}
+              <button type="button" aria-label="Remove settlement filter" onClick={() => setSettlementOption('')}>×</button>
+            </span>
+          )}
+          {dateRange !== 'all' && (
+            <span className="active-filters__chip">
+              Date: {labelOf(DATE_OPTIONS, dateRange)}
               <button type="button" aria-label="Remove date filter" onClick={() => setDateRange('all')}>×</button>
             </span>
           )}
@@ -622,26 +685,21 @@ export default function ExtraHoursFinancialsView({ eyebrow = 'Financials & Fees'
         </div>
       )}
 
-      {loading ? (
-        <div className="admin-offerings__state">
-          <Loading message="Loading extra hours financial records..."/>
+      {error ? (
+        <div className="eh-financials__state is-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn btn--primary" onClick={fetchRecords}>Try Again</button>
         </div>
-      ) : filteredRecords.length === 0 ? (
-        <div className="admin-offerings__empty-state">
-          <h3>No Extra Hours Financial Records Found</h3>
-          <p>
-            {hasFilters
-              ? 'No extra hours financial records match your filter criteria.'
-              : 'There are no extra hours financial records yet.'}
-          </p>
-        </div>
+      ) : loading ? (
+        <div className="eh-financials__state">Loading financial records…</div>
       ) : (
         <Table
           columns={columns}
           data={filteredRecords}
           keyField="_id"
-          className="admin-offerings__table eh-financials__table"
+          className="eh-financials__table"
           onRowClick={(rec) => setSearchParams({ record: rec._id })}
+          emptyMessage={emptyMessage}
         />
       )}
     </div>
