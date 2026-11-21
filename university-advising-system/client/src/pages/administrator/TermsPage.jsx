@@ -193,7 +193,13 @@ export default function TermsPage() {
       } else {
         await termService.updateTerm(editedTerm._id, submittedForm);
       }
-      showSuccess(isCreatePage ? 'Academic term created successfully.' : 'Academic term updated successfully.');
+      const statusWord = submittedForm.status === 'ACTIVE' ? 'active' : 'inactive';
+      showSuccess(
+        isCreatePage
+          ? `${submittedForm.name} is in the list as ${statusWord}, based on its dates. Open it from the table to change a date.`
+          : `The dates of ${submittedForm.name} were saved. Its status is ${statusWord}.`,
+        isCreatePage ? 'Academic term created' : 'Academic term updated'
+      );
       navigate('/admin/terms');
       loadTerms();
     } catch (err) {

@@ -108,7 +108,7 @@ export default function StudentSwaps() {
       await load();
       return true;
     } catch (err) {
-      showError(errorMessage(err, 'Something went wrong.'));
+      showError(errorMessage(err, 'The swap could not be updated. The list was refreshed, so check it and try again.'));
       await load();
       return false;
     } finally {

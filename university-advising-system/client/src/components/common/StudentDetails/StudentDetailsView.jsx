@@ -665,7 +665,10 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       const updatedStudent = await studentService.getStudentDetails(id);
       setStudent(updatedStudent);
       const advisorName = advisor.user?.fullName || 'Advisor';
-      showSuccess(`${advisorName} is now assigned to this student.`);
+      showSuccess(
+        `${advisorName} is now the advisor of ${updatedStudent?.fullName || 'this student'}. Their schedule, requests and advisor history are kept.`,
+        'Advisor assigned'
+      );
     } catch (err) {
       setAdvisorAssignError(
         err.response?.data?.message || err.message || 'Could not assign this advisor.'
@@ -688,7 +691,7 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         term: targetTerm,
         academicTerm: targetTerm,
       });
-      showSuccess(`Bachelor Project added for ${targetTerm}.`);
+      showSuccess(`The project is in this student's draft schedule for ${targetTerm}.`, 'Bachelor Project added');
       setBachelorProjectAlreadyAdded(true);
       await loadBachelorContext();
       setScheduleRefreshKey((prev) => prev + 1);

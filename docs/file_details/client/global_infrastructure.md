@@ -6,7 +6,7 @@ The shared frontend foundation: global state, the app shell used by every role, 
 
 - **`context/AuthContext.jsx`**: signed-in user and session; `useAuth()` (`hooks/useAuth.js`) exposes `{ user, login(email, password), logout(), loading }`.
 - **`context/NotificationContext.jsx`**: alert state and unread counts; subscribes to Socket.IO through `services/realtime.js`.
-- **`context/ToastContext.jsx`** with **`components/common/Toast/ToastContainer.jsx`**: one toast at a time. `showToast(type, message)` shows a `success` or `error` toast (an empty message dismisses it) and the toast hides itself after a timer; `onDismiss` closes it early.
+- **`context/ToastContext.jsx`** with **`components/common/Toast/MessageSlot.jsx`** and **`components/common/Message/Message.jsx`**: one message at a time. `showToast(type, message, title?)`, `showSuccess(message, title?)` and `showError(message, title?)` show a `success` or `error` message (an empty message dismisses it) in the slot at the top of the page content, which `AppShell` renders, so it is as wide as the table below it. A success hides itself after 7 seconds, an error after 12, `dismissToast` or the × closes it early, and a message older than 1.5 seconds is cleared on a page change. Without a shell (sign in, reset password) `ToastContainer.jsx` shows the same banner at the top of the screen. `Notice` (administrator `ui`) is a wrapper around `Message` for in-page banners.
 - **`hooks/useNotifications.js`**: hook for reading and triggering notifications.
 - **`services/api.js`**: base Axios instance. `baseURL` comes from `VITE_API_URL`; a request interceptor adds `Authorization: Bearer <token>` from `services/authStorage.js`. `vite.config.js` also proxies `/api` to `http://localhost:5000` for development.
 

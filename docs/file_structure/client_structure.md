@@ -124,9 +124,10 @@ university-advising-system/client/
 │   │   │   │   └── StudentManagement.jsx         # High-level student record management
 │   │   │   ├── Table/                            # Standardized data table component
 │   │   │   │   └── Table.jsx                     # Standardized data table component
-│   │   │   └── Toast/                            # Toast notification display
-│   │   │       ├── Toast.css                     # Styles: Toast
-│   │   │       └── ToastContainer.jsx            # Renders the current toast notification
+│   │   │   ├── Message/                          # The one success / error message (Message.jsx)
+│   │   │   └── Toast/                            # Where action messages appear
+│   │   │       ├── MessageSlot.jsx               # Slot at the top of the page content (rendered by AppShell)
+│   │   │       └── ToastContainer.jsx            # Fallback banner for pages without the shell (sign in)
 │   │   ├── coordinator/                          # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx             # Coordinator layout (wraps AppShell with the coordinator config)
 │   │   ├── extraHours/                           # Extra hours, payment and wallet UI
@@ -159,6 +160,7 @@ university-advising-system/client/
 │   │   │   ├── adminSchedule.css                 # Styles: adminSchedule
 │   │   │   ├── scheduleTemplate.css              # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx              # View and select schedule patterns
+│   │   │   ├── ScheduleGrid.jsx                  # The one read-only weekly schedule grid and card title (reference: administrator student details)
 │   │   │   ├── TemplateGrid.jsx                  # Weekly grid used to build and show schedule templates; optional day and header marks
 │   │   │   ├── TemplateStudents.jsx              # Assign Students page for a schedule template
 │   │   │   ├── WeeklySchedule.css                # Styles for WeeklySchedule.jsx
@@ -169,7 +171,7 @@ university-advising-system/client/
 │   ├── context/                                  # State management (React Context)
 │   │   ├── AuthContext.jsx                       # Global user authentication state
 │   │   ├── NotificationContext.jsx               # Global notification state; subscribes to Socket.IO (Reqs 117/119)
-│   │   └── ToastContext.jsx                      # Global toast notification state
+│   │   └── ToastContext.jsx                      # Action messages (showSuccess / showError): one at a time, shown in the page's message slot
 │   ├── hooks/                                    # Custom React hooks
 │   │   ├── useAuth.js                            # Hook for accessing auth state/methods
 │   │   └── useNotifications.js                   # Hook for managing notifications

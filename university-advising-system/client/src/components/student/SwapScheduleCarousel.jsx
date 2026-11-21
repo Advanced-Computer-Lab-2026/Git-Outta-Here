@@ -1,15 +1,9 @@
 import React from 'react';
-import { formatRoom } from '../../utils/formatUtils';
+import ScheduleGrid from '../schedule/ScheduleGrid';
 import '../schedule/adminSchedule.css';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/student/studentSwaps.css';
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOTS = [
-  { start: '08:15', end: '09:45' }, { start: '10:00', end: '11:30' },
-  { start: '11:45', end: '13:15' }, { start: '13:45', end: '15:15' },
-  { start: '15:45', end: '17:15' },
-];
 
 const iconProps = {
   width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -20,49 +14,7 @@ const ChevronRight = () => <svg {...iconProps}><path d="M9 6l6 6-6 6" /></svg>;
 
 // Weekly grid, drawn with the same classes as the student's weekly schedule.
 export function WeeklyGrid({ slots, label }) {
-  const list = slots || [];
-  return (
-    <div className="admin-schedule__table-scroll">
-      <table className="admin-schedule__table" aria-label={label}>
-        <thead>
-          <tr>
-            <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
-            {SLOTS.map((row) => <th key={row.start} scope="col">{row.start} – {row.end}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {DAYS.map((day) => {
-            const daySlots = list.filter((s) => s.day === day);
-            return (
-              <tr key={day}>
-                <th scope="row" className="admin-schedule__day">{day}</th>
-                {daySlots.length === 0 ? (
-                  <td className="is-day-off" colSpan={SLOTS.length}>
-                    <span className="admin-schedule__day-off-label">Free</span>
-                  </td>
-                ) : (
-                  SLOTS.map((row) => {
-                    const slot = daySlots.find((s) => s.startTime === row.start && s.endTime === row.end);
-                    return (
-                      <td key={row.start} className={slot ? 'is-booked' : undefined}>
-                        {slot && (
-                          <div className="admin-schedule__slot">
-                            <strong>{slot.courseCode}</strong>
-                            <span>{slot.componentType}</span>
-                            {slot.room && <span>{formatRoom(slot.room)}</span>}
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <ScheduleGrid slots={slots || []} ariaLabel={label} />;
 }
 
 // One schedule at a time: title and action on top, ‹ and › on either side of the schedule.

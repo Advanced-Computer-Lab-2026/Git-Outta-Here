@@ -137,7 +137,7 @@ export function formatPreferredTimeSlots(slots, emptyFallback = 'None') {
   return normalized.length > 0 ? normalized.join(', ') : emptyFallback;
 }
 
-// Rooms are stored like "C7.101 LAB"; the word LAB is not shown to users.
+// Rooms are stored like "C7.101 LAB" (upper case); users see "C7.101 Lab".
 export function formatRoom(room) {
-  return String(room ?? '').replace(/\blab\b/gi, '').replace(/\s+/g, ' ').trim();
+  return String(room ?? '').replace(/\blab\b/gi, 'Lab').replace(/\s+/g, ' ').trim();
 }

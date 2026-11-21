@@ -156,6 +156,14 @@ export default function OfferingDetailsPage() {
     if (msg) showError(msg);
   };
 
+  const courseLabel = offering?.course?.courseCode || 'This offering';
+  const describeSlot = (slot) => {
+    if (!slot) return 'The slot';
+    const type = slot.type ? `${String(slot.type).charAt(0).toUpperCase()}${String(slot.type).slice(1)}` : 'Slot';
+    const when = slot.day ? ` on ${slot.day}${slot.startTime ? ` ${slot.startTime}–${slot.endTime}` : ''}` : '';
+    return `${type} group ${slot.groupNumber ?? ''}${when}`.replace('group  ', 'group ').trim();
+  };
+
   useEffect(() => {
     if (id) {
       loadData();
@@ -301,7 +309,12 @@ export default function OfferingDetailsPage() {
     const targetStatus = offering.publicationStatus === 'draft' ? 'published' : 'draft';
     try {
       await offeringService.toggleStatus(id, targetStatus);
-      showSuccess(`Offering marked as ${targetStatus}.`);
+      showSuccess(
+        targetStatus === 'published'
+          ? `${courseLabel} now appears in schedule creation, graduation planning and slot-change requests.`
+          : `${courseLabel} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
+        targetStatus === 'published' ? 'Offering published' : 'Offering unpublished'
+      );
       await loadData();
     } catch (err) {
       console.error('Failed to toggle status:', err);
@@ -325,7 +338,7 @@ export default function OfferingDetailsPage() {
         publicationStatus: formData.publicationStatus || offering?.publicationStatus || 'draft',
       };
       await offeringService.update(id, payload);
-      showSuccess('Course offering updated successfully.');
+      showSuccess(`The instructors, eligible groups and publication status of ${courseLabel} were saved.`, 'Offering updated');
       setIsEditOfferingModalOpen(false);
       await loadData();
     } catch (err) {
@@ -343,7 +356,7 @@ export default function OfferingDetailsPage() {
   const handleDeleteOffering = async () => {
     try {
       await offeringService.delete(id);
-      showSuccess('Course offering deleted.');
+      showSuccess(`${courseLabel} and all of its slots were removed from ${offering?.term?.name || 'the term'}.`, 'Offering deleted');
       navigate(offering?.term?._id ? `/admin/offerings?termId=${offering.term._id}` : '/admin/offerings');
     } catch (err) {
       console.error('Failed to delete offering:', err);
@@ -360,7 +373,7 @@ export default function OfferingDetailsPage() {
   const handleAddSlot = async (slotData) => {
     try {
       await offeringService.createSlot(id, slotData);
-      showSuccess('Course slot created successfully.');
+      showSuccess(`${describeSlot(slotData)} was added to ${courseLabel}.`, 'Slot added');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -379,7 +392,7 @@ export default function OfferingDetailsPage() {
     const slotId = slotEditingData._id || slotEditingData.id;
     try {
       await offeringService.updateSlot(id, slotId, slotData);
-      showSuccess('Course slot updated successfully.');
+      showSuccess(`${describeSlot(slotData)} of ${courseLabel} was saved.`, 'Slot updated');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -397,7 +410,10 @@ export default function OfferingDetailsPage() {
   const handleDeleteSlot = async (slotId) => {
     try {
       await offeringService.deleteSlot(id, slotId);
-      showSuccess('Course slot deleted.');
+      showSuccess(
+        `${describeSlot(slots.find((s) => (s._id || s.id) === slotId))} was removed from ${courseLabel}.`,
+        'Slot deleted'
+      );
       await loadData();
     } catch (err) {
       console.error('Failed to delete slot:', err);

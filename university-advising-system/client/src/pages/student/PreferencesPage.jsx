@@ -315,7 +315,7 @@ export default function PreferencesPage() {
     };
     try {
       const response = await api.post('/preferences/submit', payload);
-      showSuccess(response.data.message || 'Preferences saved successfully!');
+      showSuccess('Your advisor sees them when building your draft schedule. You can change them until the schedule is processed.', 'Preferences saved');
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to save preferences.');
     } finally {

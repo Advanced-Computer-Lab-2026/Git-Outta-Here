@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
-import { formatRoom } from '../../../utils/formatUtils';
+import ScheduleGrid from '../../schedule/ScheduleGrid';
 import { EVENT_LABELS, formatDateTime } from './activityFormat';
 import '../ProfileView/AccountProfileView.css';
 import '../../schedule/adminSchedule.css';
@@ -53,58 +53,15 @@ function ScheduleCalendar({ slots }) {
     ...new Set(slots.map((slot) => slot.day).filter((day) => day && !DAYS.includes(day))),
   ];
 
-  const slotsAt = (day, period) =>
-    slots.filter(
-      (slot) => slot.day === day && slot.startTime === period.start && slot.endTime === period.end
-    );
-
   return (
-    <div className="admin-schedule__table-scroll">
-      <table className="admin-schedule__table" aria-label="Schedule at this version">
-        <thead>
-          <tr>
-            <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
-            {periods.map((period) => (
-              <th key={`${period.start}-${period.end}`} scope="col">
-                {period.start && period.end ? `${period.start} – ${period.end}` : 'Time unavailable'}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => {
-            const hasSlots = slots.some((slot) => slot.day === day);
-            return (
-              <tr key={day}>
-                <th scope="row" className="admin-schedule__day">{day}</th>
-                {!hasSlots ? (
-                  <td className="is-day-off" colSpan={periods.length}>
-                    <span className="admin-schedule__day-off-label">Free</span>
-                  </td>
-                ) : (
-                  periods.map((period) => {
-                    const cellSlots = slotsAt(day, period);
-                    return (
-                      <td key={`${period.start}-${period.end}`} className={cellSlots.length ? 'is-booked' : undefined}>
-                        {cellSlots.map((slot, index) => (
-                          <div className="admin-schedule__slot" key={`${slot.courseCode}-${slot.groupNumber}-${index}`}>
-                            <strong>{slot.courseCode || '—'}</strong>
-                            <span>{capitalize(slot.componentType)}</span>
-                            {slot.groupNumber && <span>Group {slot.groupNumber}</span>}
-                            {formatRoom(slot.room) && <span>{formatRoom(slot.room)}</span>}
-                            {slot.instructor && <span>{slot.instructor}</span>}
-                          </div>
-                        ))}
-                      </td>
-                    );
-                  })
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ScheduleGrid
+      slots={slots}
+      periods={periods}
+      days={days}
+      ariaLabel="Schedule at this version"
+      showGroup
+      showInstructor
+    />
   );
 }
 

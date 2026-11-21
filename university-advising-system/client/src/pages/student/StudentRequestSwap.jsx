@@ -67,7 +67,7 @@ export default function StudentRequestSwap() {
     setBusy(true);
     try {
       await scheduleService.createSwapRequest({ desiredGroups: chosen });
-      showSuccess('Swap request submitted.');
+      showSuccess('It stays open until another student completes the swap or you withdraw it.', 'Swap request submitted');
       navigate('/student/swaps');
     } catch (err) {
       showError(err?.response?.data?.message || err?.message || 'Could not submit the request.');

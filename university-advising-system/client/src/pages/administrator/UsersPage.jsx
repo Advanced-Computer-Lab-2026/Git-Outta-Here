@@ -66,8 +66,12 @@ export default function UsersPage() {
           currentUser._id === user._id ? { ...currentUser, status: newStatus } : currentUser
         )
       );
+      const who = user.fullName || user.email || 'This user';
       showSuccess(
-        `${user.fullName || 'User'}'s account has been ${newStatus === 'ACTIVE' ? 'activated' : 'deactivated'} successfully.`
+        newStatus === 'ACTIVE'
+          ? `${who} can sign in again.`
+          : `${who} can no longer sign in. Their schedules and history are kept, and you can reactivate the account at any time.`,
+        newStatus === 'ACTIVE' ? 'Account activated' : 'Account deactivated'
       );
       setUserToDeactivate(null);
     } catch (err) {

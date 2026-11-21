@@ -273,20 +273,6 @@
   color: #410002;
 }
 
-/* ── Theme colors on the Advisors page: error and success messages ─────── */
-
-.coordinator-advisors .admin-ui-notice--error {
-  border-color: #ba1a1a;
-  background: #ffdad6;
-  color: #93000a;
-}
-
-.coordinator-advisors .admin-ui-notice--success {
-  border-color: #a9d0b3;
-  background: #c5ecce;
-  color: #2c4e38;
-}
-
 /* Add (+) and remove (−) actions on the Advisors page: square icon buttons, same colors as before. */
 
 /* Add/remove icons on the Advisors page: no button outline, grey icon, darker on hover. */

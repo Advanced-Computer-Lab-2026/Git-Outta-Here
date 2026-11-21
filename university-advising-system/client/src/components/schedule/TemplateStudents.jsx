@@ -166,7 +166,7 @@ export default function TemplateStudents() {
     } catch (err) {
       version.current += 1;
       setData(before);
-      showError(errorMessage(err, 'Something went wrong.'));
+      showError(errorMessage(err, 'The change could not be saved and was undone. Try again in a moment.'));
     } finally {
       setBusy(false);
     }

@@ -7,7 +7,7 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { ImportCoursesPanel } from './ImportCoursesPage';
+import { ImportCoursesPanel, importSummary } from './ImportCoursesPage';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import './adminCourses.css';
 
@@ -784,11 +784,16 @@ export default function CoursesPage() {
       }
       await loadCourses();
       if (isFormPage) {
-        showSuccess(modalType === 'create' ? 'Course created successfully.' : 'Course updated successfully.');
+        showSuccess(
+          modalType === 'create'
+            ? `${submittedForm.courseCode} — ${submittedForm.courseName} is in the course catalog. Offer it in a term from Course Offerings.`
+            : `The details of ${submittedForm.courseCode} — ${submittedForm.courseName} were saved.`,
+          modalType === 'create' ? 'Course created' : 'Course updated'
+        );
         navigate('/admin/courses', { replace: true });
       } else {
         setIsModalOpen(false);
-        showSuccess('Course updated successfully.');
+        showSuccess(`The details of ${submittedForm.courseCode} — ${submittedForm.courseName} were saved.`, 'Course updated');
       }
     } catch (err) {
       console.error('Course save error:', err);
@@ -807,7 +812,10 @@ export default function CoursesPage() {
     try {
       await courseService.deleteCourse(courseToDelete._id);
       await loadCourses();
-      showSuccess(`${courseToDelete.courseCode} was removed from the course catalog.`);
+      showSuccess(
+        `${courseToDelete.courseCode} — ${courseToDelete.courseName} was removed from the catalog. It had no offerings, so no schedule is affected.`,
+        'Course deleted'
+      );
       setCourseToDelete(null);
     } catch (err) {
       console.error('Course delete error:', err);
@@ -1360,9 +1368,9 @@ export default function CoursesPage() {
         <ImportCoursesPanel
           embedded
           onUploadingChange={setImporting}
-          onSuccess={async (message) => {
+          onSuccess={async (message, counts) => {
             await loadCourses();
-            showSuccess(message || 'Courses imported successfully.');
+            showSuccess(importSummary(counts, message), 'Courses imported');
             setIsImportModalOpen(false);
           }}
         />
