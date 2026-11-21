@@ -1,30 +1,15 @@
-/* Extra hours financial records (coordinator + administrator) — additions on
-   top of the shared admin-offerings layout used by the advisor Extra Credit
-   Hours Requests page. */
+/*
+ * Extra hours financial records (coordinator and administrator): list and details.
+ * Layout only; the filter bar, tags and table are shared (filter-bar.css, table.css) and the
+ * details card reuses the account card (acct-*).
+ */
 
-/* Export button sits on the title line. */
-.admin-offerings__heading.eh-financials__heading {
-  align-items: flex-end;
-}
-
-/* The last column here is Status, not an actions column: keep it left-aligned
-   like the other cells (the shared table style centres the last column). */
-.admin-offerings__table.eh-financials__table th:last-child,
-.admin-offerings__table.eh-financials__table td:last-child {
-  width: auto;
-  text-align: left !important;
-}
-
-/* Short values (ID, request, amount, date, status) stay on one line; only the
-   student name may wrap. */
-.admin-offerings__table.eh-financials__table td {
-  overflow-wrap: normal;
-  white-space: nowrap;
-}
-
-.admin-offerings__table.eh-financials__table td:first-child {
-  overflow-wrap: anywhere;
-  white-space: normal;
+.eh-financials {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* Long transaction / deferred-charge references wrap inside their cell. */
@@ -35,72 +20,244 @@
   white-space: normal;
 }
 
-.eh-financials__confirm {
-  min-height: 40px;
-  padding: 0 16px;
-}
-
-@media (max-width: 1100px) {
-  .admin-offerings__filters.eh-financials__filters {
-      flex-wrap: wrap;
-    }
-}
-
-/* ── ExtraHoursFinancialsView: styles moved out of inline style props ── */
-
-.extra-hours-financials-view__div-1 {
+/* ── Status: coloured text with a dot, no pills ── */
+.eh-status {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.extra-hours-financials-view__p-1 {
-  margin: 0;
-  font-size: 15px;
-  color: #171717;
-}
-
-.extra-hours-financials-view__p-2 {
-  margin: 0;
-  font-size: 14px;
-  color: #b91c1c;
-  font-weight: 500;
-}
-
-.extra-hours-financials-view__div-2 {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.extra-hours-financials-view__div-3 {
-  text-align: center;
-  padding: 24px 0;
-  color: #64748b;
-}
-
-.extra-hours-financials-view__div-4 {
-  text-align: center;
-  padding: 16px 0;
-  color: #39724b;
-  font-size: 18px;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.extra-hours-financials-view__p-3 {
-  margin: 0;
-  text-align: center;
+.eh-status > span {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.eh-status.is-active { color: var(--color-status-active); }
+.eh-status.is-pending { color: #6d5e0f; }
+.eh-status.is-danger { color: #93000a; }
+.eh-status.is-muted { color: #7c7767; }
+
+/* ── Loading, error ── */
+.eh-financials__state {
+  padding: 16px 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #7c7767;
   font-size: 14px;
-  color: #475569;
+  text-align: center;
 }
 
-.extra-hours-financials-view__div-5 {
+.eh-financials__state.is-error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+  font-weight: 550;
+  text-align: left;
+}
+
+.eh-financials__state p {
+  margin: 0 0 12px;
+}
+
+.eh-financials__skeleton {
+  height: 240px;
+  border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+  .eh-financials .filter-bar {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .eh-financials .filter-bar .filter-bar__field--grow {
+    flex: 1 1 100%;
+  }
+
+  .eh-financials .filter-bar .filter-bar__field--fixed,
+  .eh-financials .filter-bar .filter-bar__field--wide {
+    flex: 1 1 140px;
+  }
+}
+
+/* ── Details ── */
+
+/* Student name on the left, status as coloured text on the right. */
+.eh-financials__identity-copy {
+  flex: 1 1 auto;
+}
+
+.eh-financials__name-row {
   display: flex;
-  justify-content: center;
-  margin-top: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
-.extra-hours-financials-view__div-6 {
+.eh-financials__name-row .acct-identity__name {
+  min-width: 0;
+}
+
+.eh-financials__name-row .eh-status {
+  flex: 0 0 auto;
+  font-size: 15px;
+}
+
+/* The one action of the page: red outline, like the destructive button of a dialog. */
+.eh-financials__card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.eh-financials__reverse {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid #ba1a1a;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #93000a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.eh-financials__reverse:hover {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+.eh-financials__reverse:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+/* The history icon sits on the Subtotal header line of the Itemized cost tab, at the table's right edge. */
+.eh-financials__panel {
+  position: relative;
+}
+
+.eh-financials__history-btn {
+  position: absolute;
+  top: 28px;
+  right: 40px;
+  z-index: 1;
+}
+
+/* Section heading inside the record card: spacing, not a box or a line. */
+.eh-financials__section-title {
+  margin: 24px 0 12px;
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.eh-financials__empty {
   margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+/* Itemized cost: the shared table, with a heavier total row like the bottom of a receipt. */
+.eh-financials__receipt .data-table__row.is-total td {
+  border-top: 1px solid #cdc6b4;
+  background: #f7f6f1;
+  color: #1e1b13;
+  font-weight: 700;
+}
+
+.eh-financials__receipt .data-table__row.is-total:hover td {
+  background: #f7f6f1;
+}
+
+/* History: same look as the notification list (outlined list, dot, title with time beside it, text). */
+.eh-financials__events {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.eh-financials__event {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.eh-financials__event + .eh-financials__event {
+  border-top: 1px solid #e6dfcc;
+}
+
+.eh-financials__event-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  margin-top: 9px;
+  border: 1px solid #cdc6b4;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* The most recent event is marked like an unread notification. */
+.eh-financials__event.is-latest .eh-financials__event-dot {
+  border-color: #6d5e0f;
+  background: #f8e287;
+}
+
+.eh-financials__event-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eh-financials__event-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.eh-financials__event-title {
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.eh-financials__event-time {
+  color: #7c7767;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.eh-financials__event-note {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Reversal dialog: the warning in the description stays plain; only errors are red. */
+.confirm-dialog #eh-reverse-description {
+  white-space: pre-line;
 }

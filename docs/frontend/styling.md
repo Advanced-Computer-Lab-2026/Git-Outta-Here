@@ -21,7 +21,7 @@ How the client's CSS is organized and the rules to follow when adding or changin
 All values are defined once in `tokens.css`; use the variable, not the literal.
 
 - **Colours, neutral family**: `--color-ink`, `--color-body`, `--color-muted`, `--color-faint`, `--color-label`, `--color-canvas`, `--color-surface`, `--color-surface-tint`, `--color-border`, `--color-border-input`, accents (`--color-accent`, `-hover`, `-strong`, `-bright`, `-soft`) and status colours (`--color-danger`, `--color-success`, `--color-warning`, each with `-border` and `-bg`).
-- **Colours, warm family**: `--color-ink-warm`, `--color-body-warm`, `--color-muted-warm`, `--color-border-warm`, `--color-divider-warm`, `--color-hover-warm`, `--color-primary`, `--color-primary-container`, `--color-danger-strong`, `--color-danger-container`. The account/profile pages, the tables and the filter bar and drawer use this family. The two families are intentionally separate because the standard pages use both; merging them would shift text and border colours slightly.
+- **Colours, warm family**: `--color-ink-warm`, `--color-body-warm`, `--color-muted-warm`, `--color-border-warm`, `--color-divider-warm`, `--color-hover-warm`, `--color-primary`, `--color-primary-container`, `--color-danger-strong`, `--color-danger-container`, `--color-status-active` (green text and dots for Active and Good Academic Standing) and `--color-toggle-on` (fill of a switched-on toggle). The account/profile pages, the tables and the filter bar and drawer use this family. The two families are intentionally separate because the standard pages use both; merging them would shift text and border colours slightly.
 - **Type**: `--font-sans`, `--text-2xs` to `--text-2xl`, `--text-page-title`.
 - **Radius**: `--radius-xs` (6px) to `--radius-2xl`, `--radius-pill`.
 - **Shadow**: `--shadow-card`, `--shadow-hover`, `--shadow-overlay`.
@@ -43,7 +43,7 @@ Use these instead of writing new rules.
 
 **Filters**: `filter-bar` with `filter-bar__field` (`--grow`, `--fixed`, `--wide`) and `filter-bar__actions`; `active-filters` with `active-filters__chip` and `active-filters__clear`; the drawer through `FilterDrawer` and `FilterTrigger`.
 
-**Dialogs and menus**: `confirm-dialog`, `account-menu` (used by the app shell).
+**Dialogs and menus**: `confirm-dialog`, `account-menu` (used by the app shell). `components/common/ConfirmDialog/ConfirmDialog.jsx` is the one confirmation dialog: title, text, optional list, an outlined cancel and one confirm (`tone="danger"` red outline, `tone="primary"` olive). **Olive button hover**: every olive button (Apply Filters, Save / Create / Next, Offer Course, dialog primary confirm, Upload) darkens to `--color-primary-hover` (#5a4d0c) on hover through one shared rule at the end of `styles/components/button.css`. Add a new olive button's selector to that rule instead of writing a hover of its own. **Tray icons**: export is an arrow pointing up out of a tray, import is the same tray with the arrow pointing down (Activity History and Extra Hours export, Course Catalog import). **Switch**: `switch` + `switch__knob` (`styles/components/switch.css`) for two-state values such as published or active; on = light green track with the status green outline and a white knob.
 
 A page stylesheet may add layout (margin, width, grid, alignment) and state modifiers to a shared class. It must not redefine the shared look (colour, border, radius, font) of buttons, tables, chips or filter controls.
 

@@ -1,37 +1,62 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import activitylogService from '../../services/activitylogService';
 import Table from '../../components/common/Table/Table';
-import './adminStudentDetails.css';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
+import Filter from '../../components/common/Filter/Filter';
+import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
+import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from '../../components/common/ScheduleActivityHistory/activityFormat';
+import './adminUsers.css';
 import './StudentScheduleHistoryPage.css';
 
-function formatDateTime(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+const EVENT_OPTIONS = [
+  { label: 'All', value: '' },
+  { label: 'Processed', value: 'PROCESSED' },
+  { label: 'Reopened', value: 'REOPENED' },
+];
+
+
+// Start of the "from" day and the start of the day after the "to" day, in local time.
+function dayStart(value) {
+  return value ? new Date(`${value}T00:00:00`).getTime() : null;
 }
 
-function formatRole(role) {
-  if (!role) return '—';
-  return `${role.charAt(0).toUpperCase()}${role.slice(1).toLowerCase()}`;
+function dayEndExclusive(value) {
+  if (!value) return null;
+  const date = new Date(`${value}T00:00:00`);
+  date.setDate(date.getDate() + 1);
+  return date.getTime();
 }
 
-// Requirement 123: processing and reopening history for one student.
+// Req. 123 - processing and reopening history of one student. Req. 124 / 125 - filter by event and
+// date range, search by staff name or GUC email (the student is fixed, so there is no student search).
 export default function StudentScheduleHistoryPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [student, setStudent] = useState(null);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // The filters live in the URL, so coming back from a details page restores them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const [eventType, setEventType] = useState(searchParams.get('event') || '');
+  const [fromDate, setFromDate] = useState(searchParams.get('from') || '');
+  const [toDate, setToDate] = useState(searchParams.get('to') || '');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (eventType) next.set('event', eventType);
+    if (fromDate) next.set('from', fromDate);
+    if (toDate) next.set('to', toDate);
+    setSearchParams(next, { replace: true });
+  }, [search, eventType, fromDate, toDate, setSearchParams]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -64,7 +89,42 @@ export default function StudentScheduleHistoryPage() {
     return () => {
       isCurrent = false;
     };
-  }, [id]);
+  }, [id, reloadKey]);
+
+  // Top bar reads "Scheduling History · <student name>".
+  usePageTitleSuffix(student?.fullName);
+
+  const dateRangeInvalid = Boolean(fromDate && toDate && fromDate > toDate);
+
+  const visibleLogs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const from = dayStart(fromDate);
+    const to = dayEndExclusive(toDate);
+    return logs.filter((log) => {
+      if (eventType && log.action !== eventType) return false;
+      const time = new Date(log.actionDate || 0).getTime();
+      if (from !== null && time < from) return false;
+      if (to !== null && time >= to) return false;
+      if (!query) return true;
+      return [log.userId?.fullName, log.userId?.email].some((value) =>
+        String(value || '').toLowerCase().includes(query)
+      );
+    });
+  }, [logs, search, eventType, fromDate, toDate]);
+
+  const hasFilters = Boolean(search.trim() || eventType || fromDate || toDate);
+
+  const clearAll = useCallback(() => {
+    setSearch('');
+    setEventType('');
+    setFromDate('');
+    setToDate('');
+  }, []);
+
+  const openDetails = (log) => {
+    // "from" lets the details page return here and keep the Students section highlighted.
+    if (log._id) navigate(`/admin/activity/${log._id}`, { state: { from: `${location.pathname}${location.search}` } });
+  };
 
   const columns = [
     {
@@ -76,69 +136,134 @@ export default function StudentScheduleHistoryPage() {
     {
       key: 'action',
       title: 'Event',
-      render: (value) => (value === 'PROCESSED' ? 'Processed' : 'Reopened'),
+      nowrap: true,
+      render: (value) => (
+        <span className={`admin-users__status${value === 'PROCESSED' ? ' is-active' : ' is-danger'}`}>
+          <span aria-hidden="true" />
+          {EVENT_LABELS[value] || value || '—'}
+        </span>
+      ),
     },
     {
       key: 'scheduleVersion',
       title: 'Version',
+      nowrap: true,
       render: (value) => (value != null ? `Version ${value}` : '—'),
     },
     {
       key: 'userId',
-      title: 'By',
-      render: (value) => (
-        <div className="admin-student-history__by">
-          <strong>{value?.fullName || 'Unknown'}</strong>
-          <span>{formatRole(value?.role)}</span>
-        </div>
-      ),
+      title: 'Performed By',
+      render: (value) => value?.fullName || 'Unknown',
     },
     {
-      key: 'userEmail',
-      title: 'Email',
-      render: (_, row) => row.userId?.email || '—',
-    },
-    {
-      key: 'reopeningReason',
-      title: 'Reason',
-      render: (value) => value || '—',
+      key: 'role',
+      title: 'Role',
+      render: (_, log) => formatRole(log.userId?.role) || '—',
     },
   ];
 
-  const studentName = student?.fullName || '';
-  const studentId = student?.studentId || id;
+  const emptyMessage = logs.length === 0
+    ? 'No schedule has been processed or reopened for this student yet.'
+    : 'No events match these filters.';
 
   return (
-    <section className="admin-student-history">
-      <div className="admin-student-history__head">
-        <div className="admin-student-history__copy">
-          <h2>Scheduling history</h2>
-          {!loading && !error && (
-            <p>{[studentName, studentId].filter(Boolean).join(' · ')}</p>
-          )}
+    <div className="admin-student-history">
+      <div className="admin-student-history__filters filter-bar" aria-label="Scheduling history filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="history-search">Search staff</label>
+          <SearchBar
+            id="history-search"
+            value={search}
+            onChange={setSearch}
+            placeholder="Staff name or GUC email"
+          />
         </div>
-        <button
-          type="button"
-          className="admin-student-history__back"
-          onClick={() => navigate(`/admin/students/${encodeURIComponent(id)}`)}
-        >
-          Back to student
-        </button>
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Event"
+          options={EVENT_OPTIONS}
+          selected={eventType}
+          onChange={setEventType}
+        />
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="history-from">From:</label>
+          <input
+            id="history-from"
+            type="date"
+            value={fromDate}
+            max={toDate || undefined}
+            onChange={(event) => setFromDate(event.target.value)}
+          />
+        </div>
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="history-to">To:</label>
+          <input
+            id="history-to"
+            type="date"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(event) => setToDate(event.target.value)}
+          />
+        </div>
       </div>
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Staff: {search.trim()}
+              <button type="button" aria-label="Remove staff search" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {eventType && (
+            <span className="active-filters__chip">
+              Event: {EVENT_LABELS[eventType]}
+              <button type="button" aria-label="Remove event filter" onClick={() => setEventType('')}>×</button>
+            </span>
+          )}
+          {fromDate && (
+            <span className="active-filters__chip">
+              From: {formatDay(fromDate)}
+              <button type="button" aria-label="Remove from date" onClick={() => setFromDate('')}>×</button>
+            </span>
+          )}
+          {toDate && (
+            <span className="active-filters__chip">
+              To: {formatDay(toDate)}
+              <button type="button" aria-label="Remove to date" onClick={() => setToDate('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearAll}>
+            Clear All
+          </button>
+        </div>
+      )}
+
+      {dateRangeInvalid && (
+        <div className="admin-student-history__state is-error" role="alert">
+          The start date must be on or before the end date.
+        </div>
+      )}
 
       {loading ? (
         <div className="admin-student-history__state">Loading scheduling history…</div>
       ) : error ? (
-        <div className="admin-student-history__state is-error" role="alert">{error}</div>
+        <div className="admin-student-history__state is-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn btn--primary" onClick={() => setReloadKey((key) => key + 1)}>
+            Try Again
+          </button>
+        </div>
       ) : (
         <Table
           columns={columns}
-          data={logs}
+          data={dateRangeInvalid ? [] : visibleLogs}
           keyField="_id"
           className="admin-student-history__table"
-          emptyMessage="No schedule processing or reopening actions recorded yet."
+          onRowClick={openDetails}
+          emptyMessage={emptyMessage}
         />
       )}
-    </section>
+    </div>
   );
 }

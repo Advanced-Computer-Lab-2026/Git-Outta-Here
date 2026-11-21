@@ -254,7 +254,7 @@
 /* ── Theme colors on the Advisors page: statuses and red buttons ───────── */
 
 .coordinator-advisors .coordinator-advisors__status.is-active {
-  color: #43664e;
+  color: var(--color-status-active);
 }
 
 .coordinator-advisors .coordinator-advisors__status.is-inactive {

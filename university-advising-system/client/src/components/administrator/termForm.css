@@ -81,7 +81,7 @@
 }
 
 .term-form__segment.is-selected {
-  background: #171717;
+  background: var(--tf-primary);
   color: #fff;
 }
 
@@ -225,8 +225,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 20px;
-  border-top: 1px solid var(--tf-divider);
 }
 
 .term-form__actions {
@@ -234,24 +232,46 @@
   gap: 12px;
 }
 
+/* Cancel and Save share the Apply Filters button shape: 40px, 6px radius, 14px text. */
+.term-form__actions .btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
 .term-form__actions .admin-terms__secondary {
   border-color: #171717;
 }
 
-@media (max-width: 640px) {
-  .term-form__footer {
-      flex-direction: column-reverse;
-      align-items: stretch;
-    }
-  
-  
-  
-    .term-form__actions > * {
-      flex: 1;
-    }
+/* Create / Save Changes: same olive fill as Apply Filters. */
+.term-form__actions .term-form__submit {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
 }
 
-/* Compact button next to the date fields. */
+.term-form__actions .term-form__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .term-form__footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .term-form__actions > * {
+    flex: 1;
+  }
+}
+
+/* Suggest dates: bordered icon button, the same 36px height as the season and year boxes. */
 .term-form__suggest {
-  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  border-color: var(--tf-border);
+  border-radius: 8px;
+  background: #fff;
 }

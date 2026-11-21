@@ -52,6 +52,7 @@ export default function CourseSlotSchedule({
   onSlotClick,
   onAddSlot,
   onSlotDelete,
+  showRemaining = false, // Req. 22: also show the remaining capacity of each group
 }) {
   const [hoveredCell, setHoveredCell] = React.useState(null);
   const safeSlots = Array.isArray(slots) ? slots : [];
@@ -217,6 +218,9 @@ export default function CourseSlotSchedule({
 
                                   <span className="admin-slot-schedule__meta admin-slot-schedule__card-row--capacity">
                                     Capacity: <span className="admin-slot-schedule__value">{assigned} / {capacity}</span>
+                                    {showRemaining && (
+                                      <span className="admin-slot-schedule__value"> · {Math.max(0, capacity - assigned)} left</span>
+                                    )}
                                   </span>
                                 </div>
                               </React.Fragment>

@@ -9,17 +9,23 @@
 .admin-terms__toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
-/* Same dark button as Create Template on the schedule templates page. */
+.admin-terms__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
-/* Actions column hugs the edit icon at the row's end. */
-.admin-terms__table th:last-child,
-.admin-terms__table td:last-child {
-  width: 1%;
-  white-space: nowrap;
+/* Create Term: black like the other primary buttons, with the Apply Filters shape (40px, 6px radius, 14px text). */
+.admin-terms__toolbar .admin-terms__create {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
 }
 
 .admin-terms__name {
@@ -43,7 +49,7 @@
 }
 
 .admin-terms__status.is-active {
-  color: #39724b;
+  color: var(--color-status-active);
 }
 
 .admin-terms__status.is-inactive {
@@ -56,7 +62,7 @@
 .admin-terms__row-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   white-space: nowrap;
 }

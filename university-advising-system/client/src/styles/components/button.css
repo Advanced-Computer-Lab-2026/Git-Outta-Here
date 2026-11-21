@@ -204,3 +204,22 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/*
+ * Olive buttons (Apply Filters, Save / Create / Next, Offer Course, dialog confirms): one shared hover.
+ * The darker olive is --color-primary-hover. !important because several page stylesheets set the olive
+ * fill with higher specificity, and some of them (or older yellow rules) also set their own hover.
+ */
+.filter-drawer__apply:hover:not(:disabled),
+.term-form__actions .term-form__submit:hover:not(:disabled),
+.admin-offerings__primary.template-students__confirm:hover:not(:disabled),
+.admin-courses__view-actions .btn:hover:not(:disabled),
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__submit:hover:not(:disabled),
+.offering-btn--primary:hover:not(:disabled),
+.offerings-list .admin-courses__modal-actions .admin-courses__submit:hover:not(:disabled),
+.admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit:hover:not(:disabled),
+.confirm-dialog__submit--primary:hover:not(:disabled) {
+  border-color: var(--color-primary-hover) !important;
+  background: var(--color-primary-hover) !important;
+  color: var(--color-on-ink) !important;
+}
