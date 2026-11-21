@@ -280,7 +280,7 @@ export default function ScheduleActivityHistory({ role }) {
         <div className="filter-bar__actions">
           <button
             type="button"
-            className="icon-btn activity-history__export"
+            className="icon-btn filter-bar__icon-btn"
             title="Export CSV"
             aria-label="Export the displayed activity history as CSV"
             onClick={() => exportCsv(visibleLogs)}

@@ -262,3 +262,16 @@ div:has(> .filter-bar + .active-filters) {
   border-color: var(--filter-primary);
   box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
 }
+
+/* Icon button at the end of the bar (export, create, import): bordered and 40px tall like the filter fields. */
+.filter-bar .filter-bar__icon-btn {
+  width: var(--filter-control-height);
+  height: var(--filter-control-height);
+  border-color: var(--filter-border);
+  background: var(--filter-canvas);
+}
+
+.filter-bar .filter-bar__icon-btn:hover:not(:disabled) {
+  background: var(--filter-hover);
+  color: var(--filter-ink);
+}

@@ -7,23 +7,6 @@
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* Export icon: bordered and 40px tall like the filter fields, at the right end of the bar. */
-.activity-history .filter-bar .filter-bar__actions {
-  align-self: flex-end !important;
-}
-
-.activity-history .filter-bar .activity-history__export {
-  width: 40px;
-  height: 40px;
-  border-color: #cdc6b4;
-  background: #ffffff;
-}
-
-.activity-history .filter-bar .activity-history__export:hover:not(:disabled) {
-  background: #faf3e5;
-  color: #1e1b13;
-}
-
 .activity-history__state {
   padding: 16px 24px;
   border: 1px solid #cdc6b4;

@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
+import Filter from '../../components/common/Filter/Filter';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ImportCoursesPanel } from './ImportCoursesPage';
@@ -29,6 +31,36 @@ const courseTypes = {
   elective: 'Elective',
   huma: 'Humanities',
 };
+
+const TYPE_OPTIONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Core', value: 'core' },
+  { label: 'Elective', value: 'elective' },
+  { label: 'Humanities', value: 'huma' },
+];
+
+// File with a plus: create a course.
+function CreateCourseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M12 18v-6" />
+      <path d="M9 15h6" />
+    </svg>
+  );
+}
+
+// Arrow up into a tray: import a CSV file (the mirror of the download icon).
+function ImportIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 15V3" />
+      <path d="M7 8l5-5 5 5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
 
 const seasons = ['Winter', 'Spring', 'Summer'];
 const semesterNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
@@ -523,6 +555,12 @@ export default function CoursesPage() {
       return matchesSearch && matchesType;
     });
   }, [courses, searchTerm, typeFilter]);
+
+  const hasFilters = Boolean(searchTerm.trim() || typeFilter !== 'all');
+  const clearFilters = () => {
+    setSearchTerm('');
+    setTypeFilter('all');
+  };
 
   const openCreatePage = () => {
     navigate('/admin/courses/new');
@@ -1159,24 +1197,6 @@ export default function CoursesPage() {
 
   return (
     <div className="admin-courses">
-      {!isFormPage && user?.role === 'administrator' ? (
-        <div className="admin-courses__toolbar">
-          <button
-            type="button"
-            className="btn btn--primary admin-courses__import"
-            onClick={() => {
-              setActionError('');
-              setIsImportModalOpen(true);
-            }}
-          >
-            Import Courses
-          </button>
-          <button type="button" className="btn btn--primary admin-courses__create" onClick={openCreatePage}>
-            Create Course
-          </button>
-        </div>
-      ) : null}
-
       {isFormPage ? (
         <section className="admin-courses__create-page-card" aria-label={isCreatePage ? 'New course details' : 'Edit course details'}>
           {actionError && <div className="admin-courses__notice is-error" role="alert">{actionError}</div>}
@@ -1199,39 +1219,69 @@ export default function CoursesPage() {
         </section>
       ) : (
       <>
-      <section className="filter-bar" aria-label="Course filters">
+      <div className="filter-bar" aria-label="Course filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="course-search">Search Courses</label>
-          <input
+          <SearchBar
             id="course-search"
-            type="search"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={setSearchTerm}
             placeholder="Search course code or name"
           />
         </div>
-        <div className="filter-bar__field filter-bar__field--wide">
-          <label htmlFor="course-type-filter">Course Type:</label>
-          <select id="course-type-filter" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
-            <option value="all">All Types</option>
-            <option value="core">Core</option>
-            <option value="elective">Elective</option>
-            <option value="huma">Humanities</option>
-          </select>
-        </div>
-        <div className="filter-bar__actions">
-          <button
-            type="button"
-            className="btn btn--secondary admin-courses__clear"
-            onClick={() => {
-              setSearchTerm('');
-              setTypeFilter('all');
-            }}
-          >
-            Clear Filters
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Type"
+          options={TYPE_OPTIONS}
+          selected={typeFilter}
+          onChange={setTypeFilter}
+        />
+        {user?.role === 'administrator' && (
+          <div className="filter-bar__actions">
+            <button
+              type="button"
+              className="icon-btn filter-bar__icon-btn"
+              onClick={openCreatePage}
+              title="Create course"
+              aria-label="Create course"
+            >
+              <CreateCourseIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn filter-bar__icon-btn"
+              onClick={() => {
+                setActionError('');
+                setIsImportModalOpen(true);
+              }}
+              title="Import courses from CSV"
+              aria-label="Import courses from CSV"
+            >
+              <ImportIcon />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchTerm.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchTerm.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchTerm('')}>×</button>
+            </span>
+          )}
+          {typeFilter !== 'all' && (
+            <span className="active-filters__chip">
+              Type: {courseTypes[typeFilter] || typeFilter}
+              <button type="button" aria-label="Remove type filter" onClick={() => setTypeFilter('all')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </section>
+      )}
 
       {actionError && !courseToDelete && (
         <div className="admin-courses__notice is-error" role="alert">{actionError}</div>
