@@ -230,7 +230,8 @@
 .offerings-list .admin-courses__modal-actions .admin-courses__submit:hover:not(:disabled),
 .admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit:hover:not(:disabled),
 .confirm-dialog__submit--primary:hover:not(:disabled),
-.swap-request__actions .swap-request__submit:hover:not(:disabled) {
+.swap-request__actions .swap-request__submit:hover:not(:disabled),
+.calendar-sync__actions .calendar-sync__primary:hover:not(:disabled) {
   border-color: var(--color-primary-hover) !important;
   background: var(--color-primary-hover) !important;
   color: var(--color-on-ink) !important;

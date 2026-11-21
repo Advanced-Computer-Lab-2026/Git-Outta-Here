@@ -36,10 +36,11 @@
   color: var(--color-success);
 }
 
+/* Warning / information: the theme's warm container with olive text, not yellow. */
 .app-message--warning {
-  border-color: var(--color-warning-border);
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  border-color: var(--color-border-warm);
+  background: var(--color-primary-container);
+  color: var(--color-primary);
 }
 
 .app-message__body {
