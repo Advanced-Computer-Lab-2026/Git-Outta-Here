@@ -24,11 +24,6 @@
   white-space: nowrap;
 }
 
-/* A reopened schedule is a neutral event, not a warning. */
-.activity-details__status--reopened {
-  color: #7c7767;
-}
-
 .activity-details__reason {
   grid-column: 1 / -1;
 }

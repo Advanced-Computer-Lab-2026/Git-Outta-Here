@@ -44,6 +44,8 @@ const parentRoutes = [
   ['/admin/schedule/', '/admin/students'],
 ];
 
+const isActivityDetails = (pathname) => /^\/admin\/activity\/[^/]+$/.test(pathname);
+
 function getBackRoute(pathname, search = '') {
   // Extra hours financial record details -> back to the financial records list.
   if (pathname === '/admin/extra-hours-financials' && search.includes('record=')) return '/admin/extra-hours-financials';
@@ -80,15 +82,22 @@ const adminShellConfig = {
   homePath: '/admin/dashboard',
   profilePath: '/admin/profile',
   getNavigationGroups: () => navigationGroups,
-  isItemActive: (pathname, item) =>
-    (item.match || [item.to]).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
+  isItemActive: (pathname, item, locationState) => {
+    // A history entry is reached from the activity list or from a student's history;
+    // the sidebar highlights the section it was opened from.
+    if (isActivityDetails(pathname) && locationState?.from) {
+      return (item.match || [item.to]).some((prefix) => locationState.from.startsWith(prefix));
+    }
+    return (item.match || [item.to]).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  },
   endPaths: ['/admin/dashboard'],
   syncOpenGroup: true,
   getPageTitle,
-  // A history entry opened from a student's history returns there; opened directly, it returns to the activity list.
-  onBack: ({ navigate, pathname, search, locationKey }) => {
-    if (/^\/admin\/activity\/[^/]+$/.test(pathname) && locationKey !== 'default') {
-      navigate(-1);
+  // A history entry returns to the page it was opened from (the activity list or a student's history).
+  // The origin travels in the router state, so it survives a refresh. Opened directly, it returns to the list.
+  onBack: ({ navigate, pathname, search, locationState }) => {
+    if (isActivityDetails(pathname) && locationState?.from) {
+      navigate(locationState.from);
       return;
     }
     navigate(getBackRoute(pathname, search));

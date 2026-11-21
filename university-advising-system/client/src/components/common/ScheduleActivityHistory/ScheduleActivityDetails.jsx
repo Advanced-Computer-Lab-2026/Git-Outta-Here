@@ -207,7 +207,7 @@ export default function ScheduleActivityDetails() {
           <div className="acct-identity__copy activity-details__identity-copy">
             <div className="activity-details__name-row">
               <h3 className="acct-identity__name">{studentUser.fullName || 'Unknown student'}</h3>
-              <span className={`acct-status ${isProcessed ? 'acct-status--active' : 'activity-details__status--reopened'}`}>
+              <span className={`acct-status ${isProcessed ? 'acct-status--active' : 'acct-status--danger'}`}>
                 <span className="acct-status__dot" aria-hidden="true" />
                 {EVENT_LABELS[activity.action] || activity.action}
               </span>

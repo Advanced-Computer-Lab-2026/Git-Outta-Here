@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import activitylogService from '../../services/activitylogService';
 import Table from '../../components/common/Table/Table';
@@ -61,6 +61,7 @@ function dayEndExclusive(value) {
 export default function StudentScheduleHistoryPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [student, setStudent] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -137,7 +138,8 @@ export default function StudentScheduleHistoryPage() {
   }, []);
 
   const openDetails = (log) => {
-    if (log._id) navigate(`/admin/activity/${log._id}`);
+    // "from" lets the details page return here and keep the Students section highlighted.
+    if (log._id) navigate(`/admin/activity/${log._id}`, { state: { from: location.pathname } });
   };
 
   const columns = [
@@ -152,7 +154,7 @@ export default function StudentScheduleHistoryPage() {
       title: 'Event',
       nowrap: true,
       render: (value) => (
-        <span className={`admin-users__status${value === 'PROCESSED' ? ' is-active' : ' is-inactive'}`}>
+        <span className={`admin-users__status${value === 'PROCESSED' ? ' is-active' : ' is-danger'}`}>
           <span aria-hidden="true" />
           {EVENT_LABELS[value] || value || '—'}
         </span>

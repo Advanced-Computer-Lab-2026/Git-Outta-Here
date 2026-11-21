@@ -163,6 +163,10 @@
   color: #7c7767;
 }
 
+.admin-users__status.is-danger {
+  color: #93000a;
+}
+
 .admin-users__action,
 .admin-users__cancel,
 .admin-users__confirm {

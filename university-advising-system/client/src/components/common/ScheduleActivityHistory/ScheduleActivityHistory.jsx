@@ -84,7 +84,7 @@ function formatAction(action) {
 function ActionBadge({ action }) {
   const isProcessed = action === 'PROCESSED';
   return (
-    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-inactive'}`}>
+    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-danger'}`}>
       <span aria-hidden="true" />
       {formatAction(action)}
     </span>
@@ -323,7 +323,7 @@ export default function ScheduleActivityHistory({ role }) {
           onRowClick={(log) => {
             if (log._id) {
               const basePath = role === 'administrator' ? '/admin' : '/coordinator';
-              navigate(`${basePath}/activity/${log._id}`);
+              navigate(`${basePath}/activity/${log._id}`, { state: { from: `${basePath}/activity` } });
             }
           }}
         />

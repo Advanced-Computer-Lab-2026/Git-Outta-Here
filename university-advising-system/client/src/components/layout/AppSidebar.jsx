@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import gucLogo from '../../assets/images/guc.png';
 
-function NavigationGroup({ group, isOpen, onToggle, pathname, config }) {
+function NavigationGroup({ group, isOpen, onToggle, pathname, locationState, config }) {
   return (
     <section className="nav-group">
       <button type="button" className="nav-group__toggle" aria-expanded={isOpen} onClick={onToggle}>
@@ -18,7 +18,7 @@ function NavigationGroup({ group, isOpen, onToggle, pathname, config }) {
               key={item.to}
               to={item.to}
               end={config.endPaths.includes(item.to)}
-              className={() => `nav-link${config.isItemActive(pathname, item) ? ' is-active' : ''}`}
+              className={() => `nav-link${config.isItemActive(pathname, item, locationState) ?' is-active' : ''}`}
             >
               <span className="nav-link__marker" aria-hidden="true" />
               {item.label}
@@ -30,10 +30,10 @@ function NavigationGroup({ group, isOpen, onToggle, pathname, config }) {
   );
 }
 
-export default function AppSidebar({ config, user, pathname, displayName, sidebarName, initials }) {
+export default function AppSidebar({ config, user, pathname, locationState, displayName, sidebarName, initials }) {
   const groups = config.getNavigationGroups(user);
   const activeGroupKey = groups.find((group) =>
-    group.items.some((item) => config.isItemActive(pathname, item))
+    group.items.some((item) => config.isItemActive(pathname, item, locationState))
   )?.key;
   const [openGroupKey, setOpenGroupKey] = useState(activeGroupKey || groups[0].key);
 
@@ -59,6 +59,7 @@ export default function AppSidebar({ config, user, pathname, displayName, sideba
               isOpen={isOpen}
               onToggle={() => setOpenGroupKey(isOpen ? null : group.key)}
               pathname={pathname}
+              locationState={locationState}
               config={config}
             />
           );
