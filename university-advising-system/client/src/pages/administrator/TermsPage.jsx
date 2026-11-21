@@ -6,6 +6,7 @@ import { isTermActive } from '../../components/administrator/termUtils';
 import TermForm, { suggestTermDates } from '../../components/administrator/TermForm';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import './adminTerms.css';
 
 const emptyForm = {
@@ -342,6 +343,7 @@ export default function TermsPage() {
         )}
       </div>
 
+      <MessageSlot inline />
       {listError || (authLoading || loading ? loadingNotice : (
         <Table
           columns={columns}

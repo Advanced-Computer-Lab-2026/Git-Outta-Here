@@ -125,6 +125,7 @@ university-advising-system/client/
 │   │   │   ├── Table/                            # Standardized data table component
 │   │   │   │   └── Table.jsx                     # Standardized data table component
 │   │   │   ├── Message/                          # The one success / error message (Message.jsx)
+│   │   │   ├── StatusText/                       # Status as coloured text with a dot (StatusText.jsx)
 │   │   │   └── Toast/                            # Where action messages appear
 │   │   │       ├── MessageSlot.jsx               # Slot at the top of the page content (rendered by AppShell)
 │   │   │       └── ToastContainer.jsx            # Fallback banner for pages without the shell (sign in)
@@ -160,6 +161,7 @@ university-advising-system/client/
 │   │   │   ├── adminSchedule.css                 # Styles: adminSchedule
 │   │   │   ├── scheduleTemplate.css              # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx              # View and select schedule patterns
+│   │   │   ├── DownloadScheduleButton.jsx        # Download-as-PDF icon for a schedule card (weekly schedule, profile)
 │   │   │   ├── ScheduleGrid.jsx                  # The one read-only weekly schedule grid and card title (reference: administrator student details)
 │   │   │   ├── TemplateGrid.jsx                  # Weekly grid used to build and show schedule templates; optional day and header marks
 │   │   │   ├── TemplateStudents.jsx              # Assign Students page for a schedule template

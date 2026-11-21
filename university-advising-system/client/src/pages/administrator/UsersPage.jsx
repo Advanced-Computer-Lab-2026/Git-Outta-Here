@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import './adminUsers.css';
@@ -214,6 +215,7 @@ export default function UsersPage() {
           </button>
         </div>
       )}
+      <MessageSlot inline />
       {loadError ? (
         <div className="admin-users__load-error" role="alert">
           <p>{loadError}</p>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ScheduleGrid, { scheduleCardTitle } from '../../schedule/ScheduleGrid';
+import DownloadScheduleButton from '../../schedule/DownloadScheduleButton';
 import { scheduleService } from '../../../services/scheduleService';
 import '../../schedule/adminSchedule.css';
 import './AccountProfileView.css';
@@ -38,7 +39,8 @@ export default function ProfileSchedule({ studentId }) {
 
   return (
     <div className="admin-schedule acct-schedule">
-      <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
+      <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card" aria-label="Weekly calendar">
+        <DownloadScheduleButton />
         <h3 className="admin-schedule__calendar-title">{title}</h3>
         <ScheduleGrid slots={slots} />
       </section>

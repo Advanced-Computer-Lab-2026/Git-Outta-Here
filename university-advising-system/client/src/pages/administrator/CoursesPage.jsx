@@ -9,6 +9,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ImportCoursesPanel, importSummary } from './ImportCoursesPage';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import './adminCourses.css';
 
 import './CoursesPage.css';
@@ -1319,6 +1320,7 @@ export default function CoursesPage() {
       {actionError && !courseToDelete && (
         <div className="admin-courses__notice is-error" role="alert">{actionError}</div>
       )}
+      <MessageSlot inline />
       {loadError ? (
         <div className="admin-courses__state is-error" role="alert">
           <span>{loadError}</span>

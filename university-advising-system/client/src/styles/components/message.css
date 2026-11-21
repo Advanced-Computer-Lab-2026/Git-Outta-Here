@@ -96,6 +96,15 @@
   margin-bottom: var(--space-4);
 }
 
+/* Inline slot (above a table or card): follows the page's spacing instead of sticking to the top. */
+.app-message-slot--inline {
+  position: static;
+}
+
+.app-message-slot--inline:not(:empty) {
+  margin-bottom: 0;
+}
+
 /* Fallback for pages without the app shell (sign in, reset password): a banner over the top of the page. */
 .app-message-fallback {
   position: fixed;
@@ -147,4 +156,8 @@
   background: var(--color-danger-bg) !important;
   color: var(--color-danger) !important;
   box-shadow: none !important;
+}
+
+.app-message-slot:empty {
+  display: none;
 }

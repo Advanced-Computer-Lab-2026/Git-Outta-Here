@@ -1,0 +1,21 @@
+/* Status as coloured text with a dot, no pill (see components/common/StatusText). */
+.status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.status-text > span {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-text.is-active { color: var(--color-status-active); }
+.status-text.is-pending { color: var(--color-primary); }
+.status-text.is-danger { color: var(--color-danger-strong); }
+.status-text.is-muted { color: var(--color-muted-warm); }

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import ToastContainer from '../components/common/Toast/ToastContainer';
+import { playErrorSound, playSuccessSound } from '../utils/sounds';
 
 // Long enough to read a sentence with a name and a next step in it. Errors stay longer.
 const SUCCESS_DURATION_MS = 7000;
@@ -15,6 +16,7 @@ const ToastContext = createContext({
   showError: () => {},
   dismissToast: () => {},
   registerSlot: () => () => {},
+  inlineSlotCount: 0,
 });
 
 /**
@@ -25,6 +27,7 @@ const ToastContext = createContext({
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [slotCount, setSlotCount] = useState(0);
+  const [inlineSlotCount, setInlineSlotCount] = useState(0);
   const timerRef = useRef(null);
   const location = useLocation();
 
@@ -50,6 +53,8 @@ export function ToastProvider({ children }) {
     const variant = type === 'error' ? 'error' : 'success';
     const heading = typeof title === 'string' ? title.trim() : '';
     setToast({ id: Date.now() + Math.random(), at: Date.now(), type: variant, title: heading, message: text });
+    // Like a notification, a message makes a sound: a soft rising chime for success, a lower tone for an error.
+    if (variant === 'error') playErrorSound(); else playSuccessSound();
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       setToast(null);
@@ -60,9 +65,12 @@ export function ToastProvider({ children }) {
   const showError = useCallback((message, title) => showToast('error', message, title), [showToast]);
 
   // The page shell registers its slot; without one (sign in, reset password) the message floats over the page.
-  const registerSlot = useCallback(() => {
-    setSlotCount((count) => count + 1);
-    return () => setSlotCount((count) => Math.max(0, count - 1));
+  // A page can put its own slot right above the table or card its messages are about (inline); while one is
+  // mounted, the shell's slot at the top of the page stays empty.
+  const registerSlot = useCallback((inline = false) => {
+    const setCount = inline ? setInlineSlotCount : setSlotCount;
+    setCount((count) => count + 1);
+    return () => setCount((count) => Math.max(0, count - 1));
   }, []);
 
   // A message about the page you left should not follow you to the next one.
@@ -73,14 +81,14 @@ export function ToastProvider({ children }) {
   useEffect(() => clearTimer, [clearTimer]);
 
   const value = useMemo(
-    () => ({ toast, showToast, showSuccess, showError, dismissToast, registerSlot }),
-    [toast, showToast, showSuccess, showError, dismissToast, registerSlot]
+    () => ({ toast, showToast, showSuccess, showError, dismissToast, registerSlot, inlineSlotCount }),
+    [toast, showToast, showSuccess, showError, dismissToast, registerSlot, inlineSlotCount]
   );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {slotCount === 0 && <ToastContainer toast={toast} onDismiss={dismissToast} />}
+      {slotCount + inlineSlotCount === 0 && <ToastContainer toast={toast} onDismiss={dismissToast} />}
     </ToastContext.Provider>
   );
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import { formatRelativeTime, ROUTES_BY_ROLE } from '../NotificationsView/NotificationsView';
+import { playBellSound } from '../../../utils/sounds';
 import notificationBellIcon from '../../../assets/icons/Notification Bell.png';
 
 import './NotificationBell.css';
@@ -17,66 +18,6 @@ const LATEST_COUNT = 1;
 const TRANSIENT_DURATION_MS = 6000;
 const OVERLAY_Z_INDEX = 60;
 
-let audioContext = null;
-
-function getAudioContext() {
-  if (!audioContext) {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    audioContext = new Ctx();
-  }
-  return audioContext;
-}
-
-// Prime the AudioContext on the first real user gesture. Chrome/Safari start
-// the context in 'suspended' on a fresh page with no prior gesture, which
-// means every scheduled oscillator never actually plays. Awaiting `resume()`
-// after the user has touched the page guarantees the chime is audible.
-if (typeof document !== 'undefined') {
-  const unlock = () => {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    if (ctx.state === 'running') {
-      document.removeEventListener('pointerdown', unlock);
-      document.removeEventListener('keydown', unlock);
-    }
-  };
-  document.addEventListener('pointerdown', unlock);
-  document.addEventListener('keydown', unlock);
-}
-
-/**
- * Best-effort two-tone bell chime played when a live notification arrives.
- * The Web Audio context is created lazily and reused; audio failures never
- * break the notification flow.
- */
-async function playBellSound() {
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') await ctx.resume();
-    if (ctx.state !== 'running') return;
-
-    const now = ctx.currentTime;
-    [880, 660, 880].forEach((frequency, index) => {
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      const startAt = now + index * 0.12;
-      gain.gain.setValueAtTime(0.0001, startAt);
-      gain.gain.exponentialRampToValueAtTime(0.22, startAt + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.9);
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.start(startAt);
-      oscillator.stop(startAt + 0.95);
-    });
-  } catch {
-    // Audio is a progressive enhancement; failures are intentionally silent.
-  }
-}
 
 
 

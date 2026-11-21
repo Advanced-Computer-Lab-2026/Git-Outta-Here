@@ -13,6 +13,7 @@ import './adminSchedule.css';
 import './WeeklySchedule.css';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import ScheduleGrid, { scheduleCardTitle } from './ScheduleGrid';
+import DownloadScheduleButton from './DownloadScheduleButton';
 import Message from '../common/Message/Message';
 
 const UI = {
@@ -85,8 +86,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       scheduleService.getMySlotRequests().then((r) => setMySlots(r.data || r)).catch(console.error);
     }
   }, [studentId, isStudent]);
-
-  const handlePrint = () => window.print();
 
   const courseNameMap = useMemo(() => {
     const map = new Map();
@@ -212,23 +211,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
-      {studentView && !cardAction && showDownload && (
-        <div className="weekly-schedule__card-tools no-print">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={handlePrint}
-            title="Download as PDF"
-            aria-label="Download schedule as PDF"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3v12"/>
-              <path d="M7 11l5 5 5-5"/>
-              <path d="M5 21h14"/>
-            </svg>
-          </button>
-        </div>
-      )}
+      {studentView && !cardAction && showDownload && <DownloadScheduleButton />}
       {studentView && (
         <h3 className="admin-schedule__calendar-title weekly-schedule__h3-1">
           {studentTitle}

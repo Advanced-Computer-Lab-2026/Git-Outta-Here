@@ -18,15 +18,17 @@ export function WeeklyGrid({ slots, label }) {
 }
 
 // One schedule at a time: title and action on top, ‹ and › on either side of the schedule.
-export default function SwapScheduleCarousel({ items, index, onIndexChange, renderTitle, renderMeta, renderAction, getSlots }) {
+export default function SwapScheduleCarousel({ items, index, onIndexChange, renderTitle, renderMeta, renderAction, getSlots, footer }) {
   if (!items.length) return null;
   const i = Math.min(index, items.length - 1);
   const item = items[i];
   const single = items.length < 2;
   const go = (delta) => onIndexChange((i + delta + items.length) % items.length);
 
+  // One card: the group's title, its position and the choose icon on top, the schedule between the arrows,
+  // and the card's actions (footer) at the bottom.
   return (
-    <div className="swap-carousel">
+    <section className="swap-carousel swap-carousel__card" aria-label="Groups to swap into">
       <div className="swap-carousel__header">
         <div className="swap-carousel__copy">
           <span className="swap-carousel__title">{renderTitle(item)}</span>
@@ -37,10 +39,10 @@ export default function SwapScheduleCarousel({ items, index, onIndexChange, rend
         {renderAction(item)}
       </div>
 
-      <div className="swap-carousel__body swap-carousel__card">
+      <div className="swap-carousel__body">
         <button
           type="button"
-          className="icon-btn icon-btn--lg swap-carousel__arrow"
+          className="icon-btn icon-btn--lg swap-carousel__arrow swap-carousel__arrow--prev"
           aria-label="Previous schedule"
           disabled={single}
           onClick={() => go(-1)}
@@ -52,7 +54,7 @@ export default function SwapScheduleCarousel({ items, index, onIndexChange, rend
         </div>
         <button
           type="button"
-          className="icon-btn icon-btn--lg swap-carousel__arrow"
+          className="icon-btn icon-btn--lg swap-carousel__arrow swap-carousel__arrow--next"
           aria-label="Next schedule"
           disabled={single}
           onClick={() => go(1)}
@@ -60,6 +62,7 @@ export default function SwapScheduleCarousel({ items, index, onIndexChange, rend
           <ChevronRight />
         </button>
       </div>
-    </div>
-  );
-}
+
+      {footer && <div className="swap-carousel__footer">{footer}</div>}
+    </section>
+  );}

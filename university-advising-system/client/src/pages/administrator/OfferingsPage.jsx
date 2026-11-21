@@ -10,6 +10,7 @@ import Modal from '../../components/common/Modal/Modal';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import { PenIcon, TrashIcon, CreateIcon, DuplicateIcon } from '../../components/common/Icons/Icons';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
@@ -663,6 +664,8 @@ export default function OfferingsPage() {
           />
         )
       )}
+
+      {!isFormPage && <MessageSlot inline />}
 
       {!isFormPage && (loading && offerings.length === 0 ? (
         <div className="offering-state">Loading course offerings…</div>
