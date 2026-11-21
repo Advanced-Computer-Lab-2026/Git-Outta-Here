@@ -333,7 +333,7 @@ function CourseDetailsView({ course, courses, canOffer, onOpenCourse, onOffer })
           <dd>{majorLabels[course.major] || course.major || '—'}</dd>
         </div>
         <div>
-          <dt>Offered</dt>
+          <dt>Offered in</dt>
           <dd>{schedule || <span className="admin-courses__view-muted">Not set</span>}</dd>
         </div>
         <div>

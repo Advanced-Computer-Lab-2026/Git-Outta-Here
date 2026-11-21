@@ -1375,3 +1375,121 @@
             width: 100%;
           }
 }
+
+/* ── Course catalog modals: theme (white canvas, #cdc6b4 outline, 12px dialog, no shadow) ───────────── */
+
+.admin-courses__modal,
+.admin-courses__confirm-backdrop {
+  background: rgba(30, 27, 19, 0.4) !important;
+}
+
+.admin-courses__modal .modal-dialog,
+.admin-courses__modal--details .modal-dialog {
+  border: 1px solid #cdc6b4;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.admin-courses__modal .modal-header {
+  border-bottom-color: #e6dfcc !important;
+}
+
+.admin-courses__modal .modal-header h3,
+.admin-courses__modal--details .modal-header h3 {
+  color: #1e1b13;
+}
+
+/* Close X: same as the X in the filter side panel (32px, 6px radius, tinted on hover, no border). */
+.admin-courses__modal .modal-header button,
+.admin-courses__modal--details .modal-header button {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px !important;
+  background: none;
+  color: #4b4739;
+  font-size: 22px !important;
+  line-height: 1;
+}
+
+.admin-courses__modal .modal-header button:hover,
+.admin-courses__modal--details .modal-header button:hover {
+  background: #faf3e5 !important;
+  color: #1e1b13;
+}
+
+.admin-courses__modal .modal-header button:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+/* Course details: white title area with a divider instead of the cream band. */
+.admin-courses__modal--course .modal-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e6dfcc !important;
+}
+
+.admin-courses__view-stats,
+.admin-courses__view-stats > div,
+.admin-courses__view-list > div {
+  border-color: #e6dfcc;
+}
+
+.admin-courses__view-stats dd {
+  color: #1e1b13;
+}
+
+.admin-courses__view-stats .is-credit dd {
+  color: #6d5e0f;
+}
+
+.admin-courses__view-stats dt {
+  color: #7c7767;
+}
+
+.admin-courses__view-list dt {
+  color: #7c7767;
+  font-weight: 600;
+}
+
+.admin-courses__view-list dd,
+.admin-courses__view-link {
+  color: #1e1b13;
+}
+
+.admin-courses__view-muted {
+  color: #7c7767;
+}
+
+.admin-courses__view-link-name,
+.admin-courses__view-sep {
+  color: #4b4739;
+}
+
+.admin-courses__view-link:focus-visible {
+  outline-color: #6d5e0f;
+}
+
+/* Offer Course: same black button as Create Term (40px, 6px radius, 14px text). */
+.admin-courses__view-actions .btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* Offer Course: olive, the same fill as Apply Filters. */
+.admin-courses__view-actions .btn {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.admin-courses__view-actions .btn:hover:not(:disabled) {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+}
