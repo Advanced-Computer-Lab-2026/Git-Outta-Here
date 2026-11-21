@@ -68,22 +68,32 @@
   font-weight: 650;
 }
 
+/* Same close button as the Filters side panel (.filter-drawer__close): 32px, 6px radius, hover tint. */
 .notification-bell__overlay-close {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
   padding: 0;
-  border: none;
-  background: transparent;
-  color: #7c7767;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-body-warm);
   font: inherit;
   font-size: 22px;
-  font-weight: 400;
   line-height: 1;
   cursor: pointer;
+}
+
+.notification-bell__overlay-close:hover {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
+.notification-bell__overlay-close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .notification-bell__overlay-list {

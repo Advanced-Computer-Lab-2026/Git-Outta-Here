@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../common/Table/Table';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import { Notice } from '../administrator/ui';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../common/ProfileView/AccountProfileView.css';
@@ -372,175 +373,103 @@ export default function TemplateStudents() {
       </div>
 
       {bulkCount !== null && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && closeBulk()}
+        <ConfirmDialog
+          idPrefix="bulk-assign"
+          eyebrow={`Group ${template.studyGroup}`}
+          title={bulk.title}
+          description={bulkMax > 0 ? bulk.description : bulk.empty}
+          tone={bulk.confirmClass.includes('danger') ? 'danger' : 'primary'}
+          confirmLabel={bulk.confirm}
+          confirmDisabled={bulkMax === 0}
+          busy={busy}
+          onCancel={closeBulk}
+          onConfirm={confirmBulk}
         >
-          <section
-            className="admin-offering-confirm"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bulk-assign-title"
-            aria-describedby="bulk-assign-description"
-          >
-            <p className="admin-offering-confirm__eyebrow">Group {template.studyGroup}</p>
-            <h2 id="bulk-assign-title">{bulk.title}</h2>
-            <p id="bulk-assign-description">
-              {bulkMax > 0 ? bulk.description : bulk.empty}
-            </p>
-            {bulkMax > 0 && (
-              <div className="template-students__stepper" role="group" aria-label="Number of students">
-                <button
-                  type="button"
-                  className="btn btn--secondary admin-offerings__secondary"
-                  aria-label="One fewer student"
-                  disabled={busy || bulkCount <= 1}
-                  onClick={() => stepBulk(-1)}
-                >
-                  −
-                </button>
-                <span className="template-students__stepper-value" aria-live="polite">{bulkCount}</span>
-                <button
-                  type="button"
-                  className="btn btn--secondary admin-offerings__secondary"
-                  aria-label="One more student"
-                  disabled={busy || bulkCount >= bulkMax}
-                  onClick={() => stepBulk(1)}
-                >
-                  +
-                </button>
-              </div>
-            )}
-            <div className="admin-offering-confirm__actions">
+          {bulkMax > 0 && (
+            <div className="template-students__stepper" role="group" aria-label="Number of students">
               <button
                 type="button"
                 className="btn btn--secondary admin-offerings__secondary"
-                onClick={closeBulk}
-                disabled={busy}
+                aria-label="One fewer student"
+                disabled={busy || bulkCount <= 1}
+                onClick={() => stepBulk(-1)}
               >
-                Cancel
+                −
               </button>
+              <span className="template-students__stepper-value" aria-live="polite">{bulkCount}</span>
               <button
                 type="button"
-                className={`${bulk.confirmClass} template-students__move-confirm`}
-                disabled={busy || bulkMax === 0}
-                onClick={confirmBulk}
+                className="btn btn--secondary admin-offerings__secondary"
+                aria-label="One more student"
+                disabled={busy || bulkCount >= bulkMax}
+                onClick={() => stepBulk(1)}
               >
-                {bulk.confirm}
+                +
               </button>
             </div>
-          </section>
-        </div>
+          )}
+        </ConfirmDialog>
       )}
 
       {toMove && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && closeMove()}
+        <ConfirmDialog
+          idPrefix="move-student"
+          eyebrow={`Group ${template.studyGroup}`}
+          title={`Move ${toMove.fullName}`}
+          description="Choose a group to move this student to."
+          tone="primary"
+          confirmLabel="Move"
+          confirmDisabled={!moveTo}
+          busy={busy}
+          onCancel={closeMove}
+          onConfirm={confirmMove}
         >
-          <section
-            className="admin-offering-confirm"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="move-student-title"
-            aria-describedby="move-student-description"
-          >
-            <p className="admin-offering-confirm__eyebrow">Group {template.studyGroup}</p>
-            <h2 id="move-student-title">Move {toMove.fullName}</h2>
-            <p id="move-student-description">
-              Choose a group to move this student to.
-            </p>
-            {/* Radio options two per row, styled like the students filter drawer's options. */}
-            <div className="template-students__groups" role="radiogroup" aria-label="Target group">
-              {/* Full groups aren't offered at all (if every group is full, Move is disabled in the row). */}
-              {moveTargets.filter((t) => t.seatsLeft !== 0).map((t) => {
-                const selected = String(moveTo) === String(t._id);
-                return (
-                  <label
-                    key={t._id}
-                    className={`template-students__group${selected ? ' is-selected' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="move-target"
-                      value={t._id}
-                      checked={selected}
-                      disabled={busy}
-                      onChange={() => setMoveTo(t._id)}
-                    />
-                    <span className="template-students__group-name">Group {t.studyGroup}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className="admin-offering-confirm__actions">
-              <button
-                type="button"
-                className="btn btn--secondary admin-offerings__secondary"
-                onClick={closeMove}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__primary template-students__confirm template-students__move-confirm"
-                disabled={busy || !moveTo}
-                onClick={confirmMove}
-              >
-                Move
-              </button>
-            </div>
-          </section>
-        </div>
+          {/* Radio options two per row, styled like the students filter drawer's options. */}
+          <div className="template-students__groups" role="radiogroup" aria-label="Target group">
+            {/* Full groups aren't offered at all (if every group is full, Move is disabled in the row). */}
+            {moveTargets.filter((t) => t.seatsLeft !== 0).map((t) => {
+              const selected = String(moveTo) === String(t._id);
+              return (
+                <label
+                  key={t._id}
+                  className={`template-students__group${selected ? ' is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="move-target"
+                    value={t._id}
+                    checked={selected}
+                    disabled={busy}
+                    onChange={() => setMoveTo(t._id)}
+                  />
+                  <span className="template-students__group-name">Group {t.studyGroup}</span>
+                </label>
+              );
+            })}
+          </div>
+        </ConfirmDialog>
       )}
 
       {toRemove && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && !busy && setToRemove(null)}
-        >
-          <section
-            className="admin-offering-confirm"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="remove-student-title"
-            aria-describedby="remove-student-description"
-          >
-            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
-            <p className="admin-offering-confirm__eyebrow">Group {template.studyGroup}</p>
-            <h2 id="remove-student-title">Remove this student from the group?</h2>
-            <p id="remove-student-description">
-              {toRemove.fullName} will move back to the unassigned list.
-            </p>
-            <div className="admin-offering-confirm__actions">
-              <button
-                type="button"
-                className="btn btn--secondary admin-offerings__secondary"
-                onClick={() => setToRemove(null)}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__danger"
-                disabled={busy}
-                onClick={() => {
-                  const row = toRemove;
-                  setToRemove(null);
-                  mutate(
-                    (d) => unassignLocally(d, [row]),
-                    () => templateService.removeStudent(id, row._id),
-                    `${row.fullName} removed.`
-                  );
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="remove-student"
+          eyebrow={`Group ${template.studyGroup}`}
+          title="Remove this student from the group?"
+          description={`${toRemove.fullName} will move back to the unassigned list.`}
+          tone="danger"
+          confirmLabel="Remove"
+          busy={busy}
+          onCancel={() => setToRemove(null)}
+          onConfirm={() => {
+            const row = toRemove;
+            setToRemove(null);
+            mutate(
+              (d) => unassignLocally(d, [row]),
+              () => templateService.removeStudent(id, row._id),
+              `${row.fullName} removed.`
+            );
+          }}
+        />
       )}
     </section>
   );

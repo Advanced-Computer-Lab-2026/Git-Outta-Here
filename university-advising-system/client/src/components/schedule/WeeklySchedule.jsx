@@ -12,6 +12,7 @@ import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
 import './WeeklySchedule.css';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
   { start: '08:15', end: '09:45' },
@@ -430,32 +431,28 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {slotToWithdraw && (
-        <div className="weekly-schedule__div-10">
-          <div className="weekly-schedule__div-14" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}>
-            <h3 className="weekly-schedule__h3-2">Withdraw Request</h3>
-            <p className="weekly-schedule__p-4">
+        <ConfirmDialog
+          idPrefix="withdraw-slot-request"
+          eyebrow="Slot Change Request"
+          title="Withdraw request?"
+          description={(
+            <>
               Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
-            </p>
-            <div className="weekly-schedule__div-15">
-              <button type="button" onClick={() => setSlotToWithdraw(null)} className="weekly-schedule__button-4">Cancel</button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
-                    setSlotToWithdraw(null);
-                    window.location.reload();
-                  } catch (err) {
-                    showToast('error', err.response?.data?.message || 'Error withdrawing request');
-                  }
-                }}
-                className="weekly-schedule__button-2" style={{ '--font-family': UI.font }}
-              >
-                Confirm Withdraw
-              </button>
-            </div>
-          </div>
-        </div>
+            </>
+          )}
+          tone="danger"
+          confirmLabel="Withdraw"
+          onCancel={() => setSlotToWithdraw(null)}
+          onConfirm={async () => {
+            try {
+              await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
+              setSlotToWithdraw(null);
+              window.location.reload();
+            } catch (err) {
+              showToast('error', err.response?.data?.message || 'Error withdrawing request');
+            }
+          }}
+        />
       )}
 
       <SlotRequestDetailsModal

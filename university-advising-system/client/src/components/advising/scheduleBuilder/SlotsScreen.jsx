@@ -16,7 +16,7 @@ import preferenceMarks from './preferenceMarks';
 import '../../../pages/administrator/adminOfferings.css';
 import '../../schedule/adminSchedule.css';
 import '../../schedule/scheduleTemplate.css';
-import '../../../styles/components/confirm-dialog.css';
+import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
 
 // "21 Nov 2026, 14:32"
 const formatUpdated = (value) => {
@@ -36,22 +36,17 @@ const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.start
 const WAITING_STATUSES = ['Ready for Student Review', 'Change Request Pending'];
 
 function ProcessDialog({ studentName, onCancel, onConfirm }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
   return (
-    <div className="confirm-dialog__backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
-      <section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="process-title" aria-describedby="process-desc">
-        <h2 id="process-title">Process {studentName}&apos;s schedule?</h2>
-        <p id="process-desc">The schedule becomes final. The student can view and download it, and can no longer ask for slot changes.</p>
-        <div className="confirm-dialog__actions">
-          <button type="button" className="confirm-dialog__cancel" onClick={onCancel}>Cancel</button>
-          <button type="button" className="confirm-dialog__submit confirm-dialog__submit--dark" onClick={onConfirm}>Process</button>
-        </div>
-      </section>
-    </div>
+    <ConfirmDialog
+      idPrefix="process"
+      eyebrow="Advising Schedule"
+      title={`Process ${studentName}'s schedule?`}
+      description="The schedule becomes final. The student can view and download it, and can no longer ask for slot changes."
+      tone="dark"
+      confirmLabel="Process"
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }
 

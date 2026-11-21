@@ -863,6 +863,7 @@ export default function OfferingsPage() {
       {publishGuardOffering && (
         <ConfirmDialog
           idPrefix="offering-guard"
+          eyebrow="Course Offerings"
           title="Publish despite timetable conflicts?"
           description={`${publishGuardOffering.course?.courseCode || 'This offering'} has ${publishGuardOffering.conflicts?.length} timetable ${publishGuardOffering.conflicts?.length === 1 ? 'clash' : 'clashes'} in ${currentTerm?.name || 'this term'}. Publishing it will expose the conflicting slots to students.`}
           tone="danger"
@@ -887,6 +888,7 @@ export default function OfferingsPage() {
       {offeringToDelete && (
         <ConfirmDialog
           idPrefix="offering-delete"
+          eyebrow="Course Offerings"
           title="Delete this course offering?"
           description={`${offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} and its slots will be permanently removed. This cannot be undone.`}
           tone="danger"

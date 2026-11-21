@@ -64,7 +64,7 @@ university-advising-system/client/
 │   │   │   │   ├── extraHoursRequestDetails.css  # Styles: extraHoursRequestDetails
 │   │   │   │   └── ExtraHoursRequestsPage.jsx    # Extra hours request list with search and filters (coordinator)
 │   │   │   ├── ConfirmDialog/                    # The one confirmation dialog (title, text, outlined cancel, one confirm)
-│   │   │   │   └── ConfirmDialog.jsx             # Used for deleting, publishing and reversing; same look as the logout dialog
+│   │   │   │   └── ConfirmDialog.jsx             # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
 │   │   │   ├── Filter/                           # Generic data filtering component
 
 │   │   │   │   └── Filter.jsx                    # Generic data filtering component
@@ -308,7 +308,7 @@ university-advising-system/client/
 │   │   ├── components/                           # Shared component styles (buttons, tables, filter bar, filter drawer, dialogs)
 │   │   │   ├── account-menu.css                  # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                        # Buttons (.btn variants and sizes), chips and icon buttons
-│   │   │   ├── confirm-dialog.css                # Confirmation dialog (used for logout)
+│   │   │   ├── confirm-dialog.css                # Confirmation dialog: icon tile beside eyebrow and title, black-stroke Cancel, danger / olive / black confirm
 │   │   │   ├── switch.css                        # Two-state switch (published / draft, active / inactive)
 │   │   │   ├── filter-bar.css                    # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                 # Filter drawer panel and its trigger button

@@ -8,6 +8,7 @@ import Filter from '../../components/common/Filter/Filter';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ImportCoursesPanel } from './ImportCoursesPage';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import './adminCourses.css';
 
 import './CoursesPage.css';
@@ -1234,7 +1235,7 @@ export default function CoursesPage() {
                 className="btn btn--secondary admin-courses__secondary"
                 onClick={() => navigate('/admin/courses')}
               >
-                ← Back to Courses Catalog
+                Back to Courses Catalog
               </button>
             </div>
           ) : (
@@ -1368,42 +1369,23 @@ export default function CoursesPage() {
       </Modal>
 
       {courseToDelete && (
-        <div
-          className="admin-courses__confirm-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) setCourseToDelete(null);
-          }}
-        >
-          <section
-            className="admin-courses__confirm-card"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-course-title"
-            aria-describedby="delete-course-description"
-          >
-            <div className="admin-courses__confirm-icon" aria-hidden="true">!</div>
-            <p className="admin-courses__confirm-eyebrow">Course Catalog</p>
-            <h2 id="delete-course-title">Delete this course?</h2>
-            <p id="delete-course-description">
+        <ConfirmDialog
+          idPrefix="delete-course"
+          eyebrow="Course Catalog"
+          title="Delete this course?"
+          description={(
+            <>
               <strong>{courseToDelete.courseCode} — {courseToDelete.courseName}</strong> will be permanently removed from the course catalog.
-              This action cannot be undone.
-            </p>
-            {actionError && <div className="admin-courses__form-error" role="alert">{actionError}</div>}
-            <div className="admin-courses__modal-actions">
-              <button
-                type="button"
-                className="btn btn--secondary admin-courses__secondary"
-                onClick={() => setCourseToDelete(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button type="button" className="btn btn--primary admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Deleting…' : 'Delete Course'}
-              </button>
-            </div>
-          </section>
-        </div>
+              {' '}This action cannot be undone.
+            </>
+          )}
+          tone="danger"
+          confirmLabel={deleting ? 'Deleting…' : 'Delete Course'}
+          error={actionError}
+          busy={deleting}
+          onCancel={() => setCourseToDelete(null)}
+          onConfirm={handleDelete}
+        />
       )}
     </div>
   );

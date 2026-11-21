@@ -117,11 +117,6 @@
   cursor: pointer;
 }
 
-.slot-requests-details-page__back span:first-child {
-  font-size: 17px;
-  line-height: 12px;
-}
-
 .slot-requests-details-page__divider {
   width: 1px;
   height: 24px;

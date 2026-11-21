@@ -76,7 +76,6 @@ export default function AppShell({ config, children }) {
                     onClick={() => config.onBack({ navigate, pathname, search, locationKey, locationState })}
                     aria-label={config.backLabel}
                   >
-                    <span aria-hidden="true">←</span>
                     <span>Back</span>
                   </button>
                   <span className="app-topbar__divider" aria-hidden="true" />

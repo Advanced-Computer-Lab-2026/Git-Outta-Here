@@ -15,6 +15,7 @@ import { studentService } from '../../services/studentService';
 import { formatPreferredSlotLabel } from '../../utils/formatUtils';
 import { PillButton } from '../administrator/ui';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import './AdvisingScheduleBuilder.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -1667,73 +1668,26 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
   // Reusable Pattern 1 Alert Dialog Renderer (Guaranteed to mount in all views)
   const renderConfirmDialog = () => {
     if (!confirmDialog) return null;
+    const close = (callbackName) => {
+      const callback = confirmDialog[callbackName];
+      setConfirmDialog(null);
+      if (callback) callback();
+    };
+    const tone = confirmDialog.confirmVariant || (confirmDialog.type === 'danger' ? 'danger' : 'dark');
     return (
-      <div
-        className="asb-confirm-backdrop"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) setConfirmDialog(null);
-        }}
-      >
-        <section
-          className="asb-confirm-card"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="asb-confirm-dialog-title"
-          aria-describedby="asb-confirm-dialog-desc"
-        >
-          <div
-            className={`asb-confirm-icon ${confirmDialog.type === 'danger' ? 'danger' : 'warning'}`}
-            aria-hidden="true"
-          >
-            !
-          </div>
-          {confirmDialog.eyebrow && (
-            <p className="asb-confirm-eyebrow">{confirmDialog.eyebrow}</p>
-          )}
-          <h2 id="asb-confirm-dialog-title">{confirmDialog.title}</h2>
-          {confirmDialog.message && (
-            <p id="asb-confirm-dialog-desc">{confirmDialog.message}</p>
-          )}
-          <div className="asb-confirm-actions">
-            <button
-              type="button"
-              className="asb-confirm-cancel"
-              onClick={() => {
-                const onCanc = confirmDialog.onCancel;
-                setConfirmDialog(null);
-                if (onCanc) onCanc();
-              }}
-            >
-              {confirmDialog.cancelText || 'Cancel'}
-            </button>
-            {confirmDialog.secondaryText && (
-              <button
-                type="button"
-                className="asb-btn-danger-outline advising-schedule-builder__button-1"
-                
-                onClick={() => {
-                  const onSec = confirmDialog.onSecondary;
-                  setConfirmDialog(null);
-                  if (onSec) onSec();
-                }}
-              >
-                {confirmDialog.secondaryText}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`asb-confirm-submit ${confirmDialog.confirmVariant || (confirmDialog.type === 'danger' ? 'danger' : 'dark')}`}
-              onClick={() => {
-                const onConf = confirmDialog.onConfirm;
-                setConfirmDialog(null);
-                if (onConf) onConf();
-              }}
-            >
-              {confirmDialog.confirmText || 'Confirm'}
-            </button>
-          </div>
-        </section>
-      </div>
+      <ConfirmDialog
+        idPrefix="asb-confirm-dialog"
+        eyebrow={confirmDialog.eyebrow || 'Advising Schedule'}
+        title={confirmDialog.title}
+        description={confirmDialog.message}
+        cancelLabel={confirmDialog.cancelText || 'Cancel'}
+        secondaryLabel={confirmDialog.secondaryText || ''}
+        confirmLabel={confirmDialog.confirmText || 'Confirm'}
+        tone={tone}
+        onCancel={() => close('onCancel')}
+        onSecondary={() => close('onSecondary')}
+        onConfirm={() => close('onConfirm')}
+      />
     );
   };
 
@@ -3231,61 +3185,29 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
       {/* MODAL: REOPEN SCHEDULE REASON (Req 82) - Pattern 1 Modern Alert Dialog */}
       {/* ==================================================================================== */}
       {reopenModalOpen && (
-        <div
-          className="asb-confirm-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setReopenModalOpen(false);
-          }}
+        <ConfirmDialog
+          idPrefix="asb-reopen"
+          eyebrow="Schedule Override"
+          title="Reopen advising schedule?"
+          description="Reopening returns this schedule to draft status, increments the version number, and hides the weekly schedule from the student until marked ready for review again."
+          tone="danger"
+          confirmLabel={processingAction ? 'Reopening…' : 'Confirm Reopen'}
+          confirmDisabled={!reopenReason.trim()}
+          busy={processingAction}
+          onCancel={() => setReopenModalOpen(false)}
+          onConfirm={handleConfirmReopenSchedule}
         >
-          <section
-            className="asb-confirm-card"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="asb-reopen-title"
-            aria-describedby="asb-reopen-description"
-          >
-            <div className="asb-confirm-icon danger" aria-hidden="true">
-              !
-            </div>
-            <p className="asb-confirm-eyebrow">SCHEDULE OVERRIDE</p>
-            <h2 id="asb-reopen-title">Reopen Advising Schedule?</h2>
-            <p id="asb-reopen-description">
-              Reopening returns this schedule to draft status, increments the version number, and hides the weekly schedule from the student until marked ready for review again.
-            </p>
-
-            <div className="advising-schedule-builder__div-35">
-              <label className="advising-schedule-builder__label-3">
-                Mandatory Reopening Reason *:
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Provide detailed justification for reopening this schedule..."
-                value={reopenReason}
-                onChange={(e) => setReopenReason(e.target.value)}
-                className="advising-schedule-builder__textarea-1"
-                required
-              />
-            </div>
-
-            <div className="asb-confirm-actions">
-              <button
-                type="button"
-                className="asb-confirm-cancel"
-                onClick={() => setReopenModalOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="asb-confirm-submit danger"
-                onClick={handleConfirmReopenSchedule}
-                disabled={processingAction || !reopenReason.trim()}
-              >
-                {processingAction ? 'Reopening...' : 'Confirm Reopen'}
-              </button>
-            </div>
-          </section>
-        </div>
+          <div className="confirm-dialog__field">
+            <label htmlFor="asb-reopen-reason">Reopening reason (required)</label>
+            <textarea
+              id="asb-reopen-reason"
+              rows={3}
+              placeholder="Provide detailed justification for reopening this schedule"
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+            />
+          </div>
+        </ConfirmDialog>
       )}
 
       {/* ==================================================================================== */}

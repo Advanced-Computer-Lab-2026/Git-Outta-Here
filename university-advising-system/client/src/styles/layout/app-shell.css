@@ -340,11 +340,6 @@
   cursor: pointer;
 }
 
-.back-button span:first-child {
-  font-size: 17px;
-  line-height: 12px;
-}
-
 .app-topbar__actions {
   flex: 0 0 auto;
   display: flex;

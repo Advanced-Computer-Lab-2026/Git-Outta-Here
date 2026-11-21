@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../../../services/api';
 import { AdminCard, PageHeading, PillButton, StateBlock } from '../../administrator/ui';
 import ExtraHoursDecisionHistory from '../../extraHours/ExtraHoursDecisionHistory';
+import { StateConfirmDialog } from '../ConfirmDialog/ConfirmDialog';
 import './extraHours.css';
 import '../../../pages/administrator/adminOfferings.css';
 import '../SlotChangeRequests/slotChangeRequests.css';
@@ -577,50 +578,12 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           </AdminCard>
         )}
 
-        {/* Confirmation / alert — same design as the logout confirmation dialog */}
-        {dialogState.isOpen && (
-          <div
-            className="confirm-dialog__backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
-            }}
-          >
-            <section
-              className="confirm-dialog"
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="extra-hours-decision-title"
-              aria-describedby="extra-hours-decision-description"
-            >
-              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
-              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
-              <h2 id="extra-hours-decision-title">{dialogState.title}</h2>
-              <p id="extra-hours-decision-description">{dialogState.message}</p>
-              <div className="confirm-dialog__actions">
-                {dialogState.type === 'confirm' && (
-                  <button
-                    type="button"
-                    className="confirm-dialog__cancel"
-                    onClick={() => setDialogState({ ...dialogState, isOpen: false })}
-                  >
-                    Cancel
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="confirm-dialog__submit"
-                  onClick={() => {
-                    const cb = dialogState.onConfirm;
-                    setDialogState({ ...dialogState, isOpen: false });
-                    if (cb) cb();
-                  }}
-                >
-                  {dialogState.type === 'confirm' ? (dialogState.confirmLabel || 'Confirm') : 'OK'}
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
+        <StateConfirmDialog
+          state={dialogState}
+          onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+          idPrefix="extra-hours-decision"
+          eyebrow="Extra Credit Hours"
+        />
       </div>
     );
   }

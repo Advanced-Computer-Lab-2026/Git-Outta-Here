@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import '../administrator/adminStudents.css';
 
 import './RequestsPage.css';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -362,30 +363,20 @@ export default function RequestsPage() {
       )}
 
       {slotToWithdraw && (
-        <div className="student-requests-page__div-20">
-          <div className="student-requests-page__div-21">
-            <h3 className="student-requests-page__h3-1">Withdraw Request</h3>
-            <p className="student-requests-page__p-2">
+        <ConfirmDialog
+          idPrefix="withdraw-slot-request"
+          eyebrow="Slot Change Request"
+          title="Withdraw request?"
+          description={(
+            <>
               Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
-            </p>
-            <div className="student-requests-page__div-22">
-              <button
-                type="button"
-                onClick={() => setSlotToWithdraw(null)}
-                className="student-requests-page__button-3"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmWithdraw}
-                className="student-requests-page__button-4"
-              >
-                Confirm Withdraw
-              </button>
-            </div>
-          </div>
-        </div>
+            </>
+          )}
+          tone="danger"
+          confirmLabel="Withdraw"
+          onCancel={() => setSlotToWithdraw(null)}
+          onConfirm={handleConfirmWithdraw}
+        />
       )}
 
       <SlotRequestDetailsModal

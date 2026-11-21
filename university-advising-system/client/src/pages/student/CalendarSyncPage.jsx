@@ -4,6 +4,7 @@ import Loading from '../../components/common/Loading/Loading';
 import { Notice } from '../../components/administrator/ui';
 import { calendarService } from '../../services/calendarService';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 
 import './CalendarSyncPage.css';
 /**
@@ -54,6 +55,7 @@ export default function CalendarSyncPage() {
   const [lastSync, setLastSync] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
+  const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
   const { showSuccess } = useToast();
   const [error, setError] = useState('');
 
@@ -152,11 +154,7 @@ export default function CalendarSyncPage() {
   };
 
   const handleDisconnect = async () => {
-    const confirmed = window.confirm(
-      'Disconnect Google Calendar? The synchronized events are removed from your calendar.'
-    );
-    if (!confirmed) return;
-
+    setConfirmingDisconnect(false);
     setBusy('disconnect');
     setError('');
     try {
@@ -309,7 +307,7 @@ export default function CalendarSyncPage() {
               </button>
               <button
                 type="button"
-                onClick={handleDisconnect}
+                onClick={() => setConfirmingDisconnect(true)}
                 disabled={busy !== null}
                 className="calendar-sync-page__button-2" style={{ '--opacity': busy !== null ? 0.5 : 1, '--cursor': busy !== null ? 'not-allowed' : 'pointer' }}
               >
@@ -398,6 +396,19 @@ export default function CalendarSyncPage() {
           </>
         )}
       </section>
+
+      {confirmingDisconnect && (
+        <ConfirmDialog
+          idPrefix="calendar-disconnect"
+          eyebrow="Google Calendar"
+          title="Disconnect Google Calendar?"
+          description="The synchronized events are removed from your calendar."
+          tone="danger"
+          confirmLabel="Disconnect"
+          onCancel={() => setConfirmingDisconnect(false)}
+          onConfirm={handleDisconnect}
+        />
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
+import { StateConfirmDialog } from '../../components/common/ConfirmDialog/ConfirmDialog';
 
 import './ExitExamRequestsPage.css';
 export default function AdvisorExitExamRequestsPage() {
@@ -308,17 +309,12 @@ export default function AdvisorExitExamRequestsPage() {
           />
         </div>
 
-        {dialogState.isOpen && (
-          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-            <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-              <h3>{dialogState.title}</h3>
-              <p>{dialogState.message}</p>
-              <div className="admin-modal-actions advisor-exit-exam-requests-page__div-11">
-                <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
-              </div>
-            </div>
-          </div>
-        )}
+        <StateConfirmDialog
+          state={dialogState}
+          onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+          idPrefix="exit-exam-dialog"
+          eyebrow="Exit Exam Requests"
+        />
       </div>
     );
   }
@@ -439,17 +435,12 @@ export default function AdvisorExitExamRequestsPage() {
         canApply={canApplyDecisions}
       />
 
-      {dialogState.isOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>{dialogState.title}</h3>
-            <p>{dialogState.message}</p>
-            <div className="admin-modal-actions advisor-exit-exam-requests-page__div-11">
-              <button type="button" className="btn btn--primary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>OK</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <StateConfirmDialog
+        state={dialogState}
+        onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+        idPrefix="exit-exam-dialog"
+        eyebrow="Exit Exam Requests"
+      />
     </div>
   );
 }

@@ -40,7 +40,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 **Other files**
 - `AppSidebar.jsx`: brand link, navigation groups (one open at a time; a toggle opens or closes the group), and the identity link to the profile page.
 - `AccountMenu.jsx`: avatar button; closes on Escape or an outside click; "Account Details" navigates to `profilePath`, "Log out" calls `onLogoutClick`.
-- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): `role="alertdialog"`; Escape, a backdrop click or Cancel call `onCancel`.
+- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): renders the shared `ConfirmDialog` with the eyebrow "<role> Account", the title "Log out?" and a danger confirm; Escape, a backdrop click or Cancel call `onCancel`.
 - `layoutUtils.js`: `getInitials(name)` returns the first letter of the first and last word, upper-cased.
 
 ## 3. Centralized styles (`styles/`)
@@ -65,7 +65,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 - **SearchBar** (`{ value, onChange, placeholder, id }`) and **Filter** (`{ options, selected, onChange, label, className }`): search input and labelled dropdown; both use their own stylesheet.
 - **FilterDrawer** (`FilterDrawer/FilterDrawer.jsx`): default export `FilterDrawer({ isOpen, onClose, groups, selected, onToggle, onApply, onClear, canApply })` and named export `FilterTrigger({ count, onClick })`. Groups with more than six options get a search box and a "Show all" toggle.
 - **Feedback**: `Loading`, `StatusBadge` (colour per status), `Modal`, `NotificationBell`.
-- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`).
+- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`). The page's filters are the shared `chip` (the same as the Academic Terms status filter) and "Mark all as read" is the same button as Create Term (black, 40px, 6px radius, 14px text); both toolbars align to the list edges. The bell popup's close button (`notification-bell__overlay-close`) is styled like the Filters panel's (`filter-drawer__close`): 32px, 6px radius, tinted hover.
 - **Specialized**: `StudentManagement` (student records list for administrator and coordinator: search, filters and filter chips over a table of Full Name, Email, Student ID and Student Type; clicking a row opens the student details page).
 
 ## 5. Utils

@@ -5,6 +5,7 @@ import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import { AdminCard } from '../../components/administrator/ui';
+import ConfirmDialog, { StateConfirmDialog } from '../../components/common/ConfirmDialog/ConfirmDialog';
 import '../../components/common/ProfileView/ProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
 import '../../components/common/ExtraHours/extraHoursRequestDetails.css';
@@ -176,8 +177,8 @@ export default function AdvisorExtraHoursRequestsPage() {
     setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
   };
 
-  const showConfirm = (title, message, onConfirm) => {
-    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
+  const showConfirm = (title, message, onConfirm, confirmLabel) => {
+    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm, confirmLabel });
   };
 
   const fetchRequests = useCallback(async () => {
@@ -392,7 +393,8 @@ export default function AdvisorExtraHoursRequestsPage() {
     showConfirm(
       'Submit Extra Hours Petition',
       `Are you sure you want to submit this extra credit hours petition for ${totalHours} total credit hours (Max allowed: ${studentAllowanceInfo.maxAllowed} hrs)?`,
-      executeSubmitRequest
+      executeSubmitRequest,
+      'Submit Petition'
     );
   };
 
@@ -534,81 +536,47 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   // Req. 96: withdraw confirmation, shared by the list and the details view
   const withdrawModal = withdrawingRequest && (
-        <div className="admin-modal-backdrop" onClick={() => setWithdrawingRequest(null)}>
-          <div className="admin-modal-card extra-hours-requests-page__div-1"  onClick={(e) => e.stopPropagation()}>
-            <h3 className="extra-hours-requests-page__h3-1">
-              Withdraw Overload Petition?
-            </h3>
-            <p className="extra-hours-requests-page__p-1">
-              Are you sure you want to withdraw this extra-hours petition for{' '}
-              <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
-              ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0})
-              ? This will cancel the petition before coordinator evaluation and cannot be undone.
-            </p>
-
-            <div className="extra-hours-requests-page__div-2">
-              <label className="extra-hours-requests-page__label-1">
-                Reason for Withdrawal (Optional)
-              </label>
-              <textarea
-                value={withdrawReason}
-                onChange={(e) => setWithdrawReason(e.target.value)}
-                placeholder="e.g., Student revised schedule course selections..."
-                rows={3}
-                className="extra-hours-requests-page__textarea-1"
-              />
-            </div>
-
-            <div className="extra-hours-requests-page__div-3">
-              <button
-                type="button"
-                className="btn btn--secondary extra-hours-requests-page__button-1"
-                disabled={withdrawLoading}
-                onClick={() => setWithdrawingRequest(null)}
-                
-              >
-                Keep Petition
-              </button>
-              <button
-                type="button"
-                disabled={withdrawLoading}
-                onClick={handleConfirmWithdraw}
-                className="extra-hours-requests-page__button-2" style={{ '--cursor': withdrawLoading ? 'not-allowed' : 'pointer', '--opacity': withdrawLoading ? 0.75 : 1 }}
-              >
-                {withdrawLoading ? 'Withdrawing...' : 'Withdraw Petition'}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
+    <ConfirmDialog
+      idPrefix="withdraw-petition"
+      eyebrow="Extra Credit Hours"
+      title="Withdraw overload petition?"
+      description={(
+        <>
+          Are you sure you want to withdraw this extra-hours petition for{' '}
+          <strong>{withdrawingRequest.student?.user?.fullName || 'the student'}</strong>{' '}
+          ({withdrawingRequest.requestedCreditHours} credit hours, EGP {withdrawingRequest.itemizedCost?.totalCost?.toLocaleString() || 0}
+          )? This will cancel the petition before coordinator evaluation and cannot be undone.
+        </>
+      )}
+      tone="danger"
+      cancelLabel="Keep Petition"
+      confirmLabel={withdrawLoading ? 'Withdrawing…' : 'Withdraw Petition'}
+      busy={withdrawLoading}
+      onCancel={() => setWithdrawingRequest(null)}
+      onConfirm={handleConfirmWithdraw}
+    >
+      <div className="confirm-dialog__field">
+        <label htmlFor="withdraw-petition-reason">Reason for withdrawal (optional)</label>
+        <textarea
+          id="withdraw-petition-reason"
+          value={withdrawReason}
+          onChange={(e) => setWithdrawReason(e.target.value)}
+          placeholder="e.g. Student revised schedule course selections"
+          rows={3}
+        />
+      </div>
+    </ConfirmDialog>
+  );
 
   // Confirmation & alert popup, shared by the list and the details view
-  const alertDialog = dialogState.isOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>{dialogState.title}</h3>
-            <p>{dialogState.message}</p>
-            <div className="admin-modal-actions extra-hours-requests-page__div-4">
-              {dialogState.type === 'confirm' && (
-                <button type="button" className="btn btn--secondary" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-                  Cancel
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  const cb = dialogState.onConfirm;
-                  setDialogState({ ...dialogState, isOpen: false });
-                  if (cb) cb();
-                }}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      );
+  const alertDialog = (
+    <StateConfirmDialog
+      state={dialogState}
+      onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+      idPrefix="extra-hours-dialog"
+      eyebrow="Extra Credit Hours"
+    />
+  );
 
   // CREATE WORKSPACE VIEW
   if (viewMode === 'CREATE') {
@@ -741,80 +709,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           </div>
         </section>
 
-        {/* Submit confirmation — same design as the logout confirmation dialog */}
-        {dialogState.isOpen && dialogState.type === 'confirm' && (
-          <div
-            className="confirm-dialog__backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
-            }}
-          >
-            <section
-              className="confirm-dialog"
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="extra-hours-submit-title"
-              aria-describedby="extra-hours-submit-description"
-            >
-              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
-              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
-              <h2 id="extra-hours-submit-title">Submit petition?</h2>
-              <p id="extra-hours-submit-description">{dialogState.message}</p>
-              <div className="confirm-dialog__actions">
-                <button
-                  type="button"
-                  className="confirm-dialog__cancel"
-                  onClick={() => setDialogState({ ...dialogState, isOpen: false })}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="confirm-dialog__submit"
-                  onClick={() => {
-                    const cb = dialogState.onConfirm;
-                    setDialogState({ ...dialogState, isOpen: false });
-                    if (cb) cb();
-                  }}
-                >
-                  Submit Petition
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* Alerts (validation / errors) — same design as the logout confirmation dialog */}
-        {dialogState.isOpen && dialogState.type !== 'confirm' && (
-          <div
-            className="confirm-dialog__backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setDialogState({ ...dialogState, isOpen: false });
-            }}
-          >
-            <section
-              className="confirm-dialog"
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="extra-hours-alert-title"
-              aria-describedby="extra-hours-alert-description"
-            >
-              <div className="confirm-dialog__icon" aria-hidden="true">!</div>
-              <p className="confirm-dialog__eyebrow">Extra Credit Hours</p>
-              <h2 id="extra-hours-alert-title">{dialogState.title}</h2>
-              <p id="extra-hours-alert-description">{dialogState.message}</p>
-              <div className="confirm-dialog__actions">
-                <button
-                  type="button"
-                  className="confirm-dialog__submit"
-                  onClick={() => setDialogState({ ...dialogState, isOpen: false })}
-                >
-                  OK
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
+        {alertDialog}
       </div>
     );
   }

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { usePageTitleSuffix } from '../../layout/PageTitleContext';
 import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
@@ -550,53 +551,35 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
           </div>
         </article>
 
-        {isConfirmingRefund && (
-          <div
-            className="confirm-dialog__backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) closeRefundFlow();
-            }}
-          >
-            <section
-              className="confirm-dialog"
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="eh-reverse-title"
-              aria-describedby="eh-reverse-description"
-            >
-              {refundStatus === 'success' ? (
-                <>
-                  <h2 id="eh-reverse-title">Charge reversed</h2>
-                  <p id="eh-reverse-description">The record is updated and the student&apos;s schedule has been adjusted.</p>
-                  <div className="confirm-dialog__actions">
-                    <button type="button" className="confirm-dialog__cancel" onClick={closeRefundFlow}>Done</button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h2 id="eh-reverse-title">
-                    {refundStatus === 'error'
-                      ? 'Could not reverse the charge'
-                      : isPaid ? 'Refund this charge to the wallet?' : 'Cancel this deferred charge?'}
-                  </h2>
-                  <p id="eh-reverse-description">
-                    {refundStatus === 'error'
-                      ? refundError
-                      : `The extra hours and the courses added to ${studentName}'s schedule will be revoked. This cannot be undone.`}
-                  </p>
-                  <div className="confirm-dialog__actions">
-                    <button type="button" className="confirm-dialog__cancel" onClick={closeRefundFlow} disabled={refundStatus === 'loading'}>
-                      Go Back
-                    </button>
-                    <button type="button" className="confirm-dialog__submit" onClick={handleRefundSubmit} disabled={refundStatus === 'loading'}>
-                      {refundStatus === 'loading' ? 'Processing…' : refundStatus === 'error' ? 'Try Again' : reverseLabel}
-                    </button>
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
-        )}
+        {isConfirmingRefund && (refundStatus === 'success' ? (
+          <ConfirmDialog
+            idPrefix="eh-reverse"
+            eyebrow="Extra Hours Financials"
+            title="Charge reversed"
+            description="The record is updated and the student's schedule has been adjusted."
+            cancelLabel={null}
+            confirmLabel="Done"
+            onCancel={closeRefundFlow}
+            onConfirm={closeRefundFlow}
+          />
+        ) : (
+          <ConfirmDialog
+            idPrefix="eh-reverse"
+            eyebrow="Extra Hours Financials"
+            title={refundStatus === 'error'
+              ? 'Could not reverse the charge'
+              : isPaid ? 'Refund this charge to the wallet?' : 'Cancel this deferred charge?'}
+            description={refundStatus === 'error'
+              ? refundError
+              : `The extra hours and the courses added to ${studentName}'s schedule will be revoked. This cannot be undone.`}
+            tone="danger"
+            cancelLabel="Go Back"
+            confirmLabel={refundStatus === 'loading' ? 'Processing…' : refundStatus === 'error' ? 'Try Again' : reverseLabel}
+            busy={refundStatus === 'loading'}
+            onCancel={closeRefundFlow}
+            onConfirm={handleRefundSubmit}
+          />
+        ))}
       </section>
     );
   }

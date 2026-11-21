@@ -761,6 +761,7 @@ export default function OfferingDetailsPage() {
         return (
           <ConfirmDialog
             idPrefix="offering-confirm"
+            eyebrow={confirmation.type === 'delete-slot' ? 'Course Offering Slot' : 'Course Offering'}
             title={title}
             description={description}
             tone={isDelete || guarded ? 'danger' : 'primary'}

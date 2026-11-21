@@ -9,6 +9,7 @@ import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
 import '../../components/common/NotificationsView/notificationsView.css';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import './studentSwaps.css';
 
 
@@ -249,65 +250,42 @@ export default function StudentSwaps() {
       </div>
 
       {toWithdraw && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && !busy && setToWithdraw(null)}
-        >
-          <section className="admin-offering-confirm" role="alertdialog" aria-modal="true" aria-labelledby="swap-withdraw-title">
-            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
-            <h2 id="swap-withdraw-title">Withdraw this swap request?</h2>
-            <p>Other students will no longer be able to complete it.</p>
-            <div className="admin-offering-confirm__actions">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToWithdraw(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__danger"
-                disabled={busy}
-                onClick={async () => {
-                  const row = toWithdraw;
-                  setToWithdraw(null);
-                  await run(() => scheduleService.withdrawSwapRequest(row._id), 'Swap request withdrawn.');
-                }}
-              >
-                Withdraw
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="swap-withdraw"
+          eyebrow="Schedule Swap"
+          title="Withdraw this swap request?"
+          description="Other students will no longer be able to complete it."
+          tone="danger"
+          confirmLabel="Withdraw"
+          busy={busy}
+          onCancel={() => setToWithdraw(null)}
+          onConfirm={async () => {
+            const row = toWithdraw;
+            setToWithdraw(null);
+            await run(() => scheduleService.withdrawSwapRequest(row._id), 'Swap request withdrawn.');
+          }}
+        />
       )}
 
       {toComplete && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && !busy && setToComplete(null)}
-        >
-          <section className="admin-offering-confirm" role="alertdialog" aria-modal="true" aria-labelledby="swap-complete-title">
-            <h2 id="swap-complete-title">Move to Group {toComplete.requesterGroup}?</h2>
-            <p>You will switch schedules with this student.</p>
-            <div className="admin-offering-confirm__actions">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToComplete(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary template-list__create"
-                disabled={busy}
-                onClick={async () => {
-                  const row = toComplete;
-                  setToComplete(null);
-                  await run(
-                    () => scheduleService.completeSwapRequest(row._id),
-                    `Swap completed. You are now in Group ${row.requesterGroup}.`
-                  );
-                }}
-              >
-                Swap
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="swap-complete"
+          eyebrow="Schedule Swap"
+          title={`Move to Group ${toComplete.requesterGroup}?`}
+          description="You will switch schedules with this student."
+          tone="primary"
+          confirmLabel="Swap"
+          busy={busy}
+          onCancel={() => setToComplete(null)}
+          onConfirm={async () => {
+            const row = toComplete;
+            setToComplete(null);
+            await run(
+              () => scheduleService.completeSwapRequest(row._id),
+              `Swap completed. You are now in Group ${row.requesterGroup}.`
+            );
+          }}
+        />
       )}
     </div>
   );
