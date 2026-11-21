@@ -54,6 +54,7 @@
   --color-divider-warm: #e6dfcc;
   --color-primary: #6d5e0f;
   --color-primary-container: #f4eddf;
+  --color-primary-hover: #5a4d0c;  /* hover of every olive button (Apply Filters, Save, Create, Next, Offer Course) */
   --color-danger-strong: #93000a;
   --color-danger-container: #ffdad6;
   /* Active status (text, dots, standing). Theme tertiary hue with more chroma so it reads as green on white

@@ -11,6 +11,7 @@ import { ImportCoursesPanel } from './ImportCoursesPage';
 import './adminCourses.css';
 
 import './CoursesPage.css';
+import './courseFormTheme.css';
 const emptyCourse = {
   courseCode: '',
   courseName: '',
@@ -51,12 +52,12 @@ function CreateCourseIcon() {
   );
 }
 
-// Arrow up into a tray: import a CSV file (the mirror of the download icon).
+// Arrow down into a tray: import a CSV file. (Export is the same tray with the arrow pointing up.)
 function ImportIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V3" />
-      <path d="M7 8l5-5 5 5" />
+      <path d="M12 3v12" />
+      <path d="M7 11l5 5 5-5" />
       <path d="M5 21h14" />
     </svg>
   );
@@ -545,6 +546,29 @@ export default function CoursesPage() {
     setActionError('');
   }, [authLoading, courseId, courses, isEditPage, loadError, loading]);
 
+  // The season and semester dropdowns are <details>: close them on a click outside them, on Escape,
+  // and when the other one opens.
+  useEffect(() => {
+    const closeOthers = (keep) => {
+      document.querySelectorAll('details.admin-courses__prerequisite-dropdown[open]').forEach((dropdown) => {
+        if (dropdown !== keep) dropdown.removeAttribute('open');
+      });
+    };
+    const handlePointerDown = (event) => {
+      const inside = event.target.closest?.('details.admin-courses__prerequisite-dropdown');
+      closeOthers(inside || null);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeOthers(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
   const filteredCourses = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     return courses.filter((course) => {
@@ -990,31 +1014,23 @@ export default function CoursesPage() {
               </select>
             </CourseField>
             <CourseField id="offering-seasons" label="Offering Seasons" group error={fieldErrors.offeringSeason}>
-              <details
-                id="offering-seasons"
-                className="admin-courses__prerequisite-dropdown"
-                aria-labelledby="offering-seasons-label"
-              >
-                <summary>
-                  <span>
-                    {formData.offeringSeason.length
-                      ? formData.offeringSeason.join(', ')
-                      : 'Select offering seasons'}
-                  </span>
-                </summary>
-                <div className="admin-courses__prerequisite-options">
-                  {seasons.map((season) => (
-                    <label key={season}>
-                      <input
-                        type="checkbox"
-                        checked={formData.offeringSeason.includes(season)}
-                        onChange={(event) => toggleOfferingSeason(season, event.target.checked)}
-                      />
-                      <span>{season}</span>
-                    </label>
-                  ))}
-                </div>
-              </details>
+              {/* Same control as the Season input on the term form; several seasons can be on. */}
+              <div className="course-form__segmented" role="group" aria-labelledby="offering-seasons-label">
+                {seasons.map((season) => {
+                  const selected = formData.offeringSeason.includes(season);
+                  return (
+                    <button
+                      key={season}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`course-form__segment${selected ? ' is-selected' : ''}`}
+                      onClick={() => toggleOfferingSeason(season, !selected)}
+                    >
+                      {season}
+                    </button>
+                  );
+                })}
+              </div>
             </CourseField>
             <CourseField id="recommended-semesters" label="Recommended Semester(s)" group error={fieldErrors.recommendedSemester}>
               <details
@@ -1072,8 +1088,7 @@ export default function CoursesPage() {
               group
               span2
               error={fieldErrors.contactHours}
-              hint="Filled in from the credit hours. You can change them."
-            >
+                    >
               <div className="admin-courses__contact-hours" role="group" aria-labelledby="contact-hours-label">
                 {[
                   ['lectureHours', 'Lecture'],
@@ -1102,7 +1117,7 @@ export default function CoursesPage() {
 
       {(!isFormPage || formStep === 2) && (
         <section className="admin-courses__section admin-courses__prerequisites-section">
-          {/* Search and the "0 / 3 selected" counter share one row. */}
+          {/* Search, then the chosen courses as bubbles and the eligible courses. */}
           <div className="admin-courses__prereq-search-row">
             <div className="admin-courses__prereq-search">
               <input
@@ -1125,10 +1140,19 @@ export default function CoursesPage() {
                 </button>
               )}
             </div>
-            <span className="admin-courses__prereq-counter-text" aria-live="polite">
-              {formData.prerequisites.length} / 3 selected
-            </span>
           </div>
+
+          {/* Chosen courses as bubbles, like the instructors on the offering form. */}
+          {formData.prerequisites.length > 0 && (
+            <div className="active-filters course-form__chips" aria-label="Selected prerequisites">
+              {formData.prerequisites.map((code) => (
+                <span key={code} className="active-filters__chip">
+                  {code}
+                  <button type="button" aria-label={`Remove ${code}`} onClick={() => togglePrerequisite(code, false)}>×</button>
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Two courses per row so the short code + name pairs use the full width. */}
           <div className="admin-courses__prereq-grid" role="group" aria-label="Eligible prerequisite courses">

@@ -173,6 +173,7 @@ university-advising-system/client/
 │   │   │   ├── adminUsers.css                    # Styles: adminUsers
 │   │   │   ├── CoursesPage.css                   # Styles for CoursesPage.jsx
 │   │   │   ├── CoursesPage.jsx                   # Management page for all courses
+│   │   │   ├── courseFormTheme.css               # Colours and shape of the create / edit course form (layout unchanged)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx      # Administrator extra hours financial records
 │   │   │   ├── ImportCoursesPage.jsx             # Interface for CSV course import
 │   │   │   ├── ImportCoursesPage.module.css      # Scoped styles for ImportCoursesPage
