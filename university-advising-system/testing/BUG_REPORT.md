@@ -1,6 +1,6 @@
 # Backend Bug Report (found while writing the tests, all fixed)
 
-The tests found 38 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (840 tests, in-memory MongoDB, nothing touches real data).
+The tests found 38 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (845 tests, in-memory MongoDB, nothing touches real data).
 
 ## Summary
 
@@ -68,6 +68,9 @@ While documenting every route, endpoints that were unused by the client and open
 - Extra-hours refunds need a prior cancel (BUG-026); the client flow that cancels first is unchanged.
 - `scripts/migrateStatuses.js` (stored statuses -> requirement values) has still not been run against any real database.
 - A second removal request for a course that already has a `PENDING` request answers 409 (BUG-038).
+- Validation no longer reports mandatory courses left out of the draft (`MISSING_MANDATORY_COURSE` is gone): the advisor chooses how many credit hours the student takes, so they do not block Send for review (TC-480). Adding eligible courses still waits until every mandatory course is added or removed.
+- Changing or removing a draft slot that was saved without its `slotId` (seeded drafts) now works: the entry is matched by course, component and group (TC-479).
+- Reopening a processed schedule that has no draft rebuilds the draft from the processed schedule instead of answering 404 (TC-478).
 - Unattended humanities courses are now mandatory like unattended core courses (TC-477); before, only core courses could be unattended mandatory courses.
 - `GET /api/advisors/mandatory-candidates/:id` now also returns `removal` on every listed course and a `removedCourses` list; the existing fields are unchanged.
 

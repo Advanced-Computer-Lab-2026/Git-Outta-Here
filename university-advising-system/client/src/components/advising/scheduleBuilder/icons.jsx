@@ -13,10 +13,6 @@ export const ArrowRightIcon = () => (
   <Svg><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Svg>
 );
 
-export const ArrowLeftIcon = () => (
-  <Svg><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></Svg>
-);
-
 // A document with a plus: "create a draft".
 export const NewDraftIcon = () => (
   <Svg>

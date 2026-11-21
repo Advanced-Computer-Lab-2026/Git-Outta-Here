@@ -1150,5 +1150,32 @@
   "steps": "GET mandatory-candidates and eligible-courses for 64-10002",
   "expected": "The course is an unattended mandatory candidate and is not in the eligible list",
   "priority": "High"
+ },
+ {
+  "id": "TC-478",
+  "req": "82",
+  "type": "Rule",
+  "pre": "Student 64-10001 has a processed schedule for the active term and no draft document",
+  "steps": "POST /api/advisors/students/64-10001/draft/reopen with a reason",
+  "expected": "200; a draft is rebuilt from the processed slots and reopened (status Draft, student Reopened, processed schedule hidden); with neither a draft nor a processed schedule the answer stays 404",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-479",
+  "req": "77, 78",
+  "type": "Rule",
+  "pre": "A draft whose lecture entry was saved without a slotId",
+  "steps": "DELETE /draft/slots/:slotId and PUT /draft/slots with the CourseSlot id of that lecture",
+  "expected": "The entry is found by course, component and group; it is removed, or replaced by the new group",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-480",
+  "req": "63, 79",
+  "type": "Rule",
+  "pre": "Student 64-10002 has mandatory courses that are not in the draft",
+  "steps": "GET /api/advisors/students/64-10002/draft/validate",
+  "expected": "No MISSING_MANDATORY_COURSE issue: leaving mandatory courses out is the advisor's choice of credit hours",
+  "priority": "Medium"
  }
 ]

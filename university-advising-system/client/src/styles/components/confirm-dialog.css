@@ -198,6 +198,19 @@
   color: #ffffff;
 }
 
+/* Black confirm, like btn--primary (for example Reopen in the schedule builder). */
+.confirm-dialog__submit--dark {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #ffffff;
+}
+
+.confirm-dialog__submit--dark:hover {
+  border-color: var(--color-body);
+  background: var(--color-body);
+  color: #ffffff;
+}
+
 .confirm-dialog__actions button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

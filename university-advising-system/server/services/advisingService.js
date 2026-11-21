@@ -1772,6 +1772,29 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
   };
 };
 
+// Reqs. 77, 78 — index of a draft slot entry for a CourseSlot id. Draft entries normally carry the slotId;
+// entries saved without one (for example seeded drafts) are matched by the slot's course, component and
+// group, and get the slotId filled in.
+const findDraftSlotIndex = async (draft, slotId) => {
+  const slots = draft.slots || [];
+  const byId = slots.findIndex((s) => s.slotId && s.slotId.toString() === slotId.toString());
+  if (byId !== -1 || !mongoose.Types.ObjectId.isValid(slotId)) return byId;
+  const slotDoc = await CourseSlot.findById(slotId)
+    .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode' } })
+    .lean();
+  const courseCode = slotDoc?.offering?.course?.courseCode;
+  if (!courseCode) return -1;
+  const index = slots.findIndex((s) => !s.slotId
+    && s.courseCode === courseCode
+    && String(s.componentType).toLowerCase() === String(slotDoc.type).toLowerCase()
+    && String(s.groupNumber) === String(slotDoc.groupNumber));
+  if (index !== -1) {
+    draft.slots[index].slotId = slotDoc._id;
+    draft.markModified('slots');
+  }
+  return index;
+};
+
 /**
  * Requirement 77:
  * "change a student's assigned lecture, tutorial or lab slot.
@@ -1815,9 +1838,7 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
   }
 
   // 2. Locate Old Slot in Draft
-  const oldSlotIndex = (draft.slots || []).findIndex(
-    (s) => s.slotId && s.slotId.toString() === oldSlotId.toString()
-  );
+  const oldSlotIndex = await findDraftSlotIndex(draft, oldSlotId);
   if (oldSlotIndex === -1) {
     const error = new Error('Current slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1951,9 +1972,7 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
   }
 
   // 2. Check if slot exists in draft
-  const slotIndex = (draft.slots || []).findIndex(
-    (s) => s.slotId && s.slotId.toString() === slotId.toString()
-  );
+  const slotIndex = await findDraftSlotIndex(draft, slotId);
   if (slotIndex === -1) {
     const error = new Error('Slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1989,14 +2008,16 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
  *  and credit-hour overages are identified."
  *
  * Why this is needed:
- * Implements the pre-processing validation engine that aggregates all schedule blockers:
- * 1. Missing mandatory courses: unresolved core courses that must be included or waived.
- * 2. Missing required slots: courses in draft missing lecture, tutorial, or lab slots.
- * 3. Prerequisite violations: courses in draft where prerequisites are not COMPLETED in AcademicRecord.
- * 4. Unpublished offerings: courses in draft without a published offering in the term.
- * 5. Timetable clashes: overlapping assigned slots on the same day.
- * 6. Capacity issues: assigned slot exceeds maximum capacity (assignedCount > maxCapacity).
- * 7. Allowed or approved credit hours: draft credit hours exceed allowed + approved extra hours.
+ * Implements the pre-processing validation engine that aggregates all schedule blockers.
+ * Mandatory courses that were left out are not reported: the advisor chooses how many credit hours the
+ * student takes, so leaving a failed or unattended course out of the draft is allowed (adding eligible
+ * courses still waits until every mandatory course is added or removed).
+ * 1. Missing required slots: courses in draft missing lecture, tutorial, or lab slots.
+ * 2. Prerequisite violations: courses in draft where prerequisites are not COMPLETED in AcademicRecord.
+ * 3. Unpublished offerings: courses in draft without a published offering in the term.
+ * 4. Timetable clashes: overlapping assigned slots on the same day.
+ * 5. Capacity issues: assigned slot exceeds maximum capacity (assignedCount > maxCapacity).
+ * 6. Allowed or approved credit hours: draft credit hours exceed allowed + approved extra hours.
  */
 const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) => {
   const termDoc = preloaded.termDoc !== undefined ? preloaded.termDoc : await resolveAcademicTerm(termIdentifier);
@@ -2046,23 +2067,6 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
     slotIds.length > 0 ? CourseSlot.find({ _id: { $in: slotIds } }).lean() : Promise.resolve([]),
     getCreditHoursSummary(student, termIdentifier),
   ]);
-
-  // Check 1: Missing Mandatory Courses (Reqs 70, 79) — reuses preloaded termDoc, draft, and records
-  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier, {
-    termDoc,
-    draft,
-    records: allStudentRecords,
-  });
-  if (unresolvedMandatory.length > 0) {
-    unresolvedMandatory.forEach((m) => {
-      blockingIssues.push({
-        type: 'MISSING_MANDATORY_COURSE',
-        courseCode: m.courseCode,
-        courseName: m.courseName,
-        message: `Missing mandatory course: ${m.courseCode} (${m.courseName}) must be included in the schedule or have an approved removal request.`,
-      });
-    });
-  }
 
   const courseDocMap = new Map();
   courseDocs.forEach((doc) => courseDocMap.set(doc._id.toString(), doc));
@@ -2504,10 +2508,34 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  const draft = await DraftSchedule.findOne({
+  let draft = await DraftSchedule.findOne({
     student: student._id,
     term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
   });
+
+  // A processed schedule without a draft (for example one created directly as processed data): rebuild
+  // the draft from the processed schedule so it can be reopened and edited.
+  if (!draft) {
+    const processedOnly = await ProcessedSchedule.findOne({ student: student._id, term: termName }).lean();
+    if (processedOnly && processedOnly.scheduleStatus === 'Processed') {
+      const slots = (processedOnly.slots || []).map((sl) => ({
+        ...sl,
+        slotId: sl.slotId && mongoose.Types.ObjectId.isValid(sl.slotId) ? sl.slotId : undefined,
+      }));
+      const codes = [...new Set(slots.map((sl) => sl.courseCode).filter(Boolean))];
+      const catalogue = codes.length ? await Course.find({ courseCode: { $in: codes } }).select('courseCode courseName creditHours').lean() : [];
+      draft = await DraftSchedule.create({
+        student: student._id,
+        term: termName,
+        courses: catalogue.map((c) => ({
+          course: c._id, courseCode: c.courseCode, courseName: c.courseName, creditHours: c.creditHours || 0, isMandatory: false,
+        })),
+        slots,
+        status: 'Processed',
+        version: processedOnly.version || 1,
+      });
+    }
+  }
 
   if (!draft) {
     const error = new Error('Draft schedule not found');
@@ -2529,45 +2557,43 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
   // 1. Increment version & revert status to ACTIVE
   draft.version = (draft.version || 1) + 1;
   draft.status = 'Draft';
-  await draft.save();
 
   // 2. Mark the student Reopened (behaves as Draft until the first edit) and update blockingStep
   setWorkflowStatus(student, 'Reopened');
   student.blockingStep = 'Draft under revision by advisor';
-  await student.save();
 
-  // 3. Hide schedule from student by updating ProcessedSchedule.scheduleStatus to 'Draft'
-  const processed = await ProcessedSchedule.findOneAndUpdate(
-    { student: student._id, term: draft.term },
-    {
-      $set: {
-        scheduleStatus: 'Draft',
-        version: draft.version,
-      },
-    },
-    { new: true }
-  );
+  // 1-3. The draft, the student and the processed schedule are separate documents: save them together.
+  //      Hiding the schedule from the student sets ProcessedSchedule.scheduleStatus to 'Draft'.
+  const [, , processed] = await Promise.all([
+    draft.save(),
+    student.save(),
+    ProcessedSchedule.findOneAndUpdate(
+      { student: student._id, term: draft.term },
+      { $set: { scheduleStatus: 'Draft', version: draft.version } },
+      { new: true }
+    ),
+  ]);
 
-  // 4. Record REOPENED audit entry in ScheduleActivityLog
-  const activityLog = await ScheduleActivityLog.create({
-    studentId: student._id,
-    action: 'REOPENED',
-    scheduleVersion: draft.version,
-    userId: advisorUserId,
-    reopeningReason: reason.trim(),
-    actionDate: new Date(),
-    scheduleSnapshot: createScheduleSnapshot(processed || {
-      term: draft.term,
-      studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
-      slots: draft.slots || [],
+  // 4. Record the REOPENED audit entry and (Req. 117) tell the student, together.
+  const [activityLog] = await Promise.all([
+    ScheduleActivityLog.create({
+      studentId: student._id,
+      action: 'REOPENED',
+      scheduleVersion: draft.version,
+      userId: advisorUserId,
+      reopeningReason: reason.trim(),
+      actionDate: new Date(),
+      scheduleSnapshot: createScheduleSnapshot(processed || {
+        term: draft.term,
+        studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+        slots: draft.slots || [],
+      }),
     }),
-  });
-
-  // Req. 117 — schedule reopening is a student-facing event.
-  await notificationService.notifyStudent(
-    student,
-    notificationTemplates.scheduleReopened({ term: termName, reason: reason.trim() })
-  );
+    notificationService.notifyStudent(
+      student,
+      notificationTemplates.scheduleReopened({ term: termName, reason: reason.trim() })
+    ),
+  ]);
 
   return {
     draft,

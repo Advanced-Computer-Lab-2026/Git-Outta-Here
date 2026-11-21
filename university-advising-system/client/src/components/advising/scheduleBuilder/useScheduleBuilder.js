@@ -167,6 +167,8 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
   const [loading, setLoading] = useState(Boolean(studentId) && !cached);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Writes queued or on their way to the server; screens that read server results (validation) wait for 0.
+  const [writesInFlight, setWritesInFlight] = useState(0);
 
   const [student, setStudent] = useState(cached?.student || null);
   // Last draft and credit hours the server confirmed, and the course changes not confirmed yet.
@@ -343,9 +345,11 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
       setDraft(data.draft);
     }
     if (data?.creditHoursSummary) setCreditHours(toCreditHours(data.creditHoursSummary));
-    // A draft save reports the workflow status it left the student in.
-    if (data?.workflowStatus) {
-      setStudent((st) => (st ? { ...st, workflowStatus: data.workflowStatus, blockingStep: data.blockingStep ?? st.blockingStep } : st));
+    // A draft save reports the workflow status it left the student in (review actions under studentDetails).
+    const status = data?.workflowStatus || data?.studentDetails?.workflowStatus;
+    if (status) {
+      const blocking = data.blockingStep ?? data.studentDetails?.blockingStep;
+      setStudent((st) => (st ? { ...st, workflowStatus: status, blockingStep: blocking ?? st.blockingStep } : st));
     }
     return data;
   }, []);
@@ -361,6 +365,7 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
    */
   const run = useCallback((action, fallbackError, { change, optimistic, background = false, after = [] } = {}) => {
     const id = ++changeId.current;
+    setWritesInFlight((n) => n + 1);
     if (change) {
       setPending((list) => [...list, { id, apply: (d) => change.apply(d || { courses: [], slots: [] }), hours: change.hours || 0 }]);
     } else if (!background) {
@@ -368,6 +373,7 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     }
     const undo = optimistic ? optimistic() : null;
     const done = () => {
+      setWritesInFlight((n) => Math.max(0, n - 1));
       if (change) setPending((list) => list.filter((c) => c.id !== id));
       else if (!background) setBusy(false);
     };
@@ -622,12 +628,34 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
   // Req. 75: slots of one course with remaining capacity, cached per course until the next reload.
   const loadCourseSlots = useCallback(async (courseCode, { force = false } = {}) => {
     if (!force && slotsByCourse[courseCode]) return slotsByCourse[courseCode];
-    const payload = unwrap(await advisorService.getCourseAvailableSlots(studentId, courseCode, termRef.current));
+    const payload = unwrap(await shared(`slots:${studentId}:${courseCode}:${termRef.current}`,
+      () => advisorService.getCourseAvailableSlots(studentId, courseCode, termRef.current)));
     setSlotsByCourse((prev) => ({ ...prev, [courseCode]: payload }));
     return payload;
   }, [studentId, slotsByCourse]);
 
-  const withSlotReload = useCallback((courseCodes, action, fallbackError) => run(async () => {
+  // The draft slot entry for a slot from the available-slots list.
+  const toDraftSlot = (courseCode, slot) => ({
+    slotId: slot.slotId || slot._id,
+    courseCode,
+    componentType: String(slot.type || slot.componentType || 'lecture').toLowerCase(),
+    groupNumber: slot.groupNumber,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    room: slot.room,
+  });
+
+  // The same draft slot: by slotId, or (an entry saved without one) by course, component and group.
+  const sameSlot = (a, b) => (a.slotId && b.slotId
+    ? String(a.slotId) === String(b.slotId)
+    : a.courseCode === b.courseCode
+      && String(a.componentType).toLowerCase() === String(b.componentType).toLowerCase()
+      && String(a.groupNumber) === String(b.groupNumber));
+
+  // Slot changes show in the Draft grid at once and are saved in click order (Reqs. 76-78); the
+  // seats of the courses involved reload afterwards.
+  const runSlotChange = useCallback((courseCodes, action, apply, fallbackError) => run(async () => {
     const data = await action();
     setSlotsByCourse((prev) => {
       const next = { ...prev };
@@ -635,35 +663,48 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
       return next;
     });
     return data;
-  }, fallbackError, { after: ['draft', 'student'] }), [run]);
+  }, fallbackError, { change: { apply }, after: ['student'] }), [run]);
 
   const assignSlot = useCallback((courseCode, slot) => {
-    const slotId = slot.slotId || slot._id;
-    const type = String(slot.type || slot.componentType || 'lecture').toLowerCase();
-    const payload = { term: termRef.current, academicTerm: termRef.current, slotIds: [slotId] };
-    if (type === 'lecture') payload.lectureSlotId = slotId;
-    else if (type === 'tutorial') payload.tutorialSlotId = slotId;
-    else if (type === 'lab') payload.labSlotId = slotId;
-    return withSlotReload([courseCode], () => advisorService.assignCourseSlots(studentId, courseCode, payload), 'Could not assign the slot.');
-  }, [withSlotReload, studentId]);
+    const entry = toDraftSlot(courseCode, slot);
+    const payload = { term: termRef.current, academicTerm: termRef.current, slotIds: [entry.slotId] };
+    if (entry.componentType === 'lecture') payload.lectureSlotId = entry.slotId;
+    else if (entry.componentType === 'tutorial') payload.tutorialSlotId = entry.slotId;
+    else if (entry.componentType === 'lab') payload.labSlotId = entry.slotId;
+    return runSlotChange(
+      [courseCode],
+      () => advisorService.assignCourseSlots(studentId, courseCode, payload),
+      (d) => ({ ...d, slots: [...(d.slots || []), entry] }),
+      'Could not assign the slot.'
+    );
+  }, [runSlotChange, studentId]);
 
-  const changeSlot = useCallback((oldSlot, newSlot, newCourseCode) => withSlotReload(
-    [oldSlot.courseCode, newCourseCode],
-    () => advisorService.changeAssignedSlot(studentId, {
-      oldSlotId: oldSlot.slotId,
-      currentSlotId: oldSlot.slotId,
-      newSlotId: newSlot.slotId || newSlot._id,
-      term: termRef.current,
-      academicTerm: termRef.current,
-      allowCrossCourse: true,
-    }),
-    'Could not change the slot.'
-  ), [withSlotReload, studentId]);
+  // Replaces an assigned slot with another group of the same component (Req. 77).
+  const changeSlot = useCallback((oldSlot, newSlot, newCourseCode) => {
+    const entry = toDraftSlot(newCourseCode || oldSlot.courseCode, newSlot);
+    return runSlotChange(
+      [oldSlot.courseCode, newCourseCode],
+      () => advisorService.changeAssignedSlot(studentId, {
+        oldSlotId: oldSlot.slotId,
+        currentSlotId: oldSlot.slotId,
+        newSlotId: entry.slotId,
+        term: termRef.current,
+        academicTerm: termRef.current,
+        allowCrossCourse: true,
+      }),
+      (d) => ({ ...d, slots: (d.slots || []).map((sl) => (sameSlot(sl, oldSlot) ? entry : sl)) }),
+      'Could not change the slot.'
+    );
+  }, [runSlotChange, studentId]);
 
-  const removeSlot = useCallback(
-    (slot) => withSlotReload([slot.courseCode], () => advisorService.removeAssignedSlot(studentId, slot.slotId, termRef.current), 'Could not remove the slot.'),
-    [withSlotReload, studentId]
-  );
+  const removeSlot = useCallback((slot) => {
+    return runSlotChange(
+      [slot.courseCode],
+      () => advisorService.removeAssignedSlot(studentId, slot.slotId, termRef.current),
+      (d) => ({ ...d, slots: (d.slots || []).filter((sl) => !sameSlot(sl, slot)) }),
+      'Could not remove the slot.'
+    );
+  }, [runSlotChange, studentId]);
 
   // ---------------------------------------------------------------- review actions
   const validate = useCallback(async () => {
@@ -673,6 +714,19 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
       return { ok: false, error: errorMessage(err, 'Could not validate the schedule.') };
     }
   }, [studentId]);
+
+  // Save draft: stores the schedule as it stands (every change is already saved as it is made; this
+  // waits for those writes, then confirms the whole draft and keeps the status at Draft).
+  const saveDraft = useCallback(
+    () => run(() => {
+      const base = serverDraftRef.current || {};
+      return advisorService.saveDraftSchedule(studentId, {
+        term: termRef.current,
+        draftData: { courses: base.courses || [], slots: base.slots || [] },
+      });
+    }, 'Could not save the draft.', { background: true, after: ['student'] }),
+    [run, studentId]
+  );
 
   const markReady = useCallback(
     () => run(() => advisorService.markScheduleReadyForReview(studentId, { term: termRef.current, academicTerm: termRef.current }), 'Could not mark the schedule ready.', { after: ['draft', 'student'] }),
@@ -684,9 +738,23 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     [run, studentId]
   );
 
+  // The student shows as Reopened at once (the page can move on); the draft and status reload when the
+  // server answers, and a failure puts the previous status back.
   const reopenSchedule = useCallback(
-    (reason) => run(() => advisorService.reopenSchedule(studentId, { term: termRef.current, academicTerm: termRef.current, reason }), 'Could not reopen the schedule.', { after: ['draft', 'student'] }),
-    [run, studentId]
+    (reason) => run(
+      () => advisorService.reopenSchedule(studentId, { term: termRef.current, academicTerm: termRef.current, reason }),
+      'Could not reopen the schedule.',
+      {
+        background: true,
+        optimistic: () => {
+          const prev = student;
+          setStudent((st) => (st ? { ...st, workflowStatus: 'Reopened' } : st));
+          return () => setStudent(prev);
+        },
+        after: ['draft', 'mandatory', 'eligible'],
+      }
+    ),
+    [run, studentId, student]
   );
 
   return {
@@ -697,11 +765,13 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     loading,
     loadError,
     busy,
+    saving: writesInFlight > 0,
     reload: load,
     rowOrder,
     // data
     student,
     draft,
+    savedDraft: serverDraft,
     draftExists,
     needsDraft,
     draftCourses,
@@ -731,6 +801,7 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     changeSlot,
     removeSlot,
     validate,
+    saveDraft,
     markReady,
     processSchedule,
     reopenSchedule,

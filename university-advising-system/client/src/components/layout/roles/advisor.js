@@ -1,3 +1,5 @@
+import { scheduleBuilderBackTarget } from './scheduleBuilderBack';
+
 const navigationGroups = [
   {
     key: 'overview',
@@ -35,11 +37,8 @@ function handleBack({ navigate, pathname, search }) {
     return;
   }
   if (pathname.includes('/schedule-builder')) {
-    if (search && search.includes('studentId')) {
-      navigate('/advisor/schedule-builder');
-      return;
-    }
-    navigate('/advisor/dashboard');
+    // Inside a student's builder: the previous builder page, then the advisee list.
+    navigate(scheduleBuilderBackTarget('/advisor/schedule-builder', pathname, search) || '/advisor/dashboard');
     return;
   }
   const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);

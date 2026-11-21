@@ -5,8 +5,9 @@ const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"
 
 /** Builds the className and CSS-variable style for a header or body cell from its column definition. */
 function getCellProps(col) {
+  const classes = [col.nowrap && 'data-table__cell--nowrap', col.align === 'center' && 'data-table__cell--center'].filter(Boolean);
   return {
-    className: col.nowrap ? 'data-table__cell--nowrap' : undefined,
+    className: classes.length ? classes.join(' ') : undefined,
     style: col.minWidth ? { '--cell-min-width': typeof col.minWidth === 'number' ? `${col.minWidth}px` : col.minWidth } : undefined,
   };
 }
@@ -14,10 +15,10 @@ function getCellProps(col) {
 /**
  * Generic data table.
  *
- * columns: [{ key, title, render?(value, row), nowrap?, minWidth? }]
+ * columns: [{ key, title, render?(value, row), nowrap?, minWidth?, align? }] (align: 'center' centres a column)
  * rowTitle: optional string or (row) => string, shown as the row's hover tooltip.
  * onRowHover: optional (row) => void, called when the pointer enters a row (for example to prefetch).
- * Looks are defined once in styles/components/table.css; every cell is left-aligned.
+ * Looks are defined once in styles/components/table.css; cells are left-aligned unless the column sets align: 'center'.
  */
 export default function Table({
   columns = [],

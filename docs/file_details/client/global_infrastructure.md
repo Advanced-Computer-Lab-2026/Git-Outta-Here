@@ -32,7 +32,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 | `endPaths` | Links that only match their exact path (NavLink `end`). |
 | `syncOpenGroup` | Re-open the active group on every navigation (administrator only). |
 | `getPageTitle(pathname)` | Text of the top bar `<h1>`. |
-| `onBack({ navigate, pathname, search, locationKey })` | Back button behaviour (administrator: fixed parent routes; advisor: parent route per page; coordinator and student: browser history, falling back to the dashboard). |
+| `onBack({ navigate, pathname, search, locationKey })` | Back button behaviour (administrator: fixed parent routes; advisor: parent route per page; coordinator and student: browser history, falling back to the dashboard). Inside a student's advising schedule builder, advisor and coordinator both use `roles/scheduleBuilderBack.js`: Slots → Eligible courses → Mandatory courses → the advisee list. |
 | `backLabel` | `aria-label` of the back button. |
 | `showTopbar(pathname)` | Optional. The advisor config hides the top bar on `/advisor/requests/slot-changes/:requestId`. |
 | `getMenuRoleLabel(user)` | Optional. The student config returns "Advising Student" or "Normal Student". |
@@ -61,7 +61,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 
 ## 4. Common components (`components/common/`)
 
-- **Table** (`Table/Table.jsx`): `{ columns, data, keyField = 'id', minWidth, className, onRowClick, rowClassName, rowTitle, emptyMessage }`. `rowTitle` (a string or `(row) => string`) sets each row's hover tooltip; `onRowHover(row)` is called when the pointer enters a row. Each column is `{ key, title, render?(value, row), nowrap?, minWidth? }`. Renders an empty-state row when `data` is empty. A row with `onRowClick` is focusable and activates on click, Enter or Space, except when the click lands on a button, link or input inside the row. Dynamic sizes are passed as CSS variables (`--table-min-width`, `--cell-min-width`).
+- **Table** (`Table/Table.jsx`): `{ columns, data, keyField = 'id', minWidth, className, onRowClick, rowClassName, rowTitle, emptyMessage }`. `rowTitle` (a string or `(row) => string`) sets each row's hover tooltip; `onRowHover(row)` is called when the pointer enters a row. Each column is `{ key, title, render?(value, row), nowrap?, minWidth?, align? }`; `align: 'center'` centres the column's header and cells (`data-table__cell--center`). Renders an empty-state row when `data` is empty. A row with `onRowClick` is focusable and activates on click, Enter or Space, except when the click lands on a button, link or input inside the row. Dynamic sizes are passed as CSS variables (`--table-min-width`, `--cell-min-width`).
 - **SearchBar** (`{ value, onChange, placeholder, id }`) and **Filter** (`{ options, selected, onChange, label, className }`): search input and labelled dropdown; both use their own stylesheet.
 - **FilterDrawer** (`FilterDrawer/FilterDrawer.jsx`): default export `FilterDrawer({ isOpen, onClose, groups, selected, onToggle, onApply, onClear, canApply })` and named export `FilterTrigger({ count, onClick })`. Groups with more than six options get a search box and a "Show all" toggle.
 - **Feedback**: `Loading`, `StatusBadge` (colour per status), `Modal`, `NotificationBell`.

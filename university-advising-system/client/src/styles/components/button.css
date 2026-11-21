@@ -3,6 +3,7 @@
  *
  *   <button class="btn btn--primary">          black, the one primary action of a view
  *   <button class="btn btn--secondary">        white with a light border, for cancel / secondary actions
+ *   <button class="btn btn--outline">          white with a black border, a secondary action beside a primary one
  *   <button class="btn btn--accent">           yellow, emphasised but not primary (dashboard shortcuts, export)
  *   <button class="btn btn--danger"> / btn--success   soft tinted status buttons
  *   add btn--sm (34px) or btn--xs (28px) for compact buttons
@@ -66,6 +67,16 @@
 }
 
 .btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+.btn--outline {
+  border-color: var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.btn--outline:hover:not(:disabled) {
   background: var(--color-surface-tint);
 }
 

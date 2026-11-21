@@ -357,9 +357,11 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
   // Flag to allow programmatic navigation after user confirms Discard or Save
   const allowNavigationRef = React.useRef(false);
 
-  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule
+  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule.
+  // Not inside the new builder shell (onBackToCourses given): there the page is in the URL and Back moves
+  // between the builder pages.
   useEffect(() => {
-    if (!studentIdentifier) return;
+    if (!studentIdentifier || onBackToCourses) return;
 
     // Push initial history trap so pressing Back pops this trap entry while keeping user on current page
     window.history.pushState(

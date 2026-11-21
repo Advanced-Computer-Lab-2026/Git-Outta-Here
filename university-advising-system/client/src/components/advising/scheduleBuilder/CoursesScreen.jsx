@@ -15,7 +15,8 @@ import {
   isHumanitiesCourse,
 } from './courseRules';
 import { ConfirmRemovalDialog, RemovalRequestDialog } from './RemovalDialogs';
-import { ArrowLeftIcon, ArrowRightIcon, NewDraftIcon } from './icons';
+import { ArrowRightIcon, NewDraftIcon } from './icons';
+import CreditHoursCard from './CreditHoursCard';
 
 const STATUS_LABELS = {
   PENDING: 'Removal pending',
@@ -273,7 +274,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     { key: 'hours', title: 'Credit Hours', render: (_, row) => row.course.creditHours ?? '—' },
     { key: 'type', title: 'Type', minWidth: 110, render: (_, row) => row.type },
     { key: 'status', title: 'Status', minWidth: 110, render: (_, row) => statusOf(row) },
-    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => actionsOf(row) },
+    { key: 'actions', title: 'Actions', nowrap: true, align: 'center', render: (_, row) => actionsOf(row) },
   ];
 
   // Req. 60: the bachelor project is listed with the eligible courses when it is planned.
@@ -289,42 +290,15 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
   const nextBlocked = view === 'ELIGIBLE' && draftExists && !isProcessed && draftCourses.length === 0 ? 'Add a course first' : '';
 
   const termOptions = bachelorTermOptions(term);
-  const totalHours = creditHours.totalAllowedHours;
-  const fill = totalHours > 0 ? Math.min(100, Math.round((creditHours.selectedHours / totalHours) * 100)) : 0;
-  const over = creditHours.isOverLimit;
 
   return (
     <div className="schedule-courses">
-      <section className="schedule-courses__card" aria-label="Credit hours">
-        <div className={`schedule-courses__meter${over ? ' is-over' : ''}`}>
-          {/* One line: the hour figures on the left, the bachelor decision and the page icons on the right. */}
-          <div className="schedule-courses__meter-row">
-            <dl className="schedule-courses__figures">
-              <div className="schedule-courses__figure schedule-courses__figure--main">
-                <dt>{over ? 'Over the limit' : 'Remaining'}</dt>
-                <dd>{over ? creditHours.selectedHours - totalHours : creditHours.remainingHours}</dd>
-              </div>
-              <div className="schedule-courses__figure">
-                <dt>Selected</dt>
-                <dd>{creditHours.selectedHours}</dd>
-              </div>
-              <div className="schedule-courses__figure">
-                <dt>Allowed</dt>
-                <dd>{creditHours.allowedHours}</dd>
-              </div>
-              <div className="schedule-courses__figure">
-                <dt>Extra</dt>
-                <dd>{creditHours.extraHours}</dd>
-              </div>
-              {takeProject && (
-                <div className="schedule-courses__figure">
-                  <dt>Core · Humanities</dt>
-                  <dd>{counts.core}/{BACHELOR_LIMITS.core} · {counts.humanities}/{BACHELOR_LIMITS.humanities}</dd>
-                </div>
-              )}
-            </dl>
+      <CreditHoursCard
+        creditHours={creditHours}
+        extraFigure={takeProject ? { label: 'Core · Humanities', value: `${counts.core}/${BACHELOR_LIMITS.core} · ${counts.humanities}/${BACHELOR_LIMITS.humanities}` } : null}
+        controls={(
+          <>
 
-            <div className="schedule-courses__controls">
               {bachelorEligibility.eligible && (
                 <div className="schedule-courses__bachelor">
                   <label className="schedule-courses__bachelor-toggle" htmlFor="schedule-courses-bachelor">
@@ -353,17 +327,6 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
               )}
 
               <nav className="schedule-courses__nav" aria-label="Builder pages">
-                {view === 'ELIGIBLE' && (
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--outlined"
-                    aria-label="Back to mandatory courses"
-                    title="Back to mandatory courses"
-                    onClick={() => onNavigate('MANDATORY')}
-                  >
-                    <ArrowLeftIcon />
-                  </button>
-                )}
                 {needsDraft ? (
                   <button
                     type="button"
@@ -388,28 +351,16 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
                   </button>
                 )}
               </nav>
-            </div>
-          </div>
-
-          {/* --fill comes from data, so it is passed as a custom property (see styling.md). */}
-          <div
-            className="schedule-courses__bar"
-            role="progressbar"
-            aria-label={`${creditHours.selectedHours} of ${totalHours} credit hours selected`}
-            aria-valuemin={0}
-            aria-valuemax={totalHours}
-            aria-valuenow={creditHours.selectedHours}
-            style={{ '--fill': `${fill}%` }}
-          />
-        </div>
-
+          </>
+        )}
+      >
         {takeProject && counts.mandatoryCore > BACHELOR_LIMITS.core && (
           <p className="schedule-courses__warning" role="status">
             {counts.mandatoryCore} mandatory core courses are above the limit of {BACHELOR_LIMITS.core} with the bachelor project.
             Remove some of them or drop the project.
           </p>
         )}
-      </section>
+      </CreditHoursCard>
 
       <h2 className="schedule-courses__title">{view === 'MANDATORY' ? 'Mandatory courses' : 'Eligible courses'}</h2>
 

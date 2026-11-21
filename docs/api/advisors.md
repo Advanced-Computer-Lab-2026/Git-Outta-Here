@@ -71,6 +71,9 @@ Typical order: create the draft, add mandatory courses, add other courses, assig
 ### `GET /students/:studentIdentifier/draft?term=&offerings=` (Req. 74)
 ADVISOR, COORDINATOR. The student's draft for the term (an unsaved placeholder without `_id` when none exists), `studentDetails` (`studentId`, `studentName`, `workflowStatus`, `blockingStep`, `currentSemester`, `major`, `faculty`), `creditHoursSummary`, and `offeringsByCourse` (every published offering and slot of the term). `offerings=false` leaves `offeringsByCourse` empty, which makes the response much smaller and faster; the advising schedule builder's course pages use it.
 
+### `POST /students/:studentIdentifier/draft/reopen` (Req. 82): a processed schedule without a draft
+When the student has a processed schedule for the term but no draft document, the draft is rebuilt from the processed schedule (slots, and one course entry per course) before it is reopened. `404` only when there is neither.
+
 ### `POST /students/:studentIdentifier/create-draft-schedule` (Req. 62)
 ADVISOR, COORDINATOR. Body `{ "term": "Winter 2026" }` (required, `400` otherwise).
 - **Logic**: sets the student's workflow status to `Draft` (blocking step `Draft under revision by advisor`) and creates an empty draft for the term if none exists.
@@ -159,7 +162,7 @@ Lecture, tutorial and lab slots of a course with remaining capacity. With a stud
 `slotId` in the path, query or body; `term` optional. Removes the slot and releases its seat. **Errors**: `400` missing `slotId`; `404` draft or slot not assigned.
 
 ### `GET /students/:studentIdentifier/draft/validate?term=` (Req. 79)
-Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_MANDATORY_COURSE`, `MISSING_REQUIRED_SLOT`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.
+Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_REQUIRED_SLOT`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.
 
 ### `POST /students/:studentIdentifier/draft/ready-for-review` and `/draft/mark-ready` (Req. 80)
 **Body**: `{ "term" }`. Marks the draft `Ready for Student Review`.
