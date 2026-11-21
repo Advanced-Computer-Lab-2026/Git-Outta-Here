@@ -7,6 +7,7 @@ import AppSidebar from './AppSidebar';
 import AccountMenu from './AccountMenu';
 import LogoutDialog from './LogoutDialog';
 import { getInitials } from './layoutUtils';
+import { PageTitleContext } from './PageTitleContext';
 import '../administrator/ui/adminUI.css';
 import '../../styles/legacy-aliases.css';
 import '../../styles/layout/app-shell.css';
@@ -37,6 +38,7 @@ export default function AppShell({ config, children }) {
   const { pathname, search, key: locationKey } = useLocation();
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [titleSuffix, setTitleSuffix] = useState('');
 
   const isDashboard = pathname === config.homePath;
   const displayName = user?.name || user?.fullName || user?.email || config.roleLabel;
@@ -78,7 +80,7 @@ export default function AppShell({ config, children }) {
                   <span className="app-topbar__divider" aria-hidden="true" />
                 </>
               )}
-              <h1>{config.getPageTitle(pathname)}</h1>
+              <h1>{titleSuffix ? `${config.getPageTitle(pathname)} · ${titleSuffix}` : config.getPageTitle(pathname)}</h1>
             </div>
             <div className="app-topbar__actions">
               <NotificationBell />
@@ -92,7 +94,9 @@ export default function AppShell({ config, children }) {
             </div>
           </header>
         )}
-        <main className="app-shell__content">{children}</main>
+        <PageTitleContext.Provider value={setTitleSuffix}>
+          <main className="app-shell__content">{children}</main>
+        </PageTitleContext.Provider>
       </div>
 
       {showLogoutConfirmation && (

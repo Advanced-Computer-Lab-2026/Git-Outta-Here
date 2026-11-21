@@ -133,6 +133,7 @@ university-advising-system/client/
 │   │   │   │   └── student.js                    # Student navigation (advising or regular), titles and back behaviour
 │   │   │   ├── AccountMenu.jsx                   # Avatar button with Account Details and Log out
 │   │   │   ├── AppShell.jsx                      # Layout shared by every role; takes a role config
+│   │   │   ├── PageTitleContext.js               # usePageTitleSuffix: a page adds a detail (student name) after the top bar title
 │   │   │   ├── AppSidebar.jsx                    # Sidebar with collapsible navigation groups and the identity link
 │   │   │   ├── layoutUtils.js                    # Helper that builds the initials shown in avatars
 │   │   │   └── LogoutDialog.jsx                  # Logout confirmation dialog
@@ -178,7 +179,7 @@ university-advising-system/client/
 │   │   │   ├── StudentDetailsPage.css            # Styles for StudentDetailsPage.jsx
 │   │   │   ├── StudentDetailsPage.jsx            # Detailed student view for admins
 │   │   │   ├── StudentScheduleHistoryPage.css    # Styles for StudentScheduleHistoryPage.jsx
-│   │   │   ├── StudentScheduleHistoryPage.jsx    # Scheduling history of one student (Req 123)
+│   │   │   ├── StudentScheduleHistoryPage.jsx    # Scheduling history of one student: filter bar, rows open the activity details (Req 123-125)
 │   │   │   ├── StudentsPage.jsx                  # Management page for all students
 │   │   │   ├── TermsPage.jsx                     # Academic term management
 │   │   │   └── UsersPage.jsx                     # User account and role management

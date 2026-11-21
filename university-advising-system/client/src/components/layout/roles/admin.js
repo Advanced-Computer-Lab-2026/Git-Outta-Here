@@ -48,6 +48,9 @@ function getBackRoute(pathname, search = '') {
   // Extra hours financial record details -> back to the financial records list.
   if (pathname === '/admin/extra-hours-financials' && search.includes('record=')) return '/admin/extra-hours-financials';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return '/admin/activity';
+  // Scheduling history of one student -> back to that student's details.
+  const historyMatch = pathname.match(/^\/admin\/students\/([^/]+)\/history$/);
+  if (historyMatch) return `/admin/students/${historyMatch[1]}`;
   const offeringEditMatch = pathname.match(/^\/admin\/offerings\/([^/]+)\/edit$/);
   if (offeringEditMatch) return `/admin/offerings/${offeringEditMatch[1]}`;
   return parentRoutes.find(([prefix]) => pathname.startsWith(prefix))?.[1] || '/admin/dashboard';
@@ -66,6 +69,7 @@ function getPageTitle(pathname) {
   if (pathname === '/admin/courses/new') return 'Create Course';
   if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) return 'Edit Course';
   if (pathname.startsWith('/admin/students/') && pathname.endsWith('/history')) return 'Scheduling History';
+  if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname.startsWith('/admin/students/')) return 'Student Details';
   return 'Administrator Portal';
 }
@@ -81,7 +85,14 @@ const adminShellConfig = {
   endPaths: ['/admin/dashboard'],
   syncOpenGroup: true,
   getPageTitle,
-  onBack: ({ navigate, pathname, search }) => navigate(getBackRoute(pathname, search)),
+  // A history entry opened from a student's history returns there; opened directly, it returns to the activity list.
+  onBack: ({ navigate, pathname, search, locationKey }) => {
+    if (/^\/admin\/activity\/[^/]+$/.test(pathname) && locationKey !== 'default') {
+      navigate(-1);
+      return;
+    }
+    navigate(getBackRoute(pathname, search));
+  },
   backLabel: 'Back to previous section',
 };
 

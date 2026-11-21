@@ -118,7 +118,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/dashboard` | Administrator | `AdminDashboard` | `AdminLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock` | `adminService` |
 | `/admin/students` | Administrator | `AdminStudentsPage` | `AdminLayout` | `Filter`, `FilterDrawer`, `Modal`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table`, `ToastContainer` | `authStorage`, `studentService` |
 | `/admin/students/:id` | Administrator | `AdminStudentDetailsPage` | `AdminLayout` | `AccountProfileView`, `ProfileView` | `profileService`, `scheduleService`, `studentService`, `termService` |
-| `/admin/students/:id/history` | Administrator | `AdminStudentScheduleHistoryPage` | `AdminLayout` | `Table` | `activitylogService`, `studentService` |
+| `/admin/students/:id/history` | Administrator | `AdminStudentScheduleHistoryPage` | `AdminLayout` | `Filter`, `SearchBar`, `Table` | `activitylogService`, `studentService` |
 | `/admin/users` | Administrator | `UsersPage` | `AdminLayout` | `Table`, `ToastContainer` | `userService` |
 | `/admin/user-accounts` | Administrator | Redirects to `/admin/users` | – | – | – |
 | `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
@@ -146,7 +146,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 Every portal page is wrapped by one layout, `components/layout/AppShell.jsx`. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` only pass the role configuration from `components/layout/roles/<role>.js`.
 
 - **Sidebar** (`AppSidebar`): brand link to the dashboard, collapsible navigation groups, and an identity link to the profile page. The groups, the active-link rule and the exact-match links come from the role config.
-- **Top bar**: back button (behaviour per role), page title, the notification bell and the account menu. The back button is hidden on the dashboard.
+- **Top bar**: back button (behaviour per role), page title, the notification bell and the account menu. The back button is hidden on the dashboard. A page can append a detail to the title with `usePageTitleSuffix` (`components/layout/PageTitleContext.js`), for example "Scheduling History · Salma Khaled"; it is cleared when the page unmounts.
 - **Account menu** (`AccountMenu`): avatar button; Account Details goes to the profile page, Log out opens `LogoutDialog` (closes on Escape, backdrop click or Cancel).
 - **Role differences kept on purpose**: the administrator sidebar re-opens the group of the current page on every navigation; the advisor shell hides its top bar on `/advisor/requests/slot-changes/:requestId` (that page draws its own); the student sidebar offers more groups to students whose `studentType` is `ADVISING`, and the account menu names the student type.
 
@@ -167,7 +167,7 @@ Routes whose pages (or the components they render) use the filter bar:
 | Student | `/student/registered-courses` |
 | Advisor | `/advisor/students`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
 | Coordinator | `/coordinator/students`, `/coordinator/advisors`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/mandatory-removal/:requestId`, `/coordinator/requests/slot-changes`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
-| Administrator | `/admin/students`, `/admin/users`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
+| Administrator | `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
 
 ## Service endpoints
 

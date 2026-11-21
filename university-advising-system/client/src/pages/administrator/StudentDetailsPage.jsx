@@ -255,7 +255,7 @@ export default function StudentDetailsPage() {
               <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
               <button
                 type="button"
-                className="admin-student-details__history-btn"
+                className="icon-btn"
                 aria-label="Open scheduling history"
                 title="Scheduling history"
                 onClick={() => navigate(`/admin/students/${encodeURIComponent(studentKey)}/history`)}

@@ -43,7 +43,7 @@
 }
 
 .admin-terms__status.is-active {
-  color: #39724b;
+  color: var(--color-status-active);
 }
 
 .admin-terms__status.is-inactive {
