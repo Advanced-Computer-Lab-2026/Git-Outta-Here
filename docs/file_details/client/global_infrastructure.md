@@ -52,7 +52,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 | `tokens.css` | Colours (two families: neutral and warm), type scale, radius, shadow, spacing. |
 | `legacy-aliases.css` | The old `--admin-*` variables defined once on `.app-shell` from the tokens. Delete a line once no stylesheet reads it. |
 | `layout/app-shell.css` | Sidebar, navigation, top bar, content area; administrator-only differences are scoped with `[data-role='admin']`. |
-| `components/button.css` | `.btn` with `--primary`, `--secondary`, `--accent`, `--danger`, `--success`, sizes `--sm` and `--xs`; `.chip` (`is-active`); `.icon-btn` (`--lg`, `is-danger`). |
+| `components/button.css` | `.btn` with `--primary`, `--secondary`, `--accent`, `--danger`, `--success`, sizes `--sm` and `--xs`; `.chip` (`is-active`); `.icon-btn` (`--lg`, `is-danger`). Ends with one shared hover rule for every olive button (Apply Filters, Save / Create / Next, Offer Course, dialog primary confirm) that sets `--color-primary-hover`; add a new olive button's selector there. |
 | `components/table.css` | `.data-table` and the `data-table--card` variant. |
 | `components/filter-bar.css` | `.filter-bar`, its fields and `.active-filters`. |
 | `components/filter-drawer.css` | `.filter-drawer`, `.drawer-group`, `.drawer-option`, `.filter-trigger`. |
