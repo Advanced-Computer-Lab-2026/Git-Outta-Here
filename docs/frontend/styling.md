@@ -43,7 +43,7 @@ Use these instead of writing new rules.
 
 **Filters**: `filter-bar` with `filter-bar__field` (`--grow`, `--fixed`, `--wide`) and `filter-bar__actions`; `active-filters` with `active-filters__chip` and `active-filters__clear`; the drawer through `FilterDrawer` and `FilterTrigger`.
 
-**Dialogs and menus**: `confirm-dialog`, `account-menu` (used by the app shell).
+**Dialogs and menus**: `confirm-dialog`, `account-menu` (used by the app shell). `components/common/ConfirmDialog/ConfirmDialog.jsx` is the one confirmation dialog: title, text, optional list, an outlined cancel and one confirm (`tone="danger"` red outline, `tone="primary"` olive). **Switch**: `switch` + `switch__knob` (`styles/components/switch.css`) for two-state values such as published or active; on = light green track with the status green outline and a white knob.
 
 A page stylesheet may add layout (margin, width, grid, alignment) and state modifiers to a shared class. It must not redefine the shared look (colour, border, radius, font) of buttons, tables, chips or filter controls.
 

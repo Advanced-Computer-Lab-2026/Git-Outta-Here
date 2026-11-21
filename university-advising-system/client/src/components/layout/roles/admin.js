@@ -67,6 +67,10 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=history')) return 'Extra Hours Financial History';
     return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
   }
+  if (pathname === '/admin/offerings') return 'Course Offerings';
+  if (pathname === '/admin/offerings/new') return 'Create Course Offering';
+  if (/^\/admin\/offerings\/[^/]+\/edit$/.test(pathname)) return 'Edit Course Offering';
+  if (/^\/(admin\/)?offerings\/[^/]+$/.test(pathname)) return 'Course Offering Details';
   if (pathname === '/admin/dashboard') return 'Dashboard';
   if (pathname === '/admin/profile') return 'My Profile';
   if (pathname === '/admin/students') return 'Students';

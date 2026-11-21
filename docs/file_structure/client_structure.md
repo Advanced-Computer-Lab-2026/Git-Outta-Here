@@ -1,5 +1,4 @@
 # Client File Structure & Overview
-
 Frontend architecture of the University Advising System (React 18 + Vite). Every directory and file under `university-advising-system/client/` is listed below with its purpose. The tree is generated from the filesystem. See [Styling conventions](../frontend/styling.md) for how the stylesheets are organized.
 
 ```text
@@ -51,10 +50,15 @@ university-advising-system/client/
 │   │   │   │   ├── ExtraHoursFinancialsView.jsx  # Financial records of extra hours: search, filter, export, refund (coordinator and administrator)
 │   │   │   │   ├── extraHoursRequestDetails.css  # Styles: extraHoursRequestDetails
 │   │   │   │   └── ExtraHoursRequestsPage.jsx    # Extra hours request list with search and filters (coordinator)
+│   │   │   ├── ConfirmDialog/                    # The one confirmation dialog (title, text, outlined cancel, one confirm)
+│   │   │   │   └── ConfirmDialog.jsx             # Used for deleting, publishing and reversing; same look as the logout dialog
 │   │   │   ├── Filter/                           # Generic data filtering component
+
 │   │   │   │   └── Filter.jsx                    # Generic data filtering component
 │   │   │   ├── FilterDrawer/                     # Right-side filter drawer of checkbox groups, plus FilterTrigger
 │   │   │   │   └── FilterDrawer.jsx              # Right-side filter drawer of checkbox groups, plus FilterTrigger
+│   │   │   ├── Icons/                            # Shared inline icons (pen, trash, create, duplicate)
+│   │   │   │   └── Icons.jsx                         # Pen, trash, create and duplicate icons
 │   │   │   ├── Loading/                          # Spinner/Loading state indicator
 │   │   │   │   ├── Loading.css                   # Styles for Loading.jsx
 │   │   │   │   └── Loading.jsx                   # Spinner/Loading state indicator
@@ -176,6 +180,7 @@ university-advising-system/client/
 │   │   │   ├── OfferingDetailsPage.jsx           # Detailed view of a course offering
 │   │   │   ├── OfferingsPage.css                 # Styles for OfferingsPage.jsx
 │   │   │   ├── OfferingsPage.jsx                 # Management page for term offerings
+│   │   │   ├── offeringsTheme.css                # Theme layer for the offerings pages (list, details, form, dialogs)
 │   │   │   ├── ProfilePage.jsx                   # Admin profile settings
 │   │   │   ├── StudentDetailsPage.css            # Styles for StudentDetailsPage.jsx
 │   │   │   ├── StudentDetailsPage.jsx            # Detailed student view for admins
@@ -290,6 +295,7 @@ university-advising-system/client/
 │   │   │   ├── account-menu.css                  # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                        # Buttons (.btn variants and sizes), chips and icon buttons
 │   │   │   ├── confirm-dialog.css                # Confirmation dialog (used for logout)
+│   │   │   ├── switch.css                        # Two-state switch (published / draft, active / inactive)
 │   │   │   ├── filter-bar.css                    # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                 # Filter drawer panel and its trigger button
 │   │   │   ├── search-field.css                  # Search input used by SearchBar
