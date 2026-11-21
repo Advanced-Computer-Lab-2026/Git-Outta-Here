@@ -64,33 +64,6 @@
 }
 
 /* 5. Notice — unified alert. */
-.admin-ui-notice {
-  padding: 14px 16px;
-  border: 1px solid;
-  border-radius: var(--admin-radius-pill);
-  font-family: var(--admin-font);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.admin-ui-notice--error {
-  border-color: var(--admin-danger-border);
-  background: var(--admin-danger-bg);
-  color: var(--admin-danger);
-}
-
-.admin-ui-notice--success {
-  border-color: var(--admin-success-border);
-  background: var(--admin-success-bg);
-  color: var(--admin-success);
-}
-
-.admin-ui-notice--warning {
-  border-color: var(--admin-warning-border);
-  background: var(--admin-warning-bg);
-  color: var(--admin-warning);
-}
-
 /* 6. Empty / loading state block. */
 .admin-ui-state {
   padding: 24px;

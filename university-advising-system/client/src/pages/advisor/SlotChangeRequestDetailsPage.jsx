@@ -22,7 +22,6 @@ export default function AdvisorSlotChangeRequestDetailsPage() {
             onClick={() => navigate('/advisor/requests/slot-changes')}
             aria-label="Back to slot change requests"
           >
-            <span aria-hidden="true">←</span>
             <span>Back</span>
           </button>
           <span className="slot-requests-details-page__divider" aria-hidden="true" />

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import './adminUsers.css';
 
@@ -65,8 +67,12 @@ export default function UsersPage() {
           currentUser._id === user._id ? { ...currentUser, status: newStatus } : currentUser
         )
       );
+      const who = user.fullName || user.email || 'This user';
       showSuccess(
-        `${user.fullName || 'User'}'s account has been ${newStatus === 'ACTIVE' ? 'activated' : 'deactivated'} successfully.`
+        newStatus === 'ACTIVE'
+          ? `${who} can sign in again.`
+          : `${who} can no longer sign in. Their schedules and history are kept, and you can reactivate the account at any time.`,
+        newStatus === 'ACTIVE' ? 'Account activated' : 'Account deactivated'
       );
       setUserToDeactivate(null);
     } catch (err) {
@@ -209,6 +215,7 @@ export default function UsersPage() {
           </button>
         </div>
       )}
+      <MessageSlot inline />
       {loadError ? (
         <div className="admin-users__load-error" role="alert">
           <p>{loadError}</p>
@@ -226,47 +233,18 @@ export default function UsersPage() {
       )}
 
       {userToDeactivate && (
-        <div
-          className="admin-users__dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !updatingUserId) setUserToDeactivate(null);
-          }}
-        >
-          <section
-            className="admin-users__dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="deactivate-user-title"
-            aria-describedby="deactivate-user-description"
-          >
-            <div className="admin-users__dialog-icon" aria-hidden="true">!</div>
-            <p className="admin-users__dialog-eyebrow">Account Access</p>
-            <h2 id="deactivate-user-title">Deactivate this account?</h2>
-            <p id="deactivate-user-description">
-              {userToDeactivate.fullName || userToDeactivate.email} will no longer be able to access the scheduling system.
-              You can reactivate the account later.
-            </p>
-            {actionError && <p className="admin-users__dialog-error" role="alert">{actionError}</p>}
-            <div className="admin-users__dialog-actions">
-              <button
-                type="button"
-                className="admin-users__cancel"
-                onClick={() => setUserToDeactivate(null)}
-                disabled={Boolean(updatingUserId)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-users__confirm"
-                onClick={() => updateStatus(userToDeactivate, 'INACTIVE')}
-                disabled={Boolean(updatingUserId)}
-              >
-                {updatingUserId === userToDeactivate._id ? 'Deactivating…' : 'Deactivate Account'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="deactivate-user"
+          eyebrow="Account Access"
+          title="Deactivate this account?"
+          description={`${userToDeactivate.fullName || userToDeactivate.email} will no longer be able to access the scheduling system. You can reactivate the account later.`}
+          tone="danger"
+          confirmLabel={updatingUserId === userToDeactivate._id ? 'Deactivating…' : 'Deactivate Account'}
+          error={actionError}
+          busy={Boolean(updatingUserId)}
+          onCancel={() => setUserToDeactivate(null)}
+          onConfirm={() => updateStatus(userToDeactivate, 'INACTIVE')}
+        />
       )}
     </div>
   );

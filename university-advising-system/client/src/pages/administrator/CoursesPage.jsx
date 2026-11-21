@@ -7,7 +7,9 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { ImportCoursesPanel } from './ImportCoursesPage';
+import { ImportCoursesPanel, importSummary } from './ImportCoursesPage';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import './adminCourses.css';
 
 import './CoursesPage.css';
@@ -783,11 +785,16 @@ export default function CoursesPage() {
       }
       await loadCourses();
       if (isFormPage) {
-        showSuccess(modalType === 'create' ? 'Course created successfully.' : 'Course updated successfully.');
+        showSuccess(
+          modalType === 'create'
+            ? `${submittedForm.courseCode} — ${submittedForm.courseName} is in the course catalog. Offer it in a term from Course Offerings.`
+            : `The details of ${submittedForm.courseCode} — ${submittedForm.courseName} were saved.`,
+          modalType === 'create' ? 'Course created' : 'Course updated'
+        );
         navigate('/admin/courses', { replace: true });
       } else {
         setIsModalOpen(false);
-        showSuccess('Course updated successfully.');
+        showSuccess(`The details of ${submittedForm.courseCode} — ${submittedForm.courseName} were saved.`, 'Course updated');
       }
     } catch (err) {
       console.error('Course save error:', err);
@@ -806,7 +813,10 @@ export default function CoursesPage() {
     try {
       await courseService.deleteCourse(courseToDelete._id);
       await loadCourses();
-      showSuccess(`${courseToDelete.courseCode} was removed from the course catalog.`);
+      showSuccess(
+        `${courseToDelete.courseCode} — ${courseToDelete.courseName} was removed from the catalog. It had no offerings, so no schedule is affected.`,
+        'Course deleted'
+      );
       setCourseToDelete(null);
     } catch (err) {
       console.error('Course delete error:', err);
@@ -1234,7 +1244,7 @@ export default function CoursesPage() {
                 className="btn btn--secondary admin-courses__secondary"
                 onClick={() => navigate('/admin/courses')}
               >
-                ← Back to Courses Catalog
+                Back to Courses Catalog
               </button>
             </div>
           ) : (
@@ -1310,6 +1320,7 @@ export default function CoursesPage() {
       {actionError && !courseToDelete && (
         <div className="admin-courses__notice is-error" role="alert">{actionError}</div>
       )}
+      <MessageSlot inline />
       {loadError ? (
         <div className="admin-courses__state is-error" role="alert">
           <span>{loadError}</span>
@@ -1359,51 +1370,32 @@ export default function CoursesPage() {
         <ImportCoursesPanel
           embedded
           onUploadingChange={setImporting}
-          onSuccess={async (message) => {
+          onSuccess={async (message, counts) => {
             await loadCourses();
-            showSuccess(message || 'Courses imported successfully.');
+            showSuccess(importSummary(counts, message), 'Courses imported');
             setIsImportModalOpen(false);
           }}
         />
       </Modal>
 
       {courseToDelete && (
-        <div
-          className="admin-courses__confirm-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) setCourseToDelete(null);
-          }}
-        >
-          <section
-            className="admin-courses__confirm-card"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-course-title"
-            aria-describedby="delete-course-description"
-          >
-            <div className="admin-courses__confirm-icon" aria-hidden="true">!</div>
-            <p className="admin-courses__confirm-eyebrow">Course Catalog</p>
-            <h2 id="delete-course-title">Delete this course?</h2>
-            <p id="delete-course-description">
+        <ConfirmDialog
+          idPrefix="delete-course"
+          eyebrow="Course Catalog"
+          title="Delete this course?"
+          description={(
+            <>
               <strong>{courseToDelete.courseCode} — {courseToDelete.courseName}</strong> will be permanently removed from the course catalog.
-              This action cannot be undone.
-            </p>
-            {actionError && <div className="admin-courses__form-error" role="alert">{actionError}</div>}
-            <div className="admin-courses__modal-actions">
-              <button
-                type="button"
-                className="btn btn--secondary admin-courses__secondary"
-                onClick={() => setCourseToDelete(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button type="button" className="btn btn--primary admin-courses__delete-confirm" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Deleting…' : 'Delete Course'}
-              </button>
-            </div>
-          </section>
-        </div>
+              {' '}This action cannot be undone.
+            </>
+          )}
+          tone="danger"
+          confirmLabel={deleting ? 'Deleting…' : 'Delete Course'}
+          error={actionError}
+          busy={deleting}
+          onCancel={() => setCourseToDelete(null)}
+          onConfirm={handleDelete}
+        />
       )}
     </div>
   );

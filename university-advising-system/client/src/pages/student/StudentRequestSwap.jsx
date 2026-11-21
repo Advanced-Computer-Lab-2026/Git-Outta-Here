@@ -67,7 +67,7 @@ export default function StudentRequestSwap() {
     setBusy(true);
     try {
       await scheduleService.createSwapRequest({ desiredGroups: chosen });
-      showSuccess('Swap request submitted.');
+      showSuccess('It stays open until another student completes the swap or you withdraw it.', 'Swap request submitted');
       navigate('/student/swaps');
     } catch (err) {
       showError(err?.response?.data?.message || err?.message || 'Could not submit the request.');
@@ -75,12 +75,31 @@ export default function StudentRequestSwap() {
     }
   };
 
+  const actions = (
+    <div className="swap-request__actions">
+      <button type="button" className="btn btn--outline swap-request__cancel" disabled={busy} onClick={() => navigate('/student/swaps')}>
+        Cancel
+      </button>
+      <button
+        type="button"
+        className="btn swap-request__submit"
+        disabled={busy || !!blockedReason || chosen.length === 0}
+        onClick={submit}
+      >
+        {busy ? 'Submitting…' : chosen.length > 1 ? `Submit Request (${chosen.length} groups)` : 'Submit Request'}
+      </button>
+    </div>
+  );
+
   return (
     <div className="coordinator-advisors swap-page">
       {blockedReason && <Notice variant="warning">{blockedReason}</Notice>}
 
       {groups.length === 0 ? (
-        <Notice variant="warning">No other group in your term has exactly your courses, so there is nothing to swap into.</Notice>
+        <section className="swap-carousel swap-carousel__card swap-carousel__card--plain" aria-label="Groups to swap into">
+          <Notice variant="warning">No other group in your term has exactly your courses, so there is nothing to swap into.</Notice>
+          <div className="swap-carousel__footer">{actions}</div>
+        </section>
       ) : (
         <SwapScheduleCarousel
           items={groups}
@@ -105,24 +124,9 @@ export default function StudentRequestSwap() {
               </button>
             );
           }}
+          footer={actions}
         />
       )}
-
-      <div className="swap-request__footer">
-        <div className="swap-request__actions">
-          <button type="button" className="btn btn--secondary swap-request__cancel" disabled={busy} onClick={() => navigate('/student/swaps')}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary template-list__create"
-            disabled={busy || !!blockedReason || chosen.length === 0}
-            onClick={submit}
-          >
-            Submit Request
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

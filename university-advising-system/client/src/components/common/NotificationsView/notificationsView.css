@@ -36,39 +36,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 4px;
+  padding: 0;
 }
 
-/* Req. 117 — category filters (pill chips, as originally designed) */
+/* Req. 117 - category filters: the shared .chip, exactly as on the Academic Terms page */
 .notifications-page__filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
-}
-
-.notifications-page__filter {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid #e0ded7;
-  border-radius: 999px;
-  background: #fff;
-  color: #4b4b4b;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
-}
-
-.notifications-page__filter:hover {
-  border-color: #d6bd4c;
-}
-
-.notifications-page__filter.is-active {
-  border-color: #1e1b13;
-  background: #1e1b13;
-  color: #fff;
 }
 
 /* Type label inside each row: plain muted text, no pill chrome. */
@@ -267,30 +243,13 @@
   gap: 8px;
 }
 
-.notifications-page__filter {
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 9999px;
-  background: #ffffff;
-  color: #4b4739;
-  font-size: 13px;
-  font-weight: 500;
+/* Mark all as read: same button as Create Term on the Academic Terms page (black, 40px, 6px radius, 14px text). */
+.notifications-page__toolbar .notifications-page__mark-all {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
 }
-
-.notifications-page__filter:hover {
-  border-color: #6d5e0f;
-  background: #faf3e5;
-}
-
-.notifications-page__filter.is-active {
-  border-color: #6d5e0f;
-  background: #f8e287;
-  color: #534600;
-  font-weight: 600;
-}
-
-/* Mark all as read: black pill, same shape as the filter bubbles. */
 
 /* Per-row mark as read: a small outlined check button. */
 .notifications-page__mark-read {
@@ -316,13 +275,6 @@
 /* Mark all as read: original rectangular button, in black. */
 
 /* Selected filter bubble: black. Unselected bubbles keep their shape and outline. */
-.notifications-page__filter.is-active {
-  border-color: #171717;
-  background: #171717;
-  color: #ffffff;
-  font-weight: 600;
-}
-
 /* Title line: the unread dot and the check mark are centred on the title. */
 .notifications-page__title-row {
   align-items: center;

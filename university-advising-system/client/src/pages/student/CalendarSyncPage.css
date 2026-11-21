@@ -1,225 +1,164 @@
-/* ── CalendarSyncPage: styles moved out of inline style props ── */
+/*
+ * Calendar sync page: two equal cards, one per way to add the schedule (Google Calendar, calendar file), each
+ * with one topic and one main action at its bottom right; below them the schedule that will be added.
+ */
 
-.calendar-sync-page__div-1 {
-  font-family: var(--font-family);
-  color: var(--color);
-}
-
-.calendar-sync-page__div-2 {
-  font-family: var(--font-family);
-  color: var(--color);
-  padding-bottom: 2rem;
-}
-
-.calendar-sync-page__div-3 {
-  margin-bottom: 24px;
-}
-
-.calendar-sync-page__page-title {
-  margin: 0;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.calendar-sync-page__code {
-  font-family: Courier New, monospace;
-  background: #f1f1f1;
-  border-radius: 4px;
-  padding: 0.1rem 0.35rem;
-  font-size: 0.85rem;
-}
-
-.calendar-sync-page__section-header {
+.calendar-sync {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
-.calendar-sync-page__detail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 20px 32px;
-}
-
-.calendar-sync-page__detail-item {
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
 
-.calendar-sync-page__div-4 {
-  margin-top: 18px;
+.calendar-sync__meta {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
 }
 
-.calendar-sync-page__div-5 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.calendar-sync-page__event-list {
+/* The schedule that will be added: the shared schedule card, with its heading and facts on top. */
+.calendar-sync__schedule .acct-schedule__card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.calendar-sync__schedule .admin-schedule__calendar-title {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-/* ── CalendarSyncPage: more styles moved out of inline style props ── */
-
-.calendar-sync-page__eyebrow {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #737373;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.calendar-sync__schedule .calendar-sync__meta {
+  margin-bottom: 8px;
 }
 
-.calendar-sync-page__subtitle {
-  margin: 8px 0 0;
-  color: #737373;
-  font-size: 15px;
-  max-width: 640px;
-  line-height: 1.5;
+.calendar-sync__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
 }
 
-.calendar-sync-page__card {
-  background: #ffffff;
-  border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-  border: 1px solid #e8e6e0;
+.calendar-sync__card,
+.calendar-sync__empty {
   padding: 24px;
-  margin-bottom: 24px;
-}
-
-.calendar-sync-page__section-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-  color: #171717;
-}
-
-.calendar-sync-page__detail-label {
-  display: block;
-  color: #737373;
-  font-size: 13.5px;
-  font-weight: 550;
-}
-
-.calendar-sync-page__detail-value {
-  display: block;
-  margin-top: 6px;
-  color: #171717;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.calendar-sync-page__button-1 {
-  background: #f4e7a1;
-  color: #171717;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 10px;
-  font-weight: 650;
-  cursor: pointer;
-  font-size: 14px;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  opacity: var(--opacity);
-  cursor: var(--cursor);
-}
-
-.calendar-sync-page__button-2 {
-  background: #fff8f8;
-  color: #a12c2c;
-  border: 1px solid #f1caca;
-  padding: 8px 16px;
-  border-radius: 10px;
-  font-weight: 650;
-  cursor: pointer;
-  font-size: 13px;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  opacity: var(--opacity);
-  cursor: var(--cursor);
-}
-
-.calendar-sync-page__button-3 {
-  background: #ffffff;
-  color: #393939;
-  border: 1px solid #e1dfd8;
-  padding: 10px 20px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  font-size: 14px;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  opacity: var(--opacity);
-  cursor: var(--cursor);
-}
-
-.calendar-sync-page__help-text {
-  margin: 0;
-  font-size: 14.5px;
-  color: #737373;
-  line-height: 1.55;
-}
-
-.calendar-sync-page__p-1 {
-  margin: 0;
-  font-size: 14.5px;
-  color: #737373;
-  line-height: 1.55;
-  margin-top: 20px;
-}
-
-.calendar-sync-page__event-row {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.calendar-sync__head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  background: #f7f7f4;
-  border: 1px solid #e8e6e0;
-  border-radius: 12px;
+}
+
+.calendar-sync__title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.calendar-sync__intro {
+  margin: 0;
+  color: #4b4739;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Connected account facts, as compact label / value pairs. */
+.calendar-sync__facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 24px;
+  padding-top: 12px;
+  border-top: 1px solid #e6dfcc;
+}
+
+.calendar-sync__facts dt {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.calendar-sync__facts dd {
+  margin: 2px 0 0;
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The action sits at the bottom of the card, right aligned: Apply Filters shape (40px, 6px radius, 14px text). */
+.calendar-sync__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.calendar-sync__actions .btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
   font-size: 14px;
 }
 
-.calendar-sync-page__event-course {
-  font-weight: 650;
-  color: #171717;
+/* Main action: the olive fill of Apply Filters (hover comes from button.css). */
+.calendar-sync__actions .calendar-sync__primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
 }
 
-.calendar-sync-page__span-1 {
-  color: #737373;
-  font-size: 13px;
-  text-transform: capitalize;
+/* Download: white with a black stroke. */
+.calendar-sync__actions .calendar-sync__outline {
+  border-color: #171717;
 }
 
-.calendar-sync-page__event-meta {
-  color: #737373;
-  font-size: 13px;
+/* Disconnect: white with a red outline, like the destructive button of a dialog. */
+.calendar-sync__actions .calendar-sync__danger {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
 }
 
-/* Status pill; the tone decides the colours. (The original also tried to set a border but the value was invalid, so pills never had one.) */
-.calendar-sync-page__pill {
-  display: inline-flex;
-  align-items: center;
+.calendar-sync__actions .calendar-sync__danger:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+.calendar-sync__results {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  min-width: 0;
 }
 
-.calendar-sync-page__pill--success { background: #f4fbf5; color: #326343; }
-.calendar-sync-page__pill--warning { background: #fef3c7; color: #92400e; }
-.calendar-sync-page__pill--neutral { background: #f7f6f1; color: #737373; }
+@media (max-width: 760px) {
+  .calendar-sync__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .calendar-sync__card,
+  .calendar-sync__empty {
+    padding: 16px;
+  }
+
+  .calendar-sync__actions {
+    flex-direction: column-reverse;
+  }
+
+  .calendar-sync__actions .btn {
+    width: 100%;
+  }
+}

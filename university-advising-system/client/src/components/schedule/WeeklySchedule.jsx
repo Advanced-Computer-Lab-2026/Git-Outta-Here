@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { formatRoom } from '../../utils/formatUtils';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
@@ -12,14 +11,10 @@ import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
 import './WeeklySchedule.css';
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOTS = [
-  { start: '08:15', end: '09:45' },
-  { start: '10:00', end: '11:30' },
-  { start: '11:45', end: '13:15' },
-  { start: '13:45', end: '15:15' },
-  { start: '15:45', end: '17:15' },
-];
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import ScheduleGrid, { scheduleCardTitle } from './ScheduleGrid';
+import DownloadScheduleButton from './DownloadScheduleButton';
+import Message from '../common/Message/Message';
 
 const UI = {
   ink: '#171717',
@@ -91,21 +86,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       scheduleService.getMySlotRequests().then((r) => setMySlots(r.data || r)).catch(console.error);
     }
   }, [studentId, isStudent]);
-
-  const handlePrint = () => window.print();
-
-  const slotFor = (day, rowStart, rowEnd) =>
-    (schedule?.slots || []).find((s) => s.day === day && s.startTime === rowStart && s.endTime === rowEnd);
-
-  const dayHasSlots = useMemo(() => {
-    const map = {};
-    DAYS.forEach((day) => {
-      map[day] = SLOTS.some((row) =>
-        (schedule?.slots || []).some((s) => s.day === day && s.startTime === row.start && s.endTime === row.end)
-      );
-    });
-    return map;
-  }, [schedule]);
 
   const courseNameMap = useMemo(() => {
     const map = new Map();
@@ -196,123 +176,74 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   if (loading) {
     return <div className="admin-schedule__state">{embedded ? 'Loading…' : 'Loading schedule…'}</div>;
   }
-  if (error) return <div className="admin-schedule__state is-error">{error}</div>;
-  if (!schedule) return <div className="admin-schedule__state">No schedule found.</div>;
+  if (error) {
+    if (/no schedule/i.test(error)) {
+      return (
+        <Message variant="error" title="No schedule to show yet">
+          {adminView
+            ? 'This student has no schedule for the current term. A Normal Student gets one when assigned to a group; an Advising Student gets one when an advisor marks the draft ready for review.'
+            : user?.studentType === 'ADVISING'
+              ? 'Your schedule appears here once your advisor marks your draft ready for review. You will get a notification when that happens.'
+              : 'Your schedule appears here once you are assigned to a group. You will get a notification when that happens.'}
+        </Message>
+      );
+    }
+    if (/not yet available|not available/i.test(error)) {
+      return (
+        <Message variant="error" title="Schedule not ready yet">
+          {adminView || !isStudent
+            ? 'The draft is still being prepared. It becomes visible to the student once an advisor marks it ready for review.'
+            : 'Your advisor is still preparing your draft. It appears here once they mark it ready for review, and you will get a notification.'}
+        </Message>
+      );
+    }
+    return <Message variant="error" title="The schedule could not be loaded">{error}</Message>;
+  }
+  if (!schedule) return <Message variant="error" title="No schedule found">There is no schedule to show for this student.</Message>;
 
-  const subtitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}Term: ${schedule.term || '—'}`;
   const showDownload = isStudent && schedule.scheduleStatus === 'Processed';
-  // The student's own page uses the account-page look: no titles, download as an icon in the card.
-  const studentView = (isStudent || accountLook) && !embedded;
-  const studentTitle = `${schedule.studyGroup ? `Group ${schedule.studyGroup} · ` : ''}${schedule.term || '—'}`;
+  // Every role sees the schedule card the same way: title in the card, tools as icons (the administrator's student details page is the reference).
+  const studentView = !embedded;
+  const studentTitle = scheduleCardTitle({ status: schedule.scheduleStatus, term: schedule.term, studyGroup: schedule.studyGroup });
 
   const scheduleCard = (
     <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
-      {studentView && !cardAction && showDownload && (
-        <div className="weekly-schedule__card-tools no-print">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={handlePrint}
-            title="Download as PDF"
-            aria-label="Download schedule as PDF"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3v12"/>
-              <path d="M7 11l5 5 5-5"/>
-              <path d="M5 21h14"/>
-            </svg>
-          </button>
-        </div>
-      )}
+      {studentView && !cardAction && showDownload && <DownloadScheduleButton />}
       {studentView && (
         <h3 className="admin-schedule__calendar-title weekly-schedule__h3-1">
           {studentTitle}
         </h3>
       )}
-      {!embedded && !studentView && (
-        <>
-          <h3 className="admin-schedule__calendar-title">Weekly Calendar</h3>
-          <p className="admin-schedule__subtitle weekly-schedule__p-1">{subtitle}</p>
-        </>
-      )}
-      <div className="admin-schedule__table-scroll">
-        <table className="admin-schedule__table" aria-label="Weekly schedule">
-          <thead>
-            <tr>
-              <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
-              {SLOTS.map((row, idx) => (
-                <th key={idx} scope="col">
-                  {row.start} – {row.end}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {DAYS.map((day) => {
-              const hasSlots = dayHasSlots[day];
-              return (
-                <tr key={day}>
-                  <th scope="row" className="admin-schedule__day">{day}</th>
-                  {!hasSlots ? (
-                    <td className="is-day-off" colSpan={SLOTS.length}>
-                      <span className="admin-schedule__day-off-label">Free</span>
-                    </td>
-                  ) : (
-                    SLOTS.map((row, idx) => {
-                      const slot = slotFor(day, row.start, row.end);
-                      return (
-                        <td key={idx} className={slot ? 'is-booked' : undefined}>
-                          {slot && (
-                            <div className="admin-schedule__slot">
-                              <strong>{slot.courseCode}</strong>
-                              <span>{slot.componentType}</span>
-                              <span>{formatRoom(slot.room)}</span>
-                              {isStudent &&
-                                user?.studentType === 'ADVISING' &&
-                                schedule?.scheduleStatus === 'Ready for Student Review' &&
-                                !deadlinePassed && (
-                                  <button
-                                    type="button"
-                                    className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn weekly-schedule__button-1"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSlotToChange(slot);
-                                      setPreferenceNote('');
-                                    }}
-                                    
-                                  >
-                                    Request Change
-                                  </button>
-                                )}
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ScheduleGrid
+        slots={schedule.slots || []}
+        courseNames={courseNameMap}
+        renderExtra={(slot) => (
+          isStudent &&
+          user?.studentType === 'ADVISING' &&
+          schedule?.scheduleStatus === 'Ready for Student Review' &&
+          !deadlinePassed ? (
+            <button
+              type="button"
+              className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn weekly-schedule__button-1"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSlotToChange(slot);
+                setPreferenceNote('');
+              }}
+            >
+              Request Change
+            </button>
+          ) : null
+        )}
+      />
     </section>
   );
 
   return (
     <div className={`admin-schedule weekly-schedule-page weekly-schedule__root${embedded ? ' is-embedded' : ''}${studentView ? ' acct-page acct-schedule' : ''}`} >
-      {!embedded && !studentView && (
-        <header className="admin-schedule__heading weekly-schedule-header no-print weekly-schedule__header-1">
-          <div className="weekly-schedule-header__copy weekly-schedule__div-2">
-            <p className="admin-schedule__eyebrow">{adminView ? 'Student Schedule' : 'Academic'}</p>
-            <h1 className="admin-schedule__title">My Weekly Schedule</h1>
-          </div>
-        </header>
-      )}
-
       {schedule.scheduleStatus === 'Draft' && (
         <div className="no-print weekly-schedule__div-3" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
           <div className="weekly-schedule__div-4" style={{ '--color': UI.yellowDark }}>Draft Mode</div>
@@ -332,13 +263,13 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
               type="button"
               onClick={async () => {
                 const hasPending = mySlots.some((r) => r.status === 'Pending');
-                if (hasPending) return showToast('error', 'Please wait for pending slot-change requests before accepting.');
+                if (hasPending) return showToast('error', 'Your advisor has not answered your slot-change requests yet. Accept the schedule once they are decided or withdrawn.', 'Cannot accept yet');
                 try {
                   const res = await scheduleService.acceptAdvisingSchedule(studentId);
                   setSchedule(res?.data?.schedule || res?.schedule || { ...schedule, scheduleStatus: 'Ready to Process' });
-                  showToast('success', 'Schedule accepted!');
+                  showToast('success', 'Your advisor can now process it.', 'Schedule accepted');
                 } catch (err) {
-                  showToast('error', err.response?.data?.message || 'Could not accept schedule.');
+                  showToast('error', err.response?.data?.message || 'Your schedule could not be accepted. Try again in a moment.');
                 }
               }}
               className="weekly-schedule__button-3"
@@ -417,7 +348,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                     setSlotToChange(null);
                     window.location.reload();
                   } catch (err) {
-                    showToast('error', err.response?.data?.message || 'Error submitting request');
+                    showToast('error', err.response?.data?.message || 'The slot-change request could not be sent. Try again in a moment.');
                   }
                 }}
                 className="weekly-schedule__button-5"
@@ -430,32 +361,28 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {slotToWithdraw && (
-        <div className="weekly-schedule__div-10">
-          <div className="weekly-schedule__div-14" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}>
-            <h3 className="weekly-schedule__h3-2">Withdraw Request</h3>
-            <p className="weekly-schedule__p-4">
+        <ConfirmDialog
+          idPrefix="withdraw-slot-request"
+          eyebrow="Slot Change Request"
+          title="Withdraw request?"
+          description={(
+            <>
               Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
-            </p>
-            <div className="weekly-schedule__div-15">
-              <button type="button" onClick={() => setSlotToWithdraw(null)} className="weekly-schedule__button-4">Cancel</button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
-                    setSlotToWithdraw(null);
-                    window.location.reload();
-                  } catch (err) {
-                    showToast('error', err.response?.data?.message || 'Error withdrawing request');
-                  }
-                }}
-                className="weekly-schedule__button-2" style={{ '--font-family': UI.font }}
-              >
-                Confirm Withdraw
-              </button>
-            </div>
-          </div>
-        </div>
+            </>
+          )}
+          tone="danger"
+          confirmLabel="Withdraw"
+          onCancel={() => setSlotToWithdraw(null)}
+          onConfirm={async () => {
+            try {
+              await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
+              setSlotToWithdraw(null);
+              window.location.reload();
+            } catch (err) {
+              showToast('error', err.response?.data?.message || 'The request could not be withdrawn. Try again in a moment.');
+            }
+          }}
+        />
       )}
 
       <SlotRequestDetailsModal

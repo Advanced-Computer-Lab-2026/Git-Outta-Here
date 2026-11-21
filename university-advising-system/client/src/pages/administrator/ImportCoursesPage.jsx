@@ -7,6 +7,18 @@ import styles from './ImportCoursesPage.module.css';
 const MAX_ROWS_SHOWN = 3;
 const MAX_PROBLEMS_PER_ROW = 3;
 
+/** What an import did, from the server's counts: how many rows were new, changed or already up to date. */
+export function importSummary(counts, fallback) {
+  if (!counts) return fallback || 'The courses in the file were imported.';
+  const added = Number(counts.inserted) || 0;
+  const updated = Number(counts.modified) || 0;
+  const unchanged = Math.max(0, (Number(counts.matched) || 0) - updated);
+  const total = added + updated + unchanged;
+  const parts = [`${added} new`, `${updated} updated`];
+  if (unchanged) parts.push(`${unchanged} already up to date`);
+  return `${total} course${total === 1 ? '' : 's'} read from the file: ${parts.join(', ')}.`;
+}
+
 export function ImportCoursesPanel({ embedded = false, onSuccess, onUploadingChange }) {
   const { showSuccess } = useToast();
   const [file, setFile] = useState(null);
@@ -42,6 +54,7 @@ export function ImportCoursesPanel({ embedded = false, onSuccess, onUploadingCha
       });
 
       const message = response.data.message;
+      const counts = response.data.data;
 
       setFile(null);
       if (fileInputRef.current) {
@@ -49,9 +62,9 @@ export function ImportCoursesPanel({ embedded = false, onSuccess, onUploadingCha
       }
 
       if (onSuccess) {
-        await onSuccess(message);
+        await onSuccess(message, counts);
       } else {
-        showSuccess(message || 'Courses imported successfully.');
+        showSuccess(importSummary(counts, message), 'Courses imported');
       }
     } catch (err) {
       const data = err.response?.data;

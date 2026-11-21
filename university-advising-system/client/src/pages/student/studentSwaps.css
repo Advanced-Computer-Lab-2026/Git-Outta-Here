@@ -1,15 +1,41 @@
-/* Schedule swap requests page: only what the shared list / template / schedule styles don't cover. */
+/* Schedule swap requests page: only what the shared list / table / schedule styles don't cover. */
 
-/* Toolbar has no label, so the request button sits on the right edge. */
+/* Toolbar: chips on the left, Request Swap on the right, like the Academic Terms page. */
+.swap-page .template-list__toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.swap-page__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Request Swap: black like Create Term (Apply Filters shape: 40px, 6px radius, 14px text). */
+.swap-page .swap-page__request {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
 .swap-page .template-list__create-wrap {
   margin-left: auto;
 }
 
-.template-list__create-wrap .template-list__create:disabled {
+
+.template-list__create-wrap .swap-page__request:disabled {
   pointer-events: none; /* the wrapper shows the reason on hover */
 }
 
-/* Carousel: title + action above the card, ‹ schedule › inside it. */
+/* Row action icons sit at the left of the Actions column, like the other tables. */
+.swap-page .template-list__table .template-list__actions {
+  justify-content: flex-start;
+}
+
+/* Carousel: one card with the group title, its position and the choose icon on top, the schedule between
+   the arrows, and the Cancel / Submit buttons at the bottom. */
 .swap-carousel {
   display: flex;
   flex-direction: column;
@@ -17,14 +43,29 @@
   min-width: 0;
 }
 
+/* Three columns: < | schedule | >. The title row and the buttons sit in the middle column, so they start
+   and end at the schedule's edges, not at the arrows. */
 .swap-carousel__card {
-  padding: 20px;
-  border: 1px solid #e8e6e0;
-  border-radius: 12px;
-  background: #fff;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 16px;
+  align-items: center;
+  padding: 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+/* No group to swap into: a message and the buttons, no arrows. */
+.swap-carousel__card--plain {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .swap-carousel__header {
+  grid-column: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -40,27 +81,28 @@
 }
 
 .swap-carousel__title {
-  color: #171717;
+  color: #1e1b13;
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 
 .swap-carousel__meta {
-  color: #737373;
+  color: #7c7767;
   font-size: 13px;
 }
 
 .swap-carousel__body {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+  display: contents;
 }
+
+.swap-carousel__arrow--prev { grid-column: 1; grid-row: 2; }
+.swap-carousel__arrow--next { grid-column: 3; grid-row: 2; }
 
 /* The grid takes the middle and scrolls sideways when it doesn't fit. */
 .swap-carousel__grid {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 2;
   min-width: 0;
 }
 
@@ -71,6 +113,12 @@
 .swap-carousel__arrow:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+.swap-carousel__footer {
+  grid-column: 2;
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Request Swap page: + to choose a group, ✓ once chosen; a short label shows on hover. */
@@ -100,12 +148,42 @@
   opacity: 0.5;
 }
 
-.swap-request__footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
+/* Cancel and Submit share the Apply Filters shape: 40px, 6px radius, 14px text. */
 .swap-request__actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
+}
+
+.swap-request__actions .btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* Cancel: white with a black stroke, like every other Cancel. */
+.swap-request__actions .swap-request__cancel {
+  border-color: #171717;
+}
+
+/* Submit: the olive fill of Apply Filters (hover comes from button.css). */
+.swap-request__actions .swap-request__submit {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+}
+
+@media (max-width: 520px) {
+  .swap-carousel__card {
+    padding: 16px;
+  }
+
+  .swap-request__actions {
+    width: 100%;
+    flex-direction: column-reverse;
+  }
+
+  .swap-request__actions .btn {
+    width: 100%;
+  }
 }

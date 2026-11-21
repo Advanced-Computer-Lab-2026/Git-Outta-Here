@@ -6,6 +6,7 @@ import NotificationBell from '../common/NotificationBell/NotificationBell';
 import AppSidebar from './AppSidebar';
 import AccountMenu from './AccountMenu';
 import LogoutDialog from './LogoutDialog';
+import MessageSlot from '../common/Toast/MessageSlot';
 import { getInitials } from './layoutUtils';
 import { PageTitleContext } from './PageTitleContext';
 import '../administrator/ui/adminUI.css';
@@ -76,7 +77,6 @@ export default function AppShell({ config, children }) {
                     onClick={() => config.onBack({ navigate, pathname, search, locationKey, locationState })}
                     aria-label={config.backLabel}
                   >
-                    <span aria-hidden="true">←</span>
                     <span>Back</span>
                   </button>
                   <span className="app-topbar__divider" aria-hidden="true" />
@@ -101,7 +101,10 @@ export default function AppShell({ config, children }) {
           </header>
         )}
         <PageTitleContext.Provider value={setTitleSuffix}>
-          <main className="app-shell__content">{children}</main>
+          <main className="app-shell__content">
+            <MessageSlot />
+            {children}
+          </main>
         </PageTitleContext.Provider>
       </div>
 

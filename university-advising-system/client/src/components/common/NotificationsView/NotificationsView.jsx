@@ -126,7 +126,7 @@ export default function NotificationsPage() {
                   <button
                     key={value}
                     type="button"
-                    className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                    className={`chip${filter === value ? ' is-active' : ''}`}
                     aria-pressed={filter === value}
                     onClick={() => setFilter(value)}
                   >

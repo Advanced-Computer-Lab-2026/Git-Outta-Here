@@ -3,6 +3,7 @@ import { advisorService } from '../../services/advisorService';
 import '../../components/common/ExtraHours/extraHours.css';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
+import { StateConfirmDialog } from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
 import './GraduationPlansPage.css';
@@ -41,8 +42,8 @@ export default function AdvisorGraduationPlansPage() {
     setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
   };
 
-  const showConfirm = (title, message, onConfirm) => {
-    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm });
+  const showConfirm = (title, message, onConfirm, confirmLabel = /delete/i.test(title) ? 'Delete Plan' : /submit/i.test(title) ? 'Submit Plan' : 'Confirm') => {
+    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm, confirmLabel });
   };
 
   const fetchData = useCallback(async () => {
@@ -588,17 +589,12 @@ export default function AdvisorGraduationPlansPage() {
           </div>
         </div>
 
-        {dialogState.isOpen && (
-          <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-            <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-              <h3>{dialogState.title}</h3>
-              <p>{dialogState.message}</p>
-              <div className="admin-modal-actions graduation-plans-page__div-11">
-                <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
-              </div>
-            </div>
-          </div>
-        )}
+        <StateConfirmDialog
+          state={dialogState}
+          onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+          idPrefix="graduation-plan-dialog"
+          eyebrow="Graduation Plans"
+        />
       </div>
     );
   }
@@ -736,17 +732,12 @@ export default function AdvisorGraduationPlansPage() {
         canApply={canApplyStatuses}
       />
 
-      {dialogState.isOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setDialogState({ ...dialogState, isOpen: false })}>
-          <div className="admin-modal-card alert-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>{dialogState.title}</h3>
-            <p>{dialogState.message}</p>
-            <div className="admin-modal-actions graduation-plans-page__div-11">
-              <button type="button" className="btn btn--primary" onClick={() => { const cb = dialogState.onConfirm; setDialogState({ ...dialogState, isOpen: false }); if (cb) cb(); }}>OK</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <StateConfirmDialog
+        state={dialogState}
+        onClose={() => setDialogState({ ...dialogState, isOpen: false })}
+        idPrefix="graduation-plan-dialog"
+        eyebrow="Graduation Plans"
+      />
     </div>
   );
 }

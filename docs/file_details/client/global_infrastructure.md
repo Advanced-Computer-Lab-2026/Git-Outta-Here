@@ -6,7 +6,7 @@ The shared frontend foundation: global state, the app shell used by every role, 
 
 - **`context/AuthContext.jsx`**: signed-in user and session; `useAuth()` (`hooks/useAuth.js`) exposes `{ user, login(email, password), logout(), loading }`.
 - **`context/NotificationContext.jsx`**: alert state and unread counts; subscribes to Socket.IO through `services/realtime.js`.
-- **`context/ToastContext.jsx`** with **`components/common/Toast/ToastContainer.jsx`**: one toast at a time. `showToast(type, message)` shows a `success` or `error` toast (an empty message dismisses it) and the toast hides itself after a timer; `onDismiss` closes it early.
+- **`context/ToastContext.jsx`** with **`components/common/Toast/MessageSlot.jsx`** and **`components/common/Message/Message.jsx`**: one message at a time. `showToast(type, message, title?)`, `showSuccess(message, title?)` and `showError(message, title?)` show a `success` or `error` message (an empty message dismisses it) in the slot at the top of the page content, which `AppShell` renders, so it is as wide as the table below it. A page can render `<MessageSlot inline />` right above its table or card instead (the shell's slot then stays empty), so the message appears next to what caused it. A success hides itself after 7 seconds, an error after 12, `dismissToast` or the × closes it early, and a message older than 1.5 seconds is cleared on a page change. Without a shell (sign in, reset password) `ToastContainer.jsx` shows the same banner at the top of the screen. `Notice` (administrator `ui`) is a wrapper around `Message` for in-page banners.
 - **`hooks/useNotifications.js`**: hook for reading and triggering notifications.
 - **`services/api.js`**: base Axios instance. `baseURL` comes from `VITE_API_URL`; a request interceptor adds `Authorization: Bearer <token>` from `services/authStorage.js`. `vite.config.js` also proxies `/api` to `http://localhost:5000` for development.
 
@@ -40,7 +40,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 **Other files**
 - `AppSidebar.jsx`: brand link, navigation groups (one open at a time; a toggle opens or closes the group), and the identity link to the profile page.
 - `AccountMenu.jsx`: avatar button; closes on Escape or an outside click; "Account Details" navigates to `profilePath`, "Log out" calls `onLogoutClick`.
-- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): `role="alertdialog"`; Escape, a backdrop click or Cancel call `onCancel`.
+- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): renders the shared `ConfirmDialog` with the eyebrow "<role> Account", the title "Log out?" and a danger confirm; Escape, a backdrop click or Cancel call `onCancel`.
 - `layoutUtils.js`: `getInitials(name)` returns the first letter of the first and last word, upper-cased.
 
 ## 3. Centralized styles (`styles/`)
@@ -52,7 +52,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 | `tokens.css` | Colours (two families: neutral and warm), type scale, radius, shadow, spacing. |
 | `legacy-aliases.css` | The old `--admin-*` variables defined once on `.app-shell` from the tokens. Delete a line once no stylesheet reads it. |
 | `layout/app-shell.css` | Sidebar, navigation, top bar, content area; administrator-only differences are scoped with `[data-role='admin']`. |
-| `components/button.css` | `.btn` with `--primary`, `--secondary`, `--accent`, `--danger`, `--success`, sizes `--sm` and `--xs`; `.chip` (`is-active`); `.icon-btn` (`--lg`, `is-danger`). |
+| `components/button.css` | `.btn` with `--primary`, `--secondary`, `--accent`, `--danger`, `--success`, sizes `--sm` and `--xs`; `.chip` (`is-active`); `.icon-btn` (`--lg`, `is-danger`). Ends with one shared hover rule for every olive button (Apply Filters, Save / Create / Next, Offer Course, dialog primary confirm) that sets `--color-primary-hover`; add a new olive button's selector there. |
 | `components/table.css` | `.data-table` and the `data-table--card` variant. |
 | `components/filter-bar.css` | `.filter-bar`, its fields and `.active-filters`. |
 | `components/filter-drawer.css` | `.filter-drawer`, `.drawer-group`, `.drawer-option`, `.filter-trigger`. |
@@ -65,7 +65,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 - **SearchBar** (`{ value, onChange, placeholder, id }`) and **Filter** (`{ options, selected, onChange, label, className }`): search input and labelled dropdown; both use their own stylesheet.
 - **FilterDrawer** (`FilterDrawer/FilterDrawer.jsx`): default export `FilterDrawer({ isOpen, onClose, groups, selected, onToggle, onApply, onClear, canApply })` and named export `FilterTrigger({ count, onClick })`. Groups with more than six options get a search box and a "Show all" toggle.
 - **Feedback**: `Loading`, `StatusBadge` (colour per status), `Modal`, `NotificationBell`.
-- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`).
+- **Notifications**: `NotificationsView` renders the shared bell/list page for every portal. Clicking an item marks it read and deep-links by role: students use `STUDENT_ROUTES`; advisors use `ADVISOR_ROUTES` for Req. 119 events (`ADVISOR_ASSIGNED` → `/advisor/students`, `SLOT_CHANGE` → `/advisor/requests/slot-changes`) and Req. 121 advising-deadline reminders (`ADVISOR_DEADLINE_REMINDER` → `/advisor/students`, the advising roster for open schedules); coordinators use `COORDINATOR_ROUTES` for Req. 120 action requests and Req. 121 reminders (`ADVISOR_DEADLINE_REMINDER` → `/coordinator/pending-work`). The page's filters are the shared `chip` (the same as the Academic Terms status filter) and "Mark all as read" is the same button as Create Term (black, 40px, 6px radius, 14px text); both toolbars align to the list edges. The bell popup's close button (`notification-bell__overlay-close`) is styled like the Filters panel's (`filter-drawer__close`): 32px, 6px radius, tinted hover.
 - **Specialized**: `StudentManagement` (student records list for administrator and coordinator: search, filters and filter chips over a table of Full Name, Email, Student ID and Student Type; clicking a row opens the student details page).
 
 ## 5. Utils

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { formatRoom } from '../../utils/formatUtils';
+import React, { useEffect, useState } from 'react';
+import ScheduleGrid from '../../components/schedule/ScheduleGrid';
 import { useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
@@ -7,7 +7,6 @@ import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 
 import './StudentRegisteredCourseSlots.css';
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const SLOTS = [
   { start: '08:15', end: '09:45' },
   { start: '10:00', end: '11:30' },
@@ -92,17 +91,6 @@ export default function StudentRegisteredCourseSlots() {
     };
   }, [studentId, decodedCode, courseState]);
 
-  const dayHasSlots = useMemo(() => {
-    const map = {};
-    DAYS.forEach((day) => {
-      map[day] = slots.some((s) => s.day === day);
-    });
-    return map;
-  }, [slots]);
-
-  const slotFor = (day, rowStart, rowEnd) =>
-    slots.find((s) => s.day === day && s.startTime === rowStart && s.endTime === rowEnd);
-
   const courseCodeDisplay = courseInfo?.courseCode || decodedCode;
   const courseNameDisplay = courseInfo?.courseName || slots[0]?.courseName || '';
   const cardTitle = [
@@ -122,50 +110,7 @@ export default function StudentRegisteredCourseSlots() {
       ) : (
         <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card">
           <h3 className="admin-schedule__calendar-title student-registered-course-slots__h3-1">{cardTitle}</h3>
-          <div className="admin-schedule__table-scroll">
-            <table className="admin-schedule__table" aria-label={`Weekly schedule for ${courseCodeDisplay}`}>
-              <thead>
-                <tr>
-                  <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
-                  {SLOTS.map((row, idx) => (
-                    <th key={idx} scope="col">
-                      {row.start} – {row.end}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {DAYS.map((day) => {
-                  const hasSlots = dayHasSlots[day];
-                  return (
-                    <tr key={day}>
-                      <th scope="row" className="admin-schedule__day">{day}</th>
-                      {!hasSlots ? (
-                        <td className="is-day-off" colSpan={SLOTS.length}>
-                          <span className="admin-schedule__day-off-label">Free</span>
-                        </td>
-                      ) : (
-                        SLOTS.map((row, idx) => {
-                          const slot = slotFor(day, row.start, row.end);
-                          return (
-                            <td key={idx} className={slot ? 'is-booked' : undefined}>
-                              {slot && (
-                                <div className="admin-schedule__slot">
-                                  <strong>{slot.courseCode}</strong>
-                                  <span>{slot.componentType}</span>
-                                  <span>{formatRoom(slot.room)}</span>
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ScheduleGrid slots={slots} ariaLabel={`Weekly schedule for ${courseCodeDisplay}`} />
         </section>
       )}
     </div>

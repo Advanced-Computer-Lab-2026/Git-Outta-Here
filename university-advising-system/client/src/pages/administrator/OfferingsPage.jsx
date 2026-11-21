@@ -10,6 +10,7 @@ import Modal from '../../components/common/Modal/Modal';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import { PenIcon, TrashIcon, CreateIcon, DuplicateIcon } from '../../components/common/Icons/Icons';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
@@ -194,7 +195,10 @@ export default function OfferingsPage() {
         (offering.slots && offering.slots.some((s) => Number(s.assignedCount || 0) > 0)) ||
         Number(offering.summary?.totalAssigned || 0) > 0;
       if (hasAssigned) {
-        showError('Cannot unpublish: Students are assigned to slots. Unassign students first.');
+        showError(
+          `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then unpublish it.`,
+          'Cannot unpublish'
+        );
         return;
       }
     }
@@ -210,7 +214,12 @@ export default function OfferingsPage() {
     setError(null);
     try {
       await offeringService.toggleStatus(offering._id, nextStatus);
-      showSuccess(`Offering marked as ${nextStatus}.`);
+      showSuccess(
+        nextStatus === 'published'
+          ? `${offering.course?.courseCode || 'The offering'} now appears in schedule creation, graduation planning and slot-change requests.`
+          : `${offering.course?.courseCode || 'The offering'} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
+        nextStatus === 'published' ? 'Offering published' : 'Offering unpublished'
+      );
       if (currentTerm?._id) {
         await fetchOfferings(currentTerm._id);
       }
@@ -260,7 +269,16 @@ export default function OfferingsPage() {
       }
       setDuplicateResults(data);
       const createdCount = data.created?.length || 0;
-      showSuccess(`Duplication completed. ${createdCount} course offering${createdCount === 1 ? '' : 's'} copied as drafts.`);
+      const skippedCount = data.skipped?.length || 0;
+      const conflictCount = data.conflicts?.length || 0;
+      const targetName = terms.find((t) => t._id === effectiveTargetId)?.name || 'the target term';
+      showSuccess(
+        `${createdCount} offering${createdCount === 1 ? '' : 's'} from ${source.name} ${createdCount === 1 ? 'was' : 'were'} copied to ${targetName} as drafts.`
+          + (skippedCount ? ` ${skippedCount} already existed there and ${skippedCount === 1 ? 'was' : 'were'} skipped.` : '')
+          + (conflictCount ? ` ${conflictCount} timetable conflict${conflictCount === 1 ? '' : 's'} need${conflictCount === 1 ? 's' : ''} review.` : '')
+          + ' Review and publish them before scheduling uses them.',
+        'Offerings duplicated'
+      );
       if (effectiveTargetId === currentTerm?._id) {
         await fetchOfferings(currentTerm._id);
       }
@@ -327,6 +345,10 @@ export default function OfferingsPage() {
       const created = response?.data || response;
       const createdId = created?._id || created?.id;
 
+      showSuccess(
+        `${created?.course?.courseCode || 'The offering'} is saved as a draft in ${currentTerm?.name || 'the term'}. Add its slots, then publish it.`,
+        'Offering created'
+      );
       if (createdId) {
         navigate(`/admin/offerings/${createdId}`);
       } else if (currentTerm?._id) {
@@ -357,7 +379,7 @@ export default function OfferingsPage() {
       };
 
       await offeringService.update(offeringId, payload);
-      showSuccess('Course offering updated successfully.');
+      showSuccess('The instructors, eligible groups and publication status were saved.', 'Offering updated');
       navigate(`/admin/offerings/${offeringId}`);
     } catch (err) {
       const details = err.response?.data?.details;
@@ -377,7 +399,10 @@ export default function OfferingsPage() {
       setDeleteError('');
       await offeringService.delete(offeringToDelete._id);
       setOfferings((previous) => previous.filter((offering) => offering._id !== offeringToDelete._id));
-      showSuccess('Course offering deleted.');
+      showSuccess(
+        `${offeringToDelete.course?.courseCode || 'The offering'} and its slots were removed from ${currentTerm?.name || 'the term'}.`,
+        'Offering deleted'
+      );
       setOfferingToDelete(null);
     } catch (err) {
       const details = err.response?.data?.details;
@@ -424,7 +449,10 @@ export default function OfferingsPage() {
 
   const requestDelete = (offering) => {
     if (hasAssignedStudents(offering)) {
-      showError('Cannot delete: students are assigned to this offering. Unassign them first.');
+      showError(
+        `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then delete it.`,
+        'Cannot delete offering'
+      );
       return;
     }
     setDeleteError('');
@@ -636,6 +664,8 @@ export default function OfferingsPage() {
           />
         )
       )}
+
+      {!isFormPage && <MessageSlot inline />}
 
       {!isFormPage && (loading && offerings.length === 0 ? (
         <div className="offering-state">Loading course offerings…</div>
@@ -863,6 +893,7 @@ export default function OfferingsPage() {
       {publishGuardOffering && (
         <ConfirmDialog
           idPrefix="offering-guard"
+          eyebrow="Course Offerings"
           title="Publish despite timetable conflicts?"
           description={`${publishGuardOffering.course?.courseCode || 'This offering'} has ${publishGuardOffering.conflicts?.length} timetable ${publishGuardOffering.conflicts?.length === 1 ? 'clash' : 'clashes'} in ${currentTerm?.name || 'this term'}. Publishing it will expose the conflicting slots to students.`}
           tone="danger"
@@ -887,6 +918,7 @@ export default function OfferingsPage() {
       {offeringToDelete && (
         <ConfirmDialog
           idPrefix="offering-delete"
+          eyebrow="Course Offerings"
           title="Delete this course offering?"
           description={`${offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} and its slots will be permanently removed. This cannot be undone.`}
           tone="danger"

@@ -2,22 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { scheduleService } from '../../services/scheduleService';
+import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
 import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import './adminStudentDetails.css';
 
 import './StudentDetailsPage.css';
-// Same day and slot rows as the student profile calendar and the Weekly Schedule page.
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOTS = [
-  { start: '08:15', end: '09:45' },
-  { start: '10:00', end: '11:30' },
-  { start: '11:45', end: '13:15' },
-  { start: '13:45', end: '15:15' },
-  { start: '15:45', end: '17:15' },
-];
-
 const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
 // Workflow values that mean the student's schedule has not been started yet.
 const NOT_STARTED_STATUSES = ['', 'Not Started'];
@@ -184,20 +175,13 @@ export default function StudentDetailsPage() {
   const currentTab = Math.min(activeTab, sections.length - 1);
   const currentSection = sections[currentTab];
 
-  // Schedule card title: "Winter 2026 · Status", or "Group # · Winter 2026 (Normal)" once processed.
-  const scheduleTitle =
-    schedule?.scheduleStatus === 'Processed'
-      ? [
-          schedule.studyGroup != null ? `Group ${schedule.studyGroup}` : null,
-          termName || '—',
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : `${termName || '—'} · ${workflowStatus}`;
+  const scheduleTitle = scheduleCardTitle({
+    status: schedule?.scheduleStatus === 'Processed' ? 'Processed' : workflowStatus,
+    term: termName,
+    studyGroup: schedule?.studyGroup,
+  });
 
   const slots = schedule?.slots || [];
-  const slotFor = (day, rowStart, rowEnd) =>
-    slots.find((s) => s.day === day && s.startTime === rowStart && s.endTime === rowEnd);
 
   return (
     <section className="acct-page">
@@ -263,50 +247,7 @@ export default function StudentDetailsPage() {
                 <HistoryIcon/>
               </button>
             </div>
-            <div className="admin-schedule__table-scroll">
-              <table className="admin-schedule__table" aria-label="Weekly schedule">
-                <thead>
-                  <tr>
-                    <th scope="col" className="admin-schedule__day-heading">Day \ Slot</th>
-                    {SLOTS.map((row) => (
-                      <th key={row.start} scope="col">
-                        {row.start} – {row.end}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {DAYS.map((day) => {
-                    const hasSlots = slots.some((s) => s.day === day);
-                    return (
-                      <tr key={day}>
-                        <th scope="row" className="admin-schedule__day">{day}</th>
-                        {!hasSlots ? (
-                          <td className="is-day-off" colSpan={SLOTS.length}>
-                            <span className="admin-schedule__day-off-label">Free</span>
-                          </td>
-                        ) : (
-                          SLOTS.map((row) => {
-                            const slot = slotFor(day, row.start, row.end);
-                            return (
-                              <td key={row.start} className={slot ? 'is-booked' : undefined}>
-                                {slot && (
-                                  <div className="admin-schedule__slot">
-                                    <strong>{slot.courseCode}</strong>
-                                    <span>{slot.componentType}</span>
-                                    <span>{slot.room}</span>
-                                  </div>
-                                )}
-                              </td>
-                            );
-                          })
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ScheduleGrid slots={slots} />
           </section>
         </div>
       )}

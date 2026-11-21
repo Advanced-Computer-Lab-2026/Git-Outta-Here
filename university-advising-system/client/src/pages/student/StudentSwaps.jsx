@@ -5,10 +5,13 @@ import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../../components/common/Table/Table';
 import { Notice } from '../../components/administrator/ui';
+import StatusText from '../../components/common/StatusText/StatusText';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
 import '../../components/common/NotificationsView/notificationsView.css';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import './studentSwaps.css';
 
 
@@ -35,6 +38,9 @@ const MoveIcon = () => (
   <svg {...iconProps}><path d="M20 8H4" /><path d="M8 4L4 8l4 4" /><path d="M4 16h16" /><path d="M16 12l4 4-4 4" /></svg>
 );
 
+// Open is waiting (olive), Completed worked (green), Withdrawn and Expired are red.
+const SWAP_STATUS_TONES = { Open: 'pending', Completed: 'active', Withdrawn: 'danger', Expired: 'danger' };
+
 const byGroupNumber = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
 const groupsLabel = (groups) => [...(groups || [])].sort(byGroupNumber).map((g) => `Group ${g}`).join(', ') || '—';
 
@@ -48,6 +54,7 @@ export default function StudentSwaps() {
   const [eligibleSwaps, setEligibleSwaps] = useState([]);
   const [mySwaps, setMySwaps] = useState([]);
   const [deadline, setDeadline] = useState(null);
+  const [currentGroup, setCurrentGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +72,7 @@ export default function StudentSwaps() {
     ]);
     const schedule = unwrap(scheduleRes);
     setDeadline(schedule?.scheduleSwapDeadline || null);
+    setCurrentGroup(schedule?.studyGroup ?? null);
     setEligibleGroups(unwrap(groupsRes) || []);
     setEligibleSwaps(unwrap(swapsRes) || []);
     setMySwaps(unwrap(mySwapsRes) || []);
@@ -107,7 +115,7 @@ export default function StudentSwaps() {
       await load();
       return true;
     } catch (err) {
-      showError(errorMessage(err, 'Something went wrong.'));
+      showError(errorMessage(err, 'The swap could not be updated. The list was refreshed, so check it and try again.'));
       await load();
       return false;
     } finally {
@@ -116,7 +124,16 @@ export default function StudentSwaps() {
   };
 
   const columns = [
-    { key: 'requesterGroup', title: 'Current Group', render: (val) => (val ? `Group ${val}` : '—') },
+    // A request stores the group the student was in when it was made. Once it is Completed that group is out of
+    // date, so a completed request shows the student's group now; the other requests keep the stored group.
+    {
+      key: 'requesterGroup',
+      title: 'Current Group',
+      render: (val, row) => {
+        const group = row.status === 'Completed' && currentGroup != null && currentGroup !== '' ? currentGroup : val;
+        return group ? `Group ${group}` : '—';
+      },
+    },
     {
       key: 'desiredGroups',
       title: 'Desired Groups',
@@ -126,7 +143,7 @@ export default function StudentSwaps() {
     {
       key: 'status',
       title: 'Status',
-      render: (val) => val || '—',
+      render: (val) => (val ? <StatusText tone={SWAP_STATUS_TONES[val] || 'muted'}>{val}</StatusText> : '—'),
     },
     {
       key: 'actions',
@@ -137,7 +154,7 @@ export default function StudentSwaps() {
           {row.status === 'Open' && (
             <button
               type="button"
-              className="icon-btn icon-btn--lg"
+              className="icon-btn icon-btn--lg is-danger"
               disabled={busy || deadlinePassed}
               title={deadlinePassed ? 'The swap deadline has passed' : 'Withdraw request'}
               aria-label="Withdraw request"
@@ -199,14 +216,14 @@ export default function StudentSwaps() {
 
       <div className="template-list">
         <div className="template-list__toolbar">
-          <div className="notifications-page__filters" role="tablist" aria-label="Swap requests">
+          <div className="swap-page__tabs" role="tablist" aria-label="Swap requests">
             {tabs.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                className={`notifications-page__filter${tab === key ? ' is-active' : ''}`}
+                className={`chip${tab === key ? ' is-active' : ''}`}
                 onClick={() => setTab(key)}
               >
                 {label}
@@ -217,7 +234,7 @@ export default function StudentSwaps() {
             <span className="template-students__move-wrap template-list__create-wrap" title={requestDisabledReason}>
               <button
                 type="button"
-                className="btn btn--primary template-list__create swap-page__request"
+                className="btn btn--primary swap-page__request"
                 disabled={busy || !!requestDisabledReason}
                 onClick={() => navigate('/student/swaps/request')}
               >
@@ -227,6 +244,8 @@ export default function StudentSwaps() {
           )}
         </div>
 
+        <MessageSlot inline />
+
         {tab === 'mine' ? (
           /* Req. 38 / 39: my requests, newest first. */
           <Table
@@ -234,7 +253,7 @@ export default function StudentSwaps() {
             data={myRows}
             keyField="_id"
             className="coordinator-advisors__table template-list__table"
-            emptyMessage="You haven't made any swap requests."
+            emptyMessage="You have no swap requests. Choose Request Swap to ask for another group's schedule."
           />
         ) : (
           /* Req. 36 / 37: open requests from other students that want my group. Anonymous. */
@@ -243,71 +262,48 @@ export default function StudentSwaps() {
             data={eligibleRows}
             keyField="_id"
             className="coordinator-advisors__table template-list__table"
-            emptyMessage="No students currently want to swap into your group."
+            emptyMessage="No student is waiting to swap into your group. Requests for your group appear here as they are made."
           />
         )}
       </div>
 
       {toWithdraw && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && !busy && setToWithdraw(null)}
-        >
-          <section className="admin-offering-confirm" role="alertdialog" aria-modal="true" aria-labelledby="swap-withdraw-title">
-            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
-            <h2 id="swap-withdraw-title">Withdraw this swap request?</h2>
-            <p>Other students will no longer be able to complete it.</p>
-            <div className="admin-offering-confirm__actions">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToWithdraw(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__danger"
-                disabled={busy}
-                onClick={async () => {
-                  const row = toWithdraw;
-                  setToWithdraw(null);
-                  await run(() => scheduleService.withdrawSwapRequest(row._id), 'Swap request withdrawn.');
-                }}
-              >
-                Withdraw
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="swap-withdraw"
+          eyebrow="Schedule Swap"
+          title="Withdraw this swap request?"
+          description="Other students will no longer be able to complete it."
+          tone="danger"
+          confirmLabel="Withdraw"
+          busy={busy}
+          onCancel={() => setToWithdraw(null)}
+          onConfirm={async () => {
+            const row = toWithdraw;
+            setToWithdraw(null);
+            await run(() => scheduleService.withdrawSwapRequest(row._id), 'Swap request withdrawn.');
+          }}
+        />
       )}
 
       {toComplete && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && !busy && setToComplete(null)}
-        >
-          <section className="admin-offering-confirm" role="alertdialog" aria-modal="true" aria-labelledby="swap-complete-title">
-            <h2 id="swap-complete-title">Move to Group {toComplete.requesterGroup}?</h2>
-            <p>You will switch schedules with this student.</p>
-            <div className="admin-offering-confirm__actions">
-              <button type="button" className="btn btn--secondary admin-offerings__secondary" disabled={busy} onClick={() => setToComplete(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary template-list__create"
-                disabled={busy}
-                onClick={async () => {
-                  const row = toComplete;
-                  setToComplete(null);
-                  await run(
-                    () => scheduleService.completeSwapRequest(row._id),
-                    `Swap completed. You are now in Group ${row.requesterGroup}.`
-                  );
-                }}
-              >
-                Swap
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="swap-complete"
+          eyebrow="Schedule Swap"
+          title={`Move to Group ${toComplete.requesterGroup}?`}
+          description="You will switch schedules with this student."
+          tone="primary"
+          confirmLabel="Swap"
+          busy={busy}
+          onCancel={() => setToComplete(null)}
+          onConfirm={async () => {
+            const row = toComplete;
+            setToComplete(null);
+            await run(
+              () => scheduleService.completeSwapRequest(row._id),
+              `Swap completed. You are now in Group ${row.requesterGroup}.`
+            );
+          }}
+        />
       )}
     </div>
   );

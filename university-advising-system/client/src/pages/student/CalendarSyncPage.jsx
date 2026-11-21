@@ -1,10 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Loading from '../../components/common/Loading/Loading';
-import { Notice } from '../../components/administrator/ui';
+import Message from '../../components/common/Message/Message';
+import StatusText from '../../components/common/StatusText/StatusText';
+import Table from '../../components/common/Table/Table';
 import { calendarService } from '../../services/calendarService';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { formatRoom } from '../../utils/formatUtils';
+import { useAuth } from '../../hooks/useAuth';
+import { scheduleService } from '../../services/scheduleService';
+import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
 
+import '../../components/common/ProfileView/AccountProfileView.css';
+import '../../components/schedule/adminSchedule.css';
 import './CalendarSyncPage.css';
 /**
  * Req. 116 - connect the student's account to a third-party calendar using
@@ -15,35 +24,23 @@ import './CalendarSyncPage.css';
  * through a shared secret in the URL.
  */
 
-const UI = {
-  ink: '#171717',
-  muted: '#737373',
-  border: '#e8e6e0',
-  paper: '#ffffff',
-  canvas: '#f7f7f4',
-  yellow: '#f4e7a1',
-  cardShadow: '0 8px 28px rgba(24, 24, 24, 0.045)',
-  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-};
-
-const BORDER = UI.border;
-const CARD_SHADOW = UI.cardShadow;
-
-const SUCCESS_TONE = 'success';
-const WARNING_TONE = 'warning';
-const NEUTRAL_TONE = 'neutral';
+const dateFormat = { month: 'short', day: 'numeric', year: 'numeric' };
 
 const formatDateTime = (value) => {
-  if (!value) return 'Never';
+  if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Never' : date.toLocaleString();
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleString('en-US', { ...dateFormat, hour: 'numeric', minute: '2-digit' });
 };
 
 const formatDate = (value) => {
-  if (!value) return 'Not configured';
+  if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Not configured' : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('en-US', dateFormat);
 };
+
+const capitalize = (value) => (value ? `${String(value).charAt(0).toUpperCase()}${String(value).slice(1)}` : '—');
 
 export default function CalendarSyncPage() {
   const [searchParams] = useSearchParams();
@@ -54,8 +51,12 @@ export default function CalendarSyncPage() {
   const [lastSync, setLastSync] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
-  const { showSuccess } = useToast();
-  const [error, setError] = useState('');
+  const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
+  const { showSuccess, showError } = useToast();
+  const { user } = useAuth() || {};
+  const studentId = user?.studentId;
+  const [schedule, setSchedule] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   const loadStatus = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -63,7 +64,7 @@ export default function CalendarSyncPage() {
       const response = await calendarService.getStatus();
       setStatus(response.data);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Could not load the calendar status.');
+      setLoadError(err.response?.data?.message || err.message || 'Could not load the calendar status.');
     } finally {
       if (!silent) setLoading(false);
     }
@@ -72,22 +73,21 @@ export default function CalendarSyncPage() {
   const exchangeCode = useCallback(
     async (code) => {
       setBusy('connect');
-      setError('');
       try {
         const response = await calendarService.connect({
           code,
           state: searchParams.get('state'),
         });
         setStatus(response.data);
-        showSuccess('Google Calendar connected. You can synchronize your processed schedule now.');
+        showSuccess('Your calendar is linked. Choose Synchronize schedule to copy your classes into it.', 'Google Calendar connected');
       } catch (err) {
-        setError(err.response?.data?.message || 'Google Calendar could not be connected. Please try again.');
+        showError(err.response?.data?.message || 'Google did not complete the connection. Choose Connect Google Calendar to try again.', 'Could not connect');
       } finally {
         setBusy(null);
         setLoading(false);
       }
     },
-    [searchParams]
+    [searchParams, showError, showSuccess]
   );
 
   useEffect(() => {
@@ -100,10 +100,11 @@ export default function CalendarSyncPage() {
     const code = searchParams.get('code');
 
     if (oauthError) {
-      setError(
+      showError(
         oauthError === 'access_denied'
-          ? 'Calendar access was declined. Nothing was connected.'
-          : `Google Calendar returned an error: ${oauthError}.`
+          ? 'You declined calendar access, so nothing was connected. Connect again whenever you are ready.'
+          : `Google returned this error: ${oauthError}. Nothing was connected.`,
+        oauthError === 'access_denied' ? 'Calendar access declined' : 'Could not connect'
       );
       navigate('/student/calendar', { replace: true });
       loadStatus();
@@ -117,34 +118,45 @@ export default function CalendarSyncPage() {
     }
 
     loadStatus();
-  }, [exchangeCode, loadStatus, navigate, searchParams]);
+  }, [exchangeCode, loadStatus, navigate, searchParams, showError]);
+
+  // The schedule that is going to be added, shown below the options so the student sees what lands in the calendar.
+  const hasPreview = Boolean(status?.schedulePreview);
+  useEffect(() => {
+    if (!studentId || !hasPreview) return undefined;
+    let current = true;
+    scheduleService
+      .getWeeklySchedule(studentId)
+      .then((response) => { if (current) setSchedule(response.data || response); })
+      .catch(() => { if (current) setSchedule(null); });
+    return () => { current = false; };
+  }, [studentId, hasPreview]);
 
   const handleConnect = async () => {
     setBusy('connect');
-    setError('');
     try {
       const response = await calendarService.getConnectUrl('google');
       window.location.assign(response.data.authorizationUrl);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not start the Google Calendar connection.');
+      showError(err.response?.data?.message || 'The connection to Google could not be started. Try again in a moment.', 'Could not connect');
       setBusy(null);
     }
   };
 
   const handleSync = async () => {
     setBusy('sync');
-    setError('');
     try {
       const response = await calendarService.sync();
       setLastSync(response.data);
       showSuccess(
-        `Synchronized ${response.data.eventCount} recurring event(s) for ${response.data.term.name} to ${
-          response.data.providerAccountEmail || 'Google Calendar'
-        }.`
+        `${response.data.eventCount} weekly event${response.data.eventCount === 1 ? '' : 's'} for ${response.data.term.name} ${response.data.eventCount === 1 ? 'was' : 'were'} added to ${
+          response.data.providerAccountEmail || 'your Google Calendar'
+        }. Synchronize again after a schedule change.`,
+        'Schedule synchronized'
       );
       await loadStatus({ silent: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'The schedule could not be synchronized.');
+      showError(err.response?.data?.message || 'Your schedule could not be copied to the calendar. Try again in a moment.', 'Synchronization failed');
       await loadStatus({ silent: true });
     } finally {
       setBusy(null);
@@ -152,22 +164,18 @@ export default function CalendarSyncPage() {
   };
 
   const handleDisconnect = async () => {
-    const confirmed = window.confirm(
-      'Disconnect Google Calendar? The synchronized events are removed from your calendar.'
-    );
-    if (!confirmed) return;
-
+    setConfirmingDisconnect(false);
     setBusy('disconnect');
-    setError('');
     try {
       const response = await calendarService.disconnect();
       setLastSync(null);
       showSuccess(
-        `Google Calendar disconnected. ${response.data.removedEvents} event(s) removed from the calendar.`
+        `${response.data.removedEvents} synchronized event${response.data.removedEvents === 1 ? ' was' : 's were'} removed from your calendar. Connect again to synchronize later.`,
+        'Google Calendar disconnected'
       );
       await loadStatus({ silent: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Google Calendar could not be disconnected.');
+      showError(err.response?.data?.message || 'Google Calendar could not be disconnected. Try again in a moment.', 'Could not disconnect');
     } finally {
       setBusy(null);
     }
@@ -175,7 +183,6 @@ export default function CalendarSyncPage() {
 
   const handleExport = async () => {
     setBusy('export');
-    setError('');
     try {
       const response = await calendarService.exportIcs();
       const blob = new Blob([response.data], { type: 'text/calendar;charset=utf-8' });
@@ -191,213 +198,221 @@ export default function CalendarSyncPage() {
       anchor.remove();
       URL.revokeObjectURL(url);
 
-      showSuccess('Calendar file downloaded. Open it to subscribe to your weekly classes.');
+      showSuccess('Open the file in any calendar app to add your weekly classes.', 'Calendar file downloaded');
     } catch (err) {
-      setError(err.response?.data?.message || 'The calendar file could not be generated.');
+      showError(err.response?.data?.message || 'The calendar file could not be created. Try again in a moment.', 'Download failed');
     } finally {
       setBusy(null);
     }
   };
 
   if (loading) {
-    return (
-      <div className="calendar-sync-page__div-1" style={{ '--font-family': UI.font, '--color': UI.ink }}>
-        <Loading message="Loading calendar synchronization..."/>
-      </div>
-    );
+    return <Loading message="Loading calendar synchronization..." />;
   }
 
   const provider = status?.provider || {};
   const preview = status?.schedulePreview;
   const connected = Boolean(status?.connected);
   const configured = Boolean(provider.configured);
+  const needsReauth = status?.status === 'NEEDS_REAUTH';
+  const lastSyncedAt = formatDateTime(status?.lastSyncedAt);
+  const syncDisabled = busy !== null || !preview?.readyToSync;
+  const timezone = status?.timezone || provider.timezone || 'Africa/Cairo';
 
-  const connectionTone = connected
-    ? SUCCESS_TONE
-    : status?.status === 'NEEDS_REAUTH'
-      ? WARNING_TONE
-      : NEUTRAL_TONE;
-
-  const connectionBadge = connected
+  const connectionTone = connected ? 'active' : needsReauth ? 'danger' : 'muted';
+  const connectionLabel = connected
     ? 'Connected'
-    : status?.status === 'NEEDS_REAUTH'
+    : needsReauth
       ? 'Reconnect required'
-      : 'Not connected';
+      : configured
+        ? 'Not connected'
+        : 'Not available yet';
 
   const scheduleStatus = preview?.scheduleStatus;
-  const scheduleTone =
-    String(scheduleStatus || '').toUpperCase() === 'PROCESSED'
-      ? SUCCESS_TONE
-      : String(scheduleStatus || '').toUpperCase() === 'DRAFT'
-        ? NEUTRAL_TONE
-        : preview
-          ? WARNING_TONE
-          : NEUTRAL_TONE;
+  const scheduleTone = String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'active' : 'pending';
+  const teachingPeriod =
+    formatDate(preview?.teachingStart) && formatDate(preview?.teachingEnd)
+      ? `${formatDate(preview.teachingStart)} – ${formatDate(preview.teachingEnd)}`
+      : null;
+
+  const eventColumns = [
+    {
+      key: 'courseCode',
+      title: 'Course',
+      render: (value, event) => (
+        <>
+          <strong>{value || '—'}</strong>
+          {event.courseName ? ` — ${event.courseName}` : ''}
+        </>
+      ),
+    },
+    { key: 'componentType', title: 'Type', render: (value) => capitalize(value) },
+    { key: 'day', title: 'Day' },
+    { key: 'startTime', title: 'Time', render: (_, event) => `${event.startTime} – ${event.endTime}` },
+    { key: 'room', title: 'Room', render: (value) => formatRoom(value) || '—' },
+  ];
 
   return (
-    <div className="calendar-sync-page__div-2" style={{ '--font-family': UI.font, '--color': UI.ink }}>
-      {/* Page heading */}
-      <div className="calendar-sync-page__div-3">
-        <p className="calendar-sync-page__eyebrow">Overview</p>
-        <h1 className="calendar-sync-page__page-title">Calendar Sync</h1>
-        <p className="calendar-sync-page__subtitle">
-          Connect your Google Calendar and mirror your processed schedule as weekly recurring events for the
-          teaching period. The university never asks for or stores your calendar password.
-        </p>
-      </div>
+    <div className="calendar-sync acct-page">
+      {loadError && <Message variant="error" title="The calendar status could not be loaded">{loadError}</Message>}
 
-      {error && <Notice variant="error">{error}</Notice>}
+      {!preview ? (
+        <section className="acct-card calendar-sync__empty" aria-label="No schedule yet">
+          <h3 className="calendar-sync__title">No schedule to add yet</h3>
+          <p className="calendar-sync__intro">
+            Once your schedule is processed it appears here, and you can add it to Google Calendar or download it as a
+            calendar file.
+          </p>
+          <div className="calendar-sync__actions">
+            <button type="button" className="btn calendar-sync__primary" onClick={() => navigate('/student/schedule')}>
+              Open weekly schedule
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div className="calendar-sync__options">
+            <section className="acct-card calendar-sync__card" aria-label="Google Calendar">
+              <div className="calendar-sync__head">
+                <h3 className="calendar-sync__title">Google Calendar</h3>
+                <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
+              </div>
+              <p className="calendar-sync__intro">
+                {!configured
+                  ? 'Syncing is not available yet because the university has not finished setting it up. Use the calendar file instead.'
+                  : connected
+                    ? 'Your classes are copied to this calendar as weekly events. Synchronize again after a schedule change.'
+                    : 'Copy your classes into your calendar as weekly events. The university never asks for or stores your calendar password.'}
+              </p>
 
-      {!configured && (
-        <Notice variant="warning">
-          <strong>Google Calendar is not configured on this server.</strong>{' '}
-          An administrator must set <span className="calendar-sync-page__code">GOOGLE_CLIENT_ID</span>,{' '}
-          <span className="calendar-sync-page__code">GOOGLE_CLIENT_SECRET</span> and register{' '}
-          <span className="calendar-sync-page__code">{provider.redirectUri || 'the client callback route'}</span> as an
-          authorized redirect URI in the Google Cloud Console. You can still download the{' '}
-          <span className="calendar-sync-page__code">.ics</span> file below.
-        </Notice>
+              {connected && (
+                <dl className="calendar-sync__facts">
+                  <div>
+                    <dt>Account</dt>
+                    <dd>{status?.providerAccountEmail || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Last synchronized</dt>
+                    <dd>{lastSyncedAt || 'Not yet'}</dd>
+                  </div>
+                  <div>
+                    <dt>Events in calendar</dt>
+                    <dd>{status?.syncedEventCount || 0}</dd>
+                  </div>
+                </dl>
+              )}
+
+              {status?.lastSyncStatus === 'FAILED' && (
+                <Message variant="error" title="The last synchronization failed">
+                  {status?.lastSyncError || 'Try again in a moment.'}
+                </Message>
+              )}
+
+              <div className="calendar-sync__actions">
+                {connected ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn calendar-sync__danger"
+                      onClick={() => setConfirmingDisconnect(true)}
+                      disabled={busy !== null}
+                    >
+                      {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn calendar-sync__primary"
+                      onClick={handleSync}
+                      disabled={syncDisabled}
+                      title={preview?.readyToSync ? undefined : preview?.reason || undefined}
+                    >
+                      {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn calendar-sync__primary"
+                    onClick={handleConnect}
+                    disabled={!configured || busy !== null}
+                  >
+                    {busy === 'connect' ? 'Redirecting…' : needsReauth ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <section className="acct-card calendar-sync__card" aria-label="Calendar file">
+              <div className="calendar-sync__head">
+                <h3 className="calendar-sync__title">Calendar file</h3>
+              </div>
+              <p className="calendar-sync__intro">
+                Download your classes as a .ics file and import it into Google, Outlook, Apple Calendar or any other
+                calendar app. No account is needed.
+              </p>
+              <div className="calendar-sync__actions">
+                <button
+                  type="button"
+                  className="btn btn--outline calendar-sync__outline"
+                  onClick={handleExport}
+                  disabled={busy !== null || !preview?.readyToSync}
+                >
+                  {busy === 'export' ? 'Preparing file…' : 'Download .ics'}
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div className="admin-schedule acct-schedule calendar-sync__schedule">
+            <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule to add">
+              <div className="calendar-sync__head">
+                <h3 className="admin-schedule__calendar-title">
+                  {scheduleCardTitle({
+                    status: String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'Processed' : scheduleStatus,
+                    term: preview.termName || preview.term,
+                    studyGroup: preview.studyGroup,
+                  })}
+                </h3>
+                <StatusText tone={scheduleTone}>{scheduleStatus}</StatusText>
+              </div>
+              <p className="calendar-sync__meta">
+                {preview.slotCount} weekly slot{preview.slotCount === 1 ? '' : 's'} added as events
+                {teachingPeriod ? ` every week from ${teachingPeriod}` : ''} · Timezone {timezone}
+              </p>
+              {preview.reason && <p className="calendar-sync__meta">{preview.reason}</p>}
+              {schedule?.slots?.length > 0 && <ScheduleGrid slots={schedule.slots} />}
+            </section>
+          </div>
+        </>
       )}
 
-      {/* Connection */}
-      <section className="calendar-sync-page__card">
-        <div className="calendar-sync-page__section-header">
-          <h3 className="calendar-sync-page__section-title">Connection</h3>
-          <span className={`calendar-sync-page__pill calendar-sync-page__pill--${connectionTone}`}>{connectionBadge}</span>
-        </div>
-
-        <div className="calendar-sync-page__detail-grid">
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Provider</span>
-            <span className="calendar-sync-page__detail-value">{provider.label || 'Google Calendar'}</span>
-          </div>
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Calendar account</span>
-            <span className="calendar-sync-page__detail-value">{status?.providerAccountEmail || 'Not linked'}</span>
-          </div>
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Timezone</span>
-            <span className="calendar-sync-page__detail-value">{status?.timezone || provider.timezone || 'Africa/Cairo'}</span>
-          </div>
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Last synchronization</span>
-            <span className="calendar-sync-page__detail-value">{formatDateTime(status?.lastSyncedAt)}</span>
-          </div>
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Events in calendar</span>
-            <span className="calendar-sync-page__detail-value">{status?.syncedEventCount || 0}</span>
-          </div>
-          <div className="calendar-sync-page__detail-item">
-            <span className="calendar-sync-page__detail-label">Last result</span>
-            <span className="calendar-sync-page__detail-value">{status?.lastSyncStatus || 'NEVER'}</span>
-          </div>
-        </div>
-
-        {status?.lastSyncError && <div className="calendar-sync-page__div-4"><Notice variant="error">{status.lastSyncError}</Notice></div>}
-
-        <div className="calendar-sync-page__div-5">
-          {connected ? (
-            <>
-              <button
-                type="button"
-                onClick={handleSync}
-                disabled={busy !== null || !preview?.readyToSync}
-                title={preview?.readyToSync ? undefined : preview?.reason || undefined}
-                className="calendar-sync-page__button-1" style={{ '--opacity': busy !== null || !preview?.readyToSync ? 0.5 : 1, '--cursor': busy !== null || !preview?.readyToSync ? 'not-allowed' : 'pointer' }}
-              >
-                {busy === 'sync' ? 'Synchronizing...' : 'Synchronize schedule'}
-              </button>
-              <button
-                type="button"
-                onClick={handleDisconnect}
-                disabled={busy !== null}
-                className="calendar-sync-page__button-2" style={{ '--opacity': busy !== null ? 0.5 : 1, '--cursor': busy !== null ? 'not-allowed' : 'pointer' }}
-              >
-                {busy === 'disconnect' ? 'Disconnecting...' : 'Disconnect'}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={handleConnect}
-              disabled={!configured || busy !== null}
-              className="calendar-sync-page__button-1" style={{ '--opacity': !configured || busy !== null ? 0.5 : 1, '--cursor': !configured || busy !== null ? 'not-allowed' : 'pointer' }}
-            >
-              {busy === 'connect' ? 'Redirecting...' : 'Connect Google Calendar'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={busy !== null || !preview?.readyToSync}
-            className="calendar-sync-page__button-3" style={{ '--opacity': busy !== null || !preview?.readyToSync ? 0.5 : 1, '--cursor': busy !== null || !preview?.readyToSync ? 'not-allowed' : 'pointer' }}
-          >
-            {busy === 'export' ? 'Preparing file...' : 'Download .ics'}
-          </button>
-        </div>
-      </section>
-
-      {/* Schedule to synchronize */}
-      <section className="calendar-sync-page__card">
-        <div className="calendar-sync-page__section-header">
-          <h3 className="calendar-sync-page__section-title">Schedule to synchronize</h3>
-          {preview && <span className={`calendar-sync-page__pill calendar-sync-page__pill--${scheduleTone}`}>{scheduleStatus}</span>}
-        </div>
-
-        {!preview ? (
-          <p className="calendar-sync-page__help-text">
-            No processed schedule was found for your account yet. Once a schedule is marked{' '}
-            <span className="calendar-sync-page__code">Processed</span>, it appears here and can be synchronized.
+      {lastSync && (
+        <section className="calendar-sync__results" aria-label="Last synchronization">
+          <h3 className="calendar-sync__title">Last synchronization</h3>
+          <p className="calendar-sync__intro">
+            {lastSync.eventCount} weekly event{lastSync.eventCount === 1 ? '' : 's'} added to{' '}
+            {lastSync.providerAccountEmail || 'your calendar'} ({lastSync.timezone}).
           </p>
-        ) : (
-          <>
-            <div className="calendar-sync-page__detail-grid">
-              <div className="calendar-sync-page__detail-item">
-                <span className="calendar-sync-page__detail-label">Academic term</span>
-                <span className="calendar-sync-page__detail-value">{preview.termName || preview.term}</span>
-              </div>
-              <div className="calendar-sync-page__detail-item">
-                <span className="calendar-sync-page__detail-label">Study group</span>
-                <span className="calendar-sync-page__detail-value">{preview.studyGroup || 'Custom schedule'}</span>
-              </div>
-              <div className="calendar-sync-page__detail-item">
-                <span className="calendar-sync-page__detail-label">Weekly slots</span>
-                <span className="calendar-sync-page__detail-value">{preview.slotCount}</span>
-              </div>
-              <div className="calendar-sync-page__detail-item">
-                <span className="calendar-sync-page__detail-label">Teaching period</span>
-                <span className="calendar-sync-page__detail-value">
-                  {formatDate(preview.teachingStart)} – {formatDate(preview.teachingEnd)}
-                </span>
-              </div>
-            </div>
+          <Table
+            columns={eventColumns}
+            data={lastSync.events.map((event, index) => ({ ...event, _id: `${event.courseCode}-${event.day}-${event.startTime}-${index}` }))}
+            keyField="_id"
+          />
+        </section>
+      )}
 
-            {preview.reason && <p className="calendar-sync-page__help-text">{preview.reason}</p>}
-          </>
-        )}
-
-        {lastSync && (
-          <>
-            <p className="calendar-sync-page__p-1">
-              Last run created {lastSync.eventCount} recurring event(s) in {lastSync.providerAccountEmail || 'your calendar'} ({lastSync.timezone}).
-            </p>
-            <ul className="calendar-sync-page__event-list">
-              {lastSync.events.map((event, index) => (
-                <li key={`${event.courseCode}-${event.day}-${event.startTime}-${index}`} className="calendar-sync-page__event-row">
-                  <span>
-                    <strong className="calendar-sync-page__event-course">{event.courseCode}</strong>{' '}
-                    <span className="calendar-sync-page__span-1">({event.componentType})</span>
-                  </span>
-                  <span className="calendar-sync-page__event-meta">
-                    {event.day} {event.startTime}–{event.endTime}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      {confirmingDisconnect && (
+        <ConfirmDialog
+          idPrefix="calendar-disconnect"
+          eyebrow="Google Calendar"
+          title="Disconnect Google Calendar?"
+          description="The events synchronized from this site are removed from your calendar. Your schedule here is not affected."
+          tone="danger"
+          confirmLabel="Disconnect"
+          onCancel={() => setConfirmingDisconnect(false)}
+          onConfirm={handleDisconnect}
+        />
+      )}
     </div>
   );
 }

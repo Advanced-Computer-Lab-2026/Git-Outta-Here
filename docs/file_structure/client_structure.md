@@ -64,7 +64,7 @@ university-advising-system/client/
 │   │   │   │   ├── extraHoursRequestDetails.css  # Styles: extraHoursRequestDetails
 │   │   │   │   └── ExtraHoursRequestsPage.jsx    # Extra hours request list with search and filters (coordinator)
 │   │   │   ├── ConfirmDialog/                    # The one confirmation dialog (title, text, outlined cancel, one confirm)
-│   │   │   │   └── ConfirmDialog.jsx             # Used for deleting, publishing and reversing; same look as the logout dialog
+│   │   │   │   └── ConfirmDialog.jsx             # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
 │   │   │   ├── Filter/                           # Generic data filtering component
 
 │   │   │   │   └── Filter.jsx                    # Generic data filtering component
@@ -124,9 +124,11 @@ university-advising-system/client/
 │   │   │   │   └── StudentManagement.jsx         # High-level student record management
 │   │   │   ├── Table/                            # Standardized data table component
 │   │   │   │   └── Table.jsx                     # Standardized data table component
-│   │   │   └── Toast/                            # Toast notification display
-│   │   │       ├── Toast.css                     # Styles: Toast
-│   │   │       └── ToastContainer.jsx            # Renders the current toast notification
+│   │   │   ├── Message/                          # The one success / error message (Message.jsx)
+│   │   │   ├── StatusText/                       # Status as coloured text with a dot (StatusText.jsx)
+│   │   │   └── Toast/                            # Where action messages appear
+│   │   │       ├── MessageSlot.jsx               # Slot at the top of the page content (rendered by AppShell)
+│   │   │       └── ToastContainer.jsx            # Fallback banner for pages without the shell (sign in)
 │   │   ├── coordinator/                          # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx             # Coordinator layout (wraps AppShell with the coordinator config)
 │   │   ├── extraHours/                           # Extra hours, payment and wallet UI
@@ -159,6 +161,8 @@ university-advising-system/client/
 │   │   │   ├── adminSchedule.css                 # Styles: adminSchedule
 │   │   │   ├── scheduleTemplate.css              # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx              # View and select schedule patterns
+│   │   │   ├── DownloadScheduleButton.jsx        # Download-as-PDF icon for a schedule card (weekly schedule, profile)
+│   │   │   ├── ScheduleGrid.jsx                  # The one read-only weekly schedule grid and card title (reference: administrator student details)
 │   │   │   ├── TemplateGrid.jsx                  # Weekly grid used to build and show schedule templates; optional day and header marks
 │   │   │   ├── TemplateStudents.jsx              # Assign Students page for a schedule template
 │   │   │   ├── WeeklySchedule.css                # Styles for WeeklySchedule.jsx
@@ -169,7 +173,7 @@ university-advising-system/client/
 │   ├── context/                                  # State management (React Context)
 │   │   ├── AuthContext.jsx                       # Global user authentication state
 │   │   ├── NotificationContext.jsx               # Global notification state; subscribes to Socket.IO (Reqs 117/119)
-│   │   └── ToastContext.jsx                      # Global toast notification state
+│   │   └── ToastContext.jsx                      # Action messages (showSuccess / showError): one at a time, shown in the page's message slot
 │   ├── hooks/                                    # Custom React hooks
 │   │   ├── useAuth.js                            # Hook for accessing auth state/methods
 │   │   └── useNotifications.js                   # Hook for managing notifications
@@ -308,7 +312,7 @@ university-advising-system/client/
 │   │   ├── components/                           # Shared component styles (buttons, tables, filter bar, filter drawer, dialogs)
 │   │   │   ├── account-menu.css                  # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                        # Buttons (.btn variants and sizes), chips and icon buttons
-│   │   │   ├── confirm-dialog.css                # Confirmation dialog (used for logout)
+│   │   │   ├── confirm-dialog.css                # Confirmation dialog: icon tile beside eyebrow and title, black-stroke Cancel, danger / olive / black confirm
 │   │   │   ├── switch.css                        # Two-state switch (published / draft, active / inactive)
 │   │   │   ├── filter-bar.css                    # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                 # Filter drawer panel and its trigger button

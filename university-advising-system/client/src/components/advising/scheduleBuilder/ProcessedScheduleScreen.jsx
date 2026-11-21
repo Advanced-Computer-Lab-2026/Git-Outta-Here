@@ -2,53 +2,38 @@
 // The same page the student sees for their weekly schedule (WeeklySchedule with the student page look),
 // with a black Reopen button where the student has the download icon. Reopening needs a reason; it returns
 // the schedule to Draft and hides it from the student until it is ready for review again.
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import WeeklySchedule from '../../schedule/WeeklySchedule';
 import { useToast } from '../../../context/ToastContext';
-import '../../../styles/components/confirm-dialog.css';
+import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
 
 function ReopenDialog({ studentName, busy, onCancel, onConfirm }) {
   const [reason, setReason] = useState('');
 
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !busy) onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onCancel]);
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (reason.trim()) onConfirm(reason.trim());
-  };
-
   return (
-    <div className="confirm-dialog__backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onCancel(); }}>
-      <section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="reopen-title" aria-describedby="reopen-desc">
-        <h2 id="reopen-title">Reopen {studentName}&apos;s schedule?</h2>
-        <p id="reopen-desc">
-          The schedule goes back to Draft and is hidden from the student until it is ready for review again.
-        </p>
-        <form className="schedule-courses__dialog-form" onSubmit={submit}>
-          <label className="schedule-courses__details" htmlFor="reopen-reason">
-            <span>Reason <span className="schedule-courses__required" aria-hidden="true">*</span></span>
-            <textarea
-              id="reopen-reason"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Why the schedule is reopened"
-              required
-            />
-          </label>
-          <div className="confirm-dialog__actions">
-            <button type="button" className="confirm-dialog__cancel" onClick={onCancel} disabled={busy}>Cancel</button>
-            <button type="submit" className="confirm-dialog__submit confirm-dialog__submit--dark" disabled={!reason.trim() || busy}>
-              {busy ? 'Reopening…' : 'Reopen'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+    <ConfirmDialog
+      idPrefix="reopen"
+      eyebrow="Advising Schedule"
+      title={`Reopen ${studentName}'s schedule?`}
+      description="The schedule goes back to Draft and is hidden from the student until it is ready for review again."
+      tone="dark"
+      confirmLabel={busy ? 'Reopening…' : 'Reopen'}
+      confirmDisabled={!reason.trim()}
+      busy={busy}
+      onCancel={onCancel}
+      onConfirm={() => { if (reason.trim()) onConfirm(reason.trim()); }}
+    >
+      <div className="confirm-dialog__field">
+        <label htmlFor="reopen-reason">Reason (required)</label>
+        <textarea
+          id="reopen-reason"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Why the schedule is reopened"
+        />
+      </div>
+    </ConfirmDialog>
   );
 }
 
