@@ -43,6 +43,10 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
   },
   respondedAt: { type: Date },
   respondedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  // An approved removal stays APPROVED for history. When the course is put back on the mandatory
+  // list, restoredAt/restoredBy are set and the removal no longer applies.
+  restoredAt: { type: Date, default: null },
+  restoredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   metadata: {
     type: mongoose.Schema.Types.Mixed,
   },

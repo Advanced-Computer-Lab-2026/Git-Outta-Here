@@ -69,9 +69,9 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `/advisor/dashboard` | Advisor | `AdvisorDashboard` | `AdvisorLayout` | – | – |
 | `/advisor/students` | Advisor | `AdvisorStudentsPage` | `AdvisorLayout` | `Filter`, `FilterDrawer`, `SearchBar`, `Table` | `authStorage` |
-| `/advisor/students/:id` | Advisor | `AdvisorStudentDetailsPage` | `AdvisorLayout` | `ProfileView`, `ToastContainer` | `advisorService`, `authStorage`, `profileService`, `studentService` |
+| `/advisor/students/:id` | Advisor | `AdvisorStudentDetailsPage` | `AdvisorLayout` | `ProfileView`, `ToastContainer` | `authStorage`, `profileService`, `studentService` |
 | `/advisor/students/:id/academic-records` | Advisor | `AdvisorStudentAcademicRecordsPage` | `AdvisorLayout` | – | `authStorage` |
-| `/advisor/schedule-builder` | Advisor | `ScheduleBuilderPage` | `AdvisorLayout` | `AdminCard`, `AdvisingScheduleBuilder`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
+| `/advisor/schedule-builder` | Advisor | `ScheduleBuilderPage` | `AdvisorLayout` | `AdminCard`, `AdviseePicker`, `AdvisingScheduleBuilder`, `ConfirmRemovalDialog`, `CoursesScreen`, `Filter`, `Notice`, `PageHeading`, `PillButton`, `RemovalRequestDialog`, `ScheduleBuilder`, `SearchBar`, `StateBlock`, `Table`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
 | `/advisor/schedule/:studentId` | Advisor | `WeeklySchedule` | `AdvisorLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
 | `/advisor/requests` | Advisor | `AdvisorRequestsPage` | `AdvisorLayout` | – | – |
 | `/advisor/requests/slot-changes` | Advisor | `AdvisorSlotChangeRequestsPage` | `AdvisorLayout` | `AdminCard`, `FilterDrawer`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `StateBlock` | `advisorService` |
@@ -87,7 +87,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | Route | Access | Page component | Layout | Shared components | Services |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `/coordinator/dashboard` | Coordinator | `CoordinatorDashboard` | – | `AdminCard`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock` | `adminService`, `coordinatorService` |
-| `/coordinator/students` | Coordinator | `CoordinatorStudentsPage` | `CoordinatorLayout` | `Filter`, `FilterDrawer`, `Modal`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table`, `ToastContainer` | `authStorage`, `studentService` |
+| `/coordinator/students` | Coordinator | `CoordinatorStudentsPage` | `CoordinatorLayout` | `Filter`, `FilterDrawer`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table` | `studentService` |
 | `/coordinator/students/:id` | Coordinator | `CoordinatorStudentDetailsPage` | `CoordinatorLayout` | `Modal`, `ProfileView`, `ScheduleHistory`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `StudentDetailsView`, `Table`, `ToastContainer`, `WeeklySchedule` | `activitylogService`, `advisorService`, `api`, `coordinatorService`, `profileService`, `scheduleService`, `studentService`, `termService` |
 | `/coordinator/students/:id/academic-records` | Coordinator | `AdvisorStudentAcademicRecordsPage` | `CoordinatorLayout` | – | `authStorage` |
 | `/coordinator/advisors` | Coordinator | `CoordinatorAdvisorsPage` | – | `AdminCard`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `ToastContainer` | `coordinatorService` |
@@ -106,7 +106,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
 | `/coordinator/schedule-templates/:id/students` | Coordinator | `TemplateStudents` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `TemplateStudents`, `ToastContainer` | `templateService` |
 | `/coordinator/schedule/:studentId` | Coordinator | `WeeklySchedule` | `CoordinatorLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
-| `/coordinator/schedule-builder` | Coordinator | `CoordinatorScheduleBuilderPage` | `CoordinatorLayout` | `AdminCard`, `AdvisingScheduleBuilder`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
+| `/coordinator/schedule-builder` | Coordinator | `CoordinatorScheduleBuilderPage` | `CoordinatorLayout` | `AdminCard`, `AdviseePicker`, `AdvisingScheduleBuilder`, `ConfirmRemovalDialog`, `CoursesScreen`, `Filter`, `Notice`, `PageHeading`, `PillButton`, `RemovalRequestDialog`, `ScheduleBuilder`, `SearchBar`, `StateBlock`, `Table`, `ToastContainer` | `advisorService`, `studentService`, `termService` |
 | `/coordinator/extra-hours-financials` | Coordinator | `CoordinatorExtraHoursFinancial` | `CoordinatorLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `FilterDrawer`, `Loading`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `extraHoursService` |
 | `/coordinator/requests/extra-hours` | Coordinator | `CoordinatorExtraHoursPage` | – | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursRequestsPage`, `FilterDrawer`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `StateBlock` | `api`, `coordinatorService`, `extraHoursService` |
 | `/coordinator/requests/exit-exams` | Coordinator | `CoordinatorExitExamRequestsPage` | `CoordinatorLayout` | `FilterDrawer` | `coordinatorService` |
@@ -116,7 +116,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | Route | Access | Page component | Layout | Shared components | Services |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `/admin/dashboard` | Administrator | `AdminDashboard` | `AdminLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `StateBlock` | `adminService` |
-| `/admin/students` | Administrator | `AdminStudentsPage` | `AdminLayout` | `Filter`, `FilterDrawer`, `Modal`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table`, `ToastContainer` | `authStorage`, `studentService` |
+| `/admin/students` | Administrator | `AdminStudentsPage` | `AdminLayout` | `Filter`, `FilterDrawer`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table` | `studentService` |
 | `/admin/students/:id` | Administrator | `AdminStudentDetailsPage` | `AdminLayout` | `AccountProfileView`, `ProfileView` | `profileService`, `scheduleService`, `studentService`, `termService` |
 | `/admin/students/:id/history` | Administrator | `AdminStudentScheduleHistoryPage` | `AdminLayout` | `Table` | `activitylogService`, `studentService` |
 | `/admin/users` | Administrator | `UsersPage` | `AdminLayout` | `Table`, `ToastContainer` | `userService` |
@@ -221,6 +221,10 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `POST /advisors/students/:id/draft/reopen`
 - `POST /advisors/students/:id/draft/save`
 - `POST /advisors/students/:id/request-mandatory-course-removal`
+- `POST /advisors/students/:id/remove-mandatory-course`
+- `POST /advisors/students/:id/restore-mandatory-course`
+- `GET /advisors/students/:id/bachelor-eligibility`
+- `PUT /advisors/students/:id/draft/bachelor-decision`
 - `POST /exit-exams`
 - `POST /extra-hours`
 - `POST /graduation`

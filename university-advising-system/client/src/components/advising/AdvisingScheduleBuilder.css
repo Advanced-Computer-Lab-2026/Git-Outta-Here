@@ -116,13 +116,6 @@
   line-height: 1.15;
 }
 
-.asb-page-description {
-  margin: 0;
-  color: var(--asb-muted);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .asb-meta-chips {
   display: flex;
   align-items: center;
@@ -1281,11 +1274,6 @@
   font-weight: 600;
 }
 
-.advising-schedule-builder__span-1 {
-  font-size: 13px;
-  color: #737373;
-  font-weight: 500;
-}
 
 .advising-schedule-builder__div-1 {
   border: 1px solid #e5e5e5;
@@ -1293,60 +1281,16 @@
   overflow: hidden;
 }
 
-.advising-schedule-builder__th-1 {
-  width: 28%;
-}
 
-.advising-schedule-builder__th-2 {
-  width: 18%;
-}
 
-.advising-schedule-builder__th-3 {
-  width: 20%;
-}
 
-.advising-schedule-builder__th-4 {
-  width: 16%;
-  text-align: right;
-}
 
-.advising-schedule-builder__td-1 {
-  padding: 2.5rem;
-  text-align: center;
-  color: #737373;
-  font-size: 14px;
-}
 
-.advising-schedule-builder__td-2 {
-  padding: 2rem;
-  text-align: center;
-  color: #737373;
-}
 
-.advising-schedule-builder__tr-1 {
-  cursor: pointer;
-}
 
-.advising-schedule-builder__span-2 {
-  font-weight: 650;
-  color: var(--asb-ink);
-}
 
-.advising-schedule-builder__span-3 {
-  color: var(--asb-body);
-  font-family: monospace;
-  font-size: 13px;
-}
 
-.advising-schedule-builder__strong-1 {
-  color: var(--asb-ink);
-  font-weight: 600;
-}
 
-.advising-schedule-builder__span-4 {
-  font-size: 12px;
-  padding: 3px 10px;
-}
 
 .advising-schedule-builder__td-3 {
   text-align: right;

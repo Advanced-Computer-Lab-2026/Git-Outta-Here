@@ -59,7 +59,7 @@ All below are ADVISOR-only unless noted.
 | `GET /academic-history/:studentIdentifier` | Academic history (ADVISOR, COORDINATOR, STUDENT) | identifier | see [students.md](students.md) |
 | `GET /transcript/:studentIdentifier/:academicYear` and `/pdf` | Transcript of a year, JSON or PDF (ADVISOR, COORDINATOR, STUDENT) | identifier, year such as `2025-2026` | see [students.md](students.md) |
 | `GET /scheduling-preferences/:studentIdentifier` | The student's latest scheduling preferences (ADVISOR, COORDINATOR) | identifier | `{ studentDetails, hasSubmittedPreferences, lastUpdated, preferences: { preferredDaysOff, preferredDaysToAttend, avoidedDays, preferredTimeSlots, avoidedTimeRanges, preferredGroups, priorityOrder, notes } }`; when none were submitted `hasSubmittedPreferences: false` and `preferences: null` |
-| `GET /mandatory-candidates/:studentIdentifier` | Failed and unattended mandatory courses (ADVISOR, COORDINATOR) | identifier | `{ mandatoryCandidates: { failedCourses, unattendedCourses }, summary: { totalFailedCandidates, totalUnattendedCandidates, ... } }` |
+| `GET /mandatory-candidates/:studentIdentifier` | Failed and unattended mandatory courses (ADVISOR, COORDINATOR). Failed courses of any type; unattended core and humanities courses up to the student's semester that are offered this term | identifier | `{ mandatoryCandidates: { failedCourses, unattendedCourses }, removedCourses, summary: { totalFailedCandidates, totalUnattendedCandidates, totalApprovedRemovalsCount } }`. Every listed course carries `removal`: its latest removal request `{ requestId, status, reason, responseNote, submittedAt, respondedAt, restoredAt }` or `null`; `status` is `PENDING`, `REJECTED` or `RESTORED` (an approved removal that was undone). `removedCourses` lists the courses whose approved removal still applies (`{ courseId, courseCode, courseName, creditHours, reason, removal }`, `removal.status` `APPROVED`); they are not in `mandatoryCandidates`. `failedCourseCodes` lists the code of every course the student failed. |
 | `GET /students/:studentIdentifier/activity`, `/history` | Schedule processing and reopening history of the student (ADVISOR, COORDINATOR, Req. 123) | identifier | the activity-log entries, see [activities.md](activities.md) |
 
 ---
@@ -67,6 +67,9 @@ All below are ADVISOR-only unless noted.
 ## 3. Building the draft (Req. 62-82)
 
 Typical order: create the draft, add mandatory courses, add other courses, assign slots, validate, mark ready, then (after the student accepts) process.
+
+### `GET /students/:studentIdentifier/draft?term=&offerings=` (Req. 74)
+ADVISOR, COORDINATOR. The student's draft for the term (an unsaved placeholder without `_id` when none exists), `studentDetails` (`studentId`, `studentName`, `workflowStatus`, `blockingStep`, `currentSemester`, `major`, `faculty`), `creditHoursSummary`, and `offeringsByCourse` (every published offering and slot of the term). `offerings=false` leaves `offeringsByCourse` empty, which makes the response much smaller and faster; the advising schedule builder's course pages use it.
 
 ### `POST /students/:studentIdentifier/create-draft-schedule` (Req. 62)
 ADVISOR, COORDINATOR. Body `{ "term": "Winter 2026" }` (required, `400` otherwise).
@@ -94,11 +97,36 @@ Adds the slots of mandatory courses to the draft. **Body**: `term` and `slotIds`
 - **Effect**: adds `BACH801` to the draft and raises a `PENDING` extra-hours request (6 hours at EGP 800) because the project counts as extra hours.
 - **Errors**: `400` term missing or not Winter/Spring, limits exceeded, already added; `403` student not eligible; `404` no draft for the term.
 
+### `GET /students/:studentIdentifier/bachelor-eligibility` (Req. 59, 60)
+ADVISOR, COORDINATOR. Same rules as the eligibility check of `add-bachelor-project`, with the reasons.
+- **Returns**: `200` `{ "eligible": true, "reasons": [] }`, or `{ "eligible": false, "reasons": ["English courses not completed: RPW 401", ...] }`. Possible reasons: English courses not completed, semester 1-6 courses not taken, more than two failed semester 1-6 courses, project already completed.
+- **Errors**: `404` student.
+
+### `PUT /students/:studentIdentifier/draft/bachelor-decision` (Req. 60)
+ADVISOR (assigned advisor only), COORDINATOR. Saves whether the bachelor project is planned for the draft, before courses are chosen. It does not add `BACH801`; `add-bachelor-project` does.
+- **Body**: `{ "term": "Winter 2026", "takeProject": true, "projectTerm": "Spring 2026" }`. `term` is the draft's term; `projectTerm` is required when `takeProject` is `true` and must start with Winter or Spring.
+- **Effect**: sets `draft.bachelorDecision = { takeProject, projectTerm, decidedAt, decidedBy }`; `projectTerm` is `null` when `takeProject` is `false`.
+- **Returns**: `200` the saved `bachelorDecision`.
+- **Errors**: `400` term missing, `takeProject` not a boolean, or `projectTerm` not Winter/Spring; `403` student not eligible (the message lists the reasons) or not assigned to the advisor; `404` student or no draft for the term.
+
 ### `POST /students/:studentIdentifier/request-mandatory-course-removal` (Req. 64)
 ADVISOR only. **Body**: `{ "courseId": "...", "reason": "First makeup eligibility" }`.
 - **Rules**: the reason must be a first makeup, a second makeup (the student has one or two failed courses) or a deferral (more than 157 completed credit hours, or a restricted pair). Anything else is refused.
+- **Rules**: one open request per course: a second request while one is `PENDING`, or for a course whose approved removal still applies, is refused. After a rejection the course is mandatory again and a new request may be sent.
 - **Returns**: `200` the new request (`PENDING`); coordinators are notified.
-- **Errors**: `400` missing fields or invalid reason; `403` no advisor profile; `404` student.
+- **Errors**: `400` missing fields, invalid course ID or invalid reason; `403` no advisor profile; `404` student; `409` a request for the course is already pending, or the course is already removed.
+
+### `POST /students/:studentIdentifier/remove-mandatory-course` (Req. 69)
+COORDINATOR only. Removes a mandatory course directly, without an advisor request. **Body**: `{ "courseId": "...", "note": "optional" }`.
+- **Logic**: stored as a `MandatoryCourseRemovalRequest` decided by the coordinator (`respondedBy`, `respondedAt`, `responseNote` = the note or "Removed directly by the coordinator"). If the advisor already has a `PENDING` request for the course, that request is approved instead of creating a second one; otherwise a new request is created with `metadata.source: "COORDINATOR_DIRECT"` and approved. Approval works as in `PATCH /api/mandatory-courses/requests/:id/respond`: the course and its slots leave every draft and their seats are released.
+- **Returns**: `200` the approved request.
+- **Errors**: `400` missing or invalid course ID; `403` not a coordinator; `404` student or course; `409` the course is already removed.
+
+### `POST /students/:studentIdentifier/restore-mandatory-course` (Req. 63, 69)
+ADVISOR (assigned advisor only), COORDINATOR. Puts a removed course back on the mandatory list. **Body**: `{ "courseId": "..." }`.
+- **Logic**: the approved request keeps `status: "APPROVED"` for the history; `restoredAt` and `restoredBy` are set, so the removal no longer applies. The course becomes an unresolved mandatory course again (it is not added to the draft) and appears in `mandatory-candidates` with `removal.status: "RESTORED"`. The workflow status is recalculated.
+- **Returns**: `200` the updated request.
+- **Errors**: `400` missing or invalid course ID; `403` not assigned to the advisor; `404` student, or no approved removal to undo.
 
 ### `POST /students/:studentIdentifier/draft/courses` and `/draft-courses` (Req. 71)
 **Body**: `{ "courseId" | "courseCode", "term" }`. Adds an eligible non-mandatory course to the draft.

@@ -15,6 +15,8 @@ function getCellProps(col) {
  * Generic data table.
  *
  * columns: [{ key, title, render?(value, row), nowrap?, minWidth? }]
+ * rowTitle: optional string or (row) => string, shown as the row's hover tooltip.
+ * onRowHover: optional (row) => void, called when the pointer enters a row (for example to prefetch).
  * Looks are defined once in styles/components/table.css; every cell is left-aligned.
  */
 export default function Table({
@@ -25,6 +27,8 @@ export default function Table({
   className = '',
   onRowClick,
   rowClassName,
+  rowTitle,
+  onRowHover,
   emptyMessage = 'No records found.',
 }) {
   const tableStyle = minWidth
@@ -69,6 +73,8 @@ export default function Table({
                       onRowClick(row);
                     }
                   } : undefined}
+                  title={typeof rowTitle === 'function' ? rowTitle(row) : rowTitle}
+                  onMouseEnter={onRowHover ? () => onRowHover(row) : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
                   aria-label={onRowClick ? `View ${row.fullName || 'record'} details` : undefined}
                 >

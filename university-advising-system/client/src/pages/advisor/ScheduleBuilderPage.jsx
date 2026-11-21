@@ -1,8 +1,8 @@
-// Requirements 70-82, 123: Advisor Advising Schedule Builder Page
-// Wraps the collaborative AdvisingScheduleBuilder component for the Advisor actor
+// Requirements 59-82, 123: Advisor Advising Schedules page
+// Renders the advising schedule builder shell (advisee picker, then the builder screens) for the Advisor
 import React from 'react';
-import AdvisingScheduleBuilder from '../../components/advising/AdvisingScheduleBuilder';
+import ScheduleBuilder from '../../components/advising/scheduleBuilder/ScheduleBuilder';
 
 export default function ScheduleBuilderPage() {
-  return <AdvisingScheduleBuilder userRole="ADVISOR" />;
+  return <ScheduleBuilder userRole="ADVISOR" />;
 }

@@ -986,9 +986,13 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
       : { studentId: studentIdentifier };
 
-    const student = await Student.findOne(lookupQuery)
-      .populate('user', 'fullName email')
-      .lean();
+    // The student and the active term do not depend on each other.
+    const [student, activeTermDoc] = await Promise.all([
+      Student.findOne(lookupQuery)
+        .populate('user', 'fullName email')
+        .lean(),
+      AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean(),
+    ]);
 
     if (!student) {
       return res.status(404).json({
@@ -997,19 +1001,20 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2-5. Fetch Draft, Removals, Records, Curriculum, and Published Offerings in parallel for high performance
-    const activeTermDoc = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
+    // 2-5. Fetch Draft, Removals, Records, Curriculum, Published Offerings and the removal history in parallel
     const offeringFilter = { publicationStatus: 'published' };
     if (activeTermDoc) {
       offeringFilter.term = activeTermDoc._id;
     }
 
-    const [draft, approvedRemovals, academicRecords, curriculumCourses, publishedOfferings] = await Promise.all([
+    const [draft, approvedRemovals, academicRecords, curriculumCourses, publishedOfferings, removalByCourse] = await Promise.all([
       DraftSchedule.findOne({ student: student._id }).lean(),
+      // The removed courses' details come with the removals, so no second query is needed for them.
       MandatoryCourseRemovalRequest.find({
         student: student._id,
         status: 'APPROVED',
-      }).lean(),
+        restoredAt: null,
+      }).populate('course', 'courseCode courseName creditHours').lean(),
       AcademicRecord.find({ student: student._id })
         .populate('course')
         .lean(),
@@ -1017,9 +1022,10 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
         status: 'ACTIVE',
         faculty: student.faculty,
         major: { $in: [student.major, 'BOTH'] },
-        courseType: 'core',
+        courseType: { $in: advisingService.MANDATORY_COURSE_TYPES },
       }).lean(),
       CourseOffering.find(offeringFilter).populate('course', 'courseCode status').lean(),
+      advisingService.getRemovalStatusByCourse(student._id),
     ]);
 
     const offeredCourseCodes = new Set(
@@ -1033,7 +1039,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
     const excludedCourseIds = new Set();
     approvedRemovals.forEach((removal) => {
       if (removal.course) {
-        excludedCourseIds.add(removal.course.toString());
+        excludedCourseIds.add((removal.course._id || removal.course).toString());
       } else if (removal.metadata?.courseId) {
         excludedCourseIds.add(removal.metadata.courseId.toString());
       }
@@ -1096,6 +1102,30 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
+    // Reqs. 64, 69 — each listed course carries its latest removal request (pending or rejected),
+    // and approved removals are returned separately so the builder can keep them in the list.
+    [...failedCourses, ...unattendedCourses].forEach((c) => {
+      c.removal = removalByCourse.get(String(c.courseId)) || null;
+    });
+    const removedCourseDocs = [
+      ...new Map(
+        approvedRemovals.filter((r) => r.course && r.course._id).map((r) => [String(r.course._id), r.course])
+      ).values(),
+    ];
+    const failedCourseIds = new Set(
+      academicRecords
+        .filter((r) => r.course && (r.status === 'FAILED' || r.grade === 'F' || r.grade === 'FF'))
+        .map((r) => r.course._id.toString())
+    );
+    const removedCourses = removedCourseDocs.map((c) => ({
+      courseId: c._id,
+      courseCode: c.courseCode,
+      courseName: c.courseName,
+      creditHours: c.creditHours,
+      reason: failedCourseIds.has(c._id.toString()) ? 'Failed in previous semester' : 'Required core course not yet attended',
+      removal: removalByCourse.get(c._id.toString()) || null,
+    }));
+
     // 6. Build Response Payload
     const advisorName = student.advisor?.user?.fullName || 'Unassigned';
 
@@ -1119,6 +1149,16 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
           failedCourses,
           unattendedCourses,
         },
+        removedCourses,
+        // Codes of every course the student failed, so the builder can label a draft course that is
+        // marked mandatory (but is not a listed candidate) as Failed or Unattended.
+        failedCourseCodes: [
+          ...new Set(
+            academicRecords
+              .filter((r) => r.course && (r.status === 'FAILED' || r.grade === 'F' || r.grade === 'FF'))
+              .map((r) => r.course.courseCode)
+          ),
+        ],
       },
     });
   } catch (error) {
@@ -1229,6 +1269,7 @@ exports.addMandatoryCourses = async (req, res, next) => {
     const approvedRemovals = await MandatoryCourseRemovalRequest.find({
       student: student._id,
       status: 'APPROVED',
+      restoredAt: null,
     }).select('course').lean();
     const blockedCourseIds = new Set(
       approvedRemovals.map((r) => r.course?.toString()).filter(Boolean)
@@ -1480,6 +1521,16 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
     const reasonCheck = await advisingService.validateRemovalReason(student, reason);
     if (!reasonCheck.valid) return errorResponse(res, reasonCheck.message, 400);
 
+    // Req. 64 — one open request per course. A new request is allowed after a rejection
+    // (the course is mandatory again), but not while one is pending or the course is already removed.
+    if (!mongoose.Types.ObjectId.isValid(courseId)) return errorResponse(res, 'A valid course ID is required', 400);
+    const [pendingRequest, activeRemoval] = await Promise.all([
+      MandatoryCourseRemovalRequest.findOne({ student: student._id, course: courseId, status: 'PENDING' }).select('_id').lean(),
+      MandatoryCourseRemovalRequest.findOne({ student: student._id, course: courseId, status: 'APPROVED', restoredAt: null }).select('_id').lean(),
+    ]);
+    if (pendingRequest) return errorResponse(res, 'A removal request for this course is already pending', 409);
+    if (activeRemoval) return errorResponse(res, 'This course is already removed from the mandatory courses', 409);
+
     const removalRequest = await MandatoryCourseRemovalRequest.create({
       student: student._id,
       course: courseId,
@@ -1508,6 +1559,93 @@ exports.requestMandatoryCourseRemoval = async (req, res, next) => {
     }
 
     return successResponse(res, removalRequest, 'Removal request submitted successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+const findStudentByIdentifier = (identifier) => {
+  const query = mongoose.Types.ObjectId.isValid(identifier)
+    ? { $or: [{ _id: identifier }, { studentId: identifier }] }
+    : { studentId: identifier };
+  return Student.findOne(query);
+};
+
+// Req. 69 — Coordinator removes a mandatory course directly (stored as an approved removal request)
+exports.removeMandatoryCourseDirectly = async (req, res, next) => {
+  try {
+    const { courseId, note } = req.body || {};
+    if (!courseId) return errorResponse(res, 'Course ID is required', 400);
+    const student = await findStudentByIdentifier(req.params.studentIdentifier);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    const request = await advisingService.removeMandatoryCourseDirectly(student, courseId, req.user?.id, note);
+    return successResponse(res, request, 'Mandatory course removed');
+  } catch (error) {
+    if (error.statusCode) return errorResponse(res, error.message, error.statusCode);
+    next(error);
+  }
+};
+
+// Reqs. 63, 69 — Advisor or Coordinator puts a removed course back on the mandatory list
+exports.restoreMandatoryCourse = async (req, res, next) => {
+  try {
+    const { courseId } = req.body || {};
+    if (!courseId) return errorResponse(res, 'Course ID is required', 400);
+    const student = await findStudentByIdentifier(req.params.studentIdentifier);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    const removal = await advisingService.restoreRemovedMandatoryCourse(student, courseId, req.user?.id);
+    return successResponse(res, removal, 'Course is mandatory again');
+  } catch (error) {
+    if (error.statusCode) return errorResponse(res, error.message, error.statusCode);
+    next(error);
+  }
+};
+
+// Reqs. 59, 60 — Bachelor-project eligibility with the reasons a student is not eligible
+exports.getBachelorEligibility = async (req, res, next) => {
+  try {
+    const student = await findStudentByIdentifier(req.params.studentIdentifier);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+    const result = await advisingService.getBachelorProjectEligibility(student);
+    return successResponse(res, result, 'Bachelor project eligibility');
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Req. 60 — Save whether the bachelor project is planned for the draft, and in which term
+exports.saveBachelorDecision = async (req, res, next) => {
+  try {
+    const { term, takeProject, projectTerm } = req.body || {};
+    if (!term) return errorResponse(res, 'Term is required', 400);
+    if (typeof takeProject !== 'boolean') return errorResponse(res, 'takeProject must be true or false', 400);
+    if (takeProject && !/^(Winter|Spring)\b/i.test(String(projectTerm || '').trim())) {
+      return errorResponse(res, 'The bachelor project can only be taken in a Winter or Spring term', 400);
+    }
+
+    const student = await findStudentByIdentifier(req.params.studentIdentifier);
+    if (!student) return errorResponse(res, 'Student not found', 404);
+
+    if (takeProject) {
+      const eligibility = await advisingService.getBachelorProjectEligibility(student);
+      if (!eligibility.eligible) {
+        return errorResponse(res, `Student is not eligible for the bachelor project: ${eligibility.reasons.join('; ')}`, 403);
+      }
+    }
+
+    const draft = await DraftSchedule.findOne({ student: student._id, term });
+    if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+
+    draft.bachelorDecision = {
+      takeProject,
+      projectTerm: takeProject ? String(projectTerm).trim() : null,
+      decidedAt: new Date(),
+      decidedBy: req.user?.id || null,
+    };
+    await draft.save();
+    return successResponse(res, draft.bachelorDecision, 'Bachelor project decision saved');
   } catch (error) {
     next(error);
   }
@@ -1706,12 +1844,19 @@ exports.getDraftSchedule = async (req, res, next) => {
       ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
       : { studentId: studentIdentifier };
 
-    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    // The student and the term do not depend on each other.
+    const [student, termDoc] = await Promise.all([
+      Student.findOne(lookupQuery).populate('user', 'fullName email'),
+      advisingService.resolveAcademicTerm(term),
+    ]);
     if (!student) {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.getDraftSchedule(student, term);
+    // ?offerings=false skips the term's offerings and slots (offeringsByCourse), which only the previous
+    // builder's weekly view reads; the new builder's course pages do not need them.
+    const withOfferings = String(req.query.offerings ?? 'true').toLowerCase() !== 'false';
+    const result = await advisingService.getDraftSchedule(student, term, termDoc, { withOfferings });
 
     return successResponse(res, result, 'Draft schedule fetched successfully');
   } catch (error) {

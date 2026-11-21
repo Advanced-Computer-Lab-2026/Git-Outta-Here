@@ -1069,5 +1069,86 @@
   "steps": "Import a CSV",
   "expected": "403",
   "priority": "High"
+ },
+ {
+  "id": "TC-469",
+  "req": "64",
+  "type": "Rule",
+  "pre": "A removal request for the course is PENDING, or its approved removal still applies",
+  "steps": "Advisor requests the removal of the same course again",
+  "expected": "409; no second PENDING request is stored",
+  "priority": "High"
+ },
+ {
+  "id": "TC-470",
+  "req": "64",
+  "type": "Rule",
+  "pre": "The last removal request for the course was REJECTED",
+  "steps": "Advisor requests the removal again",
+  "expected": "Accepted as PENDING; mandatory-candidates shows removal.status PENDING for the course",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-471",
+  "req": "69",
+  "type": "Functional",
+  "pre": "Coordinator token; mandatory course with no removal request",
+  "steps": "POST /api/advisors/students/:id/remove-mandatory-course",
+  "expected": "200, request APPROVED with metadata.source COORDINATOR_DIRECT; the course moves to removedCourses",
+  "priority": "High"
+ },
+ {
+  "id": "TC-472",
+  "req": "69",
+  "type": "Security",
+  "pre": "Advisor or student token",
+  "steps": "POST /api/advisors/students/:id/remove-mandatory-course",
+  "expected": "403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-473",
+  "req": "69",
+  "type": "Rule",
+  "pre": "An advisor request for the course is PENDING",
+  "steps": "Coordinator removes the course directly",
+  "expected": "The pending request is approved (same id); no second request; removing again answers 409",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-474",
+  "req": "63, 69",
+  "type": "Functional",
+  "pre": "The course has an approved removal",
+  "steps": "POST /api/advisors/students/:id/restore-mandatory-course",
+  "expected": "200; request stays APPROVED with restoredAt set; the course is a mandatory candidate again with removal.status RESTORED; restoring again answers 404; an unassigned advisor gets 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-475",
+  "req": "59",
+  "type": "Functional",
+  "pre": "Eligible (64-10010) and ineligible (64-10001, 64-10101) students",
+  "steps": "GET /api/advisors/students/:id/bachelor-eligibility",
+  "expected": "{ eligible: true, reasons: [] } for the eligible student; eligible false with at least one reason for the others; 404 unknown student; 403 student token",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-476",
+  "req": "60",
+  "type": "Functional",
+  "pre": "Draft for Winter 2026",
+  "steps": "PUT /api/advisors/students/:id/draft/bachelor-decision with takeProject true/false and a projectTerm",
+  "expected": "Decision and term saved on the draft and can be turned off; 403 ineligible student; 400 Summer term or missing takeProject; 404 no draft",
+  "priority": "High"
+ },
+ {
+  "id": "TC-477",
+  "req": "61, 63",
+  "type": "Rule",
+  "pre": "An active humanities course for semester 1, offered and published this term, never taken by 64-10002",
+  "steps": "GET mandatory-candidates and eligible-courses for 64-10002",
+  "expected": "The course is an unattended mandatory candidate and is not in the eligible list",
+  "priority": "High"
  }
 ]

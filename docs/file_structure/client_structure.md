@@ -35,7 +35,16 @@ university-advising-system/client/
 │   │   │   └── termUtils.js                      # Helpers for academic terms: season and year parsing, default dates
 │   │   ├── advising/                             # Advising schedule builder (shared by advisor and coordinator)
 │   │   │   ├── AdvisingScheduleBuilder.css       # Styles for AdvisingScheduleBuilder.jsx
-│   │   │   └── AdvisingScheduleBuilder.jsx       # Advising schedule builder used by advisors and coordinators (Reqs 70-82, 123)
+│   │   │   ├── AdvisingScheduleBuilder.jsx       # Previous builder; still serves the Slots screen until it is rebuilt (Reqs 70-82, 123)
+│   │   │   └── scheduleBuilder/                  # New step-by-step builder (Reqs 59-82)
+│   │   │       ├── AdviseePicker.jsx             # Advisee list of the Advising Schedules page (search, workflow-status filter, table)
+│   │   │       ├── CoursesScreen.jsx             # Mandatory and Eligible course pages: credit-hours card, course table, footer buttons (Reqs 59-64, 69-73)
+│   │   │       ├── RemovalDialogs.jsx            # Advisor removal-request dialog and coordinator removal confirmation (Reqs 64, 69)
+│   │   │       ├── ScheduleBuilder.css           # Styles for the builder shell and its screens
+│   │   │       ├── ScheduleBuilder.jsx           # Shell: picker without ?studentId, otherwise the screen that still needs work
+│   │   │       ├── icons.jsx                     # Line icons (arrows, new draft) for the builder's icon buttons
+│   │   │       ├── courseRules.js                # Humanities codes, bachelor limits and terms, accepted removal reasons
+│   │   │       └── useScheduleBuilder.js         # Shared data loading and server actions of every builder screen
 │   │   ├── advisor/                              # Advisor-specific UI
 │   │   │   ├── AdvisorLayout.jsx                 # Advisor layout (wraps AppShell with the advisor config)
 │   │   │   ├── AdvisorStudentsCard.css           # Styles for AdvisorStudentsCard.jsx
@@ -103,7 +112,6 @@ university-advising-system/client/
 │   │   │   │   ├── StudentDetailsView.css        # Styles for StudentDetailsView.jsx
 │   │   │   │   └── StudentDetailsView.jsx        # Student details view shared by administrator and coordinator
 │   │   │   ├── StudentManagement/                # High-level student record management
-│   │   │   │   ├── StudentManagement.css         # Component styling
 │   │   │   │   └── StudentManagement.jsx         # High-level student record management
 │   │   │   ├── Table/                            # Standardized data table component
 │   │   │   │   └── Table.jsx                     # Standardized data table component

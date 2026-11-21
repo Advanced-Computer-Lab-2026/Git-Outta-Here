@@ -183,6 +183,12 @@
   min-height: 38px;
 }
 
+/* Outlined at rest (not only on hover), for icon buttons that stand alone, such as page navigation. */
+.icon-btn--outlined {
+  border-color: var(--color-border-warm);
+  color: var(--color-body-warm);
+}
+
 .icon-btn.is-danger:hover:not(:disabled) {
   border-color: #e7bcbc;
   background: #fff0f0;

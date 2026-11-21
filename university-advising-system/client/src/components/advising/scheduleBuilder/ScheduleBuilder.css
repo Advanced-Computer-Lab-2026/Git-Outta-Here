@@ -1,0 +1,314 @@
+/* Requirements 59-82: advising schedule builder shell */
+
+.schedule-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Student name, ID and workflow status as one plain line (no card). */
+.schedule-builder__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-body-warm);
+  font-size: var(--text-sm);
+}
+
+.schedule-builder__identity strong {
+  color: var(--color-ink-warm);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.schedule-builder__identity > * + *::before {
+  content: '·';
+  margin-right: var(--space-3);
+  color: var(--color-muted-warm);
+}
+
+/* ---------- Courses screen ---------- */
+
+.schedule-courses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Top card: the credit-hours tracker on the left; bachelor decision and Create Draft on the right. */
+.schedule-courses__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.schedule-courses__meter {
+  --meter-fill: var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.schedule-courses__meter.is-over {
+  --meter-fill: var(--color-danger-strong);
+}
+
+/* Figures and controls share one line; the controls sit on the line of the numbers (bottom-aligned). */
+.schedule-courses__meter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.schedule-courses__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.schedule-courses__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.schedule-courses__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.schedule-courses__figure dt {
+  color: var(--color-muted-warm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.schedule-courses__figure dd {
+  margin: 0;
+  color: var(--color-ink-warm);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Remaining is the number the advisor watches, so it is the largest. */
+.schedule-courses__figure--main dd {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1;
+}
+
+.schedule-courses__meter.is-over .schedule-courses__figure--main dd,
+.schedule-courses__meter.is-over .schedule-courses__figure--main dt {
+  color: var(--color-danger-strong);
+}
+
+/* Track plus fill; the fill width comes from --fill (selected / allowed). */
+.schedule-courses__bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-divider-warm);
+}
+
+.schedule-courses__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  border-radius: inherit;
+  background: var(--meter-fill);
+  transition: width 200ms ease;
+}
+
+.schedule-courses__bachelor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.schedule-courses__bachelor-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-body-warm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-courses__select {
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.schedule-courses__warning {
+  margin: 0;
+  color: var(--color-danger-strong);
+  font-size: var(--text-sm);
+}
+
+.schedule-courses__title {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-warm);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* Card navigation: back (Eligible page only) and next, or Create Draft. */
+.schedule-courses__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+
+
+.schedule-courses__course {
+  color: var(--color-ink-warm);
+  font-weight: 600;
+}
+
+.schedule-courses__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.schedule-courses__row--removed td,
+.schedule-courses__row--removed .schedule-courses__course {
+  color: var(--color-muted-warm);
+}
+
+/* ---------- Removal dialogs ---------- */
+
+.schedule-courses__dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.schedule-courses__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedule-courses__reasons legend {
+  margin-bottom: var(--space-2);
+  color: var(--color-label);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.schedule-courses__reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.schedule-courses__reason input {
+  margin-top: 3px;
+}
+
+.schedule-courses__reason span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.schedule-courses__reason strong {
+  color: var(--color-ink-warm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.schedule-courses__reason small {
+  color: var(--color-muted-warm);
+  font-size: var(--text-xs);
+}
+
+.schedule-courses__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--color-label);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.schedule-courses__details textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-xs);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+/* ---------- Loading placeholder (shape of the course page) ---------- */
+
+.schedule-builder__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.schedule-builder__skeleton-bar {
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--color-divider-warm) 25%, var(--color-hover-warm) 50%, var(--color-divider-warm) 75%);
+  background-size: 200% 100%;
+  animation: schedule-builder-shimmer 1.2s ease-in-out infinite;
+}
+
+.schedule-builder__skeleton-bar--line {
+  width: 260px;
+}
+
+.schedule-builder__skeleton-bar--card {
+  height: 72px;
+  border-radius: var(--radius-sm);
+}
+
+.schedule-builder__skeleton-bar--row {
+  height: 44px;
+}
+
+@keyframes schedule-builder-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-builder__skeleton-bar {
+    animation: none;
+  }
+}

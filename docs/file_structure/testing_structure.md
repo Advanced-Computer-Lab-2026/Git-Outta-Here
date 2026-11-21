@@ -21,7 +21,7 @@ university-advising-system/testing/
 │   └── ported/                     # The standalone scripts of the old tests/ folder, lifted into Jest unchanged
 ├── data/
 │   ├── curriculum.json             # Course hours and prerequisites from the MET/DMET curriculum sheet
-│   ├── proposed_test_cases.json    # The 119 gap-analysis cases (TC-350 to TC-468)
+│   ├── proposed_test_cases.json    # The 128 gap-analysis cases (TC-350 to TC-477)
 │   ├── valid_test_courses.csv      # Sample course import file that passes validation
 │   └── invalid_test_courses.csv    # Sample course import file that fails validation
 ├── tools/

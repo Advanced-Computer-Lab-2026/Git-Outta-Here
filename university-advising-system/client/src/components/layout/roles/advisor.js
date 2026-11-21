@@ -59,6 +59,7 @@ function getPageTitle(pathname) {
   if (pathname === '/advisor/profile') return 'My Profile';
   if (pathname === '/advisor/students') return 'Students';
   if (pathname === '/advisor/notifications') return 'Notifications';
+  if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   return 'Advisor Portal';
 }
 

@@ -1,14 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import api from '../../../services/api';
 import { advisorService } from '../../../services/advisorService';
-import { coordinatorService } from '../../../services/coordinatorService';
 import { studentService } from '../../../services/studentService';
-import { termService } from '../../../services/termService';
 import { formatDateTime } from '../../../utils/dateUtils';
 import {
   formatAcademicStanding,
-  formatPreferredTimeSlots,
   formatStudentType,
 } from '../../../utils/formatUtils';
 import { ProfileView } from '../ProfileView/ProfileView';
@@ -312,7 +308,6 @@ function buildDossierSections({
   statusLoading,
   statusError,
   isCoordinator,
-  draftPreferences,
   bachelorSectionProps,
   advisorAction,
 }) {
@@ -444,41 +439,6 @@ function buildDossierSections({
 
   if (
     isCoordinator &&
-    isAdvising &&
-    (draftPreferences || (student.workflowStatus && student.workflowStatus !== 'Not Started'))
-  ) {
-    sections.push({
-      key: 'preferences',
-      title: 'Student Scheduling Preferences',
-      content: draftPreferences ? (
-        <div className="student-details__prefs-box student-details__prefs-box--active">
-          <div className="student-details__prefs-grid">
-            <div className="student-details__prefs-item">
-              <strong>Days Off</strong>
-              {draftPreferences.preferredDaysOff?.join(', ') || 'None'}
-            </div>
-            <div className="student-details__prefs-item">
-              <strong>Preferred Slots</strong>
-              {formatPreferredTimeSlots(draftPreferences.preferredTimeSlots)}
-            </div>
-            <div className="student-details__prefs-item">
-              <strong>Notes</strong>
-              {draftPreferences.notes || 'None'}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="student-details__prefs-box">
-          <span className="student-details__muted">
-            No scheduling preferences submitted by this student. Schedule can be created using standard academic rules.
-          </span>
-        </div>
-      ),
-    });
-  }
-
-  if (
-    isCoordinator &&
     advisingStatus?.bachelorProjectEligibility &&
     !bachelorSectionProps.bachelorProjectAlreadyAdded
   ) {
@@ -571,9 +531,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const [statusError, setStatusError] = useState('');
 
   // Coordinator-specific states
-  const [draftPreferences, setDraftPreferences] = useState(null);
-  const [creatingDraft, setCreatingDraft] = useState(false);
-  const [draftError, setDraftError] = useState('');
   const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
   const [showAllAdvisors, setShowAllAdvisors] = useState(false);
 
@@ -653,28 +610,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       }
     };
 
-    const fetchPreferences = async (studentId) => {
-      if (!isCoordinator) return;
-      try {
-        const res = await api.get(`/advisors/scheduling-preferences/${encodeURIComponent(studentId)}`);
-        const payload = res?.data?.data;
-        if (!isCurrent) return;
-        if (payload?.hasSubmittedPreferences) {
-          const prefs = payload.preferences || {};
-          setDraftPreferences({
-            preferredDaysOff: prefs.preferredDaysOff || [],
-            preferredTimeSlots: prefs.preferredTimeSlots || [],
-            notes: prefs.notes || 'None',
-          });
-        } else {
-          setDraftPreferences(null);
-        }
-      } catch (err) {
-        console.error('Error fetching scheduling preferences:', err);
-        if (isCurrent) setDraftPreferences(null);
-      }
-    };
-
     const fetchDetails = async () => {
       setLoading(true);
       setError('');
@@ -684,7 +619,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         setStudent(data);
         if (data.studentType === 'ADVISING') {
           fetchAdvisingStatus(id);
-          fetchPreferences(id);
         }
       } catch (err) {
         console.error('Error loading student details:', err);
@@ -738,39 +672,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       );
     } finally {
       setAdvisorAssignBusyId('');
-    }
-  };
-
-  const handleCreateDraft = async () => {
-    if (!student?.studentId) return;
-    setCreatingDraft(true);
-    setDraftError('');
-    try {
-      const termBody = await termService.getActive();
-      const currentTermName = termBody?.data?.name;
-      if (!currentTermName) throw new Error('No active term is set.');
-      const result = await coordinatorService.createDraftSchedule(student.studentId, currentTermName);
-      const prefs = result?.preferences;
-      if (prefs && prefs.hasSubmittedPreferences) {
-        setDraftPreferences({
-          preferredDaysOff: prefs.preferredDaysOff || [],
-          preferredTimeSlots: prefs.preferredTimeSlots || [],
-          notes: prefs.notes || 'None',
-        });
-      } else {
-        setDraftPreferences(null);
-      }
-      setStudent((prev) => ({
-        ...prev,
-        workflowStatus: result?.studentDetails?.workflowStatus || 'Draft',
-        blockingStep: result?.studentDetails?.blockingStep || 'Draft under revision by advisor',
-      }));
-      setScheduleRefreshKey((prev) => prev + 1);
-    } catch (err) {
-      console.error('Error creating draft:', err);
-      setDraftError(err.response?.data?.message || 'Could not create draft schedule.');
-    } finally {
-      setCreatingDraft(false);
     }
   };
 
@@ -876,7 +777,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         statusLoading,
         statusError,
         isCoordinator,
-        draftPreferences,
         advisorAction,
         bachelorSectionProps: {
           bachelorProjectAlreadyAdded,
@@ -899,15 +799,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const coordinatorActions =
     isCoordinator && student ? (
       <>
-        <button
-          type="button"
-          className="student-details__btn student-details__btn--dark"
-          onClick={() =>
-            navigate(`/coordinator/schedule-builder?studentId=${encodeURIComponent(student.studentId || id)}`)
-          }
-        >
-          Open Schedule Builder
-        </button>
         {student.studentType === 'ADVISING' && (
           <button
             type="button"
@@ -915,16 +806,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
             onClick={() => navigate(`/coordinator/students/${encodeURIComponent(student.studentId || id)}/academic-records`)}
           >
             Academic records
-          </button>
-        )}
-        {student.studentType === 'ADVISING' && student.workflowStatus !== 'Draft' && (
-          <button
-            type="button"
-            className="student-details__btn student-details__btn--accent"
-            onClick={handleCreateDraft}
-            disabled={creatingDraft}
-          >
-            {creatingDraft ? 'Creating draft…' : 'Create Draft Schedule'}
           </button>
         )}
       </>
@@ -973,12 +854,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         loading={loading}
         error={error || (!loading && !student ? 'Student not found.' : '')}
       >
-        {draftError && (
-          <div className="student-details__error" role="alert">
-            {draftError}
-          </div>
-        )}
-
         {student && (
           <article className="profile-dossier">
             <div className="profile-dossier__section">

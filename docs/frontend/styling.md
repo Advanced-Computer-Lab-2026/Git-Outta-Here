@@ -37,7 +37,7 @@ Use these instead of writing new rules.
 
 **Buttons** (`styles/components/button.css`)
 - `btn` plus one variant: `btn--primary` (black, the one main action of a view), `btn--secondary` (white outline: cancel and secondary actions), `btn--accent` (yellow emphasis, for example dashboard shortcuts), `btn--danger`, `btn--success` (soft tinted). Sizes: default 40px, `btn--sm` 34px, `btn--xs` 28px. `--btn-width` sets a fixed width.
-- `chip` (with `is-active`) for filter and view toggles; `icon-btn` (with `icon-btn--lg` in table rows and `is-danger`) for icon-only actions.
+- `chip` (with `is-active`) for filter and view toggles; `icon-btn` (with `icon-btn--lg` in table rows, `icon-btn--outlined` for a stand-alone icon button that shows its border at rest, and `is-danger`) for icon-only actions.
 
 **Tables** (`styles/components/table.css`): render through `components/common/Table/Table.jsx`, which outputs `data-table`, `data-table__table`, `data-table__row`. Add `data-table--card` only where the older roomy card look must be kept.
 

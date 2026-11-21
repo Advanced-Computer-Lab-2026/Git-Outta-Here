@@ -56,6 +56,8 @@ describe('Req 64: request the removal of a mandatory course', () => {
       const res = await request(mariam, '64-10002', courseA.courseId, reason);
       expect(res.status).toBeLessThan(300);
       expect(res.body.data.status).toBe('PENDING');
+      // Only one request per course may be pending (TC-469), so each reason starts from a clean slate.
+      await model('MandatoryCourseRemovalRequest').deleteMany({});
     }
     await revoke();
     await model('MandatoryCourseRemovalRequest').deleteMany({});
@@ -176,5 +178,77 @@ describe('Req 65-68: coordinator list, search, filter, open', () => {
     const res = await api.patch(`/api/mandatory-courses/requests/${r1._id}/respond`, coordinator, { status: 'REJECTED', note: 'Changed my mind' });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect((await model('MandatoryCourseRemovalRequest').findById(r1._id)).status).toBe('APPROVED');
+  });
+});
+
+// Runs after the block above: courseA has an APPROVED removal, courseB a REJECTED one.
+describe('Req 64, 69: one open request per course, coordinator removal, putting a course back', () => {
+  const candidatesOf = async (token = mariam) => (await api.get('/api/advisors/mandatory-candidates/64-10002', token)).body.data;
+  const listed = (data) => [...data.mandatoryCandidates.failedCourses, ...data.mandatoryCandidates.unattendedCourses];
+  const removeDirect = (token, courseId) => api.post('/api/advisors/students/64-10002/remove-mandatory-course', token, { courseId });
+  const restore = (token, courseId) => api.post('/api/advisors/students/64-10002/restore-mandatory-course', token, { courseId });
+
+  test('TC-470: after a rejection the advisor may request the removal again, and the course shows its latest request', async () => {
+    const before = listed(await candidatesOf()).find((c) => c.courseCode === courseB.courseCode);
+    expect(before.removal.status).toBe('REJECTED');
+    const res = await request(mariam, '64-10002', courseB.courseId, 'Second makeup eligibility');
+    expect(res.status).toBeLessThan(300);
+    const after = listed(await candidatesOf()).find((c) => c.courseCode === courseB.courseCode);
+    expect(after.removal.status).toBe('PENDING');
+  });
+
+  test('TC-469: a second request while one is pending, or for a course already removed, is refused', async () => {
+    expect((await request(mariam, '64-10002', courseB.courseId, 'First makeup eligibility')).status).toBe(409);
+    expect((await request(mariam, '64-10002', courseA.courseId, 'First makeup eligibility')).status).toBe(409);
+    const student = await model('Student').findOne({ studentId: '64-10002' });
+    expect(await model('MandatoryCourseRemovalRequest').countDocuments({ student: student._id, course: courseB.courseId, status: 'PENDING' })).toBe(1);
+  });
+
+  test('TC-472: only a coordinator may remove a mandatory course directly', async () => {
+    for (const token of [mariam, sara]) {
+      expect([401, 403]).toContain((await removeDirect(token, courseB.courseId)).status);
+    }
+  });
+
+  test('TC-471, TC-473: a coordinator removal approves the pending request instead of adding a second one, and the course stays listed as removed', async () => {
+    const student = await model('Student').findOne({ studentId: '64-10002' });
+    const pending = await model('MandatoryCourseRemovalRequest').findOne({ student: student._id, course: courseB.courseId, status: 'PENDING' });
+    const res = await removeDirect(coordinator, courseB.courseId);
+    expect(res.status).toBe(200);
+    expect(String(res.body.data._id)).toBe(String(pending._id));
+    expect(res.body.data.status).toBe('APPROVED');
+    expect(await model('MandatoryCourseRemovalRequest').countDocuments({ student: student._id, course: courseB.courseId, status: 'PENDING' })).toBe(0);
+
+    const data = await candidatesOf();
+    expect(listed(data).map((c) => c.courseCode)).not.toContain(courseB.courseCode);
+    const removed = data.removedCourses.find((c) => c.courseCode === courseB.courseCode);
+    expect(removed.removal.status).toBe('APPROVED');
+    expect((await removeDirect(coordinator, courseB.courseId)).status).toBe(409);
+  });
+
+  test('TC-471: a coordinator removal with no request creates an approved one', async () => {
+    const course = listed(await candidatesOf()).find((c) => !c.removal);
+    const res = await removeDirect(coordinator, course.courseId);
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe('APPROVED');
+    expect(res.body.data.metadata.source).toBe('COORDINATOR_DIRECT');
+    expect((await candidatesOf()).removedCourses.map((c) => c.courseCode)).toContain(course.courseCode);
+  });
+
+  test('TC-474: a removed course can be put back; it is mandatory again and the approval stays in the history', async () => {
+    const mina = await tokenFor(A.advisorMina.email);
+    expect((await restore(mina, courseA.courseId)).status).toBe(403); // not this student's advisor
+    const res = await restore(mariam, courseA.courseId);
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe('APPROVED');
+    expect(res.body.data.restoredAt).toBeTruthy();
+
+    const data = await candidatesOf();
+    const back = listed(data).find((c) => c.courseCode === courseA.courseCode);
+    expect(back.removal.status).toBe('RESTORED');
+    expect(data.removedCourses.map((c) => c.courseCode)).not.toContain(courseA.courseCode);
+    expect((await restore(mariam, courseA.courseId)).status).toBe(404);
+    // Once back on the list, a new removal request is allowed.
+    expect((await request(mariam, '64-10002', courseA.courseId, 'First makeup eligibility')).status).toBeLessThan(300);
   });
 });
