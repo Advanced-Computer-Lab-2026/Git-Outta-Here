@@ -1,5 +1,4 @@
 # Client File Structure & Overview
-
 Frontend architecture of the University Advising System (React 18 + Vite). Every directory and file under `university-advising-system/client/` is listed below with its purpose. The tree is generated from the filesystem. See [Styling conventions](../frontend/styling.md) for how the stylesheets are organized.
 
 ```text
@@ -51,10 +50,15 @@ university-advising-system/client/
 │   │   │   │   ├── ExtraHoursFinancialsView.jsx  # Financial records of extra hours: search, filter, export, refund (coordinator and administrator)
 │   │   │   │   ├── extraHoursRequestDetails.css  # Styles: extraHoursRequestDetails
 │   │   │   │   └── ExtraHoursRequestsPage.jsx    # Extra hours request list with search and filters (coordinator)
+│   │   │   ├── ConfirmDialog/                    # The one confirmation dialog (title, text, outlined cancel, one confirm)
+│   │   │   │   └── ConfirmDialog.jsx             # Used for deleting, publishing and reversing; same look as the logout dialog
 │   │   │   ├── Filter/                           # Generic data filtering component
+
 │   │   │   │   └── Filter.jsx                    # Generic data filtering component
 │   │   │   ├── FilterDrawer/                     # Right-side filter drawer of checkbox groups, plus FilterTrigger
 │   │   │   │   └── FilterDrawer.jsx              # Right-side filter drawer of checkbox groups, plus FilterTrigger
+│   │   │   ├── Icons/                            # Shared inline icons (pen, trash, create, duplicate)
+│   │   │   │   └── Icons.jsx                         # Pen, trash, create and duplicate icons
 │   │   │   ├── Loading/                          # Spinner/Loading state indicator
 │   │   │   │   ├── Loading.css                   # Styles for Loading.jsx
 │   │   │   │   └── Loading.jsx                   # Spinner/Loading state indicator
@@ -79,6 +83,7 @@ university-advising-system/client/
 │   │   │   │   ├── RecentActivityCard.css        # Styles for RecentActivityCard.jsx
 │   │   │   │   └── RecentActivityCard.jsx        # "Recent Activity" card on coordinator and administrator profiles
 │   │   │   ├── ScheduleActivityHistory/          # Activity history list for schedule processing and reopening
+│   │   │   │   ├── activityFormat.js             # Shared labels and date/role formatting for the schedule activity pages
 │   │   │   │   ├── ScheduleActivityDetails.jsx   # Details of one schedule activity entry
 │   │   │   │   ├── scheduleActivityHistory.css   # Styles for scheduleActivityHistory.jsx
 │   │   │   │   └── ScheduleActivityHistory.jsx   # Activity history list for schedule processing and reopening
@@ -133,6 +138,7 @@ university-advising-system/client/
 │   │   │   │   └── student.js                    # Student navigation (advising or regular), titles and back behaviour
 │   │   │   ├── AccountMenu.jsx                   # Avatar button with Account Details and Log out
 │   │   │   ├── AppShell.jsx                      # Layout shared by every role; takes a role config
+│   │   │   ├── PageTitleContext.js               # usePageTitleSuffix: a page adds a detail (student name) after the top bar title
 │   │   │   ├── AppSidebar.jsx                    # Sidebar with collapsible navigation groups and the identity link
 │   │   │   ├── layoutUtils.js                    # Helper that builds the initials shown in avatars
 │   │   │   └── LogoutDialog.jsx                  # Logout confirmation dialog
@@ -167,6 +173,7 @@ university-advising-system/client/
 │   │   │   ├── adminUsers.css                    # Styles: adminUsers
 │   │   │   ├── CoursesPage.css                   # Styles for CoursesPage.jsx
 │   │   │   ├── CoursesPage.jsx                   # Management page for all courses
+│   │   │   ├── courseFormTheme.css               # Colours and shape of the create / edit course form (layout unchanged)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx      # Administrator extra hours financial records
 │   │   │   ├── ImportCoursesPage.jsx             # Interface for CSV course import
 │   │   │   ├── ImportCoursesPage.module.css      # Scoped styles for ImportCoursesPage
@@ -174,11 +181,12 @@ university-advising-system/client/
 │   │   │   ├── OfferingDetailsPage.jsx           # Detailed view of a course offering
 │   │   │   ├── OfferingsPage.css                 # Styles for OfferingsPage.jsx
 │   │   │   ├── OfferingsPage.jsx                 # Management page for term offerings
+│   │   │   ├── offeringsTheme.css                # Theme layer for the offerings pages (list, details, form, dialogs)
 │   │   │   ├── ProfilePage.jsx                   # Admin profile settings
 │   │   │   ├── StudentDetailsPage.css            # Styles for StudentDetailsPage.jsx
 │   │   │   ├── StudentDetailsPage.jsx            # Detailed student view for admins
 │   │   │   ├── StudentScheduleHistoryPage.css    # Styles for StudentScheduleHistoryPage.jsx
-│   │   │   ├── StudentScheduleHistoryPage.jsx    # Scheduling history of one student (Req 123)
+│   │   │   ├── StudentScheduleHistoryPage.jsx    # Scheduling history of one student: filter bar, rows open the activity details (Req 123-125)
 │   │   │   ├── StudentsPage.jsx                  # Management page for all students
 │   │   │   ├── TermsPage.jsx                     # Academic term management
 │   │   │   └── UsersPage.jsx                     # User account and role management
@@ -288,6 +296,7 @@ university-advising-system/client/
 │   │   │   ├── account-menu.css                  # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                        # Buttons (.btn variants and sizes), chips and icon buttons
 │   │   │   ├── confirm-dialog.css                # Confirmation dialog (used for logout)
+│   │   │   ├── switch.css                        # Two-state switch (published / draft, active / inactive)
 │   │   │   ├── filter-bar.css                    # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                 # Filter drawer panel and its trigger button
 │   │   │   ├── search-field.css                  # Search input used by SearchBar

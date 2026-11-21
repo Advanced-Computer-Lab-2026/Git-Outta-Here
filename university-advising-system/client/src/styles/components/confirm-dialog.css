@@ -184,3 +184,55 @@
   color: #410002;
   transform: none;
 }
+
+/* ConfirmDialog: olive confirm (non-destructive, same fill as Apply Filters) and an inline error line. */
+.confirm-dialog__submit--primary {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.confirm-dialog__submit--primary:hover {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.confirm-dialog__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm-dialog > p.confirm-dialog__error {
+  margin: -12px 0 16px;
+  color: #93000a;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* Extra content between the text and the buttons (for example a list of conflicts). */
+.confirm-dialog__list {
+  max-height: 220px;
+  margin: -12px 0 20px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+}
+
+.confirm-dialog__list li {
+  padding: 10px 12px;
+  color: #4b4739;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.confirm-dialog__list li + li {
+  border-top: 1px solid #e6dfcc;
+}
+
+.confirm-dialog__list strong {
+  color: #93000a;
+}

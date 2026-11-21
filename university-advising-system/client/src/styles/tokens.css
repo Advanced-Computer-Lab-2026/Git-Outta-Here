@@ -54,8 +54,14 @@
   --color-divider-warm: #e6dfcc;
   --color-primary: #6d5e0f;
   --color-primary-container: #f4eddf;
+  --color-primary-hover: #5a4d0c;  /* hover of every olive button (Apply Filters, Save, Create, Next, Offer Course) */
   --color-danger-strong: #93000a;
   --color-danger-container: #ffdad6;
+  /* Active status (text, dots, standing). Theme tertiary hue with more chroma so it reads as green on white
+     (4.5:1). The tertiary #43664e it replaces looked grey. */
+  --color-status-active: #3a8456;
+  /* Toggle on-state: theme tertiary-fixed-dim fill with the status green as outline and knob. */
+  --color-toggle-on: #a9d0b3;
 
   /* ── Typography ───────────────────────────────────────── */
   --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

@@ -44,29 +44,3 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
-/* Grey icon, no border. Hover gets the soft tint used across the theme. */
-.admin-student-details__history-btn {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #7c7767;
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
-}
-
-.admin-student-details__history-btn:hover {
-  background: #faf3e5;
-  color: #1e1b13;
-}
-
-.admin-student-details__history-btn:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-}

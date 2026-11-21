@@ -42,8 +42,8 @@ export default function UsersPage() {
     .replace(/\b\w/g, (character) => character.toUpperCase());
   const filteredUsers = users.filter((user) => {
     const matchesSearch = !normalizedSearch
-      || (user.fullName || '').toLowerCase().startsWith(normalizedSearch)
-      || (user.email || '').toLowerCase().startsWith(normalizedSearch);
+      || (user.fullName || '').toLowerCase().includes(normalizedSearch)
+      || (user.email || '').toLowerCase().includes(normalizedSearch);
     const matchesRole = !roleFilter || user.role === roleFilter;
     const matchesStatus = !statusFilter || user.status === statusFilter;
     return matchesSearch && matchesRole && matchesStatus;
@@ -148,7 +148,7 @@ export default function UsersPage() {
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search ID, name, or email"
+            placeholder="Search name or email"
           />
         </div>
         <div className="filter-bar__field filter-bar__field--fixed">

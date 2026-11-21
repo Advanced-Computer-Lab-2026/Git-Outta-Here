@@ -308,7 +308,7 @@
 
 /* Standing values: colored text, no dot. Green is the theme's active-status green (as on the Users page). */
 .acct-status--active {
-  color: #43664e;
+  color: var(--color-status-active);
   font-weight: 600;
 }
 

@@ -1,0 +1,479 @@
+/*
+ * Create / edit course form: colours and shape only (the layout, steps, dropdowns and list are unchanged).
+ * Same values as the other forms: white canvas, #cdc6b4 outlines, 40px controls with 6px corners, 8px card,
+ * olive focus ring and primary button, black-outlined Cancel. Scoped to .admin-courses__create-page-card so the
+ * catalog list and the course details dialog are not affected.
+ */
+
+.admin-courses__create-page-card {
+  padding: 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+/* ── Steps ── */
+.admin-courses__create-page-card .admin-courses__step.is-current button {
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__step button {
+  color: #7c7767;
+}
+
+/* ── Labels and controls ── */
+.admin-courses__create-page-card .admin-courses__field {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.admin-courses__create-page-card .admin-courses__form-grid > .admin-courses__field > input,
+.admin-courses__create-page-card .admin-courses__form-grid > .admin-courses__field > select {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.admin-courses__create-page-card .admin-courses__field input::placeholder {
+  color: #7c7767;
+}
+
+.admin-courses__create-page-card .admin-courses__field > input:focus,
+.admin-courses__create-page-card .admin-courses__field > select:focus {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.admin-courses__create-page-card .admin-courses__field.is-invalid > input,
+.admin-courses__create-page-card .admin-courses__field.is-invalid > select,
+.admin-courses__create-page-card .admin-courses__field.is-invalid .admin-courses__prerequisite-dropdown summary,
+.admin-courses__create-page-card .admin-courses__field.is-invalid .admin-courses__contact-hours {
+  border-color: #ba1a1a;
+}
+
+.admin-courses__create-page-card .admin-courses__field-message {
+  color: #7c7767;
+  font-weight: 400;
+}
+
+.admin-courses__create-page-card .admin-courses__field-message.is-error,
+.admin-courses__create-page-card .admin-courses__field-error {
+  color: #93000a;
+}
+
+/* ── Dropdowns (offering seasons, semesters) ── */
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown {
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown summary {
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown summary::after {
+  color: #7c7767;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown.is-disabled summary {
+  background: #f7f6f1;
+  color: #7c7767;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown[open] summary {
+  border-color: #6d5e0f;
+  border-radius: 6px 6px 0 0;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options {
+  border: 1px solid #6d5e0f;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  box-shadow: none;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options label {
+  border-radius: 6px;
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options label:hover {
+  background: #faf3e5;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options input {
+  accent-color: #6d5e0f;
+}
+
+/* ── Weekly contact hours (one 40px box with three small number fields) ── */
+.admin-courses__create-page-card .admin-courses__contact-hours {
+  height: 40px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+}
+
+.admin-courses__create-page-card .admin-courses__contact-hours:focus-within {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.admin-courses__create-page-card .admin-courses__contact-segment {
+  color: #4b4739;
+}
+
+.admin-courses__create-page-card .admin-courses__contact-segment + .admin-courses__contact-segment {
+  border-left: 1px solid #e6dfcc;
+}
+
+.admin-courses__create-page-card .admin-courses__field .admin-courses__contact-segment input {
+  height: 28px;
+  min-height: 28px;
+  border: 1px solid #cdc6b4;
+  border-radius: 4px;
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__field .admin-courses__contact-segment input:focus {
+  border-color: #6d5e0f;
+}
+
+/* ── Step 2: search, counter and the course list ── */
+.admin-courses__create-page-card .admin-courses__prereq-search-row input.admin-courses__prerequisite-search {
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  color: #1e1b13;
+  font-size: 14px;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-search-row input.admin-courses__prerequisite-search::placeholder {
+  color: #7c7767;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-search-row input.admin-courses__prerequisite-search:focus {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-counter-text {
+  color: #7c7767;
+}
+
+/* The list is one outlined box like the tables: 8px corners, soft row lines. */
+.admin-courses__create-page-card .admin-courses__prereq-grid {
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item {
+  border-top-color: #e6dfcc;
+  color: #4b4739;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item:nth-of-type(odd) {
+  border-right-color: #e6dfcc;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item:hover {
+  background: #faf3e5;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-selected {
+  background: #f4eddf;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-disabled {
+  color: #7c7767;
+  opacity: 0.6;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-disabled:hover {
+  background: transparent;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-code {
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-empty {
+  color: #7c7767;
+}
+
+/* ── Errors ── */
+.admin-courses__create-page-card .admin-courses__form-error,
+.admin-courses__create-page-card .admin-courses__notice.is-error {
+  padding: 12px 16px;
+  border: 1px solid #ba1a1a;
+  border-radius: 8px;
+  background: #ffdad6;
+  color: #93000a;
+  box-shadow: none;
+}
+
+/* ── Buttons: no divider line; Cancel outlined in black, primary olive (same as Apply Filters) ── */
+.admin-courses__create-page-card .admin-courses__modal-actions {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.admin-courses__create-page-card .admin-courses__modal-actions .btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__secondary {
+  border-color: #171717;
+  background: #ffffff;
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__secondary:hover:not(:disabled) {
+  background: #f7f6f1;
+}
+
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__submit {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__submit:disabled {
+  opacity: 0.45;
+}
+
+/* ── Prerequisites: same look as the instructors on the offering form ──
+   bordered option rows (6px) with a gap, the chosen courses as bubbles 8px under the search box. */
+.admin-courses__create-page-card .admin-courses__prereq-search-row {
+  margin-bottom: 0;
+}
+
+.admin-courses__create-page-card .course-form__chips {
+  margin: 8px 0 20px !important;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-search-row + .admin-courses__prereq-grid {
+  margin-top: 12px;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid {
+  gap: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item,
+.admin-courses__create-page-card .admin-courses__prereq-grid-item:nth-of-type(-n + 2),
+.admin-courses__create-page-card .admin-courses__prereq-grid-item:nth-of-type(odd) {
+  grid-template-columns: 16px 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item:hover:not(.is-disabled) {
+  background: #faf3e5;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-selected,
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-selected:nth-of-type(-n + 2),
+.admin-courses__create-page-card .admin-courses__prereq-grid-item.is-selected:nth-of-type(odd) {
+  border-color: #6d5e0f;
+  background: #f4eddf;
+}
+
+.admin-courses__create-page-card .admin-courses__prereq-grid-name {
+  color: #7c7767;
+}
+
+/* ── Season and semester dropdowns ──
+   Same control as the other fields (40px, 6px, #cdc6b4) with a thin chevron instead of the text glyph;
+   the list opens as a bordered panel just under it with option rows like the instructor options. */
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 1.5px solid #7c7767;
+  border-bottom: 1.5px solid #7c7767;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown.is-disabled summary::after {
+  content: "";
+  border-color: transparent;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown[open] summary {
+  border-color: #6d5e0f;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-dropdown[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options {
+  top: calc(100% + 4px);
+  padding: 8px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options label {
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #1e1b13;
+  font-size: 14px;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options label:hover {
+  background: #faf3e5;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options label:has(input:checked) {
+  border-color: #6d5e0f;
+  background: #f4eddf;
+}
+
+/* Semesters: five small option boxes per row. */
+.admin-courses__create-page-card .admin-courses__semester-options {
+  gap: 6px;
+}
+
+.admin-courses__create-page-card .admin-courses__semester-options label {
+  justify-content: center;
+  padding: 6px 0;
+  border: 1px solid #cdc6b4;
+  font-size: 14px;
+}
+
+.admin-courses__create-page-card .admin-courses__prerequisite-options .admin-courses__prerequisite-empty {
+  color: #7c7767;
+  font-size: 13px;
+}
+
+/* Offering seasons: segmented buttons, the same control as the Season input on the term form.
+   Several can be on; selected is olive. */
+.course-form__segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.course-form__segment {
+  min-height: 28px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4b4739;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.course-form__segment:hover:not(.is-selected) {
+  background: #faf3e5;
+}
+
+.course-form__segment.is-selected {
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.course-form__segment:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+.admin-courses__create-page-card .admin-courses__field.is-invalid .course-form__segmented {
+  border-color: #ba1a1a;
+}
+
+/* Semesters: the panel is exactly as wide as the field, and the numbers are plain options (checkbox and number,
+   no boxes), with a tint on hover and on the ticked ones. */
+.admin-courses__create-page-card .admin-courses__prerequisite-options.admin-courses__semester-options {
+  right: 0;
+  left: 0;
+  width: auto;
+  gap: 2px;
+}
+
+.admin-courses__create-page-card .admin-courses__semester-options label {
+  justify-content: center;
+  min-height: 0;
+  padding: 6px 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.admin-courses__create-page-card .admin-courses__semester-options label:has(input:checked) {
+  border: 0;
+  background: #f4eddf;
+  font-weight: 650;
+}
+
+.admin-courses__create-page-card .admin-courses__semester-options input {
+  position: static;
+  width: 14px;
+  height: 14px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Prerequisites: a scrolling list, like the instructors on the offering form. */
+.admin-courses__create-page-card .admin-courses__prereq-grid {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* The seasons control fills its column (three equal segments), so it never overflows a narrow field. */
+.admin-courses__create-page-card .course-form__segmented {
+  display: flex;
+  box-sizing: border-box;
+  align-self: stretch;
+  width: 100%;
+  max-width: var(--course-control-width, 300px);
+}
+
+.admin-courses__create-page-card .course-form__segment {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 6px;
+  height: 32px;
+}

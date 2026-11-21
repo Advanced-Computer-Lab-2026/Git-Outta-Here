@@ -11,10 +11,6 @@ import './OfferingFormModal.css';
 const DEFAULT_INSTRUCTORS = [
   'Dr. Ahmed Hassan',
   'Dr. Laila Mostafa',
-  'Dr. Ahmed',
-  'Dr. Sara',
-  'Dr. Mohamed',
-  'Dr. Khaled',
   'Prof. Albus Dumbledore',
   'Prof. Minerva McGonagall',
   'Prof. Severus Snape',
@@ -165,6 +161,7 @@ export default function OfferingFormModal({
   terms = [],
   currentTerm = null,
   instructorsList = [],
+  excludedInstructorNames = [], // lower-case names without titles (administrators and coordinators)
   isEditing: isEditingProp
 }) {
   const navigate = useNavigate();
@@ -379,11 +376,16 @@ export default function OfferingFormModal({
 
   if (!isOpen) return null;
 
+  const stripTitle = (name) => String(name || '').replace(/^(dr|prof|eng|ms|mr|mrs)\.?\s+/i, '').trim().toLowerCase();
+  const selectedInstructors = formData.instructors || [];
+  // Administrators and coordinators never teach: they are not offered, unless the offering already has them.
   const allInstructors = Array.from(new Set([
     ...instructorsList,
     ...DEFAULT_INSTRUCTORS,
-    ...(formData.instructors || [])
-  ])).filter(Boolean);
+    ...selectedInstructors,
+  ]))
+    .filter(Boolean)
+    .filter((name) => selectedInstructors.includes(name) || !excludedInstructorNames.includes(stripTitle(name)));
 
   const filteredInstructors = allInstructors.filter((opt) =>
     opt.toLowerCase().includes(instructorSearch.toLowerCase().trim())
@@ -396,7 +398,7 @@ export default function OfferingFormModal({
         
       >
         <label className="admin-courses__field" htmlFor="offering-term-select">
-          <span>Academic Term <span className="offering-form-modal__span-1">*</span></span>
+          <span>Academic Term</span>
           <select
             id="offering-term-select"
             value={formData.termId || formData.term || currentTermId}
@@ -415,7 +417,7 @@ export default function OfferingFormModal({
         </label>
 
         <div className="admin-courses__field">
-          <span id="offering-course-label">Course <span className="offering-form-modal__span-1">*</span></span>
+          <span id="offering-course-label">Course</span>
           {isEditing ? (
             <input
               type="text"
@@ -455,17 +457,7 @@ export default function OfferingFormModal({
       )}
 
       <section className="admin-courses__section admin-courses__prerequisites-section offering-form-modal__section-1">
-        <div className="admin-courses__section-header">
-          <div>
-            <h3>Instructors</h3>
-            <span className="admin-courses__section-hint">
-              Select one or more instructors to assign to this course offering.
-            </span>
-          </div>
-          <span className="admin-courses__prereq-counter-text">
-            {formData.instructors?.length || 0} selected
-          </span>
-        </div>
+        <span className="offering-form-modal__label" id="offering-instructors-label">Instructor(s)</span>
 
         <div className="admin-courses__prereq-search-row">
           <input
@@ -488,6 +480,29 @@ export default function OfferingFormModal({
             </button>
           )}
         </div>
+
+        {(formData.instructors || []).length > 0 && (
+          <div className="active-filters offering-form-modal__chips" aria-label="Selected instructors">
+            {(formData.instructors || []).map((inst) => (
+              <span key={inst} className="active-filters__chip">
+                {inst}
+                <button
+                  type="button"
+                  aria-label={`Remove ${inst}`}
+                  onClick={() => {
+                    setFormError('');
+                    setFormData((prev) => ({
+                      ...prev,
+                      instructors: (prev.instructors || []).filter((name) => name !== inst),
+                    }));
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="admin-courses__prereq-table">
           {filteredInstructors.map((inst) => {

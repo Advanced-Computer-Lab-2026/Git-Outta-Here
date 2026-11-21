@@ -3,12 +3,15 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
 import Modal from '../../components/common/Modal/Modal';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
+import Filter from '../../components/common/Filter/Filter';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ImportCoursesPanel } from './ImportCoursesPage';
 import './adminCourses.css';
 
 import './CoursesPage.css';
+import './courseFormTheme.css';
 const emptyCourse = {
   courseCode: '',
   courseName: '',
@@ -29,6 +32,36 @@ const courseTypes = {
   elective: 'Elective',
   huma: 'Humanities',
 };
+
+const TYPE_OPTIONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Core', value: 'core' },
+  { label: 'Elective', value: 'elective' },
+  { label: 'Humanities', value: 'huma' },
+];
+
+// File with a plus: create a course.
+function CreateCourseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M12 18v-6" />
+      <path d="M9 15h6" />
+    </svg>
+  );
+}
+
+// Arrow down into a tray: import a CSV file. (Export is the same tray with the arrow pointing up.)
+function ImportIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12" />
+      <path d="M7 11l5 5 5-5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
 
 const seasons = ['Winter', 'Spring', 'Summer'];
 const semesterNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
@@ -301,7 +334,7 @@ function CourseDetailsView({ course, courses, canOffer, onOpenCourse, onOffer })
           <dd>{majorLabels[course.major] || course.major || '—'}</dd>
         </div>
         <div>
-          <dt>Offered</dt>
+          <dt>Offered in</dt>
           <dd>{schedule || <span className="admin-courses__view-muted">Not set</span>}</dd>
         </div>
         <div>
@@ -513,6 +546,29 @@ export default function CoursesPage() {
     setActionError('');
   }, [authLoading, courseId, courses, isEditPage, loadError, loading]);
 
+  // The season and semester dropdowns are <details>: close them on a click outside them, on Escape,
+  // and when the other one opens.
+  useEffect(() => {
+    const closeOthers = (keep) => {
+      document.querySelectorAll('details.admin-courses__prerequisite-dropdown[open]').forEach((dropdown) => {
+        if (dropdown !== keep) dropdown.removeAttribute('open');
+      });
+    };
+    const handlePointerDown = (event) => {
+      const inside = event.target.closest?.('details.admin-courses__prerequisite-dropdown');
+      closeOthers(inside || null);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeOthers(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
   const filteredCourses = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     return courses.filter((course) => {
@@ -523,6 +579,12 @@ export default function CoursesPage() {
       return matchesSearch && matchesType;
     });
   }, [courses, searchTerm, typeFilter]);
+
+  const hasFilters = Boolean(searchTerm.trim() || typeFilter !== 'all');
+  const clearFilters = () => {
+    setSearchTerm('');
+    setTypeFilter('all');
+  };
 
   const openCreatePage = () => {
     navigate('/admin/courses/new');
@@ -952,31 +1014,23 @@ export default function CoursesPage() {
               </select>
             </CourseField>
             <CourseField id="offering-seasons" label="Offering Seasons" group error={fieldErrors.offeringSeason}>
-              <details
-                id="offering-seasons"
-                className="admin-courses__prerequisite-dropdown"
-                aria-labelledby="offering-seasons-label"
-              >
-                <summary>
-                  <span>
-                    {formData.offeringSeason.length
-                      ? formData.offeringSeason.join(', ')
-                      : 'Select offering seasons'}
-                  </span>
-                </summary>
-                <div className="admin-courses__prerequisite-options">
-                  {seasons.map((season) => (
-                    <label key={season}>
-                      <input
-                        type="checkbox"
-                        checked={formData.offeringSeason.includes(season)}
-                        onChange={(event) => toggleOfferingSeason(season, event.target.checked)}
-                      />
-                      <span>{season}</span>
-                    </label>
-                  ))}
-                </div>
-              </details>
+              {/* Same control as the Season input on the term form; several seasons can be on. */}
+              <div className="course-form__segmented" role="group" aria-labelledby="offering-seasons-label">
+                {seasons.map((season) => {
+                  const selected = formData.offeringSeason.includes(season);
+                  return (
+                    <button
+                      key={season}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`course-form__segment${selected ? ' is-selected' : ''}`}
+                      onClick={() => toggleOfferingSeason(season, !selected)}
+                    >
+                      {season}
+                    </button>
+                  );
+                })}
+              </div>
             </CourseField>
             <CourseField id="recommended-semesters" label="Recommended Semester(s)" group error={fieldErrors.recommendedSemester}>
               <details
@@ -1034,8 +1088,7 @@ export default function CoursesPage() {
               group
               span2
               error={fieldErrors.contactHours}
-              hint="Filled in from the credit hours. You can change them."
-            >
+                    >
               <div className="admin-courses__contact-hours" role="group" aria-labelledby="contact-hours-label">
                 {[
                   ['lectureHours', 'Lecture'],
@@ -1064,7 +1117,7 @@ export default function CoursesPage() {
 
       {(!isFormPage || formStep === 2) && (
         <section className="admin-courses__section admin-courses__prerequisites-section">
-          {/* Search and the "0 / 3 selected" counter share one row. */}
+          {/* Search, then the chosen courses as bubbles and the eligible courses. */}
           <div className="admin-courses__prereq-search-row">
             <div className="admin-courses__prereq-search">
               <input
@@ -1087,10 +1140,19 @@ export default function CoursesPage() {
                 </button>
               )}
             </div>
-            <span className="admin-courses__prereq-counter-text" aria-live="polite">
-              {formData.prerequisites.length} / 3 selected
-            </span>
           </div>
+
+          {/* Chosen courses as bubbles, like the instructors on the offering form. */}
+          {formData.prerequisites.length > 0 && (
+            <div className="active-filters course-form__chips" aria-label="Selected prerequisites">
+              {formData.prerequisites.map((code) => (
+                <span key={code} className="active-filters__chip">
+                  {code}
+                  <button type="button" aria-label={`Remove ${code}`} onClick={() => togglePrerequisite(code, false)}>×</button>
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* Two courses per row so the short code + name pairs use the full width. */}
           <div className="admin-courses__prereq-grid" role="group" aria-label="Eligible prerequisite courses">
@@ -1159,24 +1221,6 @@ export default function CoursesPage() {
 
   return (
     <div className="admin-courses">
-      {!isFormPage && user?.role === 'administrator' ? (
-        <div className="admin-courses__toolbar">
-          <button
-            type="button"
-            className="btn btn--primary admin-courses__import"
-            onClick={() => {
-              setActionError('');
-              setIsImportModalOpen(true);
-            }}
-          >
-            Import Courses
-          </button>
-          <button type="button" className="btn btn--primary admin-courses__create" onClick={openCreatePage}>
-            Create Course
-          </button>
-        </div>
-      ) : null}
-
       {isFormPage ? (
         <section className="admin-courses__create-page-card" aria-label={isCreatePage ? 'New course details' : 'Edit course details'}>
           {actionError && <div className="admin-courses__notice is-error" role="alert">{actionError}</div>}
@@ -1199,39 +1243,69 @@ export default function CoursesPage() {
         </section>
       ) : (
       <>
-      <section className="filter-bar" aria-label="Course filters">
+      <div className="filter-bar" aria-label="Course filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="course-search">Search Courses</label>
-          <input
+          <SearchBar
             id="course-search"
-            type="search"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={setSearchTerm}
             placeholder="Search course code or name"
           />
         </div>
-        <div className="filter-bar__field filter-bar__field--wide">
-          <label htmlFor="course-type-filter">Course Type:</label>
-          <select id="course-type-filter" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
-            <option value="all">All Types</option>
-            <option value="core">Core</option>
-            <option value="elective">Elective</option>
-            <option value="huma">Humanities</option>
-          </select>
-        </div>
-        <div className="filter-bar__actions">
-          <button
-            type="button"
-            className="btn btn--secondary admin-courses__clear"
-            onClick={() => {
-              setSearchTerm('');
-              setTypeFilter('all');
-            }}
-          >
-            Clear Filters
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Type"
+          options={TYPE_OPTIONS}
+          selected={typeFilter}
+          onChange={setTypeFilter}
+        />
+        {user?.role === 'administrator' && (
+          <div className="filter-bar__actions">
+            <button
+              type="button"
+              className="icon-btn filter-bar__icon-btn"
+              onClick={openCreatePage}
+              title="Create course"
+              aria-label="Create course"
+            >
+              <CreateCourseIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn filter-bar__icon-btn"
+              onClick={() => {
+                setActionError('');
+                setIsImportModalOpen(true);
+              }}
+              title="Import courses from CSV"
+              aria-label="Import courses from CSV"
+            >
+              <ImportIcon />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchTerm.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchTerm.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchTerm('')}>×</button>
+            </span>
+          )}
+          {typeFilter !== 'all' && (
+            <span className="active-filters__chip">
+              Type: {courseTypes[typeFilter] || typeFilter}
+              <button type="button" aria-label="Remove type filter" onClick={() => setTypeFilter('all')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </section>
+      )}
 
       {actionError && !courseToDelete && (
         <div className="admin-courses__notice is-error" role="alert">{actionError}</div>

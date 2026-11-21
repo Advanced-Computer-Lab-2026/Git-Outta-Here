@@ -7,6 +7,7 @@ import AppSidebar from './AppSidebar';
 import AccountMenu from './AccountMenu';
 import LogoutDialog from './LogoutDialog';
 import { getInitials } from './layoutUtils';
+import { PageTitleContext } from './PageTitleContext';
 import '../administrator/ui/adminUI.css';
 import '../../styles/legacy-aliases.css';
 import '../../styles/layout/app-shell.css';
@@ -23,20 +24,21 @@ import '../../styles/components/confirm-dialog.css';
  *   homePath          dashboard route; also the brand link and the "is dashboard" check
  *   profilePath       account details route
  *   getNavigationGroups(user)  -> [{ key, label, items: [{ to, label, match? }] }]
- *   isItemActive(pathname, item)
+ *   isItemActive(pathname, item, locationState)   locationState: router state, for pages reached from more than one place
  *   endPaths          nav links that must match exactly (NavLink `end`)
  *   syncOpenGroup     re-open the active group whenever the route changes
- *   getPageTitle(pathname)
- *   onBack({ navigate, pathname, search, locationKey })
+ *   getPageTitle(pathname, search)
+ *   onBack({ navigate, pathname, search, locationKey, locationState })
  *   backLabel         aria-label of the back button
  *   showTopbar(pathname)            optional, defaults to true
  *   getMenuRoleLabel(user)          optional, defaults to roleLabel
  */
 export default function AppShell({ config, children }) {
   const navigate = useNavigate();
-  const { pathname, search, key: locationKey } = useLocation();
+  const { pathname, search, key: locationKey, state: locationState } = useLocation();
   const { logout, user } = useAuth();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [titleSuffix, setTitleSuffix] = useState('');
 
   const isDashboard = pathname === config.homePath;
   const displayName = user?.name || user?.fullName || user?.email || config.roleLabel;
@@ -55,6 +57,7 @@ export default function AppShell({ config, children }) {
         config={config}
         user={user}
         pathname={pathname}
+        locationState={locationState}
         displayName={displayName}
         sidebarName={formatSidebarName(displayName)}
         initials={initials}
@@ -69,7 +72,7 @@ export default function AppShell({ config, children }) {
                   <button
                     type="button"
                     className="back-button"
-                    onClick={() => config.onBack({ navigate, pathname, search, locationKey })}
+                    onClick={() => config.onBack({ navigate, pathname, search, locationKey, locationState })}
                     aria-label={config.backLabel}
                   >
                     <span aria-hidden="true">←</span>
@@ -78,7 +81,7 @@ export default function AppShell({ config, children }) {
                   <span className="app-topbar__divider" aria-hidden="true" />
                 </>
               )}
-              <h1>{config.getPageTitle(pathname)}</h1>
+              <h1>{titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}</h1>
             </div>
             <div className="app-topbar__actions">
               <NotificationBell />
@@ -92,7 +95,9 @@ export default function AppShell({ config, children }) {
             </div>
           </header>
         )}
-        <main className="app-shell__content">{children}</main>
+        <PageTitleContext.Provider value={setTitleSuffix}>
+          <main className="app-shell__content">{children}</main>
+        </PageTitleContext.Provider>
       </div>
 
       {showLogoutConfirmation && (

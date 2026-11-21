@@ -140,7 +140,8 @@
 }
 
 .admin-users__status {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   font-size: 13px;
@@ -155,11 +156,15 @@
 }
 
 .admin-users__status.is-active {
-  color: #39724b;
+  color: var(--color-status-active);
 }
 
 .admin-users__status.is-inactive {
-  color: #737373;
+  color: #7c7767;
+}
+
+.admin-users__status.is-danger {
+  color: #93000a;
 }
 
 .admin-users__action,
@@ -346,7 +351,7 @@
 /* ── Theme colors on the Users page: statuses and red buttons ───────────── */
 
 .admin-users .admin-users__status.is-active {
-  color: #43664e;
+  color: var(--color-status-active);
 }
 
 .admin-users .admin-users__status.is-inactive {
@@ -387,6 +392,7 @@
 /* Account status toggle: on = active (theme green), off = inactive. */
 .admin-users__toggle {
   position: relative;
+  display: block;
   width: 44px;
   height: 24px;
   flex: 0 0 44px;
@@ -399,8 +405,8 @@
 }
 
 .admin-users__toggle.is-on {
-  border-color: #43664e;
-  background: #43664e;
+  border-color: var(--color-status-active);
+  background: var(--color-toggle-on);
 }
 
 .admin-users__toggle-knob {
@@ -426,10 +432,4 @@
 .admin-users__toggle:disabled {
   opacity: 0.5;
   cursor: wait;
-}
-
-/* Toggle on-state: the theme's yellow, not the active-status green. */
-.admin-users .admin-users__toggle.is-on {
-  border-color: #6d5e0f;
-  background: #6d5e0f;
 }

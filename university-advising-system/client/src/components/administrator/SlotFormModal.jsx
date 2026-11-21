@@ -438,7 +438,7 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-day-select" className="admin-slot-modal__filter-heading">DAY</label>
+              <label htmlFor="slot-day-select" className="admin-slot-modal__filter-heading">Day</label>
               {fieldErrors.day && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.day}</span>
               )}
@@ -459,7 +459,7 @@ export default function SlotFormModal({
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-time-select" className="admin-slot-modal__filter-heading">TIME SLOT</label>
+              <label htmlFor="slot-time-select" className="admin-slot-modal__filter-heading">Time slot</label>
               {fieldErrors.slot && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.slot}</span>
               )}
@@ -487,7 +487,7 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-type-select" className="admin-slot-modal__filter-heading">SECTION TYPE</label>
+              <label htmlFor="slot-type-select" className="admin-slot-modal__filter-heading">Section type</label>
               {fieldErrors.type && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.type}</span>
               )}
@@ -511,7 +511,7 @@ export default function SlotFormModal({
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-group-select" className="admin-slot-modal__filter-heading">GROUP</label>
+              <label htmlFor="slot-group-select" className="admin-slot-modal__filter-heading">Group</label>
               {fieldErrors.groupNumber && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.groupNumber}</span>
               )}
@@ -537,7 +537,7 @@ export default function SlotFormModal({
         {/* 3. Instructor */}
         <div className="admin-slot-modal__filter-section">
           <div className="admin-slot-modal__field-heading-row">
-            <label htmlFor="slot-instructor-select" className="admin-slot-modal__filter-heading">INSTRUCTOR</label>
+            <label htmlFor="slot-instructor-select" className="admin-slot-modal__filter-heading">Instructor</label>
             {fieldErrors.instructor && (
               <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.instructor}</span>
             )}
@@ -565,7 +565,7 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-location-input" className="admin-slot-modal__filter-heading">LOCATION</label>
+              <label htmlFor="slot-location-input" className="admin-slot-modal__filter-heading">Location</label>
             </div>
             <input
               id="slot-location-input"
@@ -583,7 +583,7 @@ export default function SlotFormModal({
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-capacity-input" className="admin-slot-modal__filter-heading">MAX CAPACITY</label>
+              <label htmlFor="slot-capacity-input" className="admin-slot-modal__filter-heading">Max capacity</label>
             </div>
             <input
               id="slot-capacity-input"
