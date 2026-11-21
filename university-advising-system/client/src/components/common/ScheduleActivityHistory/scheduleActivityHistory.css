@@ -1,55 +1,67 @@
-.admin-activity-history {
-  gap: 20px;
-}
-
-.admin-activity-history__heading {
-  align-items: flex-end;
-  flex-direction: row;
-  justify-content: space-between;
-}
-
-.admin-activity-history__heading > div {
+/* Schedule activity history list (administrator and coordinator). Layout only; table, filter bar and tags are shared. */
+.activity-history {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  gap: 16px;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.admin-activity-history__person {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+/* Export icon: bordered and 40px tall like the filter fields, at the right end of the bar. */
+.activity-history .filter-bar .filter-bar__actions {
+  align-self: flex-end !important;
 }
 
-.admin-activity-history__person strong {
-  color: #171717;
-  font-size: 13px;
-  font-weight: 600;
+.activity-history .filter-bar .activity-history__export {
+  width: 40px;
+  height: 40px;
+  border-color: #cdc6b4;
+  background: #ffffff;
 }
 
-.admin-activity-history__person span {
-  color: #737373;
-  font-size: 12px;
+.activity-history .filter-bar .activity-history__export:hover:not(:disabled) {
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
-.admin-activity-history__staff {
-  color: #292929;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.admin-activity-history__error {
-  padding: 14px 16px;
-  border: 1px solid #f1caca;
-  border-radius: 12px;
-  background: #fff8f8;
-  color: #a12c2c;
+.activity-history__state {
+  padding: 16px 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #7c7767;
   font-size: 14px;
+  text-align: center;
 }
 
-@media (max-width: 700px) {
-  .admin-activity-history__heading {
-      align-items: flex-start;
-      flex-direction: column;
-    }
+.activity-history__state.is-error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+  font-weight: 550;
+  text-align: left;
+}
+
+.activity-history__state p {
+  margin: 0 0 12px;
+}
+
+.activity-history__state p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .activity-history .filter-bar {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .activity-history .filter-bar .filter-bar__field--grow {
+    flex: 1 1 100%;
+  }
+
+  .activity-history .filter-bar .filter-bar__field--fixed,
+  .activity-history .filter-bar .filter-bar__field--date {
+    flex: 1 1 120px;
+  }
 }

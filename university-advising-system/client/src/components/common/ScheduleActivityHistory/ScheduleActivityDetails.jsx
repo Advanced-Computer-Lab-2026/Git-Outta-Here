@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
 import { formatRoom } from '../../../utils/formatUtils';
+import { EVENT_LABELS, formatDateTime } from './activityFormat';
 import '../ProfileView/AccountProfileView.css';
 import '../../schedule/adminSchedule.css';
 import './scheduleActivityDetails.css';
@@ -15,21 +16,6 @@ const DEFAULT_PERIODS = [
   { start: '15:45', end: '17:15' },
 ];
 
-const EVENT_LABELS = { PROCESSED: 'Processed', REOPENED: 'Reopened' };
-
-const formatDateTime = (value) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-};
 
 const capitalize = (value) => {
   if (!value) return '—';

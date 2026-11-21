@@ -1,15 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
 import Table from '../Table/Table';
+import SearchBar from '../SearchBar/SearchBar';
+import Filter from '../Filter/Filter';
+import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from './activityFormat';
 import '../../../pages/administrator/adminUsers.css';
 import './scheduleActivityHistory.css';
 
-const formatDate = (value) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
-};
+const EVENT_OPTIONS = [
+  { label: 'All', value: '' },
+  { label: 'Processed', value: 'PROCESSED' },
+  { label: 'Reopened', value: 'REOPENED' },
+];
 
 const localDateStart = (value) => {
   if (!value) return undefined;
@@ -25,6 +28,7 @@ const localDateEndExclusive = (value) => {
   return date.toISOString();
 };
 
+// Spreadsheet apps run text starting with = + - @ as a formula, so those cells are prefixed with a quote.
 const csvCell = (value) => {
   let text = String(value ?? '');
   if (/^[\s]*[=+\-@\t\r]/.test(text)) text = `'${text}`;
@@ -52,7 +56,7 @@ function exportCsv(logs) {
     log.userId?.fullName,
     log.userId?.email,
     formatRole(log.userId?.role),
-    formatAction(log.action),
+    EVENT_LABELS[log.action] || log.action,
     log.scheduleVersion,
     log.createdAt ? new Date(log.createdAt).toISOString() : '',
     log.actionDate ? new Date(log.actionDate).toISOString() : '',
@@ -61,7 +65,7 @@ function exportCsv(logs) {
   const csv = [headers, ...rows]
     .map((row) => row.map(csvCell).join(','))
     .join('\r\n');
-  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -72,52 +76,59 @@ function exportCsv(logs) {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function formatRole(role) {
-  if (!role) return '—';
-  return `${role.charAt(0).toUpperCase()}${role.slice(1).toLowerCase()}`;
-}
-
-function formatAction(action) {
-  return action === 'PROCESSED' ? 'Processed' : 'Reopened';
-}
-
-function ActionBadge({ action }) {
-  const isProcessed = action === 'PROCESSED';
+function DownloadIcon() {
   return (
-    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-danger'}`}>
-      <span aria-hidden="true" />
-      {formatAction(action)}
-    </span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12" />
+      <path d="M7 11l5 5 5-5" />
+      <path d="M5 21h14" />
+    </svg>
   );
 }
 
+// Req. 123 - all processing and reopening actions. Req. 124 / 125 - filter by action and date range,
+// search by student ID or staff name / GUC email (student name added on request). Req. 126 - export what is displayed.
 export default function ScheduleActivityHistory({ role }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // The filters live in the URL, so coming back from a details page restores them.
+  const [searchParams, setSearchParams] = useSearchParams();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [action, setAction] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const [action, setAction] = useState(searchParams.get('event') || '');
+  const [startDate, setStartDate] = useState(searchParams.get('from') || '');
+  const [endDate, setEndDate] = useState(searchParams.get('to') || '');
 
   useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (action) next.set('event', action);
+    if (startDate) next.set('from', startDate);
+    if (endDate) next.set('to', endDate);
+    setSearchParams(next, { replace: true });
+  }, [search, action, startDate, endDate, setSearchParams]);
+
+  const basePath = role === 'administrator' ? '/admin' : '/coordinator';
+  const dateRangeInvalid = Boolean(startDate && endDate && startDate > endDate);
+
+  useEffect(() => {
+    if (dateRangeInvalid) {
+      setLogs([]);
+      setError('');
+      setLoading(false);
+      return undefined;
+    }
+
     let currentRequest = true;
     setLoading(true);
     setError('');
     const timer = window.setTimeout(async () => {
-      if (startDate && endDate && startDate > endDate) {
-        setLogs([]);
-        setError('Start date must be on or before end date.');
-        setLoading(false);
-        return;
-      }
-
-      setLogs([]);
       try {
         const response = await activitylogService.getAll({
           action: action || undefined,
-          search: search.trim() || undefined,
           startDate: localDateStart(startDate),
           endDate: localDateEndExclusive(endDate),
         });
@@ -125,9 +136,14 @@ export default function ScheduleActivityHistory({ role }) {
         if (!Array.isArray(response.data)) {
           throw new Error('The activity history response was invalid.');
         }
-        setLogs(response.data);
+        setLogs(
+          [...response.data].sort(
+            (a, b) => new Date(b.actionDate || 0).getTime() - new Date(a.actionDate || 0).getTime()
+          )
+        );
       } catch (requestError) {
         if (!currentRequest) return;
+        setLogs([]);
         setError(requestError.response?.data?.message || requestError.message || 'Could not load activity history.');
       } finally {
         if (currentRequest) setLoading(false);
@@ -138,9 +154,24 @@ export default function ScheduleActivityHistory({ role }) {
       currentRequest = false;
       window.clearTimeout(timer);
     };
-  }, [action, endDate, search, startDate]);
+  }, [action, endDate, startDate, dateRangeInvalid, reloadKey]);
 
-  const hasFilters = Boolean(search || action || startDate || endDate);
+  // The event and date filters run on the server. Search runs here: the list is already loaded in full,
+  // so it matches the student ID, student name, staff name and staff email as you type.
+  const visibleLogs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return logs;
+    return logs.filter((log) =>
+      [
+        log.studentId?.studentId,
+        log.studentId?.user?.fullName,
+        log.userId?.fullName,
+        log.userId?.email,
+      ].some((value) => String(value || '').toLowerCase().includes(query))
+    );
+  }, [logs, search]);
+
+  const hasFilters = Boolean(search.trim() || action || startDate || endDate);
 
   const clearFilters = () => {
     setSearch('');
@@ -149,15 +180,22 @@ export default function ScheduleActivityHistory({ role }) {
     setEndDate('');
   };
 
+  // "from" (with the filters) lets the details page return here and keep this section highlighted.
+  const openDetails = (log) => {
+    if (log._id) navigate(`${basePath}/activity/${log._id}`, { state: { from: `${basePath}/activity${location.search}` } });
+  };
+
   const columns = [
+    {
+      key: 'actionDate',
+      title: 'Date',
+      nowrap: true,
+      render: formatDateTime,
+    },
     {
       key: 'student',
       title: 'Student',
-      render: (_, log) => (
-        <div className="admin-activity-history__person">
-          <strong>{log.studentId?.user?.fullName || 'Unknown student'}</strong>
-        </div>
-      ),
+      render: (_, log) => log.studentId?.user?.fullName || 'Unknown student',
     },
     {
       key: 'studentId',
@@ -166,166 +204,148 @@ export default function ScheduleActivityHistory({ role }) {
       render: (student) => student?.studentId || '—',
     },
     {
-      key: 'staff',
-      title: 'Staff Member',
-      render: (_, log) => (
-        <div className="admin-activity-history__person admin-activity-history__staff">
-          {log.userId?.fullName || 'Unknown'}
-        </div>
+      key: 'action',
+      title: 'Event',
+      nowrap: true,
+      render: (value) => (
+        <span className={`admin-users__status${value === 'PROCESSED' ? ' is-active' : ' is-danger'}`}>
+          <span aria-hidden="true" />
+          {EVENT_LABELS[value] || value || '—'}
+        </span>
       ),
+    },
+    {
+      key: 'scheduleVersion',
+      title: 'Version',
+      nowrap: true,
+      render: (value) => (value != null ? `Version ${value}` : '—'),
+    },
+    {
+      key: 'userId',
+      title: 'Performed By',
+      nowrap: true,
+      render: (staff) => staff?.fullName || 'Unknown',
     },
     {
       key: 'role',
       title: 'Role',
-      render: (_, log) => formatRole(log.userId?.role),
-    },
-    {
-      key: 'action',
-      title: 'Action',
       nowrap: true,
-      render: (value) => <ActionBadge action={value} />,
-    },
-    {
-      key: 'actionDate',
-      title: 'Action Date',
-      nowrap: true,
-      render: formatDate,
+      render: (_, log) => formatRole(log.userId?.role) || '—',
     },
   ];
 
-  return (
-    <div className="admin-users admin-activity-history">
-      <header className="admin-users__heading admin-activity-history__heading">
-        <div>
-          <p>Overview</p>
-          <h2>Activity History</h2>
-        </div>
-        <button
-          type="button"
-          className="btn btn--accent admin-activity-history__export"
-          onClick={() => exportCsv(logs)}
-          disabled={loading || logs.length === 0}
-        >
-          Export CSV
-        </button>
-      </header>
+  const emptyMessage = hasFilters
+    ? 'No events match these filters.'
+    : 'No schedule has been processed or reopened yet.';
 
-      <section className="admin-users__filters admin-activity-history__filters filter-bar" aria-label="Schedule activity filters">
-        <div className="admin-users__filter-field admin-activity-history__search filter-bar__field filter-bar__field--grow">
+  return (
+    <div className="activity-history">
+      <div className="activity-history__filters filter-bar" aria-label="Schedule activity filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="activity-history-search">Search activity</label>
-          <input
+          <SearchBar
             id="activity-history-search"
-            type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Student ID, staff name, or GUC email"
+            onChange={setSearch}
+            placeholder="Student ID, student name, or staff name"
           />
         </div>
-        <div className="admin-users__filter-field filter-bar__field filter-bar__field--fixed">
-          <label htmlFor="activity-history-action">Action Type:</label>
-          <select
-            id="activity-history-action"
-            value={action}
-            onChange={(event) => setAction(event.target.value)}
-          >
-            <option value="">All Actions</option>
-            <option value="PROCESSED">Processed</option>
-            <option value="REOPENED">Reopened</option>
-          </select>
-        </div>
-        <div className="admin-users__filter-field">
-          <label htmlFor="activity-history-start-date">Start Date:</label>
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Event"
+          options={EVENT_OPTIONS}
+          selected={action}
+          onChange={setAction}
+        />
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="activity-history-start">From:</label>
           <input
-            id="activity-history-start-date"
+            id="activity-history-start"
             type="date"
             value={startDate}
             max={endDate || undefined}
             onChange={(event) => setStartDate(event.target.value)}
           />
         </div>
-        <div className="admin-users__filter-field">
-          <label htmlFor="activity-history-end-date">End Date:</label>
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="activity-history-end">To:</label>
           <input
-            id="activity-history-end-date"
+            id="activity-history-end"
             type="date"
             value={endDate}
             min={startDate || undefined}
             onChange={(event) => setEndDate(event.target.value)}
           />
         </div>
-      </section>
+        <div className="filter-bar__actions">
+          <button
+            type="button"
+            className="icon-btn activity-history__export"
+            title="Export CSV"
+            aria-label="Export the displayed activity history as CSV"
+            onClick={() => exportCsv(visibleLogs)}
+            disabled={loading || visibleLogs.length === 0}
+          >
+            <DownloadIcon />
+          </button>
+        </div>
+      </div>
 
       {hasFilters && (
-        <div className="admin-activity-history__active-filters active-filters" aria-label="Active filters">
+        <div className="active-filters" aria-label="Active filters">
           {search.trim() && (
-            <span className="admin-users__filter-chip active-filters__chip">
+            <span className="active-filters__chip">
               Search: {search.trim()}
-              <button
-                type="button"
-                aria-label="Remove search filter"
-                onClick={() => setSearch('')}
-              >
-                ×
-              </button>
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
             </span>
           )}
           {action && (
-            <span className="admin-users__filter-chip active-filters__chip">
-              Action: {action === 'PROCESSED' ? 'Processed' : 'Reopened'}
-              <button
-                type="button"
-                aria-label="Remove action filter"
-                onClick={() => setAction('')}
-              >
-                ×
-              </button>
+            <span className="active-filters__chip">
+              Event: {EVENT_LABELS[action]}
+              <button type="button" aria-label="Remove event filter" onClick={() => setAction('')}>×</button>
             </span>
           )}
           {startDate && (
-            <span className="admin-users__filter-chip active-filters__chip">
-              Start Date: {formatDate(startDate)}
-              <button
-                type="button"
-                aria-label="Remove start date filter"
-                onClick={() => setStartDate('')}
-              >
-                ×
-              </button>
+            <span className="active-filters__chip">
+              From: {formatDay(startDate)}
+              <button type="button" aria-label="Remove from date" onClick={() => setStartDate('')}>×</button>
             </span>
           )}
           {endDate && (
-            <span className="admin-users__filter-chip active-filters__chip">
-              End Date: {formatDate(endDate)}
-              <button
-                type="button"
-                aria-label="Remove end date filter"
-                onClick={() => setEndDate('')}
-              >
-                ×
-              </button>
+            <span className="active-filters__chip">
+              To: {formatDay(endDate)}
+              <button type="button" aria-label="Remove to date" onClick={() => setEndDate('')}>×</button>
             </span>
           )}
-          <button type="button" className="admin-users__clear-all-chips active-filters__clear" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
       )}
 
-      {error && <div className="admin-activity-history__error" role="alert">{error}</div>}
-      {loading ? (
-        <div className="admin-users__loading">Loading activity history…</div>
-      ) : !error ? (
+      {dateRangeInvalid && (
+        <div className="activity-history__state is-error" role="alert">
+          The start date must be on or before the end date.
+        </div>
+      )}
+
+      {error ? (
+        <div className="activity-history__state is-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn btn--primary" onClick={() => setReloadKey((key) => key + 1)}>
+            Try Again
+          </button>
+        </div>
+      ) : loading ? (
+        <div className="activity-history__state">Loading activity history…</div>
+      ) : !dateRangeInvalid ? (
         <Table
           columns={columns}
-          data={logs}
+          data={visibleLogs}
           keyField="_id"
-          className="admin-users__table admin-activity-history__table"
-          onRowClick={(log) => {
-            if (log._id) {
-              const basePath = role === 'administrator' ? '/admin' : '/coordinator';
-              navigate(`${basePath}/activity/${log._id}`, { state: { from: `${basePath}/activity` } });
-            }
-          }}
+          className="activity-history__table"
+          onRowClick={openDetails}
+          emptyMessage={emptyMessage}
         />
       ) : null}
     </div>

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import activitylogService from '../../services/activitylogService';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
+import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from '../../components/common/ScheduleActivityHistory/activityFormat';
 import './adminUsers.css';
 import './StudentScheduleHistoryPage.css';
 
@@ -15,34 +16,6 @@ const EVENT_OPTIONS = [
   { label: 'Reopened', value: 'REOPENED' },
 ];
 
-const EVENT_LABELS = { PROCESSED: 'Processed', REOPENED: 'Reopened' };
-
-function formatDateTime(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-}
-
-function formatDay(value) {
-  if (!value) return '';
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function formatRole(role) {
-  if (!role) return '';
-  return `${role.charAt(0).toUpperCase()}${role.slice(1).toLowerCase()}`;
-}
 
 // Start of the "from" day and the start of the day after the "to" day, in local time.
 function dayStart(value) {
@@ -69,10 +42,21 @@ export default function StudentScheduleHistoryPage() {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [search, setSearch] = useState('');
-  const [eventType, setEventType] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  // The filters live in the URL, so coming back from a details page restores them.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const [eventType, setEventType] = useState(searchParams.get('event') || '');
+  const [fromDate, setFromDate] = useState(searchParams.get('from') || '');
+  const [toDate, setToDate] = useState(searchParams.get('to') || '');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('q', search.trim());
+    if (eventType) next.set('event', eventType);
+    if (fromDate) next.set('from', fromDate);
+    if (toDate) next.set('to', toDate);
+    setSearchParams(next, { replace: true });
+  }, [search, eventType, fromDate, toDate, setSearchParams]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -139,7 +123,7 @@ export default function StudentScheduleHistoryPage() {
 
   const openDetails = (log) => {
     // "from" lets the details page return here and keep the Students section highlighted.
-    if (log._id) navigate(`/admin/activity/${log._id}`, { state: { from: location.pathname } });
+    if (log._id) navigate(`/admin/activity/${log._id}`, { state: { from: `${location.pathname}${location.search}` } });
   };
 
   const columns = [
@@ -201,7 +185,7 @@ export default function StudentScheduleHistoryPage() {
           selected={eventType}
           onChange={setEventType}
         />
-        <div className="filter-bar__field admin-student-history__date">
+        <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="history-from">From:</label>
           <input
             id="history-from"
@@ -211,7 +195,7 @@ export default function StudentScheduleHistoryPage() {
             onChange={(event) => setFromDate(event.target.value)}
           />
         </div>
-        <div className="filter-bar__field admin-student-history__date">
+        <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="history-to">To:</label>
           <input
             id="history-to"

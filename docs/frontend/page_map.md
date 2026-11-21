@@ -100,7 +100,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `FilterDrawer`, `PlanDetailsDrawer`, `SubmittedPlansView` | `graduationService` |
 | `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
 | `/coordinator/activity/:activityId` | Coordinator | `ScheduleActivityDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ScheduleActivityDetails` | `activitylogService` |
-| `/coordinator/activity` | Coordinator | `ActivityHistoryPage` | `CoordinatorLayout` | `ScheduleActivityHistory`, `Table` | `activitylogService` |
+| `/coordinator/activity` | Coordinator | `ActivityHistoryPage` | `CoordinatorLayout` | `Filter`, `ScheduleActivityHistory`, `SearchBar`, `Table` | `activitylogService` |
 | `/coordinator/profile` | Coordinator | `CoordinatorProfilePage` | `CoordinatorLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
 | `/coordinator/notifications` | Coordinator | `NotificationsView` | `CoordinatorLayout` | `NotificationsView` | – |
 | `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
@@ -138,7 +138,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/notifications` | Administrator | `NotificationsView` | `AdminLayout` | `NotificationsView` | – |
 | `/admin/schedule/:studentId` | Administrator | `WeeklySchedule` (`adminView`) | `AdminLayout` | `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `WeeklySchedule` | `scheduleService` |
 | `/admin/activity/:activityId` | Administrator | `ScheduleActivityDetails` (`role="administrator"`) | `AdminLayout` | `ScheduleActivityDetails` | `activitylogService` |
-| `/admin/activity` | Administrator | `ActivityLog` | `AdminLayout` | `ScheduleActivityHistory`, `Table` | `activitylogService` |
+| `/admin/activity` | Administrator | `ActivityLog` | `AdminLayout` | `Filter`, `ScheduleActivityHistory`, `SearchBar`, `Table` | `activitylogService` |
 | `/admin/extra-hours-financials` | Administrator | `AdminExtraHoursFinancial` | `AdminLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `FilterDrawer`, `Loading`, `Modal`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table` | `extraHoursService` |
 
 ## Shared layout (all portals)
@@ -156,6 +156,7 @@ List pages share one implementation, so search, filters and tables read the same
 
 - **Filter bar**: a `section` or `div` with class `filter-bar` containing `filter-bar__field` children (`--grow` takes the free width, `--fixed` is a 130px dropdown, `--wide` a 200px dropdown) and a `filter-bar__actions` group. Labels sit above the controls. Styles: `styles/components/filter-bar.css`.
 - **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. Styles: `styles/components/filter-drawer.css`.
+- **Date field**: a date input inside a `filter-bar__field--date` (150px, same 40px control look). `/admin/activity`, `/coordinator/activity` and `/admin/students/:id/history` keep their search, event and date filters in the URL (`q`, `event`, `from`, `to`), so coming back from a history entry restores them. Their CSV export is an icon button at the right end of the filter bar.
 - **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear all"), which resets the search and every filter.
 - **Table**: `components/common/Table/Table.jsx` renders `styles/components/table.css`. Columns are `{ key, title, render?, nowrap?, minWidth? }`; every cell is left-aligned. Add `data-table--card` to a table that must keep the roomier card look (used only on the student Weekly Schedule).
 - **Search input**: `SearchBar` (class `search-field`); labelled dropdowns: `Filter` (class `select-filter`).

@@ -51,6 +51,8 @@ function getPageTitle(pathname) {
   if (pathname === '/coordinator/schedule-templates') return 'Group Schedules';
   if (/^\/coordinator\/schedule-templates\/[^/]+\/students$/.test(pathname)) return 'Assign Students';
   if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
+  if (pathname === '/coordinator/activity') return 'Activity History';
+  if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   return 'Coordinator Portal';
 }
 

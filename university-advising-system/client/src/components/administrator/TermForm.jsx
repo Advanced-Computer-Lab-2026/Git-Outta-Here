@@ -329,11 +329,16 @@ export default function TermForm({
         </div>
         <button
           type="button"
-          className="btn btn--primary term-form__suggest"
+          className="icon-btn term-form__suggest"
           onClick={() => applyDates(suggested)}
-          title={`Fill all dates with the usual ${season} schedule`}
+          title={`Suggest dates: fill all dates with the usual ${season} schedule`}
+          aria-label={`Suggest dates: fill all dates with the usual ${season} schedule`}
         >
-          Suggest Dates
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 18h6" />
+            <path d="M10 21.5h4" />
+            <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z" />
+          </svg>
         </button>
       </section>
 
@@ -351,7 +356,7 @@ export default function TermForm({
       </section>
 
       <p className="term-form__hint">
-        Use − and + to move a date by a day, or hold Shift to move it by a week.
+        Press Shift to move all dates by a day, or hold Shift to move them by a week.
       </p>
 
       <div className="term-form__footer">
@@ -359,7 +364,7 @@ export default function TermForm({
           <button type="button" className="btn btn--secondary admin-terms__secondary" onClick={onCancel} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="btn btn--primary term-form__submit" disabled={!canSave}>
+          <button type="submit" className="btn term-form__submit" disabled={!canSave}>
             {saving ? 'Saving…' : mode === 'create' ? 'Create' : 'Save Changes'}
           </button>
         </div>

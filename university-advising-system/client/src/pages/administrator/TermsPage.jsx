@@ -115,6 +115,7 @@ export default function TermsPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
   const initializedFor = useRef(null);
 
   const loadTerms = useCallback(async () => {
@@ -250,6 +251,11 @@ export default function TermsPage() {
     },
   ];
 
+  const visibleTerms = terms.filter((term) => {
+    if (statusFilter === 'all') return true;
+    return isTermActive(term) === (statusFilter === 'active');
+  });
+
   const listError = error ? (
     <div className="admin-terms__notice is-error" role="alert">
       <span>{error}</span>
@@ -309,20 +315,34 @@ export default function TermsPage() {
 
   return (
     <div className="admin-terms">
-      {user?.role === 'administrator' && (
-        <div className="admin-terms__toolbar">
+      <div className="admin-terms__toolbar">
+        <div className="admin-terms__filters" role="group" aria-label="Filter terms by status">
+          {[['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`chip${statusFilter === value ? ' is-active' : ''}`}
+              aria-pressed={statusFilter === value}
+              onClick={() => setStatusFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {user?.role === 'administrator' && (
           <button type="button" className="btn btn--primary admin-terms__create" onClick={openCreatePage}>
             Create Term
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {listError || (authLoading || loading ? loadingNotice : (
         <Table
           columns={columns}
-          data={terms}
+          data={visibleTerms}
           keyField="_id"
           className="admin-terms__table"
+          emptyMessage={statusFilter === 'all' ? 'No academic terms yet.' : `No ${statusFilter} terms.`}
         />
       ))}
     </div>

@@ -79,6 +79,7 @@ university-advising-system/client/
 │   │   │   │   ├── RecentActivityCard.css        # Styles for RecentActivityCard.jsx
 │   │   │   │   └── RecentActivityCard.jsx        # "Recent Activity" card on coordinator and administrator profiles
 │   │   │   ├── ScheduleActivityHistory/          # Activity history list for schedule processing and reopening
+│   │   │   │   ├── activityFormat.js             # Shared labels and date/role formatting for the schedule activity pages
 │   │   │   │   ├── ScheduleActivityDetails.jsx   # Details of one schedule activity entry
 │   │   │   │   ├── scheduleActivityHistory.css   # Styles for scheduleActivityHistory.jsx
 │   │   │   │   └── ScheduleActivityHistory.jsx   # Activity history list for schedule processing and reopening
