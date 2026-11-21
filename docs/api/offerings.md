@@ -73,7 +73,7 @@ Deletes a specific slot.
 ### 8. `PATCH /:id/publish` (or `/publication`)
 Toggles the publication status between `draft` and `published`.
 - **Request Body**: `{ "status": "published" }`
-- **Error Codes**: `409 Conflict` if trying to unpublish an offering that has assigned students.
+- **Error Codes**: `409 Conflict` if trying to unpublish an offering that has assigned students, or whose slots are still listed in a draft schedule (Draft, Ready for Student Review, Ready to Process, Reopened) or a processed schedule (Req. 27). The `details` array names what blocks it. Unpublishing an offering that is already a draft is a no-op. The same check applies to `PUT /:id` with `publicationStatus: "draft"`.
 
 ### 9. `PUT /:id`
 Updates offering details (instructors, eligible groups, status).

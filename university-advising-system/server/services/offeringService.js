@@ -5,6 +5,8 @@ const Course = require('../models/Course');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
+const DraftSchedule = require('../models/DraftSchedule');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 
 class ServiceError extends Error {
   constructor(statusCode, message, details = []) {
@@ -546,6 +548,35 @@ async function deleteSlot(offeringId, slotId) {
   );
 }
 
+/**
+ * Req. 27: an offering cannot be unpublished while that would invalidate a student's schedule.
+ * Blocks when students are assigned to its slots, or when any draft (Draft, Ready for Student Review,
+ * Ready to Process, Reopened) or processed schedule still lists one of its slots.
+ */
+async function assertCanUnpublish(offering) {
+  const slots = await CourseSlot.find({ offering: offering._id });
+  const problems = slots.filter((s) => s.assignedCount > 0).map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`);
+
+  const slotIds = slots.map((s) => s._id);
+  const slotIdStrings = slotIds.map(String);
+  if (slotIds.length) {
+    const [drafts, processed] = await Promise.all([
+      DraftSchedule.countDocuments({ 'slots.slotId': { $in: slotIds } }),
+      ProcessedSchedule.countDocuments({ 'slots.slotId': { $in: slotIdStrings } }),
+    ]);
+    if (drafts) problems.push(`${drafts} draft schedule(s) include this offering's slots.`);
+    if (processed) problems.push(`${processed} processed schedule(s) include this offering's slots.`);
+  }
+
+  if (problems.length) {
+    throw new ServiceError(
+      409,
+      'Cannot unpublish: this offering is used by active or processed schedules. Remove it from those schedules first.',
+      problems
+    );
+  }
+}
+
 async function updatePublicationStatus(id, status) {
   if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
   if (!CourseOffering.PUBLICATION_STATUSES.includes(status)) {
@@ -555,16 +586,7 @@ async function updatePublicationStatus(id, status) {
   const offering = await CourseOffering.findById(id);
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
-  if (status === 'draft') {
-    const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
-    if (assignedSlots.length) {
-      throw new ServiceError(
-        409,
-        'Cannot unpublish: Students are assigned to slots. Unassign students first.',
-        assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
-      );
-    }
-  }
+  if (status === 'draft' && offering.publicationStatus === 'published') await assertCanUnpublish(offering);
 
   offering.publicationStatus = status;
   await offering.save();
@@ -608,14 +630,7 @@ async function updateOffering(id, updateData) {
       throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
     }
     if (publicationStatus === 'draft' && offering.publicationStatus === 'published') {
-      const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
-      if (assignedSlots.length) {
-        throw new ServiceError(
-          409,
-          'Cannot unpublish: Students are assigned to slots. Unassign students first.',
-          assignedSlots.map((s) => `${describe(s)} has ${s.assignedCount} assigned student(s).`)
-        );
-      }
+      await assertCanUnpublish(offering);
     }
     offering.publicationStatus = publicationStatus;
   }

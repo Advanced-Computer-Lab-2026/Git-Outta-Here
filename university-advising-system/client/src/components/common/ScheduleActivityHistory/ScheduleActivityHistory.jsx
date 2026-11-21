@@ -248,7 +248,7 @@ export default function ScheduleActivityHistory({ role }) {
             id="activity-history-search"
             value={search}
             onChange={setSearch}
-            placeholder="Student ID, student name, or staff name"
+            placeholder="Student ID, student name, staff name or email"
           />
         </div>
         <Filter

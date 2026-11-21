@@ -293,6 +293,9 @@ export default function StudentDetailsPage() {
                                 {slot && (
                                   <div className="admin-schedule__slot">
                                     <strong>{slot.courseCode}</strong>
+                                    {slot.courseName && (
+                                      <span className="admin-schedule__slot-name">{slot.courseName}</span>
+                                    )}
                                     <span>{slot.componentType}</span>
                                     <span>{slot.room}</span>
                                   </div>

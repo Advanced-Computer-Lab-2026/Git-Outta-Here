@@ -4,3 +4,10 @@
   height: 240px;
   border-radius: 8px;
 }
+
+/* Course name under the code in a schedule cell (Req. 31: code and name). */
+.acct-page .admin-schedule__slot .admin-schedule__slot-name {
+  color: var(--color-body-warm);
+  font-weight: 500;
+  text-transform: none;
+}
