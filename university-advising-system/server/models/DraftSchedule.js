@@ -47,6 +47,15 @@ const DraftScheduleSchema = new mongoose.Schema({
     decidedAt:   { type: Date, default: null },
     decidedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
+  // The draft as it stood when it was last saved on purpose: Save draft, Mark ready for review or Process.
+  // Builder edits write courses/slots above as they are made; this copy changes only on those actions.
+  // The administrator's read-only view of an advising draft shows this copy, not the work in progress.
+  savedCopy: {
+    courses: { type: [DraftCourseSchema], default: undefined },
+    slots:   { type: [SlotSchema], default: undefined },
+    savedAt: { type: Date, default: null },
+    savedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  },
 }, { timestamps: true });
 
 // Ensure a student has only one active draft per term

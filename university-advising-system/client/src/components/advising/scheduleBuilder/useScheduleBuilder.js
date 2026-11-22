@@ -36,6 +36,10 @@ const toCreditHours = (raw) => {
     totalAllowedHours: raw.totalAllowedHours ?? allowed + extra,
     remainingHours: raw.remainingCreditHours ?? raw.remainingHours ?? 0,
     isOverLimit: raw.isOverLimit ?? false,
+    // Req. 60: the project is planned for this term, so the allowance is the project and every other
+    // course is extra hours. An advisor adds courses within approved extra hours; a coordinator's course
+    // goes on the automatic extra-hours request, so it is not capped.
+    bachelorPlanned: Boolean(raw.bachelorPlanned),
   };
 };
 
@@ -434,11 +438,10 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
   );
   const mandatoryResolved = unresolvedMandatory.length === 0;
 
-  // Which screen to open: Slots for a processed schedule, or once a draft exists, every mandatory course
-  // is resolved and the draft has a course; otherwise Mandatory courses, which also offers Create Draft.
-  const initialScreen = isProcessed || (draftExists && mandatoryResolved && draftCourses.length > 0)
-    ? 'SLOTS'
-    : 'MANDATORY';
+  // Which screen to open: the processed view for a processed schedule; otherwise always Mandatory courses,
+  // so the builder is walked step by step (Mandatory -> Eligible -> Slots) even when the draft already has
+  // courses and slots. Mandatory courses also offers Create Draft.
+  const initialScreen = isProcessed ? 'SLOTS' : 'MANDATORY';
 
   // ---------------------------------------------------------------- course actions
   // The page switches to the open-draft state at once (placeholder draft, status Draft); the server's
@@ -482,14 +485,15 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
 
   const addMandatoryCourse = useCallback((course) => {
     const hours = Number(course.creditHours) || 0;
-    if (hoursRef.current.remainingHours < hours) {
+    const uncapped = hoursRef.current.bachelorPlanned && userRole === 'COORDINATOR';
+    if (!uncapped && hoursRef.current.remainingHours < hours) {
       return Promise.resolve({ ok: false, error: `${course.courseCode} needs ${hours} credit hours; only ${hoursRef.current.remainingHours} remain.` });
     }
     const entries = [mandatoryEntry(course)];
     return run(() => saveWithMandatory(entries), 'Could not add the course.', {
       change: addCoursesChange(entries),
     });
-  }, [run, saveWithMandatory]);
+  }, [run, saveWithMandatory, userRole]);
 
   // The row shows "Removal pending" at once; the list and the workflow status reload behind it.
   const requestRemoval = useCallback((courseId, reason) => run(
@@ -598,8 +602,9 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     );
   }, [run, studentId]);
 
-  // The checkbox and term change at once; the saved decision is put on the confirmed draft when the
-  // server answers (nothing else reloads).
+  // The switch and term change at once; the saved decision is put on the confirmed draft when the
+  // server answers. The draft then reloads behind it: the allowance (Req. 60) and the workflow status (the
+  // bachelor extra-hours request) follow the decision.
   const saveBachelorDecision = useCallback((takeProject, projectTerm) => {
     const decision = { takeProject, projectTerm: takeProject ? projectTerm : null };
     return run(async () => {
@@ -612,17 +617,10 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
       return saved;
     }, 'Could not save the bachelor decision.', {
       change: { apply: (d) => ({ ...d, bachelorDecision: { ...(d?.bachelorDecision || {}), ...decision } }) },
+      after: ['draft', 'student'],
     });
   }, [run, studentId]);
 
-  const addBachelorProject = useCallback(
-    () => run(
-      () => advisorService.addBachelorProject(studentId, { term: termRef.current, academicTerm: termRef.current }),
-      'Could not add the bachelor project.',
-      { after: ['draft', 'student'] }
-    ),
-    [run, studentId]
-  );
 
   // ---------------------------------------------------------------- slot actions
   // Req. 75: slots of one course with remaining capacity, cached per course until the next reload.
@@ -716,13 +714,15 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
   }, [studentId]);
 
   // Save draft: stores the schedule as it stands (every change is already saved as it is made; this
-  // waits for those writes, then confirms the whole draft and keeps the status at Draft).
+  // waits for those writes, then confirms the whole draft and keeps the status at Draft). `saveCopy`
+  // also makes it the draft's saved copy, the version the administrator's read-only view shows.
   const saveDraft = useCallback(
     () => run(() => {
       const base = serverDraftRef.current || {};
       return advisorService.saveDraftSchedule(studentId, {
         term: termRef.current,
         draftData: { courses: base.courses || [], slots: base.slots || [] },
+        saveCopy: true,
       });
     }, 'Could not save the draft.', { background: true, after: ['student'] }),
     [run, studentId]
@@ -795,7 +795,6 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     addEligibleCourse,
     removeCourse,
     saveBachelorDecision,
-    addBachelorProject,
     loadCourseSlots,
     assignSlot,
     changeSlot,

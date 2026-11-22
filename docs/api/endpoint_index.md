@@ -164,7 +164,7 @@ Details: [scheduling.md](scheduling.md)
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
 | POST | `/api/schedules/assign-group` | COORDINATOR | `assignGroup` |
-| GET | `/api/schedules/available-groups` | COORDINATOR | `getAvailableGroups` |
+| GET | `/api/schedules/available-groups` | COORDINATOR, STUDENT | `getAvailableGroups` |
 | POST | `/api/schedules/reminders/evaluate` | COORDINATOR, ADMINISTRATOR | `evaluateAdvisingReminders` |
 | GET | `/api/schedules/swaps/my` | STUDENT | `getMySwapRequests` |
 | POST | `/api/schedules/swaps` | STUDENT | `createSwapRequest` |

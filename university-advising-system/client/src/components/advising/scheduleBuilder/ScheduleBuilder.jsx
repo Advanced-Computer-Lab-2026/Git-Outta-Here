@@ -28,9 +28,10 @@ function BuilderSkeleton() {
   );
 }
 
-// The page lives in the URL (?studentId=<id>&page=eligible|slots; no page = mandatory courses), so the
-// browser and the top bar Back button can move between the builder pages.
-const PAGE_TO_SCREEN = { eligible: 'ELIGIBLE', slots: 'SLOTS' };
+// The page lives in the URL (?studentId=<id>&page=eligible|slots|processed; no page = mandatory courses),
+// so the browser and the top bar Back button can move between the builder pages. A processed schedule has
+// its own page value: it is not a step of the draft flow, so Back from it returns to the advisee list.
+const PAGE_TO_SCREEN = { eligible: 'ELIGIBLE', slots: 'SLOTS', processed: 'SLOTS' };
 const SCREEN_TO_PAGE = { ELIGIBLE: 'eligible', SLOTS: 'slots' };
 
 function StudentBuilder({ studentId, userRole }) {
@@ -47,16 +48,22 @@ function StudentBuilder({ studentId, userRole }) {
     setSearchParams(nextPage ? { studentId, page: nextPage } : { studentId }, { replace });
   };
 
-  // Top bar: "<student name> · Courses" on the course pages, "<student name> · Schedule" on the slots page.
+  // Top bar: "Courses · <student name>" on the course pages, "Schedule · <student name>" on the slots page.
   const studentName = student?.fullName || student?.user?.fullName || '';
-  usePageTitle(studentName && screen ? `${studentName} · ${screen === 'SLOTS' ? 'Schedule' : 'Courses'}` : '');
+  usePageTitle(studentName && screen ? `${screen === 'SLOTS' ? 'Schedule' : 'Courses'} · ${studentName}` : '');
 
-  // Without a page in the URL, the first page comes from the loaded data (Slots for a processed schedule
-  // or settled courses); it replaces the URL entry so Back does not return to an empty page.
+  // Without a page in the URL the builder opens on Mandatory courses (step by step), except a processed
+  // schedule, which opens its processed page; that replaces the URL entry so Back does not return to an
+  // empty page. A processed schedule reached as page=slots is relabelled too, so Back skips the draft pages.
   useEffect(() => {
-    if (loading || page || initialScreen !== 'SLOTS') return;
+    if (loading) return;
+    if (isProcessed && (!page || page === 'slots')) {
+      setSearchParams({ studentId, page: 'processed' }, { replace: true });
+      return;
+    }
+    if (page || initialScreen !== 'SLOTS') return;
     setSearchParams({ studentId, page: 'slots' }, { replace: true });
-  }, [loading, page, initialScreen, studentId, setSearchParams]);
+  }, [loading, page, initialScreen, isProcessed, studentId, setSearchParams]);
 
   if (loading && !screen) return <BuilderSkeleton />;
   if (loadError) return <Notice variant="error">{loadError}</Notice>;

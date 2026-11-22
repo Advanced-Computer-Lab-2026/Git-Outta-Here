@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { advisorService } from '../../../services/advisorService';
 import { studentService } from '../../../services/studentService';
 import { formatDateTime } from '../../../utils/dateUtils';
 import {
@@ -13,35 +12,6 @@ import WeeklySchedule from '../../schedule/WeeklySchedule';
 import { useToast } from '../../../context/ToastContext';
 import './StudentDetailsView.css';
 
-import './StudentDetailsView.css';
-// Bachelor Project rules — mirrors backend HUMANITIES_COURSE_CODES + validateBachelorProjectConstraints
-const HUMANITIES_COURSE_CODES = [
-  'DE 101', 'DE 202', 'DE 303', 'DE 404',
-  'HUMA 1001', 'MNGT 601',
-];
-
-const isHumanitiesCourse = (course) => {
-  const code = (course?.courseCode || '').toUpperCase();
-  const name = (course?.courseName || '').toLowerCase();
-  return (
-    HUMANITIES_COURSE_CODES.includes(code) ||
-    name.includes('seminar') ||
-    name.includes('introduction to management') ||
-    name.includes('project management') ||
-    name.includes('german')
-  );
-};
-
-// Given "Winter 2026" → [{ value: 'Winter 2026' }, { value: 'Spring 2026' }]
-const buildBachelorTermOptions = (currentTermName) => {
-  const match = (currentTermName || '').match(/([A-Za-z]+)\s*(\d{4})/);
-  const year = match ? match[2] : String(new Date().getFullYear());
-  return [
-    { value: `Winter ${year}`, label: `Winter ${year}` },
-    { value: `Spring ${year}`, label: `Spring ${year}` },
-  ];
-};
-
 const displayValue = (value) => {
   if (value === null || value === undefined || value === '') return '—';
   return value;
@@ -52,122 +22,6 @@ const displayDate = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
 };
-
-function BachelorProjectModal({
-  isOpen,
-  onClose,
-  student,
-  fallbackId,
-  passedCreditHours,
-  bachelorTermOptions,
-  bachelorTerm,
-  setBachelorTerm,
-  bachelorCurrentTerm,
-  totalCourseCount,
-  coreCount,
-  humanitiesCount,
-  bachelorRuleViolations,
-  bachelorError,
-  bachelorSubmitting,
-  onSubmit,
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="student-details__modal-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !bachelorSubmitting) onClose();
-      }}
-    >
-      <div className="student-details__modal-card" role="dialog" aria-modal="true" aria-labelledby="bachelor-modal-title">
-        <div className="student-details__modal-head">
-          <h3 id="bachelor-modal-title">Add Bachelor Project</h3>
-          <button
-            type="button"
-            className="student-details__modal-close"
-            onClick={onClose}
-            disabled={bachelorSubmitting}
-            aria-label="Close modal"
-            title="Close"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="student-details__modal-body">
-          <div className="student-details__modal-summary">
-            <div><strong>Student:</strong> {student?.fullName}</div>
-            <div><strong>ID:</strong> {student?.studentId || fallbackId}</div>
-            <div><strong>Passed Credit Hours:</strong> {passedCreditHours}</div>
-          </div>
-
-          <div>
-            <div className="student-details-view__div-1">
-              Select term for Bachelor Project
-            </div>
-            <div className="student-details__modal-terms">
-              {bachelorTermOptions.map((opt) => {
-                const selected = bachelorTerm === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setBachelorTerm(opt.value)}
-                    className={`student-details__btn ${selected ? 'student-details__btn--dark' : 'student-details__btn--ghost'}`}
-                    aria-pressed={selected}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="student-details-view__div-2">
-              Only Winter or Spring of the current term&apos;s year ({bachelorCurrentTerm}) is allowed.
-            </div>
-          </div>
-
-          <div className="student-details__modal-rules">
-            <strong>Bachelor Project Rules</strong>
-            <ul>
-              <li>Up to <strong>four courses total</strong> with the project (currently {totalCourseCount}).</li>
-              <li>At most <strong>two core courses</strong> (currently {coreCount}).</li>
-              <li>At most <strong>two humanities courses</strong> (currently {humanitiesCount}).</li>
-              <li>Humanities = German courses, Seminar, Introduction to Management, Project Management.</li>
-              <li>Humanities are treated as <strong>extra hours</strong> and follow the extra-hours approval &amp; payment flow.</li>
-            </ul>
-          </div>
-
-          {bachelorError && <div className="student-details__error">{bachelorError}</div>}
-        </div>
-
-        <div className="student-details__modal-foot">
-          <button
-            type="button"
-            className="student-details__btn student-details__btn--ghost"
-            onClick={onClose}
-            disabled={bachelorSubmitting}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="student-details__btn student-details__btn--accent"
-            disabled={bachelorSubmitting || !bachelorTerm || bachelorRuleViolations.length > 0}
-            onClick={() => onSubmit(bachelorTerm)}
-          >
-            {bachelorSubmitting ? 'Adding…' : 'Confirm & Add Project'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const isActiveAdvisor = (advisor) =>
-  advisor.status === 'ACTIVE'
-  && advisor.user?.status === 'ACTIVE'
-  && Boolean(advisor.user?.registeredStaff);
 
 function AssignAdvisorModal({
   isOpen,
@@ -308,7 +162,6 @@ function buildDossierSections({
   statusLoading,
   statusError,
   isCoordinator,
-  bachelorSectionProps,
   advisorAction,
 }) {
   const isAdvising = String(student.studentType || '').trim().toUpperCase() === 'ADVISING';
@@ -391,10 +244,6 @@ function buildDossierSections({
                 ? `${advisingStatus.creditHourAllowance} hours`
                 : '—',
           },
-          {
-            label: 'Bachelor Project Eligibility',
-            value: advisingStatus.bachelorProjectEligibility ? 'Eligible' : 'Not Eligible',
-          },
           ...workflowFields,
         ],
       });
@@ -437,79 +286,6 @@ function buildDossierSections({
     });
   }
 
-  if (
-    isCoordinator &&
-    advisingStatus?.bachelorProjectEligibility &&
-    !bachelorSectionProps.bachelorProjectAlreadyAdded
-  ) {
-    const {
-      bachelorRuleViolations,
-      bachelorCurrentTerm,
-      bachelorTermOptions,
-      canAddBachelorProject,
-      totalCourseCount,
-      coreCount,
-      humanitiesCount,
-      onOpenModal,
-    } = bachelorSectionProps;
-
-    const currentYear = bachelorCurrentTerm.split(' ').slice(-1)[0];
-
-    sections.push({
-      key: 'bachelor-project',
-      title: 'Bachelor Project Eligibility',
-      content: (
-        <div
-          className={`student-details__bachelor-box${
-            bachelorRuleViolations.length > 0 ? ' student-details__bachelor-box--blocked' : ''
-          }`}
-        >
-          <div className="student-details__bachelor-head">
-            <div>
-              <span className="student-details__bachelor-tag">Bachelor Project</span>
-              <div className="student-details__bachelor-title">Eligible for Bachelor Project</div>
-              <div className="student-details__bachelor-sub">
-                Must be taken in Winter or Spring of {currentYear}.
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="student-details__btn student-details__btn--dark"
-              onClick={() => onOpenModal(bachelorTermOptions[0].value)}
-              disabled={!canAddBachelorProject}
-              title={
-                bachelorRuleViolations[0] ||
-                `Add Bachelor Project (choose Winter or Spring ${currentYear})`
-              }
-            >
-              + Add Bachelor Project
-            </button>
-          </div>
-
-          <div className="student-details__bachelor-meter">
-            <span><strong>{totalCourseCount}/4</strong> courses in draft</span>
-            <span><strong>{coreCount}/2</strong>of which are core</span>
-            <span><strong>{humanitiesCount}/2</strong>of which are humanities</span>
-          </div>
-
-          {bachelorRuleViolations.length > 0 && (
-            <ul className="student-details__bachelor-errors">
-              {bachelorRuleViolations.map((violation, index) => (
-                <li key={index}>{violation}</li>
-              ))}
-            </ul>
-          )}
-
-          <p className="student-details__bachelor-note">
-            Humanities (German courses, Seminar, Introduction to Management, Project Management) count
-            as extra hours and follow the extra-hours approval and payment flow.
-          </p>
-        </div>
-      ),
-    });
-  }
-
   return sections;
 }
 
@@ -531,7 +307,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const [statusError, setStatusError] = useState('');
 
   // Coordinator-specific states
-  const [scheduleRefreshKey, setScheduleRefreshKey] = useState(0);
   const [showAllAdvisors, setShowAllAdvisors] = useState(false);
 
   // Coordinator Advisor Assignment states
@@ -543,48 +318,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
   const [advisorAssignBusyId, setAdvisorAssignBusyId] = useState('');
   const { showSuccess } = useToast();
   const [advisorAssignError, setAdvisorAssignError] = useState('');
-
-  // Coordinator Bachelor Project states
-  const [bachelorModalOpen, setBachelorModalOpen] = useState(false);
-  const [bachelorTerm, setBachelorTerm] = useState('');
-  const [bachelorSubmitting, setBachelorSubmitting] = useState(false);
-  const [bachelorError, setBachelorError] = useState('');
-  const [bachelorProjectAlreadyAdded, setBachelorProjectAlreadyAdded] = useState(false);
-  const [draftedCourses, setDraftedCourses] = useState([]);
-
-  const loadBachelorContext = useCallback(async () => {
-    if (!isCoordinator) return;
-    try {
-      const res = await advisorService.getDraftSchedule(id);
-      const draft = res?.data?.draft || res?.data || null;
-      const courses = [
-        ...(draft?.courses || []).map((c) => ({
-          courseCode: c.course?.courseCode || c.courseCode,
-          courseName: c.course?.courseName || c.courseName,
-          creditHours: c.course?.creditHours || c.creditHours || 4,
-        })),
-        ...(draft?.slots || []).map((s) => ({
-          courseCode: s.courseCode,
-          courseName: s.courseName,
-          creditHours: s.creditHours || 4,
-        })),
-      ];
-
-      const seen = new Set();
-      const uniqueCourses = courses.filter((c) => {
-        if (!c.courseCode || seen.has(c.courseCode)) return false;
-        seen.add(c.courseCode);
-        return true;
-      });
-
-      setDraftedCourses(uniqueCourses);
-      setBachelorProjectAlreadyAdded(
-        uniqueCourses.some((c) => (c.courseCode || '').toUpperCase() === 'BACH801')
-      );
-    } catch (err) {
-      console.warn('Could not load bachelor project context:', err);
-    }
-  }, [id, isCoordinator]);
 
   useEffect(() => {
     setShowAllAdvisors(false);
@@ -631,12 +364,11 @@ export default function StudentDetailsView({ role = 'administrator' }) {
     };
 
     fetchDetails();
-    loadBachelorContext();
 
     return () => {
       isCurrent = false;
     };
-  }, [id, isCoordinator, loadBachelorContext]);
+  }, [id]);
 
   const handleOpenAdvisorModal = async () => {
     setAdvisorModalOpen(true);
@@ -677,65 +409,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
       setAdvisorAssignBusyId('');
     }
   };
-
-  const handleAddBachelorProject = async (termOverride) => {
-    const targetTerm =
-      termOverride ||
-      advisingStatus?.currentTerm ||
-      advisingStatus?.academicTerm ||
-      `Winter ${new Date().getFullYear()}`;
-    setBachelorSubmitting(true);
-    setBachelorError('');
-    try {
-      await advisorService.addBachelorProject(id, {
-        term: targetTerm,
-        academicTerm: targetTerm,
-      });
-      showSuccess(`The project is in this student's draft schedule for ${targetTerm}.`, 'Bachelor Project added');
-      setBachelorProjectAlreadyAdded(true);
-      await loadBachelorContext();
-      setScheduleRefreshKey((prev) => prev + 1);
-      setBachelorModalOpen(false);
-    } catch (err) {
-      setBachelorError(err.response?.data?.message || 'Failed to add Bachelor Project.');
-    } finally {
-      setBachelorSubmitting(false);
-    }
-  };
-
-  const draftCoursesList = draftedCourses.filter(
-    (c) => (c.courseCode || '').toUpperCase() !== 'BACH801'
-  );
-  const totalCourseCount = draftCoursesList.length;
-  const coreCount = draftCoursesList.filter((c) => !isHumanitiesCourse(c)).length;
-  const humanitiesCount = draftCoursesList.filter((c) => isHumanitiesCourse(c)).length;
-
-  const bachelorRuleViolations = [];
-  if (totalCourseCount >= 4) {
-    bachelorRuleViolations.push(
-      `Maximum of four courses total with the project. Draft has ${totalCourseCount}.`
-    );
-  }
-  if (coreCount > 2) {
-    bachelorRuleViolations.push(`Maximum of two core courses allowed. Draft has ${coreCount}.`);
-  }
-  if (humanitiesCount > 2) {
-    bachelorRuleViolations.push(
-      `Maximum of two humanities courses allowed. Draft has ${humanitiesCount}.`
-    );
-  }
-
-  const bachelorCurrentTerm =
-    advisingStatus?.currentTerm ||
-    advisingStatus?.academicTerm ||
-    `Winter ${new Date().getFullYear()}`;
-  const bachelorTermOptions = buildBachelorTermOptions(bachelorCurrentTerm);
-  const passedCreditHours =
-    student?.passedCreditHours ?? advisingStatus?.passedCreditHours ?? 0;
-  const canAddBachelorProject =
-    Boolean(advisingStatus?.bachelorProjectEligibility) &&
-    !bachelorProjectAlreadyAdded &&
-    bachelorRuleViolations.length === 0;
 
   const header = student
     ? {
@@ -781,21 +454,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
         statusError,
         isCoordinator,
         advisorAction,
-        bachelorSectionProps: {
-          bachelorProjectAlreadyAdded,
-          bachelorRuleViolations,
-          bachelorCurrentTerm,
-          bachelorTermOptions,
-          canAddBachelorProject,
-          totalCourseCount,
-          coreCount,
-          humanitiesCount,
-          onOpenModal: (defaultTerm) => {
-            setBachelorTerm(defaultTerm);
-            setBachelorError('');
-            setBachelorModalOpen(true);
-          },
-        },
       })
     : [];
 
@@ -862,7 +520,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
             <div className="profile-dossier__section">
               <h4 className="profile-dossier__section-title">Weekly Schedule</h4>
               <WeeklySchedule
-                key={scheduleRefreshKey}
                 adminView
                 studentId={student.studentId}
                 embedded
@@ -954,24 +611,6 @@ export default function StudentDetailsView({ role = 'administrator' }) {
             busyAdvisorId={advisorAssignBusyId}
             assignError={advisorAssignError}
             onAssign={handleAssignAdvisor}
-          />
-          <BachelorProjectModal
-            isOpen={bachelorModalOpen}
-            onClose={() => setBachelorModalOpen(false)}
-            student={student}
-            fallbackId={id}
-            passedCreditHours={passedCreditHours}
-            bachelorTermOptions={bachelorTermOptions}
-            bachelorTerm={bachelorTerm}
-            setBachelorTerm={setBachelorTerm}
-            bachelorCurrentTerm={bachelorCurrentTerm}
-            totalCourseCount={totalCourseCount}
-            coreCount={coreCount}
-            humanitiesCount={humanitiesCount}
-            bachelorRuleViolations={bachelorRuleViolations}
-            bachelorError={bachelorError}
-            bachelorSubmitting={bachelorSubmitting}
-            onSubmit={handleAddBachelorProject}
           />
         </>
       )}

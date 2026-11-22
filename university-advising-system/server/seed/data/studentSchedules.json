@@ -865,11 +865,11 @@
         "courseCode": "MATH 301",
         "courseName": "Mathematics III",
         "componentType": "tutorial",
-        "groupNumber": "1",
-        "day": "Sunday",
+        "groupNumber": "3",
+        "day": "Wednesday",
         "startTime": "10:00",
         "endTime": "11:30",
-        "room": "C5.201",
+        "room": "C5.203",
         "instructor": "Eng. Tarek Mansour"
       },
       {

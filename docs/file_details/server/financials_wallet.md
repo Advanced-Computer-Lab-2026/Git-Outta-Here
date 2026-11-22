@@ -31,7 +31,7 @@ All routes pass `authMiddleware`; `roleMiddleware` is applied as shown.
 
 ### 2. Controllers
 #### `extraHoursController.js`
-- `create(req, res, next)` (Req. 83): requires the caller to be the student's assigned advisor, rejects probation students, enforces the extra-hour limit (3 hours above the semester allowance, or 34 in total for semesters 9-10; the allowance comes from `advisingService.calculateCreditHourAllowance`), prices each course (EGP 800 new, EGP 1,000 repeated), saves a `PENDING` request, recalculates the student's workflow status and notifies the coordinators.
+- `create(req, res, next)` (Req. 83): requires the caller to be the student's assigned advisor, rejects probation students, enforces the extra-hour limit (3 hours above the semester allowance, or 34 in total for semesters 9-10; the allowance comes from `advisingService.calculateCreditHourAllowance`; with the bachelor project planned for the term, Req. 60, this limit is replaced by `advisingService.assertBachelorLimits` over the draft's and the requested courses), prices each course (EGP 800 new, EGP 1,000 repeated), saves a `PENDING` request, recalculates the student's workflow status and notifies the coordinators.
 - `getAll`, `getMyRequests`, `getMySettlementHistory`, `getFinancialRecords`, `getById` (Req. 84-90, 97, 101): read models; students are always scoped to their own records.
 - `update(req, res, next)` (Req. 87): coordinator decision; only a `PENDING` request; approval sets `settlementStatus` to `Awaiting Payment Choice`; notifies the student.
 - `withdrawRequest` (Req. 96): the requesting advisor withdraws a `PENDING` request.
@@ -54,7 +54,7 @@ All routes pass `authMiddleware`; `roleMiddleware` is applied as shown.
 The financial rules live in the controllers; `advisingService.calculateCreditHourAllowance` supplies the allowance, `advisingService.refreshWorkflowStatus` recalculates the student's workflow status after every change, and `notificationService` / `notificationTemplates` send the notifications.
 
 ### 4. Models
-- **`ExtraHoursRequest.js`**: the request, itemized cost, `status`, `settlementOption`, `settlementStatus`, `isApplied`, `refundHistory`, `decisionHistory`.
+- **`ExtraHoursRequest.js`**: the request, itemized cost, `status`, `settlementOption`, `settlementStatus`, `bachelorCourses` (Req. 60: raised automatically for the courses taken with the bachelor project, see `advisingService.syncBachelorExtraHours`), `isApplied`, `refundHistory`, `decisionHistory`.
 - **`Payment.js`**: a completed payment (method, reference, amount, gateway metadata without card numbers).
 - **`Wallet.js`**, **`WalletTransaction.js`**: balance and ledger (`payment`, `debit`, `refund`).
 - **`DeferredCharge.js`**: a charge added to the next installment (`OUTSTANDING` or `CANCELLED`, with an installment reference).

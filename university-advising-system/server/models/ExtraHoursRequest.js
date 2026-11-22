@@ -69,6 +69,12 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
     enum: [...SETTLEMENT_STATUSES, null],
     default: null
   },
+  // Req. 60 — raised automatically for the courses taken with the bachelor project (they are extra hours);
+  // kept in step with the draft by advisingService.syncBachelorExtraHours.
+  bachelorCourses: {
+    type: Boolean,
+    default: false
+  },
   isApplied: {
     type: Boolean,
     default: false

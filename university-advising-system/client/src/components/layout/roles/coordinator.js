@@ -59,6 +59,8 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
   if (pathname === '/coordinator/activity') return 'Activity History';
   if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
+  if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
+  if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
   return 'Coordinator Portal';
 }
 
@@ -78,6 +80,8 @@ const coordinatorShellConfig = {
   onBack: ({ navigate, pathname, search }) => {
     const builderTarget = scheduleBuilderBackTarget('/coordinator/schedule-builder', pathname, search);
     if (builderTarget) navigate(builderTarget);
+    // A removal request details page goes back to the request list, even when opened from a notification.
+    else if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/mandatory-removal');
     else if (window.history.state && window.history.state.idx > 0) navigate(-1);
     else navigate('/coordinator/dashboard');
   },

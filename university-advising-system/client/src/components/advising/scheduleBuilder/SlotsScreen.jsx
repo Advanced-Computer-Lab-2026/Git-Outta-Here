@@ -2,16 +2,21 @@
 // A top card with the course dropdown on the left and Save draft beside the review action on the right,
 // then two weekly grids laid out like the group-schedule (template) builder: Available slots of the
 // selected course and the student's Schedule. Clicking an available slot assigns it, or replaces the
-// course's slot of the same component; × on a scheduled slot removes it. Validation issues are listed
-// under the Schedule grid. The student's latest scheduling preferences show as lines on the axes
-// of the Available grid (green for preferred days and times, red for avoided ones); a Student
-// preferences card before that grid lists their priority order, ideal days off, preferred groups, note
-// and last update.
-import React, { useEffect, useMemo, useState } from 'react';
+// course's slot of the same component; × on a scheduled slot removes it. Validation issues show in a
+// dialog when Send for review is pressed, as short bullets. The student's latest scheduling preferences
+// stay on the Available grid itself, not in a card: lines on its axes (green for preferred days and
+// times, red for avoided ones), a star beside the group number of a preferred group, and a muted
+// "Day off" under each ideal day off. The ? beside the grid's title opens a small panel with their
+// priority ranking, note, a key to the marks and the last update. Back from this page asks to save the
+// draft first when slots changed since the last save.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import TemplateGrid from '../../schedule/TemplateGrid';
 import { formatRoom } from '../../../utils/formatUtils';
 import { useToast } from '../../../context/ToastContext';
-import { BACHELOR_PROJECT_CODE } from './courseRules';
+import { useBackGuard } from '../../layout/PageTitleContext';
+import { HelpIcon, StarIcon } from '../../common/Icons/Icons';
+import { BACHELOR_PROJECT_CODE, bachelorCounts, bachelorLimitIssues } from './courseRules';
 import preferenceMarks from './preferenceMarks';
 import '../../../pages/administrator/adminOfferings.css';
 import '../../schedule/adminSchedule.css';
@@ -33,7 +38,102 @@ const typeLabel = (slot) => {
 const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
 
 // Statuses in which the student has the schedule (Req. 80): nothing to send until they answer.
-const WAITING_STATUSES = ['Ready for Student Review', 'Change Request Pending'];
+// Ready for Student Review waits on the student. Change Request Pending waits on staff: the student asked
+// for a slot change and an advisor or coordinator has to decide it, so that status links to the requests.
+const WAITING_STATUSES = ['Ready for Student Review'];
+
+// Req. 79 — one short bullet per problem, built from the issue's fields (the server's sentences are long).
+// Missing slots of one course are joined: "CSEN 301: missing lecture and lab slots".
+const joinWords = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]);
+export function shortIssues(issues) {
+  const missing = new Map();
+  const lines = [];
+  issues.forEach((issue) => {
+    switch (issue.type) {
+      case 'MISSING_REQUIRED_SLOT': {
+        if (!missing.has(issue.courseCode)) {
+          missing.set(issue.courseCode, []);
+          lines.push({ missing: issue.courseCode });
+        }
+        missing.get(issue.courseCode).push(issue.componentType);
+        break;
+      }
+      case 'TIMETABLE_CLASH':
+        lines.push(`${issue.courseCodeA} clashes with ${issue.courseCodeB} on ${issue.day}`);
+        break;
+      case 'UNMET_PREREQUISITE':
+        lines.push(`${issue.courseCode}: needs ${issue.prerequisite} first`);
+        break;
+      case 'UNPUBLISHED_OFFERING':
+        lines.push(`${issue.courseCode}: not offered this term`);
+        break;
+      case 'CAPACITY_EXCEEDED':
+        lines.push(`${issue.courseCode} ${issue.componentType}: group is full`);
+        break;
+      case 'CREDIT_HOURS_EXCEEDED':
+        lines.push(`${issue.selectedCreditHours} credit hours chosen, ${issue.allowedCreditHours} allowed`);
+        break;
+      case 'PENDING_EXTRA_HOURS':
+        lines.push('Extra hours request still pending');
+        break;
+      case 'EMPTY_SCHEDULE':
+        lines.push('No courses in the draft');
+        break;
+      case 'NO_DRAFT':
+        lines.push('No draft yet');
+        break;
+      default:
+        lines.push(issue.message);
+    }
+  });
+  // The same pair of courses can clash more than once (lecture and tutorial): one bullet each.
+  return [...new Set(lines.map((line) => (typeof line === 'string'
+    ? line
+    : `${line.missing}: missing ${joinWords(missing.get(line.missing))} slot${missing.get(line.missing).length > 1 ? 's' : ''}`)))];
+}
+
+// Send for review with issues: blocking ones must be fixed (one action, Back to the schedule); warnings
+// alone can be sent anyway. Every bullet is black.
+function ReviewIssuesDialog({ blocking, warnings, onCancel, onSend }) {
+  const canSend = blocking.length === 0;
+  return (
+    <ConfirmDialog
+      idPrefix="review-issues"
+      eyebrow="Advising Schedule"
+      title={canSend ? 'Send for review?' : 'Fix before sending'}
+      tone="dark"
+      cancelLabel={canSend ? 'Cancel' : null}
+      confirmLabel={canSend ? 'Send for review' : 'Back'}
+      onCancel={onCancel}
+      onConfirm={canSend ? onSend : onCancel}
+    >
+      <ul className="schedule-slots__issues" aria-label="Validation issues">
+        {shortIssues(blocking).map((text) => <li key={`b-${text}`} className="schedule-slots__issue">{text}</li>)}
+        {shortIssues(warnings).map((text) => <li key={`w-${text}`} className="schedule-slots__issue">{text}</li>)}
+      </ul>
+    </ConfirmDialog>
+  );
+}
+
+// Back with slot changes since the last Save draft: two choices, Leave (outlined) or Save (saves, then
+// goes back). Escape or a click outside only closes the dialog, so the user stays on the page.
+function SaveReminderDialog({ busy, onClose, onLeave, onSave }) {
+  return (
+    <ConfirmDialog
+      idPrefix="save-reminder"
+      eyebrow="Advising Schedule"
+      title="Save the draft before leaving?"
+      description="You changed slots since the last save."
+      tone="dark"
+      busy={busy}
+      cancelLabel="Leave"
+      confirmLabel={busy ? 'Saving…' : 'Save'}
+      onCancel={onLeave}
+      onDismiss={onClose}
+      onConfirm={onSave}
+    />
+  );
+}
 
 function ProcessDialog({ studentName, onCancel, onConfirm }) {
   return (
@@ -53,18 +153,52 @@ function ProcessDialog({ studentName, onCancel, onConfirm }) {
 export default function SlotsScreen({ builder }) {
   const {
     student, draft, savedDraft, saving, draftCourses, busy, slotsByCourse, preferences,
+    mandatory, eligibleCourses, bachelorEligibility, bachelorDecision,
     loadCourseSlots, assignSlot, changeSlot, removeSlot, validate, saveDraft, markReady, processSchedule,
+    userRole,
   } = builder;
+  const navigate = useNavigate();
   const { showToast, showSuccess } = useToast();
 
   const courses = useMemo(
     () => draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE),
     [draftCourses]
   );
+  // Course code -> name, for the name line on the slot cards (as in the weekly schedule).
+  const courseNames = useMemo(
+    () => new Map(courses.map((c) => [c.courseCode, c.courseName || c.course?.courseName || ''])),
+    [courses]
+  );
   const [selected, setSelected] = useState(courses[0]?.courseCode || '');
   const [slotErrors, setSlotErrors] = useState({});
-  const [issues, setIssues] = useState({ blocking: [], warnings: [], checked: false });
+  const [serverIssues, setIssues] = useState({ blocking: [], warnings: [], checked: false });
+  // Req. 60: with the bachelor project planned, the course limits (four courses, two core, two
+  // humanities) are checked here in the browser and join the server's blocking issues.
+  const bachelorIssues = useMemo(
+    () => (bachelorEligibility?.eligible && bachelorDecision?.takeProject && bachelorDecision?.projectTerm === builder.term
+      ? bachelorLimitIssues(bachelorCounts({ draftCourses, mandatory, eligibleCourses }))
+      : []),
+    [bachelorEligibility, bachelorDecision, builder.term, draftCourses, mandatory, eligibleCourses]
+  );
+  const issues = useMemo(
+    () => ({ ...serverIssues, blocking: [...bachelorIssues, ...serverIssues.blocking] }),
+    [serverIssues, bachelorIssues]
+  );
   const [processing, setProcessing] = useState(false);
+  // The ? panel with the student's ranking and note; a click outside it or Escape closes it.
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const prefsRef = useRef(null);
+  useEffect(() => {
+    if (!prefsOpen) return undefined;
+    const onDown = (e) => { if (prefsRef.current && !prefsRef.current.contains(e.target)) setPrefsOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setPrefsOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [prefsOpen]);
 
   const status = student?.workflowStatus || 'Draft';
   const marks = useMemo(() => preferenceMarks(preferences), [preferences]);
@@ -78,6 +212,7 @@ export default function SlotsScreen({ builder }) {
       const mark = marks.time(row.start);
       return mark ? { className: `schedule-slots__col--${mark}`, title: lineTitle[mark] } : undefined;
     },
+    dayNote: (day) => (marks.daysOff.includes(day) ? 'Day off' : null),
   } : {};
   const studentName = student?.fullName || student?.studentId || 'the student';
   const scheduled = useMemo(() => (draft?.slots || []).filter((s) => s.courseCode !== BACHELOR_PROJECT_CODE && s.day && s.day !== 'N/A'), [draft]);
@@ -130,8 +265,39 @@ export default function SlotsScreen({ builder }) {
     if (result.ok) { if (success) showSuccess(success); } else showToast('error', result.error);
   };
 
+  // Slot changes since the last Save draft; Back asks to save them first. A change counts from the click,
+  // not from the server's answer: the grid shows it at once, so Back pressed while it is still on its way
+  // must ask too.
+  const [unsaved, setUnsaved] = useState(false);
+  const [leaveBack, setLeaveBack] = useState(null);
+  // Counts slot changes, so a save that finishes after a newer change does not mark that change saved.
+  const changeCount = useRef(0);
+  const changeSlots = async (change) => {
+    changeCount.current += 1;
+    setUnsaved(true);
+    report(await change());
+  };
+  // Runs a save-like action (Save draft, Send for review) and clears the reminder only when no slot
+  // changed while it ran.
+  const clearsUnsaved = async (action) => {
+    const before = changeCount.current;
+    const result = await action();
+    if (result.ok && changeCount.current === before) setUnsaved(false);
+    return result;
+  };
+  const guardBack = useCallback((proceed) => {
+    if (!unsaved) return false;
+    setLeaveBack(() => proceed);
+    return true;
+  }, [unsaved]);
+  useBackGuard(guardBack);
+
   // ---------------------------------------------------------------- available grid
-  const payload = slotsByCourse[selected];
+  // A slot change drops the course's cached slots so the seats reload; the last loaded slots stay on the
+  // grid meanwhile, so the page keeps its height and does not jump up.
+  const lastPayloads = useRef({});
+  if (slotsByCourse[selected]) lastPayloads.current[selected] = slotsByCourse[selected];
+  const payload = slotsByCourse[selected] || lastPayloads.current[selected];
   const available = useMemo(
     () => (payload?.allSlots || []).map((s) => ({ ...s, componentType: s.type, courseCode: selected })),
     [payload, selected]
@@ -152,8 +318,8 @@ export default function SlotsScreen({ builder }) {
 
   const pick = async (slot) => {
     const state = stateOf(slot);
-    if (state.kind === 'add') report(await assignSlot(slot.courseCode, slot));
-    else if (state.kind === 'replace') report(await changeSlot(withId(state.old), slot, slot.courseCode));
+    if (state.kind === 'add') await changeSlots(() => assignSlot(slot.courseCode, slot));
+    else if (state.kind === 'replace') await changeSlots(() => changeSlot(withId(state.old), slot, slot.courseCode));
   };
 
   const renderAvailable = (slot) => {
@@ -177,7 +343,13 @@ export default function SlotsScreen({ builder }) {
         <div className="admin-slot-schedule__card-header">
           <strong className="admin-slot-schedule__card-title">{slot.courseCode}</strong>
         </div>
-        <span className="admin-slot-schedule__meta">{typeLabel(slot)} · Group {slot.groupNumber}</span>
+        {courseNames.get(slot.courseCode) && <span className="admin-slot-schedule__meta schedule-slots__slot-name">{courseNames.get(slot.courseCode)}</span>}
+        <span className="admin-slot-schedule__meta">
+          {typeLabel(slot)} · Group {slot.groupNumber}
+          {marks?.preferredGroup(slot.groupNumber) && (
+            <span className="schedule-slots__star" role="img" title="Preferred group" aria-label="Preferred group"><StarIcon /></span>
+          )}
+        </span>
         <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
         <span className="admin-slot-schedule__meta">{slot.remainingCapacity} seats left</span>
       </div>
@@ -193,20 +365,30 @@ export default function SlotsScreen({ builder }) {
           className="admin-slot-schedule__card-delete"
           title="Remove slot"
           aria-label={`Remove ${slot.courseCode} ${typeLabel(slot)} group ${slot.groupNumber}`}
-          onClick={async () => report(await removeSlot(withId(slot)))}
+          onClick={() => changeSlots(() => removeSlot(withId(slot)))}
         >
           ×
         </button>
       </div>
+      {(slot.courseName || courseNames.get(slot.courseCode)) && (
+        <span className="admin-slot-schedule__meta schedule-slots__slot-name">{slot.courseName || courseNames.get(slot.courseCode)}</span>
+      )}
       <span className="admin-slot-schedule__meta">{typeLabel(slot)} · Group {slot.groupNumber}</span>
       <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
     </div>
   );
 
   // ---------------------------------------------------------------- review action (Reqs. 80, 81)
-  const blockedReason = !issues.checked || saving ? 'Checking the schedule…'
-    : issues.blocking.length ? `${issues.blocking.length} issue${issues.blocking.length === 1 ? '' : 's'} to fix first` : '';
-  const sendForReview = async () => report(await markReady(), 'Sent to the student for review.');
+  // Send for review stays pressable while issues exist; pressing it shows them in a dialog.
+  const checking = !issues.checked || saving;
+  const [showIssues, setShowIssues] = useState(false);
+  const send = async () => {
+    report(await clearsUnsaved(markReady), 'Sent to the student for review.');
+  };
+  const sendForReview = () => {
+    if (issues.blocking.length || issues.warnings.length) setShowIssues(true);
+    else send();
+  };
   const confirmProcess = async () => {
     setProcessing(false);
     report(await processSchedule(), 'Schedule processed.');
@@ -215,13 +397,36 @@ export default function SlotsScreen({ builder }) {
   const [savingDraft, setSavingDraft] = useState(false);
   const onSaveDraft = async () => {
     setSavingDraft(true);
-    report(await saveDraft(), 'Draft saved.');
+    const result = await clearsUnsaved(saveDraft);
+    report(result, 'Draft saved.');
     setSavingDraft(false);
+    return result;
+  };
+  const saveAndLeave = async () => {
+    const result = await onSaveDraft();
+    if (!result.ok) return;
+    const proceed = leaveBack;
+    setLeaveBack(null);
+    proceed();
+  };
+  const leaveWithoutSaving = () => {
+    const proceed = leaveBack;
+    setLeaveBack(null);
+    proceed();
   };
 
   let action;
   if (WAITING_STATUSES.includes(status)) {
     action = <span className="schedule-slots__waiting">Waiting for the student</span>;
+  } else if (status === 'Change Request Pending') {
+    const requestsPath = userRole === 'COORDINATOR'
+      ? '/coordinator/requests/slot-changes'
+      : '/advisor/requests/slot-changes';
+    action = (
+      <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(requestsPath)}>
+        Review slot change request
+      </button>
+    );
   } else if (status === 'Ready to Process') {
     action = (
       <button type="button" className="btn btn--primary btn--sm" onClick={() => setProcessing(true)} disabled={busy}>
@@ -244,8 +449,8 @@ export default function SlotsScreen({ builder }) {
           type="button"
           className="btn btn--primary btn--sm"
           onClick={sendForReview}
-          disabled={busy || Boolean(blockedReason)}
-          title={blockedReason || 'Give the student the schedule to review'}
+          disabled={busy || checking}
+          title={checking ? 'Checking the schedule…' : 'Give the student the schedule to review'}
         >
           Send for review
         </button>
@@ -265,48 +470,62 @@ export default function SlotsScreen({ builder }) {
             disabled={courses.length === 0}
           >
             {courses.length === 0 && <option value="">No courses yet</option>}
-            {courses.map(({ courseCode }) => <option key={courseCode} value={courseCode}>{courseCode}</option>)}
+            {courses.map((c) => {
+              const name = c.courseName || c.course?.courseName;
+              return <option key={c.courseCode} value={c.courseCode}>{name ? `${c.courseCode} · ${name}` : c.courseCode}</option>;
+            })}
           </select>
         </label>
         <div className="schedule-slots__actions">{action}</div>
       </section>
 
-      {preferences && (
-        <section className="admin-schedule__calendar-card schedule-slots__prefs-card" aria-label="Student preferences">
-          <div className="schedule-slots__prefs-head">
-            <h3 className="admin-schedule__calendar-title">Student preferences</h3>
-            {marks?.updatedAt && <span className="schedule-slots__updated">Last updated {formatUpdated(marks.updatedAt)}</span>}
-          </div>
-          {!marks && <p className="schedule-slots__note">The student has not submitted scheduling preferences. Build the schedule by the academic rules.</p>}
-          {marks && (
-            <dl className="schedule-slots__preferences">
-              <dt>Priorities</dt>
-              <dd>
-                {marks.priorities.length ? (
-                  <ol className="schedule-slots__priorities">
-                    {marks.priorities.map((p, i) => (
-                      <li key={p}><span className="schedule-slots__rank">{i + 1}</span>{p}</li>
-                    ))}
-                  </ol>
-                ) : 'No order given'}
-              </dd>
-              <dt>Ideal days off</dt>
-              <dd>{marks.daysOff.length ? marks.daysOff.join(', ') : 'None'}</dd>
-              <dt>Preferred groups</dt>
-              <dd>{marks.groups.length ? marks.groups.join(', ') : 'No preference'}</dd>
-              {marks.note && (<><dt>Note</dt><dd>{marks.note}</dd></>)}
-              <dt>Lines</dt>
-              <dd className="schedule-slots__legend">
-                <span className="schedule-slots__key is-preferred" aria-hidden="true" />Preferred day or time
-                <span className="schedule-slots__key is-avoided" aria-hidden="true" />Avoid
-              </dd>
-            </dl>
-          )}
-        </section>
-      )}
-
       <section className="admin-schedule__calendar-card template-builder__grid" aria-label="Available slots">
-        <h3 className="admin-schedule__calendar-title">Available slots{selected ? ` · ${selected}` : ''}</h3>
+        <div className="schedule-slots__grid-head">
+          <h3 className="admin-schedule__calendar-title">Available slots</h3>
+          {preferences && (
+            <div className="schedule-slots__prefs" ref={prefsRef}>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setPrefsOpen((open) => !open)}
+                title="Student preferences"
+                aria-label="Student preferences"
+                aria-expanded={prefsOpen}
+                aria-controls="student-preferences-panel"
+              >
+                <HelpIcon />
+              </button>
+              {prefsOpen && (
+                <div id="student-preferences-panel" className="schedule-slots__prefs-panel" role="dialog" aria-label="Student preferences">
+                  {!marks ? (
+                    <p className="schedule-slots__prefs-empty">The student has not submitted scheduling preferences.</p>
+                  ) : (
+                    <>
+                      <h4 className="schedule-slots__prefs-label">Ranking</h4>
+                      {marks.priorities.length ? (
+                        <ol className="schedule-slots__priorities">
+                          {marks.priorities.map((p, i) => (
+                            <li key={p}><span className="schedule-slots__rank">{i + 1}.</span>{p}</li>
+                          ))}
+                        </ol>
+                      ) : <p className="schedule-slots__prefs-text">No order given</p>}
+                      <h4 className="schedule-slots__prefs-label">Note</h4>
+                      <p className="schedule-slots__prefs-text">{marks.note || 'No note'}</p>
+                      <h4 className="schedule-slots__prefs-label">Key</h4>
+                      <ul className="schedule-slots__legend">
+                        <li><span className="schedule-slots__key is-preferred" aria-hidden="true" />Preferred day or time</li>
+                        <li><span className="schedule-slots__key is-avoided" aria-hidden="true" />Avoided day or time</li>
+                        <li><span className="schedule-slots__star" aria-hidden="true"><StarIcon /></span>Preferred group</li>
+                        <li><span className="admin-schedule__day-note" aria-hidden="true">Day off</span>Ideal day off</li>
+                      </ul>
+                      {marks.updatedAt && <p className="schedule-slots__updated">Last updated {formatUpdated(marks.updatedAt)}</p>}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         {!selected && <p className="schedule-slots__note">Add a course on the course pages first.</p>}
         {selected && slotErrors[selected] && <p className="schedule-slots__note">{slotErrors[selected]}</p>}
         {selected && !slotErrors[selected] && !payload && <p className="schedule-slots__note">Loading slots…</p>}
@@ -316,18 +535,24 @@ export default function SlotsScreen({ builder }) {
       <section className="admin-schedule__calendar-card template-builder__grid" aria-label="Schedule">
         <h3 className="admin-schedule__calendar-title">Schedule</h3>
         <TemplateGrid slots={scheduled} renderSlot={renderScheduled} ariaLabel="Student schedule" />
-        {(issues.blocking.length > 0 || issues.warnings.length > 0) && (
-          <ul className="schedule-slots__issues" aria-label="Validation issues">
-            {issues.blocking.map((issue, i) => (
-              <li key={`b-${i}`} className="schedule-slots__issue">{issue.message}</li>
-            ))}
-            {issues.warnings.map((issue, i) => (
-              <li key={`w-${i}`} className="schedule-slots__issue is-warning">{issue.message}</li>
-            ))}
-          </ul>
-        )}
       </section>
 
+      {showIssues && (
+        <ReviewIssuesDialog
+          blocking={issues.blocking}
+          warnings={issues.warnings}
+          onCancel={() => setShowIssues(false)}
+          onSend={() => { setShowIssues(false); send(); }}
+        />
+      )}
+      {leaveBack && (
+        <SaveReminderDialog
+          busy={savingDraft}
+          onClose={() => setLeaveBack(null)}
+          onLeave={leaveWithoutSaving}
+          onSave={saveAndLeave}
+        />
+      )}
       {processing && (
         <ProcessDialog studentName={studentName} onCancel={() => setProcessing(false)} onConfirm={confirmProcess} />
       )}

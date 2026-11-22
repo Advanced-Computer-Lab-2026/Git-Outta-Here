@@ -57,6 +57,38 @@ exports.assignGroup = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 // Req. 31 — weekly schedule view
+/**
+ * The schedule an administrator sees for an advising student: the last version saved on purpose.
+ * - A processed schedule (not reopened) is shown as processed.
+ * - Otherwise the draft's saved copy (Save draft, Mark ready for review or Process; see
+ *   advisingService.storeSavedCopy), never the builder's work in progress.
+ * - A reopened schedule from before saved copies existed falls back to its last processed version.
+ * Returns null when nothing has been saved yet.
+ */
+const getLastSavedAdvisingSchedule = async (student) => {
+  const [processed, draft] = await Promise.all([
+    ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 }).lean(),
+    DraftSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 }).lean(),
+  ]);
+
+  if (processed && processed.scheduleStatus === 'Processed') return processed;
+
+  const copy = draft?.savedCopy;
+  if (copy?.savedAt) {
+    const { savedCopy, ...rest } = draft;
+    return {
+      ...rest,
+      courses: copy.courses || [],
+      slots: copy.slots || [],
+      savedAt: copy.savedAt,
+      scheduleStatus: processed && processed.scheduleStatus !== 'Draft' ? processed.scheduleStatus : 'Draft',
+    };
+  }
+
+  if (processed) return { ...processed, savedAt: processed.updatedAt };
+  return null;
+};
+
 exports.getWeeklySchedule = async (req, res, next) => {
   try {
     const me = req.user;
@@ -66,6 +98,18 @@ exports.getWeeklySchedule = async (req, res, next) => {
     const isOwner = me.id && me.id.toString() === student.user.toString();
     const isStaff = ['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'].includes(me.role);
     if (!isOwner && !isStaff) return errorResponse(res, 'Forbidden', 403);
+
+    // An administrator sees an advising student's schedule read-only, as it was last saved on purpose.
+    if (me.role === 'ADMINISTRATOR' && student.studentType === 'ADVISING') {
+      const saved = await getLastSavedAdvisingSchedule(student);
+      if (!saved) return errorResponse(res, 'No saved draft', 404);
+      const savedTerm = await AcademicTerm.findOne({ name: saved.term });
+      return successResponse(res, {
+        ...saved,
+        scheduleSwapDeadline: savedTerm?.scheduleSwapDeadline,
+        advisingDeadline: savedTerm?.advisingDeadline,
+      }, 'Fetched weekly schedule');
+    }
 
           // 1. Try to find a Processed Schedule first
     let schedule = await ProcessedSchedule

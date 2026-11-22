@@ -1,7 +1,8 @@
 // Requirements 57, 62: the student's scheduling preferences, shown on the builder's weekly grids
 // Turns the GET /advisors/scheduling-preferences response into what the Slots page needs: whether each
-// day and each time slot is preferred or avoided (a green or red line on the grid's axes), and for the
-// preferences card the student's priority order, ideal days off, preferred groups, note and the time the
+// day and each time slot is preferred or avoided (a green or red line on the grid's axes), whether a
+// slot's group is one the student prefers (a star beside the group number), their ideal days off (a
+// "Day off" label under the day name), and for the ? popover their priority order, note and the time the
 // preferences were last updated (the server returns the latest submitted record). Avoided days are the
 // preferred days off and the avoided days; preferred days are the days they prefer to attend.
 import { GRID_SLOTS } from '../../schedule/TemplateGrid';
@@ -21,7 +22,7 @@ const days = (values) => new Set(list(values).map((d) => String(d).trim()).filte
 
 /**
  * @param {object|null} response  unwrapped scheduling-preferences response
- * @returns {null | { day(day), time(startTime), priorities: string[], daysOff: string[], groups: string[],
+ * @returns {null | { day(day), time(startTime), preferredGroup(groupNumber), priorities: string[], daysOff: string[], groups: string[],
  *   note: string, updatedAt: string|null }}
  *   day() and time() return 'preferred', 'avoided' or null.
  */
@@ -47,10 +48,17 @@ export default function preferenceMarks(response) {
     return preferredTimes.has(i) ? 'preferred' : null;
   };
 
+  // Preferred groups are stored as labels ("Group 3") or plain numbers ("3"); a slot matches on the number.
+  const groupNumbers = new Set(
+    list(prefs.preferredGroups).map((g) => String(g).match(/\d+/)?.[0]).filter(Boolean).map(Number)
+  );
+  const preferredGroup = (groupNumber) => groupNumbers.has(Number(groupNumber));
+
   const note = String(prefs.notes || '').trim();
   return {
     day,
     time,
+    preferredGroup,
     priorities: list(prefs.priorityOrder).map((p) => String(p).trim()).filter(Boolean),
     daysOff: [...daysOff],
     groups: list(prefs.preferredGroups).map((g) => String(g).trim()).filter(Boolean),

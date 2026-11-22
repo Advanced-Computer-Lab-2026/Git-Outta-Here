@@ -18,7 +18,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 - Reads the route (`useLocation`) and the user (`useAuth`).
 - Renders `AppSidebar`, a top bar (back button, `<h1>` page title, `NotificationBell`, `AccountMenu`), the `<main>` content area and, while open, `LogoutDialog`.
 - Sets `data-role="admin|advisor|coordinator|student"` on the root `.app-shell` element.
-- The back button is hidden on the dashboard (`pathname === config.homePath`). The display name is `user.name`, then `fullName`, then `email`, then the role label.
+- The back button is hidden on the dashboard (`pathname === config.homePath`). A page can hold it with `useBackGuard(guard)` (`PageTitleContext.js`, `BackGuardContext`): `guard(proceed)` returns true to take over and calls `proceed()` later (the advising schedule Slots page asks to save the draft first), or false to let Back run at once. The display name is `user.name`, then `fullName`, then `email`, then the role label.
 - Logging out calls `logout()` and navigates to `/login` with `replace`.
 
 **Role config** (`components/layout/roles/<role>.js`, default export)
@@ -32,7 +32,7 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 | `endPaths` | Links that only match their exact path (NavLink `end`). |
 | `syncOpenGroup` | Re-open the active group on every navigation (administrator only). |
 | `getPageTitle(pathname)` | Text of the top bar `<h1>`. |
-| `onBack({ navigate, pathname, search, locationKey })` | Back button behaviour (administrator: fixed parent routes; advisor: parent route per page; coordinator and student: browser history, falling back to the dashboard). Inside a student's advising schedule builder, advisor and coordinator both use `roles/scheduleBuilderBack.js`: Slots → Eligible courses → Mandatory courses → the advisee list. |
+| `onBack({ navigate, pathname, search, locationKey })` | Back button behaviour (administrator: fixed parent routes; advisor: parent route per page; coordinator and student: browser history, falling back to the dashboard). Inside a student's advising schedule builder, advisor and coordinator both use `roles/scheduleBuilderBack.js`: Slots → Eligible courses → Mandatory courses → the advisee list; from a processed schedule (`&page=processed`) Back goes straight to the advisee list. |
 | `backLabel` | `aria-label` of the back button. |
 | `showTopbar(pathname)` | Optional. The advisor config hides the top bar on `/advisor/requests/slot-changes/:requestId`. |
 | `getMenuRoleLabel(user)` | Optional. The student config returns "Advising Student" or "Normal Student". |

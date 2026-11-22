@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
 import { REMOVAL_REASONS } from './courseRules';
 
-export function RemovalRequestDialog({ course, studentName, onCancel, onSubmit }) {
+export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
 
@@ -21,7 +21,6 @@ export function RemovalRequestDialog({ course, studentName, onCancel, onSubmit }
       idPrefix="removal-request"
       eyebrow="Removal request"
       title={`Remove ${course.courseCode}?`}
-      description={`The coordinator decides. ${course.courseCode} stays mandatory for ${studentName} until the request is approved.`}
       tone="primary"
       confirmLabel="Send request"
       confirmDisabled={!reason}
@@ -48,7 +47,7 @@ export function RemovalRequestDialog({ course, studentName, onCancel, onSubmit }
           ))}
         </fieldset>
         <label className="schedule-courses__details" htmlFor="removal-details">
-          Details (optional)
+          Details
           <textarea
             id="removal-details"
             rows={3}

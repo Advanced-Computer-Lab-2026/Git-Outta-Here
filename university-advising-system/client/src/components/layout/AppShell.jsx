@@ -8,7 +8,7 @@ import AccountMenu from './AccountMenu';
 import LogoutDialog from './LogoutDialog';
 import MessageSlot from '../common/Toast/MessageSlot';
 import { getInitials } from './layoutUtils';
-import { PageTitleContext } from './PageTitleContext';
+import { BackGuardContext, PageTitleContext } from './PageTitleContext';
 import '../administrator/ui/adminUI.css';
 import '../../styles/legacy-aliases.css';
 import '../../styles/layout/app-shell.css';
@@ -41,6 +41,13 @@ export default function AppShell({ config, children }) {
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   // A string is added after the title; { full } replaces it (see PageTitleContext.js).
   const [titleSuffix, setTitleSuffix] = useState('');
+  // A page can hold Back (useBackGuard), for example to remind the user to save first.
+  const [backGuard, setBackGuard] = useState(null);
+  const goBack = () => config.onBack({ navigate, pathname, search, locationKey, locationState });
+  const handleBack = () => {
+    if (backGuard && backGuard(goBack)) return;
+    goBack();
+  };
 
   const isDashboard = pathname === config.homePath;
   const displayName = user?.name || user?.fullName || user?.email || config.roleLabel;
@@ -74,7 +81,7 @@ export default function AppShell({ config, children }) {
                   <button
                     type="button"
                     className="back-button"
-                    onClick={() => config.onBack({ navigate, pathname, search, locationKey, locationState })}
+                    onClick={handleBack}
                     aria-label={config.backLabel}
                   >
                     <span>Back</span>
@@ -101,10 +108,12 @@ export default function AppShell({ config, children }) {
           </header>
         )}
         <PageTitleContext.Provider value={setTitleSuffix}>
-          <main className="app-shell__content">
-            <MessageSlot />
-            {children}
-          </main>
+          <BackGuardContext.Provider value={setBackGuard}>
+            <main className="app-shell__content">
+              <MessageSlot />
+              {children}
+            </main>
+          </BackGuardContext.Provider>
         </PageTitleContext.Provider>
       </div>
 

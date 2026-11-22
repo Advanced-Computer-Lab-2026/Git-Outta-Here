@@ -8,7 +8,7 @@ This section describes the logic for managing student academic schedules, schedu
 #### `scheduleRoutes.js`
 Handles the retrieval and assignment of student schedules.
 - `POST /assign-group` $\rightarrow$ `scheduleController.assignGroup` (Coordinator only: assigns a normal student to a template group).
-- `GET /available-groups` $\rightarrow$ `scheduleController.getAvailableGroups` (Coordinator only: groups available for a term).
+- `GET /available-groups` $\rightarrow$ `scheduleController.getAvailableGroups` (Coordinator or Student: group templates, optionally for a term; students read them on the Scheduling Preferences page).
 - `POST /reminders/evaluate` $\rightarrow$ `scheduleController.evaluateAdvisingReminders` (**Req. 121**: advising-deadline reminders for assigned schedules that remain open).
 - `GET /:studentId/weekly` $\rightarrow$ `scheduleController.getWeeklySchedule` (Returns the processed weekly calendar).
 - `GET /:studentId/courses` $\rightarrow$ `scheduleController.getRegisteredCourses` (Returns course list and total credit hours).

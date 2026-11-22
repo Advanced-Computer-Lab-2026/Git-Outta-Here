@@ -19,7 +19,7 @@ Price per credit hour: EGP 800 for a new course, EGP 1,000 for a repeated course
 
 ### `POST /` (ADVISOR, Req. 83)
 - **Body**: `{ "studentId": "<student _id>", "termId": "<term _id>", "requestedCourses": [{ "courseId": "...", "isRepeated": false }] }`.
-- **Rules**: the caller must be the student's **assigned advisor**; probation students cannot receive extra hours; the requested hours may be at most 3 (students not graduating within one year) or up to a total of 34 including the semester allowance (semesters 9-10).
+- **Rules**: the caller must be the student's **assigned advisor**; probation students cannot receive extra hours; the requested hours may be at most 3 (students not graduating within one year) or up to a total of 34 including the semester allowance (semesters 9-10). Req. 60: when the student's draft for that term has the bachelor project planned for it, the 3-hour and 34-hour limits do not apply; instead the requested courses together with the draft's courses must stay within four courses, two core and two humanities (`400` with the limit otherwise).
 - **Returns**: `201` the request (`PENDING`) with `itemizedCost: { totalHours, subtotals: [{ courseCode, creditHours, pricePerHour, subtotal }], totalCost }`; coordinators are notified.
 - **Errors**: `400` missing fields, probation student, limit exceeded; `403` no advisor profile or not the assigned advisor; `404` student or course.
 

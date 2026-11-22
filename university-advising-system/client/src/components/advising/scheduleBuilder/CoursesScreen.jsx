@@ -4,16 +4,19 @@
 // card on top and one table. The card ends with the navigation: Mandatory -> Eligible -> Slots (arrows),
 // or Create Draft while the student's workflow status is Not Started and there is no draft (Req. 62). Eligible courses are always visible, but they can only be added
 // once every mandatory course is resolved (added, or its removal approved). Every change is saved on
-// the server straight away.
+// the server straight away. The Mandatory page also has the bachelor-project card (Req. 60) under the
+// credit-hours card, for an eligible student.
 import React, { useMemo, useState } from 'react';
 import Table from '../../common/Table/Table';
 import { useToast } from '../../../context/ToastContext';
 import {
   BACHELOR_LIMITS,
   BACHELOR_PROJECT_CODE,
-  bachelorTermOptions,
+  bachelorCounts,
+  nextTermName,
   isHumanitiesCourse,
 } from './courseRules';
+import BachelorProjectCard from './BachelorProjectCard';
 import { ConfirmRemovalDialog, RemovalRequestDialog } from './RemovalDialogs';
 import { ArrowRightIcon, NewDraftIcon } from './icons';
 import CreditHoursCard from './CreditHoursCard';
@@ -57,8 +60,8 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
 
   const studentName = student?.fullName || student?.user?.fullName || student?.studentId || 'the student';
   const draftCodes = useMemo(() => new Set(draftCourses.map((c) => c.courseCode)), [draftCourses]);
-  const takeProject = Boolean(bachelorEligibility.eligible && bachelorDecision.takeProject);
-  const projectInDraft = draftCodes.has(BACHELOR_PROJECT_CODE);
+  // Req. 60: the project counts for this term only when it is planned for this term.
+  const takeProject = Boolean(bachelorEligibility.eligible && bachelorDecision.takeProject && bachelorDecision.projectTerm === term);
 
   // A course keeps the place it had when it was first listed, so adding, removing or putting a course
   // back changes its status but never moves its row. The order lives in the hook (builder.rowOrder), so
@@ -107,17 +110,11 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     return { mandatoryRows: keepOrder(mRows), eligibleRows: keepOrder(eRows) };
   }, [mandatory, eligibleCourses, draftCourses]);
 
-  // Req. 60 counters, from the courses in the draft (the project itself is not counted).
-  const counts = useMemo(() => {
-    const byCode = new Map([...mandatoryRows, ...eligibleRows].map((r) => [r.course.courseCode, r]));
-    const inDraft = draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE);
-    return {
-      total: inDraft.length,
-      core: inDraft.filter((c) => byCode.get(c.courseCode)?.isCore && !isHumanitiesCourse(c)).length,
-      humanities: inDraft.filter((c) => isHumanitiesCourse(c)).length,
-      mandatoryCore: mandatory.listed.filter((c) => !isHumanitiesCourse(c)).length,
-    };
-  }, [mandatoryRows, eligibleRows, draftCourses, mandatory.listed]);
+  // Req. 60 counters, used to block + at the limits (the over-limit cases show as validation issues on Slots).
+  const counts = useMemo(
+    () => bachelorCounts({ draftCourses, mandatory, eligibleCourses }),
+    [draftCourses, mandatory, eligibleCourses]
+  );
 
   // ---------------------------------------------------------------- rules for +
   const addBlockedReason = (row) => {
@@ -130,7 +127,14 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
       if (row.isCore && !row.isHumanities && counts.core >= BACHELOR_LIMITS.core) return 'At most two core courses with the bachelor project';
     }
     const hours = Number(row.course.creditHours) || 0;
-    if (hours > creditHours.remainingHours) return `Needs ${hours} credit hours; ${creditHours.remainingHours} left`;
+    // Req. 60: a coordinator's course with the project goes on the automatic extra-hours request; an
+    // advisor first requests the extra hours on the Extra Hours page.
+    if (creditHours.bachelorPlanned && isCoordinator) return '';
+    if (hours > creditHours.remainingHours) {
+      return creditHours.bachelorPlanned
+        ? `Needs ${hours} credit hours; ${creditHours.remainingHours} left. Request extra hours for it first.`
+        : `Needs ${hours} credit hours; ${creditHours.remainingHours} left`;
+    }
     return '';
   };
 
@@ -168,55 +172,27 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     report(await builder.removeMandatoryDirectly(course.courseId), `${course.courseCode} removed.`);
   };
 
+  // Req. 60: on takes the project in the active term, off leaves it for the next term; the server adds or
+  // removes BACH801.
   const handleBachelorToggle = async (checked) => {
-    const options = bachelorTermOptions(term);
-    const projectTerm = bachelorDecision.projectTerm || options.find((o) => o.split(' ')[0] === String(term).split(' ')[0]) || options[0];
-    report(await builder.saveBachelorDecision(checked, projectTerm), checked ? `Bachelor project planned for ${projectTerm}.` : 'Bachelor project removed from the plan.');
-  };
-
-  const handleBachelorTerm = async (projectTerm) => {
-    report(await builder.saveBachelorDecision(true, projectTerm), `Bachelor project planned for ${projectTerm}.`);
+    report(
+      await builder.saveBachelorDecision(checked, term),
+      checked ? `Bachelor project selected for ${term}.` : `Bachelor project selected for ${nextTermName(term) || 'the next term'}.`
+    );
   };
 
   const handleCreateDraft = async () => {
     report(await builder.createDraft(), `Draft created for ${term}.`);
   };
 
-  const handleAddProject = async () => {
-    report(await builder.addBachelorProject(), 'Bachelor project added.');
-  };
-
   // ---------------------------------------------------------------- table
   const statusOf = (row) => {
-    if (row.key === 'bachelor') return projectInDraft ? 'Added' : `Planned for ${bachelorDecision.projectTerm}`;
     if (row.group === 'REMOVED') return 'Removed';
     if (draftCodes.has(row.course.courseCode)) return 'Added';
     return STATUS_LABELS[row.course.removal?.status] || '—';
   };
 
-  const projectBlocked = projectInDraft ? '' : !draftExists ? NO_DRAFT : isProcessed ? PROCESSED
-    : !mandatoryResolved ? UNRESOLVED
-      : bachelorDecision.projectTerm !== term ? `Planned for ${bachelorDecision.projectTerm}, not ${term}` : '';
-
   const actionsOf = (row) => {
-    if (row.key === 'bachelor') {
-      if (projectInDraft) return null;
-      return (
-        <div className="schedule-courses__actions">
-          <button
-            type="button"
-            className="icon-btn icon-btn--lg"
-            aria-label={projectBlocked || 'Add the bachelor project'}
-            title={projectBlocked || 'Add the bachelor project'}
-            disabled={busy || Boolean(projectBlocked)}
-            onClick={handleAddProject}
-          >
-            +
-          </button>
-        </div>
-      );
-    }
-
     const { course } = row;
     const inDraft = draftCodes.has(course.courseCode);
     const pending = course.removal?.status === 'PENDING';
@@ -277,90 +253,61 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     { key: 'actions', title: 'Actions', nowrap: true, align: 'center', render: (_, row) => actionsOf(row) },
   ];
 
-  // Req. 60: the bachelor project is listed with the eligible courses when it is planned.
-  const projectRow = takeProject
-    ? { key: 'bachelor', group: 'PROJECT', type: 'Bachelor project', course: { courseCode: BACHELOR_PROJECT_CODE, courseName: 'Bachelor Project', creditHours: null } }
-    : null;
-  const tableRows = view === 'MANDATORY'
-    ? mandatoryRows
-    : [...eligibleRows, ...(projectRow ? [projectRow] : [])];
+  const tableRows = view === 'MANDATORY' ? mandatoryRows : eligibleRows;
 
   // Next page: Mandatory -> Eligible courses -> Slots. Slots needs a course in an open draft.
   const nextTitle = view === 'MANDATORY' ? 'Next: eligible courses' : 'Next: slots';
   const nextBlocked = view === 'ELIGIBLE' && draftExists && !isProcessed && draftCourses.length === 0 ? 'Add a course first' : '';
 
-  const termOptions = bachelorTermOptions(term);
-
   return (
     <div className="schedule-courses">
-      <CreditHoursCard
-        creditHours={creditHours}
-        extraFigure={takeProject ? { label: 'Core · Humanities', value: `${counts.core}/${BACHELOR_LIMITS.core} · ${counts.humanities}/${BACHELOR_LIMITS.humanities}` } : null}
-        controls={(
-          <>
-
-              {bachelorEligibility.eligible && (
-                <div className="schedule-courses__bachelor">
-                  <label className="schedule-courses__bachelor-toggle" htmlFor="schedule-courses-bachelor">
-                    <input
-                      id="schedule-courses-bachelor"
-                      type="checkbox"
-                      checked={takeProject}
-                      disabled={busy || !draftExists || isProcessed || projectInDraft}
-                      title={!draftExists ? NO_DRAFT : projectInDraft ? 'The project is already in the draft' : undefined}
-                      onChange={(e) => handleBachelorToggle(e.target.checked)}
-                    />
-                    Bachelor Project
-                  </label>
-                  {takeProject && (
-                    <select
-                      className="schedule-courses__select"
-                      aria-label="Bachelor project term"
-                      value={bachelorDecision.projectTerm || ''}
-                      disabled={busy || isProcessed || projectInDraft}
-                      onChange={(e) => handleBachelorTerm(e.target.value)}
-                    >
-                      {termOptions.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  )}
-                </div>
+      {/* The credit-hours and bachelor cards are related, so they sit 8px apart (16px elsewhere). */}
+      <div className="schedule-courses__top">
+        <CreditHoursCard
+          creditHours={creditHours}
+          controls={(
+            <nav className="schedule-courses__nav" aria-label="Builder pages">
+              {needsDraft ? (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--outlined"
+                  aria-label="Create draft"
+                  title={busy ? 'Creating the draft…' : `Create the draft for ${term || 'the active term'}`}
+                  onClick={handleCreateDraft}
+                  disabled={busy}
+                >
+                  <NewDraftIcon />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--outlined"
+                  aria-label={nextTitle}
+                  title={nextBlocked || nextTitle}
+                  disabled={Boolean(nextBlocked)}
+                  onClick={() => onNavigate(view === 'MANDATORY' ? 'ELIGIBLE' : 'SLOTS')}
+                >
+                  <ArrowRightIcon />
+                </button>
               )}
+            </nav>
+          )}
+        />
 
-              <nav className="schedule-courses__nav" aria-label="Builder pages">
-                {needsDraft ? (
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--outlined"
-                    aria-label="Create draft"
-                    title={busy ? 'Creating the draft…' : `Create the draft for ${term || 'the active term'}`}
-                    onClick={handleCreateDraft}
-                    disabled={busy}
-                  >
-                    <NewDraftIcon />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--outlined"
-                    aria-label={nextTitle}
-                    title={nextBlocked || nextTitle}
-                    disabled={Boolean(nextBlocked)}
-                    onClick={() => onNavigate(view === 'MANDATORY' ? 'ELIGIBLE' : 'SLOTS')}
-                  >
-                    <ArrowRightIcon />
-                  </button>
-                )}
-              </nav>
-          </>
+        {/* Req. 60: the bachelor decision is made first, on the Mandatory page, because it limits every course after it. */}
+        {view === 'MANDATORY' && bachelorEligibility.eligible && (
+          <BachelorProjectCard
+            isCoordinator={isCoordinator}
+            term={term}
+            allowedHours={creditHours.allowedHours}
+            busy={busy}
+            draftExists={draftExists}
+            isProcessed={isProcessed}
+            takeProject={takeProject}
+            onToggle={handleBachelorToggle}
+          />
         )}
-      >
-        {takeProject && counts.mandatoryCore > BACHELOR_LIMITS.core && (
-          <p className="schedule-courses__warning" role="status">
-            {counts.mandatoryCore} mandatory core courses are above the limit of {BACHELOR_LIMITS.core} with the bachelor project.
-            Remove some of them or drop the project.
-          </p>
-        )}
-      </CreditHoursCard>
+      </div>
 
       <h2 className="schedule-courses__title">{view === 'MANDATORY' ? 'Mandatory courses' : 'Eligible courses'}</h2>
 
