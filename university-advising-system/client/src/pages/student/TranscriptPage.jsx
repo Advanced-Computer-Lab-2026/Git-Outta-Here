@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { getAuthToken } from '../../services/authStorage';
 
 import './TranscriptPage.css';
@@ -181,6 +182,7 @@ export default function TranscriptPage() {
                 className="transcript-page__span-1"
               />
             )}
+            {!downloadingPdf && <DownloadIcon className="transfer-icon--inline" />}
             <span>{downloadingPdf ? 'Downloading PDF...' : 'Download PDF Transcript'}</span>
           </button>
         </div>

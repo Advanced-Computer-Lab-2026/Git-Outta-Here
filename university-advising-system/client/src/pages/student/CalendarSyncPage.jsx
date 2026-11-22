@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Loading from '../../components/common/Loading/Loading';
 import Message from '../../components/common/Message/Message';
@@ -357,7 +358,7 @@ export default function CalendarSyncPage() {
                   onClick={handleExport}
                   disabled={busy !== null || !preview?.readyToSync}
                 >
-                  {busy === 'export' ? 'Preparing file…' : 'Download .ics'}
+                  <DownloadIcon />
                 </button>
               </div>
             </section>

@@ -116,6 +116,8 @@ university-advising-system/server/
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler
 │   ├── templateAssignmentService.js      # Assigns students to standard schedule templates (Req. 28-30)
 │   └── userProfileService.js             # Logic for managing and updating user profiles
+├── assets/                               # Static files used by generated documents
+│   └── guc.png                           # University logo drawn at the top right of the receipt, deferred-confirmation and transcript PDFs
 ├── uploads/
 ├── utils/                                # Helper utilities
 │   ├── emailValidator.js                 # Utility to check email formats
@@ -123,6 +125,7 @@ university-advising-system/server/
 │   ├── otp.js                            # Utility for generating one-time passwords
 │   ├── password.js                       # Utility for password hashing/comparison
 │   ├── pendingRequests.js                # Utility for listing students with pending requests
+│   ├── pdfLogo.js                        # Draws the university logo (assets/guc.png) at the top right of a PDF page; skipped if the file is missing
 │   ├── receiptPdf.js                     # Utility for creating payment receipt and deferred-payment confirmation PDFs
 │   ├── response.js                       # Utility for standardized API responses
 │   ├── slotLinking.js                    # Seed helper linking template/schedule slots to course slots

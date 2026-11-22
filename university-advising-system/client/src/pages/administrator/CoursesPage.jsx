@@ -12,6 +12,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
 import './adminCourses.css';
 
+import ImportIconButton from '../../components/common/ImportIconButton/ImportIconButton';
 import './CoursesPage.css';
 import './courseFormTheme.css';
 const emptyCourse = {
@@ -50,17 +51,6 @@ function CreateCourseIcon() {
       <path d="M14 2v6h6" />
       <path d="M12 18v-6" />
       <path d="M9 15h6" />
-    </svg>
-  );
-}
-
-// Arrow down into a tray: import a CSV file. (Export is the same tray with the arrow pointing up.)
-function ImportIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3v12" />
-      <path d="M7 11l5 5 5-5" />
-      <path d="M5 21h14" />
     </svg>
   );
 }
@@ -1281,18 +1271,15 @@ export default function CoursesPage() {
             >
               <CreateCourseIcon />
             </button>
-            <button
-              type="button"
-              className="icon-btn filter-bar__icon-btn"
+            <ImportIconButton
+              className="filter-bar__icon-btn"
               onClick={() => {
                 setActionError('');
                 setIsImportModalOpen(true);
               }}
               title="Import courses from CSV"
-              aria-label="Import courses from CSV"
-            >
-              <ImportIcon />
-            </button>
+              label="Import courses from CSV"
+            />
           </div>
         )}
       </div>

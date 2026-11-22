@@ -236,3 +236,10 @@
   background: var(--color-primary-hover) !important;
   color: var(--color-on-ink) !important;
 }
+
+/* Transfer glyph (download, upload) placed before the label of a text button. */
+.transfer-icon--inline {
+  flex: none;
+  margin-right: 8px;
+  vertical-align: -3px;
+}

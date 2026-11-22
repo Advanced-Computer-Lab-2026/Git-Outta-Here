@@ -1,25 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
+import DownloadIconButton from '../common/DownloadIconButton/DownloadIconButton';
+import { useToast } from '../../context/ToastContext';
+import { downloadSchedulePdf, schedulePdfFileName } from '../../utils/schedulePdf';
 
 /**
- * "Download as PDF" icon for a schedule card: opens the browser's print dialog, where the card
- * is the only thing printed (see the print rules in adminSchedule.css). Shown at the top right of the card.
+ * "Download as PDF" icon for a schedule card, shown at the top right of the card. It builds the PDF
+ * from the schedule (title as the header, then the weekly grid) and saves it at once, with no print preview.
  */
-export default function DownloadScheduleButton() {
+export default function DownloadScheduleButton({ title, slots, courseNames }) {
+  const [busy, setBusy] = useState(false);
+  const { showError } = useToast();
+
+  const handleDownload = async () => {
+    setBusy(true);
+    try {
+      await downloadSchedulePdf({ title, slots, courseNames, fileName: schedulePdfFileName(title) });
+    } catch (err) {
+      showError('The schedule PDF could not be created. Try again in a moment.', 'Download failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="weekly-schedule__card-tools no-print">
-      <button
-        type="button"
-        className="icon-btn"
-        onClick={() => window.print()}
-        title="Download as PDF"
-        aria-label="Download schedule as PDF"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3v12" />
-          <path d="M7 11l5 5 5-5" />
-          <path d="M5 21h14" />
-        </svg>
-      </button>
+      <DownloadIconButton onClick={handleDownload} disabled={busy} label="Download schedule as PDF" />
     </div>
   );
 }

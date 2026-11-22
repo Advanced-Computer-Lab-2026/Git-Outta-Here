@@ -40,7 +40,7 @@ export default function ProfileSchedule({ studentId }) {
   return (
     <div className="admin-schedule acct-schedule">
       <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card" aria-label="Weekly calendar">
-        <DownloadScheduleButton />
+        <DownloadScheduleButton title={title} slots={slots} />
         <h3 className="admin-schedule__calendar-title">{title}</h3>
         <ScheduleGrid slots={slots} />
       </section>

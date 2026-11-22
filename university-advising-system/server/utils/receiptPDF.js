@@ -1,6 +1,7 @@
 // Requirements: 94 — payment receipt and deferred-payment confirmation PDFs
 
 const PDFDocument = require('pdfkit');
+const { drawLogo } = require('./pdfLogo');
 
 /**
  * Requirement 94: paid receipt and deferred-payment confirmation PDFs.
@@ -16,9 +17,6 @@ const COLORS = {
   ink: '#171717',
   muted: '#737373',
   line: '#e8e6e0',
-  black: '#171717',
-  red: '#b91c1c',
-  gold: '#e2be42'
 };
 
 const PAGE_W = 595.28;
@@ -34,16 +32,8 @@ function money(n) {
   return `EGP ${Number(n || 0).toLocaleString('en-US')}`;
 }
 
-// Black / red / gold stripe, the same one used on the cards in the web app
-function drawStripe(doc) {
-  const third = PAGE_W / 3;
-  doc.rect(0, 0, third, 6).fill(COLORS.black);
-  doc.rect(third, 0, third, 6).fill(COLORS.red);
-  doc.rect(third * 2, 0, third, 6).fill(COLORS.gold);
-}
-
 function drawHeader(doc, { title, sentence, notice }) {
-  drawStripe(doc);
+  drawLogo(doc);
   doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(10)
     .text('GERMAN UNIVERSITY IN CAIRO', MARGIN, 40, { characterSpacing: 0.4 });
   doc.fillColor(COLORS.muted).font('Helvetica').fontSize(9)
