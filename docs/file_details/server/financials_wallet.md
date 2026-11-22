@@ -42,7 +42,7 @@ All routes pass `authMiddleware`; `roleMiddleware` is applied as shown.
 - `getSettlementDocument`, `downloadSettlementDocumentPDF`, `getRequestHistory` (Req. 94, 95): financial document and decision timeline (`buildDecisionTimeline`).
 
 #### `paymentController.js`
-`downloadReceiptPDF` builds the receipt data and streams it through `utils/receiptPdf.js` (university logo at the top right via `utils/pdfLogo.js`; the old black / red / gold stripe was removed).
+`downloadReceiptPDF` builds the receipt data and streams it through `utils/receiptPdf.js` (university logo at the top right via `utils/pdfLogo.js`; and the black, red and gold stripe across the top of the page via `drawStripe`).
 
 #### `deferredChargeController.js`
 `getMyDeferredCharges` (outstanding charges of the student), `getAllDeferredCharges` (staff list), `downloadConfirmationPDF` (confirmation PDF via `utils/receiptPdf.js`).

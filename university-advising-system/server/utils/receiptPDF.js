@@ -1,7 +1,7 @@
 // Requirements: 94 — payment receipt and deferred-payment confirmation PDFs
 
 const PDFDocument = require('pdfkit');
-const { drawLogo } = require('./pdfLogo');
+const { drawLogo, drawStripe } = require('./pdfLogo');
 
 /**
  * Requirement 94: paid receipt and deferred-payment confirmation PDFs.
@@ -33,6 +33,7 @@ function money(n) {
 }
 
 function drawHeader(doc, { title, sentence, notice }) {
+  drawStripe(doc);
   drawLogo(doc);
   doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(10)
     .text('GERMAN UNIVERSITY IN CAIRO', MARGIN, 40, { characterSpacing: 0.4 });

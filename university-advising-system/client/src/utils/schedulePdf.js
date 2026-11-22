@@ -44,6 +44,12 @@ export async function downloadSchedulePdf({ title, slots = [], courseNames, file
   const pageH = doc.internal.pageSize.getHeight();
   const lookup = courseNames instanceof Map ? courseNames : null;
 
+  // Black / red / gold stripe across the top of the page, left to right.
+  [[23, 23, 23], [185, 28, 28], [226, 190, 66]].forEach((rgb, i) => {
+    doc.setFillColor(...rgb);
+    doc.rect((pageW / 3) * i, 0, pageW / 3, 2.2, 'F');
+  });
+
   // Header: the card title with the university logo at the right, and a rule under it.
   const logo = await loadLogo();
   if (logo) doc.addImage(logo, 'PNG', pageW - margin - 15, margin - 1, 15, 13.2);

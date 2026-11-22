@@ -184,8 +184,8 @@ export default function PaymentReceipt({
         )}
         {!isRefunded && (
           <button type="button" onClick={handleDownload} disabled={downloading} className="payment-receipt__button payment-receipt__button--primary">
-            <DownloadIcon className="transfer-icon--inline" />
             {downloading ? 'Generating PDF...' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
+            <DownloadIcon  className="transfer-icon--inline" />
           </button>
         )}
       </div>

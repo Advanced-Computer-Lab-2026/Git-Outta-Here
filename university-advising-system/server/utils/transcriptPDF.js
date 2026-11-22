@@ -1,7 +1,7 @@
 // Requirements: 56 — transcript PDF
 
 const PDFDocument = require('pdfkit');
-const { drawLogo } = require('./pdfLogo');
+const { drawLogo, drawStripe } = require('./pdfLogo');
 
 const GRADE_POINTS = {
   'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3,
@@ -40,6 +40,7 @@ function createTranscriptPDF(data, stream) {
   const contentW = right - left;
 
   // Logo at the top right, title centred
+  drawStripe(doc);
   drawLogo(doc, { top: 24 });
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#111827')
     .text('OFFICIAL ACADEMIC TRANSCRIPT', left, doc.y, { align: 'center', width: contentW });

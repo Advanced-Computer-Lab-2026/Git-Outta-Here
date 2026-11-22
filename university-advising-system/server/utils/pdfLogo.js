@@ -1,4 +1,4 @@
-// Requirements: 56, 94 — university logo on the generated PDFs
+// Requirements: 56, 94 — university logo and top stripe on the generated PDFs
 
 const fs = require('fs');
 const path = require('path');
@@ -17,4 +17,15 @@ function drawLogo(doc, { top = 30 } = {}) {
   doc.image(LOGO_PATH, x, top, { width: LOGO_W });
 }
 
-module.exports = { drawLogo, LOGO_H };
+const STRIPE_COLORS = ['#171717', '#b91c1c', '#e2be42']; // black, red, gold
+const STRIPE_H = 6;
+
+/** Draws the black / red / gold stripe across the very top of the current page, left to right. */
+function drawStripe(doc) {
+  const third = doc.page.width / 3;
+  STRIPE_COLORS.forEach((color, i) => {
+    doc.rect(third * i, 0, third, STRIPE_H).fill(color);
+  });
+}
+
+module.exports = { drawLogo, drawStripe, LOGO_H };
