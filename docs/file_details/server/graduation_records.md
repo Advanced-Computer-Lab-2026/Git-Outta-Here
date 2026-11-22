@@ -46,7 +46,7 @@ The primary handler for academic records and student management.
 - `getStudentTranscriptByYear(req, res, next)`
   - **Logic**: Calls `buildTranscriptData` utility to aggregate seasonal data for the requested year.
 - `downloadStudentTranscriptPDF(req, res, next)`
-  - **Logic**: Calls `buildTranscriptData` and pipes the result to `createTranscriptPDF` for a direct PDF stream download.
+  - **Logic**: Calls `buildTranscriptData` and pipes the result to `createTranscriptPDF` for a direct PDF stream download (black, red and gold stripe across the top and the university logo at the top right of the first page, via `utils/pdfLogo.js`).
 - `assignAdvisor(req, res, next)`
   - **Logic**: 
     1. Validates that the student is `ACTIVE` and an `ADVISING` student and that the advisor, its user and its staff registration are `ACTIVE`.

@@ -22,3 +22,5 @@ This file will contain links to AI chat logs used by team member Rodaina Soliman
 | OpenCode | [Sprint 2](https://docs.google.com/document/d/1967q7efsG62bxkcreyeoT1KxR3hkOOs8yXO5iXzYA28/edit?usp=sharing) | Requirement 116-121 |
 | Deepseek | [Probation Service Diagnosis](https://chat.deepseek.com/share/7bqwky44xlxe2brcum) | Debugging probation service |
 | Deepseek | [Notification Fix](https://chat.deepseek.com/share/dlngn560x27br3yv5z) | Editing notifications view |
+| Claude |[Frontend Refactor](https://claude.ai/code/cshk_01VwxDZiTmUHB4dB3qRQhJ7pWtBDekVRz6GaQ89Zwf5Ne1)| Frontend refactor |
+| Claude | [Backend Refactor](https://claude.ai/code/cshk_01VwxDZkLFMFYu7cHFF6pUq1WFPhPioUJX8YDksjy2VGho) | Backend refactor and testing |

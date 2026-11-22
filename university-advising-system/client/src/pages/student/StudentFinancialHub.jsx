@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { requestRef, formatDate, courseLines } from '../../utils/extraHoursFormat';
 import { useAuth } from '../../hooks/useAuth';
@@ -407,7 +408,7 @@ export default function StudentFinancialHub({ mode }) {
                 onClick={() => handleDownloadRequestPdf(req)}
                 disabled={downloadingDetailsPdf}
               >
-                {downloadingDetailsPdf ? 'Preparing PDF…' : 'Download as PDF'}
+                <DownloadIcon />
               </button>
             )}
             {awaiting && (

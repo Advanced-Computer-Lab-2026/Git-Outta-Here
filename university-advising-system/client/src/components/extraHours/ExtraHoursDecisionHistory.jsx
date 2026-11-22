@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { DownloadIcon } from '../common/TransferIcons/TransferIcons';
 import extraHoursService from '../../services/extraHoursService';
 import { requestRef } from '../../utils/extraHoursFormat';
 
@@ -335,6 +336,7 @@ export default function ExtraHoursDecisionHistory({
                     : currentStatus === 'Paid'
                     ? 'Download receipt (PDF)'
                     : 'Download confirmation (PDF)'}
+                  <DownloadIcon className="transfer-icon--inline" />
                 </button>
               )}
             </div>

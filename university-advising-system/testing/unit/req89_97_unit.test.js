@@ -13,7 +13,7 @@ jest.mock('pdfkit', () => {
   return class FakePDFDocument {
     constructor() {
       this.y = 0;
-      this.page = { margins: { bottom: 48 } };
+      this.page = { width: 595, margins: { right: 48, bottom: 48 } };
     }
     pipe() { return this; }
     end() { return this; }
@@ -26,6 +26,7 @@ jest.mock('pdfkit', () => {
     lineTo() { return this; }
     stroke() { return this; }
     rect() { return this; }
+    image() { return this; }
     fill() { return this; }
     heightOfString() { return 14; }
     text(value) {

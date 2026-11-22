@@ -5,6 +5,7 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from './activityFormat';
+import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../../../pages/administrator/adminUsers.css';
 import './scheduleActivityHistory.css';
 
@@ -74,17 +75,6 @@ function exportCsv(logs) {
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-// Arrow up out of a tray: export. (Import is the same tray with the arrow pointing down.)
-function ExportIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V3" />
-      <path d="M7 8l5-5 5 5" />
-      <path d="M5 21h14" />
-    </svg>
-  );
 }
 
 // Req. 123 - all processing and reopening actions. Req. 124 / 125 - filter by action and date range,
@@ -279,16 +269,13 @@ export default function ScheduleActivityHistory({ role }) {
           />
         </div>
         <div className="filter-bar__actions">
-          <button
-            type="button"
-            className="icon-btn filter-bar__icon-btn"
+          <ExportIconButton
+            className="filter-bar__icon-btn"
             title="Export CSV"
-            aria-label="Export the displayed activity history as CSV"
+            label="Export the displayed activity history as CSV"
             onClick={() => exportCsv(visibleLogs)}
             disabled={loading || visibleLogs.length === 0}
-          >
-            <ExportIcon />
-          </button>
+          />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { UploadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import styles from './ImportCoursesPage.module.css';
@@ -110,6 +111,7 @@ export function ImportCoursesPanel({ embedded = false, onSuccess, onUploadingCha
             className={styles.uploadButton}
             disabled={loading}
           >
+            <UploadIcon className="transfer-icon--inline" />
             {loading ? 'Uploading…' : 'Upload'}
           </button>
         </div>

@@ -7,6 +7,7 @@ import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
+import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
 
@@ -117,17 +118,6 @@ function StatusText({ status }) {
       <span aria-hidden="true" />
       {status || '—'}
     </span>
-  );
-}
-
-// Arrow out of a tray: export. (Import is the same tray with the arrow pointing down.)
-function ExportIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V3" />
-      <path d="M7 8l5-5 5 5" />
-      <path d="M5 21h14" />
-    </svg>
   );
 }
 
@@ -623,16 +613,13 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
           onChange={setDateRange}
         />
         <div className="filter-bar__actions">
-          <button
-            type="button"
-            className="icon-btn filter-bar__icon-btn"
+          <ExportIconButton
+            className="filter-bar__icon-btn"
             onClick={() => exportExtraHoursFinancialCsv(filteredRecords)}
             disabled={loading || filteredRecords.length === 0}
             title="Export CSV"
-            aria-label="Export the displayed financial records as CSV"
-          >
-            <ExportIcon />
-          </button>
+            label="Export the displayed financial records as CSV"
+          />
         </div>
       </div>
 

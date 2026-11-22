@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { DownloadIcon } from '../common/TransferIcons/TransferIcons';
 import extraHoursService from '../../services/extraHoursService';
 import { formatDate } from '../../utils/extraHoursFormat';
 import './extraHoursShared.css';
@@ -100,7 +101,7 @@ export default function PaymentReceipt({
           isDeferred ? `Deferred_Confirmation_${reference}.pdf` : `Payment_Receipt_${reference}.pdf`
         );
       } else {
-        window.print();
+        throw new Error('This document has no saved record to download.');
       }
     } catch (err) {
       setDownloadError(err.message || 'Failed to download the PDF.');
@@ -184,6 +185,7 @@ export default function PaymentReceipt({
         {!isRefunded && (
           <button type="button" onClick={handleDownload} disabled={downloading} className="payment-receipt__button payment-receipt__button--primary">
             {downloading ? 'Generating PDF...' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
+            <DownloadIcon  className="transfer-icon--inline" />
           </button>
         )}
       </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
+import { useToast } from '../../context/ToastContext';
+import DownloadIconButton from '../../components/common/DownloadIconButton/DownloadIconButton';
 import '../../components/common/ProfileView/ProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
 import '../administrator/adminStudents.css';
@@ -131,6 +133,7 @@ function CoursesTable({ courses, mode, totals, emptyText }) {
 export default function StudentAcademicRecordsPage({ studentId: studentIdProp }) {
   const { id: idParam } = useParams();
   const { user } = useAuth();
+  const { showError } = useToast();
   const id = studentIdProp || idParam;
   const isStudentViewer = String(user?.role || '').toUpperCase() === 'STUDENT';
   const apiBase = isStudentViewer ? '/api/students' : '/api/advisors';
@@ -179,23 +182,32 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
   const handleDownloadPDF = async () => {
     const year = toYearKey(effectiveYear);
     if (!year || historyTab !== 'completed' || !effectiveId) return;
+    // The transcript routes look a student up by student ID, not by the "me" shortcut the history route accepts.
+    const transcriptId = isStudentViewer ? academicData?.summary?.studentId : effectiveId;
+    if (!transcriptId) {
+      showError('The student could not be identified. Reload the page and try again.', 'Download failed');
+      return;
+    }
     try {
       const token = getAuthToken();
-      const res = await fetch(`${apiBase}/transcript/${encodeURIComponent(effectiveId)}/${encodeURIComponent(year)}/pdf`, {
+      const res = await fetch(`${apiBase}/transcript/${encodeURIComponent(transcriptId)}/${encodeURIComponent(year)}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error('Failed to download transcript');
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to download transcript');
+      }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Transcript_${effectiveId}_${year}.pdf`);
+      link.setAttribute('download', `Transcript_${transcriptId}_${year}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error(err);
+      showError(err.message || 'The transcript could not be downloaded. Try again in a moment.', 'Download failed');
     }
   };
 
@@ -215,9 +227,11 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
           <p>{isStudentViewer ? 'Academic' : 'People'}</p>
           <h2>Academic Records</h2>
         </header>
-        <button type="button" className="btn btn--secondary" onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
-          Download as PDF
-        </button>
+        <DownloadIconButton
+          onClick={handleDownloadPDF}
+          disabled={historyTab !== 'completed' || !effectiveYear}
+          label="Download transcript as PDF"
+        />
       </div>
 
       {error && <div className="admin-students__error" role="alert">{error}</div>}

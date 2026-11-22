@@ -211,7 +211,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
-      {studentView && !cardAction && showDownload && <DownloadScheduleButton />}
+      {studentView && !cardAction && showDownload && <DownloadScheduleButton title={studentTitle} slots={schedule.slots || []} courseNames={courseNameMap} />}
       {studentView && (
         <h3 className="admin-schedule__calendar-title weekly-schedule__h3-1">
           {studentTitle}
