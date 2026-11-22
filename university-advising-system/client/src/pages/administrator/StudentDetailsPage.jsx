@@ -236,7 +236,13 @@ export default function StudentDetailsPage() {
         <div className="admin-schedule acct-schedule">
           <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
             <div className="admin-student-details__schedule-head">
-              <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
+              <div className="admin-student-details__schedule-title">
+                <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
+                {/* An advising draft is shown as last saved by the advisor, not as it is being edited. */}
+                {schedule?.savedAt && schedule?.scheduleStatus !== 'Processed' && (
+                  <p className="admin-student-details__saved-at">Last saved on {displayDate(schedule.savedAt)}</p>
+                )}
+              </div>
               <button
                 type="button"
                 className="icon-btn"

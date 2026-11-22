@@ -69,6 +69,30 @@ exports.create = async (req, res, next) => {
       });
     }
 
+    // Req. 60: with the bachelor project planned for this term, the allowance is the project and the courses
+    // taken with it are extra hours. The request then follows the project's limits (four courses, two core,
+    // two humanities, counted with the courses already in the draft) instead of the three-hour cap.
+    const termDoc = mongoose.Types.ObjectId.isValid(termId)
+      ? await AcademicTerm.findById(termId).select('name').lean()
+      : await AcademicTerm.findOne({ name: termId }).select('name').lean();
+    const bachelorDraft = termDoc && await DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termDoc.name, String(termDoc._id)] },
+    }).lean();
+    const bachelorPlanned = advisingService.isBachelorPlannedFor(bachelorDraft, termDoc?.name);
+    if (bachelorPlanned) {
+      const requestedDocs = await Course.find({ _id: { $in: requestedCourses.map((r) => r.courseId) } })
+        .select('courseCode courseName').lean();
+      try {
+        await advisingService.assertBachelorLimits(bachelorDraft.courses || [], [
+          ...(bachelorDraft.courses || []),
+          ...requestedDocs.map((c) => ({ courseCode: c.courseCode, courseName: c.courseName, isMandatory: false })),
+        ]);
+      } catch (limitError) {
+        return errorResponse(res, limitError.message, 400);
+      }
+    }
+
     // Rule 2 (Req. 83): extra hours are added on top of the allowance of the student's semester
     // (Req. 59). Students graduating within one year (semesters 9-10) may reach 34 hours in total;
     // everyone else may add at most 3 hours.
@@ -76,7 +100,7 @@ exports.create = async (req, res, next) => {
     const isGraduatingWithinOneYear = (student.currentSemester || 0) >= 9;
     const maxExtraHours = isGraduatingWithinOneYear ? Math.max(0, 34 - standardAllowance) : 3;
 
-    if (totalRequestedHours > maxExtraHours) {
+    if (!bachelorPlanned && totalRequestedHours > maxExtraHours) {
       return errorResponse(
         res,
         isGraduatingWithinOneYear

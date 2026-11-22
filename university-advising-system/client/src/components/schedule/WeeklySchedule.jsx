@@ -177,6 +177,15 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     return <div className="admin-schedule__state">{embedded ? 'Loading…' : 'Loading schedule…'}</div>;
   }
   if (error) {
+    // Administrator, advising student: the advisor has worked on the draft but has not saved it yet.
+    if (/no saved draft/i.test(error)) {
+      return (
+        <Message variant="error" title="No saved draft yet">
+          The advisor has not saved a draft for this student yet. It appears here once they click Save draft,
+          mark it ready for review or process it.
+        </Message>
+      );
+    }
     if (/no schedule/i.test(error)) {
       return (
         <Message variant="error" title="No schedule to show yet">
@@ -206,14 +215,36 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const studentView = !embedded;
   const studentTitle = scheduleCardTitle({ status: schedule.scheduleStatus, term: schedule.term, studyGroup: schedule.studyGroup });
 
+  // An advising student accepts a schedule that is ready for their review; the button sits in the card.
+  const canAccept = isStudent && user?.studentType === 'ADVISING' && schedule.scheduleStatus === 'Ready for Student Review';
+  const acceptSchedule = async () => {
+    const hasPending = mySlots.some((r) => r.status === 'Pending');
+    if (hasPending) return showToast('error', 'Your advisor has not answered your slot-change requests yet. Accept the schedule once they are decided or withdrawn.', 'Cannot accept yet');
+    try {
+      const res = await scheduleService.acceptAdvisingSchedule(studentId);
+      setSchedule(res?.data?.schedule || res?.schedule || { ...schedule, scheduleStatus: 'Ready to Process' });
+      showToast('success', 'Your advisor can now process it.', 'Schedule accepted');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Your schedule could not be accepted. Try again in a moment.');
+    }
+    return undefined;
+  };
+
   const scheduleCard = (
     <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
+      {studentView && !cardAction && canAccept && (
+        <div className="weekly-schedule__card-tools no-print">
+          <button type="button" onClick={acceptSchedule} className="weekly-schedule__button-3">
+            Accept Schedule
+          </button>
+        </div>
+      )}
       {studentView && !cardAction && showDownload && <DownloadScheduleButton title={studentTitle} slots={schedule.slots || []} courseNames={courseNameMap} />}
       {studentView && (
-        <h3 className="admin-schedule__calendar-title weekly-schedule__h3-1">
+        <h3 className={`admin-schedule__calendar-title weekly-schedule__h3-1${canAccept && !cardAction ? ' weekly-schedule__title--with-action' : ''}`}>
           {studentTitle}
         </h3>
       )}
@@ -247,7 +278,11 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {schedule.scheduleStatus === 'Draft' && (
         <div className="no-print weekly-schedule__div-3" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
           <div className="weekly-schedule__div-4" style={{ '--color': UI.yellowDark }}>Draft Mode</div>
-          <div className="weekly-schedule__div-5" style={{ '--color': UI.muted }}>This schedule is not visible to the student yet.</div>
+          <div className="weekly-schedule__div-5" style={{ '--color': UI.muted }}>
+            {adminView && schedule.savedAt
+              ? `Last saved on ${formatDate(schedule.savedAt)}. This schedule is not visible to the student yet.`
+              : 'This schedule is not visible to the student yet.'}
+          </div>
         </div>
       )}
 
@@ -258,25 +293,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
               ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
               : 'Awaiting student review and acceptance before processing.'}
           </div>
-          {isStudent && user?.studentType === 'ADVISING' && (
-            <button
-              type="button"
-              onClick={async () => {
-                const hasPending = mySlots.some((r) => r.status === 'Pending');
-                if (hasPending) return showToast('error', 'Your advisor has not answered your slot-change requests yet. Accept the schedule once they are decided or withdrawn.', 'Cannot accept yet');
-                try {
-                  const res = await scheduleService.acceptAdvisingSchedule(studentId);
-                  setSchedule(res?.data?.schedule || res?.schedule || { ...schedule, scheduleStatus: 'Ready to Process' });
-                  showToast('success', 'Your advisor can now process it.', 'Schedule accepted');
-                } catch (err) {
-                  showToast('error', err.response?.data?.message || 'Your schedule could not be accepted. Try again in a moment.');
-                }
-              }}
-              className="weekly-schedule__button-3"
-            >
-              ✓ Accept Schedule
-            </button>
-          )}
         </div>
       )}
 

@@ -11,6 +11,8 @@ import { createPortal } from 'react-dom';
  *  tone           'danger' (red outline, destructive) | 'primary' (olive fill) | 'dark' (black fill)
  *  cancelLabel    pass null to show only the confirm button (for example "Done" or "OK")
  *  secondaryLabel optional third action, rendered as a danger outline between Cancel and the confirm
+ *  onDismiss      optional: what Escape and a backdrop click do; defaults to onCancel. Give it when the
+ *                 Cancel button is a real choice (for example "Leave") that closing must not trigger.
  */
 export default function ConfirmDialog({
   idPrefix = 'confirm',
@@ -26,16 +28,18 @@ export default function ConfirmDialog({
   busy = false,
   confirmDisabled = false,
   onCancel,
+  onDismiss,
   onSecondary,
   onConfirm,
 }) {
+  const dismiss = onDismiss || onCancel;
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !busy) onCancel();
+      if (event.key === 'Escape' && !busy) dismiss();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [busy, onCancel]);
+  }, [busy, dismiss]);
 
   const toneClass = tone === 'primary' ? ' confirm-dialog__submit--primary' : tone === 'dark' ? ' confirm-dialog__submit--dark' : '';
 
@@ -44,7 +48,7 @@ export default function ConfirmDialog({
     <div
       className="confirm-dialog__backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onCancel();
+        if (event.target === event.currentTarget && !busy) dismiss();
       }}
     >
       <section

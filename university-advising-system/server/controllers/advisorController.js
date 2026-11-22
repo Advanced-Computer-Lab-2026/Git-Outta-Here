@@ -1445,43 +1445,16 @@ exports.addBachelorProject = async (req, res, next) => {
         course: bachCourse._id,
         courseCode: bachCourse.courseCode,
         courseName: bachCourse.courseName,
-        creditHours: bachCourse.creditHours || 6,
+        creditHours: bachCourse.creditHours || 8,
         isMandatory: true,
       });
     }
 
     await draft.save();
 
-    // Req. 60 — the project counts as extra hours: it goes through the extra-hours approval
-    // and payment flow, so a pending request is raised for it.
-    if (bachCourse) {
-      const termDoc = (mongoose.Types.ObjectId.isValid(term) ? await AcademicTerm.findById(term).lean() : null)
-        || await AcademicTerm.findOne({ name: draft.term }).lean();
-      const actingAdvisor = await Advisor.findOne({ user: req.user.id }).select('_id').lean();
-      const advisorId = student.advisor || actingAdvisor?._id;
-      const alreadyRequested = termDoc && await ExtraHoursRequest.exists({
-        student: student._id,
-        term: termDoc._id,
-        'courses.courseCode': 'BACH801',
-        status: { $in: ['PENDING', 'APPROVED'] },
-      });
-      if (termDoc && advisorId && !alreadyRequested) {
-        const hours = bachCourse.creditHours || 6;
-        await ExtraHoursRequest.create({
-          student: student._id,
-          advisor: advisorId,
-          term: termDoc._id,
-          courses: [{ course: bachCourse._id, courseCode: bachCourse.courseCode, courseName: bachCourse.courseName, creditHours: hours, isRepeated: false }],
-          requestedCreditHours: hours,
-          itemizedCost: {
-            totalHours: hours,
-            subtotals: [{ courseCode: bachCourse.courseCode, creditHours: hours, pricePerHour: 800, subtotal: hours * 800 }],
-            totalCost: hours * 800,
-          },
-          status: 'PENDING',
-        });
-      }
-    }
+    // Req. 60 — the project itself is the student's normal load (the allowance becomes its hours), so it
+    // is not billed. The courses taken with it are extra hours: see advisingService.syncBachelorExtraHours.
+    await advisingService.syncBachelorExtraHours(student, draft, undefined, { canRaise: req.user?.role === 'COORDINATOR' });
 
     if (student.workflowStatus === 'Not Started' || !student.workflowStatus) {
       setWorkflowStatus(student, 'Draft');
@@ -1621,9 +1594,6 @@ exports.saveBachelorDecision = async (req, res, next) => {
     const { term, takeProject, projectTerm } = req.body || {};
     if (!term) return errorResponse(res, 'Term is required', 400);
     if (typeof takeProject !== 'boolean') return errorResponse(res, 'takeProject must be true or false', 400);
-    if (takeProject && !/^(Winter|Spring)\b/i.test(String(projectTerm || '').trim())) {
-      return errorResponse(res, 'The bachelor project can only be taken in a Winter or Spring term', 400);
-    }
 
     const student = await findStudentByIdentifier(req.params.studentIdentifier);
     if (!student) return errorResponse(res, 'Student not found', 404);
@@ -1637,6 +1607,19 @@ exports.saveBachelorDecision = async (req, res, next) => {
 
     const draft = await DraftSchedule.findOne({ student: student._id, term });
     if (!draft) return errorResponse(res, 'No draft schedule found for this term. Please create one first.', 404);
+    if (student.workflowStatus === 'Processed') {
+      return errorResponse(res, 'Schedule is processed and locked. Reopen the schedule with a reason before making edits.', 400);
+    }
+
+    // Req. 60: the project is taken in the draft's term or the term after it (Winter or Spring only).
+    const termDoc = mongoose.Types.ObjectId.isValid(draft.term) ? await AcademicTerm.findById(draft.term).select('name').lean() : null;
+    const draftTermName = termDoc ? termDoc.name : draft.term;
+    if (takeProject) {
+      const options = advisingService.bachelorTermOptions(draftTermName);
+      if (!options.includes(String(projectTerm || '').trim())) {
+        return errorResponse(res, `The bachelor project can be taken in ${options.join(' or ') || 'a Winter or Spring term'}`, 400);
+      }
+    }
 
     draft.bachelorDecision = {
       takeProject,
@@ -1644,7 +1627,22 @@ exports.saveBachelorDecision = async (req, res, next) => {
       decidedAt: new Date(),
       decidedBy: req.user?.id || null,
     };
+    // The switch puts BACH801 in the draft when the project is planned for this term, and takes it out when
+    // it is dropped or moved to the next term (there is no separate Add to draft step).
+    const projectChanged = await advisingService.placeBachelorProjectInDraft(
+      draft,
+      takeProject && draft.bachelorDecision.projectTerm === draftTermName
+    );
+    if (projectChanged) {
+      draft.status = 'Draft';
+      draft.markModified('courses');
+      draft.markModified('slots');
+    }
     await draft.save();
+    if (projectChanged) await advisingService.refreshWorkflowStatus(student);
+    // The allowance and the extra hours of the courses taken with the project follow the decision; only a
+    // coordinator's decision raises the automatic request (an advisor requests the hours themselves).
+    await advisingService.syncBachelorExtraHours(student, draft, undefined, { canRaise: req.user?.role === 'COORDINATOR' });
     return successResponse(res, draft.bachelorDecision, 'Bachelor project decision saved');
   } catch (error) {
     next(error);
@@ -1769,7 +1767,7 @@ exports.addNonMandatoryCourse = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.addNonMandatoryCourse(student, term, courseIdentifier);
+    const result = await advisingService.addNonMandatoryCourse(student, term, courseIdentifier, { actorRole: req.user?.role });
 
     return successResponse(res, result, 'Non-mandatory course added to draft schedule successfully', 201);
   } catch (error) {
@@ -1871,7 +1869,7 @@ exports.getDraftSchedule = async (req, res, next) => {
 exports.saveDraftSchedule = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
-    const { term, draftData } = req.body;
+    const { term, draftData, saveCopy } = req.body;
 
     if (!studentIdentifier) {
       return errorResponse(res, 'Student identifier is required', 400);
@@ -1890,7 +1888,11 @@ exports.saveDraftSchedule = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.saveDraftSchedule(student, term, draftData || req.body);
+    const result = await advisingService.saveDraftSchedule(student, term, draftData || req.body, {
+      actorRole: req.user?.role,
+      saveCopy: saveCopy === true,
+      actorUserId: req.user?.id || null,
+    });
 
     return successResponse(res, result, 'Draft schedule saved successfully');
   } catch (error) {
@@ -2137,7 +2139,7 @@ exports.markScheduleReadyForReview = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    const result = await advisingService.markScheduleReadyForReview(student, term);
+    const result = await advisingService.markScheduleReadyForReview(student, term, req.user?.id || null);
 
     return successResponse(res, result, 'Advising schedule marked Ready for Student Review successfully');
   } catch (error) {

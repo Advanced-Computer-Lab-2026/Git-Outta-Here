@@ -52,3 +52,39 @@ describe('Req 77, 78: draft slots saved without a slotId', () => {
     expect(String(draft.slots[0].groupNumber)).toBe(String(other.groupNumber));
   });
 });
+
+describe('Reqs 76-78: only a seat that was taken is given back, and never below zero', () => {
+  const countOf = async (id) => (await model('CourseSlot').findById(id).lean()).assignedCount;
+
+  test('TC-482: removing an entry saved without a slotId leaves the seat count unchanged', async () => {
+    const { slot } = await setup();
+    const before = await countOf(slot._id);
+    const res = await api.del(`/api/advisors/students/64-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
+    expect(res.status).toBe(200);
+    expect(await countOf(slot._id)).toBe(before);
+  });
+
+  test('TC-482: changing an entry saved without a slotId takes a seat on the new group only', async () => {
+    const { slot, other } = await setup();
+    if (!other) return; // the seed always has more than one lecture group; guard against a smaller seed
+    const [oldBefore, newBefore] = [await countOf(slot._id), await countOf(other._id)];
+    const res = await api.put('/api/advisors/students/64-10002/draft/slots', coordinator, {
+      term: term.name, oldSlotId: String(slot._id), newSlotId: String(other._id),
+    });
+    expect(res.status).toBe(200);
+    expect(await countOf(slot._id)).toBe(oldBefore);
+    expect(await countOf(other._id)).toBe(newBefore + 1);
+  });
+
+  test('TC-482: removing a linked entry whose slot count is already zero keeps it at zero', async () => {
+    const { student, slot } = await setup();
+    await model('DraftSchedule').updateOne(
+      { student: student._id, term: term.name },
+      { $set: { 'slots.0.slotId': slot._id } }
+    );
+    await model('CourseSlot').updateOne({ _id: slot._id }, { $set: { assignedCount: 0 } });
+    const res = await api.del(`/api/advisors/students/64-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
+    expect(res.status).toBe(200);
+    expect(await countOf(slot._id)).toBe(0);
+  });
+});

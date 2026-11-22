@@ -15,7 +15,7 @@ function ReopenDialog({ studentName, busy, onCancel, onConfirm }) {
       idPrefix="reopen"
       eyebrow="Advising Schedule"
       title={`Reopen ${studentName}'s schedule?`}
-      description="The schedule goes back to Draft and is hidden from the student until it is ready for review again."
+      description="The schedule goes back to Draft."
       tone="dark"
       confirmLabel={busy ? 'Reopening…' : 'Reopen'}
       confirmDisabled={!reason.trim()}
@@ -67,7 +67,7 @@ export default function ProcessedScheduleScreen({ builder, studentId, onReopened
         studentId={studentId}
         accountLook
         cardAction={(
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => setReopening(true)}>
+          <button type="button" className="btn btn--primary btn--sm schedule-builder__btn" onClick={() => setReopening(true)}>
             Reopen
           </button>
         )}

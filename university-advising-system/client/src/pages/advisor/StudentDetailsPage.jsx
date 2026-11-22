@@ -175,10 +175,6 @@ export default function StudentDetailsPage() {
           label: 'Credit-Hour Allowance',
           value: advisingStatus.creditHourAllowance != null ? `${advisingStatus.creditHourAllowance} hours` : '—',
         },
-        {
-          label: 'Bachelor Project Eligibility',
-          value: advisingStatus.bachelorProjectEligibility ? 'Eligible' : 'Not Eligible',
-        },
         { label: 'Workflow Status', value: displayValue(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started') },
         { label: 'Blocking Step', value: displayValue(student.blockingStep || advisingStatus.blockingStep || 'None') },
       ],

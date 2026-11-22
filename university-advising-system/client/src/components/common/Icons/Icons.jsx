@@ -28,6 +28,30 @@ export const TrashIcon = ({ size = 16 }) => (
   </svg>
 );
 
+// Two crossed strokes: close or dismiss.
+export const CloseIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M18 6 6 18" />
+    <path d="M6 6l12 12" />
+  </svg>
+);
+
+// Question mark in a circle: help or more information.
+export const HelpIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} {...base}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+    <path d="M12 17h.01" />
+  </svg>
+);
+
+// Five-point star, filled: marks a preferred item.
+export const StarIcon = ({ size = 12 }) => (
+  <svg width={size} height={size} {...base} fill="currentColor" strokeWidth={1.5}>
+    <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />
+  </svg>
+);
+
 // File with a plus: create.
 export const CreateIcon = ({ size = 18 }) => (
   <svg width={size} height={size} {...base}>

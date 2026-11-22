@@ -28,6 +28,13 @@ const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1
 // Humanities courses are treated like core courses: failed or unattended, they are mandatory.
 const MANDATORY_COURSE_TYPES = ['core', 'huma'];
 
+// Reqs. 76-78 — gives back one seat of a CourseSlot. The count never goes below zero, so releasing a
+// seat that was never counted (or counted wrongly) cannot leave the slot with a negative count.
+const releaseSeat = (slotId) => CourseSlot.updateOne(
+  { _id: slotId, assignedCount: { $gt: 0 } },
+  { $inc: { assignedCount: -1 } }
+);
+
 /**
  * Requirements 59 & 73:
  * "view an advising student's advising reason, system-calculated credit-hour allowance, schedule status..."
@@ -219,6 +226,232 @@ const validateBachelorProjectConstraints = async (allSlots = []) => {
   return { valid: true };
 };
 
+// ---------------------------------------------------------------- Req. 60: bachelor project and hours
+const BACHELOR_PROJECT_CODE = 'BACH801';
+// Catalogue hours of BACH801, used when the catalogue entry is missing.
+const BACHELOR_PROJECT_HOURS = 8;
+
+// The term after a given one: Winter Y -> Spring Y+1, Spring Y (and Summer Y) -> Winter Y.
+const nextTermName = (termName) => {
+  const match = String(termName || '').trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return null;
+  const year = Number(match[2]);
+  return match[1].toLowerCase() === 'winter' ? `Spring ${year + 1}` : `Winter ${year}`;
+};
+
+// Req. 60: the project is taken in the term being advised or in the one after it (Winter or Spring only).
+const bachelorTermOptions = (termName) => [termName, nextTermName(termName)]
+  .filter((name) => name && /^(Winter|Spring)\s+\d{4}$/i.test(String(name).trim()));
+
+// The project is planned for this draft's own term (not for the next one).
+const isBachelorPlannedFor = (draft, termName) => Boolean(
+  draft?.bachelorDecision?.takeProject && termName && draft.bachelorDecision.projectTerm === termName
+);
+
+const getBachelorProjectHours = async () => {
+  const course = await Course.findOne({ courseCode: BACHELOR_PROJECT_CODE }).select('creditHours').lean();
+  return course?.creditHours || BACHELOR_PROJECT_HOURS;
+};
+
+// Req. 60: the bachelor switch puts BACH801 in the draft when the project is planned for the draft's own
+// term, and takes it out when the project is dropped or moved to the next term. Changes `draft` in memory
+// (the caller saves it) and returns true when something changed.
+const placeBachelorProjectInDraft = async (draft, include) => {
+  const isProject = (code) => String(code || '').trim().toUpperCase() === BACHELOR_PROJECT_CODE;
+  const inCourses = (draft.courses || []).some((c) => isProject(c.courseCode));
+  const inSlots = (draft.slots || []).some((s) => isProject(s.courseCode));
+
+  if (!include) {
+    if (!inCourses && !inSlots) return false;
+    draft.courses = (draft.courses || []).filter((c) => !isProject(c.courseCode));
+    draft.slots = (draft.slots || []).filter((s) => !isProject(s.courseCode));
+    return true;
+  }
+
+  let changed = false;
+  if (!inCourses) {
+    const course = await Course.findOne({ courseCode: BACHELOR_PROJECT_CODE }).select('courseCode courseName creditHours').lean();
+    if (course) {
+      draft.courses.push({
+        course: course._id,
+        courseCode: course.courseCode,
+        courseName: course.courseName,
+        creditHours: course.creditHours || BACHELOR_PROJECT_HOURS,
+        isMandatory: true,
+      });
+      changed = true;
+    }
+  }
+  if (!inSlots) {
+    // The project has no timetable slot; this entry only marks it on the schedule.
+    draft.slots.push({
+      courseCode: BACHELOR_PROJECT_CODE,
+      courseName: 'Bachelor Project',
+      componentType: 'bachelor project',
+      groupNumber: 'N/A',
+      day: 'N/A',
+      startTime: 'N/A',
+      endTime: 'N/A',
+      room: 'N/A',
+      instructor: 'TBA',
+    });
+    changed = true;
+  }
+  return changed;
+};
+
+const EXTRA_HOUR_PRICE = { NEW: 800, REPEATED: 1000 }; // EGP per credit hour (Req. 83)
+
+// Req. 60 limits with the project: at most four other courses, at most two core and two humanities.
+const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2 };
+
+// Humanities: German courses, seminars, Introduction to Management and Project Management (same rule as
+// the builder's courseRules.isHumanitiesCourse).
+const isHumanitiesCourse = (course) => {
+  const code = String(course?.courseCode || '').toUpperCase();
+  const name = String(course?.courseName || '').toLowerCase();
+  return HUMANITIES_COURSE_CODES.includes(code)
+    || ['seminar', 'introduction to management', 'project management', 'german'].some((word) => name.includes(word));
+};
+
+// Courses other than the project: total, core (mandatory or catalogue type core, never humanities) and
+// humanities. Each course is counted once.
+const countBachelorCourses = async (courses = []) => {
+  const byCode = new Map();
+  courses.forEach((c) => {
+    const code = String(c?.courseCode || '').trim();
+    if (code && code.toUpperCase() !== BACHELOR_PROJECT_CODE && !byCode.has(code)) byCode.set(code, c);
+  });
+  const list = [...byCode.values()];
+  const catalogue = list.length
+    ? await Course.find({ courseCode: { $in: [...byCode.keys()] } }).select('courseCode courseName courseType').lean()
+    : [];
+  const info = new Map(catalogue.map((c) => [c.courseCode, c]));
+  const named = list.map((c) => ({ ...c, courseName: c.courseName || info.get(c.courseCode)?.courseName }));
+  return {
+    total: named.length,
+    core: named.filter((c) => !isHumanitiesCourse(c) && (c.isMandatory || info.get(c.courseCode)?.courseType === 'core')).length,
+    humanities: named.filter(isHumanitiesCourse).length,
+  };
+};
+
+/**
+ * Req. 60: refuses a change that takes the courses with the project above a limit. A limit that was
+ * already exceeded before the change (for example the project was planned after the courses were chosen)
+ * only blocks changes that raise that count further, so courses can still be removed.
+ */
+const assertBachelorLimits = async (beforeCourses, afterCourses) => {
+  const [before, after] = await Promise.all([countBachelorCourses(beforeCourses), countBachelorCourses(afterCourses)]);
+  const checks = [
+    ['total', 'At most four courses can be taken with the bachelor project'],
+    ['core', 'At most two core courses can be taken with the bachelor project'],
+    ['humanities', 'At most two humanities courses can be taken with the bachelor project'],
+  ];
+  for (const [key, message] of checks) {
+    if (after[key] > BACHELOR_LIMITS[key] && after[key] > before[key]) {
+      throw Object.assign(new Error(message), { statusCode: 400 });
+    }
+  }
+};
+
+/**
+ * Req. 60: "These courses are treated as extra hours and follow the extra-hours approval and payment flow."
+ * With the project planned for the draft's term, the student's allowance is the project alone, and every
+ * other course in the draft is extra hours.
+ * - An advisor requests those hours on the Extra Hours page before adding the courses (Req. 83).
+ * - When a coordinator adds courses (`canRaise`), they cannot request extra hours themselves, so one
+ *   PENDING request (marked `bachelorCourses`) is kept in the assigned advisor's name, listing the draft's
+ *   courses that no approved request and no pending advisor request already cover.
+ * The automatic request also follows removals: a course that leaves the draft leaves the request, whoever
+ * removes it, and the request is withdrawn when it is empty or the project is no longer planned for this
+ * term. Requests the advisor sent and approved requests are never changed here.
+ */
+const syncBachelorExtraHours = async (student, draft, preloadedTermDoc, { canRaise = false } = {}) => {
+  if (!student || !draft || student.studentType === 'NORMAL') return null;
+  const termDoc = preloadedTermDoc || await resolveAcademicTerm(draft.term);
+  if (!termDoc) return null;
+
+  const base = { student: student._id, term: termDoc._id };
+  const [autoPending, otherRequests] = await Promise.all([
+    ExtraHoursRequest.find({ ...base, bachelorCourses: true, status: 'PENDING' }).sort({ createdAt: 1 }),
+    ExtraHoursRequest.find({
+      ...base,
+      $or: [{ status: 'APPROVED' }, { status: 'PENDING', bachelorCourses: { $ne: true } }],
+    }).select('courses').lean(),
+  ]);
+  if (!canRaise && autoPending.length === 0) return null;
+
+  const covered = new Set(otherRequests.flatMap((r) => (r.courses || []).map((c) => c.courseCode)));
+  let target = isBachelorPlannedFor(draft, termDoc.name)
+    ? (draft.courses || []).filter((c) => c.course && c.courseCode
+      && c.courseCode.toUpperCase() !== BACHELOR_PROJECT_CODE
+      && !covered.has(c.courseCode)
+      && (Number(c.creditHours) || 0) > 0)
+    : [];
+  // An advisor's change can only take courses off the automatic request, never put new ones on it.
+  if (!canRaise) {
+    const requested = new Set(autoPending.flatMap((r) => r.courses.map((c) => c.courseCode)));
+    target = target.filter((c) => requested.has(c.courseCode));
+  }
+
+  const withdraw = async (requests) => {
+    for (const request of requests) {
+      request.status = 'WITHDRAWN';
+      request.coordinatorResponse = 'Withdrawn automatically: the courses with the bachelor project changed.';
+      await request.save();
+    }
+  };
+
+  if (target.length === 0) {
+    if (autoPending.length) {
+      await withdraw(autoPending);
+      await refreshWorkflowStatus(student);
+    }
+    return null;
+  }
+
+  // A course the student failed before is a repeated course (higher price per hour).
+  const failedRecords = await AcademicRecord.find({
+    student: student._id,
+    course: { $in: target.map((c) => c.course) },
+    $or: [{ status: 'FAILED' }, { grade: { $in: [...FAILING_GRADES] } }],
+  }).select('course').lean();
+  const repeatedIds = new Set(failedRecords.map((r) => String(r.course)));
+
+  const courses = target.map((c) => ({
+    course: c.course,
+    courseCode: c.courseCode,
+    courseName: c.courseName || c.courseCode,
+    creditHours: Number(c.creditHours),
+    isRepeated: repeatedIds.has(String(c.course)),
+  }));
+  const subtotals = courses.map((c) => {
+    const pricePerHour = c.isRepeated ? EXTRA_HOUR_PRICE.REPEATED : EXTRA_HOUR_PRICE.NEW;
+    return { courseCode: c.courseCode, creditHours: c.creditHours, pricePerHour, subtotal: c.creditHours * pricePerHour };
+  });
+  const totalHours = courses.reduce((sum, c) => sum + c.creditHours, 0);
+  const fields = {
+    courses,
+    requestedCreditHours: totalHours,
+    itemizedCost: { totalHours, subtotals, totalCost: subtotals.reduce((sum, x) => sum + x.subtotal, 0) },
+  };
+
+  const [current, ...duplicates] = autoPending;
+  let request = current;
+  if (request) {
+    request.set(fields);
+    await request.save();
+  } else {
+    if (!student.advisor) return null;
+    request = await ExtraHoursRequest.create({
+      ...base, bachelorCourses: true, advisor: student.advisor, ...fields, status: 'PENDING',
+    });
+  }
+  if (duplicates.length) await withdraw(duplicates);
+  await refreshWorkflowStatus(student);
+  return request;
+};
+
 const WORKFLOW_BLOCKING_STEPS = {
   'Pending Approval': 'Waiting on Coordinator approval',
   'Awaiting Payment Choice': 'Waiting on student payment choice',
@@ -394,10 +627,7 @@ const processRemovalRequest = async (requestId, status, note, respondedById) => 
 
       // 1b. Decrement seat counts atomically, guarding against going below zero
       for (const slot of slotsToRelease) {
-        await CourseSlot.updateOne(
-          { _id: slot.slotId, assignedCount: { $gt: 0 } },
-          { $inc: { assignedCount: -1 } }
-        );
+        await releaseSeat(slot.slotId);
       }
 
       // 1c. Remove the course from draft.courses AND its slots from draft.slots
@@ -421,6 +651,8 @@ const processRemovalRequest = async (requestId, status, note, respondedById) => 
         draft.markModified('courses');
         draft.markModified('slots');
         await draft.save();
+        // Req. 60: a removed course leaves the bachelor extra-hours request too.
+        await syncBachelorExtraHours(await Student.findById(request.student), draft);
       }
     }
   }
@@ -838,8 +1070,8 @@ const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) 
   const termDoc = preloadedTermDoc !== undefined ? preloadedTermDoc : await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  // 1. Allowed credit hours
-  const allowedCreditHours = calculateCreditHourAllowance(student);
+  // 1. Allowed credit hours (with the bachelor project planned for this term, the project alone; Req. 60)
+  let allowedCreditHours = calculateCreditHourAllowance(student);
 
   // 2. Extra credit hours from approved ExtraHoursRequest
   let extraCreditHours = 0;
@@ -858,6 +1090,11 @@ const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) 
     }).lean(),
   ]);
   extraCreditHours = approvedExtra.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0);
+
+  // Req. 60: the courses taken with the project are extra hours, so the allowance is the project's hours.
+  const bachelorPlanned = isBachelorPlannedFor(draft, termName);
+  const projectHours = bachelorPlanned ? await getBachelorProjectHours() : 0;
+  if (bachelorPlanned) allowedCreditHours = projectHours;
 
   const totalAllowedHours = allowedCreditHours + extraCreditHours;
 
@@ -898,6 +1135,12 @@ const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) 
     }
   }
 
+  // Req. 60: once the project is planned for this term its hours are used straight away, even before
+  // BACH801 is added to the draft (it is counted once: not again when it is in the draft).
+  const projectInDraft = selectedCourses.some((c) => String(c.courseCode || '').toUpperCase() === BACHELOR_PROJECT_CODE);
+  const plannedProjectHours = bachelorPlanned && !projectInDraft ? projectHours : 0;
+  selectedCreditHours += plannedProjectHours;
+
   const remainingCreditHours = totalAllowedHours - selectedCreditHours;
 
   return {
@@ -909,6 +1152,8 @@ const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) 
     selectedCreditHours,
     remainingCreditHours,
     isOverLimit: selectedCreditHours > totalAllowedHours,
+    bachelorPlanned,
+    plannedProjectHours,
     selectedCourses,
   };
 };
@@ -950,7 +1195,8 @@ const ensureEditableAndRevertToDraft = async (student, draft) => {
   if (student) await refreshWorkflowStatus(student);
 };
 
-const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+// actorRole: the signed-in user's role; a coordinator's change raises the bachelor extra-hours request (Req. 60).
+const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier, { actorRole } = {}) => {
   if (student && student.workflowStatus === 'Processed') {
     const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
     error.statusCode = 400;
@@ -1026,9 +1272,18 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     throw error;
   }
 
-  // 6. Enforce credit hour ceiling
+  // 6. Enforce credit hour ceiling. With the bachelor project planned (Req. 60) the allowance is the project
+  //    and the other courses are extra hours: an advisor adds them within the approved extra hours, while a
+  //    coordinator's course goes on the automatic extra-hours request, so it has no ceiling here.
+  const isCoordinatorActor = actorRole === 'COORDINATOR';
+  if (creditSummary.bachelorPlanned) {
+    await assertBachelorLimits(draft.courses || [], [
+      ...(draft.courses || []),
+      { courseCode: course.courseCode, courseName: course.courseName, isMandatory: false },
+    ]);
+  }
   const newTotalSelected = creditSummary.selectedCreditHours + (course.creditHours || 0);
-  if (newTotalSelected > creditSummary.totalAllowedHours) {
+  if (!(creditSummary.bachelorPlanned && isCoordinatorActor) && newTotalSelected > creditSummary.totalAllowedHours) {
     const error = new Error(
       `Credit hour limit exceeded. Allowed: ${creditSummary.totalAllowedHours}, Requested: ${newTotalSelected}`
     );
@@ -1050,7 +1305,7 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
   // 7. Progress/revert student workflow status and blockingStep to Draft (and hide ProcessedSchedule if re-editing),
   //    together with the new credit summary (they do not depend on each other)
   const [, updatedSummary] = await Promise.all([
-    ensureEditableAndRevertToDraft(student, draft),
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc, { canRaise: isCoordinatorActor })),
     getCreditHoursSummary(student, termIdentifier, termDoc),
   ]);
 
@@ -1148,12 +1403,13 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
     throw error;
   }
 
-  // 5. Atomically release seats for any assigned slots of this course
+  // 5. Atomically release seats for any assigned slots of this course (only slots linked by slotId took a
+  //    seat; the count never goes below zero)
   const slotsToRemove = (draft.slots || []).filter((s) => s.courseCode === targetCode);
   await Promise.all(
     slotsToRemove
       .filter((slot) => slot.slotId)
-      .map((slot) => CourseSlot.findByIdAndUpdate(slot.slotId, { $inc: { assignedCount: -1 } }))
+      .map((slot) => releaseSeat(slot.slotId))
   );
 
   // 6. Remove course and its slots from draft
@@ -1163,7 +1419,7 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   await draft.save();
 
   const [, updatedSummary] = await Promise.all([
-    ensureEditableAndRevertToDraft(student, draft),
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc)),
     getCreditHoursSummary(student, termIdentifier, termDoc),
   ]);
 
@@ -1295,7 +1551,24 @@ const getDraftSchedule = async (student, termIdentifier, preloadedTermDoc, { wit
   };
 };
 
-const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
+// actorRole: the signed-in user's role; a coordinator's change raises the bachelor extra-hours request (Req. 60).
+/**
+ * The draft as it stands now becomes its saved copy (DraftSchedule.savedCopy): what the administrator's
+ * read-only view shows. Called on Save draft, Mark ready for review and Process, never on builder edits.
+ */
+const storeSavedCopy = (draft, userId = null) => {
+  const plain = (list) => (list || []).map((item) => (item && item.toObject ? item.toObject() : { ...item }));
+  draft.savedCopy = {
+    courses: plain(draft.courses),
+    slots: plain(draft.slots),
+    savedAt: new Date(),
+    savedBy: userId || null,
+  };
+  draft.markModified('savedCopy');
+};
+
+// `saveCopy` is set by the builder's Save draft button; edits made in the builder save without it.
+const saveDraftSchedule = async (student, termIdentifier, draftData = {}, { actorRole, saveCopy = false, actorUserId = null } = {}) => {
   if (student && student.workflowStatus === 'Processed') {
     const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
     error.statusCode = 400;
@@ -1320,17 +1593,22 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
   }
 
   if (Array.isArray(draftData.courses)) {
+    // Req. 60: with the project planned for this term, the courses with it stay within the limits.
+    if (isBachelorPlannedFor(draft, termName)) {
+      await assertBachelorLimits(draft.courses || [], draftData.courses);
+    }
     draft.courses = draftData.courses;
   }
   if (Array.isArray(draftData.slots)) {
     draft.slots = draftData.slots;
   }
   draft.status = 'Draft';
+  if (saveCopy) storeSavedCopy(draft, actorUserId);
   await draft.save();
 
   // The workflow-status update and the credit-hour summary do not depend on each other.
   const [, creditHoursSummary] = await Promise.all([
-    ensureEditableAndRevertToDraft(student, draft),
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc, { canRaise: actorRole === 'COORDINATOR' })),
     getCreditHoursSummary(student, termIdentifier, termDoc),
   ]);
 
@@ -1736,7 +2014,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     }
   } catch (err) {
     for (const reservedId of reservedSlots) {
-      await CourseSlot.findByIdAndUpdate(reservedId, { $inc: { assignedCount: -1 } });
+      await releaseSeat(reservedId);
     }
     throw err;
   }
@@ -1772,18 +2050,20 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
   };
 };
 
-// Reqs. 77, 78 — index of a draft slot entry for a CourseSlot id. Draft entries normally carry the slotId;
-// entries saved without one (for example seeded drafts) are matched by the slot's course, component and
-// group, and get the slotId filled in.
+// Reqs. 77, 78 — finds the draft slot entry for a CourseSlot id: { index, reserved }. Draft entries
+// normally carry the slotId; their seat was counted when they were assigned (reserved: true). Entries
+// saved without one (for example seeded drafts) are matched by the slot's course, component and group and
+// get the slotId filled in, but they never took a seat (reserved: false), so moving or removing them must
+// not give one back.
 const findDraftSlotIndex = async (draft, slotId) => {
   const slots = draft.slots || [];
   const byId = slots.findIndex((s) => s.slotId && s.slotId.toString() === slotId.toString());
-  if (byId !== -1 || !mongoose.Types.ObjectId.isValid(slotId)) return byId;
+  if (byId !== -1 || !mongoose.Types.ObjectId.isValid(slotId)) return { index: byId, reserved: byId !== -1 };
   const slotDoc = await CourseSlot.findById(slotId)
     .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode' } })
     .lean();
   const courseCode = slotDoc?.offering?.course?.courseCode;
-  if (!courseCode) return -1;
+  if (!courseCode) return { index: -1, reserved: false };
   const index = slots.findIndex((s) => !s.slotId
     && s.courseCode === courseCode
     && String(s.componentType).toLowerCase() === String(slotDoc.type).toLowerCase()
@@ -1792,7 +2072,7 @@ const findDraftSlotIndex = async (draft, slotId) => {
     draft.slots[index].slotId = slotDoc._id;
     draft.markModified('slots');
   }
-  return index;
+  return { index, reserved: false };
 };
 
 /**
@@ -1838,7 +2118,7 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
   }
 
   // 2. Locate Old Slot in Draft
-  const oldSlotIndex = await findDraftSlotIndex(draft, oldSlotId);
+  const { index: oldSlotIndex, reserved: oldSlotReserved } = await findDraftSlotIndex(draft, oldSlotId);
   if (oldSlotIndex === -1) {
     const error = new Error('Current slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1903,8 +2183,8 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
     throw error;
   }
 
-  // 7. Atomic Release on Old Slot
-  await CourseSlot.findByIdAndUpdate(oldSlotId, { $inc: { assignedCount: -1 } });
+  // 7. Atomic Release on Old Slot (only when it took a seat; never below zero)
+  if (oldSlotReserved) await releaseSeat(oldSlotId);
 
   // 8. Update DraftSchedule
   const course = newSlot.offering?.course;
@@ -1972,7 +2252,7 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
   }
 
   // 2. Check if slot exists in draft
-  const slotIndex = await findDraftSlotIndex(draft, slotId);
+  const { index: slotIndex, reserved } = await findDraftSlotIndex(draft, slotId);
   if (slotIndex === -1) {
     const error = new Error('Slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1981,8 +2261,8 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 
   const removedSlot = draft.slots[slotIndex];
 
-  // 3. Atomically release the seat on CourseSlot
-  await CourseSlot.findByIdAndUpdate(slotId, { $inc: { assignedCount: -1 } });
+  // 3. Atomically release the seat on CourseSlot (only when it took a seat; never below zero)
+  if (reserved) await releaseSeat(slotId);
 
   // 4. Remove from draft.slots
   draft.slots.splice(slotIndex, 1);
@@ -2252,7 +2532,7 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
  * Synchronizes ProcessedSchedule so the student has read-only visibility into their weekly timetable
  * and unlocks pre-processing slot-change requests.
  */
-const markScheduleReadyForReview = async (student, termIdentifier) => {
+const markScheduleReadyForReview = async (student, termIdentifier, actorUserId = null) => {
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
@@ -2278,6 +2558,7 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
 
   // 2-4. Transition draft status, update student workflowStatus, and sync ProcessedSchedule in parallel
   draft.status = 'Ready for Student Review';
+  storeSavedCopy(draft, actorUserId);
   setWorkflowStatus(student, 'Ready for Student Review');
   student.blockingStep = 'Waiting on student review';
 
@@ -2416,8 +2697,9 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
     throw error;
   }
 
-  // 4. Update draft status
+  // 4. Update draft status; the processed draft is also its saved copy
   draft.status = 'Processed';
+  storeSavedCopy(draft, advisorUserId);
   await draft.save();
 
   // 5. Update student workflowStatus and clear blockingStep
@@ -2615,6 +2897,14 @@ module.exports = {
   MANDATORY_COURSE_TYPES,
   getBachelorProjectEligibility,
   validateBachelorProjectConstraints,
+  BACHELOR_PROJECT_CODE,
+  nextTermName,
+  bachelorTermOptions,
+  isBachelorPlannedFor,
+  syncBachelorExtraHours,
+  placeBachelorProjectInDraft,
+  assertBachelorLimits,
+  BACHELOR_LIMITS,
   calculateScheduleStatus,
   refreshWorkflowStatus,
   processRemovalRequest,

@@ -35,7 +35,7 @@
     "endTime": "11:30",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Tarek Mansour"
   },
   {
@@ -61,7 +61,7 @@
     "endTime": "11:30",
     "room": "C5.203",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Eng. Tarek Mansour"
   },
   {

@@ -154,12 +154,21 @@ describe('Req 27 / 55 / 60: publication, makeups, bachelor project', () => {
     expect(projectManagement).toBeTruthy();
   });
 
-  test('TC-411: the bachelor project is treated as extra hours (an extra-hours request is needed)', async () => {
+  test('TC-411: the courses taken with the bachelor project are extra hours (the project itself is not billed)', async () => {
     const student = await model('Student').findOne({ studentId: '64-10100' });
     await model('DraftSchedule').deleteMany({ student: student._id });
-    await model('DraftSchedule').create({ student: student._id, term: 'Winter 2026', courses: [], slots: [], status: 'Draft' });
+    await model('ExtraHoursRequest').deleteMany({ student: student._id });
+    await model('DraftSchedule').create({ student: student._id, term: 'Winter 2026', courses: [], slots: [], status: 'Draft', bachelorDecision: { takeProject: true, projectTerm: 'Winter 2026' } });
     const addRes = await api.post('/api/advisors/students/64-10100/add-bachelor-project', mina, { term: 'Winter 2026' }); expect(addRes.status).toBe(200);
-    expect(await model('ExtraHoursRequest').countDocuments({ student: student._id })).toBeGreaterThan(0);
+    expect(await model('ExtraHoursRequest').countDocuments({ student: student._id })).toBe(0);
+
+    const course = await model('Course').findOne({ courseType: 'core', creditHours: { $gt: 0 }, courseCode: { $ne: 'BACH801' } }).lean();
+    const courses = [...addRes.body.data.draft.courses, { course: course._id, courseCode: course.courseCode, courseName: course.courseName, creditHours: course.creditHours, isMandatory: false }];
+    // A coordinator's course goes on the automatic request (an advisor requests the hours themselves).
+    expect((await api.post('/api/advisors/students/64-10100/draft/save', coordinator, { term: 'Winter 2026', draftData: { courses } })).status).toBe(200);
+    const request = await model('ExtraHoursRequest').findOne({ student: student._id, status: 'PENDING' }).lean();
+    expect(request.bachelorCourses).toBe(true);
+    expect(request.courses.map((c) => c.courseCode)).toEqual([course.courseCode]);
     expect(service('advisingService')).toBeTruthy();
   });
 });

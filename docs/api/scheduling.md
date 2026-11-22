@@ -23,7 +23,7 @@ Assigns (or reassigns) a normal student to a standard schedule group based on a 
 - **Error Codes**: `400` missing field; `404` the student is not a normal student, or no template exists; `409` the group has no seats left.
 
 ### 1b. `GET /available-groups`
-- **Auth**: Coordinator only. **Query**: `term`, `major`, `semester` (all optional).
+- **Auth**: Coordinator or Student (students read it on the Scheduling Preferences page to pick preferred groups; read only). **Query**: `term`, `major`, `semester` (all optional; leave a filter out to not filter on it).
 - **Response**: `200 OK` with templates as `{ _id, studyGroup, major, semester, term, slots, label }`.
 
 ### 2. `GET /:studentId/weekly`
@@ -32,7 +32,8 @@ Retrieves the processed weekly calendar for a student.
 - **Status Gating**: 
   - `NORMAL` students only see schedules with status `Processed`.
   - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
-- **Response**: `200 OK` with the `ProcessedSchedule` object.
+- **Administrator, advising student** (`getLastSavedAdvisingSchedule`): the last version saved on purpose, never the builder's work in progress. A processed schedule (`scheduleStatus: Processed`) is returned as is; otherwise the draft's `savedCopy` (Save draft, Mark ready for review, Process) with `savedAt` and `scheduleStatus` `Draft` (or the processed copy's review status); a reopened schedule from before saved copies existed falls back to its processed copy. Nothing saved yet: `404` `No saved draft`.
+- **Response**: `200 OK` with the `ProcessedSchedule` object (or the saved draft, above).
 
 ### 3. `GET /:studentId/courses`
 Returns the list of courses the student is registered for and the total credit hours.

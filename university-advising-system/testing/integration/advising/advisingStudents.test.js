@@ -123,6 +123,12 @@ describe('Req 57 / 58 / 62: scheduling preferences', () => {
     expect((await api.get('/api/preferences/my', ahmed)).body.data.preferredDaysOff).toEqual(['Saturday']);
   });
 
+  test('Req 57: a student can read the group schedules to pick preferred groups', async () => {
+    const res = await api.get('/api/schedules/available-groups', ahmed);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.data)).toBe(true);
+  });
+
   test('TC-402, TC-111: the advisor sees the latest set with priority order and the last update time', async () => {
     await api.post('/api/preferences/submit', ahmed, { ...body, preferredDaysOff: ['Friday'] });
     const res = await api.get('/api/advisors/scheduling-preferences/64-10001', mina);

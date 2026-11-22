@@ -85,8 +85,9 @@ Courses the student may add as non-mandatory: not completed, prerequisites met, 
 
 ### `GET /students/:studentIdentifier/credit-hours?term=` and `GET /credit-hours/:studentIdentifier?term=` (Req. 73)
 Live credit-hour summary.
-- **Returns**: `{ allowedCreditHours, extraCreditHours, totalAllowedHours, selectedCreditHours, remainingCreditHours, isOverLimit, selectedCourses }`.
+- **Returns**: `{ allowedCreditHours, extraCreditHours, totalAllowedHours, selectedCreditHours, remainingCreditHours, isOverLimit, bachelorPlanned, plannedProjectHours, selectedCourses }`.
 - Allowance by semester: 34 (semesters 1-4), 30 (5-6), 28 (7), 24 (8 and later), reduced by 25% rounded up on probation; `extraCreditHours` is the sum of **approved** extra-hours requests of the term.
+- Req. 60: when the draft's bachelor decision plans the project for this term (`bachelorPlanned: true`), `allowedCreditHours` is the project's hours (8, from the `BACH801` catalogue entry): the courses taken with it are extra hours, so the summary stays over the limit until their extra-hours request is approved. The planned project uses its hours at once: until `BACH801` is in the draft, its hours are added to `selectedCreditHours` (`plannedProjectHours`, 0 once it is in the draft, so it is counted once). `POST draft/courses` keeps the credit-hour ceiling for an advisor (allowance plus approved extra hours) and skips it for a coordinator, whose course goes on the automatic request. With the project planned, `POST draft/courses` and `draft/save` also refuse (`400`) a change that takes the courses with the project above four, two core (mandatory or catalogue core) or two humanities; a limit already exceeded only blocks changes that raise it further.
 
 ### `POST /students/:studentIdentifier/add-mandatory-courses` (Req. 63)
 Adds the slots of mandatory courses to the draft. **Body**: `term` and `slotIds` (array) or a single `slotId`.
@@ -97,7 +98,7 @@ Adds the slots of mandatory courses to the draft. **Body**: `term` and `slotIds`
 ### `POST /students/:studentIdentifier/add-bachelor-project` (Req. 60)
 **Body**: `{ "term": "Winter 2026" }`.
 - **Rules**: the term must be a Winter or Spring term; the student must be eligible (all English courses done, all semester 1-6 core courses attempted, at most two failed, project not already completed); the draft may hold at most four courses including the project, at most two core and at most two humanities courses (DE 101/202/303/404, HUMA 1001, MNGT 601 and seminars); the project is added once.
-- **Effect**: adds `BACH801` to the draft and raises a `PENDING` extra-hours request (6 hours at EGP 800) because the project counts as extra hours.
+- **Effect**: adds `BACH801` (8 credit hours) to the draft. The project is not billed: it is the student's normal load (see `credit-hours`). The courses taken with it are extra hours, kept on an automatic extra-hours request (see `bachelor-decision`).
 - **Errors**: `400` term missing or not Winter/Spring, limits exceeded, already added; `403` student not eligible; `404` no draft for the term.
 
 ### `GET /students/:studentIdentifier/bachelor-eligibility` (Req. 59, 60)
@@ -107,10 +108,10 @@ ADVISOR, COORDINATOR. Same rules as the eligibility check of `add-bachelor-proje
 
 ### `PUT /students/:studentIdentifier/draft/bachelor-decision` (Req. 60)
 ADVISOR (assigned advisor only), COORDINATOR. Saves whether the bachelor project is planned for the draft, before courses are chosen. It does not add `BACH801`; `add-bachelor-project` does.
-- **Body**: `{ "term": "Winter 2026", "takeProject": true, "projectTerm": "Spring 2026" }`. `term` is the draft's term; `projectTerm` is required when `takeProject` is `true` and must start with Winter or Spring.
-- **Effect**: sets `draft.bachelorDecision = { takeProject, projectTerm, decidedAt, decidedBy }`; `projectTerm` is `null` when `takeProject` is `false`.
+- **Body**: `{ "term": "Winter 2026", "takeProject": true, "projectTerm": "Spring 2027" }`. `term` is the draft's term; `projectTerm` is required when `takeProject` is `true` and must be the draft's term or the term after it (Winter Y is followed by Spring Y+1, Spring Y by Winter Y), Winter or Spring only.
+- **Effect**: sets `draft.bachelorDecision = { takeProject, projectTerm, decidedAt, decidedBy }`; `projectTerm` is `null` when `takeProject` is `false`. When the project is planned for the draft's own term, `BACH801` (8 hours, `isMandatory: true`) and its no-time slot entry are put in the draft (`advisingService.placeBachelorProjectInDraft`); when it is dropped or moved to the next term they are taken out, and the workflow status is recalculated. Refused (`400`) on a processed schedule. Then syncs the automatic bachelor extra-hours request (`advisingService.syncBachelorExtraHours`). With the project planned for the draft's own term, the courses other than `BACH801` are extra hours. **An advisor requests them** on the Extra Hours page (`POST /api/extra-hours`) before adding them. **A coordinator cannot request extra hours** (Req. 83), so when a coordinator makes the change, every course in the draft that no approved request and no pending advisor request covers is listed on one `PENDING` `ExtraHoursRequest` with `bachelorCourses: true`, in the assigned advisor's name (EGP 800 per hour, 1000 for a course the student failed before), and the student's workflow status becomes Pending Approval. The sync runs after every change to the draft's courses (`draft/save`, `draft/courses` add and remove, an approved mandatory-course removal, `add-bachelor-project`). Only a coordinator's change adds courses to the automatic request; anyone's change takes removed courses off it, and it is withdrawn (`WITHDRAWN`) when empty or when the project is dropped or moved to the next term. Requests the advisor sent and approved requests are not changed.
 - **Returns**: `200` the saved `bachelorDecision`.
-- **Errors**: `400` term missing, `takeProject` not a boolean, or `projectTerm` not Winter/Spring; `403` student not eligible (the message lists the reasons) or not assigned to the advisor; `404` student or no draft for the term.
+- **Errors**: `400` term missing, `takeProject` not a boolean, or `projectTerm` not the draft's term or the next one; `403` student not eligible (the message lists the reasons) or not assigned to the advisor; `404` student or no draft for the term.
 
 ### `POST /students/:studentIdentifier/request-mandatory-course-removal` (Req. 64)
 ADVISOR only. **Body**: `{ "courseId": "...", "reason": "First makeup eligibility" }`.
@@ -143,7 +144,7 @@ ADVISOR (assigned advisor only), COORDINATOR. Puts a removed course back on the 
 Returns the draft (an unsaved empty draft shape when none exists yet).
 
 ### `POST /students/:studentIdentifier/draft/save` and `PUT /students/:studentIdentifier/draft` (Req. 74)
-**Body**: `{ "term", "draftData": { ... } }` (or the draft fields directly). Saves an incomplete draft without full validation. **Returns**: `200` with the saved draft.
+**Body**: `{ "term", "draftData": { ... }, "saveCopy"? }` (or the draft fields directly). Saves an incomplete draft without full validation. With `saveCopy: true` (sent only by the builder's Save draft button) the draft as saved also becomes `draft.savedCopy` (`courses`, `slots`, `savedAt`, `savedBy`), the version the administrator's read-only view shows; builder edits save without it and leave the saved copy unchanged. Marking the draft ready for review and processing it update `savedCopy` too. **Returns**: `200` with the saved draft.
 
 ### `GET /students/:studentIdentifier/draft/courses/:courseIdentifier/available-slots?term=`, `GET /courses/:courseIdentifier/available-slots` and `/slots` (Req. 75)
 Lecture, tutorial and lab slots of a course with remaining capacity. With a student the course must already be in the student's draft.
@@ -155,11 +156,11 @@ Lecture, tutorial and lab slots of a course with remaining capacity. With a stud
 - **Returns**: `201`. **Errors**: `400` unpublished, clash, full, duplicate or mixed courses; `404` slot not found.
 
 ### `PUT /students/:studentIdentifier/draft/slots` (Req. 77)
-**Body**: `{ "oldSlotId", "newSlotId", "term", "allowCrossCourse"? }`. Moves a draft slot to another group of the same component type, transferring the seat atomically and re-checking clashes.
+**Body**: `{ "oldSlotId", "newSlotId", "term", "allowCrossCourse"? }`. Moves a draft slot to another group of the same component type, transferring the seat atomically and re-checking clashes. The new group takes a seat; the old group gives one back only if that entry took one (an entry saved without a `slotId` did not), and never below zero.
 - **Errors**: `400` same slot, different component type, target full, unpublished offering; `404` draft, slot not assigned, target not found.
 
 ### `DELETE /students/:studentIdentifier/draft/slots/:slotId` and `/draft/slots` (Req. 78)
-`slotId` in the path, query or body; `term` optional. Removes the slot and releases its seat. **Errors**: `400` missing `slotId`; `404` draft or slot not assigned.
+`slotId` in the path, query or body; `term` optional. Removes the slot and releases its seat, only if the entry took one (an entry saved without a `slotId` did not); the count never goes below zero. **Errors**: `400` missing `slotId`; `404` draft or slot not assigned.
 
 ### `GET /students/:studentIdentifier/draft/validate?term=` (Req. 79)
 Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_REQUIRED_SLOT`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.

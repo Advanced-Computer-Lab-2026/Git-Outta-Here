@@ -240,21 +240,43 @@
 
 /* ── WeeklySchedule: more styles moved out of inline style props ── */
 
+/* Accept Schedule, in the schedule card's top-right corner: the Sign in button's look (40px, 6px, black). */
 .weekly-schedule__button-3 {
-  background: #f4e7a1;
-  color: #171717;
-  border: 1px solid #e5ce63;
-  padding: 10px 20px;
-  border-radius: 10px;
-  font-weight: 650;
-  cursor: pointer;
-  font-size: 14px;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #171717;
+  border-radius: 6px;
   background: #171717;
-  color: #fff;
-  border: none;
+  color: #ffffff;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
-  padding: 9px 18px;
+  cursor: pointer;
+}
+.weekly-schedule__button-3:hover {
+  border-color: #4b4739;
+  background: #4b4739;
+}
+
+/* The title leaves room for the Accept Schedule button on its right. */
+.weekly-schedule__title--with-action {
+  padding-right: 168px;
+}
+
+@media (max-width: 600px) {
+  .weekly-schedule__title--with-action {
+    padding-right: 0;
+  }
+
+  .weekly-schedule__card-tools:has(.weekly-schedule__button-3) {
+    position: static;
+    margin-bottom: 16px;
+  }
+
+  .weekly-schedule__button-3 {
+    width: 100%;
+  }
 }
 
 .weekly-schedule__button-4 {

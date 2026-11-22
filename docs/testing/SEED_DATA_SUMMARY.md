@@ -46,7 +46,7 @@ server/seed/
 | `course.json` | `Course` | 77 | Full MET (CS & DMET) course catalog + prerequisites |
 | `courseOffering.json` | `CourseOffering` | 50 | Published & draft course offerings across terms. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602` |
 | `courseSlot.json` | `CourseSlot` | 185 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5) |
-| `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses) |
+| `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses). Humanities follow their chain one term at a time (`AS 102` → `SM 101` → `CPS 402` → `RPW 401`), each after its prerequisite |
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
 | `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
@@ -161,7 +161,7 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 ### 6.4 Advising Schedule Validation & Unresolved Mandatory Courses (Req 79)
 - **Sara Hassan Ibrahim** (`64-10002`, Sem 3 DMET, Advisor: **Mariam Fahmy**):
   - Has a seeded `DraftSchedule` containing `EDPT 201`, `CHEMt 102`, and `MATH 301`, while missing failed Sem 2 course `CSEN 202` (`F`) and mandatory Sem 3 courses (`PHYSP 301`, `PHYST 301`, `DE 201`), immediately demonstrating **Requirement 79** validation when clicking *"Mark Ready for Review"*.
-- **Ahmed Mohamed Ali** (`64-10001`, Sem 3 CS): Has a `Processed` schedule (`EDPT 201`, `MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`) with Monday, Wednesday, and Thursday `Free`.
+- **Ahmed Mohamed Ali** (`64-10001`, Sem 3 CS): Has a `Processed` schedule (`EDPT 201`, `MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`) with Monday and Thursday `Free` and no overlapping slots (`MATH 301` tutorial in G3, Wednesday 10:00).
 
 ### 6.5 Student Scheduling Preferences (`schedulingPreferences.json` — Reqs 44–48, 74)
 - **1. Ahmed Mohamed Ali** (`64-10001`, `ahmed.ali@student.guc.edu.eg`):

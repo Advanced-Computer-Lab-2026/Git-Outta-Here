@@ -1,6 +1,6 @@
 # Backend Bug Report (found while writing the tests, all fixed)
 
-The tests found 38 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (845 tests, in-memory MongoDB, nothing touches real data).
+The tests found 38 backend bugs. Each was first registered as a known failing test; every one is now fixed, its test is a normal passing test, and `npm --prefix server run test` is green (845 tests, in-memory MongoDB, nothing touches real data). BUG-039 to BUG-042 were found later during manual review of the seed data and the Advising Schedules page.
 
 ## Summary
 
@@ -8,8 +8,8 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
 | High | 11 | 11 |
-| Medium | 20 | 20 |
-| Low | 6 | 6 |
+| Medium | 23 | 23 |
+| Low | 7 | 7 |
 
 ## Bugs and fixes
 
@@ -53,6 +53,11 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-036 | Bachelor project | 60 | TC-411 | The project did not go through the extra-hours flow. | Medium | Adding it raises a `PENDING` extra-hours request for BACH801 (6 hours at EGP 800), once per term. |
 | BUG-037 | Extra hours | 93, 95 | TC-439 | A declined payment never became `Failed`. | Low | A declined card sets `settlementStatus` to `Failed` and records `PAYMENT_FAILED`; the student can retry or defer (`Failed` still counts as awaiting payment in the workflow status). |
 | BUG-038 | Mandatory removal | 64 | TC-469 | An advisor could send any number of `PENDING` requests for the same course, and could request the removal of a course that was already removed. | Medium | `requestMandatoryCourseRemoval` answers 409 while a request for the course is `PENDING` or its approved removal still applies; a new request after a rejection is still allowed (TC-470). |
+| BUG-039 | Seed data | 81 | — | Ahmed Ali's processed schedule had two classes in Sunday slot 2 (10:00–11:30): `EDPT 201` lecture G1 and `MATH 301` tutorial G1. | Medium | `studentSchedules.json` moves his `MATH 301` tutorial to G3 (Wednesday 10:00, `C5.203`); `courseSlot.json` seat counts follow (G1 2→1, G3 0→1). No seeded schedule has a time overlap now. |
+| BUG-040 | Seed data | DB-07 | — | In every transcript the humanities chain `AS 102` → `SM 101` → `CPS 402` → `RPW 401` was recorded in one term, so each course was taken alongside its own prerequisite. | Medium | `transcripts.json` puts each humanities course in the next term the student attended (`AS 102` first, then `SM 101`, `CPS 402`, `RPW 401`); grades are unchanged. Every humanities record now follows a passed prerequisite from an earlier term. |
+| BUG-041 | Advising Schedules (client) | 81 | — | Back from a processed schedule opened Eligible courses instead of the advisee list. | Low | A processed schedule uses `&page=processed`; `scheduleBuilderBack.js` sends Back from it to the advisee list. |
+| BUG-042 | Advising seats | 76-78 | TC-482 | Changing or removing a draft slot gave a seat back even when the entry never took one (a slot saved without a `slotId`, as in Sara Hassan's seeded draft), and only the approved-removal path stopped the count at zero, so a group's assigned count could drop too low or below zero. | Medium | `findDraftSlotIndex` reports whether the entry took a seat; `changeAssignedSlot` and `removeAssignedSlot` give one back only then. Every advising release goes through `releaseSeat`, which never goes below zero. |
+| BUG-043 | Bachelor project hours | 60, 73, 83 | TC-484 to 489 | The bachelor project itself was billed as extra hours (a pending 6-hour request) while the courses taken with it used the normal allowance, the reverse of Req. 60; the project's term could be any Winter or Spring of the year instead of the active or the next term. | High | `BACH801` has 8 hours; with the project planned for the draft's term the allowance is the project's hours and the advisor requests the other courses' extra hours (exempt from the 3-hour cap, held to four courses, two core and two humanities, which the server now also enforces on draft changes), and `syncBachelorExtraHours` raises the request automatically when a coordinator adds them; the project is not billed; `saveBachelorDecision` accepts only the draft's term or the next one. |
 
 ## Access-control hardening done afterwards
 
@@ -76,5 +81,7 @@ While documenting every route, endpoints that were unused by the client and open
 
 ## Other observations (not changed)
 
+- Unattended mandatory courses ignore prerequisites (`advisingService.getUnresolvedMandatoryCourses`): every `core`/`huma` course whose `recommendedSemester` is at or below the student's semester is listed, so a semester 5 student with no German (Salma Ahmed, `64-10003`) gets `DE 101` and `DE 303` together although `DE 303` needs `DE 101` and `DE 202`. Not changed yet: a backend fix needs approval.
+- Seeded schedules of normal students without transcripts (`omar.reda`, `rana.abdelrazek`, `ali.youssef`) contain courses whose prerequisites those students have no record of.
 - `POST /api/activity` lets staff create audit entries by hand; the model documents that entries are created only by the system.
 - The credit-hour allowance table now exists once (`advisingService.calculateCreditHourAllowance`); the extra-hours and graduation controllers use it.

@@ -37,10 +37,10 @@ describe('Req 59: bachelor-project eligibility with reasons', () => {
 describe('Req 60: the bachelor decision is saved on the draft', () => {
   test('TC-476: the project and its term are saved, and can be turned off again', async () => {
     await makeDraft('64-10010');
-    const res = await decide('64-10010', { term: 'Winter 2026', takeProject: true, projectTerm: 'Spring 2026' });
+    const res = await decide('64-10010', { term: 'Winter 2026', takeProject: true, projectTerm: 'Spring 2027' });
     expect(res.status).toBe(200);
     expect(res.body.data.takeProject).toBe(true);
-    expect(res.body.data.projectTerm).toBe('Spring 2026');
+    expect(res.body.data.projectTerm).toBe('Spring 2027');
     const student = await model('Student').findOne({ studentId: '64-10010' });
     let draft = await model('DraftSchedule').findOne({ student: student._id, term: 'Winter 2026' });
     expect(draft.bachelorDecision.takeProject).toBe(true);

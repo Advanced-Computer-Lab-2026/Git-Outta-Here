@@ -15,7 +15,7 @@ const navigationGroups = [
     key: 'academic',
     label: 'Academic',
     items: [
-      { to: '/advisor/schedule-builder', label: 'Schedule Builder' },
+      { to: '/advisor/schedule-builder', label: 'Advising Schedules' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
     ],
   },

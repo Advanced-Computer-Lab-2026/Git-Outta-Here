@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { PageHeading, Notice, StateBlock, PillButton } from '../../components/administrator/ui';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Notice, StateBlock } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
-import Modal from '../../components/common/Modal/Modal';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
 import MandatoryRemovalStatus from '../../components/common/MandatoryRemoval/MandatoryRemovalStatus';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../pages/administrator/adminStudents.css';
-import '../../pages/administrator/adminCourses.css';
 
 import './MandatoryRemovalRequestsPage.css';
 const STATUSES = [
@@ -17,29 +16,6 @@ const STATUSES = [
   { value: 'REJECTED', label: 'Rejected' },
 ];
 
-const REMOVAL_REASONS = {
-  FIRST_MAKEUP: {
-    label: 'First makeup eligibility',
-    description: 'Incorrect mandatory designation — student is eligible for a first makeup. Students always receive a first makeup opportunity before a course is enforced as mandatory repeat.',
-  },
-  SECOND_MAKEUP: {
-    label: 'Second makeup eligibility',
-    description: 'Second makeup eligibility — Available only when the student has one or two failed courses in semesters 1–6.',
-  },
-  INCORRECT_DESIGNATION: {
-    label: 'Incorrect mandatory designation',
-    description: 'Course was flagged as mandatory in error and does not belong to the mandatory curriculum requirements.',
-  },
-  HOURS_EXCEEDED: {
-    label: 'Completed more than 157 hours',
-    description: 'Deferral because the student has already exceeded 157 completed credit hours.',
-  },
-  RESTRICTED_PAIR: {
-    label: 'Restricted pair deferral',
-    description: 'Deferral to avoid taking restricted pairs of CS, Math, or Physics courses in the same term.',
-  },
-};
-
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -47,19 +23,10 @@ function formatDate(value) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function DetailItem({ label, value }) {
-  return (
-    <div className="admin-courses__detail">
-      <dt className="mandatory-removal-requests-page__dt-1">{label}</dt>
-      <dd className="mandatory-removal-requests-page__dd-1">{value ?? '—'}</dd>
-    </div>
-  );
-}
-
 export default function MandatoryRemovalRequestsPage({
   service = mandatoryCourseService,
 }) {
-  const { requestId } = useParams();
+  const navigate = useNavigate();
 
   const [requests, setRequests] = useState([]);
   const [advisors, setAdvisors] = useState([]);
@@ -81,13 +48,6 @@ export default function MandatoryRemovalRequestsPage({
   const [date, setDate] = useState('');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState({ advisor: [], status: [], date: [] });
-
-  // Modal state for viewing details & making decisions
-  const [activeModalRequest, setActiveModalRequest] = useState(null);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [responseNote, setResponseNote] = useState('');
-  const [deciding, setDeciding] = useState('');
-  const [decisionError, setDecisionError] = useState(null);
 
   // Load advisors directory for filter dropdown
   useEffect(() => {
@@ -142,79 +102,6 @@ export default function MandatoryRemovalRequestsPage({
     fetchRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, status, advisor, date]);
-
-  // Open details modal if requestId param is present in URL
-  useEffect(() => {
-    if (requestId) {
-      openDetailsModalById(requestId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestId]);
-
-  const openDetailsModalById = async (id) => {
-    setModalLoading(true);
-    setDecisionError(null);
-    try {
-      const full = await service.getMandatoryRemovalRequest(id);
-      if (full) {
-        setActiveModalRequest(full);
-        setResponseNote(full.responseNote || '');
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Could not load request details.');
-    } finally {
-      setModalLoading(false);
-    }
-  };
-
-  const openDetailsModal = async (req) => {
-    setActiveModalRequest(req);
-    setResponseNote(req.responseNote || '');
-    setDecisionError(null);
-    setDeciding('');
-
-    try {
-      const full = await service.getMandatoryRemovalRequest(req.id || req._id);
-      if (full) {
-        setActiveModalRequest(full);
-        if (full.responseNote) {
-          setResponseNote(full.responseNote);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load fresh request details', err);
-    }
-  };
-
-  const handleDecision = async (decision) => {
-    if (!responseNote || !responseNote.trim()) {
-      setDecisionError('A response note is required before approving or rejecting this request.');
-      return;
-    }
-
-    setDeciding(decision);
-    setDecisionError(null);
-    try {
-      const targetId = activeModalRequest.id || activeModalRequest._id;
-      await service.respondToMandatoryRemoval(targetId, {
-        status: decision,
-        note: responseNote.trim(),
-      });
-      // Refresh list in background
-      await fetchRequests();
-      // Update modal request state
-      setActiveModalRequest((prev) => (prev ? {
-        ...prev,
-        status: decision,
-        responseNote: responseNote.trim(),
-        respondedAt: new Date().toISOString(),
-      } : null));
-    } catch (err) {
-      setDecisionError(err.response?.data?.message || `Could not ${decision.toLowerCase()} the request.`);
-    } finally {
-      setDeciding('');
-    }
-  };
 
   const hasFilters = Boolean(search || status || advisor || date);
 
@@ -313,14 +200,6 @@ export default function MandatoryRemovalRequestsPage({
 
   const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], status: [], date: [] });
 
-  const isModalPending = activeModalRequest && (activeModalRequest.status === 'PENDING' || activeModalRequest.status === 'Pending');
-  const modalReasonInfo = activeModalRequest
-    ? (REMOVAL_REASONS[activeModalRequest.reason] || {
-        label: activeModalRequest.reason || 'Removal Requested',
-        description: 'Advisor requested removal of this mandatory course.',
-      })
-    : null;
-
   // 5 table columns: Student, Student ID, Advisor, Submitted At, Status (Course and Reason removed)
   const columns = useMemo(() => [
     {
@@ -356,23 +235,23 @@ export default function MandatoryRemovalRequestsPage({
 
   return (
     <div className="slot-requests">
-      <PageHeading eyebrow="Manage Requests" title="Mandatory Course Removal Requests"/>
-
       {error && <Notice variant="error">{error}</Notice>}
 
-      <section className="slot-requests__filters filter-bar" aria-label="Mandatory course removal request filters">
-        <div className="filter-bar__field filter-bar__field--grow">
-          <label htmlFor="mandatory-search">Search</label>
-          <input
+      <section
+        className="admin-students__filters admin-students__filters--students filter-bar"
+        aria-label="Mandatory course removal request filters"
+      >
+        <div className="admin-students__search filter-bar__field filter-bar__field--grow">
+          <label htmlFor="mandatory-search">Search Requests</label>
+          <SearchBar
             id="mandatory-search"
-            type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Student ID, course code, advisor's name, or GUC email"
+            onChange={setSearch}
+            placeholder="Search student ID, course code, advisor or email"
           />
         </div>
 
-        <div className="filter-bar__actions">
+        <div className="admin-students__filter-actions filter-bar__actions">
           <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)}/>
         </div>
       </section>
@@ -439,98 +318,9 @@ export default function MandatoryRemovalRequestsPage({
           data={requests}
           keyField="id"
           className="admin-students__table"
-          onRowClick={(row) => openDetailsModal(row)}
+          onRowClick={(row) => navigate(`/coordinator/requests/mandatory-removal/${row.id}`)}
         />
       )}
-
-      {/* ── Details & Review Modal (clean layout without nested cards, just like Course Details) ── */}
-      <Modal
-        isOpen={Boolean(activeModalRequest)}
-        onClose={() => setActiveModalRequest(null)}
-        title="Mandatory Course Removal Request"
-        className="admin-courses__modal admin-courses__modal--details"
-      >
-        {activeModalRequest && (
-          modalLoading ? (
-            <div className="mandatory-removal-requests-page__div-2">
-              Loading request details…
-            </div>
-          ) : (
-            <div className="admin-courses__view mandatory-removal-requests-page__div-3">
-              {/* 1. Essential Details: Student Name, Student ID, Advisor Name, Course Code, Status */}
-              <dl className="admin-courses__details-grid mandatory-removal-requests-page__dl-1">
-                <DetailItem label="Student Name" value={activeModalRequest.student?.fullName || '—'}/>
-                <DetailItem label="Student ID" value={activeModalRequest.student?.studentId || '—'}/>
-                <DetailItem label="Advisor Name" value={activeModalRequest.advisor?.fullName || '—'}/>
-                <DetailItem label="Course Code" value={activeModalRequest.course?.courseCode || '—'}/>
-                <DetailItem label="Status" value={<MandatoryRemovalStatus status={activeModalRequest.status}/>} />
-              </dl>
-
-              {/* 2. Reason for Removal Section (clean divider, no nested card) */}
-              <section className="mandatory-removal-requests-page__section-1">
-                <span className="mandatory-removal-requests-page__span-2">
-                  Reason for Removal
-                </span>
-                <p className="mandatory-removal-requests-page__p-1">
-                  {modalReasonInfo?.description}
-                </p>
-              </section>
-
-              {/* 3. Decision Section (Approve / Reject with response note, no nested card) */}
-              {isModalPending ? (
-                <section className="mandatory-removal-requests-page__section-1">
-                  {decisionError && (
-                    <div className="mandatory-removal-requests-page__div-4">
-                      {decisionError}
-                    </div>
-                  )}
-
-                  <label
-                    htmlFor="mandatory-modal-response-note"
-                    className="mandatory-removal-requests-page__label-1"
-                  >
-                    Response note <span className="mandatory-removal-requests-page__span-3">*</span>
-                  </label>
-                  <textarea
-                    id="mandatory-modal-response-note"
-                    rows={3}
-                    className="mandatory-removal-requests-page__textarea-1"
-                    value={responseNote}
-                    onChange={(event) => setResponseNote(event.target.value)}
-                    placeholder="Provide the rationale for approving or rejecting this request..."
-                  />
-
-                  <div className="mandatory-removal-requests-page__div-5">
-                    <PillButton
-                      variant="neutral"
-                      disabled={Boolean(deciding)}
-                      onClick={() => handleDecision('REJECTED')}
-                    >
-                      {deciding === 'REJECTED' ? 'Rejecting…' : 'Reject'}
-                    </PillButton>
-                    <PillButton
-                      variant="primary"
-                      disabled={Boolean(deciding)}
-                      onClick={() => handleDecision('APPROVED')}
-                    >
-                      {deciding === 'APPROVED' ? 'Approving…' : 'Approve'}
-                    </PillButton>
-                  </div>
-                </section>
-              ) : (
-                <section className="mandatory-removal-requests-page__section-1">
-                  <span className="mandatory-removal-requests-page__span-2">
-                    Response Note
-                  </span>
-                  <p className="mandatory-removal-requests-page__p-2">
-                    {activeModalRequest.responseNote || '—'}
-                  </p>
-                </section>
-              )}
-            </div>
-          )
-        )}
-      </Modal>
     </div>
   );
 }

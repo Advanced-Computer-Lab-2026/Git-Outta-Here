@@ -21,8 +21,9 @@ const keyOf = (slot, idx) => String(slot.slotId || slot._id || `${slot.courseCod
  * Optional marks (used by the advising schedule builder for the student's preferences):
  * - dayMark(day) -> { className, title } on the day's row
  * - columnMark(row) -> { className, title } on a time column's header
+ * - dayNote(day) -> short muted text under the day name (e.g. "Day off"), or nothing
  */
-export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule', dayMark, columnMark }) {
+export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule', dayMark, columnMark, dayNote }) {
   const cellSlots = (day, row) =>
     slots.filter((s) => s.day === day && s.startTime === row.start && s.endTime === row.end);
 
@@ -55,9 +56,13 @@ export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Week
           {GRID_DAYS.map((day) => {
             const isDayOff = hasAny && !dayHasSlots[day];
             const dayInfo = dayMark?.(day);
+            const note = dayNote?.(day);
             return (
               <tr key={day} className={dayInfo?.className} title={dayInfo?.title}>
-                <th scope="row" className="admin-schedule__day">{day}</th>
+                <th scope="row" className="admin-schedule__day">
+                  {day}
+                  {note && <span className="admin-schedule__day-note">{note}</span>}
+                </th>
                 {isDayOff ? (
                   <td className="is-day-off" colSpan={GRID_SLOTS.length}>
                     <span className="admin-schedule__day-off-label">Free</span>

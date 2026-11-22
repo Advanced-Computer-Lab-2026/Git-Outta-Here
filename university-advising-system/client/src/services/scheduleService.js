@@ -27,7 +27,8 @@ export const scheduleService = {
   getSwapEligibleGroups: async (studentId) =>
     (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
 
-  getAvailableGroups: async (term) => (await api.get(`/schedules/available-groups?term=${term}`)).data,
+  // term is optional; it is sent only when given (never as the text "undefined").
+  getAvailableGroups: async (term) => (await api.get('/schedules/available-groups', { params: term ? { term } : {} })).data,
   
   submitSlotChange: async (data) => (await api.post('/schedules/slots/request', data)).data,
 

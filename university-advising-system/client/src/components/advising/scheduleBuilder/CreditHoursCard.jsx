@@ -1,11 +1,10 @@
 // Requirement 73: credit-hours card shared by the builder pages
 // Left: Remaining, Selected, Allowed and Extra (each label beside its number) with a progress bar under
 // them. Right (`controls`): the page's own controls, which run from the figures down to the bar.
-// `extraFigure` adds one more figure (the bachelor-project counters); `children` go under the card's line
-// (warnings).
+// `children` go under the card's line (warnings).
 import React from 'react';
 
-export default function CreditHoursCard({ creditHours, extraFigure = null, controls = null, children = null }) {
+export default function CreditHoursCard({ creditHours, controls = null, children = null }) {
   const totalHours = creditHours.totalAllowedHours;
   const fill = totalHours > 0 ? Math.min(100, Math.round((creditHours.selectedHours / totalHours) * 100)) : 0;
   const over = creditHours.isOverLimit;
@@ -31,12 +30,6 @@ export default function CreditHoursCard({ creditHours, extraFigure = null, contr
               <dt>Extra</dt>
               <dd>{creditHours.extraHours}</dd>
             </div>
-            {extraFigure && (
-              <div className="schedule-courses__figure">
-                <dt>{extraFigure.label}</dt>
-                <dd>{extraFigure.value}</dd>
-              </div>
-            )}
           </dl>
 
           {/* --fill comes from data, so it is passed as a custom property (see styling.md). */}

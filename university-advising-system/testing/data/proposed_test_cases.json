@@ -552,9 +552,9 @@
   "id": "TC-411",
   "req": "60",
   "type": "Rule",
-  "pre": "Bachelor project added",
-  "steps": "Check hours status",
-  "expected": "Treated as extra hours; needs approved extra-hours request",
+  "pre": "Bachelor project planned for and added to the Winter 2026 draft",
+  "steps": "Add the project, then save the draft with one more course",
+  "expected": "No extra-hours request for the project itself; the other course is on a pending extra-hours request (bachelorCourses) that needs approval",
   "priority": "High"
  },
  {
@@ -1139,7 +1139,7 @@
   "type": "Functional",
   "pre": "Draft for Winter 2026",
   "steps": "PUT /api/advisors/students/:id/draft/bachelor-decision with takeProject true/false and a projectTerm",
-  "expected": "Decision and term saved on the draft and can be turned off; 403 ineligible student; 400 Summer term or missing takeProject; 404 no draft",
+  "expected": "Decision and term saved on the draft and can be turned off; 403 ineligible student; 400 a term other than the draft's term or the next one, or missing takeProject; 404 no draft",
   "priority": "High"
  },
  {
@@ -1177,5 +1177,86 @@
   "steps": "GET /api/advisors/students/64-10002/draft/validate",
   "expected": "No MISSING_MANDATORY_COURSE issue: leaving mandatory courses out is the advisor's choice of credit hours",
   "priority": "Medium"
+ },
+ {
+  "id": "TC-482",
+  "req": "76, 77, 78",
+  "type": "Rule",
+  "pre": "A draft of 64-10002 whose lecture entry was saved without a slotId (it never took a seat)",
+  "steps": "DELETE /draft/slots/:slotId and PUT /draft/slots for that entry; then DELETE a linked entry whose CourseSlot count is 0",
+  "expected": "Removing the unlinked entry leaves the seat count unchanged; changing it adds one seat to the new group and leaves the old count unchanged; the linked removal keeps the count at 0",
+  "priority": "High"
+ },
+ {
+  "id": "TC-483",
+  "req": "60",
+  "type": "Rule",
+  "pre": "Winter 2026 draft of eligible student 64-10010",
+  "steps": "PUT /draft/bachelor-decision with projectTerm Winter 2026, Spring 2027, Spring 2026 and Winter 2027",
+  "expected": "Winter 2026 (the active term) and Spring 2027 (the next term) are saved; Spring 2026 and Winter 2027 are refused with 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-484",
+  "req": "60, 73",
+  "type": "Rule",
+  "pre": "Winter 2026 draft of 64-10010; BACH801 has 8 credit hours",
+  "steps": "GET /credit-hours with no project, with the project planned for Spring 2027, then for Winter 2026",
+  "expected": "The normal allowance applies unless the project is planned for the draft's term, where allowedCreditHours is 8, bachelorPlanned is true, BACH801 (8 hours) is already in the draft and counted once (selected 8, remaining 0); no extra-hours request is raised for it",
+  "priority": "High"
+ },
+ {
+  "id": "TC-485",
+  "req": "60, 83",
+  "type": "Functional",
+  "pre": "Winter 2026 draft of 64-10010 with the project planned for Winter 2026; changes made by a coordinator",
+  "steps": "Save the draft with one course, then two, then one; then turn the project off",
+  "expected": "One PENDING extra-hours request marked bachelorCourses lists exactly the draft's courses (EGP 800 per hour for a new course) and the student shows Pending Approval; turning the project off withdraws it",
+  "priority": "High"
+ },
+ {
+  "id": "TC-486",
+  "req": "60, 71",
+  "type": "Rule",
+  "pre": "Project planned for Winter 2026; an approved bachelor request covers the first course; changes made by a coordinator",
+  "steps": "Save the draft with a second course; add its mandatory courses; POST /draft/courses with an eligible course",
+  "expected": "The new pending request lists only the second course; the eligible course is added (201) although the selected hours are above the 8-hour allowance",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-487",
+  "req": "60, 71, 83",
+  "type": "Rule",
+  "pre": "Project planned for Winter 2026 by the assigned advisor of 64-10010",
+  "steps": "The advisor saves the draft with one course, then POST /draft/courses with an eligible course above the 8-hour allowance",
+  "expected": "No automatic extra-hours request is raised for an advisor's change; the course above the allowance is refused with 'Credit hour limit exceeded'",
+  "priority": "High"
+ },
+ {
+  "id": "TC-488",
+  "req": "60",
+  "type": "Rule",
+  "pre": "Project planned for Winter 2026",
+  "steps": "POST /draft/save with three core courses, three humanities courses, then two core + two humanities + one elective; then shrink a draft already above a limit",
+  "expected": "400 for a third core, a third humanities or a fifth course; two core and two humanities are saved; removing courses from a draft already above a limit is allowed",
+  "priority": "High"
+ },
+ {
+  "id": "TC-489",
+  "req": "60, 83",
+  "type": "Rule",
+  "pre": "Project planned for Winter 2026; the assigned advisor sends POST /api/extra-hours",
+  "steps": "Request three core courses, then two core courses",
+  "expected": "Three core courses are refused (400); two core courses are saved although they are more than 3 hours (the 3-hour cap does not apply with the project); the request is not marked bachelorCourses",
+  "priority": "High"
+ },
+ {
+  "id": "TC-490",
+  "req": "60",
+  "type": "Functional",
+  "pre": "Winter 2026 draft of eligible student 64-10010",
+  "steps": "PUT /draft/bachelor-decision on for Winter 2026, then for Spring 2027, then on for Winter 2026 and off",
+  "expected": "Switching on for the draft's term puts BACH801 in the draft (course and slot); moving it to the next term or switching off takes it out",
+  "priority": "High"
  }
 ]

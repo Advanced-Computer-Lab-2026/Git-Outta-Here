@@ -113,6 +113,7 @@ export default function PreferencesPage() {
   const [dayMode, setDayMode] = useState('attend');
   const [slotMode, setSlotMode] = useState('prefer');
   const [groups, setGroups] = useState([]);
+  const [groupsError, setGroupsError] = useState(false);
   const [groupsTouched, setGroupsTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -129,10 +130,12 @@ export default function PreferencesPage() {
       try {
         const [data, groupsRes, me] = await Promise.all([
           api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
-          scheduleService.getAvailableGroups().catch(() => []),
+          // null marks a failed request, so the page can say so instead of "No group schedules available."
+          scheduleService.getAvailableGroups().catch(() => null),
           api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
         ]);
         if (!alive) return;
+        setGroupsError(groupsRes === null);
         const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
         const major = me?.major || user?.major;
         const sem = me?.currentSemester || user?.currentSemester;
@@ -410,7 +413,11 @@ export default function PreferencesPage() {
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Preferred Groups</h3>
               {groups.length === 0 ? (
-                <div className={styles.empty}>No group schedules available.</div>
+                <div className={styles.empty}>
+                  {groupsError
+                    ? 'Could not load group schedules. Reload the page to try again.'
+                    : 'No group schedules available.'}
+                </div>
               ) : (
                 <div className={styles.groupsGrid}>
                   {groups.map((g) => {
