@@ -123,7 +123,9 @@ export default function StudentScheduleHistoryPage() {
 
   const openDetails = (log) => {
     // "from" lets the details page return here and keep the Students section highlighted.
-    if (log._id) navigate(`/admin/activity/${log._id}`, { state: { from: `${location.pathname}${location.search}` } });
+    // The Coordinator uses this page too, so the details link stays in the portal the user is in.
+    const basePath = location.pathname.startsWith('/coordinator') ? '/coordinator' : '/admin';
+    if (log._id) navigate(`${basePath}/activity/${log._id}`, { state: { from: `${location.pathname}${location.search}` } });
   };
 
   const columns = [

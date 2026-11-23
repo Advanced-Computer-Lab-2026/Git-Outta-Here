@@ -131,7 +131,7 @@ university-advising-system/client/
 │   │   │   │   └── StatusText.jsx
 │   │   │   ├── StudentDetails/                   # Student details view
 │   │   │   │   ├── StudentDetailsView.css        # Styles for StudentDetailsView.jsx
-│   │   │   │   └── StudentDetailsView.jsx        # Student details view shared by administrator and coordinator (no bachelor-project section)
+│   │   │   │   └── StudentDetailsView.jsx        # Old shared student details view. No page imports it now (the coordinator has its own StudentDetailsPage); the advisor page only imports its CSS
 │   │   │   ├── StudentManagement/                # High-level student record management
 │   │   │   │   └── StudentManagement.jsx         # High-level student record management
 │   │   │   ├── Table/                            # Standardized data table component
@@ -250,7 +250,8 @@ university-advising-system/client/
 │   │   │   └── SetupPasswordPage.jsx             # Initial password setup page
 │   │   ├── coordinator/                          # Coordinator pages
 │   │   │   ├── ActivityHistoryPage.jsx           # Global system activity logs
-│   │   │   ├── AdvisorsPage.jsx                  # Managing advisor assignments
+│   │   │   ├── AdvisorDetailsPage.jsx            # One advisor: account card and the advisor's students
+│   │   │   ├── AdvisorsPage.jsx                  # Advisors directory (same design as the administrator Users page; add or remove an advisor)
 │   │   │   ├── coordinatorDashboard.css          # Styles for coordinatorDashboard.jsx
 │   │   │   ├── CoordinatorDashboard.jsx          # Coordinator main overview
 │   │   │   ├── CoordinatorExtraHoursPage.jsx     # Coordinator view of extra hours requests (Reqs 84-87)
