@@ -44,6 +44,8 @@ The student wallet and extra hours hub, the payment and receipt flow, the adviso
 | :--- | :--- | :--- | :--- |
 | `/coordinator/extra-hours-financials`, `/admin/extra-hours-financials` | `pages/coordinator/ExtraHoursFinancialsPage.jsx`, `pages/administrator/ExtraHoursFinancialsPage.jsx` | `components/common/ExtraHours/ExtraHoursFinancialsView.jsx`: search, filters through `FilterDrawer`, Export CSV (`utils/extraHoursFinancialCsv.js`), record details with `ExtraHoursDecisionHistory`, and the refund or cancel dialogs | `extraHoursService.getFinancialRecords()`, `refundOrCancelRecord(id)` |
 
+**Financial record status (Req. 98, 100, 127).** `GET /extra-hours/financials` returns every extra-hours request, and `financialStatus(record)` (`utils/extraHoursFormat.js`) turns each one into one of the six statuses: the stored `settlementStatus` when there is one (Paid, Deferred to Next Installment, Failed, Cancelled, Refunded, Awaiting Payment Choice); otherwise Awaiting Payment Choice for a pending or approved request and Cancelled for a withdrawn, cancelled or rejected one (nothing was paid or deferred). The list, the details header, the Status filter and the CSV export all use it, so a record never shows an empty status; the CSV keeps the exact wording ("Deferred to Next Installment").
+
 `pages/coordinator/FinancialRecordsPage.jsx` (`/coordinator/financials`) is a placeholder heading page.
 
 ## Notifications

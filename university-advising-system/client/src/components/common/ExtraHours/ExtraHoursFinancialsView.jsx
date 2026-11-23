@@ -7,6 +7,7 @@ import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
+import { financialStatus } from '../../../utils/extraHoursFormat';
 import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
@@ -298,7 +299,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
     const query = searchQuery.trim().toLowerCase();
     return records.filter((rec) => {
       if (settlementOption && rec.settlementOption !== settlementOption) return false;
-      if (status && rec.settlementStatus !== status) return false;
+      if (status && financialStatus(rec) !== status) return false;
 
       if (dateRange !== 'all') {
         const diffDays = Math.ceil(Math.abs(new Date() - new Date(relevantDate(rec))) / (1000 * 60 * 60 * 24));
@@ -394,7 +395,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
     {
       title: 'Status',
       key: 'status',
-      render: (_, rec) => <StatusText status={rec.settlementStatus} />,
+      render: (_, rec) => <StatusText status={financialStatus(rec)} />,
     },
   ];
 
@@ -453,7 +454,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
             <div className="acct-identity__copy eh-financials__identity-copy">
               <div className="eh-financials__name-row">
                 <h3 className="acct-identity__name">{studentName}</h3>
-                <StatusText status={selectedRecord.settlementStatus} />
+                <StatusText status={financialStatus(selectedRecord)} />
               </div>
               <p className="acct-identity__meta">{selectedRecord.student?.user?.email || '—'}</p>
             </div>

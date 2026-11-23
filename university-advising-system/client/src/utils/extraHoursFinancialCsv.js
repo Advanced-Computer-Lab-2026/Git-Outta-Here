@@ -1,3 +1,5 @@
+import { financialStatus } from './extraHoursFormat';
+
 const csvCell = (value) => {
   let text = String(value ?? '');
   if (/^[\s]*[=+\-@\t\r]/.test(text)) text = `'${text}`;
@@ -43,7 +45,7 @@ export function exportExtraHoursFinancialCsv(records) {
       record.requestedCreditHours,
       record.itemizedCost?.totalCost,
       formatLabel(record.settlementOption),
-      formatLabel(record.settlementStatus),
+      financialStatus(record),
       breakdown.map((item) => item.courseCode).filter(Boolean).join('; '),
       breakdown.map((item) => {
         const hours = item.creditHours == null ? '' : `${item.creditHours} hrs`;
