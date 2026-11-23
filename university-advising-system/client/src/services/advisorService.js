@@ -258,6 +258,12 @@ export const advisorService = {
       params: term ? { term } : {},
     })).data,
 
+  // Clear all slots of the draft at once (releases every seat)
+  clearAssignedSlots: async (studentId, term) =>
+    (await api.delete(`/advisors/students/${encodeURIComponent(studentId)}/draft/all-slots`, {
+      params: term ? { term } : {},
+    })).data,
+
   // Requirement 79: View pre-processing validation issues
   validateDraftSchedule: async (studentId, term) =>
     (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/draft/validate`, {

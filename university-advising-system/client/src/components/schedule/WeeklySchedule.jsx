@@ -295,9 +295,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         <div className="no-print weekly-schedule__div-3" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
           <div className="weekly-schedule__div-4" style={{ '--color': UI.yellowDark }}>Draft Mode</div>
           <div className="weekly-schedule__div-5" style={{ '--color': UI.muted }}>
-            {adminView && schedule.savedAt
-              ? `Last saved on ${formatDate(schedule.savedAt)}. This schedule is not visible to the student yet.`
-              : 'This schedule is not visible to the student yet.'}
+            This schedule is not visible to the student yet.
           </div>
         </div>
       )}

@@ -11,6 +11,8 @@ import { createPortal } from 'react-dom';
  *  tone           'danger' (red outline, destructive) | 'primary' (olive fill) | 'dark' (black fill)
  *  cancelLabel    pass null to show only the confirm button (for example "Done" or "OK")
  *  secondaryLabel optional third action, rendered as a danger outline between Cancel and the confirm
+ *  showClose      optional: an x at the top right of the dialog (same look as the Filters panel x) that calls onDismiss.
+ *                 With confirmLabel and cancelLabel both null the dialog has no buttons and the x is the way out.
  *  onDismiss      optional: what Escape and a backdrop click do; defaults to onCancel. Give it when the
  *                 Cancel button is a real choice (for example "Leave") that closing must not trigger.
  */
@@ -27,6 +29,7 @@ export default function ConfirmDialog({
   tone = 'primary',
   busy = false,
   confirmDisabled = false,
+  showClose = false,
   onCancel,
   onDismiss,
   onSecondary,
@@ -64,10 +67,16 @@ export default function ConfirmDialog({
             {eyebrow && <p className="confirm-dialog__eyebrow">{eyebrow}</p>}
             <h2 id={`${idPrefix}-title`}>{title}</h2>
           </div>
+          {showClose && (
+            <button type="button" className="confirm-dialog__close" onClick={dismiss} disabled={busy} aria-label="Close">
+              ×
+            </button>
+          )}
         </div>
         {description && <p id={`${idPrefix}-description`} className="confirm-dialog__description">{description}</p>}
         {children}
         {error && <p className="confirm-dialog__error" role="alert">{error}</p>}
+        {(cancelLabel || confirmLabel || secondaryLabel) && (
         <div className="confirm-dialog__actions">
           {cancelLabel && (
             <button type="button" className="confirm-dialog__cancel" onClick={onCancel} disabled={busy}>
@@ -79,15 +88,18 @@ export default function ConfirmDialog({
               {secondaryLabel}
             </button>
           )}
-          <button
-            type="button"
-            className={`confirm-dialog__submit${toneClass}`}
-            onClick={onConfirm}
-            disabled={busy || confirmDisabled}
-          >
-            {confirmLabel}
-          </button>
+          {confirmLabel && (
+            <button
+              type="button"
+              className={`confirm-dialog__submit${toneClass}`}
+              onClick={onConfirm}
+              disabled={busy || confirmDisabled}
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
+        )}
       </section>
     </div>,
     document.body

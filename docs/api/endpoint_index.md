@@ -94,6 +94,7 @@ Details: [advisors.md](advisors.md)
 | PUT | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `changeAssignedSlot` |
 | DELETE | `/api/advisors/students/:studentIdentifier/draft/slots/:slotId` | ADVISOR, COORDINATOR | `removeAssignedSlot` |
 | DELETE | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `removeAssignedSlot` |
+| DELETE | `/api/advisors/students/:studentIdentifier/draft/all-slots` | ADVISOR, COORDINATOR | `clearAssignedSlots` |
 | GET | `/api/advisors/students/:studentIdentifier/draft/validate` | ADVISOR, COORDINATOR | `validateDraftSchedule` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/ready-for-review` | ADVISOR, COORDINATOR | `markScheduleReadyForReview` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/mark-ready` | ADVISOR, COORDINATOR | `markScheduleReadyForReview` |

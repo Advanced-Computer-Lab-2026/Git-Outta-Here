@@ -43,7 +43,7 @@ Trace for the decision side of slot-change requests, mandatory-course removal re
 Every route is COORDINATOR only except `GET /` and `GET /:id`, which also allow ADMINISTRATOR. Handlers in `templateController.js`: `create`, `update`, `getAll`, `getById`, `getStudents`, `assignStudents`, `unassignStudents`, `moveStudent`, `removeStudent`.
 
 ### Controller
-- `create` / `update`: detect timetable clashes inside the template (`detectConflict`) and refuse slots of unpublished offerings (`unpublishedSlotMessage`); `update` also refuses a template that has assigned students (`409`).
+- `create` / `update`: detect timetable clashes inside the template (`detectConflict`) refuse slots of unpublished offerings (`unpublishedSlotMessage`) and refuse a template that does not hold every course offered to its major and semester with all its slots (`slotCountMessage`, which reads the term's published offerings through `offeringService.listOfferings`; a course left out counts as 0 slots): every 2 contact hours of a component is one slot, rounded up, through `utils/slotRequirements.js`, the same rule as the advising schedule validation); `update` also refuses a template that has assigned students (`409`).
 - `getAll`, `getById`: add `assignedCount` (students whose `ProcessedSchedule` has the template's term and group and who match its major and semester).
 - `getStudents`, `assignStudents`, `unassignStudents`, `moveStudent`, `removeStudent`: delegate to `templateAssignmentService`.
 

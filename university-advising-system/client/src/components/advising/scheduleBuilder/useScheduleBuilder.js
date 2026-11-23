@@ -695,6 +695,14 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     );
   }, [runSlotChange, studentId]);
 
+  // Clear all: every slot of the draft is removed in one call and one visible step.
+  const clearSlots = useCallback((courseCodes) => runSlotChange(
+    courseCodes,
+    () => advisorService.clearAssignedSlots(studentId, termRef.current),
+    (d) => ({ ...d, slots: [] }),
+    'Could not clear the schedule.'
+  ), [runSlotChange, studentId]);
+
   const removeSlot = useCallback((slot) => {
     return runSlotChange(
       [slot.courseCode],
@@ -799,6 +807,7 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     assignSlot,
     changeSlot,
     removeSlot,
+    clearSlots,
     validate,
     saveDraft,
     markReady,

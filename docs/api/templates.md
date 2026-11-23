@@ -32,12 +32,12 @@ Standard weekly schedules ("study groups") for Normal students, and the assignme
 ### 1. `POST /`
 Creates a template (Req. 28).
 - **Body**: `major`, `semester`, `studyGroup`, `term` (all required) and `slots`.
-- **Logic**: refuses overlapping slots on the same day (`Timetable clash between X and Y on Day`); every slot with a `slotId` must belong to a **published** course offering.
+- **Logic**: refuses overlapping slots on the same day (`Timetable clash between X and Y on Day`); every slot with a `slotId` must belong to a **published** course offering; the template must hold **every published course offered to its major and semester in its term**, each with exactly the slots its credit hours need (a component the offering has fewer slots for is held to the slots it has): every 2 contact hours of a component is one slot, rounded up (a 4-hour lecture needs 2 lecture slots, a 3-hour one also 2, a 1- or 2-hour component 1), for example `Every course of the semester needs all its slots (every 2 credit hours is one slot). DE 101: lecture 1 of 2 slots; MATH 301: lecture 0 of 2 slots, tutorial 0 of 2 slots.`
 - **Returns**: `201` with the template.
-- **Errors**: `400` missing fields, a clash, or a slot of an unpublished offering; `409` a template for this major/semester/group/term already exists.
+- **Errors**: `400` missing fields, a clash, a slot of an unpublished offering, or a course with too few or too many slots of a component; `409` a template for this major/semester/group/term already exists.
 
 ### 2. `PUT /:id`
-Updates a template (Req. 29). Any template fields in the body; the same clash and published-offering checks apply to `slots`.
+Updates a template (Req. 29). Any template fields in the body; the same clash, published-offering and slots-per-component checks apply to `slots`.
 - **Errors**: `404` unknown template; `409` when students are already assigned (`N students are assigned to this template, so it cannot be updated.`); `400` clash or unpublished slot.
 
 ### 3. `GET /`

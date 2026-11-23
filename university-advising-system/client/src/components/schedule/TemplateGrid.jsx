@@ -20,10 +20,11 @@ const keyOf = (slot, idx) => String(slot.slotId || slot._id || `${slot.courseCod
  *
  * Optional marks (used by the advising schedule builder for the student's preferences):
  * - dayMark(day) -> { className, title } on the day's row
- * - columnMark(row) -> { className, title } on a time column's header
+ * - columnMark(row) -> { className, title, note } on a time column's header (note = short text under the time)
+ * - cellClass(day, row, slotsInCell) -> extra class on a slot cell (the whole square), e.g. a preferred or avoided tint
  * - dayNote(day) -> short muted text under the day name (e.g. "Day off"), or nothing
  */
-export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule', dayMark, columnMark, dayNote }) {
+export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Weekly schedule', dayMark, columnMark, dayNote, cellClass }) {
   const cellSlots = (day, row) =>
     slots.filter((s) => s.day === day && s.startTime === row.start && s.endTime === row.end);
 
@@ -48,6 +49,7 @@ export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Week
             {GRID_SLOTS.map((row, idx) => (
               <th key={idx} scope="col" className={columnMark?.(row)?.className} title={columnMark?.(row)?.title}>
                 {row.start} – {row.end}
+                {columnMark?.(row)?.note && <span className="admin-schedule__day-note">{columnMark(row).note}</span>}
               </th>
             ))}
           </tr>
@@ -71,7 +73,7 @@ export default function TemplateGrid({ slots = [], renderSlot, ariaLabel = 'Week
                   GRID_SLOTS.map((row, idx) => {
                     const inCell = cellSlots(day, row);
                     return (
-                      <td key={idx} className={inCell.length ? 'is-booked' : undefined}>
+                      <td key={idx} className={[inCell.length ? 'is-booked' : '', inCell.length ? cellClass?.(day, row, inCell) : ''].filter(Boolean).join(' ') || undefined}>
                         {inCell.length > 0 && (
                           <div className="admin-slot-schedule__stack">
                             {inCell.map((slot, i) => (

@@ -10,7 +10,7 @@
 .admin-slot-schedule__card.template-builder__slot.is-selected {
   border: 1.5px dashed rgb(124 119 103); /* theme outline */
   background: rgb(255 249 238);          /* theme surface */
-  cursor: default;
+  cursor: pointer; /* click it again to take it out */
   opacity: 0.75;
 }
 
@@ -281,4 +281,35 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+}
+
+/* An available slot that cannot be added (it clashes with a chosen slot, or its component has all its slots): faded and
+   not clickable, as on the advising schedule's Slots page. */
+.admin-slot-schedule__card.template-builder__slot.template-builder__slot--blocked {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The Course dropdown carries the credit hours ("DE 101 (Lec: 4 Tut: 0 Lab: 0)"), so its field is wider than the others. */
+.template-builder__filters .filter-bar__field.template-builder__course-field {
+  flex: 2 1 220px;
+}
+
+/* Save Template with missing slots: the same short bullets as the advising schedule's "Fix before sending" dialog. */
+.template-builder__issues {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template-builder__issue {
+  color: #1e1b13;
+  font-size: 16px;
+}
+
+.template-builder__issue::before {
+  content: '• ';
 }

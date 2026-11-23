@@ -8,6 +8,8 @@
 // credit-hours card, for an eligible student.
 import React, { useMemo, useState } from 'react';
 import Table from '../../common/Table/Table';
+import StatusText from '../../common/StatusText/StatusText';
+import { TrashIcon } from '../../common/Icons/Icons';
 import { useToast } from '../../../context/ToastContext';
 import {
   BACHELOR_LIMITS,
@@ -20,11 +22,6 @@ import BachelorProjectCard from './BachelorProjectCard';
 import { ConfirmRemovalDialog, RemovalRequestDialog } from './RemovalDialogs';
 import { ArrowRightIcon, NewDraftIcon } from './icons';
 import CreditHoursCard from './CreditHoursCard';
-
-const STATUS_LABELS = {
-  PENDING: 'Removal pending',
-  REJECTED: 'Removal rejected',
-};
 
 const NO_DRAFT = 'Create the draft first';
 const PROCESSED = 'The schedule is processed. Reopen it first.';
@@ -186,10 +183,11 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
   };
 
   // ---------------------------------------------------------------- table
+  // Added is green, Removed is red, and a course that is neither shows a dash.
   const statusOf = (row) => {
-    if (row.group === 'REMOVED') return 'Removed';
-    if (draftCodes.has(row.course.courseCode)) return 'Added';
-    return STATUS_LABELS[row.course.removal?.status] || '—';
+    if (row.group === 'REMOVED') return <StatusText tone="danger">Removed</StatusText>;
+    if (draftCodes.has(row.course.courseCode)) return <StatusText tone="active">Added</StatusText>;
+    return '—';
   };
 
   const actionsOf = (row) => {
@@ -233,7 +231,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
             disabled={minusDisabled}
             onClick={() => handleMinus(row)}
           >
-            −
+            <TrashIcon />
           </button>
         )}
       </div>
