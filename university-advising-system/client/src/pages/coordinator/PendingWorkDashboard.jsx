@@ -3,15 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
 import Table from '../../components/common/Table/Table';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
-import StatusText, { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useToast } from '../../context/ToastContext';
 import { formatStudentType } from '../../utils/formatUtils';
 import '../administrator/adminUsers.css';
 import './pendingWorkDashboard.css';
 
-// Req. 122: every student's workflow status and blocking step, with the requests waiting for the
-// Coordinator, grouped by student type, request type or Advisor. Only students with something waiting
-// are listed.
+// Req. 122: every request or plan waiting for the Coordinator, one row each, grouped by student type, request type
+// or advisor. A row opens that request; its status is the one the request page shows.
 
 // Pages opened from here remember it: Back returns to Pending Work and the sidebar keeps it highlighted.
 const FROM = '/coordinator/pending-work';
@@ -40,13 +38,13 @@ const isOpen = (status) => ['pending', 'open'].includes(String(status || '').toL
 // Most lists nest the student; the slot change list puts the student ID at the top level.
 const studentKey = (request) => String((request.student || request.requester)?.studentId || request.studentId || '');
 
-// A request or plan that is waiting for the Coordinator, as { key, type, id }.
+// A request or plan that is waiting for the Coordinator, as { key, type, id, detail }.
 function collectWork({ slotChanges, extraHours, removals, exitExams, plans }) {
   const work = [];
-  const add = (type, record, key) => { if (key) work.push({ key, type, id: record._id || record.id }); };
+  const add = (type, record, key, detail = '') => { if (key) work.push({ key, type, id: record._id || record.id, detail }); };
 
   slotChanges.filter((r) => isOpen(r.status)).forEach((r) => add('slotChange', r, studentKey(r)));
-  removals.filter((r) => isOpen(r.status)).forEach((r) => add('courseRemoval', r, studentKey(r)));
+  removals.filter((r) => isOpen(r.status)).forEach((r) => add('courseRemoval', r, studentKey(r), r.course?.courseCode || r.courseCode || ''));
   exitExams.filter((r) => isOpen(r.status)).forEach((r) => add('exitExam', r, studentKey(r)));
   extraHours.forEach((r) => {
     if (isOpen(r.status)) add('extraHours', r, studentKey(r));
@@ -90,44 +88,34 @@ export default function PendingWorkDashboard() {
     load();
   }, [load]);
 
-  // One row per student, with the work waiting on them.
+  // One row per request or plan, with its student's details.
   const rows = useMemo(() => {
-    const byStudent = new Map();
-    work.forEach((item) => {
-      if (!byStudent.has(item.key)) byStudent.set(item.key, []);
-      byStudent.get(item.key).push(item);
-    });
-    return students.map((student) => ({
-      ...student,
-      items: (byStudent.get(String(student.studentId)) || [])
-        .sort((a, b) => WORK_ORDER.indexOf(a.type) - WORK_ORDER.indexOf(b.type)),
-    }));
+    const byId = new Map(students.map((student) => [String(student.studentId), student]));
+    return work
+      .filter((item) => byId.has(item.key))
+      .map((item) => ({ ...byId.get(item.key), ...item, rowKey: `${item.type}-${item.id}` }))
+      .sort((a, b) => WORK_ORDER.indexOf(a.type) - WORK_ORDER.indexOf(b.type) || String(a.fullName).localeCompare(String(b.fullName)));
   }, [students, work]);
 
   const visibleRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return rows
-      .filter((row) => row.items.length > 0)
-      .filter((row) => !term
-        || [row.fullName, row.studentId, row.gucEmail, row.advisor].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
+    return rows.filter((row) => !term
+      || [row.fullName, row.studentId, row.gucEmail, row.advisor].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
   }, [rows, search]);
 
   const groups = useMemo(() => {
     if (groupBy === 'none') return [{ name: '', rows: visibleRows }];
     const map = new Map();
-    const put = (name, row) => { if (!map.has(name)) map.set(name, []); map.get(name).push(row); };
     visibleRows.forEach((row) => {
-      if (groupBy === 'studentType') put(formatStudentType(row.studentType), row);
-      else if (groupBy === 'advisor') put(hasAdvisor(row) ? row.advisor : 'No advisor', row);
-      else {
-        const types = [...new Set(row.items.map((item) => item.type))];
-        if (types.length === 0) put('No pending work', row);
-        types.forEach((type) => put(WORK[type].label, row));
-      }
+      const name = groupBy === 'studentType' ? formatStudentType(row.studentType)
+        : groupBy === 'advisor' ? (hasAdvisor(row) ? row.advisor : 'No advisor')
+          : WORK[row.type].label;
+      if (!map.has(name)) map.set(name, []);
+      map.get(name).push(row);
     });
     const names = [...map.keys()];
     if (groupBy === 'requestType') {
-      const order = [...WORK_ORDER.map((type) => WORK[type].label), 'No pending work'];
+      const order = WORK_ORDER.map((type) => WORK[type].label);
       names.sort((a, b) => order.indexOf(a) - order.indexOf(b));
     } else {
       names.sort((a, b) => (a === 'No advisor') - (b === 'No advisor') || a.localeCompare(b));
@@ -139,30 +127,7 @@ export default function PendingWorkDashboard() {
     { key: 'fullName', title: 'Student', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
     { key: 'studentId', title: 'Student ID', nowrap: true, render: (value) => value || '—' },
     { key: 'studentType', title: 'Type', nowrap: true, render: (value) => formatStudentType(value) },
-    {
-      key: 'workflowStatus',
-      title: 'Workflow Status',
-      render: (value) => (value ? <StatusText tone={workflowStatusTone(value)}>{value}</StatusText> : '—'),
-    },
-    { key: 'blockingStep', title: 'Blocking Step', render: (value) => value || '—' },
-    {
-      key: 'items',
-      title: 'Awaiting Your Action',
-      render: (items) => (items.length === 0 ? '—' : (
-        <span className="pending-work__actions">
-          {items.map((item) => (
-            <button
-              key={`${item.type}-${item.id}`}
-              type="button"
-              className="pending-work__link"
-              onClick={(event) => { event.stopPropagation(); navigate(WORK[item.type].path(item.id), { state: { from: FROM } }); }}
-            >
-              {WORK[item.type].label}
-            </button>
-          ))}
-        </span>
-      )),
-    },
+    { key: 'request', title: 'Awaiting Your Action', nowrap: true, render: (_, row) => (row.detail ? `${WORK[row.type].label} · ${row.detail}` : WORK[row.type].label) },
   ];
 
   const emptyMessage = search.trim() ? 'No pending work matches this search.' : 'Nothing is waiting for you right now.';
@@ -220,22 +185,21 @@ export default function PendingWorkDashboard() {
       ) : loading ? (
         <div className="admin-users__loading">Loading pending work…</div>
       ) : (
-        groups.map((group) => (
-          <section key={group.name || 'all'} className="pending-work__group">
-            {group.name && (
-              <h3 className="pending-work__group-title">
-                {group.name}
-              </h3>
-            )}
-            <Table
-              columns={columns}
-              data={group.rows}
-              keyField="_id"
-              emptyMessage={emptyMessage}
-              onRowClick={(row) => navigate(`/coordinator/students/${encodeURIComponent(row._id || row.studentId)}`, { state: { from: FROM } })}
-            />
-          </section>
-        ))
+        <div className="pending-work__groups">
+          {groups.map((group) => (
+            <section key={group.name || 'all'} className="pending-work__group">
+              {group.name && <h3 className="pending-work__group-title">{group.name}</h3>}
+              <Table
+                columns={columns}
+                data={group.rows}
+                keyField="rowKey"
+                emptyMessage={emptyMessage}
+                rowTitle={(row) => `Open the ${WORK[row.type].label.toLowerCase()} of ${row.fullName}`}
+                onRowClick={(row) => navigate(WORK[row.type].path(row.id), { state: { from: FROM } })}
+              />
+            </section>
+          ))}
+        </div>
       )}
     </div>
   );

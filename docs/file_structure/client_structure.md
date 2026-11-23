@@ -270,7 +270,7 @@ university-advising-system/client/
 │   │   │   ├── MandatoryRemovalRequestsPage.css  # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx  # Mandatory course removal requests list
 │   │   │   ├── pendingWorkDashboard.css          # Styles for pendingWorkDashboard.jsx
-│   │   │   ├── PendingWorkDashboard.jsx          # Every student's workflow status and the work waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
+│   │   │   ├── PendingWorkDashboard.jsx          # One row per request or plan waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
 │   │   │   ├── ProfilePage.jsx                   # Coordinator profile settings
 │   │   │   ├── SchedulerBuilder.jsx              # Coordinator's schedule tool
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx  # Details of one slot-change request (coordinator)

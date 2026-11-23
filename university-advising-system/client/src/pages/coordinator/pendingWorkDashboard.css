@@ -1,10 +1,17 @@
-/* Pending Work: the group titles and the links in the "Awaiting your action" column.
-   Everything else is the shared filter bar and table. */
+/* Pending Work: the group titles. Everything else is the shared filter bar and table. */
+
+/* Groups sit 24px apart; a title sits 12px above its table, the spacing the other pages use between a section and
+   its content. */
+.pending-work__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
 
 .pending-work__group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .pending-work__group-title {
@@ -12,32 +19,5 @@
   color: #1e1b13;
   font-size: 16px;
   font-weight: 650;
-}
-
-.pending-work__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-/* An olive text link, underlined on hover, like "Clear All". */
-.pending-work__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #6d5e0f;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pending-work__link:hover {
-  text-decoration: underline;
-}
-
-.pending-work__link:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-  border-radius: 4px;
+  line-height: 24px;
 }
