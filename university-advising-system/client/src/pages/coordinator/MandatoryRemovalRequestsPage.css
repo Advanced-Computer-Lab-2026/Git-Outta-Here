@@ -66,12 +66,6 @@
   grid-column: 1 / -1;
 }
 
-/* Request fields and reason: a rule under the identity, 16px above the fields. */
-.mandatory-removal__panel {
-  padding-top: 16px;
-  border-top: 1px solid #cdc6b4;
-}
-
 .mandatory-removal__decision {
   padding: 16px 24px 24px;
   border-top: 1px solid #cdc6b4;
@@ -85,10 +79,6 @@
 .mandatory-removal__note-label {
   display: block;
   margin-bottom: 8px;
-}
-
-.mandatory-removal__required {
-  color: #ba1a1a;
 }
 
 .mandatory-removal__note {
@@ -136,14 +126,11 @@
   cursor: not-allowed;
 }
 
+/* Approve: the olive of Apply Filters (its hover is in the shared olive button rule in button.css). */
 .mandatory-removal__btn--primary {
-  background: #171717;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
   color: #ffffff;
-}
-
-.mandatory-removal__btn--primary:hover:not(:disabled) {
-  border-color: #4b4739;
-  background: #4b4739;
 }
 
 /* Reject: white with a black stroke. */
@@ -158,10 +145,6 @@
 
 @media (max-width: 600px) {
   .mandatory-removal__decision {
-    padding: 16px;
-  }
-
-  .mandatory-removal__panel {
     padding: 16px;
   }
 

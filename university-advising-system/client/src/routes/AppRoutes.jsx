@@ -52,12 +52,15 @@ import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
 import CoordinatorLayout from '../components/coordinator/CoordinatorLayout';
 import CoordinatorStudentsPage from '../pages/coordinator/StudentsPage';
 import CoordinatorAdvisorsPage from '../pages/coordinator/AdvisorsPage';
+import CoordinatorAdvisorDetailsPage from '../pages/coordinator/AdvisorDetailsPage';
+import CoordinatorAdvisorAssignmentPage from '../pages/coordinator/AdvisorAssignmentPage';
 import MandatoryRemovalRequestsPage from '../pages/coordinator/MandatoryRemovalRequestsPage';
 import MandatoryRemovalRequestDetailsPage from '../pages/coordinator/MandatoryRemovalRequestDetailsPage';
 import CoordinatorSlotChangeRequestsPage from '../pages/coordinator/SlotChangeRequestsPage';
 import CoordinatorPendingWorkDashboard from '../pages/coordinator/PendingWorkDashboard';
 import CoordinatorSlotChangeRequestDetailsPage from '../pages/coordinator/SlotChangeRequestDetailsPage';
 import CoordinatorGraduationPlansPage from '../pages/coordinator/GraduationPlansPage';
+import CoordinatorGraduationPlanDetailsPage from '../pages/coordinator/GraduationPlanDetailsPage';
 import FinancialRecordsPage from '../pages/coordinator/FinancialRecordsPage';
 import ActivityHistoryPage from '../pages/coordinator/ActivityHistoryPage';
 import CoordinatorProfilePage from '../pages/coordinator/ProfilePage';
@@ -65,6 +68,7 @@ import CoordinatorScheduleBuilderPage from '../pages/coordinator/SchedulerBuilde
   
 import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinancialsPage';
 import CoordinatorExitExamRequestsPage from '../pages/coordinator/ExitExamRequestsPage';
+import CoordinatorExitExamRequestDetailsPage from '../pages/coordinator/ExitExamRequestDetailsPage';
 import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
 
 // Administrator Pages
@@ -143,8 +147,11 @@ export default function AppRoutes() {
           <Route path="/coordinator/dashboard" element={<CoordinatorDashboard />} />
           <Route path="/coordinator/students" element={<CoordinatorLayout><CoordinatorStudentsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/students/:id" element={<CoordinatorLayout><CoordinatorStudentDetailsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/students/:id/advisor" element={<CoordinatorLayout><CoordinatorAdvisorAssignmentPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/students/:id/history" element={<CoordinatorLayout><AdminStudentScheduleHistoryPage /></CoordinatorLayout>} />
           <Route path="/coordinator/students/:id/academic-records" element={<CoordinatorLayout><AdvisorStudentAcademicRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/advisors" element={<CoordinatorAdvisorsPage />} />
+          <Route path="/coordinator/advisors/:id" element={<CoordinatorLayout><CoordinatorAdvisorDetailsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/pending-work" element={<CoordinatorLayout><CoordinatorPendingWorkDashboard /></CoordinatorLayout>} />
           <Route path="/coordinator/requests" element={<Navigate to="/coordinator/requests/slot-changes" replace />} />
           <Route path="/coordinator/requests/mandatory-removal" element={<CoordinatorLayout><MandatoryRemovalRequestsPage /></CoordinatorLayout>}/>
@@ -152,6 +159,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/requests/slot-changes" element={<CoordinatorSlotChangeRequestsPage />} />
           <Route path="/coordinator/requests/slot-changes/:requestId" element={<CoordinatorSlotChangeRequestDetailsPage />} />
           <Route path="/coordinator/graduation-plans" element={<CoordinatorLayout><CoordinatorGraduationPlansPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/graduation-plans/:planId" element={<CoordinatorLayout><CoordinatorGraduationPlanDetailsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/financials" element={<CoordinatorLayout><FinancialRecordsPage /></CoordinatorLayout>} />
           <Route path="/coordinator/activity/:activityId" element={<CoordinatorLayout><ScheduleActivityDetails role="coordinator" /></CoordinatorLayout>} />
           <Route path="/coordinator/activity" element={<CoordinatorLayout><ActivityHistoryPage /></CoordinatorLayout>} />
@@ -164,6 +172,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/extra-hours-financials" element={<CoordinatorLayout><CoordinatorExtraHoursFinancial /></CoordinatorLayout>} />
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
           <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout><CoordinatorExitExamRequestsPage /></CoordinatorLayout>} />
+          <Route path="/coordinator/requests/exit-exams/:requestId" element={<CoordinatorLayout><CoordinatorExitExamRequestDetailsPage /></CoordinatorLayout>} />
         </Route>
 
         {/* Administrator Routes */}

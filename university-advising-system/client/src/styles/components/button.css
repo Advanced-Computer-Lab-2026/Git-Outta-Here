@@ -231,7 +231,10 @@
 .admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit:hover:not(:disabled),
 .confirm-dialog__submit--primary:hover:not(:disabled),
 .swap-request__actions .swap-request__submit:hover:not(:disabled),
-.calendar-sync__actions .calendar-sync__primary:hover:not(:disabled) {
+.calendar-sync__actions .calendar-sync__primary:hover:not(:disabled),
+.slot-request__actions .slot-request__btn--primary:hover:not(:disabled),
+.mandatory-removal__actions .mandatory-removal__btn--primary:hover:not(:disabled),
+.template-builder__save-row .template-builder__save:hover:not(:disabled) {
   border-color: var(--color-primary-hover) !important;
   background: var(--color-primary-hover) !important;
   color: var(--color-on-ink) !important;

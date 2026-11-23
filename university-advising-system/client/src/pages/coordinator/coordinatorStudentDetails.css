@@ -1,0 +1,24 @@
+/* Coordinator student details and advisor assignment: the parts the administrator page does not have.
+   Theme tokens only. */
+
+/* "Assigned advisor" value with its edit icon. */
+.coordinator-student-details__field-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Icons on the schedule card header, side by side. */
+.admin-student-details__schedule-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A horizontal line between the advisor table and the advisor history table. */
+.coordinator-assignment__divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #cdc6b4;
+}

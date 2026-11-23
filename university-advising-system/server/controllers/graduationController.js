@@ -482,9 +482,32 @@ exports.decidePlan = async (req, res, next) => {
     }
 
     const decidedAt = new Date();
+    // A rejection keeps a frozen copy of what was submitted (with course names) for the Coordinator's record.
+    let snapshot;
+    if (decision === 'REJECTED') {
+      const withCourses = await GraduationPlan.findById(plan._id)
+        .populate('plannedTerms.courses.course', 'courseName')
+        .lean();
+      snapshot = {
+        submittedAt: plan.submittedAt || null,
+        totalRemainingCredits: plan.totalRemainingCredits,
+        plannedTerms: (withCourses?.plannedTerms || []).map((term) => ({
+          termName: term.termName,
+          termSeason: term.termSeason,
+          academicYear: term.academicYear,
+          totalCredits: term.totalCredits,
+          courses: (term.courses || []).map((item) => ({
+            courseCode: item.courseCode,
+            creditHours: item.creditHours,
+            isExitExam: Boolean(item.isExitExam),
+            course: { courseName: item.course?.courseName || null }
+          }))
+        }))
+      };
+    }
     plan.coordinatorResponse = note;
     plan.decidedAt = decidedAt;
-    plan.decisionHistory.push({ decision, note, decidedAt });
+    plan.decisionHistory.push({ decision, note, decidedAt, ...(snapshot ? { snapshot } : {}) });
     if (decision === 'ACCEPTED') {
       plan.status = 'ACCEPTED';
     } else {
@@ -513,6 +536,66 @@ exports.decidePlan = async (req, res, next) => {
         ? 'Graduation plan accepted.'
         : 'Graduation plan rejected and returned to the advisor as a draft.'
     );
+  } catch (err) {
+    next(err);
+  }
+};
+
+// A rejection is shown to the Coordinator as a read-only record of the plan as it was rejected (the snapshot saved with the
+// decision), shaped like a plan so the same list and details screens can show it. The plan itself is the Advisor's private
+// draft again (Req. 106, 113) and stays hidden; if the Advisor resubmits it, it is a new Submitted plan beside this record.
+// The record id is "<planId>-r<index of the decision in decisionHistory>".
+function buildRejectionRecord(plan, entry, index) {
+  const snapshot = entry.snapshot || {};
+  return {
+    _id: `${plan._id}-r${index}`,
+    planId: String(plan._id),
+    isDecisionRecord: true,
+    status: 'REJECTED',
+    student: plan.student,
+    advisor: plan.advisor,
+    plannedTerms: snapshot.plannedTerms || [],
+    // A rejection made before snapshots existed has no saved copy: its courses, credits and submission date are
+    // unknown (the plan has been edited since), so they are left empty rather than showing the plan's current values.
+    hasSnapshot: Boolean(entry.snapshot),
+    totalRemainingCredits: snapshot.totalRemainingCredits ?? null,
+    submittedAt: snapshot.submittedAt || null,
+    submittedOn: snapshot.submittedAt || null,
+    updatedAt: entry.decidedAt,
+    decidedAt: entry.decidedAt,
+    coordinatorResponse: entry.note,
+    decisionHistory: [{ decision: 'REJECTED', note: entry.note, decidedAt: entry.decidedAt }]
+  };
+}
+
+// GET /graduation/rejected: every rejection, newest first (Coordinator only).
+exports.getRejectedRecords = async (req, res, next) => {
+  try {
+    const plans = await GraduationPlan.find({ 'decisionHistory.decision': 'REJECTED' })
+      .populate(planQuery.PLAN_POPULATE)
+      .lean();
+    const records = [];
+    plans.forEach((plan) => {
+      (plan.decisionHistory || []).forEach((entry, index) => {
+        if (entry.decision === 'REJECTED') records.push(buildRejectionRecord(plan, entry, index));
+      });
+    });
+    records.sort((a, b) => new Date(b.decidedAt || 0) - new Date(a.decidedAt || 0));
+    return successResponse(res, { items: records, total: records.length }, 'Rejected graduation plans fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /graduation/rejected/:id: one rejection record (Coordinator only).
+exports.getRejectedRecord = async (req, res, next) => {
+  try {
+    const match = /^([a-f0-9]{24})-r(\d+)$/i.exec(String(req.params.id || ''));
+    if (!match) return errorResponse(res, 'Graduation plan not found', 404);
+    const plan = await GraduationPlan.findById(match[1]).populate(planQuery.PLAN_POPULATE).lean();
+    const entry = plan?.decisionHistory?.[Number(match[2])];
+    if (!plan || !entry || entry.decision !== 'REJECTED') return errorResponse(res, 'Graduation plan not found', 404);
+    return successResponse(res, buildRejectionRecord(plan, entry, Number(match[2])), 'Rejected graduation plan fetched successfully');
   } catch (err) {
     next(err);
   }

@@ -13,6 +13,7 @@ const SwapRequest = require('../models/SwapRequest');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
+const { requiredSlotCounts } = require('../utils/slotRequirements');
 // Reqs 80, 81, 82 — ProcessedSchedule and ScheduleActivityLog are required to synchronize student schedules and record audit logs
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleActivityLog = require('../models/ActivityLog');
@@ -2282,6 +2283,40 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 };
 
 /**
+ * Clear all: removes every slot from the student's draft in one step and releases each seat it held. The courses stay in
+ * the draft. A processed schedule is locked, like a single removal.
+ */
+const clearAssignedSlots = async (student, termIdentifier) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const removedSlots = [...(draft.slots || [])];
+  // Only a slot that took a seat (it has a slotId) gives one back, never below zero.
+  await Promise.all(removedSlots.filter((s) => s.slotId).map((s) => releaseSeat(s.slotId)));
+  draft.slots = [];
+  draft.status = 'Draft';
+  await draft.save();
+
+  await ensureEditableAndRevertToDraft(student, draft);
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+  return { draft, removedCount: removedSlots.length, message: 'All slots removed and seat capacity released successfully', creditHoursSummary };
+};
+
+/**
  * Requirement 79:
  * "view all validation issues in a draft schedule before processing it so that all conflicts,
  *  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,
@@ -2382,45 +2417,31 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
       continue;
     }
 
-    // Check 2: Missing required slots
+    // Check 2: Required slots. Every 2 contact hours of a component is one slot (a 4-hour lecture needs 2 lecture
+    // slots, a 3-hour lecture needs 2, a 1- or 2-hour one needs 1); a component with too few or too many slots blocks.
     if (courseDoc) {
-      const needsLecture = courseDoc.lectureHours > 0 || (courseDoc.lectureHours === 0 && courseDoc.tutorialHours === 0 && courseDoc.labHours === 0);
-      const hasLectureSlot = assignedSlots.some(
-        (s) => s.courseCode === code && s.componentType === 'lecture'
-      );
-      if (needsLecture && !hasLectureSlot) {
-        blockingIssues.push({
-          type: 'MISSING_REQUIRED_SLOT',
-          courseCode: code,
-          componentType: 'lecture',
-          message: `Missing required lecture slot for ${code}.`,
-        });
-      }
-
-      if (courseDoc.tutorialHours > 0) {
-        const hasTutorialSlot = assignedSlots.some(
-          (s) => s.courseCode === code && s.componentType === 'tutorial'
-        );
-        if (!hasTutorialSlot) {
+      const required = requiredSlotCounts(courseDoc);
+      for (const componentType of ['lecture', 'tutorial', 'lab']) {
+        const needed = required[componentType];
+        if (needed === 0) continue;
+        const assigned = assignedSlots.filter((s) => s.courseCode === code && s.componentType === componentType).length;
+        if (assigned < needed) {
           blockingIssues.push({
             type: 'MISSING_REQUIRED_SLOT',
             courseCode: code,
-            componentType: 'tutorial',
-            message: `Missing required tutorial slot for ${code}.`,
+            componentType,
+            required: needed,
+            assigned,
+            message: `${code} needs ${needed} ${componentType} slot${needed > 1 ? 's' : ''} (every 2 credit hours is one slot), ${assigned} chosen.`,
           });
-        }
-      }
-
-      if (courseDoc.labHours > 0) {
-        const hasLabSlot = assignedSlots.some(
-          (s) => s.courseCode === code && s.componentType === 'lab'
-        );
-        if (!hasLabSlot) {
+        } else if (assigned > needed) {
           blockingIssues.push({
-            type: 'MISSING_REQUIRED_SLOT',
+            type: 'TOO_MANY_SLOTS',
             courseCode: code,
-            componentType: 'lab',
-            message: `Missing required lab slot for ${code}.`,
+            componentType,
+            required: needed,
+            assigned,
+            message: `${code} needs ${needed} ${componentType} slot${needed > 1 ? 's' : ''} (every 2 credit hours is one slot), ${assigned} chosen.`,
           });
         }
       }
@@ -2925,6 +2946,7 @@ module.exports = {
   assignCourseSlots,
   changeAssignedSlot,
   removeAssignedSlot,
+  clearAssignedSlots,
   validateDraftSchedule,
   markScheduleReadyForReview,
   processAdvisingSchedule,

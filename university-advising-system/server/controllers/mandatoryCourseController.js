@@ -201,6 +201,8 @@ exports.getRequestById = async (req, res, next) => {
       reason: r.reason,
       submittedAt: r.submittedAt || r.createdAt,
       responseNote: r.responseNote || '',
+      // The decision date, as in the list; a request still pending has none.
+      respondedAt: r.respondedAt || (r.status === 'PENDING' ? null : r.updatedAt),
       student: r.student
         ? {
             studentId: r.student.studentId,

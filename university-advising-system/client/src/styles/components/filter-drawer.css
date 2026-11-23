@@ -4,15 +4,18 @@
  * matching the account profile cards.
  */
 .filter-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 10px;
   border: 1px solid var(--color-border-warm);
   border-radius: var(--radius-xs);
   background: var(--color-surface);
-  color: var(--color-ink-warm);
+  color: var(--color-muted-warm); /* grey like the other icons */
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
@@ -35,15 +38,21 @@
   border-radius: var(--radius-xs);
 }
 
+/* The count of applied filters sits on the icon's top right corner, like the unread count on the notification bell. */
 .filter-trigger__count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-ink);
-  font-size: 12px;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 50%;
+  background: var(--color-primary); /* olive, as before */
+  color: #fff;
+  font-size: 11px;
   font-weight: 650;
-  line-height: 20px;
+  line-height: 16px;
   text-align: center;
 }
 

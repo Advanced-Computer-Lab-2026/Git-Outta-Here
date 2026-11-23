@@ -164,15 +164,21 @@ export default function MandatoryRemovalRequestDetailsPage({ service = mandatory
           </div>
         </div>
 
-        <div className="acct-panel mandatory-removal__panel">
-          {/* Rows: Course, Credit hours, Submitted; Student ID, Advisor, Reason (under Submitted);
-              then the advisor's details across the full width when given. */}
+        <div className="acct-tabs" role="tablist" aria-label="Request sections">
+          <button id="request-tab" type="button" role="tab" aria-selected="true" aria-controls="request-tabpanel" className="acct-tab is-active">
+            Request details
+          </button>
+        </div>
+
+        <div id="request-tabpanel" role="tabpanel" aria-labelledby="request-tab" className="acct-panel">
+          {/* Rows: Student ID, Course, Credit hours; Advisor, Submitted, Reason; then the advisor's details across
+              the full width when given. */}
           <dl className="acct-grid">
+            <Field label="Student ID" value={request.student?.studentId}/>
             <Field label="Course" value={course.courseCode}/>
             <Field label="Credit hours" value={course.creditHours}/>
-            <Field label="Submitted" value={formatDate(request.submittedAt)}/>
-            <Field label="Student ID" value={request.student?.studentId}/>
             <Field label="Advisor" value={request.advisor?.fullName}/>
+            <Field label="Submitted" value={formatDate(request.submittedAt)}/>
             <Field label="Reason" value={reason.label}/>
             {reason.details && <Field label="Advisor's details" value={reason.details} span={3}/>}
           </dl>
@@ -183,7 +189,7 @@ export default function MandatoryRemovalRequestDetailsPage({ service = mandatory
             <>
               {decisionError && <Notice variant="error">{decisionError}</Notice>}
               <label htmlFor="mandatory-removal-note" className="acct-label mandatory-removal__note-label">
-                Response note <span className="mandatory-removal__required">*</span>
+                Response note
               </label>
               <textarea
                 id="mandatory-removal-note"

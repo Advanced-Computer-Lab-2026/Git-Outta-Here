@@ -162,8 +162,11 @@ Lecture, tutorial and lab slots of a course with remaining capacity. With a stud
 ### `DELETE /students/:studentIdentifier/draft/slots/:slotId` and `/draft/slots` (Req. 78)
 `slotId` in the path, query or body; `term` optional. Removes the slot and releases its seat, only if the entry took one (an entry saved without a `slotId` did not); the count never goes below zero. **Errors**: `400` missing `slotId`; `404` draft or slot not assigned.
 
+### `DELETE /students/:studentIdentifier/draft/all-slots` (Clear all)
+`term` optional (query). Removes every slot of the draft in one call and releases each seat it took (never below zero); the courses stay in the draft and the status goes back to Draft. Used by the trash icon of the Schedule card on the Slots page. **Errors**: `400` schedule processed and locked; `404` student or draft not found.
+
 ### `GET /students/:studentIdentifier/draft/validate?term=` (Req. 79)
-Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_REQUIRED_SLOT`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.
+Runs every check and returns the issues without changing anything. Issue types: `NO_DRAFT`, `EMPTY_SCHEDULE`, `MISSING_REQUIRED_SLOT`, `TOO_MANY_SLOTS`, `UNMET_PREREQUISITE`, `UNPUBLISHED_OFFERING`, `CAPACITY_EXCEEDED`, `TIMETABLE_CLASH`, `CREDIT_HOURS_EXCEEDED`, `PENDING_EXTRA_HOURS`.
 
 ### `POST /students/:studentIdentifier/draft/ready-for-review` and `/draft/mark-ready` (Req. 80)
 **Body**: `{ "term" }`. Marks the draft `Ready for Student Review`.

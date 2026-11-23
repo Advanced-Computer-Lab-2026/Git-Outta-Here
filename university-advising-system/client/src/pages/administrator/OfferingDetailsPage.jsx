@@ -579,7 +579,8 @@ export default function OfferingDetailsPage() {
 
   const hasConflicts = Array.isArray(offering.conflicts) && offering.conflicts.length > 0;
   const isPublished = offering.publicationStatus === 'published';
-  const statusTone = hasConflicts ? 'is-conflict' : isPublished ? 'is-published' : 'is-draft';
+  // A status inside a field is coloured text with no dot (the Academic standing style): green published, grey draft, red conflict.
+  const statusTone = hasConflicts ? 'danger' : isPublished ? 'active' : 'muted';
   const statusLabel = hasConflicts ? 'Conflict' : isPublished ? 'Published' : 'Draft';
   const typeLabels = { core: 'Core', elective: 'Elective', huma: 'Humanities' };
   const targetList = getGroupedTargetList(eligibleGroups);
@@ -590,12 +591,8 @@ export default function OfferingDetailsPage() {
     { label: 'Faculty', value: faculty },
     {
       label: 'Publication status',
-      value: (
-        <span className={`offering-status ${statusTone}`}>
-          <span aria-hidden="true" />
-          {statusLabel}
-        </span>
-      ),
+      value: statusLabel,
+      tone: statusTone,
     },
     {
       label: 'Instructors',
@@ -644,7 +641,9 @@ export default function OfferingDetailsPage() {
                 <dd className="acct-value">
                   {field.lines && Array.isArray(field.value)
                     ? field.value.map((line) => <span key={line} className="offering-details__line">{line}</span>)
-                    : (field.value ?? '—')}
+                    : field.tone
+                      ? <span className={`acct-status acct-status--${field.tone}`}>{field.value}</span>
+                      : (field.value ?? '—')}
                 </dd>
               </div>
             ))}

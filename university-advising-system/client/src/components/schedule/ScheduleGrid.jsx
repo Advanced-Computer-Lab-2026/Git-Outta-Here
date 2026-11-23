@@ -9,7 +9,7 @@ import './adminSchedule.css';
  *
  *   Day \ Slot | 08:15 – 09:45 | 10:00 – 11:30 | ...
  *   Saturday   | CSEN 301      |               | ...        a booked cell: bold code, course name,
- *              | Data Structures ...                        type, room (and group / instructor when asked)
+ *              | Data Structures ...                        type, room (and group when asked). Never the instructor.
  *   Monday     | Free  (a day without classes is one "Free" cell)
  *
  * The interactive builder grids use TemplateGrid; they share the days, slots and the table styles.
@@ -33,8 +33,8 @@ export function scheduleCardTitle({ status, term, studyGroup }) {
   return [term || '—', status].filter(Boolean).join(' · ');
 }
 
-/** Contents of one booked slot: code, course name, type, [group], room, [instructor]. */
-export function ScheduleSlotContent({ slot, courseName, showGroup = false, showInstructor = false }) {
+/** Contents of one booked slot: code, course name, type, [group], room. A schedule never shows the instructor. */
+export function ScheduleSlotContent({ slot, courseName, showGroup = false }) {
   const name = slot.courseName || courseName;
   const room = formatRoom(slot.room);
   return (
@@ -44,7 +44,6 @@ export function ScheduleSlotContent({ slot, courseName, showGroup = false, showI
       {slot.componentType && <span>{slot.componentType}</span>}
       {showGroup && slot.groupNumber && <span>Group {slot.groupNumber}</span>}
       {room && <span>{room}</span>}
-      {showInstructor && slot.instructor && <span>{slot.instructor}</span>}
     </>
   );
 }
@@ -56,7 +55,6 @@ export default function ScheduleGrid({
   days = GRID_DAYS,
   courseNames,
   showGroup = false,
-  showInstructor = false,
   renderExtra,
 }) {
   const list = slots || [];
@@ -98,7 +96,6 @@ export default function ScheduleGrid({
                               slot={slot}
                               courseName={lookup?.get(norm(slot.courseCode))}
                               showGroup={showGroup}
-                              showInstructor={showInstructor}
                             />
                             {renderExtra?.(slot)}
                           </div>

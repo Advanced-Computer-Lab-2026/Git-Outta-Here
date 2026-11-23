@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FilterIcon } from '../Icons/Icons';
 
 // Groups with more options than this get a search box and a "Show all" toggle, instead of a long scroll.
 const PREVIEW_COUNT = 6;
@@ -77,8 +78,8 @@ function FilterGroup({ group, selected, onToggle, defaultOpen }) {
  */
 export function FilterTrigger({ count, onClick }) {
   return (
-    <button type="button" className="filter-trigger" onClick={onClick} aria-haspopup="dialog">
-      <span>Filters</span>
+    <button type="button" className="filter-trigger" onClick={onClick} aria-haspopup="dialog" aria-label="Filters" title="Filters">
+      <FilterIcon />
       {count > 0 && <span className="filter-trigger__count">{count}</span>}
     </button>
   );

@@ -1,0 +1,183 @@
+/* Slot change request details laid out like the course removal details: an account card (identity and the
+   request), then the schedule card with the decision under it. Theme tokens only. */
+
+.slot-request__skeleton {
+  min-height: 240px;
+}
+
+.slot-request__identity-copy {
+  flex: 1 1 auto;
+}
+
+/* Status sits on the right of the name row, as colored text with a dot. */
+.slot-request__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.slot-request__name-row .acct-identity__name {
+  min-width: 0;
+}
+
+.slot-request__name-row .slot-change-status,
+.slot-request__name-row .status-text {
+  font-size: 15px;
+}
+
+/* Full-width cell, and the line between the preference note and the response note of a closed request. */
+.slot-request__wide {
+  grid-column: 1 / -1;
+}
+
+.slot-request__rule {
+  grid-column: 1 / -1;
+  height: 0;
+  margin: 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.slot-request__schedule {
+  padding: 24px;
+}
+
+.slot-request__schedule-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.slot-request__schedule-head h3 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.slot-request__schedule-head p {
+  margin: 0;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.slot-request__missing {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+.slot-request__decision {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #cdc6b4;
+}
+
+.slot-request__decision [role='alert'],
+.slot-request__decision .admin-ui-notice {
+  margin-bottom: 12px;
+}
+
+.slot-request__decision--in-card {
+  margin: 0;
+  padding: 16px 24px 24px;
+}
+
+.slot-request__note-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.slot-request__note {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.slot-request__note:focus {
+  border-color: #6d5e0f;
+  outline: none;
+}
+
+.slot-request__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Same shape and size as the other form buttons: 40px tall, 6px corners, 14px semibold. */
+.slot-request__btn {
+  box-sizing: border-box;
+  min-width: 112px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #171717;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.slot-request__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Approve: the olive of Apply Filters (its hover is in the shared olive button rule in button.css). */
+.slot-request__btn--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Reject: white with a black stroke. */
+.slot-request__btn--outline {
+  background: #ffffff;
+  color: #1e1b13;
+}
+
+.slot-request__btn--outline:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+.slot-request__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #ba1a1a;
+  border-radius: 8px;
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.slot-request__state p {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .slot-request__schedule {
+    padding: 16px;
+  }
+
+  .slot-request__actions {
+    flex-direction: column-reverse;
+  }
+
+  .slot-request__btn {
+    width: 100%;
+  }
+}

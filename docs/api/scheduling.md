@@ -74,14 +74,14 @@ Submits a slot-change request for an advising student's review-ready schedule.
     "preferenceNote": "Prefer a morning slot"
   }
   ```
-- **Logic**: Requires a `ProcessedSchedule` with `scheduleStatus = "Ready for Student Review"` and a term whose `advisingDeadline` has not passed. Creates a `Pending` `SlotChangeRequest`, sets the student's workflow to `Change Request Pending`, and sends the assigned advisor a `SLOT_CHANGE / SUBMITTED` notification (Req. 119).
+- **Logic**: Requires a `ProcessedSchedule` with `scheduleStatus = "Ready for Student Review"` and a term whose `advisingDeadline` has not passed. A student may have only one `Pending` request for the same course component (course code compared without spaces or case, and the same `componentType`); a second one is rejected with `409 Conflict`. Creates a `Pending` `SlotChangeRequest`, sets the student's workflow to `Change Request Pending`, and sends the assigned advisor a `SLOT_CHANGE / SUBMITTED` notification (Req. 119).
 - **Response**: `201 Created` with the request document. A student with no assigned advisor still gets a successful request; only the advisor notification is skipped.
 - **Error Codes**: `400` outside the review phase or after the advising deadline; `404` if the student record is missing.
 
 ### 7. `PATCH /slots/:id/withdraw`
 Withdraws the student's own pending slot-change request.
 - **Auth**: `STUDENT` (advising student).
-- **Logic**: Only a `Pending` request may be withdrawn. Sets the status to `Withdrawn`, restores the student's workflow to `Ready for Student Review`, and sends the assigned advisor a `SLOT_CHANGE / WITHDRAWN` notification (Req. 119).
+- **Logic**: Only a `Pending` request may be withdrawn. Sets the status to `Withdrawn`, restores the student's workflow to `Ready for Student Review` only when the student has no other `Pending` slot-change request (otherwise the workflow stays `Change Request Pending`), and sends the assigned advisor a `SLOT_CHANGE / WITHDRAWN` notification (Req. 119).
 - **Response**: `200 OK` with an empty data object.
 - **Error Codes**: `400` when the request is missing or not `Pending`; `403` when the request belongs to another student.
 

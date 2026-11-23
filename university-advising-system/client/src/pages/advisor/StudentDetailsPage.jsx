@@ -8,6 +8,7 @@ import {
   formatStudentType,
 } from '../../utils/formatUtils';
 import { ProfileView } from '../../components/common/ProfileView/ProfileView';
+import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import '../../components/common/StudentDetails/StudentDetailsView.css';
 import '../../components/common/ExtraHours/extraHours.css';
 import '../../components/administrator/ui/adminUI.css';
@@ -121,7 +122,7 @@ export default function StudentDetailsPage() {
   const advisorEmail = student.assignedAdvisor?.email || (typeof student.advisor === 'object' ? student.advisor?.email : '') || '—';
 
   const workflowFields = [
-    { label: 'Workflow Status', value: displayValue(advisingStatus?.scheduleStatus || student.workflowStatus || 'Not Started') },
+    { label: 'Workflow Status', value: displayValue(advisingStatus?.scheduleStatus || student.workflowStatus || 'Not Started'), tone: workflowStatusTone(advisingStatus?.scheduleStatus || student.workflowStatus || 'Not Started') },
     { label: 'Blocking Step', value: displayValue(student.blockingStep || 'None') },
   ];
 
@@ -175,7 +176,7 @@ export default function StudentDetailsPage() {
           label: 'Credit-Hour Allowance',
           value: advisingStatus.creditHourAllowance != null ? `${advisingStatus.creditHourAllowance} hours` : '—',
         },
-        { label: 'Workflow Status', value: displayValue(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started') },
+        { label: 'Workflow Status', value: displayValue(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started'), tone: workflowStatusTone(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started') },
         { label: 'Blocking Step', value: displayValue(student.blockingStep || advisingStatus.blockingStep || 'None') },
       ],
     });

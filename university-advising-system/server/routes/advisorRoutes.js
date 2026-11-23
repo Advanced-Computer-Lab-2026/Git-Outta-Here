@@ -79,6 +79,8 @@ router.put('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'C
 // Requirement 78 — Remove a student's assigned lecture, tutorial or lab slot
 // Needed to remove an assigned slot from a draft schedule and atomically release its seat capacity back to the offering
 router.delete('/students/:studentIdentifier/draft/slots/:slotId', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeAssignedSlot);
+// Clear all slots of the draft at once (Slots page, trash icon of the Schedule card)
+router.delete('/students/:studentIdentifier/draft/all-slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.clearAssignedSlots);
 router.delete('/students/:studentIdentifier/draft/slots', auth, role(['ADVISOR', 'COORDINATOR']), assigned, controller.removeAssignedSlot);
 
 // Requirement 79 — View all validation issues in a draft schedule before processing

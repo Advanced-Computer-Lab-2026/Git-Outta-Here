@@ -79,3 +79,11 @@ export const REMOVAL_REASONS = [
     hint: 'Would put a restricted pair of CS, Math or Physics courses in the same term.',
   },
 ];
+
+// Slots a student takes per component: every 2 contact hours is one slot, rounded up (4 hours -> 2, 3 hours -> 2,
+// 1 or 2 hours -> 1). A course with no hours at all is a single lecture. The same rule as the server's validation.
+export const requiredSlotCounts = (course) => {
+  const hours = [Number(course?.lectureHours) || 0, Number(course?.tutorialHours) || 0, Number(course?.labHours) || 0];
+  if (hours.every((h) => h === 0)) return { lecture: 1, tutorial: 0, lab: 0 };
+  return { lecture: Math.ceil(hours[0] / 2), tutorial: Math.ceil(hours[1] / 2), lab: Math.ceil(hours[2] / 2) };
+};

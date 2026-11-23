@@ -60,7 +60,6 @@ function ScheduleCalendar({ slots }) {
       days={days}
       ariaLabel="Schedule at this version"
       showGroup
-      showInstructor
     />
   );
 }

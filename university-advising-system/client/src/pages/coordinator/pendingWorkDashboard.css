@@ -1,135 +1,23 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   Pending Work Dashboard — coordinator page.
-   Consumes the shared admin token layer (adminUI.css) and reuses
-   slot-requests table styles for visual consistency.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* Pending Work: the group titles. Everything else is the shared filter bar and table. */
 
-.pending-work {
-  display: flex;
-  flex-direction: column;
-  gap: var(--admin-gap, 20px);
-}
-
-/* ── Filter tabs (matching completed / current / remaining in academic records) ── */
-
-.pending-work__filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.pending-work__filter-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-/* ── State blocks (loading / error / empty) ─────────────────────────────── */
-
-.pending-work__state {
-  padding: 24px;
-  border: 1px solid var(--admin-border, #e8e6e0);
-  border-radius: var(--admin-radius, 16px);
-  background: var(--admin-surface, #fff);
-  color: var(--admin-muted, #737373);
-  font-family: var(--admin-font, Inter, system-ui, sans-serif);
-  text-align: center;
-  box-shadow: var(--admin-shadow-card, 0 8px 28px rgba(24, 24, 24, 0.045));
-}
-
-.pending-work__state--error {
-  border-color: var(--admin-danger-border, #f1caca);
-  background: var(--admin-danger-bg, #fff8f8);
-  color: var(--admin-danger, #a12c2c);
-}
-
-/* ── Grouped cards ───────────────────────────────────────────────────────── */
-
+/* Groups sit 24px apart; a title sits 12px above its table, the spacing the other pages use between a section and
+   its content. */
 .pending-work__groups {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.pending-work__card {
-  padding: 24px;
-}
-
-/* Card header — mirrors the Decision / History card in slot change details */
-.pending-work__card-header {
+.pending-work__group {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--admin-border, #e8e6e0);
+  flex-direction: column;
+  gap: 12px;
 }
 
-.pending-work__card-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pending-work__card-title {
+.pending-work__group-title {
   margin: 0;
-  color: var(--admin-ink, #171717);
-  font-family: var(--admin-font, Inter, system-ui, sans-serif);
+  color: #1e1b13;
   font-size: 16px;
   font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.pending-work__card-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--admin-yellow, #f4e7a1);
-  color: var(--admin-ink, #171717);
-  font-family: var(--admin-font, Inter, system-ui, sans-serif);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* ── Table wrapper (contained inside card, like transcript tables in academic records) ── */
-
-.pending-work__table-wrap {
-  margin-top: 20px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border: 1px solid var(--admin-border, #e8e6e0);
-  border-radius: var(--admin-radius, 16px);
-  background: var(--admin-surface, #fff);
-  box-shadow: 0 4px 16px rgba(24, 24, 24, 0.03);
-}
-
-.pending-work__card .slot-requests__table {
-  min-width: 820px;
-}
-
-/* ── Responsive ──────────────────────────────────────────────────────────── */
-
-@media (max-width: 760px) {
-  .pending-work__card {
-      padding: 16px;
-    }
-  
-  
-  
-    .pending-work__card-header {
-      padding-bottom: 12px;
-    }
-  
-  
-  
-    .pending-work__table-wrap {
-      margin-top: 16px;
-      border-radius: var(--admin-radius-sm, 10px);
-    }
+  line-height: 24px;
 }

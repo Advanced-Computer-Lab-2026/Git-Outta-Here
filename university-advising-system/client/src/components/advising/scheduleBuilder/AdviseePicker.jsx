@@ -157,7 +157,7 @@ export default function AdviseePicker({ userRole, onOpen }) {
         </div>
 
         <Filter
-          className="admin-students__type-filter filter-bar__field filter-bar__field--fixed"
+          className="admin-students__type-filter schedule-picker__status filter-bar__field filter-bar__field--fixed"
           label="Workflow Status"
           options={statusOptions}
           selected={statusFilter}

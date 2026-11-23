@@ -33,3 +33,17 @@ export function courseLines(request) {
     };
   });
 }
+
+/**
+ * The status of a financial record (Requirement 98): Awaiting Payment Choice, Paid, Deferred to Next Installment,
+ * Failed, Cancelled or Refunded. The server stores it in settlementStatus once a settlement exists. A request that
+ * never got one reads as:
+ *   Pending (or approved, not yet settled)  -> Awaiting Payment Choice
+ *   Withdrawn, cancelled or rejected        -> Cancelled (nothing was paid or deferred)
+ */
+export function financialStatus(record) {
+  if (record?.settlementStatus) return record.settlementStatus;
+  const status = String(record?.status || '').toUpperCase();
+  if (['WITHDRAWN', 'CANCELLED', 'REJECTED'].includes(status)) return 'Cancelled';
+  return 'Awaiting Payment Choice';
+}

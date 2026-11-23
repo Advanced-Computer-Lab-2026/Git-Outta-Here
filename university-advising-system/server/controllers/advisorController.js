@@ -2073,6 +2073,35 @@ exports.removeAssignedSlot = async (req, res, next) => {
   }
 };
 
+// Clear all slots of the draft in one call (the trash icon of the Schedule card on the Slots page).
+exports.clearAssignedSlots = async (req, res, next) => {
+  try {
+    const { studentIdentifier } = req.params;
+    const term = req.query?.term || req.body?.term || req.body?.academicTerm;
+    if (!studentIdentifier) {
+      return errorResponse(res, 'Student identifier is required', 400);
+    }
+
+    const isObjectId = mongoose.Types.ObjectId.isValid(studentIdentifier);
+    const lookupQuery = isObjectId
+      ? { $or: [{ _id: studentIdentifier }, { studentId: studentIdentifier }] }
+      : { studentId: studentIdentifier };
+
+    const student = await Student.findOne(lookupQuery).populate('user', 'fullName email');
+    if (!student) {
+      return errorResponse(res, 'Student not found', 404);
+    }
+
+    const result = await advisingService.clearAssignedSlots(student, term);
+    return successResponse(res, result, 'All slots removed and capacity released successfully');
+  } catch (error) {
+    if (error.statusCode) {
+      return errorResponse(res, error.message, error.statusCode);
+    }
+    next(error);
+  }
+};
+
 // Requirement 79:
 // "view all validation issues in a draft schedule before processing it so that all conflicts,
 //  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,

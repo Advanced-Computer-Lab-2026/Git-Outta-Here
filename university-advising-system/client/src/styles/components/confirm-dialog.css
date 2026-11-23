@@ -41,6 +41,31 @@
   margin-bottom: 16px;
 }
 
+/* The optional x (showClose): the same 32px button and hover tint as the x of the Filters side panel. */
+.confirm-dialog__close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  margin: -6px 0 0 auto; /* its centre sits on the eyebrow line ("Advising Schedule") */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-body-warm);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.confirm-dialog__close:hover:not(:disabled) {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
 .confirm-dialog__icon {
   width: 48px;
   height: 48px;

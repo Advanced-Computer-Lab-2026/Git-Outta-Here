@@ -16,7 +16,7 @@ function ReopenDialog({ studentName, busy, onCancel, onConfirm }) {
       eyebrow="Advising Schedule"
       title={`Reopen ${studentName}'s schedule?`}
       description="The schedule goes back to Draft."
-      tone="dark"
+      tone="primary"
       confirmLabel={busy ? 'Reopening…' : 'Reopen'}
       confirmDisabled={!reason.trim()}
       busy={busy}

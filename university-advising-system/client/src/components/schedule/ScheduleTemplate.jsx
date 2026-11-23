@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatRoom } from '../../utils/formatUtils';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
@@ -7,14 +7,27 @@ import { offeringService } from '../../services/offeringService';
 import { useToast } from '../../context/ToastContext';
 import TemplateGrid from './TemplateGrid';
 import Table from '../common/Table/Table';
+import { CreateIcon, TrashIcon } from '../common/Icons/Icons';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import { useBackGuard } from '../layout/PageTitleContext';
 import { Notice } from '../administrator/ui';
+import { requiredSlotCounts } from '../advising/scheduleBuilder/courseRules';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import './adminSchedule.css';
 import './scheduleTemplate.css';
 
 const MAJORS = ['CS', 'DMET'];
+// The faculty shown in the list filter bar. Terms and templates carry no faculty of their own; MET is the faculty
+// of every course (the offerings pages default to it too).
+const FACULTY = 'MET';
 const EMPTY = { major: '', semester: '', studyGroup: '', term: '', slots: [] };
+
+// The parts of the form that make up the template, for telling whether it changed since it was loaded or saved.
+const formSignature = (f) => JSON.stringify([
+  f.major, String(f.semester), String(f.studyGroup),
+  (f.slots || []).map((s) => [s.courseCode, s.componentType, s.groupNumber, s.day, s.startTime, s.endTime].join('|')).sort(),
+]);
 
 // Winter runs the odd semesters, Spring the even ones. Summer has no semesters.
 const semestersForTerm = (termName) => {
@@ -50,9 +63,21 @@ export default function ScheduleTemplate() {
   const mode = editId ? 'edit' : isCreate ? 'create' : 'list';
 
   const [templates, setTemplates] = useState([]);
+  // Major filter of the list ('' = all majors).
+  const [listMajor, setListMajor] = useState('');
+  // Course filter of the template form ('' = all courses): only that course's slots are shown in both grids.
+  const [courseFilter, setCourseFilter] = useState('');
   const [activeTerm, setActiveTerm] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [offeringSlots, setOfferingSlots] = useState([]);
+  // Course code -> its lecture, tutorial and lab hours: every 2 hours of a component is one slot of the template.
+  const [courseHours, setCourseHours] = useState({});
+  const [clearing, setClearing] = useState(false);
+  // What the form held when it was loaded or last saved: Back with a different form asks to save first.
+  const [baseline, setBaseline] = useState('');
+  const [leaveBack, setLeaveBack] = useState(null);
+  // Save Template with missing or extra slots: one short line per course, shown in a dialog instead of saving.
+  const [slotIssues, setSlotIssues] = useState([]);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState(false);
@@ -92,7 +117,9 @@ export default function ScheduleTemplate() {
   useEffect(() => {
     if (mode !== 'create') return;
     setError('');
-    setForm({ ...EMPTY, term: activeTerm?.name || '' });
+    const blank = { ...EMPTY, term: activeTerm?.name || '' };
+    setForm(blank);
+    setBaseline(formSignature(blank));
   }, [mode, activeTerm]);
 
   // Entering edit: load the stored template.
@@ -101,20 +128,27 @@ export default function ScheduleTemplate() {
     const tpl = templates.find((t) => String(t._id) === String(editId));
     if (!tpl) return;
     setError('');
-    setForm({
+    const loaded = {
       major: tpl.major,
       semester: tpl.semester,
       studyGroup: String(tpl.studyGroup),
       term: tpl.term,
       slots: (tpl.slots || []).map((s) => ({ ...s, slotId: String(s.slotId || s._id || '') })),
-    });
+    };
+    setForm(loaded);
+    setBaseline(formSignature(loaded));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, editId, templates.length]);
+
+  useEffect(() => {
+    setCourseFilter('');
+  }, [mode, editId]);
 
   // Offerings are only fetched once major + semester + term are known.
   useEffect(() => {
     if (mode === 'list' || !form.major || !form.semester || !form.term) {
       setOfferingSlots([]);
+      setCourseHours({});
       return undefined;
     }
     let cancelled = false;
@@ -123,9 +157,11 @@ export default function ScheduleTemplate() {
       .then((offerings) => {
         if (cancelled) return;
         const flat = [];
+        const hours = {};
         (Array.isArray(offerings) ? offerings : []).forEach((o) => {
           if (o.publicationStatus && o.publicationStatus !== 'published') return;
           const courseCode = o.course?.courseCode || o.courseCode || 'Unknown';
+          hours[courseCode] = { lectureHours: o.course?.lectureHours, tutorialHours: o.course?.tutorialHours, labHours: o.course?.labHours };
           (o.slots || []).forEach((s) => {
             flat.push({
               slotId: String(s._id),
@@ -140,6 +176,7 @@ export default function ScheduleTemplate() {
           });
         });
         setOfferingSlots(flat);
+        setCourseHours(hours);
       })
       .catch((e) => {
         if (!cancelled) setError(e.response?.data?.message || e.message);
@@ -188,9 +225,25 @@ export default function ScheduleTemplate() {
     : 0;
   const isLocked = assignedCount > 0;
 
+  // The courses of the schedule (the semester's offerings and any course already in the template), for the filter.
+  const courseOptions = useMemo(() => {
+    const codes = new Set(offeringSlots.map((x) => x.courseCode));
+    form.slots.forEach((x) => codes.add(x.courseCode));
+    return [...codes].filter(Boolean).sort((x, y) => String(x).localeCompare(String(y)));
+  }, [offeringSlots, form.slots]);
+  // "DE 101 (Lec: 4 Tut: 0 Lab: 0)": the course code with its credit hours per component, when the offering is known.
+  const courseLabel = (code) => {
+    const h = courseHours[code];
+    return h ? `${code} (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : code;
+  };
+  const matchesCourse = (slot) => !courseFilter || slot.courseCode === courseFilter;
+  const shownAvailableSlots = useMemo(() => availableSlots.filter(matchesCourse), [availableSlots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownTemplateSlots = useMemo(() => form.slots.filter(matchesCourse), [form.slots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const changeFilter = (field, value) => {
     setError('');
     setBanner('');
+    if (field === 'major' || field === 'semester') setCourseFilter('');
     setForm((prev) => {
       if (field === 'major') return { ...prev, major: value, slots: [] };
       if (field === 'semester') return { ...prev, semester: value === '' ? '' : Number(value), slots: [] };
@@ -198,13 +251,30 @@ export default function ScheduleTemplate() {
     });
   };
 
+  // Why an available slot cannot be added, or '' when it can: it clashes with a slot already chosen, or its course already
+  // has all the slots its credit hours need (every 2 hours of a component is one slot).
+  const blockedReason = (slot) => {
+    const clash = form.slots.find((s) => overlaps(s, slot));
+    if (clash) return `Clashes with ${clash.courseCode} ${clash.componentType} on ${clash.day} at ${clash.startTime}`;
+    const needed = requiredSlotCounts(courseHours[slot.courseCode])[slot.componentType] ?? 1;
+    const taken = form.slots.filter((s) => s.courseCode === slot.courseCode && s.componentType === slot.componentType).length;
+    if (taken >= needed) return `${slot.courseCode} already has ${taken} of ${needed} ${slot.componentType} slot${needed === 1 ? '' : 's'}. Remove one first`;
+    return '';
+  };
+
   const addSlot = (slot) => {
-    if (isSelected(slot)) return;
-    const sameComponent = form.slots.find(
-      (s) => s.courseCode === slot.courseCode && s.componentType === slot.componentType
-    );
-    if (sameComponent) {
-      showError(`The template already has a ${slot.componentType} for ${slot.courseCode}.`);
+    // Clicking a slot that is already in the template takes it out again.
+    if (isSelected(slot)) {
+      const chosen = form.slots.find((s) => String(s.slotId) === String(slot.slotId) || slotKey(s) === slotKey(slot));
+      if (chosen) removeSlot(chosen);
+      return;
+    }
+    // Every 2 credit hours of a component is one slot (a 4-hour lecture takes 2 lecture slots), so a course can hold
+    // several slots of a component, up to that number.
+    const needed = requiredSlotCounts(courseHours[slot.courseCode])[slot.componentType] ?? 1;
+    const taken = form.slots.filter((s) => s.courseCode === slot.courseCode && s.componentType === slot.componentType).length;
+    if (taken >= needed) {
+      showError(`${slot.courseCode} already has ${taken} of ${needed} ${slot.componentType} slot${needed === 1 ? '' : 's'}. Remove one first.`);
       return;
     }
     const clash = form.slots.find((s) => overlaps(s, slot));
@@ -225,11 +295,71 @@ export default function ScheduleTemplate() {
 
   const leaveBuilder = () => setSearchParams({});
 
+  // The template must hold every course offered to its major and semester, each with exactly the slots its credit hours call
+  // for (every 2 hours of a component is one slot; a component the offering has fewer slots for is held to the slots it has):
+  // "DE 101: lecture 1 of 2 slots, tutorial 0 of 1 slot". A course with no slots at all is listed too.
+  const findSlotIssues = () => {
+    const have = new Map();
+    form.slots.forEach((s) => {
+      if (!have.has(s.courseCode)) have.set(s.courseCode, { lecture: 0, tutorial: 0, lab: 0 });
+      have.get(s.courseCode)[s.componentType] += 1;
+    });
+    const offered = {};
+    offeringSlots.forEach((s) => {
+      if (!offered[s.courseCode]) offered[s.courseCode] = { lecture: 0, tutorial: 0, lab: 0 };
+      offered[s.courseCode][s.componentType] += 1;
+    });
+    const codes = new Set([...have.keys(), ...Object.keys(offered), ...Object.keys(courseHours)]);
+    const lines = [];
+    [...codes].sort().forEach((code) => {
+      if (!courseHours[code]) return;
+      const needed = requiredSlotCounts(courseHours[code]);
+      const counts = have.get(code) || { lecture: 0, tutorial: 0, lab: 0 };
+      const parts = ['lecture', 'tutorial', 'lab']
+        .map((type) => [type, offered[code] ? Math.min(needed[type], offered[code][type]) : needed[type]])
+        .filter(([type, target]) => counts[type] !== target)
+        .map(([type, target]) => `${type} ${counts[type]} of ${target} slot${target === 1 ? '' : 's'}`);
+      if (parts.length) lines.push(`${code}: ${parts.join(', ')}`);
+    });
+    return lines;
+  };
+
+  // Save Template: group chosen, every course complete, then the request. Returns true when the template was saved.
   const save = async () => {
     if (!groupValid) {
       setError('Select a group number for the template.');
-      return;
+      return false;
     }
+    const issues = findSlotIssues();
+    if (issues.length) {
+      setSlotIssues(issues);
+      return false;
+    }
+    return doSave();
+  };
+
+  // Back with changes since the template was loaded or saved: ask first (Leave discards, Save saves, then goes back).
+  const dirty = mode !== 'list' && !isLocked && baseline !== '' && formSignature(form) !== baseline;
+  const guardBack = useCallback((proceed) => {
+    if (!dirty) return false;
+    setLeaveBack(() => proceed);
+    return true;
+  }, [dirty]);
+  useBackGuard(guardBack);
+  const saveAndLeave = async () => {
+    const proceed = leaveBack;
+    setLeaveBack(null);
+    const saved = await save();
+    // A new template returns to the list by itself once it is saved; an updated one stays, so Back goes on.
+    if (saved && isEdit) proceed();
+  };
+  const leaveWithoutSaving = () => {
+    const proceed = leaveBack;
+    setLeaveBack(null);
+    proceed();
+  };
+
+  const doSave = async () => {
     setError('');
     setSaving(true);
     const payload = {
@@ -257,8 +387,10 @@ export default function ScheduleTemplate() {
         showSuccess('Template created');
       }
       await loadTemplates();
+      setBaseline(formSignature(form));
       // Updating keeps you on the template; only a newly created one returns to the list.
       if (!isEdit) leaveBuilder();
+      return true;
     } catch (e) {
       const message = e.response?.data?.message || e.message;
       if (isEdit) {
@@ -269,6 +401,7 @@ export default function ScheduleTemplate() {
       } else {
         setError(message);
       }
+      return false;
     } finally {
       setSaving(false);
     }
@@ -282,14 +415,15 @@ export default function ScheduleTemplate() {
   // Slot cards use the same markup as the Course Offering & Slots page.
   const renderAvailableSlot = (slot) => {
     const selected = isSelected(slot);
+    const blocked = !selected ? blockedReason(slot) : '';
     const activate = () => addSlot(slot);
     return (
       <div
-        className={`admin-slot-schedule__card is-${typeOf(slot)} template-builder__slot${selected ? ' is-selected' : ''}`}
+        className={`admin-slot-schedule__card is-${typeOf(slot)} template-builder__slot${selected ? ' is-selected' : ''}${blocked ? ' template-builder__slot--blocked' : ''}`}
         role="button"
-        tabIndex={selected ? -1 : 0}
-        aria-disabled={selected}
-        title={selected ? 'Already in the template' : 'Click to add to the template'}
+        tabIndex={blocked ? -1 : 0}
+        aria-disabled={Boolean(blocked)}
+        title={selected ? 'In the template. Click to remove it' : blocked || 'Click to add to the template'}
         onClick={activate}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -360,27 +494,66 @@ export default function ScheduleTemplate() {
 
       {mode === 'list' && (
         <div className="template-list">
-          <div className="template-list__toolbar">
-            {activeTerm?.name && <span className="template-list__term">{activeTerm.name}</span>}
-            <button type="button" className="btn btn--primary template-list__create" onClick={() => setSearchParams({ new: '1' })}>
-              Create Template
-            </button>
-          </div>
+          {/* Current term and faculty are fixed; the major narrows the list; the create icon opens the form. */}
+          <section className="coordinator-advisors__filters filter-bar" aria-label="Group schedule filters">
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-term">Current term</label>
+              <select id="tpl-list-term" value="term" disabled>
+                <option value="term">{activeTerm?.name || '—'}</option>
+              </select>
+            </div>
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-faculty">Faculty</label>
+              <select id="tpl-list-faculty" value="faculty" disabled>
+                <option value="faculty">{FACULTY}</option>
+              </select>
+            </div>
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-major">Major</label>
+              <select id="tpl-list-major" value={listMajor} onChange={(e) => setListMajor(e.target.value)}>
+                <option value="">All majors</option>
+                {MAJORS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div className="filter-bar__actions">
+              <button
+                type="button"
+                className="icon-btn icon-btn--lg icon-btn--outlined"
+                title="Create template"
+                aria-label="Create a group schedule template"
+                onClick={() => setSearchParams({ new: '1' })}
+              >
+                <CreateIcon />
+              </button>
+            </div>
+          </section>
+
+          {listMajor && (
+            <div className="active-filters">
+              <span className="active-filters__chip">
+                Major: {listMajor}
+                <button type="button" aria-label="Remove major filter" onClick={() => setListMajor('')}>×</button>
+              </span>
+              <button type="button" className="active-filters__clear" onClick={() => setListMajor('')}>Clear All</button>
+            </div>
+          )}
 
           <Table
             columns={listColumns}
-            data={templates}
+            data={listMajor ? templates.filter((t) => t.major === listMajor) : templates}
             keyField="_id"
             onRowClick={(row) => setSearchParams({ edit: row._id })}
             className="coordinator-advisors__table template-list__table"
-            emptyMessage="No templates yet."
+            emptyMessage={listMajor ? 'No templates for this major.' : 'No templates yet.'}
           />
         </div>
       )}
 
       {mode !== 'list' && (
         <>
-          <section className="coordinator-advisors__filters filter-bar" aria-label="Template details">
+          <section className="coordinator-advisors__filters template-builder__filters filter-bar" aria-label="Template details">
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-major">Major</label>
               <select
@@ -423,18 +596,43 @@ export default function ScheduleTemplate() {
                 ))}
               </select>
             </div>
+            <div className="filter-bar__field filter-bar__field--grow template-builder__course-field">
+              <label htmlFor="tpl-course">Course</label>
+              <select
+                id="tpl-course"
+                value={courseFilter}
+                disabled={courseOptions.length === 0}
+                onChange={(e) => setCourseFilter(e.target.value)}
+              >
+                <option value="">All courses</option>
+                {courseOptions.map((code) => (
+                  <option key={code} value={code}>{courseLabel(code)}</option>
+                ))}
+              </select>
+            </div>
           </section>
 
           {!isLocked && (
             <section className="admin-schedule__calendar-card template-builder__grid">
               <h3 className="admin-schedule__calendar-title">Available Slots</h3>
-              <TemplateGrid slots={availableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
+              <TemplateGrid slots={shownAvailableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
             </section>
           )}
 
           <section className="admin-schedule__calendar-card template-builder__grid">
             <div className="template-builder__heading">
               <h3 className="admin-schedule__calendar-title">Template</h3>
+              {!isLocked && form.slots.length > 0 && (
+                <button
+                  type="button"
+                  className="icon-btn is-danger"
+                  title="Clear all slots"
+                  aria-label="Clear all slots"
+                  onClick={() => setClearing(true)}
+                >
+                  <TrashIcon />
+                </button>
+              )}
               {isLocked && (
                 <span
                   className="template-builder__readonly"
@@ -444,12 +642,12 @@ export default function ScheduleTemplate() {
                 </span>
               )}
             </div>
-            <TemplateGrid slots={form.slots} renderSlot={renderDraftSlot} ariaLabel="Template schedule" />
+            <TemplateGrid slots={shownTemplateSlots} renderSlot={renderDraftSlot} ariaLabel="Template schedule" />
             {!isLocked && (
             <div className="template-builder__save-row">
               <button
                 type="button"
-                className="btn btn--accent admin-offerings__create template-builder__save"
+                className="template-builder__save"
                 disabled={saving || !groupValid || form.slots.length === 0}
                 onClick={save}
               >
@@ -461,6 +659,49 @@ export default function ScheduleTemplate() {
         </>
       )}
 
+      {leaveBack && (
+        <ConfirmDialog
+          idPrefix="template-save-reminder"
+          eyebrow="Group schedule"
+          title="Save the template before leaving?"
+          description="You changed the template since the last save."
+          tone="primary"
+          busy={saving}
+          cancelLabel="Leave"
+          confirmLabel="Save"
+          onCancel={leaveWithoutSaving}
+          onDismiss={() => setLeaveBack(null)}
+          onConfirm={saveAndLeave}
+        />
+      )}
+      {slotIssues.length > 0 && (
+        <ConfirmDialog
+          idPrefix="template-slot-issues"
+          eyebrow="Group schedule"
+          title="Fix before saving"
+          tone="dark"
+          cancelLabel={null}
+          confirmLabel={null}
+          showClose
+          onCancel={() => setSlotIssues([])}
+        >
+          <ul className="template-builder__issues" aria-label="Missing slots">
+            {slotIssues.map((line) => <li key={line} className="template-builder__issue">{line}</li>)}
+          </ul>
+        </ConfirmDialog>
+      )}
+      {clearing && (
+        <ConfirmDialog
+          idPrefix="clear-template"
+          eyebrow="Group schedule"
+          title="Clear all slots?"
+          description="Every slot is removed from this template. It is only saved when you press Save."
+          tone="danger"
+          confirmLabel="Clear all"
+          onCancel={() => setClearing(false)}
+          onConfirm={() => { setClearing(false); setForm((prev) => ({ ...prev, slots: [] })); }}
+        />
+      )}
     </div>
   );
 }

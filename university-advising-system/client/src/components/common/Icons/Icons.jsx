@@ -71,3 +71,10 @@ export const DuplicateIcon = ({ size = 18 }) => (
     <path d="M15.5 3v5h5" />
   </svg>
 );
+
+// Funnel (filter) icon: a solid funnel in currentColor, for the Filters button.
+export const FilterIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <path d="M3.3 4.6A1 1 0 0 1 4.2 3h15.6a1 1 0 0 1 .8 1.6L14.5 12.4V19a1 1 0 0 1-.5.9l-3 1.8a1 1 0 0 1-1.5-.9v-8.4z" />
+  </svg>
+);

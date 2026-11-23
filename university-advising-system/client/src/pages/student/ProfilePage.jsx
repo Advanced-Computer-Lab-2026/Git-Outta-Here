@@ -1,4 +1,5 @@
 import React from 'react';
+import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import {
   AccountProfileView,
   useActiveTermName,
@@ -68,7 +69,7 @@ export default function ProfilePage() {
             value: profile.studyGroup != null ? `Group ${profile.studyGroup}` : null,
           },
           { label: 'Academic standing', ...standingField },
-          { label: 'Schedule status', value: profile.scheduleStatus || null },
+          { label: 'Schedule status', value: profile.scheduleStatus || null, tone: profile.scheduleStatus ? workflowStatusTone(profile.scheduleStatus) : undefined },
         ],
       }
     : null;

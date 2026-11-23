@@ -39,13 +39,23 @@
   margin: -12px 0 20px;
 }
 
-.weekly-schedule__button-1 {
-  margin-top: 8px;
-  align-self: flex-start;
-  min-height: 34px;
-  min-width: auto;
-  padding: 0 12px;
-  font-size: 12px;
+/* The slot change icon sits in the bottom right corner of the slot card, on the same line as the room. */
+.admin-schedule__slot:has(> .weekly-schedule__request-change-btn) {
+  position: relative;
+}
+
+.weekly-schedule__request-change-btn {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.weekly-schedule__request-change-btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 .weekly-schedule__header-1 {

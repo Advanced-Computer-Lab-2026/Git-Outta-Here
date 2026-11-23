@@ -10,7 +10,7 @@
 .admin-slot-schedule__card.template-builder__slot.is-selected {
   border: 1.5px dashed rgb(124 119 103); /* theme outline */
   background: rgb(255 249 238);          /* theme surface */
-  cursor: default;
+  cursor: pointer; /* click it again to take it out */
   opacity: 0.75;
 }
 
@@ -46,24 +46,37 @@
   margin-top: 20px;
 }
 
+/* Major, semester, group and course share the bar's width instead of overflowing it on narrow windows. */
+.template-builder__filters .filter-bar__field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+/* Save / Update Template: the olive of Apply Filters (its hover is in the shared olive button rule in button.css). */
+.template-builder__save {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .template-builder__save:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
 }
 
-/* Headers start where their data starts. Rows open the template on click. */
-/* Toolbar + table as one block, so the page's 24px section gap doesn't push them apart. */
+/* The list: the filter bar, then the table 24px under it, like the other list pages. */
 .template-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.template-list__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 24px;
 }
 
 /* Actions column hugs its button at the row's end instead of leaving dead space after it. */
@@ -75,20 +88,6 @@
 /* Header starts where the button starts, like the other columns' headers and data. */
 .template-list__table .template-list__actions {
   justify-content: flex-end;
-}
-
-/* Active term label: same look as the course name on the student's registered-course page
-   (.acct-schedule .admin-schedule__calendar-title), but a span, not a heading. */
-.template-list__term {
-  color: #171717;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-/* Keeps the button on the right edge whether or not the term label renders. */
-.template-list__toolbar .template-list__create {
-  margin-left: auto;
 }
 
 /* ── Assign students page ── */
@@ -121,7 +120,13 @@
 /* Bulk assign sits on the title row, vertically centred with the group name (not the name +
    summary block): top-aligned, then pulled up by half the gap between its 40px height and the
    title's 27.5px line (22px × 1.25). */
+/* Same shape and size as the other form buttons: 40px tall, 6px corners, 14px semibold. */
 .template-students__bulk {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
   flex-shrink: 0;
   align-self: flex-start;
   margin-top: -6.25px;
@@ -133,50 +138,64 @@
   opacity: 0.5;
 }
 
-/* Bulk assign popup: one field-like control [ − | n | + ], centred in the popup. */
+/* Bulk assign popup: the same stepper as the academic term form ( - value + ): 40px tall, 8px corners, 40px
+   buttons split by thin lines, olive-grey signs and the warm hover. */
 .template-students__stepper {
+  box-sizing: border-box;
   display: flex;
+  align-items: center;
   width: fit-content;
-  align-items: stretch;
+  min-width: 160px;
   height: 40px;
   margin: 0 auto 24px;
-  border: 1px solid #cdc6b4; /* same border as the project's inputs */
-  border-radius: 10px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #fff;
   overflow: hidden;
-  background: #fff;
 }
 
-.template-students__stepper button {
-  width: 40px;
-  min-width: 40px;
-  min-height: 0;
+.template-students__step-btn {
+  flex: 0 0 40px;
+  align-self: stretch;
   padding: 0;
-  border: none;
-  border-radius: 0;
-  background: #fff;
-  color: #393939;
+  border: 0;
+  background: transparent;
+  color: #7c7767;
+  font: inherit;
   font-size: 18px;
+  font-weight: 600;
   line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease;
 }
 
-.template-students__stepper button:hover:not(:disabled) {
-  background: #f7f6f1;
+.template-students__step-btn:first-child {
+  border-right: 1px solid #e6dfcc;
 }
 
-.template-students__stepper button:disabled {
+.template-students__step-btn:last-child {
+  border-left: 1px solid #e6dfcc;
+}
+
+.template-students__step-btn:hover:not(:disabled) {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.template-students__step-btn:disabled {
+  color: #cdc6b4;
   cursor: not-allowed;
-  color: #c4c1b8;
 }
 
 .template-students__stepper-value {
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  border-left: 1px solid #e1dfd8;
-  border-right: 1px solid #e1dfd8;
-  color: #171717;
-  font-size: 15px;
-  font-weight: 650;
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -262,4 +281,35 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+}
+
+/* An available slot that cannot be added (it clashes with a chosen slot, or its component has all its slots): faded and
+   not clickable, as on the advising schedule's Slots page. */
+.admin-slot-schedule__card.template-builder__slot.template-builder__slot--blocked {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The Course dropdown carries the credit hours ("DE 101 (Lec: 4 Tut: 0 Lab: 0)"), so its field is wider than the others. */
+.template-builder__filters .filter-bar__field.template-builder__course-field {
+  flex: 2 1 220px;
+}
+
+/* Save Template with missing slots: the same short bullets as the advising schedule's "Fix before sending" dialog. */
+.template-builder__issues {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template-builder__issue {
+  color: #1e1b13;
+  font-size: 16px;
+}
+
+.template-builder__issue::before {
+  content: '• ';
 }

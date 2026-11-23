@@ -47,7 +47,11 @@ const GraduationPlanSchema = new mongoose.Schema({
     _id: false,
     decision: { type: String, enum: ['ACCEPTED', 'REJECTED'], required: true },
     note: { type: String, trim: true },
-    decidedAt: { type: Date, default: Date.now }
+    decidedAt: { type: Date, default: Date.now },
+    // A rejection also keeps a frozen copy of the plan as it was submitted (terms, courses, credits, submission
+    // date), so the Coordinator can still open what was rejected after the plan itself becomes the Advisor's
+    // private draft again. Never the live draft.
+    snapshot: { type: mongoose.Schema.Types.Mixed }
   }]
 }, { timestamps: true });
 

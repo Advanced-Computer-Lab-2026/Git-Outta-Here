@@ -51,9 +51,11 @@ function renderValue({ value, tone }) {
 
   const display = value === null || value === undefined || value === '' ? '—' : String(value);
 
-  // Colored text only, no dot: green for a good standing, red for probation.
-  if (tone === 'danger') return <span className="acct-status acct-status--danger">{display}</span>;
-  if (tone === 'active') return <span className="acct-status acct-status--active">{display}</span>;
+  // A status inside a field is coloured text, no dot (the Academic standing style): green good or done, red probation or
+  // problem, olive waiting, grey not started.
+  if (['active', 'danger', 'pending', 'muted'].includes(tone)) {
+    return <span className={`acct-status acct-status--${tone}`}>{display}</span>;
+  }
 
   return display;
 }

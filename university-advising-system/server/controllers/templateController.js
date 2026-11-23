@@ -5,7 +5,10 @@ const CourseSlot = require('../models/CourseSlot');
 const ScheduleTemplate = require('../models/ScheduleTemplate');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
+const Course = require('../models/Course');
 const { successResponse, errorResponse } = require('../utils/response');
+const { requiredSlotCounts } = require('../utils/slotRequirements');
+const offeringService = require('../services/offeringService');
 
 // Students are linked to a template implicitly (assignGroup copies its slots into their
 // ProcessedSchedule): same term + group, and the student's major/semester match.
@@ -48,6 +51,51 @@ function detectConflict(slots = []) {
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const overlaps = (s1, e1, s2, e2) => toMin(s1) < toMin(e2) && toMin(s2) < toMin(e1);
 
+// A group schedule follows the semester's courses, so it follows their credit hours: every 2 contact hours of a component is
+// one slot (a 4-hour lecture needs 2 lecture slots, a 3-hour one also 2). The template must hold every published course
+// offered to its major and semester, each with exactly that many slots of each component (a component the offering has
+// fewer slots for than that is held to the slots the offering has). Returns a message, or null when the template is complete.
+async function slotCountMessage(slots = [], { major, semester, term } = {}) {
+  const have = new Map();
+  slots.forEach((slot) => {
+    if (!slot || !slot.courseCode || !slot.componentType) return;
+    if (!have.has(slot.courseCode)) have.set(slot.courseCode, { lecture: 0, tutorial: 0, lab: 0 });
+    have.get(slot.courseCode)[slot.componentType] += 1;
+  });
+
+  // The semester's courses: the offerings published for this term, major and semester, with the slots they have.
+  const offered = new Map();
+  if (major && semester && term) {
+    const offerings = await offeringService.listOfferings({ termName: term, major, semester, status: 'published', skipConflicts: true });
+    (Array.isArray(offerings) ? offerings : []).forEach((o) => {
+      const code = o.course?.courseCode;
+      if (!code) return;
+      const available = { lecture: 0, tutorial: 0, lab: 0 };
+      (o.slots || []).forEach((s) => { const type = s.type || s.componentType; if (available[type] !== undefined) available[type] += 1; });
+      offered.set(code, { course: o.course, available });
+    });
+  }
+
+  const codes = new Set([...have.keys(), ...offered.keys()]);
+  const extraCourses = [...have.keys()].filter((code) => !offered.has(code));
+  const courseDocs = extraCourses.length ? await Course.find({ courseCode: { $in: extraCourses } }).lean() : [];
+  const problems = [];
+  [...codes].sort().forEach((code) => {
+    const entry = offered.get(code);
+    const course = entry ? entry.course : courseDocs.find((c) => c.courseCode === code);
+    if (!course) return;
+    const needed = requiredSlotCounts(course);
+    const counts = have.get(code) || { lecture: 0, tutorial: 0, lab: 0 };
+    const parts = [];
+    ['lecture', 'tutorial', 'lab'].forEach((type) => {
+      const target = entry ? Math.min(needed[type], entry.available[type]) : needed[type];
+      if (counts[type] !== target) parts.push(`${type} ${counts[type]} of ${target} slot${target === 1 ? '' : 's'}`);
+    });
+    if (parts.length) problems.push(`${code}: ${parts.join(', ')}`);
+  });
+  return problems.length ? `Every course of the semester needs all its slots (every 2 credit hours is one slot). ${problems.join('; ')}.` : null;
+}
+
 // Req. 28 — every linked slot must belong to a published offering.
 async function unpublishedSlotMessage(slots = []) {
   const ids = slots.map((s) => s && s.slotId).filter((id) => mongoose.isValidObjectId(id));
@@ -71,6 +119,9 @@ exports.create = async (req, res, next) => {
     const unpublished = await unpublishedSlotMessage(slots);
     if (unpublished) return errorResponse(res, unpublished, 400);
 
+    const slotCounts = await slotCountMessage(slots, { major, semester, term });
+    if (slotCounts) return errorResponse(res, slotCounts, 400);
+
     const tpl = await ScheduleTemplate.create({ major, semester, studyGroup, term, slots });
     return successResponse(res, tpl, 'Template created', 201);
   } catch (e) {
@@ -93,6 +144,15 @@ exports.update = async (req, res, next) => {
 
     const unpublished = await unpublishedSlotMessage(req.body.slots);
     if (unpublished) return errorResponse(res, unpublished, 400);
+
+    if (req.body.slots) {
+      const slotCounts = await slotCountMessage(req.body.slots, {
+        major: req.body.major || existing.major,
+        semester: req.body.semester || existing.semester,
+        term: req.body.term || existing.term,
+      });
+      if (slotCounts) return errorResponse(res, slotCounts, 400);
+    }
 
     const tpl = await ScheduleTemplate.findByIdAndUpdate(
       req.params.id,

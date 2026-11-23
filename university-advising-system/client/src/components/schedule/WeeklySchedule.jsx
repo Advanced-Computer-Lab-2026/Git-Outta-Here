@@ -251,24 +251,40 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       <ScheduleGrid
         slots={schedule.slots || []}
         courseNames={courseNameMap}
-        renderExtra={(slot) => (
+        renderExtra={(slot) => {
+          // One pending request per course component: the icon is off while the advisor has not answered it.
+          const norm = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
+          const hasPendingRequest = mySlots.some((r) => r.status === 'Pending'
+            && norm(r.courseCode) === norm(slot.courseCode)
+            && String(r.componentType || '').toLowerCase() === String(slot.componentType || '').toLowerCase());
+          return (
           isStudent &&
           user?.studentType === 'ADVISING' &&
           schedule?.scheduleStatus === 'Ready for Student Review' &&
           !deadlinePassed ? (
             <button
               type="button"
-              className="no-print coordinator-advisor__action coordinator-advisor__action--remove weekly-schedule__request-change-btn weekly-schedule__button-1"
+              className="no-print icon-btn weekly-schedule__request-change-btn"
+              aria-label={`Request a slot change for ${slot.courseCode || 'this course'}`}
+              title={hasPendingRequest ? 'A request for this slot is already waiting for your advisor' : 'Request a slot change'}
+              disabled={hasPendingRequest}
               onClick={(e) => {
                 e.stopPropagation();
                 setSlotToChange(slot);
                 setPreferenceNote('');
               }}
             >
-              Request Change
+              {/* The same "swap" icon as the swap pages: two arrows in opposite directions. */}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 8H4" />
+                <path d="M8 4L4 8l4 4" />
+                <path d="M4 16h16" />
+                <path d="M16 12l4 4-4 4" />
+              </svg>
             </button>
           ) : null
-        )}
+          );
+        }}
       />
     </section>
   );
@@ -279,9 +295,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         <div className="no-print weekly-schedule__div-3" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
           <div className="weekly-schedule__div-4" style={{ '--color': UI.yellowDark }}>Draft Mode</div>
           <div className="weekly-schedule__div-5" style={{ '--color': UI.muted }}>
-            {adminView && schedule.savedAt
-              ? `Last saved on ${formatDate(schedule.savedAt)}. This schedule is not visible to the student yet.`
-              : 'This schedule is not visible to the student yet.'}
+            This schedule is not visible to the student yet.
           </div>
         </div>
       )}
