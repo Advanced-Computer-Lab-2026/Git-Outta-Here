@@ -7,6 +7,7 @@ import { offeringService } from '../../services/offeringService';
 import { useToast } from '../../context/ToastContext';
 import TemplateGrid from './TemplateGrid';
 import Table from '../common/Table/Table';
+import { CreateIcon } from '../common/Icons/Icons';
 import { Notice } from '../administrator/ui';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
@@ -14,6 +15,9 @@ import './adminSchedule.css';
 import './scheduleTemplate.css';
 
 const MAJORS = ['CS', 'DMET'];
+// The faculty shown in the list filter bar. Terms and templates carry no faculty of their own; MET is the faculty
+// of every course (the offerings pages default to it too).
+const FACULTY = 'MET';
 const EMPTY = { major: '', semester: '', studyGroup: '', term: '', slots: [] };
 
 // Winter runs the odd semesters, Spring the even ones. Summer has no semesters.
@@ -50,6 +54,10 @@ export default function ScheduleTemplate() {
   const mode = editId ? 'edit' : isCreate ? 'create' : 'list';
 
   const [templates, setTemplates] = useState([]);
+  // Major filter of the list ('' = all majors).
+  const [listMajor, setListMajor] = useState('');
+  // Course filter of the template form ('' = all courses): only that course's slots are shown in both grids.
+  const [courseFilter, setCourseFilter] = useState('');
   const [activeTerm, setActiveTerm] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [offeringSlots, setOfferingSlots] = useState([]);
@@ -110,6 +118,10 @@ export default function ScheduleTemplate() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, editId, templates.length]);
+
+  useEffect(() => {
+    setCourseFilter('');
+  }, [mode, editId]);
 
   // Offerings are only fetched once major + semester + term are known.
   useEffect(() => {
@@ -188,9 +200,20 @@ export default function ScheduleTemplate() {
     : 0;
   const isLocked = assignedCount > 0;
 
+  // The courses of the schedule (the semester's offerings and any course already in the template), for the filter.
+  const courseOptions = useMemo(() => {
+    const codes = new Set(offeringSlots.map((x) => x.courseCode));
+    form.slots.forEach((x) => codes.add(x.courseCode));
+    return [...codes].filter(Boolean).sort((x, y) => String(x).localeCompare(String(y)));
+  }, [offeringSlots, form.slots]);
+  const matchesCourse = (slot) => !courseFilter || slot.courseCode === courseFilter;
+  const shownAvailableSlots = useMemo(() => availableSlots.filter(matchesCourse), [availableSlots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownTemplateSlots = useMemo(() => form.slots.filter(matchesCourse), [form.slots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const changeFilter = (field, value) => {
     setError('');
     setBanner('');
+    if (field === 'major' || field === 'semester') setCourseFilter('');
     setForm((prev) => {
       if (field === 'major') return { ...prev, major: value, slots: [] };
       if (field === 'semester') return { ...prev, semester: value === '' ? '' : Number(value), slots: [] };
@@ -360,27 +383,66 @@ export default function ScheduleTemplate() {
 
       {mode === 'list' && (
         <div className="template-list">
-          <div className="template-list__toolbar">
-            {activeTerm?.name && <span className="template-list__term">{activeTerm.name}</span>}
-            <button type="button" className="btn btn--primary template-list__create" onClick={() => setSearchParams({ new: '1' })}>
-              Create Template
-            </button>
-          </div>
+          {/* Current term and faculty are fixed; the major narrows the list; the create icon opens the form. */}
+          <section className="coordinator-advisors__filters filter-bar" aria-label="Group schedule filters">
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-term">Current term</label>
+              <select id="tpl-list-term" value="term" disabled>
+                <option value="term">{activeTerm?.name || '—'}</option>
+              </select>
+            </div>
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-faculty">Faculty</label>
+              <select id="tpl-list-faculty" value="faculty" disabled>
+                <option value="faculty">{FACULTY}</option>
+              </select>
+            </div>
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-list-major">Major</label>
+              <select id="tpl-list-major" value={listMajor} onChange={(e) => setListMajor(e.target.value)}>
+                <option value="">All majors</option>
+                {MAJORS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div className="filter-bar__actions">
+              <button
+                type="button"
+                className="icon-btn icon-btn--lg icon-btn--outlined"
+                title="Create template"
+                aria-label="Create a group schedule template"
+                onClick={() => setSearchParams({ new: '1' })}
+              >
+                <CreateIcon />
+              </button>
+            </div>
+          </section>
+
+          {listMajor && (
+            <div className="active-filters">
+              <span className="active-filters__chip">
+                Major: {listMajor}
+                <button type="button" aria-label="Remove major filter" onClick={() => setListMajor('')}>×</button>
+              </span>
+              <button type="button" className="active-filters__clear" onClick={() => setListMajor('')}>Clear All</button>
+            </div>
+          )}
 
           <Table
             columns={listColumns}
-            data={templates}
+            data={listMajor ? templates.filter((t) => t.major === listMajor) : templates}
             keyField="_id"
             onRowClick={(row) => setSearchParams({ edit: row._id })}
             className="coordinator-advisors__table template-list__table"
-            emptyMessage="No templates yet."
+            emptyMessage={listMajor ? 'No templates for this major.' : 'No templates yet.'}
           />
         </div>
       )}
 
       {mode !== 'list' && (
         <>
-          <section className="coordinator-advisors__filters filter-bar" aria-label="Template details">
+          <section className="coordinator-advisors__filters template-builder__filters filter-bar" aria-label="Template details">
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-major">Major</label>
               <select
@@ -423,12 +485,26 @@ export default function ScheduleTemplate() {
                 ))}
               </select>
             </div>
+            <div className="filter-bar__field filter-bar__field--grow">
+              <label htmlFor="tpl-course">Course</label>
+              <select
+                id="tpl-course"
+                value={courseFilter}
+                disabled={courseOptions.length === 0}
+                onChange={(e) => setCourseFilter(e.target.value)}
+              >
+                <option value="">All courses</option>
+                {courseOptions.map((code) => (
+                  <option key={code} value={code}>{code}</option>
+                ))}
+              </select>
+            </div>
           </section>
 
           {!isLocked && (
             <section className="admin-schedule__calendar-card template-builder__grid">
               <h3 className="admin-schedule__calendar-title">Available Slots</h3>
-              <TemplateGrid slots={availableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
+              <TemplateGrid slots={shownAvailableSlots} renderSlot={renderAvailableSlot} ariaLabel="Available slots" />
             </section>
           )}
 
@@ -444,12 +520,12 @@ export default function ScheduleTemplate() {
                 </span>
               )}
             </div>
-            <TemplateGrid slots={form.slots} renderSlot={renderDraftSlot} ariaLabel="Template schedule" />
+            <TemplateGrid slots={shownTemplateSlots} renderSlot={renderDraftSlot} ariaLabel="Template schedule" />
             {!isLocked && (
             <div className="template-builder__save-row">
               <button
                 type="button"
-                className="btn btn--accent admin-offerings__create template-builder__save"
+                className="template-builder__save"
                 disabled={saving || !groupValid || form.slots.length === 0}
                 onClick={save}
               >

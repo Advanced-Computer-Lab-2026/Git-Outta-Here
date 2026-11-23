@@ -208,23 +208,7 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
         </div>
       )}
 
-      <div className="gp-tabs" role="tablist" aria-label="Plan status">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            className="gp-tab"
-            aria-selected={status === tab.key}
-            aria-controls={listId}
-            onClick={() => changeStatus(tab.key)}
-          >
-            {tab.label}
-            {counts ? ` (${counts[tab.key] ?? 0})` : ''}
-          </button>
-        ))}
-      </div>
-
+      {/* The status is chosen in the Filters drawer. */}
       <div className="gp-toolbar">
         <div className="gp-search">
           <input

@@ -31,6 +31,17 @@ export const graduationService = {
     return data?.data || [];
   },
 
+  // Coordinator only: every rejection as a read-only record of the plan as it was rejected (the plan itself is the
+  // Advisor's private draft again). Records look like plans, with isDecisionRecord: true and an id "<planId>-r<n>".
+  getRejectedRecords: async (signal) => {
+    const { data } = await api.get('/graduation/rejected', { signal });
+    return data?.data;
+  },
+  getRejectedRecord: async (id, signal) => {
+    const { data } = await api.get(`/graduation/rejected/${id}`, { signal });
+    return data?.data;
+  },
+
   // One plan with its courses (Advisor: own plans; Coordinator: submitted plans)
   getPlanById: async (id, signal) => {
     const { data } = await api.get(`/graduation/${id}`, { signal });

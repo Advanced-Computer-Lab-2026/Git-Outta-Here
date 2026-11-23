@@ -258,11 +258,14 @@ university-advising-system/client/
 │   │   │   ├── CoordinatorExtraHoursPage.jsx     # Coordinator view of extra hours requests (Reqs 84-87)
 │   │   │   ├── coordinatorPages.css              # Styles: coordinatorPages
 │   │   │   ├── ExitExamRequestsPage.css          # Styles for ExitExamRequestsPage.jsx
-│   │   │   ├── ExitExamRequestsPage.jsx          # Coordinator exit exam request review (Req 109)
+│   │   │   ├── ExitExamRequestDetailsPage.jsx    # One exit exam request with the coordinator's decision (Req 109)
+│   │   │   ├── ExitExamRequestsPage.jsx          # Coordinator exit exam request list with search and filters (Req 109)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx      # Coordinator extra hours financial records
 │   │   │   ├── FinancialRecordsPage.css          # Styles for FinancialRecordsPage.jsx
 │   │   │   ├── FinancialRecordsPage.jsx          # Wallet and payment records
-│   │   │   ├── GraduationPlansPage.jsx           # Global graduation plan review
+│   │   │   ├── GraduationPlanDetailsPage.jsx     # One submitted graduation plan: details, roadmap, history and the decision (Req 113)
+│   │   │   ├── graduationPlanDetails.css         # Styles for the roadmap tab of GraduationPlanDetailsPage.jsx
+│   │   │   ├── GraduationPlansPage.jsx           # Submitted graduation plans list with search and filters (Reqs 110-112)
 │   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx # One removal request: details, reason and decision
 │   │   │   ├── MandatoryRemovalRequestsPage.css  # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx  # Mandatory course removal requests list

@@ -28,8 +28,8 @@ const WORK = {
   slotChange: { label: 'Slot change', path: (id) => `/coordinator/requests/slot-changes/${id}` },
   extraHours: { label: 'Extra hours', path: (id) => `/coordinator/requests/extra-hours?request=${id}` },
   courseRemoval: { label: 'Course removal', path: (id) => `/coordinator/requests/mandatory-removal/${id}` },
-  exitExam: { label: 'Exit exam', path: () => '/coordinator/requests/exit-exams' },
-  graduationPlan: { label: 'Graduation plan', path: () => '/coordinator/graduation-plans' },
+  exitExam: { label: 'Exit exam', path: (id) => `/coordinator/requests/exit-exams/${id}` },
+  graduationPlan: { label: 'Graduation plan', path: (id) => `/coordinator/graduation-plans/${id}` },
   reversal: { label: 'Financial reversal', path: (id) => `/coordinator/extra-hours-financials?record=${id}` },
 };
 const WORK_ORDER = Object.keys(WORK);

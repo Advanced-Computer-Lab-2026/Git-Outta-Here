@@ -57,6 +57,12 @@ function getPageTitle(pathname, search = '') {
   if (/^\/coordinator\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
   if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/coordinator/pending-work') return 'Pending Work';
+  if (pathname === '/coordinator/requests/exit-exams') return 'Exit Exam Requests';
+  if (/^\/coordinator\/requests\/exit-exams\/[^/]+$/.test(pathname)) return 'Exit Exam Request Details';
+  if (pathname === '/coordinator/graduation-plans') return 'Graduation Plans';
+  if (/^\/coordinator\/graduation-plans\/[^/]+$/.test(pathname)) {
+    return search.includes('view=history') ? 'Graduation Plan History' : 'Graduation Plan Details';
+  }
   if (pathname === '/coordinator/requests/extra-hours') {
     if (search.includes('view=history')) return 'Extra Hours Request History';
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
@@ -66,7 +72,11 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/advisors') return 'Advisors';
   if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) return 'Advisor Details';
   if (pathname === '/coordinator/notifications') return 'Notifications';
-  if (pathname === '/coordinator/schedule-templates') return 'Group Schedules';
+  if (pathname === '/coordinator/schedule-templates') {
+    // The list is "Group Schedules"; opening or creating a template shows its details.
+    if (/(^|[?&])new=/.test(search)) return 'Create Group Schedule';
+    return /(^|[?&])edit=/.test(search) ? 'Group Schedule Details' : 'Group Schedules';
+  }
   if (/^\/coordinator\/schedule-templates\/[^/]+\/students$/.test(pathname)) return 'Assign Students';
   if (pathname === '/coordinator/schedule-builder') return 'Advising Schedules';
   if (pathname === '/coordinator/activity') return 'Activity History';
@@ -125,6 +135,8 @@ const coordinatorShellConfig = {
     else if (studentSub) navigate(`/coordinator/students/${studentSub[1]}`);
     else if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) navigate('/coordinator/students');
     else if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) navigate('/coordinator/advisors');
+    else if (/^\/coordinator\/graduation-plans\/[^/]+$/.test(pathname)) navigate('/coordinator/graduation-plans');
+    else if (/^\/coordinator\/requests\/exit-exams\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/exit-exams');
     else if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/mandatory-removal');
     else navigate('/coordinator/dashboard');
   },

@@ -1,0 +1,39 @@
+/* Graduation plan details: the roadmap tab lists each planned term as a plain heading over its courses table. */
+
+.plan-roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.plan-roadmap__term {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-roadmap__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-roadmap__head h4 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.plan-roadmap__head span {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The history icon sits on the first table's header line at the right edge, the same place as on an Extra Hours
+   Financials record (the first term's heading is 27px above its table). */
+.eh-financials__history-btn.plan-roadmap__history-btn {
+  top: 54px;
+}

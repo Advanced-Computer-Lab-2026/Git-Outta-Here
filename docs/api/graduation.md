@@ -31,7 +31,7 @@ Requirements 103-115. An Advisor drafts a graduation plan for a student, submits
   "decisionHistory": []
 }
 ```
-`status` is `DRAFT` (private to the creating advisor), `SUBMITTED`, `ACCEPTED` or `REJECTED`. A rejected plan is stored as `DRAFT` again (the rejection stays in `decisionHistory` with its note).
+`status` is `DRAFT` (private to the creating advisor), `SUBMITTED`, `ACCEPTED` or `REJECTED`. A rejected plan is stored as `DRAFT` again (the rejection stays in `decisionHistory` with its note). A `REJECTED` entry of `decisionHistory` also carries a `snapshot`: a frozen copy of the plan as it was submitted (`submittedAt`, `totalRemainingCredits`, and `plannedTerms` with each course's `courseCode`, `creditHours`, `isExitExam` and `course.courseName`). The snapshot is what the Coordinator's *rejected* records show; rejections made before snapshots existed have none.
 
 ## Visibility rules (Req. 106, 110, 114)
 - A **DRAFT** is visible only to the advisor who created it. Anyone else gets `404 Graduation plan not found`.
@@ -76,6 +76,12 @@ The plans the caller may see (advisor: those they created, drafts included; coor
 ### `GET /submitted` (ADVISOR, COORDINATOR)
 Same filters with paging: `page` (default 1) and `limit` (default 25, max 100).
 - **Returns**: `{ items, total, page, limit, totalPages, counts, advisors }` where `counts` is the number of plans per status and `advisors` (coordinators only) lists the advisors who have plans. An advisor sees drafts only with `includeDrafts=true`, `scope=mine` or `status=DRAFT`.
+
+### `GET /rejected` (COORDINATOR)
+Every rejection as a read-only record of the plan as it was rejected, newest first: `{ items, total }`. A record is shaped like a plan (`student`, `advisor`, `plannedTerms` from the snapshot, `totalRemainingCredits`, `submittedAt`, `coordinatorResponse` = the note, `decidedAt`) plus `status: "REJECTED"`, `isDecisionRecord: true`, `planId`, `hasSnapshot`, and an `_id` of the form `<planId>-r<index of the decision in decisionHistory>`. The plan itself is the advisor's private draft again and stays hidden from the Coordinator (Req. 106, 113); if the advisor resubmits it, it appears as a new `SUBMITTED` plan beside the record. A record without a snapshot has empty terms and `null` credits and submission date.
+
+### `GET /rejected/:id` (COORDINATOR)
+One rejection record by its `<planId>-r<n>` id. **Errors**: `404` malformed id, unknown plan, or an entry that is not a rejection.
 
 ### `GET /my-plan` (STUDENT, Req. 114)
 The student's latest accepted plan (without `decisionHistory`), or `null` with the message `No accepted graduation plan yet`. **Errors**: `403` no student profile.

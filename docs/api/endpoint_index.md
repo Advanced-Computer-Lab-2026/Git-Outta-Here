@@ -252,6 +252,8 @@ Details: [graduation.md](graduation.md)
 | PUT | `/api/graduation/:id/decision` | COORDINATOR | `decidePlan` |
 | GET | `/api/graduation/my-plan` | STUDENT | `getMyPlan` |
 | GET | `/api/graduation/submitted` | ADVISOR, COORDINATOR | `getSubmitted` |
+| GET | `/api/graduation/rejected` | COORDINATOR | `getRejectedRecords` |
+| GET | `/api/graduation/rejected/:id` | COORDINATOR | `getRejectedRecord` |
 | GET | `/api/graduation` | ADVISOR, COORDINATOR | `getAll` |
 | GET | `/api/graduation/:id` | any logged-in user | `getById` |
 

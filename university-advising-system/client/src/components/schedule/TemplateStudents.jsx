@@ -294,7 +294,7 @@ export default function TemplateStudents() {
           </span>
           <button
             type="button"
-            className="icon-btn icon-btn--lg"
+            className="icon-btn icon-btn--lg is-danger"
             disabled={busy}
             title="Remove from this group"
             aria-label={`Remove ${row.fullName} from this group`}
@@ -389,7 +389,7 @@ export default function TemplateStudents() {
             <div className="template-students__stepper" role="group" aria-label="Number of students">
               <button
                 type="button"
-                className="btn btn--secondary admin-offerings__secondary"
+                className="template-students__step-btn"
                 aria-label="One fewer student"
                 disabled={busy || bulkCount <= 1}
                 onClick={() => stepBulk(-1)}
@@ -399,7 +399,7 @@ export default function TemplateStudents() {
               <span className="template-students__stepper-value" aria-live="polite">{bulkCount}</span>
               <button
                 type="button"
-                className="btn btn--secondary admin-offerings__secondary"
+                className="template-students__step-btn"
                 aria-label="One more student"
                 disabled={busy || bulkCount >= bulkMax}
                 onClick={() => stepBulk(1)}
