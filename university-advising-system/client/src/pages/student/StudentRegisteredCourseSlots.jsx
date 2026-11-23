@@ -92,9 +92,8 @@ export default function StudentRegisteredCourseSlots() {
   }, [studentId, decodedCode, courseState]);
 
   const courseCodeDisplay = courseInfo?.courseCode || decodedCode;
-  const courseNameDisplay = courseInfo?.courseName || slots[0]?.courseName || '';
   const cardTitle = [
-    courseNameDisplay || courseCodeDisplay,
+    courseCodeDisplay,
     courseInfo?.creditHours ? `${courseInfo.creditHours} Credit Hours` : '',
   ].filter(Boolean).join(' · ');
 

@@ -17,7 +17,7 @@ Weekly schedule views, schedule swaps and slot changes for students, schedule te
 | Layer | File | What it does |
 | :--- | :--- | :--- |
 | Routes | `/student/registered-courses`, `/student/registered-courses/:courseCode`, `/student/registered-courses/:courseCode/slots` | The list and the slot view of one course. |
-| Pages | `pages/student/StudentRegisteredCourses.jsx`, `pages/student/StudentRegisteredCourseSlots.jsx` | The list uses the shared filter bar (search only) and `Table`; the slot page shows the course's slots. |
+| Pages | `pages/student/StudentRegisteredCourses.jsx`, `pages/student/StudentRegisteredCourseSlots.jsx` | The list uses the shared filter bar (search only) and `Table`; the slot page shows the course's slots; its top bar title is "Registered Course Details" and its card title is "<course code> · N Credit Hours" (the code, not the course name). |
 | Service | `scheduleService.getRegisteredCourses(studentId)` → `GET /schedules/:id/courses`; `scheduleService.getCourseSlots(studentId, courseCode)` → `GET /schedules/:id/courses/:courseCode` | |
 
 ## 3. Student: schedule swaps

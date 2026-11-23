@@ -54,6 +54,7 @@ function getPageTitle(pathname) {
   if (pathname === '/student/profile') return 'My Profile';
   if (pathname === '/student/notifications') return 'Notifications';
   if (pathname === '/student/schedule') return 'My Weekly Schedule';
+  if (/^\/student\/registered-courses\/[^/]+/.test(pathname)) return 'Registered Course Details';
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
   if (pathname === '/student/swaps') return 'Schedule Swap Requests';
   if (pathname === '/student/swaps/request') return 'Request Swap';

@@ -114,8 +114,12 @@
 .filter-bar .filter-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 16px !important;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  min-width: var(--filter-control-height);
+  padding: 0 10px !important;
+  color: var(--color-muted-warm) !important; /* grey like the other icons */
   font-weight: 600 !important;
   white-space: nowrap;
   cursor: pointer;
