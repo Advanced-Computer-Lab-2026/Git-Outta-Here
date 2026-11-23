@@ -45,7 +45,7 @@ List with search and filters.
 - **Returns**: `{ items: [{ id, status, reason, submittedAt, responseNote, respondedAt, student, course, advisor }], total, page, pageSize, totalPages }`.
 
 ### `GET /requests/:id` (Req. 68)
-One request with the student (`studentId`, `fullName`, `gucEmail`, `faculty`, `major`, `currentSemester`, `gpa`, `academicStanding`), the course (with `prerequisites`) and the advisor. **Errors**: `400` invalid id; `404`.
+One request with the student (`studentId`, `fullName`, `gucEmail`, `faculty`, `major`, `currentSemester`, `gpa`, `academicStanding`), the course (with `prerequisites`) and the advisor. It also returns `respondedAt`, the decision date (`null` while the request is pending). **Errors**: `400` invalid id; `404`.
 
 ### `PATCH /requests/:id/respond` (Req. 69)
 - **Body**: `{ "status": "APPROVED" | "REJECTED", "note": "required" }`.

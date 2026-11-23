@@ -1,293 +1,241 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import SlotChangeStatus from "../../components/common/SlotChangeRequests/SlotChangeStatus";
-import { AdminCard, PageHeading } from "../../components/administrator/ui";
-import { studentService } from "../../services/studentService";
-import { formatStudentType } from "../../utils/formatUtils";
-import "../../components/common/SlotChangeRequests/slotChangeRequests.css";
-import "../../components/common/SlotChangeRequests/slotChangeStatus.css";
-import "../../components/common/ExtraHours/extraHours.css";
-import "./pendingWorkDashboard.css";
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import coordinatorService from '../../services/coordinatorService';
+import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import StatusText, { workflowStatusTone } from '../../components/common/StatusText/StatusText';
+import { useToast } from '../../context/ToastContext';
+import { formatStudentType } from '../../utils/formatUtils';
+import '../administrator/adminUsers.css';
+import './pendingWorkDashboard.css';
+
+// Req. 122: every student's workflow status and blocking step, with the requests waiting for the
+// Coordinator, grouped by student type, request type or Advisor. Only students with something waiting
+// are listed.
+
+// Pages opened from here remember it: Back returns to Pending Work and the sidebar keeps it highlighted.
+const FROM = '/coordinator/pending-work';
 
 const GROUP_OPTIONS = [
-  { label: "All", value: "all" },
-  { label: "Student Type", value: "studentType" },
-  { label: "Request Type", value: "requestType" },
-  { label: "Advisor", value: "advisor" },
+  { value: 'none', label: 'None' },
+  { value: 'studentType', label: 'Student type' },
+  { value: 'requestType', label: 'Request type' },
+  { value: 'advisor', label: 'Advisor' },
 ];
 
+// Each kind of work the Coordinator can be waiting on, and where it opens.
+const WORK = {
+  slotChange: { label: 'Slot change', path: (id) => `/coordinator/requests/slot-changes/${id}` },
+  extraHours: { label: 'Extra hours', path: (id) => `/coordinator/requests/extra-hours?request=${id}` },
+  courseRemoval: { label: 'Course removal', path: (id) => `/coordinator/requests/mandatory-removal/${id}` },
+  exitExam: { label: 'Exit exam', path: () => '/coordinator/requests/exit-exams' },
+  graduationPlan: { label: 'Graduation plan', path: () => '/coordinator/graduation-plans' },
+  reversal: { label: 'Financial reversal', path: (id) => `/coordinator/extra-hours-financials?record=${id}` },
+};
+const WORK_ORDER = Object.keys(WORK);
+
+// The students list writes "Not Assigned" when a student has no advisor.
+const hasAdvisor = (row) => Boolean(row.advisor) && row.advisor !== 'Not Assigned';
+const isOpen = (status) => ['pending', 'open'].includes(String(status || '').toLowerCase());
+// Most lists nest the student; the slot change list puts the student ID at the top level.
+const studentKey = (request) => String((request.student || request.requester)?.studentId || request.studentId || '');
+
+// A request or plan that is waiting for the Coordinator, as { key, type, id }.
+function collectWork({ slotChanges, extraHours, removals, exitExams, plans }) {
+  const work = [];
+  const add = (type, record, key) => { if (key) work.push({ key, type, id: record._id || record.id }); };
+
+  slotChanges.filter((r) => isOpen(r.status)).forEach((r) => add('slotChange', r, studentKey(r)));
+  removals.filter((r) => isOpen(r.status)).forEach((r) => add('courseRemoval', r, studentKey(r)));
+  exitExams.filter((r) => isOpen(r.status)).forEach((r) => add('exitExam', r, studentKey(r)));
+  extraHours.forEach((r) => {
+    if (isOpen(r.status)) add('extraHours', r, studentKey(r));
+    // A cancelled request that was already paid or deferred stays that way until the Coordinator reverses it.
+    const cancelled = ['CANCELLED', 'WITHDRAWN'].includes(String(r.status || '').toUpperCase());
+    if (cancelled && ['Paid', 'Deferred to Next Installment'].includes(r.settlementStatus)) add('reversal', r, studentKey(r));
+  });
+  plans.forEach((plan) => add('graduationPlan', plan, String(plan.student?.studentId || '')));
+  return work;
+}
+
 export default function PendingWorkDashboard() {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState("");
-  const [groupBy, setGroupBy] = useState("all");
   const navigate = useNavigate();
+  const { showError } = useToast();
+
+  const [students, setStudents] = useState([]);
+  const [work, setWork] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [groupBy, setGroupBy] = useState('none');
+  const [search, setSearch] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const data = await coordinatorService.getPendingWork();
+      setStudents(data.students);
+      setWork(collectWork(data));
+      if (data.failed.length) {
+        showError(`Some pending work could not be loaded: ${data.failed.join(', ')}. The rest is shown.`);
+      }
+    } catch (err) {
+      setLoadError(err.response?.data?.message || 'Could not load the students. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [showError]);
 
   useEffect(() => {
-    const fetchPendingRequests = async () => {
-      setLoading(true);
-      setListError("");
-      try {
-        const [
-          exitExamRes,
-          extraHoursRes,
-          mandatoryRes,
-          slotChangeRes,
-        ] = await Promise.all([
-          studentService.getPendingExitExamRequests(),
-          studentService.getPendingExtraHoursRequests(),
-          studentService.getPendingMandatoryRemovals(),
-          studentService.getPendingSlotChanges(),
-        ]);
+    load();
+  }, [load]);
 
-        const getArray = (res) => {
-          if (Array.isArray(res?.data?.data)) return res.data.data;
-          if (Array.isArray(res?.data)) return res.data;
-          return [];
-        };
+  // One row per student, with the work waiting on them.
+  const rows = useMemo(() => {
+    const byStudent = new Map();
+    work.forEach((item) => {
+      if (!byStudent.has(item.key)) byStudent.set(item.key, []);
+      byStudent.get(item.key).push(item);
+    });
+    return students.map((student) => ({
+      ...student,
+      items: (byStudent.get(String(student.studentId)) || [])
+        .sort((a, b) => WORK_ORDER.indexOf(a.type) - WORK_ORDER.indexOf(b.type)),
+    }));
+  }, [students, work]);
 
-        const isPendingOrOpen = (status) =>
-          ["open", "pending"].includes(String(status || "").toLowerCase());
-
-        const combined = [
-          ...getArray(exitExamRes)
-            .filter((r) => isPendingOrOpen(r.status))
-            .map((r) => ({
-              ...r,
-              _requestType: "Exit Exam",
-            })),
-          ...getArray(extraHoursRes)
-            .filter((r) => isPendingOrOpen(r.status))
-            .map((r) => ({
-              ...r,
-              _requestType: "Extra Hours",
-            })),
-          ...getArray(mandatoryRes)
-            .filter((r) => isPendingOrOpen(r.status))
-            .map((r) => ({
-              ...r,
-              _requestType: "Mandatory Removal",
-            })),
-          ...getArray(slotChangeRes)
-            .filter((r) => isPendingOrOpen(r.status))
-            .map((r) => ({
-              ...r,
-              _requestType: "Slot Change",
-            })),
-        ];
-
-        setRequests(combined);
-      } catch (err) {
-        console.error("Error fetching pending requests:", err);
-        setListError(
-          err.response?.data?.message || "Failed to load pending requests.",
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPendingRequests();
-  }, []);
-
-  const resolveStudentType = (req) => {
-    const student = req.student || req.requester;
-    const raw = student?.studentType;
-    if (!raw) return "UNKNOWN";
-    return String(raw).toUpperCase();
-  };
+  const visibleRows = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return rows
+      .filter((row) => row.items.length > 0)
+      .filter((row) => !term
+        || [row.fullName, row.studentId, row.gucEmail, row.advisor].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
+  }, [rows, search]);
 
   const groups = useMemo(() => {
-    if (!requests.length) return {};
-
-    if (groupBy === "all") {
-      return { All: requests };
-    }
-
-    return requests.reduce((acc, req) => {
-      const studentObj = req.student || req.requester;
-      let key = "Unknown";
-
-      if (groupBy === "studentType") {
-        key = formatStudentType(resolveStudentType(req));
+    if (groupBy === 'none') return [{ name: '', rows: visibleRows }];
+    const map = new Map();
+    const put = (name, row) => { if (!map.has(name)) map.set(name, []); map.get(name).push(row); };
+    visibleRows.forEach((row) => {
+      if (groupBy === 'studentType') put(formatStudentType(row.studentType), row);
+      else if (groupBy === 'advisor') put(hasAdvisor(row) ? row.advisor : 'No advisor', row);
+      else {
+        const types = [...new Set(row.items.map((item) => item.type))];
+        if (types.length === 0) put('No pending work', row);
+        types.forEach((type) => put(WORK[type].label, row));
       }
-      if (groupBy === "requestType") {
-        key = req._requestType;
-      }
-      if (groupBy === "advisor") {
-        key =
-          req.advisor?.user?.fullName ||
-          studentObj?.advisor?.user?.fullName ||
-          "Unassigned";
-      }
-
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(req);
-      return acc;
-    }, {});
-  }, [requests, groupBy]);
-
-  const handleRowClick = (req) => {
-    switch (req._requestType) {
-      case "Exit Exam":
-        navigate(`/coordinator/requests/exit-exams`);
-        break;
-      case "Extra Hours":
-        navigate(`/coordinator/requests/extra-hours?request=${req._id}`);
-        break;
-      case "Mandatory Removal":
-        navigate(`/coordinator/requests/mandatory-removal`);
-        break;
-      case "Slot Change":
-        navigate(`/coordinator/requests/slot-changes/${req._id}`);
-        break;
-      default:
-        break;
-    }
-  };
-
-  const formatDate = (value) => {
-    if (!value) return "—";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
     });
-  };
+    const names = [...map.keys()];
+    if (groupBy === 'requestType') {
+      const order = [...WORK_ORDER.map((type) => WORK[type].label), 'No pending work'];
+      names.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    } else {
+      names.sort((a, b) => (a === 'No advisor') - (b === 'No advisor') || a.localeCompare(b));
+    }
+    return names.map((name) => ({ name, rows: map.get(name) }));
+  }, [visibleRows, groupBy]);
 
-  const normalizeStatus = (status) => {
-    if (!status) return "Pending";
-    const s = String(status).toLowerCase();
-    if (s === "open" || s === "pending") return "Pending";
-    if (s === "approved") return "Approved";
-    if (s === "rejected") return "Rejected";
-    if (s === "withdrawn") return "Withdrawn";
-    if (s === "expired") return "Expired";
-    return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-  };
-
-  return (
-    <div className="pending-work">
-      <PageHeading
-        eyebrow="Overview"
-        title="Pending Work"
-      />
-
-      {/* Filter tabs — styled like completed/current/remaining in academic records */}
-      <div className="pending-work__filter-bar">
-        <div className="pending-work__filter-tabs">
-          {GROUP_OPTIONS.map((opt) => (
+  const columns = [
+    { key: 'fullName', title: 'Student', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
+    { key: 'studentId', title: 'Student ID', nowrap: true, render: (value) => value || '—' },
+    { key: 'studentType', title: 'Type', nowrap: true, render: (value) => formatStudentType(value) },
+    {
+      key: 'workflowStatus',
+      title: 'Workflow Status',
+      render: (value) => (value ? <StatusText tone={workflowStatusTone(value)}>{value}</StatusText> : '—'),
+    },
+    { key: 'blockingStep', title: 'Blocking Step', render: (value) => value || '—' },
+    {
+      key: 'items',
+      title: 'Awaiting Your Action',
+      render: (items) => (items.length === 0 ? '—' : (
+        <span className="pending-work__actions">
+          {items.map((item) => (
             <button
-              key={opt.value}
+              key={`${item.type}-${item.id}`}
               type="button"
-              className={`chip${groupBy === opt.value ? " is-active" : ""}`}
-              onClick={() => setGroupBy(opt.value)}
+              className="pending-work__link"
+              onClick={(event) => { event.stopPropagation(); navigate(WORK[item.type].path(item.id), { state: { from: FROM } }); }}
             >
-              {opt.label}
+              {WORK[item.type].label}
             </button>
           ))}
-        </div>
-      </div>
+        </span>
+      )),
+    },
+  ];
 
-      {/* Content */}
-      {listError ? (
-        <div className="pending-work__state pending-work__state--error" role="alert">
-          {listError}
+  const emptyMessage = search.trim() ? 'No pending work matches this search.' : 'Nothing is waiting for you right now.';
+  const hasFilters = Boolean(search.trim() || groupBy !== 'none');
+  const clearFilters = () => { setSearch(''); setGroupBy('none'); };
+
+  return (
+    <div className="admin-users">
+      <section className="admin-users__filters filter-bar" aria-label="Pending work filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="pending-work-search">Search students</label>
+          <input
+            id="pending-work-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search name, ID, email or advisor"
+          />
+        </div>
+        <div className="filter-bar__field filter-bar__field--fixed">
+          <label htmlFor="pending-work-group">Group by:</label>
+          <select id="pending-work-group" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
+            {GROUP_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      {hasFilters && (
+        <div className="active-filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {groupBy !== 'none' && (
+            <span className="active-filters__chip">
+              Group by: {GROUP_OPTIONS.find((option) => option.value === groupBy)?.label}
+              <button type="button" aria-label="Remove grouping" onClick={() => setGroupBy('none')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>Clear All</button>
+        </div>
+      )}
+
+      <MessageSlot inline />
+
+      {loadError ? (
+        <div className="admin-users__load-error" role="alert">
+          <p>{loadError}</p>
+          <button type="button" className="admin-users__action" onClick={load}>Try Again</button>
         </div>
       ) : loading ? (
-        <div className="pending-work__state">
-          Loading pending requests…
-        </div>
-      ) : Object.keys(groups).length === 0 ? (
-        <div className="pending-work__state">
-          No pending requests at the moment. Great job!
-        </div>
+        <div className="admin-users__loading">Loading pending work…</div>
       ) : (
-        <div className="pending-work__groups">
-          {Object.entries(groups).map(([groupName, groupRequests]) => (
-            <AdminCard key={groupName} className="pending-work__card">
-              {/* Card header — same pattern as Decision / History card in slot change details */}
-              <header className="pending-work__card-header">
-                <div className="pending-work__card-title-row">
-                  <h3 className="pending-work__card-title">{groupName}</h3>
-                  <span className="pending-work__card-count">
-                    {groupRequests.length}
-                  </span>
-                </div>
-              </header>
-
-              {/* Table — styled to match slot-requests table */}
-              <div className="pending-work__table-wrap">
-                <table className="slot-requests__table">
-                  <thead>
-                    <tr>
-                      <th>Student</th>
-                      <th>Student ID</th>
-                      <th>Request Type</th>
-                      <th>Request Details</th>
-                      <th>Submitted</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {groupRequests.map((req) => {
-                      const studentObj = req.student || req.requester;
-                      let details = "Pending action";
-                      if (req._requestType === "Extra Hours")
-                        details = `${req.requestedCreditHours || 0} Extra Hours`;
-                      if (req._requestType === "Slot Change")
-                        details = `${req.courseCode || "Course"} — ${req.componentType || "Component"}`;
-                      if (req._requestType === "Mandatory Removal")
-                        details = `Remove: ${req.course?.courseCode || "Course"}`;
-                      if (req._requestType === "Exit Exam")
-                        details = `Exam for: ${req.courseCode || "Course"}`;
-
-                      return (
-                        <tr
-                          key={req._id}
-                          className="slot-requests__row"
-                          tabIndex={0}
-                          role="link"
-                          aria-label={`Open details for ${studentObj?.user?.fullName || "student"} ${req._requestType} request`}
-                          onClick={() => handleRowClick(req)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              handleRowClick(req);
-                            }
-                          }}
-                        >
-                          <td data-label="Student">
-                            <span className="slot-requests__name">
-                              {studentObj?.user?.fullName || "Unknown Student"}
-                            </span>
-                          </td>
-                          <td data-label="Student ID">
-                            {studentObj?.studentId || "—"}
-                          </td>
-                          <td data-label="Request Type">
-                            {req._requestType}
-                          </td>
-                          <td data-label="Request Details">
-                            {details}
-                          </td>
-                          <td data-label="Submitted">
-                            {formatDate(req.createdAt)}
-                          </td>
-                          <td data-label="Status">
-                            <SlotChangeStatus status={normalizeStatus(req.status)} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </AdminCard>
-          ))}
-        </div>
+        groups.map((group) => (
+          <section key={group.name || 'all'} className="pending-work__group">
+            {group.name && (
+              <h3 className="pending-work__group-title">
+                {group.name}
+              </h3>
+            )}
+            <Table
+              columns={columns}
+              data={group.rows}
+              keyField="_id"
+              emptyMessage={emptyMessage}
+              onRowClick={(row) => navigate(`/coordinator/students/${encodeURIComponent(row._id || row.studentId)}`, { state: { from: FROM } })}
+            />
+          </section>
+        ))
       )}
     </div>
   );

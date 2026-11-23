@@ -78,60 +78,6 @@
   padding: 24px;
 }
 
-/* Details-page topbar — visually identical to the shell topbar used by the
-   slot change requests list page (same button metrics, divider and title). */
-.slot-requests-details-page {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.slot-requests-details-page__topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  padding: 0 0 18px;
-}
-
-.slot-requests-details-page__topbar-left {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.slot-requests-details-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid var(--admin-border, #e8e6e0);
-  border-radius: 10px;
-  background: var(--admin-surface, #fff);
-  color: var(--admin-ink, #171717);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.slot-requests-details-page__divider {
-  width: 1px;
-  height: 24px;
-  background: var(--admin-border, #e8e6e0);
-}
-
-.slot-requests-details-page__topbar h1 {
-  margin: 0;
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .slot-requests__details-back {
   display: inline-flex;
   align-items: center;

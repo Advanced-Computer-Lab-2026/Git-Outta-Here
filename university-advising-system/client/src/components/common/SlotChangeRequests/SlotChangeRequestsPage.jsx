@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { PageHeading, Notice, StateBlock } from '../../administrator/ui';
+import Table from '../Table/Table';
 import SlotChangeStatus from './SlotChangeStatus';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
+import '../../../pages/administrator/adminUsers.css';
 import './slotChangeRequests.css';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
@@ -79,34 +80,46 @@ export default function SlotChangeRequestsPage({
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState({ advisor: [], course: [], status: [], date: [] });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
+  // A silent load refreshes the list in place (no loading state), so a request submitted while the page is
+  // open shows up when the coordinator or advisor comes back to it.
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
       setLoading(true);
       setError(null);
-      try {
-        const params = {};
-        if (search.trim()) params.query = search.trim();
-        if (status) params.status = status;
-        if (advisor) params.advisor = advisor;
-        if (course) params.course = course;
-        if (date) params.date = date;
+    }
+    try {
+      const params = {};
+      if (search.trim()) params.query = search.trim();
+      if (status) params.status = status;
+      if (advisor) params.advisor = advisor;
+      if (course) params.course = course;
+      if (date) params.date = date;
 
-        const data = await service.getSlotChangeRequests(params);
-        if (!cancelled) setRequests(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.response?.data?.message || 'Could not load slot change requests.');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const data = await service.getSlotChangeRequests(params);
+      setRequests(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err) {
+      if (!silent) setError(err.response?.data?.message || 'Could not load slot change requests.');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [service, search, status, advisor, course, date]);
+
+  useEffect(() => {
+    load(false);
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') load(true); };
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
     };
-
-    load();
-    return () => { cancelled = true; };
-  }, [service, search, status, advisor, course, date, refreshKey]);
+  }, [load]);
 
   const hasFilters = search || status || advisor || course || date;
 
@@ -243,11 +256,17 @@ export default function SlotChangeRequestsPage({
 
   const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], course: [], status: [], date: [] });
 
+  const columns = [
+    { key: 'studentName', title: 'Student' },
+    { key: 'studentId', title: 'Student ID', nowrap: true },
+    { key: 'advisorName', title: 'Advisor' },
+    { key: 'courseCode', title: 'Course', nowrap: true },
+    { key: 'submittedAt', title: 'Submitted', nowrap: true, render: (value) => formatDate(value) },
+    { key: 'status', title: 'Status', nowrap: true, render: (value) => <SlotChangeStatus status={value} /> },
+  ];
+
   return (
     <div className="slot-requests">
-      <PageHeading eyebrow="Manage Requests" title="Slot Change Requests" />
-
-      {error && <Notice variant="error">{error}</Notice>}
 
       <section className="slot-requests__filters filter-bar" aria-label="Slot change request filters">
         <div className="filter-bar__field filter-bar__field--grow">
@@ -317,58 +336,22 @@ export default function SlotChangeRequestsPage({
         </div>
       )}
 
-      {loading ? (
-        <StateBlock>Loading slot change requests…</StateBlock>
-      ) : requests.length === 0 ? (
-        <StateBlock as="p">
-          {hasFilters
-            ? 'No slot change request match the current filters'
-            : 'No advising student slot change requests found.'}
-        </StateBlock>
-      ) : (
-        <div className="slot-requests__table-wrap">
-          <table className="slot-requests__table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Student ID</th>
-                <th>Advisor</th>
-                <th>Course</th>
-                <th>Submitted At</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.map((request) => (
-                <tr
-                  key={request._id}
-                  className="slot-requests__row"
-                  tabIndex={0}
-                  role="link"
-                  aria-label={`Open details for ${request.studentName} ${request.courseCode} slot change request`}
-                  onClick={() => navigate(`${detailsBasePath}/${request._id}`)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      navigate(`${detailsBasePath}/${request._id}`);
-                    }
-                  }}
-                >
-                  <td data-label="Student">
-                    <span className="slot-requests__name">{request.studentName}</span>
-                  </td>
-                  <td data-label="Student ID">{request.studentId}</td>
-                  <td data-label="Advisor">{request.advisorName}</td>
-                  <td data-label="Course">{request.courseCode}</td>
-                  <td data-label="Submitted At">{formatDate(request.submittedAt)}</td>
-                  <td data-label="Status">
-                    <SlotChangeStatus status={request.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {error ? (
+        <div className="admin-users__load-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="admin-users__action" onClick={() => setRefreshKey((key) => key + 1)}>Try Again</button>
         </div>
+      ) : loading ? (
+        <div className="admin-users__loading">Loading slot change requests…</div>
+      ) : (
+        <Table
+          columns={columns}
+          data={requests}
+          keyField="_id"
+          emptyMessage={hasFilters ? 'No slot change requests match the current filters.' : 'No advising student slot change requests found.'}
+          rowTitle={(request) => `Open the ${request.courseCode} request of ${request.studentName}`}
+          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`)}
+        />
       )}
     </div>
   );

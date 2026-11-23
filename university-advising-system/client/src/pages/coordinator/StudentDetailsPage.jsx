@@ -3,10 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { scheduleService } from '../../services/scheduleService';
 import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
-import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
-import { useToast } from '../../context/ToastContext';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import '../administrator/adminStudentDetails.css';
@@ -62,10 +60,6 @@ function renderValue({ value, tone }) {
   return display;
 }
 
-function isActiveAdvisor(advisor) {
-  return advisor.status === 'ACTIVE' && advisor.user?.status === 'ACTIVE';
-}
-
 function PencilIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -95,84 +89,10 @@ function HistoryIcon() {
   );
 }
 
-// Req. 14: pick the advisor to assign or reassign, in the shared dialog.
-function AssignAdvisorDialog({ student, advisors, loading, loadError, busyId, assignError, onAssign, onClose }) {
-  const [search, setSearch] = useState('');
-  const current = typeof student.advisor === 'object' && student.advisor !== null ? student.advisor : null;
-  const term = search.trim().toLocaleLowerCase();
-  const visible = advisors
-    .filter(isActiveAdvisor)
-    .filter((advisor) => !term
-      || advisor.user?.fullName?.toLocaleLowerCase().includes(term)
-      || advisor.user?.email?.toLocaleLowerCase().includes(term));
-  const isCurrent = (advisor) => Boolean(current) && (
-    String(current.id || current._id || '') === String(advisor._id)
-    || (current.email || '').toLowerCase() === (advisor.user?.email || '').toLowerCase()
-  );
-
-  return (
-    <ConfirmDialog
-      idPrefix="assign-advisor"
-      eyebrow="Academic Advisor"
-      title={current ? 'Reassign advisor?' : 'Assign advisor?'}
-      description={current
-        ? `${student.fullName} is advised by ${current.name}. Choose the new advisor. The student's schedule, requests, plans and advisor history are kept.`
-        : `Choose the advisor for ${student.fullName}. The student's schedule, requests and plans are kept.`}
-      cancelLabel={null}
-      confirmLabel="Close"
-      error={assignError}
-      busy={Boolean(busyId)}
-      onCancel={onClose}
-      onConfirm={onClose}
-    >
-      <input
-        type="search"
-        className="coordinator-student-details__search"
-        placeholder="Search advisors by name or email"
-        aria-label="Search advisors by name or email"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {loadError ? (
-        <p className="confirm-dialog__error" role="alert">{loadError}</p>
-      ) : loading ? (
-        <p className="coordinator-student-details__muted">Loading active advisors…</p>
-      ) : visible.length === 0 ? (
-        <p className="coordinator-student-details__muted">
-          {term ? 'No active advisors match this search.' : 'No active advisors available.'}
-        </p>
-      ) : (
-        <ul className="coordinator-student-details__advisors">
-          {visible.map((advisor) => {
-            const assigned = isCurrent(advisor);
-            return (
-              <li key={advisor._id}>
-                <div>
-                  <strong>{advisor.user?.fullName || 'Name unavailable'}</strong>
-                  <span>{advisor.user?.email || 'Email unavailable'}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn--outline btn--sm"
-                  disabled={assigned || Boolean(busyId)}
-                  onClick={() => onAssign(advisor)}
-                >
-                  {busyId === advisor._id ? 'Please wait' : assigned ? 'Assigned' : current ? 'Reassign' : 'Assign'}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </ConfirmDialog>
-  );
-}
-
 export default function StudentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const termName = useActiveTermName();
-  const { showSuccess } = useToast();
 
   const [student, setStudent] = useState(null);
   const [schedule, setSchedule] = useState(null);
@@ -181,14 +101,6 @@ export default function StudentDetailsPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [advisingStatus, setAdvisingStatus] = useState(null);
 
-  // Advisor assignment (Req. 14)
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [advisors, setAdvisors] = useState([]);
-  const [advisorsLoading, setAdvisorsLoading] = useState(false);
-  const [advisorsError, setAdvisorsError] = useState('');
-  const [assignBusyId, setAssignBusyId] = useState('');
-  const [assignError, setAssignError] = useState('');
-
   useEffect(() => {
     let isCurrent = true;
     setLoading(true);
@@ -196,7 +108,6 @@ export default function StudentDetailsPage() {
     setSchedule(null);
     setAdvisingStatus(null);
     setActiveTab(0);
-    setAssignOpen(false);
 
     studentService
       .getStudentDetails(id)
@@ -231,41 +142,6 @@ export default function StudentDetailsPage() {
     };
   }, [id]);
 
-  const openAssignDialog = async () => {
-    setAssignOpen(true);
-    setAssignError('');
-    setAdvisorsError('');
-    setAdvisorsLoading(true);
-    try {
-      const list = await studentService.getAllAdvisors();
-      setAdvisors(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setAdvisorsError(err.response?.data?.message || err.message || 'Could not load active advisors.');
-    } finally {
-      setAdvisorsLoading(false);
-    }
-  };
-
-  const handleAssignAdvisor = async (advisor) => {
-    if (!student) return;
-    setAssignBusyId(advisor._id);
-    setAssignError('');
-    try {
-      await studentService.assignAdvisor(student._id || id, advisor._id);
-      const updated = await studentService.getStudentDetails(id);
-      setStudent(updated);
-      setAssignOpen(false);
-      showSuccess(
-        `${advisor.user?.fullName || 'The advisor'} is now the advisor of ${updated?.fullName || 'this student'}. Their schedule, requests and advisor history are kept.`,
-        'Advisor assigned'
-      );
-    } catch (err) {
-      setAssignError(err.response?.data?.message || err.message || 'Could not assign this advisor. Please try again.');
-    } finally {
-      setAssignBusyId('');
-    }
-  };
-
   if (loading) {
     return (
       <section className="acct-page">
@@ -294,12 +170,6 @@ export default function StudentDetailsPage() {
   const scheduleState = schedule?.scheduleStatus || '';
   const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(scheduleState);
 
-  // Former advisors, newest first (Req. 14 keeps the advisor history).
-  const formerAdvisors = Array.isArray(student.advisorHistory)
-    ? [...student.advisorHistory]
-        .filter((assignment) => Boolean(assignment?.removedAt))
-        .sort((a, b) => new Date(b.removedAt || b.assignedAt || 0) - new Date(a.removedAt || a.assignedAt || 0))
-    : [];
   const sections = [
     {
       key: 'account',
@@ -354,7 +224,7 @@ export default function StudentDetailsPage() {
                 aria-label={advisorObj ? 'Reassign advisor' : 'Assign advisor'}
                 title={isActive ? (advisorObj ? 'Reassign advisor' : 'Assign advisor') : 'Cannot assign an advisor to an inactive student'}
                 disabled={!isActive}
-                onClick={openAssignDialog}
+                onClick={() => navigate(`/coordinator/students/${encodeURIComponent(studentKey)}/advisor`)}
               >
                 <PencilIcon/>
               </button>
@@ -365,18 +235,6 @@ export default function StudentDetailsPage() {
         {
           label: 'Advisor since',
           value: advisorObj ? displayDate(student.currentAdvisorAssignedAt) : '—',
-        },
-        {
-          label: 'Previous advisors',
-          value: formerAdvisors.length === 0 ? 'None' : (
-            <span className="coordinator-student-details__lines">
-              {formerAdvisors.map((entry, index) => (
-                <span key={`${entry.advisor?.email || 'advisor'}-${entry.removedAt || index}`}>
-                  {entry.advisor?.name || 'Advisor unavailable'}, {displayDate(entry.assignedAt)} to {displayDate(entry.removedAt)}
-                </span>
-              ))}
-            </span>
-          ),
         },
         { label: 'Advising reason', value: displayValue(advisingStatus?.advisingReason) },
         {
@@ -489,19 +347,6 @@ export default function StudentDetailsPage() {
             <ScheduleGrid slots={slots} />
           </section>
         </div>
-      )}
-
-      {assignOpen && (
-        <AssignAdvisorDialog
-          student={student}
-          advisors={advisors}
-          loading={advisorsLoading}
-          loadError={advisorsError}
-          busyId={assignBusyId}
-          assignError={assignError}
-          onAssign={handleAssignAdvisor}
-          onClose={() => setAssignOpen(false)}
-        />
       )}
     </section>
   );

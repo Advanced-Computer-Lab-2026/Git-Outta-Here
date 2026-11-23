@@ -250,6 +250,7 @@ university-advising-system/client/
 │   │   │   └── SetupPasswordPage.jsx             # Initial password setup page
 │   │   ├── coordinator/                          # Coordinator pages
 │   │   │   ├── ActivityHistoryPage.jsx           # Global system activity logs
+│   │   │   ├── AdvisorAssignmentPage.jsx         # Assign or reassign a student's advisor and see the advisor history
 │   │   │   ├── AdvisorDetailsPage.jsx            # One advisor: account card and the advisor's students
 │   │   │   ├── AdvisorsPage.jsx                  # Advisors directory (same design as the administrator Users page; add or remove an advisor)
 │   │   │   ├── coordinatorDashboard.css          # Styles for coordinatorDashboard.jsx
@@ -266,7 +267,7 @@ university-advising-system/client/
 │   │   │   ├── MandatoryRemovalRequestsPage.css  # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx  # Mandatory course removal requests list
 │   │   │   ├── pendingWorkDashboard.css          # Styles for pendingWorkDashboard.jsx
-│   │   │   ├── PendingWorkDashboard.jsx          # Pending requests across all types, groupable by student type, request type or advisor
+│   │   │   ├── PendingWorkDashboard.jsx          # Every student's workflow status and the work waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
 │   │   │   ├── ProfilePage.jsx                   # Coordinator profile settings
 │   │   │   ├── SchedulerBuilder.jsx              # Coordinator's schedule tool
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx  # Details of one slot-change request (coordinator)

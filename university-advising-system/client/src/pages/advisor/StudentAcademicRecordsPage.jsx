@@ -4,28 +4,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
 import { useToast } from '../../context/ToastContext';
 import DownloadIconButton from '../../components/common/DownloadIconButton/DownloadIconButton';
-import '../../components/common/ProfileView/ProfileView.css';
-import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
-import '../administrator/adminStudents.css';
-import '../../components/common/ExtraHours/extraHours.css';
-
+import Table from '../../components/common/Table/Table';
+import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
+import '../administrator/adminUsers.css';
 import './StudentAcademicRecordsPage.css';
-function getInitials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return parts.length === 1
-    ? parts[0].charAt(0).toUpperCase()
-    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
-}
-
-function DetailField({ label, value, className = '' }) {
-  return (
-    <div className={`profile-dossier__field ${className}`.trim()}>
-      <dt className="profile-dossier__label">{label}</dt>
-      <dd className="profile-dossier__value">{value == null || value === '' ? '—' : value}</dd>
-    </div>
-  );
-}
 
 function toYearKey(y) {
   return String(y || '').replace(/\//g, '-');
@@ -81,52 +63,31 @@ function fmtList(v) {
 
 function CoursesTable({ courses, mode, totals, emptyText }) {
   const showGrade = mode === 'completed' || mode === 'current';
-  const showRemainingMeta = mode === 'remaining';
-  const cols = showGrade ? 4 : showRemainingMeta ? 5 : 3;
-  const hasCourses = courses && courses.length > 0;
+  const columns = [
+    { key: 'courseCode', title: 'Course Code', nowrap: true },
+    { key: 'courseName', title: 'Course Name' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    ...(mode === 'remaining'
+      ? [
+          { key: 'prerequisites', title: 'Prerequisites', render: (value) => fmtList(value) },
+          { key: 'offeringSeason', title: 'Offering Season', render: (value) => fmtList(value) },
+        ]
+      : []),
+    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
+  ];
+  const data = (courses || []).map((course, index) => ({ ...course, rowKey: `${course.courseCode || course.courseId || course._id || 'course'}-${index}` }));
+  // Like the downloaded transcript: a closing row with the term's credit hours and GPA.
+  if (mode === 'completed' && data.length > 0 && totals) {
+    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${totals.gpa ?? 0}` });
+  }
   return (
-    <div className="admin-table-wrapper">
-      <table className="admin-table admin-table--static">
-        <thead>
-          <tr>
-            <th>Course code</th>
-            <th>Course name</th>
-            <th>Credit hours</th>
-            {showRemainingMeta && <th>Prerequisites</th>}
-            {showRemainingMeta && <th>Offering season</th>}
-            {showGrade && <th>Grade / Status</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {!hasCourses ? (
-            <tr>
-              <td colSpan={cols} className="text-center">{emptyText || 'No courses found.'}</td>
-            </tr>
-          ) : (
-            courses.map((c, i) => (
-              <tr key={`${c.courseCode || c.courseId || c._id || i}-${i}`} className="student-academic-records-page__tr-1">
-                <td><strong>{c.courseCode}</strong></td>
-                <td>{c.courseName}</td>
-                <td>{c.creditHours} hrs</td>
-                {showRemainingMeta && <td>{fmtList(c.prerequisites)}</td>}
-                {showRemainingMeta && <td>{fmtList(c.offeringSeason)}</td>}
-                {showGrade && <td>{c.grade ?? c.status ?? '-'}</td>}
-              </tr>
-            ))
-          )}
-        </tbody>
-        {mode === 'completed' && hasCourses && totals && (
-          <tfoot>
-            <tr className="student-academic-records-page__tr-2">
-              <td></td>
-              <td></td>
-              <td>{totals.totalCreditsEarned ?? 0} hrs</td>
-              <td>GPA: {totals.gpa ?? 0}</td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
-    </div>
+    <Table
+      columns={columns}
+      data={data}
+      keyField="rowKey"
+      rowClassName={(row) => (row.isTotal ? 'student-academic-records-page__total-row' : '')}
+      emptyMessage={emptyText || 'No courses found.'}
+    />
   );
 }
 
@@ -220,98 +181,69 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
     remaining: remainingCourses.length,
   };
 
-  return (
-    <div className="admin-students">
-      <div className="student-academic-records-page__div-1">
-        <header className="admin-students__heading">
-          <p>{isStudentViewer ? 'Academic' : 'People'}</p>
-          <h2>Academic Records</h2>
-        </header>
-        <DownloadIconButton
-          onClick={handleDownloadPDF}
-          disabled={historyTab !== 'completed' || !effectiveYear}
-          label="Download transcript as PDF"
-        />
-      </div>
+  // The top bar reads "Academic Records · <student name> (Cumulative GPA: n)" for staff, and the GPA alone for a student.
+  const gpaLabel = summary ? `Cumulative GPA: ${summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}` : '';
+  usePageTitleSuffix(isStudentViewer ? gpaLabel : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
 
-      {error && <div className="admin-students__error" role="alert">{error}</div>}
-      {loading && <div className="admin-students__loading">Loading academic records...</div>}
+  return (
+    <div className="student-academic-records-page">
+      {error && <div className="admin-users__load-error" role="alert"><p>{error}</p></div>}
+      {loading && <div className="admin-users__loading">Loading academic records…</div>}
 
       {!loading && !error && academicData && (
         <>
-          {summary && (
-            <div className="profile-page student-academic-records-page__div-2">
-              <article className="profile-dossier slot-details__profile">
-                <div className="profile-dossier__header">
-                  <div className="profile-dossier__identity">
-                    <div className="profile-dossier__avatar" aria-hidden="true">{getInitials(summary.studentName)}</div>
-                    <div className="profile-dossier__identity-copy">
-                      <h3 className="profile-dossier__name">{summary.studentName || 'Student'}</h3>
-                      <p className="profile-dossier__email">{summary.gucEmail || summary.studentId || id || '—'}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="profile-dossier__section">
-                  <dl className="profile-dossier__grid slot-details__fields">
-                    <DetailField label="Student name" value={summary.studentName || '-'}/>
-                    <DetailField label="Advisor" value={summary.advisor || 'Unassigned'}/>
-                    <DetailField label="Major" value={summary.major || '-'}/>
-                    <DetailField label="Cumulative GPA" value={summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}/>
-                    <DetailField label="Current semester" value={summary.currentSemester ?? '-'}/>
-                  </dl>
-                </div>
-              </article>
+          <div className="student-academic-records-page__toolbar">
+            <div className="student-academic-records-page__tabs" role="group" aria-label="Course category">
+              {['completed', 'current', 'remaining'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`chip${historyTab === tab ? ' is-active' : ''}`}
+                  onClick={() => setHistoryTab(tab)}
+                >
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
+                </button>
+              ))}
             </div>
-          )}
-
-          <div className="content-section-box student-academic-records-page__div-3">
-            <div className="student-academic-records-page__div-4">
-              <div className="student-academic-records-page__div-5">
-                {['completed', 'current', 'remaining'].map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    className={`chip${historyTab === tab ? ' is-active' : ''} student-academic-records-page__button-1`}
-                    
-                    onClick={() => setHistoryTab(tab)}
-                  >
-                    {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
-                  </button>
-                ))}
-              </div>
-              <div className="student-academic-records-page__div-6">
-                {historyTab === 'completed' && years.length > 0 && (
-                  <select
-                    className="filter-select student-academic-records-page__select-1"
-                    value={effectiveYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
-                    
-                    aria-label="Academic year"
-                  >
-                    {years.map((y) => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
+            <div className="student-academic-records-page__tools">
+              {historyTab === 'completed' && years.length > 0 && (
+                <select
+                  className="filter-select student-academic-records-page__select"
+                  value={effectiveYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  aria-label="Academic year"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              )}
+              <DownloadIconButton
+                onClick={handleDownloadPDF}
+                disabled={historyTab !== 'completed' || !effectiveYear}
+                label="Download transcript as PDF"
+                className="icon-btn--outlined student-academic-records-page__download"
+              />
             </div>
-
-            {historyTab === 'completed' ? (
-              <div className="student-academic-records-page__div-7">
-                {(selectedYearData?.transcripts || defaultTranscripts(effectiveYear || '')).map((t) => (
-                  <div key={t.key || t.label}>
-                    <h4 className="student-academic-records-page__h4-1">{t.label}</h4>
-                    <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript."/>
-                  </div>
-                ))}
-                {years.length === 0 && <div className="admin-students__empty">No completed courses found.</div>}
-              </div>
-            ) : historyTab === 'current' ? (
-              <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category."/>
-            ) : (
-              <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category."/>
-            )}
           </div>
+
+          {historyTab === 'completed' ? (
+            <>
+              {(selectedYearData?.transcripts || defaultTranscripts(effectiveYear || '')).map((t) => (
+                <section key={t.key || t.label} className="student-academic-records-page__transcript">
+                  <div className="student-academic-records-page__transcript-head">
+                    <h3>{t.label}</h3>
+                  </div>
+                  <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript." />
+                </section>
+              ))}
+              {years.length === 0 && <div className="admin-users__loading">No completed courses found.</div>}
+            </>
+          ) : historyTab === 'current' ? (
+            <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category." />
+          ) : (
+            <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category." />
+          )}
         </>
       )}
     </div>

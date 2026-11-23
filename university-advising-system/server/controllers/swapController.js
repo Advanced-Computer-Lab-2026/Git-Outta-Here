@@ -106,6 +106,21 @@ exports.submitSlotChange = async (req, res, next) => {
       return errorResponse(res, 'That course slot is not in your schedule', 400);
     }
 
+    // A student may have only one pending request for the same course component (for example the CSEN 301
+    // tutorial); a second one would show the advisor and coordinator the same request twice.
+    const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
+    const pendingRequests = await SlotChangeRequest.find({ student: student._id, status: 'Pending' }).lean();
+    const duplicate = pendingRequests.some((existing) =>
+      normalizeCode(existing.courseCode) === normalizeCode(courseCode)
+      && String(existing.componentType || '').toLowerCase() === String(componentType || '').toLowerCase());
+    if (duplicate) {
+      return errorResponse(
+        res,
+        `You already have a pending slot-change request for ${String(courseCode).trim()}${componentType ? ` (${componentType})` : ''}. Wait for your advisor's answer or withdraw it first.`,
+        409
+      );
+    }
+
     // 3. Save the request
     const request = await SlotChangeRequest.create({
       student: student._id,
@@ -485,9 +500,14 @@ exports.withdrawSlotRequest = async (req, res, next) => {
     await request.save();
      const student = await Student.findById(request.student);
     if (student) {
-      setWorkflowStatus(student, 'Ready for Student Review');
-      student.blockingStep = 'Waiting on student review';
-      await student.save();
+      // The student goes back to "Ready for Student Review" only when no other request is still pending;
+      // otherwise the status keeps showing the request that is still waiting for an answer.
+      const stillPending = await SlotChangeRequest.exists({ student: student._id, status: 'Pending' });
+      if (!stillPending) {
+        setWorkflowStatus(student, 'Ready for Student Review');
+        student.blockingStep = 'Waiting on student review';
+        await student.save();
+      }
 
       // Req. 119 — the assigned advisor learns the request was withdrawn.
       await notificationService.notifyStudentAdvisor(

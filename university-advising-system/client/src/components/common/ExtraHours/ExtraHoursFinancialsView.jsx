@@ -122,7 +122,7 @@ function StatusText({ status }) {
   );
 }
 
-function HistoryIcon() {
+export function HistoryIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 12a9 9 0 1 0 3-6.7" />
@@ -160,10 +160,11 @@ function cleanEventNote(note) {
 }
 
 /**
- * Status and decision history of one financial record (Req. 95), on its own page:
- * one table, newest event first, no boxes inside boxes.
+ * Status and decision history of one financial record or extra hours request (Req. 95), on its own page:
+ * one list, newest event first, no boxes inside boxes. The Coordinator's Extra Hours request details open the
+ * same page from the history icon of their Requested courses tab.
  */
-function FinancialRecordHistory({ record }) {
+export function FinancialRecordHistory({ record }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

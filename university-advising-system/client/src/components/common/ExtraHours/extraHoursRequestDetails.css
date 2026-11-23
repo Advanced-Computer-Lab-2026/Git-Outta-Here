@@ -16,13 +16,20 @@
 
 /* ── Eligibility checklist ───────────────────────────────────────────────── */
 
+/* Two checks per row, with no extra space above: the tab panel already pads the top like the other tabs. */
 .eh-details__checks {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (max-width: 600px) {
+  .eh-details__checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .eh-details__checks li {
@@ -133,3 +140,4 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+

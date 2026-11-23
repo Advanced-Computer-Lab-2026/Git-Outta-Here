@@ -46,6 +46,13 @@ function handleBack({ navigate, pathname, search }) {
     navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
     return;
   }
+  // A slot change request returns to the page it was opened from (the list or a notification); opened directly,
+  // it goes up to the list.
+  if (pathname.startsWith('/advisor/requests/slot-changes/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/requests/slot-changes');
+    return;
+  }
   if (pathname.includes('/students/')) {
     navigate('/advisor/students');
     return;
@@ -59,6 +66,8 @@ function getPageTitle(pathname) {
   if (pathname === '/advisor/students') return 'Students';
   if (pathname === '/advisor/notifications') return 'Notifications';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
+  if (pathname === '/advisor/requests/slot-changes') return 'Slot Change Requests';
+  if (pathname.startsWith('/advisor/requests/slot-changes/')) return 'Slot Change Request Details';
   return 'Advisor Portal';
 }
 
@@ -77,8 +86,6 @@ const advisorShellConfig = {
   getPageTitle,
   onBack: handleBack,
   backLabel: 'Back to advisor dashboard',
-  // The slot-change DETAILS route renders its own top bar; the list page keeps the shell one.
-  showTopbar: (pathname) => !/^\/advisor\/requests\/slot-changes\/[^/]+$/.test(pathname),
 };
 
 export default advisorShellConfig;

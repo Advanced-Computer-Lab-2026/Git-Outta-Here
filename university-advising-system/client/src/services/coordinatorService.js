@@ -145,6 +145,41 @@ export const coordinatorService = {
     return Array.isArray(data?.data) ? data.data : [];
   },
 
+  /**
+   * Req. 122: everything the Pending Work page needs. The student list is required; every other source can
+   * fail on its own, so the page still shows what loaded and names what did not (`failed`).
+   */
+  getPendingWork: async () => {
+    const list = (res) => {
+      const payload = res?.data?.data ?? res?.data;
+      return Array.isArray(payload) ? payload : (Array.isArray(payload?.items) ? payload.items : []);
+    };
+    const students = await coordinatorService.getStudents();
+    const sources = [
+      ['slot change requests', () => api.get('/slot-changes/advising-requests')],
+      ['extra hours requests', () => api.get('/extra-hours')],
+      ['course removal requests', () => api.get('/mandatory-courses/requests')],
+      ['exit exam requests', () => api.get('/exit-exams')],
+      ['graduation plans', () => api.get('/graduation/submitted', { params: { status: 'SUBMITTED', limit: 100 } })],
+    ];
+    const results = await Promise.allSettled(sources.map(([, load]) => load()));
+    const failed = [];
+    const [slotChanges, extraHours, removals, exitExams, plans] = results.map((result, index) => {
+      if (result.status === 'fulfilled') return result.value;
+      failed.push(sources[index][0]);
+      return null;
+    });
+    return {
+      students,
+      slotChanges: list(slotChanges),
+      extraHours: list(extraHours),
+      removals: list(removals),
+      exitExams: list(exitExams),
+      plans: Array.isArray(plans?.data?.data?.items) ? plans.data.data.items : [],
+      failed,
+    };
+  },
+
   /** Create or reactivate an advisor by registered staff email. */
   addAdvisor: async (email) => (await api.post('/advisors', { email })).data,
 
