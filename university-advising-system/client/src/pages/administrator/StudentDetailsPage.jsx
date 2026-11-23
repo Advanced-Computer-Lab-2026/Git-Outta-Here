@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { scheduleService } from '../../services/scheduleService';
 import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
+import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
@@ -32,6 +33,13 @@ function displayDate(value) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function displayDateTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 function formatStanding(standing) {
   if (standing === 'GOOD_ACADEMIC_STANDING') return { value: 'Good Academic Standing', tone: 'active' };
   if (standing === 'PROBATION') return { value: 'Academic Probation', tone: 'danger' };
@@ -42,8 +50,9 @@ function formatStanding(standing) {
 function renderValue({ value, tone }) {
   if (React.isValidElement(value)) return value;
   const display = displayValue(value) === '—' ? '—' : String(value);
-  if (tone === 'danger') return <span className="acct-status acct-status--danger">{display}</span>;
-  if (tone === 'active') return <span className="acct-status acct-status--active">{display}</span>;
+  if (['active', 'danger', 'pending', 'muted'].includes(tone)) {
+    return <span className={`acct-status acct-status--${tone}`}>{display}</span>;
+  }
   return display;
 }
 
@@ -67,12 +76,14 @@ export default function StudentDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(0);
+  const [advisingStatus, setAdvisingStatus] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
     setLoading(true);
     setError('');
     setSchedule(null);
+    setAdvisingStatus(null);
     setActiveTab(0);
 
     studentService
@@ -80,6 +91,13 @@ export default function StudentDetailsPage() {
       .then(async (data) => {
         if (!isCurrent) return;
         setStudent(data);
+        // Advising reason, credit-hour allowance and bachelor-project eligibility (Req. 59) belong to advising students.
+        if (String(data.studentType || '').toUpperCase() === 'ADVISING') {
+          studentService
+            .getAdvisingStatus(id)
+            .then((status) => { if (isCurrent) setAdvisingStatus(status); })
+            .catch(() => { if (isCurrent) setAdvisingStatus(null); });
+        }
         try {
           const response = await scheduleService.getWeeklySchedule(data.studentId || id);
           if (isCurrent) setSchedule(response.data || response);
@@ -123,8 +141,11 @@ export default function StudentDetailsPage() {
   const advisorObj =
     typeof student.advisor === 'object' && student.advisor !== null ? student.advisor : null;
 
-  const workflowStatus = schedule?.scheduleStatus || student.workflowStatus || '';
-  const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(workflowStatus);
+  // Two different things: the student's workflow status (Req. 6, calculated by the system) and the state of the
+  // schedule itself, which only titles the schedule card.
+  const workflowStatus = student.workflowStatus || '';
+  const scheduleState = schedule?.scheduleStatus || '';
+  const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(scheduleState);
 
   // Tabs mirror the student profile page: Account, Academic, and Advisor (advising students only).
   const sections = [
@@ -132,9 +153,9 @@ export default function StudentDetailsPage() {
       key: 'account',
       title: 'Account details',
       fields: [
-        { label: 'Role', value: isAdvising ? 'Advising Student' : 'Normal Student' },
+        { label: 'Student type', value: isAdvising ? 'Advising Student' : 'Normal Student' },
+        { label: 'Student since', value: displayDate(student.createdAt) },
         { label: 'Current term', value: termName || null },
-        { label: 'Last updated', value: displayDate(student.statusUpdatedAt || student.updatedAt) },
       ],
     },
     {
@@ -152,7 +173,15 @@ export default function StudentDetailsPage() {
           value: student.studyGroup != null ? `Group ${student.studyGroup}` : null,
         },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
-        { label: 'Schedule status', value: workflowStatus || null },
+      ],
+    },
+    {
+      key: 'workflow',
+      title: 'Workflow details',
+      fields: [
+        { label: 'Workflow status', value: workflowStatus || null, tone: workflowStatusTone(workflowStatus) },
+        { label: 'Blocking step', value: displayValue(student.blockingStep) },
+        { label: 'Last update', value: displayDateTime(student.statusUpdatedAt || student.updatedAt) },
       ],
     },
   ];
@@ -160,13 +189,23 @@ export default function StudentDetailsPage() {
   if (isAdvising) {
     sections.push({
       key: 'advisor',
-      title: 'Advisor details',
+      title: 'Advising details',
       fields: [
         { label: 'Assigned advisor', value: advisorObj?.name || 'Not assigned' },
         { label: 'Advisor email', value: advisorObj?.email || '—' },
         {
           label: 'Advisor since',
           value: advisorObj ? displayDate(student.currentAdvisorAssignedAt) : '—',
+        },
+        { label: 'Advising reason', value: displayValue(advisingStatus?.advisingReason) },
+        {
+          label: 'Credit-hour allowance',
+          value: advisingStatus?.creditHourAllowance != null ? `${advisingStatus.creditHourAllowance} hours` : null,
+        },
+        {
+          label: 'Bachelor project eligibility',
+          value: advisingStatus ? (advisingStatus.bachelorProjectEligibility ? 'Eligible' : 'Not eligible') : null,
+          tone: advisingStatus?.bachelorProjectEligibility ? 'active' : undefined,
         },
       ],
     });
@@ -176,7 +215,7 @@ export default function StudentDetailsPage() {
   const currentSection = sections[currentTab];
 
   const scheduleTitle = scheduleCardTitle({
-    status: schedule?.scheduleStatus === 'Processed' ? 'Processed' : workflowStatus,
+    status: scheduleState,
     term: termName,
     studyGroup: schedule?.studyGroup,
   });

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { workflowStatusTone } from '../StatusText/StatusText';
 import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
 import { formatDateTime } from '../../../utils/dateUtils';
@@ -210,6 +211,7 @@ function buildDossierSections({
       {
         label: 'Workflow Status',
         value: displayValue(student.workflowStatus || 'Not Started'),
+        tone: workflowStatusTone(student.workflowStatus || 'Not Started'),
       },
       { label: 'Blocking Step', value: displayValue(student.blockingStep || 'None') },
     ];

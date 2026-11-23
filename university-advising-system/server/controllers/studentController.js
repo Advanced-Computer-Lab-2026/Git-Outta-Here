@@ -89,7 +89,9 @@ exports.getAll = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
                   else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
@@ -199,7 +201,9 @@ exports.search = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
                   else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
@@ -287,7 +291,8 @@ exports.getById = async (req, res, next) => {
     let resolvedWorkflowStatus = student.workflowStatus;
     if (student.studentType === 'NORMAL') {
       if (processedSchedule && processedSchedule.scheduleStatus === 'Processed') {
-        resolvedWorkflowStatus = 'Schedule Assigned';
+        // Keep a swap status (Swap Request Open / Completed / Withdrawn / Expired); otherwise Schedule Assigned (Req. 6).
+        resolvedWorkflowStatus = resolvedWorkflowStatus || 'Schedule Assigned';
       } else {
         resolvedWorkflowStatus = (resolvedWorkflowStatus && resolvedWorkflowStatus !== 'Schedule Assigned')
           ? resolvedWorkflowStatus
@@ -469,7 +474,9 @@ exports.filter = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
                   else: { $ifNull: ['$workflowStatus', null] }
                 }
               },

@@ -312,6 +312,20 @@
   font-weight: 600;
 }
 
+.acct-status--pending {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.acct-status--muted {
+  color: var(--color-muted-warm);
+  font-weight: 600;
+}
+
+.acct-status--danger {
+  font-weight: 600;
+}
+
 /* ── AccountProfileView: styles moved out of inline style props ── */
 
 .account-profile-view__div-1 {

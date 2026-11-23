@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { profileService } from '../../../services/profileService';
 import { formatDate } from '../../../utils/dateUtils';
+import './AccountProfileView.css';
 import './ProfileView.css';
 
 import './ProfileView.css';
@@ -127,13 +128,9 @@ function renderFieldValue({ value, tone }) {
   const display =
     value === null || value === undefined || value === '' ? '—' : String(value);
 
-  if (tone === 'danger') {
-    return (
-      <span className="profile-status profile-status--danger">
-        <span className="profile-status__dot" aria-hidden="true"/>
-        <span>{display}</span>
-      </span>
-    );
+  // A status inside a field is coloured text, no dot (the Academic standing style of the account pages).
+  if (['active', 'danger', 'pending', 'muted'].includes(tone)) {
+    return <span className={`acct-status acct-status--${tone}`}>{display}</span>;
   }
 
   return display;

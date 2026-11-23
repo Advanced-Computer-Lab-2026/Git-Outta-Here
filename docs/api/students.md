@@ -45,7 +45,7 @@ Streams a formal PDF version of the transcript.
 ### 4. `GET /filter`
 Advanced search for students using criteria.
 - **Query Parameters**: `studentType`, `assignedAdvisor`, `major`, `currentSemester`, `studyGroup`, `academicStanding`, `workflowStatus`, `blockingStep`, `accountStatus`.
-- **Response**: `200 OK` with a list of students including their `workflowStatus`.
+- **Response**: `200 OK` with a list of students including their `workflowStatus`. For a Normal Student with a processed schedule the status is the stored one when a swap set it (`Swap Request Open`, `Swap Completed`, `Swap Withdrawn`, `Swap Expired`), otherwise `Schedule Assigned` (Req. 6). The same rule applies to the `workflowStatus` filter and to `GET /students/:id`.
 
 ### 5. `GET /search`
 Quick search by Student ID, Full Name, or Email.
