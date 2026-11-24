@@ -33,7 +33,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `TransferIcons` | `authStorage` |
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | – | `graduationService` |
 | `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `Modal`, `Payment`, `PaymentReceipt`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `scheduleService` |
-| `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `Message`, `Modal`, `ToastContainer` | `api`, `scheduleService` |
+| `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `ToastContainer` | `api`, `scheduleService` |
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
