@@ -199,7 +199,7 @@ university-advising-system/client/
 │   │   │   ├── AdminDashboard.jsx                # Admin main activity overview
 │   │   │   ├── adminOfferings.css                # Styles: adminOfferings
 │   │   │   ├── adminStudentDetails.css           # Styles: adminStudentDetails
-│   │   │   ├── adminStudents.css                 # Styles: adminStudents
+│   │   │   ├── adminStudents.css                 # Styles: adminStudents (headings, loading and error blocks, action buttons; the filter bar itself comes from styles/components/filter-bar.css)
 │   │   │   ├── adminTerms.css                    # Styles: adminTerms
 │   │   │   ├── adminUsers.css                    # Styles: adminUsers
 │   │   │   ├── courseFormTheme.css               # Colours and shape of the create / edit course form (layout unchanged)

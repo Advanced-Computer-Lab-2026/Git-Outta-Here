@@ -473,6 +473,7 @@ export default function ScheduleTemplate() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
+      align: 'center',
       render: (_, row) => (
         <div className="template-list__actions">
           <button

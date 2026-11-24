@@ -85,9 +85,9 @@
   width: 1%;
 }
 
-/* Header starts where the button starts, like the other columns' headers and data. */
+/* The Actions header is centred over its button (the column sets align: 'center'). */
 .template-list__table .template-list__actions {
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 /* ── Assign students page ── */
