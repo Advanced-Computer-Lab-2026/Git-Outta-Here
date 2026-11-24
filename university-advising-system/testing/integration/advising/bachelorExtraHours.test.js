@@ -161,7 +161,8 @@ describe('Req 60: an advisor requests the extra hours; the limits hold on the se
 
   test('TC-488: a third core or humanities course or a fifth course is refused; removing is still allowed', async () => {
     const core = await model('Course').find({ courseType: 'core', creditHours: { $gt: 0 }, courseCode: { $ne: 'BACH801' } }).limit(3).lean();
-    const huma = await byCode(['DE 101', 'DE 202', 'DE 303']);
+    // Humanities with no prerequisite (a course whose prerequisite is not completed is refused first, see docs/api/advisors.md).
+    const huma = await byCode(['DE 101', 'HUMA 1001', 'MNGT 601']);
     const elective = await model('Course').findOne({ courseType: 'elective', creditHours: { $gt: 0 } }).lean();
     await decide({ takeProject: true, projectTerm: TERM });
 

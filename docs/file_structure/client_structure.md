@@ -61,8 +61,12 @@ university-advising-system/client/
 │   │   ├── common/                                 # Shared components used by several roles
 │   │   │   ├── ConfirmDialog/                      # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
 │   │   │   │   └── ConfirmDialog.jsx               # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
+│   │   │   ├── DatePicker/                       # The one date picker (calendar in the colour scheme)
+│   │   │   │   └── DatePicker.jsx                # Replaces the browser's date input: trigger, calendar, keyboard
 │   │   │   ├── DownloadIconButton/                 # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
 │   │   │   │   └── DownloadIconButton.jsx          # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
+│   │   │   ├── Dropdown/                           # Replaces the browser's select: trigger, menu, search, keyboard
+│   │   │   │   └── Dropdown.jsx                    # Replaces the browser's select: trigger, menu, search, keyboard
 │   │   │   ├── ExportIconButton/                   # Export icon button (tray with an arrow out), no text
 │   │   │   │   └── ExportIconButton.jsx            # Export icon button (tray with an arrow out), no text
 │   │   │   ├── ExtraHours/                         # Extra hours request and financial record views
@@ -132,7 +136,7 @@ university-advising-system/client/
 │   │   │   │   └── StatusText.jsx
 │   │   │   ├── StudentDetails/                     # Student details view
 │   │   │   │   ├── StudentDetailsView.css          # Styles for StudentDetailsView.jsx
-│   │   │   │   └── StudentDetailsView.jsx          # Old shared student details view. No page imports it now (the coordinator has its own StudentDetailsPage); the advisor page only imports its CSS
+│   │   │   │   └── StudentDetailsView.jsx          # Student details view shared by administrator and coordinator
 │   │   │   ├── StudentManagement/                  # High-level student record management
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
@@ -142,7 +146,7 @@ university-advising-system/client/
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
 │   │   │   ├── TransferIcons/                      # The download, upload, export and import glyphs
 │   │   │   │   └── TransferIcons.jsx               # The download, upload, export and import glyphs
-│   │   │   └── UploadIconButton/                   # Upload icon button (arrow up over a base line), no text; not used on a page yet
+│   │   │   └── UploadIconButton/                   # Upload icon button, no text
 │   │   │       └── UploadIconButton.jsx            # Upload icon button, no text
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
@@ -223,9 +227,11 @@ university-advising-system/client/
 │   │   ├── advisor/                                # Advisor pages
 │   │   │   ├── AdvisorDashboard.css                # Styles for AdvisorDashboard.jsx
 │   │   │   ├── AdvisorDashboard.jsx                # Advisor main activity overview
-│   │   │   ├── ExitExamRequestsPage.css            # Styles for ExitExamRequestsPage.jsx
+│   │   │   ├── advisorRequests.css                 # Styles of the new exit exam and extra hours request forms
+│   │   │   ├── ExitExamRequestDetailsPage.jsx      # One advisor exit exam request (read-only)
+│   │   │   ├── ExitExamRequestPage.jsx             # New exit exam request form
 │   │   │   ├── ExitExamRequestsPage.jsx            # Advisor exit exam requests list and creation workspace
-│   │   │   ├── extraHoursRequestsPage.css          # Styles for extraHoursRequestsPage.jsx
+│   │   │   ├── ExtraHoursRequestPage.jsx           # New extra hours request form
 │   │   │   ├── ExtraHoursRequestsPage.jsx          # Advisor extra hours requests list and creation workspace
 │   │   │   ├── GraduationPlanPage.jsx              # One graduation plan: account card with the Roadmap (builder) and Plan details tabs; new, edit or read-only
 │   │   │   ├── GraduationPlansPage.css             # Styles for the advisor graduation plans list and plan page
@@ -260,18 +266,18 @@ university-advising-system/client/
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)
 │   │   │   ├── ExitExamRequestsPage.css            # Styles for ExitExamRequestsPage.jsx
-│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request list with search and filters (Req 109)
+│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request review (Req 109)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Coordinator extra hours financial records
 │   │   │   ├── FinancialRecordsPage.css            # Styles for FinancialRecordsPage.jsx
 │   │   │   ├── FinancialRecordsPage.jsx            # Wallet and payment records
 │   │   │   ├── graduationPlanDetails.css           # Styles for the roadmap tab of GraduationPlanDetailsPage.jsx
 │   │   │   ├── GraduationPlanDetailsPage.jsx       # One submitted graduation plan: details, roadmap, history and the decision (Req 113)
 │   │   │   ├── GraduationPlansPage.jsx             # Submitted graduation plans list with search and filters (Reqs 110-112)
-│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # One removal request: details, reason and decision
+│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # Details of one mandatory course removal request
 │   │   │   ├── MandatoryRemovalRequestsPage.css    # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx    # Mandatory course removal requests list
 │   │   │   ├── pendingWorkDashboard.css            # Styles for pendingWorkDashboard.jsx
-│   │   │   ├── PendingWorkDashboard.jsx            # One row per request or plan waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
+│   │   │   ├── PendingWorkDashboard.jsx            # Pending requests across all types, groupable by student type, request type or advisor
 │   │   │   ├── ProfilePage.jsx                     # Coordinator profile settings
 │   │   │   ├── SchedulerBuilder.jsx                # Coordinator's schedule tool
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
@@ -299,6 +305,9 @@ university-advising-system/client/
 │   │       ├── StudentRegisteredCourseSlots.css    # Styles for StudentRegisteredCourseSlots.jsx
 │   │       ├── StudentRegisteredCourseSlots.jsx    # Slots of one registered course
 │   │       ├── StudentRequestSwap.jsx              # Create a schedule swap request
+│   │       ├── StudentScheduleHistoryPage.css      # Styles for StudentScheduleHistoryPage.jsx
+│   │       ├── StudentScheduleHistoryPage.jsx
+│   │       ├── StudentSlotChangeDetailsPage.jsx
 │   │       ├── studentSwaps.css                    # Styles for studentSwaps.jsx
 │   │       ├── StudentSwaps.jsx                    # Schedule swap requests (my requests and eligible requests)
 │   │       ├── TranscriptPage.css                  # Styles for TranscriptPage.jsx
@@ -334,6 +343,8 @@ university-advising-system/client/
 │   │   │   ├── account-menu.css                    # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                          # Buttons (.btn variants and sizes), chips and icon buttons
 │   │   │   ├── confirm-dialog.css                  # Confirmation dialog (used for logout)
+│   │   │   ├── date-picker.css                     # The date picker: trigger, calendar, selected and today days
+│   │   │   ├── dropdown.css                        # The one dropdown: trigger, menu, search box, option count                        # Styles: dropdown
 │   │   │   ├── filter-bar.css                      # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                   # Filter drawer panel and its trigger button
 │   │   │   ├── message.css                         # Styles: message
@@ -348,11 +359,12 @@ university-advising-system/client/
 │   │   ├── main.css                                # Global style entry: imports tokens and the shared component styles
 │   │   └── tokens.css                              # Design tokens: colours, type scale, radius, shadow and spacing
 │   ├── utils/                                      # Utility helper functions
+│   │   ├── courseOrder.js
 │   │   ├── dateUtils.js                            # Formatting and manipulating dates
 │   │   ├── extraHoursFinancialCsv.js               # Builds the CSV export of extra hours financial records
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
-│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans, and the term calendar helpers (next terms, order, academic year)
+│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid)
 │   │   └── sounds.js
 │   ├── App.jsx                                     # Root component providing context and routes

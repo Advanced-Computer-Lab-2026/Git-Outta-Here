@@ -1,11 +1,10 @@
 /* Advisor graduation plans: the list (two tabs) and the plan page. Everything else comes from the shared
    filter bar, table, chip, icon button, account card and tab styles. */
 
-/* Tabs of the list: Eligible students / Submitted plans. */
+/* Tabs of the list (Eligible students / Submitted plans): the account card's tab look, with no side inset because
+   the strip sits on the page, not inside a card. */
 .grad-plans__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  padding: 0;
 }
 
 /* Row actions are icons, always visible, at the start of the Actions column. */

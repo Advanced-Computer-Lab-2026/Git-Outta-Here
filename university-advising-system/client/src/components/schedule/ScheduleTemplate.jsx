@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { formatRoom } from '../../utils/formatUtils';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
@@ -502,24 +503,21 @@ export default function ScheduleTemplate() {
           <section className="coordinator-advisors__filters filter-bar" aria-label="Group schedule filters">
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-list-term">Current term</label>
-              <select id="tpl-list-term" value="term" disabled>
-                <option value="term">{activeTerm?.name || '—'}</option>
-              </select>
+              <Dropdown id="tpl-list-term" ariaLabel="Current term" options={[{ value: 'term', label: activeTerm?.name || '—' }]} value="term" onChange={() => {}} disabled />
             </div>
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-list-faculty">Faculty</label>
-              <select id="tpl-list-faculty" value="faculty" disabled>
-                <option value="faculty">{FACULTY}</option>
-              </select>
+              <Dropdown id="tpl-list-faculty" ariaLabel="Faculty" options={[{ value: 'faculty', label: FACULTY }]} value="faculty" onChange={() => {}} disabled />
             </div>
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-list-major">Major</label>
-              <select id="tpl-list-major" value={listMajor} onChange={(e) => setListMajor(e.target.value)}>
-                <option value="">All majors</option>
-                {MAJORS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              <Dropdown
+                id="tpl-list-major"
+                ariaLabel="Major"
+                options={[{ value: '', label: 'All majors' }, ...MAJORS.map((m) => ({ value: m, label: m }))]}
+                value={listMajor}
+                onChange={setListMajor}
+              />
             </div>
             <div className="filter-bar__actions">
               <button
@@ -560,59 +558,53 @@ export default function ScheduleTemplate() {
           <section className="coordinator-advisors__filters template-builder__filters filter-bar" aria-label="Template details">
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-major">Major</label>
-              <select
+              <Dropdown
                 id="tpl-major"
+                ariaLabel="Major"
+                options={MAJORS.map((m) => ({ value: m, label: m }))}
                 value={form.major}
+                placeholder="Select major"
                 disabled={isEdit}
-                onChange={(e) => changeFilter('major', e.target.value)}
-              >
-                <option value="">Select major</option>
-                {MAJORS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+                onChange={(next) => changeFilter('major', next)}
+              />
             </div>
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-semester">Semester</label>
-              <select
+              <Dropdown
                 id="tpl-semester"
-                value={form.semester}
+                ariaLabel="Semester"
+                options={semesterOptions.map((n) => ({ value: String(n), label: `Semester ${n}` }))}
+                value={String(form.semester ?? '')}
+                placeholder="Select semester"
+                noun="semesters"
                 disabled={isEdit || !form.major}
-                onChange={(e) => changeFilter('semester', e.target.value)}
-              >
-                <option value="">Select semester</option>
-                {semesterOptions.map((s) => (
-                  <option key={s} value={s}>Semester {s}</option>
-                ))}
-              </select>
+                onChange={(next) => changeFilter('semester', next)}
+              />
             </div>
             <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-group">Group number</label>
-              <select
+              <Dropdown
                 id="tpl-group"
-                value={form.studyGroup}
+                ariaLabel="Group number"
+                options={groupOptions.map((g) => ({ value: String(g), label: `Group ${g}` }))}
+                value={String(form.studyGroup ?? '')}
+                placeholder="Select group"
+                noun="groups"
                 disabled={isEdit || !form.major || !form.semester}
-                onChange={(e) => changeFilter('studyGroup', e.target.value)}
-              >
-                <option value="">Select group</option>
-                {groupOptions.map((g) => (
-                  <option key={g} value={g}>Group {g}</option>
-                ))}
-              </select>
+                onChange={(next) => changeFilter('studyGroup', next)}
+              />
             </div>
             <div className="filter-bar__field filter-bar__field--grow template-builder__course-field">
               <label htmlFor="tpl-course">Course</label>
-              <select
+              <Dropdown
                 id="tpl-course"
+                ariaLabel="Course"
+                options={[{ value: '', label: 'All courses' }, ...courseOptions.map((code) => ({ value: code, label: courseLabel(code) }))]}
                 value={courseFilter}
+                noun="courses"
                 disabled={courseOptions.length === 0}
-                onChange={(e) => setCourseFilter(e.target.value)}
-              >
-                <option value="">All courses</option>
-                {courseOptions.map((code) => (
-                  <option key={code} value={code}>{courseLabel(code)}</option>
-                ))}
-              </select>
+                onChange={setCourseFilter}
+              />
             </div>
           </section>
 

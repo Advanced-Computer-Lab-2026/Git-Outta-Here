@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import DatePicker from '../DatePicker/DatePicker';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
 import Table from '../Table/Table';
@@ -255,22 +256,22 @@ export default function ScheduleActivityHistory({ role }) {
         />
         <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="activity-history-start">From:</label>
-          <input
+          <DatePicker
             id="activity-history-start"
-            type="date"
+            ariaLabel="From date"
             value={startDate}
             max={endDate || undefined}
-            onChange={(event) => setStartDate(event.target.value)}
+            onChange={setStartDate}
           />
         </div>
         <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="activity-history-end">To:</label>
-          <input
+          <DatePicker
             id="activity-history-end"
-            type="date"
+            ariaLabel="To date"
             value={endDate}
             min={startDate || undefined}
-            onChange={(event) => setEndDate(event.target.value)}
+            onChange={setEndDate}
           />
         </div>
         <div className="filter-bar__actions">

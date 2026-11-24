@@ -23,22 +23,17 @@ describe('Slot-change details modal and table columns', () => {
     assert(modalSource.includes('Withdraw Request'), 'Modal must allow withdrawing a pending request');
     console.log('✓ Test 1 Passed: SlotRequestDetailsModal exists with all expected detail sections.\n');
 
-    // 2. Check WeeklySchedule.jsx columns
+    // 2. WeeklySchedule.jsx: the slot-change request is made from the slot card (the swap icon), not from a requests table
+    //    (docs/file_details/client/scheduling_planning.md); the requests table and its details modal are on the student's Requests page.
     const schedulePath = path.join(__dirname, '..', '..', '..', 'client/src/components/schedule/WeeklySchedule.jsx');
     const scheduleSource = fs.readFileSync(schedulePath, 'utf8');
-    assert(scheduleSource.includes("title: 'Course Name'"), 'WeeklySchedule must have Course Name column');
-    assert(scheduleSource.includes("title: 'Component'"), 'WeeklySchedule must have Component column');
-    assert(scheduleSource.includes("title: 'Status'"), 'WeeklySchedule must have Status column');
-    assert(scheduleSource.includes("title: 'Date'"), 'WeeklySchedule must have Date column');
-    assert(scheduleSource.includes("title: 'Action'"), 'WeeklySchedule must have Action column');
-    assert(!scheduleSource.includes("title: 'Current Group'"), 'WeeklySchedule table must NOT have Current Group column');
-    assert(!scheduleSource.includes("title: 'Preference Note'"), 'WeeklySchedule table must NOT have Preference Note column');
-    assert(!scheduleSource.includes("title: 'Advisor Response'"), 'WeeklySchedule table must NOT have Advisor Response column');
-    assert(!scheduleSource.includes('View Details'), 'WeeklySchedule table must NOT have View Details button');
-    assert(scheduleSource.includes('coordinator-advisor__action--remove'), 'WeeklySchedule must use coordinator-advisor__action--remove class (matching manage advisors remove button)');
-    assert(scheduleSource.includes('SlotRequestDetailsModal'), 'WeeklySchedule must render SlotRequestDetailsModal');
-    assert(scheduleSource.includes('onRowClick='), 'WeeklySchedule table must have onRowClick for opening details modal');
-    console.log('✓ Test 2 Passed: WeeklySchedule.jsx table columns match requirements and omit details.\n');
+    assert(scheduleSource.includes('submitSlotChange'), 'WeeklySchedule must submit slot change requests');
+    assert(scheduleSource.includes('The slot change request for'), 'WeeklySchedule slot cards must show a pending slot change request');
+    assert(!scheduleSource.includes("title: 'Current Group'"), 'WeeklySchedule must NOT have a Current Group column');
+    assert(!scheduleSource.includes("title: 'Preference Note'"), 'WeeklySchedule must NOT have a Preference Note column');
+    assert(!scheduleSource.includes("title: 'Advisor Response'"), 'WeeklySchedule must NOT have an Advisor Response column');
+    assert(!scheduleSource.includes('View Details'), 'WeeklySchedule must NOT have a View Details button');
+    console.log('✓ Test 2 Passed: WeeklySchedule.jsx requests slot changes from the slot card and has no details columns.\n');
 
     // 3. Check RequestsPage.jsx columns
     const requestsPath = path.join(__dirname, '..', '..', '..', 'client/src/pages/student/RequestsPage.jsx');

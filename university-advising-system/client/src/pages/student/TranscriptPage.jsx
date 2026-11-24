@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { getAuthToken } from '../../services/authStorage';
 
@@ -162,15 +163,14 @@ export default function TranscriptPage() {
         <div className="transcript-page__div-4">
           <div>
             <label className="transcript-page__label-1">Academic Year:</label>
-            <select
-              value={academicYear}
-              onChange={(e) => setAcademicYear(e.target.value)}
+            <Dropdown
               className="transcript-page__select-1"
-            >
-              <option value="2023/2024">2023/2024</option>
-              <option value="2022/2023">2022/2023</option>
-              <option value="2021/2022">2021/2022</option>
-            </select>
+              ariaLabel="Academic year"
+              options={['2023/2024', '2022/2023', '2021/2022'].map((y) => ({ value: y, label: y }))}
+              value={academicYear}
+              onChange={setAcademicYear}
+              noun="academic years"
+            />
           </div>
 
           {/* Fixed-size PDF Download Button preventing layout shifts */}

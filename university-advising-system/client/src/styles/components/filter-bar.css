@@ -242,29 +242,9 @@ div:has(> .filter-bar + .active-filters) {
   flex: 0 0 200px;
 }
 
-/* Date field (opt-in): a date input with the same 40px control look as the other filters. */
+/* Date field (opt-in): the shared DatePicker, 150px wide. */
 .filter-bar .filter-bar__field--date {
   flex: 0 0 150px;
-}
-
-.filter-bar .filter-bar__field--date input[type='date'] {
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--filter-control-height);
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--filter-border);
-  border-radius: 6px;
-  background: var(--filter-canvas);
-  color: var(--filter-ink);
-  font-family: var(--filter-font);
-  font-size: 14px;
-  outline: none;
-}
-
-.filter-bar .filter-bar__field--date input[type='date']:focus {
-  border-color: var(--filter-primary);
-  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
 }
 
 /* Icon button at the end of the bar (export, create, import): bordered and 40px tall like the filter fields. */

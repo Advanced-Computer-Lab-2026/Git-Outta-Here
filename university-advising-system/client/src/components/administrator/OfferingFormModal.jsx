@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal/Modal';
 import { offeringService } from '../../services/offeringService';
@@ -21,107 +22,32 @@ const DEFAULT_INSTRUCTORS = [
   'Dr. Nourhan Ahmed'
 ];
 
+// The course picker: the shared Dropdown with the search box, the count of courses in the catalogue and Clear selection.
 function CourseSingleSelect({ options = [], selectedCourse, onChange, disabled }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const dropdownRef = useRef(null);
-
-  // Sort all catalogue courses alphabetically by courseCode
-  const sortedOptions = useMemo(() => {
+  // All catalogue courses, alphabetically by course code.
+  const items = useMemo(() => {
     const list = Array.isArray(options) ? [...options] : [];
-    return list.sort((a, b) => {
-      const codeA = String(a.courseCode || a.code || '').trim();
-      const codeB = String(b.courseCode || b.code || '').trim();
-      return codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: 'base' });
-    });
+    return list
+      .sort((a, b) => String(a.courseCode || a.code || '').trim().localeCompare(String(b.courseCode || b.code || '').trim(), undefined, { numeric: true, sensitivity: 'base' }))
+      .map((course) => {
+        const code = course.courseCode || course.code;
+        const name = course.courseName || course.name;
+        return { value: String(course._id || course.id), label: `${code ? `${code} — ` : ''}${name || ''}` };
+      });
   }, [options]);
 
-  const filteredOptions = sortedOptions.filter((course) => {
-    const query = searchTerm.trim().toLowerCase();
-    return !query
-      || `${course.courseCode || course.code || ''} ${course.courseName || course.name || ''}`
-        .toLowerCase()
-        .includes(query);
-  });
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
-    <div className="admin-offerings__course-select" ref={dropdownRef}>
-      <button
-        type="button"
-        className="admin-offerings__dropdown-trigger"
-        aria-expanded={isOpen}
-        disabled={disabled}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        <span>
-          {selectedCourse
-            ? `${selectedCourse.courseCode || selectedCourse.code || ''} — ${selectedCourse.courseName || selectedCourse.name || ''}`
-            : 'Select a course from catalogue'}
-        </span>
-      </button>
-      {isOpen && (
-        <div className="admin-offerings__course-select-menu">
-          <input
-            type="search"
-            aria-label="Search courses"
-            placeholder="Search courses by code or name…"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            autoFocus
-          />
-          <div className="offering-form-modal__div-1">
-            {sortedOptions.length} courses in catalogue{searchTerm.trim() ? ` (${filteredOptions.length} matching)` : ''}
-          </div>
-          {selectedCourse && (
-            <button
-              type="button"
-              className="admin-offerings__course-select-clear"
-              onClick={() => {
-                onChange('');
-                setIsOpen(false);
-                setSearchTerm('');
-              }}
-            >
-              Clear selection
-            </button>
-          )}
-          <div className="admin-offerings__course-select-options">
-            {filteredOptions.map((course) => {
-              const id = course._id || course.id;
-              const code = course.courseCode || course.code;
-              const name = course.courseName || course.name;
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  className={String(id) === String(selectedCourse?._id || selectedCourse?.id) ? 'is-selected' : ''}
-                  onClick={() => {
-                    onChange(id);
-                    setIsOpen(false);
-                    setSearchTerm('');
-                  }}
-                >
-                  <strong>{code ? `${code} — ` : ''}{name}</strong>
-                </button>
-              );
-            })}
-            {filteredOptions.length === 0 && (
-              <p className="offering-form-modal__p-1">
-                No courses found matching &quot;{searchTerm}&quot;.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <Dropdown
+      id="offering-course-select"
+      options={items}
+      value={selectedCourse ? String(selectedCourse._id || selectedCourse.id) : ''}
+      onChange={onChange}
+      placeholder="Select a course from catalogue"
+      noun="courses in catalogue"
+      searchable
+      clearable
+      disabled={disabled}
+    />
   );
 }
 
@@ -397,24 +323,25 @@ export default function OfferingFormModal({
         className="admin-courses__form-grid offering-form-modal__div-2"
         
       >
-        <label className="admin-courses__field" htmlFor="offering-term-select">
-          <span>Academic Term</span>
-          <select
+        <div className="admin-courses__field">
+          <span id="offering-term-label">Academic Term</span>
+          <Dropdown
             id="offering-term-select"
-            value={formData.termId || formData.term || currentTermId}
-            onChange={(e) => handleTermChange(e.target.value)}
+            ariaLabel="Academic Term"
+            options={[
+              ...terms.map((t) => ({
+                value: String(t._id || t.id),
+                label: `${t.name}${t.status === 'ACTIVE' ? ' (Active)' : t.status === 'UPCOMING' ? ' (Upcoming)' : ''}`,
+              })),
+              ...(isEditing && typeof initialData?.term === 'object' && initialData.term?._id && !terms.some((t) => String(t._id || t.id) === String(initialData.term._id))
+                ? [{ value: String(initialData.term._id), label: initialData.term.name }]
+                : []),
+            ]}
+            value={String(formData.termId || formData.term || currentTermId || '')}
+            onChange={handleTermChange}
             disabled={isEditing}
-          >
-            {terms.map((t) => (
-              <option key={t._id || t.id} value={t._id || t.id}>
-                {t.name} {t.status === 'ACTIVE' ? '(Active)' : t.status === 'UPCOMING' ? '(Upcoming)' : ''}
-              </option>
-            ))}
-            {isEditing && typeof initialData?.term === 'object' && initialData.term?._id && !terms.some(t => String(t._id || t.id) === String(initialData.term._id)) && (
-              <option value={initialData.term._id}>{initialData.term.name}</option>
-            )}
-          </select>
-        </label>
+          />
+        </div>
 
         <div className="admin-courses__field">
           <span id="offering-course-label">Course</span>
