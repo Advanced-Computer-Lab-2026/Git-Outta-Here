@@ -44,8 +44,9 @@ function makePlan(status = 'SUBMITTED') {
 }
 
 // findById(...).populate(...).populate(...) resolves to the saved plan
+// A rejection also reads the plan once more (populate(...).lean()) to freeze a snapshot of it, so the chain has lean().
 function mockFindByIdChain(plan) {
-  const chain = { populate: jest.fn() };
+  const chain = { populate: jest.fn(), lean: jest.fn().mockResolvedValue({ plannedTerms: [] }) };
   chain.populate.mockReturnValue(chain);
   chain.then = (resolve) => resolve(plan);
   return chain;
@@ -53,7 +54,7 @@ function mockFindByIdChain(plan) {
 
 function stubLoad(plan, { reloaded = plan } = {}) {
   GraduationPlan.findById.mockReset();
-  GraduationPlan.findById.mockResolvedValueOnce(plan).mockReturnValueOnce(mockFindByIdChain(reloaded));
+  GraduationPlan.findById.mockResolvedValueOnce(plan).mockReturnValue(mockFindByIdChain(reloaded));
 }
 
 const decide = (body, id = VALID_ID) => {

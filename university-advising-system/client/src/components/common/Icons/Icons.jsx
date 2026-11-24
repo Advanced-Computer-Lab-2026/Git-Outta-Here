@@ -78,3 +78,19 @@ export const FilterIcon = ({ size = 18 }) => (
     <path d="M3.3 4.6A1 1 0 0 1 4.2 3h15.6a1 1 0 0 1 .8 1.6L14.5 12.4V19a1 1 0 0 1-.5.9l-3 1.8a1 1 0 0 1-1.5-.9v-8.4z" />
   </svg>
 );
+
+// An eye: open a record to read it (a plan that can no longer be edited).
+export const EyeIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+// A plus: add a row to a list (a course to a term).
+export const PlusIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </svg>
+);
