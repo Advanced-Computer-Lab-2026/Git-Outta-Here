@@ -133,9 +133,9 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/students/:id/history` | Administrator | `AdminStudentScheduleHistoryPage` | `AdminLayout` | `Filter`, `SearchBar`, `Table` | `activitylogService`, `studentService` |
 | `/admin/users` | Administrator | `UsersPage` | `AdminLayout` | `ConfirmDialog`, `Message`, `MessageSlot`, `Table`, `ToastContainer` | `userService` |
 | `/admin/user-accounts` | Administrator | Redirects to `/admin/users` | – | – | – |
-| `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `Message`, `MessageSlot`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
-| `/admin/terms/:id/edit` | Administrator | `TermsPage` | `AdminLayout` | `Message`, `MessageSlot`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
-| `/admin/terms` | Administrator | `TermsPage` | `AdminLayout` | `Message`, `MessageSlot`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/terms/:id/edit` | Administrator | `TermsPage` | `AdminLayout` | `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/terms` | Administrator | `TermsPage` | `AdminLayout` | `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `Table`, `TermForm`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/academic-terms` | Administrator | Redirects to `/admin/terms` | – | – | – |
 | `/admin/courses/new` | Administrator | `AdminCoursesPage` | `AdminLayout` | `ConfirmDialog`, `Filter`, `ImportIconButton`, `Message`, `MessageSlot`, `Modal`, `SearchBar`, `Table`, `ToastContainer`, `TransferIcons` | `api`, `authService`, `authStorage`, `courseService` |
 | `/admin/courses/:id/edit` | Administrator | `AdminCoursesPage` | `AdminLayout` | `ConfirmDialog`, `Filter`, `ImportIconButton`, `Message`, `MessageSlot`, `Modal`, `SearchBar`, `Table`, `ToastContainer`, `TransferIcons` | `api`, `authService`, `authStorage`, `courseService` |
@@ -179,7 +179,7 @@ Routes whose pages (or the components they render) use the filter bar:
 | Student | `/student/schedule-history`, `/student/registered-courses`, `/student/finances`, `/student/wallet`, `/student/extra-hours` |
 | Advisor | `/advisor/students`, `/advisor/schedule-builder`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
 | Coordinator | `/coordinator/students`, `/coordinator/students/:id/advisor`, `/coordinator/students/:id/history`, `/coordinator/advisors`, `/coordinator/pending-work`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/slot-changes`, `/coordinator/graduation-plans`, `/coordinator/graduation-plans/:planId`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/schedule-builder`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
-| Administrator | `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
+| Administrator | `/admin/terms` (search by term name, Status dropdown, create icon at the end of the bar), `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/terms/new`, `/admin/terms/:id/edit`, `/admin/terms`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
 
 ## Service endpoints
 
