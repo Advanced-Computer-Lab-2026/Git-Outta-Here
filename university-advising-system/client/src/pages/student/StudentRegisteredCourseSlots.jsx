@@ -1,29 +1,39 @@
 import React, { useEffect, useState } from 'react';
-import ScheduleGrid from '../../components/schedule/ScheduleGrid';
 import { useLocation, useParams } from 'react-router-dom';
+import TemplateGrid from '../../components/schedule/TemplateGrid';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import { formatRoom } from '../../utils/formatUtils';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
-
+import '../../pages/administrator/adminOfferings.css';
+import '../../components/schedule/scheduleTemplate.css';
 import './StudentRegisteredCourseSlots.css';
-const SLOTS = [
-  { start: '08:15', end: '09:45' },
-  { start: '10:00', end: '11:30' },
-  { start: '11:45', end: '13:15' },
-  { start: '13:45', end: '15:15' },
-  { start: '15:45', end: '17:15' },
-];
 
 const UI = {
   ink: '#171717',
-  muted: '#737373',
-  border: '#e8e6e0',
-  canvas: '#f7f7f4',
-  yellow: '#f4e7a1',
-  yellowDark: '#7b6823',
   font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
+
+const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
+const typeOf = (slot) => String(slot.componentType || slot.type || '').toLowerCase();
+
+// Req. 33: one registered course, with every lecture, tutorial and lab group of its offering in the active term.
+// The cards match the advisor's "Available slots" in the advising schedule builder (code, name, type and group,
+// room). Read-only: no seat counts, and the student's own slots are not singled out.
+function SlotCard({ slot }) {
+  const type = typeOf(slot);
+  return (
+    <div className={`admin-slot-schedule__card is-${type}`}>
+      <div className="admin-slot-schedule__card-header">
+        <strong className="admin-slot-schedule__card-title">{slot.courseCode}</strong>
+      </div>
+      {slot.courseName && <span className="admin-slot-schedule__meta">{slot.courseName}</span>}
+      <span className="admin-slot-schedule__meta">{TYPE_LABELS[type] || type} · Group {slot.groupNumber}</span>
+      <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
+    </div>
+  );
+}
 
 export default function StudentRegisteredCourseSlots() {
   const { user } = useAuth() || {};
@@ -34,8 +44,7 @@ export default function StudentRegisteredCourseSlots() {
   const decodedCode = decodeURIComponent(courseCode || '').trim();
   const courseState = location.state?.course || null;
 
-  const [slots, setSlots] = useState([]);
-  const [courseInfo, setCourseInfo] = useState(courseState);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -49,38 +58,13 @@ export default function StudentRegisteredCourseSlots() {
     setLoading(true);
     setError('');
 
-    Promise.all([
-      scheduleService.getCourseSlots(studentId, decodedCode).catch((err) => {
-        console.error('Error fetching course slots:', err);
-        return { data: { slots: [] } };
-      }),
-      !courseState
-        ? scheduleService.getRegisteredCourses(studentId).catch(() => ({ data: { courses: [] } }))
-        : Promise.resolve(null),
-    ])
-      .then(([slotRes, regRes]) => {
-        if (!isMounted) return;
-
-        const slotData = slotRes?.data || slotRes || {};
-        const loadedSlots = Array.isArray(slotData.slots) ? slotData.slots : [];
-        setSlots(loadedSlots);
-
-        if (regRes) {
-          const regData = regRes?.data || regRes || {};
-          const matchedCourse = (regData.courses || []).find(
-            (c) =>
-              (c.courseCode || '').replace(/\s+/g, '').toUpperCase() ===
-              decodedCode.replace(/\s+/g, '').toUpperCase()
-          );
-          if (matchedCourse) {
-            setCourseInfo(matchedCourse);
-          }
-        }
+    scheduleService
+      .getCourseSlots(studentId, decodedCode)
+      .then((res) => {
+        if (isMounted) setData(res?.data || res || null);
       })
       .catch((err) => {
-        if (isMounted) {
-          setError(err?.response?.data?.message || err?.message || 'Failed to load course slots.');
-        }
+        if (isMounted) setError(err?.response?.data?.message || err?.message || 'Failed to load course slots.');
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -89,13 +73,12 @@ export default function StudentRegisteredCourseSlots() {
     return () => {
       isMounted = false;
     };
-  }, [studentId, decodedCode, courseState]);
+  }, [studentId, decodedCode]);
 
-  const courseCodeDisplay = courseInfo?.courseCode || decodedCode;
-  const cardTitle = [
-    courseCodeDisplay,
-    courseInfo?.creditHours ? `${courseInfo.creditHours} Credit Hours` : '',
-  ].filter(Boolean).join(' · ');
+  const courseCodeDisplay = data?.courseCode || courseState?.courseCode || decodedCode;
+  const creditHours = data?.creditHours || courseState?.creditHours;
+  const cardTitle = [courseCodeDisplay, creditHours ? `${creditHours} Credit Hours` : ''].filter(Boolean).join(' · ');
+  const slots = Array.isArray(data?.slots) ? data.slots : [];
 
   return (
     <div
@@ -103,13 +86,24 @@ export default function StudentRegisteredCourseSlots() {
       style={{ '--font-family': UI.font, '--color': UI.ink }}
     >
       {loading ? (
-        <div className="admin-schedule__state">Loading schedule…</div>
+        <div className="admin-schedule__state">Loading course slots…</div>
       ) : error ? (
         <div className="admin-schedule__state is-error">{error}</div>
       ) : (
-        <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card">
+        <section className="admin-schedule__calendar-card weekly-schedule-print-target acct-schedule__card template-builder__grid">
           <h3 className="admin-schedule__calendar-title student-registered-course-slots__h3-1">{cardTitle}</h3>
-          <ScheduleGrid slots={slots} ariaLabel={`Weekly schedule for ${courseCodeDisplay}`} />
+          {slots.length === 0 && (
+            <p className="student-registered-course-slots__note">
+              {`This course has no published slots${data?.term ? ` in ${data.term}` : ''}.`}
+            </p>
+          )}
+          {slots.length > 0 && (
+            <TemplateGrid
+              slots={slots}
+              renderSlot={(slot) => <SlotCard slot={slot} />}
+              ariaLabel={`Groups of ${courseCodeDisplay}`}
+            />
+          )}
         </section>
       )}
     </div>

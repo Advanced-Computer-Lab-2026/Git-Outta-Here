@@ -17,7 +17,7 @@ Weekly schedule views, schedule swaps and slot changes for students, schedule te
 | Layer | File | What it does |
 | :--- | :--- | :--- |
 | Routes | `/student/registered-courses`, `/student/registered-courses/:courseCode`, `/student/registered-courses/:courseCode/slots` | The list and the slot view of one course. |
-| Pages | `pages/student/StudentRegisteredCourses.jsx`, `pages/student/StudentRegisteredCourseSlots.jsx` | The list uses the shared filter bar (search only) and `Table`; the slot page shows the course's slots; its top bar title is "Registered Course Details" and its card title is "<course code> · N Credit Hours" (the code, not the course name). |
+| Pages | `pages/student/StudentRegisteredCourses.jsx`, `pages/student/StudentRegisteredCourseSlots.jsx` | The list uses the shared filter bar (search only) and `Table`; the slot page shows every lecture, tutorial and lab group of the course's offering in the active term on a weekly grid, with cards like the advisor's Available slots in the schedule builder (code, name, type and group number, room), read-only, with no seat counts and no mark on the student's own slots. The grid has no caption; a short note appears only when the course has no published slots in the term. Only a processed schedule of the active term counts, so any other student sees an empty list; its top bar title is "Registered Course Details" and its card title is "<course code> · N Credit Hours" (the code, not the course name). |
 | Service | `scheduleService.getRegisteredCourses(studentId)` → `GET /schedules/:id/courses`; `scheduleService.getCourseSlots(studentId, courseCode)` → `GET /schedules/:id/courses/:courseCode` | |
 
 ## 3. Student: schedule swaps

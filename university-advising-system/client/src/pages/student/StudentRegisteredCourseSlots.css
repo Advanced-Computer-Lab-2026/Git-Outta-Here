@@ -9,3 +9,17 @@
 .student-registered-course-slots__h3-1 {
   font-weight: 700;
 }
+
+.student-registered-course-slots__note {
+  margin: 0 0 12px;
+  color: #7c7767; /* muted */
+  font-size: 14px;
+}
+
+/* Read-only: the cards are not pressable here, so no pointer and no hover outline. */
+.student-registered-course-slots__div-1 .admin-slot-schedule__card {
+  cursor: default;
+}
+.student-registered-course-slots__div-1 .template-builder__grid .admin-slot-schedule__card:hover {
+  border-color: transparent;
+}

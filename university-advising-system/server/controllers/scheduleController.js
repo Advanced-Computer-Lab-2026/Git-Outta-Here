@@ -169,6 +169,23 @@ exports.getWeeklySchedule = async (req, res, next) => {
     }, 'Fetched weekly schedule');
   } catch (e) { next(e); }
 };
+// Template slots may store "Math103" / "ELCT201" (no space, mixed case) while the catalogue stores
+// "MATH 103" / "ELCT 201"; both sides are normalized before they are compared.
+const normalizeCode = (c) => (c || '').replace(/\s+/g, '').toUpperCase();
+
+// Reqs. 32 / 33: a student's registration is their processed schedule of the ACTIVE term, for normal and advising
+// students alike. A schedule of another term, or one that is not processed yet (draft, review, ready to process,
+// reopened), is no registration, so the student sees no registered courses.
+const getRegisteredSchedule = async (student) => {
+  const activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
+  if (!activeTerm) return { activeTerm: null, schedule: null };
+  const schedule = await ProcessedSchedule
+    .findOne({ student: student._id, term: activeTerm.name, scheduleStatus: 'Processed' })
+    .sort({ updatedAt: -1 })
+    .lean();
+  return { activeTerm, schedule: schedule && (schedule.slots || []).length ? schedule : null };
+};
+
 // Req. 32 — registered courses + credit hours
 exports.getRegisteredCourses = async (req, res, next) => {
   try {
@@ -180,15 +197,12 @@ exports.getRegisteredCourses = async (req, res, next) => {
     if (!isOwner) return errorResponse(res, 'Forbidden', 403);
     //fix end
 
-    const sched = await ProcessedSchedule
-      .findOne({ student: student._id })
-      .sort({ updatedAt: -1 });
-    if (!sched) return successResponse(res, { courses: [], totalCreditHours: 0 }, 'No schedule');
+    const { activeTerm, schedule: sched } = await getRegisteredSchedule(student);
+    if (!sched) {
+      return successResponse(res, { courses: [], totalCreditHours: 0, term: activeTerm?.name || null }, 'No processed schedule in the active term');
+    }
 
-    //         template slots store "Math103" / "ELCT201" (no space, mixed case)
-    //         but the catalogue stores "MATH 103" / "ELCT 201".
-    //         Normalize both sides so the join actually matches.
-    const normalize = c => (c || '').replace(/\s+/g, '').toUpperCase();
+    const normalize = normalizeCode;
 
     const codes = [...new Set(sched.slots.map(s => s.courseCode))];
     const allCourses = await Course.find({}).select('courseCode courseName creditHours');
@@ -205,10 +219,11 @@ exports.getRegisteredCourses = async (req, res, next) => {
         creditHours: ch,
       };
     });
-    return successResponse(res, { courses, totalCreditHours: total }, 'Fetched registered courses');
+    return successResponse(res, { courses, totalCreditHours: total, term: activeTerm.name }, 'Fetched registered courses');
   } catch (e) { next(e); }
 };
-// Req. 33 — course slot details
+// Req. 33 — one registered course: every lecture, tutorial and lab group of its published offering in the active
+// term (group number, day, time, room). No seat counts, and the student's own slots are not marked.
 exports.getCourseSlots = async (req, res, next) => {
   try {
     const student = await Student.findOne({ studentId: req.params.studentId });
@@ -222,15 +237,42 @@ exports.getCourseSlots = async (req, res, next) => {
     if (!isOwner) return errorResponse(res, 'Forbidden', 403);
     //fix end
 
-    const sched = await ProcessedSchedule
-      .findOne({ student: student._id })
-      .sort({ updatedAt: -1 });
-    if (!sched) return errorResponse(res, 'No schedule', 404);
+    const { activeTerm, schedule: sched } = await getRegisteredSchedule(student);
+    if (!sched) return errorResponse(res, 'No processed schedule in the active term', 404);
 
-    const normalize = c => (c || '').replace(/\s+/g, '').toUpperCase();
-    const target = normalize(req.params.courseCode);
-    const slots = sched.slots.filter(s => normalize(s.courseCode) === target);
-    return successResponse(res, { courseCode: req.params.courseCode, slots }, 'Fetched course slots');
+    const target = normalizeCode(req.params.courseCode);
+    const mine = sched.slots.filter((s) => normalizeCode(s.courseCode) === target);
+    if (!mine.length) return errorResponse(res, 'This course is not in your registered courses', 404);
+
+    const course = (await Course.find({}).select('courseCode courseName creditHours').lean())
+      .find((c) => normalizeCode(c.courseCode) === target) || null;
+    const offering = course
+      ? await CourseOffering.findOne({ course: course._id, term: activeTerm._id, publicationStatus: 'published' }).lean()
+      : null;
+    const offeringSlots = offering
+      ? await CourseSlot.find({ offering: offering._id }).sort({ type: 1, groupNumber: 1, day: 1, startTime: 1 }).lean()
+      : [];
+
+    // Students see the groups only: no seat counts, and their own slots are not singled out.
+    const slots = offeringSlots.map((s) => ({
+      slotId: String(s._id),
+      courseCode: course.courseCode,
+      courseName: course.courseName,
+      componentType: s.type,
+      groupNumber: s.groupNumber,
+      day: s.day,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      room: s.room,
+    }));
+
+    return successResponse(res, {
+      courseCode: course?.courseCode || req.params.courseCode,
+      courseName: course?.courseName || mine[0].courseName || '',
+      creditHours: course?.creditHours || 0,
+      term: activeTerm.name,
+      slots,
+    }, 'Fetched course slots');
   } catch (e) { next(e); }
 };
 

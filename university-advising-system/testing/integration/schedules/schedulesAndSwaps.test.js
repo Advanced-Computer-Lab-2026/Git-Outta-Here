@@ -95,6 +95,47 @@ describe('Req 32 / 33: registered courses', () => {
     const res = await api.get('/api/schedules/64-20001/courses?totalCreditHours=999', nadia);
     expect(res.body.data.totalCreditHours).not.toBe(999);
   });
+
+  test('Req 33: a registered course lists every group of its active-term offering with group numbers, without seat counts', async () => {
+    const res = await api.get(`/api/schedules/64-20001/courses/${encodeURIComponent('MATH 103')}`, nadia);
+    expect(res.status).toBe(200);
+    const { slots, term } = res.body.data;
+    expect(term).toBe('Winter 2026');
+    const course = await model('Course').findOne({ courseCode: 'MATH 103' });
+    const offering = await model('CourseOffering').findOne({ course: course._id, publicationStatus: 'published' });
+    expect(slots).toHaveLength(await model('CourseSlot').countDocuments({ offering: offering._id }));
+    expect(new Set(slots.map((s) => s.groupNumber)).size).toBeGreaterThan(1);
+    for (const s of slots) for (const key of ['componentType', 'groupNumber', 'day', 'startTime', 'room']) expect(s).toHaveProperty(key);
+    // Students see no seat counts, and their own slots are not singled out.
+    for (const s of slots) for (const key of ['remainingCapacity', 'maxCapacity', 'assignedCount', 'isAssigned']) expect(s).not.toHaveProperty(key);
+  });
+
+  test('Req 33: a course that is not registered is a 404', async () => {
+    expect((await api.get(`/api/schedules/64-20001/courses/${encodeURIComponent('CSEN 701')}`, nadia)).status).toBe(404);
+  });
+
+  test('Req 32: an advising student with a processed active-term schedule sees their courses; a draft-only one sees none', async () => {
+    const mine = await api.get('/api/schedules/64-10001/courses', ahmed);
+    expect(mine.status).toBe(200);
+    expect(mine.body.data.courses.length).toBeGreaterThan(0);
+    const draftOnly = await api.get('/api/schedules/64-10002/courses', sara);
+    expect(draftOnly.status).toBe(200);
+    expect(draftOnly.body.data.courses).toEqual([]);
+  });
+
+  test('Req 32: a schedule that is not processed, or not in the active term, is no registration', async () => {
+    const student = await model('Student').findOne({ studentId: '64-20001' });
+    const sched = await model('ProcessedSchedule').findOne({ student: student._id });
+    try {
+      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { scheduleStatus: 'Reopened' });
+      expect((await api.get('/api/schedules/64-20001/courses', nadia)).body.data.courses).toEqual([]);
+      expect((await api.get(`/api/schedules/64-20001/courses/${encodeURIComponent('MATH 103')}`, nadia)).status).toBe(404);
+      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { scheduleStatus: 'Processed', term: 'Spring 2026' });
+      expect((await api.get('/api/schedules/64-20001/courses', nadia)).body.data.courses).toEqual([]);
+    } finally {
+      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { scheduleStatus: 'Processed', term: sched.term });
+    }
+  });
 });
 
 describe('Req 34: swap destinations', () => {
