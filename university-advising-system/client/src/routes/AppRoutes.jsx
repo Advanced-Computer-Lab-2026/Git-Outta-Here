@@ -43,6 +43,7 @@ import AdvisorRequestsPage from '../pages/advisor/RequestsPage';
 import AdvisorSlotChangeRequestsPage from '../pages/advisor/SlotChangeRequestsPage';
 import AdvisorSlotChangeRequestDetailsPage from '../pages/advisor/SlotChangeRequestDetailsPage';
 import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
+import AdvisorGraduationPlanPage from '../pages/advisor/GraduationPlanPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
 import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
@@ -136,6 +137,8 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/slot-changes" element={<AdvisorLayout><AdvisorSlotChangeRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/requests/slot-changes/:requestId" element={<AdvisorLayout><AdvisorSlotChangeRequestDetailsPage /></AdvisorLayout>} />
           <Route path="/advisor/graduation-plans" element={<AdvisorLayout><AdvisorGraduationPlansPage /></AdvisorLayout>} />
+          <Route path="/advisor/graduation-plans/new" element={<AdvisorLayout><AdvisorGraduationPlanPage /></AdvisorLayout>} />
+          <Route path="/advisor/graduation-plans/:planId" element={<AdvisorLayout><AdvisorGraduationPlanPage /></AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout><AdvisorExtraHoursRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout><AdvisorProfilePage /></AdvisorLayout>} />

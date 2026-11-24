@@ -1,743 +1,308 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
-import '../../components/common/ExtraHours/extraHours.css';
+import { graduationService } from '../../services/graduationService';
+import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import StatusText from '../../components/common/StatusText/StatusText';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
-import SubmittedPlansView from '../../components/graduation/SubmittedPlansView';
-import { StateConfirmDialog } from '../../components/common/ConfirmDialog/ConfirmDialog';
-import { displayStatus, statusLabel } from '../../utils/graduationFormat';
-
+import { CreateIcon, EyeIcon, PenIcon, TrashIcon } from '../../components/common/Icons/Icons';
+import { useToast } from '../../context/ToastContext';
+import { displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
+import '../administrator/adminUsers.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import './GraduationPlansPage.css';
+
+// Graduation plans of an advisor (Reqs 103-107, 110). Two tabs, each a filter bar over the shared table:
+//  - Eligible students: the senior advisees, each with the status of their plan. A row opens the plan page
+//    (new, edit or read-only) and its icons create, edit, view or delete the plan.
+//  - Submitted plans: the plans this advisor created, with the coordinator's decision on each.
+
+const TABS = [['students', 'Eligible students'], ['plans', 'Submitted plans']];
+const TONES = { waiting: 'pending', accepted: 'active', rejected: 'danger', draft: 'muted' };
+
+const STATUS_OPTIONS = [
+  { label: 'No plan yet', value: 'NO_PLAN' },
+  { label: 'Draft', value: 'DRAFT' },
+  { label: 'Returned', value: 'RETURNED' },
+  { label: 'Submitted', value: 'SUBMITTED' },
+  { label: 'Accepted', value: 'ACCEPTED' },
+];
+
+// The status a plan is filtered and shown by: a draft the coordinator sent back reads "Returned".
+const planKey = (plan) => (!plan ? 'NO_PLAN' : isReturned(plan) ? 'RETURNED' : plan.status);
+const idOf = (value) => String(value?._id || value?.studentId || value || '');
+
 export default function AdvisorGraduationPlansPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'plans' ? 'plans' : 'students';
+  const { showSuccess, showError } = useToast();
+
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [academicTerms, setAcademicTerms] = useState([]);
-  const [studentRecords, setStudentRecords] = useState([]);
-  const [approvedExitExams, setApprovedExitExams] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
-  // Search & Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatuses, setSelectedStatuses] = useState([]);
-  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftStatuses, setDraftStatuses] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statuses, setStatuses] = useState([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState([]);
 
-  // Workspace View Mode: 'ROSTER' vs 'BUILDER'
-  const [viewMode, setViewMode] = useState('ROSTER'); // 'ROSTER' | 'BUILDER'
-  const [activePlan, setActivePlan] = useState(null);
-  const [selectedStudentId, setSelectedStudentId] = useState('');
-  
-  const [plannedTerms, setPlannedTerms] = useState([
-    { termName: 'Winter 2026', termSeason: 'WINTER', academicYear: '2025-2026', courses: [] }
-  ]);
-  const [activeTermIndex, setActiveTermIndex] = useState(0);
-  const [courseSearch, setCourseSearch] = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
-  const [submittedRefresh, setSubmittedRefresh] = useState(0);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const [dialogState, setDialogState] = useState({ isOpen: false, title: '', message: '', type: 'alert', onConfirm: null });
-
-  const showAlert = (title, message) => {
-    setDialogState({ isOpen: true, title, message, type: 'alert', onConfirm: null });
-  };
-
-  const showConfirm = (title, message, onConfirm, confirmLabel = /delete/i.test(title) ? 'Delete Plan' : /submit/i.test(title) ? 'Submit Plan' : 'Confirm') => {
-    setDialogState({ isOpen: true, title, message, type: 'confirm', onConfirm, confirmLabel });
-  };
-
-  const fetchData = useCallback(async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      setError(null);
-      const [studentsRes, plansRes, coursesRes, termsRes, exitExamsRes] = await Promise.all([
-        advisorService.getAdvisorStudents ? advisorService.getAdvisorStudents() : (advisorService.getAdvisees ? advisorService.getAdvisees() : Promise.resolve([])),
-        advisorService.getGraduationPlans ? advisorService.getGraduationPlans() : Promise.resolve([]),
-        advisorService.getCourses ? advisorService.getCourses() : Promise.resolve([]),
-        advisorService.getAcademicTerms ? advisorService.getAcademicTerms() : Promise.resolve([]),
-        advisorService.getExitExamRequests ? advisorService.getExitExamRequests() : Promise.resolve([])
+      const [studentList, planResult] = await Promise.all([
+        advisorService.getAdvisorStudents(),
+        graduationService.getSubmittedPlans({ page: 1, limit: 100, includeDrafts: true }),
       ]);
-
-      const rawStudents = Array.isArray(studentsRes) ? studentsRes : (studentsRes?.data || []);
-      const rawPlans = Array.isArray(plansRes) ? plansRes : (plansRes?.data || []);
-      const rawCourses = Array.isArray(coursesRes) ? coursesRes : (coursesRes?.data || []);
-      const rawTerms = Array.isArray(termsRes) ? termsRes : (termsRes?.data || []);
-      const rawExitExams = Array.isArray(exitExamsRes) ? exitExamsRes : (exitExamsRes?.data || []);
-
-      setStudents(rawStudents);
-      setCourses(rawCourses);
-      setAcademicTerms(rawTerms);
-      setApprovedExitExams(rawExitExams.filter(e => e.status === 'APPROVED'));
-
-      const adviseeStudentIds = new Set(rawStudents.map(s => String(s._id)));
-      const visiblePlans = rawPlans.filter(p => {
-        const status = p.status?.toUpperCase();
-        if (status && status !== 'DRAFT') {
-          return true;
-        }
-        const pStudId = String(p.student?._id || p.student);
-        return adviseeStudentIds.has(pStudId) || p.isCreatedByMe === true;
-      });
-
-      setPlans(visiblePlans);
+      setStudents(Array.isArray(studentList) ? studentList : []);
+      setPlans(Array.isArray(planResult?.items) ? planResult.items : []);
     } catch (err) {
-      setError(err.message || 'Failed to fetch graduation plans data');
+      setError(
+        err?.response?.status && err.response.status < 500
+          ? err.response?.data?.message || 'The graduation plans could not be loaded.'
+          : "Couldn't load the graduation plans. Check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    load();
+  }, [load]);
 
-  useEffect(() => {
-    if (!selectedStudentId) {
-      setStudentRecords([]);
-      return;
-    }
-    const fetchStudentTranscript = async () => {
-      try {
-        const res = advisorService.getStudentTranscript ? await advisorService.getStudentTranscript(selectedStudentId) : { data: [] };
-        setStudentRecords(Array.isArray(res) ? res : (res?.data || []));
-      } catch (err) {
-        console.error('Failed to load student transcript', err);
-        setStudentRecords([]);
-      }
-    };
-    fetchStudentTranscript();
-  }, [selectedStudentId]);
-
-  // Dynamic available terms from database AcademicTerms collection
-  const availableTermNames = academicTerms.length > 0 
-    ? academicTerms.map(t => t.name) 
-    : ['Winter 2026', 'Spring 2026', 'Summer 2026', 'Winter 2027', 'Spring 2027', 'Summer 2027'];
-
-  const handleOpenBuilderForStudent = (student, existingPlan = null) => {
-    setSelectedStudentId(student._id || student);
-    setActivePlan(existingPlan);
-
-    if (existingPlan && existingPlan.plannedTerms && existingPlan.plannedTerms.length > 0) {
-      const mappedTerms = existingPlan.plannedTerms.map(t => ({
-        termName: t.termName || availableTermNames[0],
-        termSeason: t.termSeason || 'WINTER',
-        academicYear: t.academicYear || '2025-2026',
-        courses: (t.courses || []).map(c => ({
-          courseId: c.course?._id || c.course || c.courseId,
-          courseCode: c.courseCode,
-          creditHours: c.creditHours || 4
-        }))
-      }));
-      setPlannedTerms(mappedTerms);
-    } else {
-      const defaultTermName = availableTermNames[0];
-      setPlannedTerms([
-        { termName: defaultTermName, termSeason: 'WINTER', academicYear: '2025-2026', courses: [] }
-      ]);
-    }
-    setActiveTermIndex(0);
-    setViewMode('BUILDER');
+  const changeTab = (next) => {
+    setSearch('');
+    setStatuses([]);
+    setSearchParams(next === 'plans' ? { tab: 'plans' } : {});
   };
 
-  const selectedStudentObj = students.find(s => s._id === selectedStudentId) || activePlan?.student;
-  const getStudentCreditAllowance = (student) => {
-    if (!student) return 28;
-    const sem = student.currentSemester;
-    const standing = student.academicStanding || 'GOOD_ACADEMIC_STANDING';
-    let allowance = sem >= 8 ? 24 : 28;
-    if (standing === 'PROBATION') {
-      allowance = Math.ceil(allowance * 0.75);
-    }
-    return allowance;
-  };
-
-  const studentCreditLimit = getStudentCreditAllowance(selectedStudentObj);
-
-  const handleAddTermToRoadmap = () => {
-    const usedTermNames = new Set(plannedTerms.map(t => t.termName));
-    const nextAvailableTerm = availableTermNames.find(t => !usedTermNames.has(t));
-
-    if (!nextAvailableTerm) {
-      showAlert('Limit Reached', 'All available academic terms from the database have been added.');
-      return;
-    }
-
-    let season = 'WINTER';
-    if (nextAvailableTerm.toLowerCase().includes('spring')) season = 'SPRING';
-    else if (nextAvailableTerm.toLowerCase().includes('summer')) season = 'SUMMER';
-
-    setPlannedTerms([
-      ...plannedTerms,
-      { termName: nextAvailableTerm, termSeason: season, academicYear: '2025-2026', courses: [] }
-    ]);
-    setActiveTermIndex(plannedTerms.length);
-  };
-
-  const handleRemoveTerm = (index) => {
-    if (plannedTerms.length === 1) {
-      showAlert('Validation Error', 'A graduation plan must have at least one planned term.');
-      return;
-    }
-    const updated = plannedTerms.filter((_, idx) => idx !== index);
-    setPlannedTerms(updated);
-    setActiveTermIndex(Math.max(0, index - 1));
-  };
-
-  const passedCourseCodes = new Set(
-    studentRecords
-      .filter(r => (r.status === 'COMPLETED' || r.grade) && !['F', 'FF'].includes(r.grade?.toUpperCase()))
-      .map(r => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null))
-      .filter(Boolean)
-  );
-
-  const handleAddCourseToActiveTerm = (course) => {
-    const activeTerm = plannedTerms[activeTermIndex];
-    
-    // Offering Season check
-    const allowedSeasons = (course.offeringSeason || []).map(s => s.toUpperCase());
-    const termSeason = (activeTerm.termSeason || '').toUpperCase();
-    if (allowedSeasons.length > 0 && !allowedSeasons.includes(termSeason)) {
-      showAlert('Offering Season Violation', `Course ${course.courseCode} cannot be assigned to a ${termSeason} term. Allowed seasons: ${course.offeringSeason.join(', ')}.`);
-      return;
-    }
-
-    // Prerequisite check
-    const prereqs = course.prerequisites || [];
-    for (const prereqCode of prereqs) {
-      const isPassedBefore = passedCourseCodes.has(prereqCode);
-      let isScheduledEarlier = false;
-      for (let i = 0; i < activeTermIndex; i++) {
-        if (plannedTerms[i].courses.some(c => c.courseCode === prereqCode)) {
-          isScheduledEarlier = true;
-          break;
-        }
-      }
-      if (!isPassedBefore && !isScheduledEarlier) {
-        showAlert('Prerequisite Violation', `Prerequisite "${prereqCode}" for course ${course.courseCode} must be completed in prior terms or scheduled in an earlier term tab.`);
-        return;
-      }
-    }
-
-    const currentTermCourses = activeTerm.courses;
-    if (currentTermCourses.some(tc => tc.courseId === course._id)) return;
-
-    const currentCredits = currentTermCourses.reduce((sum, c) => sum + (c.creditHours || 4), 0);
-    const courseCredits = course.creditHours || 4;
-
-    if (currentCredits + courseCredits > studentCreditLimit) {
-      showAlert('Credit Limit Exceeded', `Adding ${course.courseCode} exceeds this student's credit allowance of ${studentCreditLimit} hours for this term.`);
-      return;
-    }
-
-    const updatedTerms = [...plannedTerms];
-    updatedTerms[activeTermIndex].courses = [
-      ...currentTermCourses,
-      {
-        courseId: course._id,
-        courseCode: course.courseCode,
-        courseName: course.courseName,
-        creditHours: courseCredits
-      }
-    ];
-    setPlannedTerms(updatedTerms);
-  };
-
-  const handleRemoveCourseFromTerm = (termIdx, courseId) => {
-    const updatedTerms = [...plannedTerms];
-    updatedTerms[termIdx].courses = updatedTerms[termIdx].courses.filter(tc => tc.courseId !== courseId);
-    setPlannedTerms(updatedTerms);
-  };
-
-  const handleSaveDraft = async () => {
-    if (!selectedStudentId || plannedTerms.every(t => t.courses.length === 0)) {
-      showAlert('Validation Error', 'Please select an advising student and map at least one course.');
-      return;
-    }
-    try {
-      setActionLoading(true);
-      const payload = {
-        studentId: selectedStudentId,
-        plannedTerms: plannedTerms.map(t => ({
-          termName: t.termName,
-          termSeason: t.termSeason,
-          academicYear: t.academicYear,
-          courses: t.courses.map(c => ({ courseId: c.courseId }))
-        }))
-      };
-
-      if (activePlan) {
-        await advisorService.updateGraduationPlan(activePlan._id, payload);
-      } else {
-        await advisorService.createGraduationPlan(payload);
-      }
-
-      setViewMode('ROSTER');
-      setActivePlan(null);
-      fetchData();
-    } catch (err) {
-      showAlert('Error', err.response?.data?.message || err.message || 'Failed to save graduation plan draft');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleSaveAndSubmit = async () => {
-    if (!selectedStudentId || plannedTerms.every(t => t.courses.length === 0)) {
-      showAlert('Validation Error', 'Please select an advising student and map courses.');
-      return;
-    }
-
-    showConfirm(
-      'Save & Submit Graduation Plan',
-      'Are you sure you want to submit this plan? All remaining courses must be assigned or covered by approved exit exam requests.',
-      async () => {
-        try {
-          setActionLoading(true);
-          const payload = {
-            studentId: selectedStudentId,
-            plannedTerms: plannedTerms.map(t => ({
-              termName: t.termName,
-              termSeason: t.termSeason,
-              academicYear: t.academicYear,
-              courses: t.courses.map(c => ({ courseId: c.courseId }))
-            }))
+  // One row per senior advisee, with their plan when there is one.
+  const studentRows = useMemo(
+    () =>
+      students
+        .filter((student) => student.currentSemester >= 9 || student.advisingReason === 'Graduation')
+        .map((student) => {
+          const plan = plans.find((p) => idOf(p.student?._id || p.student) === idOf(student._id)) || null;
+          return {
+            id: student._id,
+            student,
+            plan,
+            name: student.user?.fullName || student.fullName || 'N/A',
+            studentCode: student.studentId || 'N/A',
+            status: planKey(plan),
           };
-
-          let targetPlanId = activePlan?._id;
-          if (targetPlanId) {
-            await advisorService.updateGraduationPlan(targetPlanId, payload);
-          } else {
-            const createRes = await advisorService.createGraduationPlan(payload);
-            targetPlanId = createRes?.data?._id || createRes?._id;
-          }
-
-          if (targetPlanId) {
-            await advisorService.submitGraduationPlan(targetPlanId);
-          }
-
-          setViewMode('ROSTER');
-          setActivePlan(null);
-          setSubmittedRefresh((n) => n + 1);
-          fetchData();
-        } catch (err) {
-          showAlert('Submission Blocked', err.response?.data?.message || err.message || 'Failed to submit plan.');
-        } finally {
-          setActionLoading(false);
-        }
-      }
-    );
-  };
-
-  const handleDeletePlan = (planId) => {
-    showConfirm(
-      'Delete Draft Plan',
-      'Are you sure you want to delete this draft graduation plan?',
-      async () => {
-        try {
-          setActionLoading(true);
-          await advisorService.deleteGraduationPlan(planId);
-          fetchData();
-        } catch (err) {
-          showAlert('Error', err.response?.data?.message || err.message || 'Failed to delete plan');
-        } finally {
-          setActionLoading(false);
-        }
-      }
-    );
-  };
-
-  const assignedCourseCodesInPlan = new Set();
-  plannedTerms.forEach(t => {
-    t.courses.forEach(c => {
-      if (c.courseCode) assignedCourseCodesInPlan.add(c.courseCode);
-    });
-  });
-
-  const studentApprovedExitCourseIds = new Set(
-    approvedExitExams
-      .filter(e => {
-        const eStudId = e.student?._id || e.student;
-        return String(eStudId) === String(selectedStudentId);
-      })
-      .map(e => String(e.course?._id || e.course))
+        }),
+    [students, plans]
   );
 
-  const remainingCatalogCourses = courses.filter(c => {
-    const code = c.courseCode;
-    if (!code) return false;
-    if (passedCourseCodes.has(code)) return false;
-    if (assignedCourseCodesInPlan.has(code)) return false;
-    if (studentApprovedExitCourseIds.has(String(c._id))) return false; // Exclude courses with approved exit exam
-    if (selectedStudentObj && c.major && c.major !== 'BOTH' && c.major !== selectedStudentObj.major) {
-      return false;
+  const term = search.trim().toLocaleLowerCase();
+  const visibleStudents = studentRows.filter(
+    (row) =>
+      (statuses.length === 0 || statuses.includes(row.status)) &&
+      (!term || row.studentCode.toLowerCase().includes(term) || row.name.toLowerCase().includes(term))
+  );
+  const visiblePlans = plans.filter(
+    (plan) =>
+      (statuses.length === 0 || statuses.includes(planKey(plan))) &&
+      (!term || [plan.student?.studentId, studentName(plan)].some((v) => String(v || '').toLowerCase().includes(term)))
+  );
+
+  const openNew = (student) => navigate(`/advisor/graduation-plans/new?student=${student._id}`);
+  const openPlan = (plan) => navigate(`/advisor/graduation-plans/${plan._id}`);
+  const openRow = (row) => (row.plan ? openPlan(row.plan) : openNew(row.student));
+
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await advisorService.deleteGraduationPlan(toDelete._id);
+      showSuccess(`The draft plan of ${studentName(toDelete)} was deleted.`, 'Plan deleted');
+      setToDelete(null);
+      load();
+    } catch (err) {
+      setToDelete(null);
+      showError(err.response?.data?.message || err.message || 'The plan could not be deleted.', 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
-    return code.toLowerCase().includes(courseSearch.toLowerCase()) || c.courseName?.toLowerCase().includes(courseSearch.toLowerCase());
-  });
-
-  const activeTerm = plannedTerms[activeTermIndex] || plannedTerms[0];
-  const activeTermTotalCredits = activeTerm.courses.reduce((sum, c) => sum + (c.creditHours || 4), 0);
-  const PLAN_STATUS_FILTER_OPTIONS = [
-    { label: 'No plan yet', value: 'NO_PLAN' },
-    { label: 'Draft', value: 'DRAFT' },
-    { label: 'Submitted', value: 'SUBMITTED' },
-    { label: 'Rejected', value: 'REJECTED' },
-    { label: 'Accepted', value: 'ACCEPTED' },
-  ];
-
-  const planStatusFilterGroups = [
-    { key: 'planStatus', label: 'Plan Status', options: PLAN_STATUS_FILTER_OPTIONS },
-  ];
-
-  const handleDrawerToggle = (key, value) => {
-    if (key !== 'planStatus') return;
-    setDraftStatuses((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
   };
 
-  const handleApplyStatuses = () => {
-    setSelectedStatuses(draftStatuses);
-    setIsFilterPanelOpen(false);
-  };
-
-  const handleCloseFilterPanel = () => {
-    setIsFilterPanelOpen(false);
-    setDraftStatuses([...selectedStatuses]);
-  };
-
-  const handleClearStatusesDraft = () => setDraftStatuses([]);
-
-  const canApplyStatuses =
-    JSON.stringify([...draftStatuses].sort()) !== JSON.stringify([...selectedStatuses].sort());
-
-  const clearFilters = () => {
-    setSearchQuery('');
-    setSelectedStatuses([]);
-  };
-
-  let adviseeRows = students
-    .filter(student => (student.currentSemester) >= 9 || student.advisingReason === 'Graduation')
-    .map(student => {
-      const plan = plans.find(p => {
-        const pStudId = p.student?._id || p.student?.studentId || p.student;
-        return pStudId === student._id || pStudId === student.studentId;
-      });
-      return {
-        studentId: student._id,
-        studentObj: student,
-        studentName: student.user?.fullName || student.fullName || 'N/A',
-        studentCode: student.studentId || 'N/A',
-        major: student.major || 'CS',
-        semester: student.currentSemester,
-        plan: plan || null,
-        planStatus: plan ? plan.status : 'NO_PLAN'
-      };
-    });
-
-  if (searchQuery.trim()) {
-    const q = searchQuery.trim().toLowerCase();
-    adviseeRows = adviseeRows.filter(row => row.studentCode.toLowerCase().includes(q) || row.studentName.toLowerCase().includes(q));
-  }
-
-  if (selectedStatuses.length > 0) {
-    adviseeRows = adviseeRows.filter(row => selectedStatuses.includes(row.planStatus));
-  }
-
-    const trashIconSvg = (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="graduation-plans-page__svg-1">
-      <polyline points="3 6 5 6 21 6"></polyline>
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-    </svg>
-  );
-
-  // BUILDER VIEW
-  if (viewMode === 'BUILDER') {
-    const isReadOnly = activePlan && activePlan.status !== 'DRAFT';
-
+  // Icons are always visible: create (no plan), edit and delete (a draft), view (everything else).
+  const rowActions = (plan, student, name) => {
+    const editable = plan && plan.status === 'DRAFT';
     return (
-      <div className="extra-hours-container graduation-plans-page__div-1">
-        <div className="extra-hours-header graduation-plans-page__div-2">
-          <div>
-            <h2 className="graduation-plans-page__h2-1">
-              {activePlan ? (isReadOnly ? 'View Graduation Plan (Read-Only)' : 'Edit Graduation Plan Draft') : 'Create Graduation Plan Workspace'}
-            </h2>
-            <p className="graduation-plans-page__p-1">
-              {isReadOnly ? `Plan status: ${activePlan.status}.` : 'Map remaining courses across terms. Courses with approved exit exam requests are automatically excluded.'}
-            </p>
-          </div>
-          <div className="graduation-plans-page__div-3">
-            <button type="button" className="btn btn--secondary" onClick={() => setViewMode('ROSTER')}>Close</button>
-            {!isReadOnly && (
-              <>
-                <button type="button" className="btn btn--secondary" onClick={handleSaveDraft} disabled={actionLoading}>Save Draft</button>
-                <button type="button" className="btn btn--primary" onClick={handleSaveAndSubmit} disabled={actionLoading}>Submit Plan</button>
-              </>
-            )}
-            {activePlan && activePlan.status === 'DRAFT' && (
-              <button type="button" className="btn btn--danger" onClick={() => { setViewMode('ROSTER'); handleDeletePlan(activePlan._id); }}>
-                {trashIconSvg}
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="graduation-plans-page__div-4">
-          <div className="form-group graduation-plans-page__div-5">
-            <label className="review-meta-label graduation-plans-page__label-1">Selected Senior Student</label>
-            <input type="text" readOnly value={selectedStudentObj ? `${selectedStudentObj.user?.fullName || selectedStudentObj.fullName || 'Student'} (ID: ${selectedStudentObj.studentId || selectedStudentObj._id})` : selectedStudentId} className="graduation-plans-page__input-1" />
-          </div>
-
-          <div className="form-group graduation-plans-page__div-5">
-            <label className="review-meta-label graduation-plans-page__label-1">Roadmap Term Tabs</label>
-            <div className="term-tabs-row">
-              {plannedTerms.map((term, idx) => (
-                <button key={idx} type="button" onClick={() => setActiveTermIndex(idx)} className={`term-tab-btn ${idx === activeTermIndex ? 'active' : ''}`}>
-                  {term.termName} ({term.courses.length})
-                </button>
-              ))}
-              {!isReadOnly && (
-                <button type="button" onClick={handleAddTermToRoadmap} className="btn btn--secondary btn--xs">+ Add Term</button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="active-term-bar">
-          <div className="active-term-selector">
-            <span className="active-term-label">Active Term:</span>
-            <select
-              className="grad-select-control graduation-plans-page__select-1"
-              
-              value={activeTerm.termName}
-              disabled={isReadOnly}
-              onChange={(e) => {
-                const val = e.target.value;
-                const usedTermNames = plannedTerms.map((t, i) => i === activeTermIndex ? null : t.termName);
-                if (usedTermNames.includes(val)) {
-                  showAlert('Duplicate Term', 'This term is already selected.');
-                  return;
-                }
-                const updated = [...plannedTerms];
-                let season = 'WINTER';
-                if (val.toLowerCase().includes('spring')) season = 'SPRING';
-                else if (val.toLowerCase().includes('summer')) season = 'SUMMER';
-                updated[activeTermIndex].termName = val;
-                updated[activeTermIndex].termSeason = season;
-                setPlannedTerms(updated);
-              }}
-            >
-              {availableTermNames.map((tName) => (
-                <option key={tName} value={tName}>{tName}</option>
-              ))}
-            </select>
-          </div>
-          <div className="active-term-metrics">
-            <span className="badge-hours">{activeTermTotalCredits} / {studentCreditLimit} Credits limit</span>
-            {!isReadOnly && plannedTerms.length > 1 && (
-              <button type="button" onClick={() => handleRemoveTerm(activeTermIndex)} className="btn btn--danger term-remove-btn">Remove Term</button>
-            )}
-          </div>
-        </div>
-
-        <div className="grad-modal-split-grid graduation-plans-page__div-6">
-          {!isReadOnly && (
-            <div className="course-bank-panel">
-              <h4>Remaining Courses Bank</h4>
-              <input type="text" placeholder="Search remaining courses..." value={courseSearch} onChange={(e) => setCourseSearch(e.target.value)} className="grad-search-input"/>
-              <div className="course-list-scroll graduation-plans-page__div-7">
-                {remainingCatalogCourses.length === 0 ? (
-                  <p className="bank-placeholder graduation-plans-page__p-2">No remaining courses available.</p>
-                ) : (
-                  remainingCatalogCourses.map((c) => (
-                    <div key={c._id} className="catalog-course-card">
-                      <div>
-                        <strong>{c.courseCode}</strong>
-                        <span className="sub-text">{c.courseName} • {c.creditHours || 4} cr | Seasons: {(c.offeringSeason || []).join(', ') || 'Any'}</span>
-                      </div>
-                      <button type="button" className="btn btn--secondary btn--xs" onClick={() => handleAddCourseToActiveTerm(c)}>+ Add</button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="mapped-term-panel graduation-plans-page__div-8" style={{ '--grid-column': isReadOnly ? '1 / span 2' : 'auto' }}>
-            <h4>Mapped in {activeTerm.termName} ({activeTerm.termSeason})</h4>
-            <div className="course-list-scroll graduation-plans-page__div-9">
-              {activeTerm.courses.length === 0 ? (
-                <div className="mapped-empty-box graduation-plans-page__div-10">No courses mapped to this term.</div>
-              ) : (
-                activeTerm.courses.map((tc) => (
-                  <div key={tc.courseId} className="mapped-course-card">
-                    <div className="mapped-course-header">
-                      <strong>{tc.courseCode}</strong>
-                      {!isReadOnly && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCourseFromTerm(activeTermIndex, tc.courseId)}
-                          className="remove-course-btn"
-                          title="Remove course"
-                        >
-                          {trashIconSvg}
-                        </button>
-                      )}
-                    </div>
-                    <span className="sub-text graduation-plans-page__span-1">{tc.creditHours || 4} credits</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-
-        <StateConfirmDialog
-          state={dialogState}
-          onClose={() => setDialogState({ ...dialogState, isOpen: false })}
-          idPrefix="graduation-plan-dialog"
-          eyebrow="Graduation Plans"
-        />
+      <div className="grad-plans__row-actions">
+        {!plan && student && (
+          <button type="button" className="icon-btn" title="Create plan" aria-label={`Create a graduation plan for ${name}`} onClick={() => openNew(student)}>
+            <CreateIcon />
+          </button>
+        )}
+        {plan && (
+          <button
+            type="button"
+            className="icon-btn"
+            title={editable ? 'Edit plan' : 'View plan'}
+            aria-label={`${editable ? 'Edit' : 'View'} the graduation plan of ${name}`}
+            onClick={() => openPlan(plan)}
+          >
+            {editable ? <PenIcon /> : <EyeIcon />}
+          </button>
+        )}
+        {editable && (
+          <button type="button" className="icon-btn is-danger" title="Delete draft" aria-label={`Delete the draft plan of ${name}`} onClick={() => setToDelete(plan)}>
+            <TrashIcon />
+          </button>
+        )}
       </div>
     );
-  }
+  };
 
-  // ROSTER VIEW
+  const statusCell = (plan) => {
+    if (!plan) return <StatusText tone="muted">No plan yet</StatusText>;
+    const shown = displayStatus(plan);
+    return <StatusText tone={TONES[shown.tone] || 'muted'}>{shown.label}</StatusText>;
+  };
+
+  const studentColumns = [
+    { key: 'name', title: 'Student' },
+    { key: 'studentCode', title: 'Student ID', nowrap: true },
+    { key: 'major', title: 'Major and Semester', nowrap: true, render: (_, row) => `${row.student.major || 'CS'} · Semester ${row.student.currentSemester ?? '—'}` },
+    { key: 'status', title: 'Plan Status', nowrap: true, render: (_, row) => statusCell(row.plan) },
+    { key: 'credits', title: 'Remaining Credits', nowrap: true, render: (_, row) => (row.plan ? `${row.plan.totalRemainingCredits ?? 0} hrs` : '—') },
+    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => rowActions(row.plan, row.student, row.name) },
+  ];
+
+  const planColumns = [
+    { key: 'student', title: 'Student', render: (_, plan) => studentName(plan) },
+    { key: 'studentId', title: 'Student ID', nowrap: true, render: (_, plan) => plan.student?.studentId || '—' },
+    { key: 'plan', title: 'Plan', render: (_, plan) => planSummary(plan).headline },
+    { key: 'submitted', title: 'Submitted', nowrap: true, render: (_, plan) => formatDate(plan.submittedOn || plan.submittedAt) },
+    { key: 'status', title: 'Status', nowrap: true, render: (_, plan) => statusCell(plan) },
+    { key: 'actions', title: 'Actions', nowrap: true, render: (_, plan) => rowActions(plan, null, studentName(plan)) },
+  ];
+
+  const filterOptions = tab === 'students' ? STATUS_OPTIONS : STATUS_OPTIONS.slice(1);
+  const labelOf = (value) => STATUS_OPTIONS.find((o) => o.value === value)?.label || value;
+  const canApply = JSON.stringify([...draft].sort()) !== JSON.stringify([...statuses].sort());
+  const activeCount = (term ? 1 : 0) + statuses.length;
+  const hasFilters = activeCount > 0;
+  const clearAll = () => {
+    setSearch('');
+    setStatuses([]);
+    setDraft([]);
+  };
+
   return (
-    <div className="extra-hours-container graduation-plans-page__div-12">
-      <div className="extra-hours-header graduation-plans-page__div-13">
-        <h2>Student Graduation Plans Dashboard</h2>
-        <p>Create plans for your senior advising students, then follow the plans you have submitted below.</p>
+    <div className="admin-users">
+      <div className="grad-plans__tabs" role="tablist" aria-label="Graduation plan lists">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`chip${tab === key ? ' is-active' : ''}`}
+            onClick={() => changeTab(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      <section className="admin-students__filters admin-students__filters--students filter-bar" aria-label="Graduation plan filters">
+      <section className="slot-requests__filters filter-bar" aria-label="Graduation plan filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="graduation-plan-search">Search</label>
           <input
             id="graduation-plan-search"
             type="search"
-            placeholder="Search by student ID or name..."
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Student ID or name"
+            autoComplete="off"
           />
         </div>
-
         <div className="filter-bar__actions">
-          <FilterTrigger count={selectedStatuses.length} onClick={() => setIsFilterPanelOpen(true)}/>
+          <FilterTrigger count={activeCount} onClick={() => { setDraft([...statuses]); setFiltersOpen(true); }} />
         </div>
       </section>
 
-      {(searchQuery.trim() || selectedStatuses.length > 0) && (
-        <div className="active-filters">
-          {searchQuery.trim() && (
+      <FilterDrawer
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        groups={[{ key: 'status', label: 'Plan Status', options: filterOptions }]}
+        selected={{ status: draft }}
+        onToggle={(_, value) => setDraft((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]))}
+        onApply={() => { setStatuses(draft); setFiltersOpen(false); }}
+        onClear={() => setDraft([])}
+        canApply={canApply}
+      />
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {term && (
             <span className="active-filters__chip">
-              Search: {searchQuery.trim()}
-              <button type="button" aria-label="Remove search filter" onClick={() => setSearchQuery('')}>×</button>
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search" onClick={() => setSearch('')}>×</button>
             </span>
           )}
-          {selectedStatuses.map((status) => (
-            <span key={status} className="active-filters__chip">
-              Status: {status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}
-              <button type="button" aria-label={`Remove status filter ${status === 'NO_PLAN' ? 'No plan yet' : statusLabel(status)}`} onClick={() => setSelectedStatuses(selectedStatuses.filter((item) => item !== status))}>×</button>
+          {statuses.map((value) => (
+            <span key={value} className="active-filters__chip">
+              Status: {labelOf(value)}
+              <button type="button" aria-label={`Remove status filter ${labelOf(value)}`} onClick={() => setStatuses(statuses.filter((v) => v !== value))}>×</button>
             </span>
           ))}
-          <button type="button" className="active-filters__clear" onClick={clearFilters}>
-            Clear All
-          </button>
+          <button type="button" className="active-filters__clear" onClick={clearAll}>Clear All</button>
         </div>
       )}
 
-      {error && <div className="admin-alert-error">{error}</div>}
-
-      {/* TABLE 1: Eligible Advising Students Roster */}
-      <div className="gp-section">
-        <div className="gp-section-head">
-          <h3 className="gp-section-title">Eligible senior advising students ({adviseeRows.length})</h3>
-          <p className="gp-section-sub">Start a graduation plan, or continue one that is still a draft.</p>
+      <MessageSlot inline />
+      {error ? (
+        <div className="admin-users__load-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="admin-users__action" onClick={load}>Try Again</button>
         </div>
-        <div className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Major and semester</th>
-                <th>Plan status</th>
-                <th>Remaining credits</th>
-                <th className="text-right graduation-plans-page__th-1">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan="5" className="text-center">Loading eligible seniors roster...</td></tr>
-              ) : adviseeRows.length === 0 ? (
-                <tr>
-                  <td colSpan="5">
-                    <div className="empty-state-box">
-                      <p className="graduation-plans-page__p-3">No eligible senior advising students found.</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                adviseeRows.map((row) => {
-                  const planStatus = row.planStatus;
-                  const hasDraft = planStatus === 'DRAFT';
-                  const isSubmittedOrLocked = planStatus && planStatus !== 'NO_PLAN' && !hasDraft;
-                  let actionLabel = 'Create Plan';
-                  let actionClassName = 'btn btn--primary';
-                  if (hasDraft) { actionLabel = 'Edit Plan'; actionClassName = 'btn btn--secondary'; }
-                  else if (isSubmittedOrLocked) { actionLabel = 'View Plan'; actionClassName = 'btn btn--secondary'; }
+      ) : loading ? (
+        <div className="admin-users__loading">Loading graduation plans…</div>
+      ) : tab === 'students' ? (
+        <Table
+          columns={studentColumns}
+          data={visibleStudents}
+          keyField="id"
+          emptyMessage={hasFilters ? 'No students match the current search and filters.' : 'No eligible senior advising students found.'}
+          rowTitle={(row) => `Open the graduation plan of ${row.name}`}
+          onRowClick={openRow}
+        />
+      ) : (
+        <Table
+          columns={planColumns}
+          data={visiblePlans}
+          keyField="_id"
+          emptyMessage={hasFilters ? 'No graduation plans match the current search and filters.' : 'No graduation plans yet. Create one from the Eligible students tab.'}
+          rowTitle={(plan) => `Open the graduation plan of ${studentName(plan)}`}
+          onRowClick={openPlan}
+        />
+      )}
 
-                  return (
-                    <tr key={row.studentId} className="clickable-row" onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)} title={`Click to ${actionLabel.toLowerCase()}`}>
-                      <td>
-                        <strong>{row.studentName}</strong>
-                        <span className="sub-text">ID: {row.studentCode}</span>
-                      </td>
-                      <td>{row.major} • Sem {row.semester}</td>
-                      <td>
-                        {planStatus === 'NO_PLAN'
-                          ? <span className="gp-status gp-status--draft">No plan yet</span>
-                          : <span className={`gp-status gp-status--${displayStatus(row.plan).tone}`}>{displayStatus(row.plan).label}</span>}
-                      </td>
-                      <td>{row.plan ? `${row.plan.totalRemainingCredits} credits` : '—'}</td>
-                      <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" className={[actionClassName, 'advisor-graduation-plans-page__table-action-button'].filter(Boolean).join(' ')}  onClick={() => handleOpenBuilderForStudent(row.studentObj, row.plan)}>
-                          {actionLabel}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Req. 110: the plans I submitted, with the Coordinator's decision on each */}
-      <SubmittedPlansView
-        role="ADVISOR"
-        embedded
-        title="My submitted graduation plans"
-        subtitle="The graduation plans you submitted, and the Coordinator's decision on each."
-        refreshSignal={submittedRefresh}
-      />
-
-      {/* Add Filter Side Panel */}
-      <FilterDrawer
-        isOpen={isFilterPanelOpen}
-        onClose={handleCloseFilterPanel}
-        groups={planStatusFilterGroups}
-        selected={{ planStatus: draftStatuses }}
-        onToggle={handleDrawerToggle}
-        onApply={handleApplyStatuses}
-        onClear={handleClearStatusesDraft}
-        canApply={canApplyStatuses}
-      />
-
-      <StateConfirmDialog
-        state={dialogState}
-        onClose={() => setDialogState({ ...dialogState, isOpen: false })}
-        idPrefix="graduation-plan-dialog"
-        eyebrow="Graduation Plans"
-      />
+      {toDelete && (
+        <ConfirmDialog
+          idPrefix="plan-delete"
+          eyebrow="Graduation Plans"
+          title="Delete this draft plan?"
+          description={`The draft graduation plan of ${studentName(toDelete)} will be permanently removed. This cannot be undone.`}
+          tone="danger"
+          confirmLabel={deleting ? 'Deleting…' : 'Delete Plan'}
+          busy={deleting}
+          onCancel={() => setToDelete(null)}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }
