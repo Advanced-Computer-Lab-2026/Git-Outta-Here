@@ -187,6 +187,7 @@ Details: [requests.md](requests.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
+| GET | `/api/slot-changes/my-requests/:id` | STUDENT | service `getRequestDetails` (a student opens only their own request; otherwise 404) |
 | GET | `/api/slot-changes/advising-requests` | ADVISOR, COORDINATOR | `listAdvisingRequests` |
 | GET | `/api/slot-changes/advising-requests/:id` | ADVISOR, COORDINATOR | `inline handler` |
 | POST | `/api/slot-changes/advising-requests/:id/decision` | ADVISOR, COORDINATOR | `inline handler` |

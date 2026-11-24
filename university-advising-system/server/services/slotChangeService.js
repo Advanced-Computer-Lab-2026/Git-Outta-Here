@@ -217,6 +217,16 @@ async function findScheduleDoc(studentId, termDoc) {
  * Coordinators see every request.
  */
 async function assertActorMayAccess(request, actor) {
+  // A student may open only their own request (Req. 41): the timetable view of its slots.
+  if (actor && actor.role === 'STUDENT') {
+    const own = await Student.findOne({ user: actor.id, _id: request.student }).select('_id').lean();
+    if (!own) {
+      const error = new Error('Slot change request not found');
+      error.statusCode = 404;
+      throw error;
+    }
+    return;
+  }
   if (!actor || actor.role !== 'ADVISOR') return;
   const advisor = await Advisor.findOne({ user: actor.id }).select('_id').lean();
   const student = await Student.findById(request.student).select('advisor').lean();

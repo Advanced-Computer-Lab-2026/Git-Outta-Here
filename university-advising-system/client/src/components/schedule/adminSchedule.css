@@ -414,6 +414,9 @@
   position: absolute;
   top: 20px;
   right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Icon button: same look as the icon buttons on the coordinator Advisors page. */

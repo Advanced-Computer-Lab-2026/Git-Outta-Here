@@ -1,17 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
-import Table from '../common/Table/Table';
-import SlotChangeStatus from '../common/SlotChangeRequests/SlotChangeStatus';
-import SlotRequestDetailsModal from '../common/SlotChangeRequests/SlotRequestDetailsModal';
+import { profileService } from '../../services/profileService';
+import { HistoryIcon, PendingIcon } from '../common/Icons/Icons';
 import '../../pages/administrator/adminStudents.css';
 import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
 import './WeeklySchedule.css';
-import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import ScheduleGrid, { scheduleCardTitle } from './ScheduleGrid';
 import DownloadScheduleButton from './DownloadScheduleButton';
 import Message from '../common/Message/Message';
@@ -26,15 +24,6 @@ const UI = {
   font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
-function formatDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-
-
 /**
  * accountLook: use the student's own page look (no titles, card with the term heading) for a staff page too.
  * cardAction: content shown at the card's top right, where the student's download icon sits (for example
@@ -44,35 +33,38 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const auth = useAuth() || {};
   const user = auth.user || {};
   const params = useParams();
+  const navigate = useNavigate();
   const studentId = studentIdOverride || params?.studentId || user?.studentId;
 
   const [schedule, setSchedule] = useState(null);
   const [mySlots, setMySlots] = useState([]);
   const [slotToChange, setSlotToChange] = useState(null);
   const [preferenceNote, setPreferenceNote] = useState('');
-  const [slotToWithdraw, setSlotToWithdraw] = useState(null);
-  const [selectedDetailRequest, setSelectedDetailRequest] = useState(null);
+  const [workflowStatus, setWorkflowStatus] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [deadlinePassed, setDeadlinePassed] = useState(false);
   const { showToast } = useToast();
   const isStudent = user?.role === 'student';
 
-  useEffect(() => {
-    setLoading(true);
-    setError('');
-    setSchedule(null);
-
+  // Loads the schedule (and, for a student, their slot change requests). A refresh after a request keeps the card on
+  // screen; the first load shows the loading state.
+  const fetchAll = useCallback((initial) => {
+    if (initial) {
+      setLoading(true);
+      setError('');
+      setSchedule(null);
+    }
     if (!studentId) {
       setLoading(false);
       return;
     }
-
     scheduleService
       .getWeeklySchedule(studentId)
       .then((r) => {
         const data = r.data || r;
         setSchedule(data);
+        setError('');
         if (data.advisingDeadline) {
           setDeadlinePassed(new Date() > new Date(data.advisingDeadline));
         }
@@ -86,6 +78,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       scheduleService.getMySlotRequests().then((r) => setMySlots(r.data || r)).catch(console.error);
     }
   }, [studentId, isStudent]);
+
+  useEffect(() => {
+    fetchAll(true);
+  }, [fetchAll]);
+
+  // The student's own status tells a reopened schedule from one that was never ready: both are drafts to the student.
+  useEffect(() => {
+    if (!error || !isStudent) return;
+    profileService.getMyProfile().then((env) => setWorkflowStatus(env?.data?.user?.scheduleStatus || '')).catch(() => {});
+  }, [error, isStudent]);
 
   const courseNameMap = useMemo(() => {
     const map = new Map();
@@ -101,77 +103,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     });
     return map;
   }, [schedule]);
-
-  const slotRequestColumns = [
-    {
-      key: 'courseName',
-      title: 'Course Name',
-      minWidth: 160,
-      render: (val, row) => {
-        const name =
-          row.courseName ||
-          courseNameMap.get((row.courseCode || '').replace(/\s+/g, '').toUpperCase()) ||
-          row.courseCode;
-        const showSub = name && row.courseCode && name !== row.courseCode;
-        return (
-          <div className="weekly-schedule__div-1">
-            <span className="weekly-schedule__span-1">{name}</span>
-            {showSub && (
-              <span className="weekly-schedule__span-2">
-                {row.courseCode}
-              </span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      key: 'componentType',
-      title: 'Component',
-      minWidth: 120,
-      render: (val) => (
-        <span className="weekly-schedule__span-3">
-          {val || '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      title: 'Status',
-      minWidth: 130,
-      render: (val) => <SlotChangeStatus status={val}/>,
-    },
-    {
-      key: 'createdAt',
-      title: 'Date',
-      minWidth: 130,
-      render: (val, row) => (
-        <span className="weekly-schedule__span-4">
-          {formatDate(val || row.submittedAt)}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      title: 'Action',
-      minWidth: 120,
-      render: (_, req) =>
-        req.status === 'Pending' ? (
-          <button
-            type="button"
-            className="coordinator-advisor__action coordinator-advisor__action--remove"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSlotToWithdraw(req);
-            }}
-          >
-            Withdraw
-          </button>
-        ) : (
-          <span className="weekly-schedule__span-5">—</span>
-        ),
-    },
-  ];
 
   if (loading) {
     return <div className="admin-schedule__state">{embedded ? 'Loading…' : 'Loading schedule…'}</div>;
@@ -198,11 +129,23 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       );
     }
     if (/not yet available|not available/i.test(error)) {
-      return (
-        <Message variant="error" title="Schedule not ready yet">
-          {adminView || !isStudent
-            ? 'The draft is still being prepared. It becomes visible to the student once an advisor marks it ready for review.'
-            : 'Your advisor is still preparing your draft. It appears here once they mark it ready for review, and you will get a notification.'}
+      if (adminView || !isStudent) {
+        return (
+          <Message variant="error" title="Schedule not ready yet">
+            The draft is still being prepared. It becomes visible to the student once an advisor marks it ready for review.
+          </Message>
+        );
+      }
+      // A schedule that was reopened is a draft again, so it is hidden until it is marked ready for review once more.
+      return workflowStatus === 'Reopened' ? (
+        <Message variant="error" title="Your schedule is a draft again">
+          Your advisor reopened your schedule, so it is a draft again and hidden while it is updated. It appears here once your
+          advisor marks it ready for review again, and you will get a notification.
+        </Message>
+      ) : (
+        <Message variant="error" title="Your schedule is still a draft">
+          Your advisor is still preparing your schedule. It appears here once they mark it ready for review, and you will get a
+          notification.
         </Message>
       );
     }
@@ -230,19 +173,30 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     return undefined;
   };
 
+  // An advising student's slot change requests are on their own page, opened from the card.
+  const showHistory = isStudent && user?.studentType === 'ADVISING';
+  const historyIcon = showHistory ? (
+    <button type="button" className="icon-btn" title="Slot change requests" aria-label="Open my slot change requests" onClick={() => navigate('/student/slot-changes')}>
+      <HistoryIcon />
+    </button>
+  ) : null;
+
   const scheduleCard = (
     <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
-      {studentView && !cardAction && canAccept && (
+      {studentView && !cardAction && (canAccept || (showHistory && !showDownload)) && (
         <div className="weekly-schedule__card-tools no-print">
-          <button type="button" onClick={acceptSchedule} className="weekly-schedule__button-3">
-            Accept Schedule
-          </button>
+          {canAccept && (
+            <button type="button" onClick={acceptSchedule} className="weekly-schedule__button-3">
+              Accept Schedule
+            </button>
+          )}
+          {historyIcon}
         </div>
       )}
-      {studentView && !cardAction && showDownload && <DownloadScheduleButton title={studentTitle} slots={schedule.slots || []} courseNames={courseNameMap} />}
+      {studentView && !cardAction && showDownload && <DownloadScheduleButton title={studentTitle} slots={schedule.slots || []} courseNames={courseNameMap} extra={historyIcon} />}
       {studentView && (
         <h3 className={`admin-schedule__calendar-title weekly-schedule__h3-1${canAccept && !cardAction ? ' weekly-schedule__title--with-action' : ''}`}>
           {studentTitle}
@@ -257,17 +211,28 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
           const hasPendingRequest = mySlots.some((r) => r.status === 'Pending'
             && norm(r.courseCode) === norm(slot.courseCode)
             && String(r.componentType || '').toLowerCase() === String(slot.componentType || '').toLowerCase());
+          const canRequest = isStudent && user?.studentType === 'ADVISING' && schedule?.scheduleStatus === 'Ready for Student Review' && !deadlinePassed;
+          if (!canRequest) return null;
+          // A request waiting for the advisor turns the swap icon into the pending icon; once it is answered (approved, rejected
+          // or withdrawn) the swap icon is back, and the slot has changed only when it was approved.
+          if (hasPendingRequest) {
+            return (
+              <span
+                className="no-print weekly-schedule__request-change-btn weekly-schedule__request-pending"
+                role="img"
+                aria-label={`The slot change request for ${slot.courseCode || 'this course'} is waiting for your advisor`}
+                title="Waiting for your advisor"
+              >
+                <PendingIcon />
+              </span>
+            );
+          }
           return (
-          isStudent &&
-          user?.studentType === 'ADVISING' &&
-          schedule?.scheduleStatus === 'Ready for Student Review' &&
-          !deadlinePassed ? (
             <button
               type="button"
               className="no-print icon-btn weekly-schedule__request-change-btn"
               aria-label={`Request a slot change for ${slot.courseCode || 'this course'}`}
-              title={hasPendingRequest ? 'A request for this slot is already waiting for your advisor' : 'Request a slot change'}
-              disabled={hasPendingRequest}
+              title="Request a slot change"
               onClick={(e) => {
                 e.stopPropagation();
                 setSlotToChange(slot);
@@ -282,7 +247,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                 <path d="M16 12l4 4-4 4" />
               </svg>
             </button>
-          ) : null
           );
         }}
       />
@@ -311,38 +275,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       )}
 
       {scheduleCard}
-
-      {isStudent && (user?.studentType === 'ADVISING' || mySlots.length > 0) && (
-        <div className="admin-students no-print weekly-schedule__div-8">
-          <header className="admin-students__heading">
-            <p>Petitions</p>
-            <div className="weekly-schedule__div-9">
-              <h2>My Slot Change Requests</h2>
-              {mySlots.length > 0 && (
-                <span className="weekly-schedule__span-6">
-                  · {mySlots.length} {mySlots.length === 1 ? 'Request' : 'Requests'}
-                </span>
-              )}
-            </div>
-          </header>
-          <Table
-            columns={slotRequestColumns}
-            data={mySlots}
-            keyField="_id"
-            className="data-table--card"
-            onRowClick={(row) =>
-              setSelectedDetailRequest({
-                ...row,
-                courseName:
-                  row.courseName ||
-                  courseNameMap.get((row.courseCode || '').replace(/\s+/g, '').toUpperCase()) ||
-                  row.courseCode,
-              })
-            }
-            emptyMessage="No slot change requests submitted yet."
-          />
-        </div>
-      )}
 
       {slotToChange && (
         <div className="weekly-schedule__div-10">
@@ -376,7 +308,8 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                       preferenceNote,
                     });
                     setSlotToChange(null);
-                    window.location.reload();
+                    showToast('success', 'Your advisor will answer it. You can follow it in your slot change requests.', 'Request sent');
+                    fetchAll(false);
                   } catch (err) {
                     showToast('error', err.response?.data?.message || 'The slot-change request could not be sent. Try again in a moment.');
                   }
@@ -390,40 +323,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         </div>
       )}
 
-      {slotToWithdraw && (
-        <ConfirmDialog
-          idPrefix="withdraw-slot-request"
-          eyebrow="Slot Change Request"
-          title="Withdraw request?"
-          description={(
-            <>
-              Are you sure you want to withdraw your request for <strong>{slotToWithdraw.courseCode} ({slotToWithdraw.componentType})</strong>? This action cannot be undone.
-            </>
-          )}
-          tone="danger"
-          confirmLabel="Withdraw"
-          onCancel={() => setSlotToWithdraw(null)}
-          onConfirm={async () => {
-            try {
-              await scheduleService.withdrawSlotRequest(slotToWithdraw._id);
-              setSlotToWithdraw(null);
-              window.location.reload();
-            } catch (err) {
-              showToast('error', err.response?.data?.message || 'The request could not be withdrawn. Try again in a moment.');
-            }
-          }}
-        />
-      )}
-
-      <SlotRequestDetailsModal
-        isOpen={Boolean(selectedDetailRequest)}
-        onClose={() => setSelectedDetailRequest(null)}
-        request={selectedDetailRequest}
-        onWithdraw={(req) => {
-          setSelectedDetailRequest(null);
-          setSlotToWithdraw(req);
-        }}
-      />
     </div>
   );
 }

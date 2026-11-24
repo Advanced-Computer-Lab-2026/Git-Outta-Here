@@ -327,3 +327,11 @@
 .weekly-schedule__root.weekly-schedule__root.is-embedded {
   padding-bottom: 0;
 }
+
+/* The pending icon replaces the swap icon while the advisor has not answered the request. */
+.weekly-schedule__request-pending {
+  display: grid;
+  place-items: center;
+  color: #6d5e0f;
+  cursor: default;
+}

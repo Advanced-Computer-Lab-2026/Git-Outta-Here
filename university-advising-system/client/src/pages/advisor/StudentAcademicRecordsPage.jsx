@@ -184,7 +184,8 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
 
   // The top bar reads "Academic Records · <student name> (Cumulative GPA: n)" for staff, and the GPA alone for a student.
   const gpaLabel = summary ? `Cumulative GPA: ${summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}` : '';
-  usePageTitleSuffix(isStudentViewer ? gpaLabel : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
+  // A student's top bar reads "My Academic Records (Cumulative GPA: n)".
+  usePageTitleSuffix(isStudentViewer ? (gpaLabel ? { full: `My Academic Records (${gpaLabel})` } : '') : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
 
   return (
     <div className="student-academic-records-page">

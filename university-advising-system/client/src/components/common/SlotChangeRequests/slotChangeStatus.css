@@ -1,5 +1,5 @@
 /* Slot change status: coloured text with a dot, the same colours as StatusText everywhere else.
-   Pending waits (olive), Approved is done (green), Rejected and Withdrawn are red. */
+   Pending and Withdrawn are olive, Approved is done (green), Rejected is red. */
 .slot-change-status {
   display: inline-flex;
   align-items: center;
@@ -18,7 +18,8 @@
   background: currentColor;
 }
 
-.slot-change-status.is-pending {
+.slot-change-status.is-pending,
+.slot-change-status.is-withdrawn {
   color: var(--color-primary);
 }
 
@@ -26,8 +27,7 @@
   color: var(--color-status-active);
 }
 
-.slot-change-status.is-rejected,
-.slot-change-status.is-withdrawn {
+.slot-change-status.is-rejected {
   color: var(--color-danger-strong);
 }
 

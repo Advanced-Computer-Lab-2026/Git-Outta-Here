@@ -16,6 +16,8 @@ import SetupPasswordPage from '../pages/auth/SetupPasswordPage';
 
 // Student Pages
 import StudentDashboard from '../pages/student/StudentDashboard';
+import StudentSlotChangesPage from '../pages/student/StudentSlotChangesPage';
+import StudentSlotChangeDetailsPage from '../pages/student/StudentSlotChangeDetailsPage';
 import ProfilePage from '../pages/student/ProfilePage';
 import CoursesPage from '../pages/student/CoursesPage';
 import TranscriptPage from '../pages/student/TranscriptPage';
@@ -106,6 +108,8 @@ export default function AppRoutes() {
           <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
           <Route path="/student/academic-records" element={<StudentLayout><StudentAcademicRecordsView studentId="me" /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
+          <Route path="/student/slot-changes" element={<StudentLayout><StudentSlotChangesPage /></StudentLayout>} />
+          <Route path="/student/slot-changes/:requestId" element={<StudentLayout><StudentSlotChangeDetailsPage /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
           <Route path="/student/swaps/request" element={<StudentLayout><StudentRequestSwap /></StudentLayout>} />
           <Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />

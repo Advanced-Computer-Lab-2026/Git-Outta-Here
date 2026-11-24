@@ -94,3 +94,22 @@ export const PlusIcon = ({ size = 16 }) => (
     <path d="M5 12h14" />
   </svg>
 );
+
+// A circular arrow around a clock hand: history (the student's slot change requests).
+export const HistoryIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <polyline points="3 4 3 9 8 9" />
+    <polyline points="12 7 12 12 15 14" />
+  </svg>
+);
+
+// A circle with three dots: a request that is waiting for an answer.
+export const PendingIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="8" cy="12" r="1" fill="currentColor" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+    <circle cx="16" cy="12" r="1" fill="currentColor" />
+  </svg>
+);

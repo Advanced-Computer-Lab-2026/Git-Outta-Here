@@ -54,6 +54,9 @@ function getPageTitle(pathname) {
   if (pathname === '/student/profile') return 'My Profile';
   if (pathname === '/student/notifications') return 'Notifications';
   if (pathname === '/student/schedule') return 'My Weekly Schedule';
+  if (pathname === '/student/academic-records') return 'My Academic Records';
+  if (pathname === '/student/slot-changes') return 'Slot Change Requests';
+  if (/^\/student\/slot-changes\/[^/]+$/.test(pathname)) return 'Slot Change Request Details';
   if (/^\/student\/registered-courses\/[^/]+/.test(pathname)) return 'Registered Course Details';
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
   if (pathname === '/student/swaps') return 'Schedule Swap Requests';
@@ -70,6 +73,8 @@ const studentShellConfig = {
   profilePath: '/student/profile',
   getNavigationGroups: (user) => (isAdvising(user) ? advisingNavigationGroups : normalNavigationGroups),
   isItemActive: (pathname, item) => {
+    // The slot change requests are opened from the weekly schedule card, so Weekly Schedule stays highlighted.
+    if (pathname.startsWith('/student/slot-changes')) return item.to === '/student/schedule';
     if (item.to === '/student/dashboard') return pathname === '/student/dashboard';
     if (item.to === '/student/wallet') return pathname === '/student/wallet' || pathname === '/student/finances';
     return pathname === item.to || pathname.startsWith(`${item.to}/`);

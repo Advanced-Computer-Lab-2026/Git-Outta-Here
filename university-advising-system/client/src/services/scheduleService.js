@@ -38,6 +38,8 @@ export const scheduleService = {
 
   // Req. 40, 41, 42 — My Slots
   getMySlotRequests: async () => (await api.get('/schedules/slots/my')).data,
+  // Req. 41: one of the student's own requests with the timetable details (current slot, alternatives, approved slot).
+  getMySlotRequestDetails: async (requestId) => (await api.get(`/slot-changes/my-requests/${requestId}`)).data?.data || null,
   withdrawSlotRequest: async (id) => (await api.patch(`/schedules/slots/${id}/withdraw`)).data,
 
   // ==========================================
