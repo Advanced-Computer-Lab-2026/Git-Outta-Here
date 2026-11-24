@@ -557,6 +557,9 @@
     "status": "ACTIVE",
     "recommendedSemester": [
       7
+    ],
+    "offeringSeason": [
+      "Winter"
     ]
   },
   {
@@ -576,6 +579,9 @@
     "status": "ACTIVE",
     "recommendedSemester": [
       7
+    ],
+    "offeringSeason": [
+      "Winter"
     ]
   },
   {
@@ -597,6 +603,9 @@
     "status": "ACTIVE",
     "recommendedSemester": [
       7
+    ],
+    "offeringSeason": [
+      "Winter"
     ]
   },
   {
@@ -616,6 +625,9 @@
     "status": "ACTIVE",
     "recommendedSemester": [
       7
+    ],
+    "offeringSeason": [
+      "Winter"
     ]
   },
   {
@@ -852,8 +864,8 @@
       3,
       4
     ],
-    "lectureHours": 4,
-    "tutorialHours": 0,
+    "lectureHours": 0,
+    "tutorialHours": 4,
     "labHours": 0
   },
   {
@@ -883,8 +895,8 @@
       3,
       4
     ],
-    "lectureHours": 4,
-    "tutorialHours": 0,
+    "lectureHours": 0,
+    "tutorialHours": 4,
     "labHours": 0
   },
   {
@@ -915,8 +927,8 @@
       3,
       4
     ],
-    "lectureHours": 4,
-    "tutorialHours": 0,
+    "lectureHours": 0,
+    "tutorialHours": 4,
     "labHours": 0
   },
   {
@@ -948,8 +960,8 @@
       3,
       4
     ],
-    "lectureHours": 4,
-    "tutorialHours": 0,
+    "lectureHours": 0,
+    "tutorialHours": 4,
     "labHours": 0
   },
   {

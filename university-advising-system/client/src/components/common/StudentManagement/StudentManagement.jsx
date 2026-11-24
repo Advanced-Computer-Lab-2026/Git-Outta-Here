@@ -6,6 +6,7 @@ import SearchBar from '../SearchBar/SearchBar';
 import Filter from '../Filter/Filter';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import StatusBadge from '../StatusBadge/StatusBadge';
+import { useSessionState } from '../../../hooks/useSessionState';
 import {
   formatAcademicStanding,
   formatStudentType,
@@ -77,9 +78,12 @@ export default function StudentManagement({ role }) {
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [modalFilters, setModalFilters] = useState(INITIAL_OPTIONAL_FILTERS);
+  // Search and applied filters are kept for this tab, so opening a student and coming back shows the same list.
+  const [searchQuery, setSearchQuery] = useSessionState(`students:${role}:search`, '');
+  const [filters, setFilters] = useSessionState(`students:${role}:filters`, INITIAL_FILTERS);
+  const [modalFilters, setModalFilters] = useState(() =>
+    OPTIONAL_FILTER_KEYS.reduce((acc, key) => ({ ...acc, [key]: [...(filters[key] || [])] }), {})
+  );
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [observedOptions, setObservedOptions] = useState({
     workflowStatus: [],
@@ -110,8 +114,9 @@ export default function StudentManagement({ role }) {
   useEffect(() => {
     const initData = async () => {
       try {
+        // Starts from the saved filters, if any.
         const [, advisorData] = await Promise.all([
-          loadStudents(),
+          loadStudents(filters),
           studentService.getAllAdvisors(),
         ]);
         setAdvisors(advisorData || []);
@@ -120,7 +125,7 @@ export default function StudentManagement({ role }) {
       }
     };
     initData();
-  }, [loadStudents]);
+  }, [loadStudents]); // eslint-disable-line react-hooks/exhaustive-deps -- load once with the saved filters
 
   const handleMainFilterChange = (key, value) => {
     const nextFilters = { ...filters, [key]: value };

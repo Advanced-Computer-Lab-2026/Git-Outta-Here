@@ -8,6 +8,7 @@ import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawe
 import { EXIT_EXAM_META, formatDate } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 // Req. 109: the exit exam requests advisors submit for the Coordinator to approve or reject. A row opens the request.
 // Pending requests come first, then the newest.
@@ -25,9 +26,9 @@ export default function CoordinatorExitExamRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [advisor, setAdvisor] = useState('');
+  const [search, setSearch] = useSessionState('coordinator:exitExams:search', '');
+  const [status, setStatus] = useSessionState('coordinator:exitExams:status', '');
+  const [advisor, setAdvisor] = useSessionState('coordinator:exitExams:advisor', '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
 

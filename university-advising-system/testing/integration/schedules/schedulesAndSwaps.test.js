@@ -105,7 +105,9 @@ describe('Req 34: swap destinations', () => {
     expect(groups).toContain('"2"');
     expect(groups).toContain('"3"');
     const own = await model('ScheduleTemplate').findOne({ major: 'CS', semester: 1, studyGroup: '2', term: 'Winter 2026' });
-    await model('ScheduleTemplate').create({ major: 'CS', semester: 1, studyGroup: '4', term: 'Winter 2026', slots: own.slots.slice(1) });
+    // Group 4 drops one whole course (all of its slots, e.g. both German tutorials), so its course set differs.
+    const dropped = own.slots[0].courseCode;
+    await model('ScheduleTemplate').create({ major: 'CS', semester: 1, studyGroup: '4', term: 'Winter 2026', slots: own.slots.filter((s) => s.courseCode !== dropped) });
     const again = await api.get('/api/schedules/64-20001/swap-eligible-groups', nadia);
     expect(JSON.stringify(again.body.data)).not.toContain('"4"');
   });
@@ -164,7 +166,8 @@ describe('Req 35-39: whole-schedule swaps', () => {
     expect(seen.body.data[0].requesterGroup).toBe('1');
     expect(seen.body.data[0].requesterSchedule.length).toBeGreaterThan(0);
     const text = JSON.stringify(seen.body);
-    for (const secret of ['Nadia', '64-20001', A.nadia.email, 'hassan']) expect(text).not.toContain(secret);
+    // Her full name, not the bare first name: an instructor on her schedule (AS 102, Dr. Nadia Soliman) shares it.
+    for (const secret of ['Nadia Hassan', '64-20001', A.nadia.email, 'hassan']) expect(text).not.toContain(secret);
     await model('SwapRequest').deleteOne({ _id: mine._id });
   });
 
@@ -181,7 +184,8 @@ describe('Req 35-39: whole-schedule swaps', () => {
     const original = sched.slots;
     try {
       expect((await api.get('/api/schedules/swaps/eligible', mona)).body.data).toHaveLength(1);
-      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { slots: original.slice(1) });
+      // Drop one whole course (all of its slots), so the viewer's course set differs.
+      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { slots: original.filter((s) => s.courseCode !== original[0].courseCode) });
       expect((await api.get('/api/schedules/swaps/eligible', mona)).body.data).toHaveLength(0);
       await model('ProcessedSchedule').updateOne({ _id: sched._id }, { slots: original });
       const requester = await model('Student').findOne({ studentId: '64-20001' });

@@ -70,6 +70,77 @@ describe('Req 22 / 23: create and view offerings', () => {
   });
 });
 
+describe('Req 22: slots per group follow the contact hours (one slot per 2 hours)', () => {
+  let tutOnly;
+  let tutOffering;
+  beforeAll(async () => {
+    tutOnly = await model('Course').create({
+      courseCode: 'OFFR 401', courseName: 'Tutorial Only Course', creditHours: 4, courseType: 'huma', faculty: 'MET', major: 'BOTH',
+      recommendedSemester: [1], offeringSeason: ['Winter'], prerequisites: [], lectureHours: 0, tutorialHours: 4, labHours: 0,
+    });
+  });
+
+  test('a 4-tutorial-hour course takes two tutorials in one group when the offering is created', async () => {
+    const res = await api.post('/api/offerings', admin, payload({
+      courseId: String(tutOnly._id),
+      slots: [
+        slot({ type: 'tutorial', day: 'Thursday', startTime: '08:15', endTime: '09:45', room: 'Z401' }),
+        slot({ type: 'tutorial', day: 'Thursday', startTime: '10:00', endTime: '11:30', room: 'Z401' }),
+      ],
+    }));
+    expect(res.status).toBe(201);
+    tutOffering = res.body.data;
+    expect(await model('CourseSlot').countDocuments({ offering: tutOffering._id, type: 'tutorial', groupNumber: 1 })).toBe(2);
+  });
+
+  test('a third tutorial in the same group is rejected, a tutorial in group 2 is accepted', async () => {
+    const third = await api.post(`/api/offerings/${tutOffering._id}/slots`, admin,
+      slot({ type: 'tutorial', day: 'Thursday', startTime: '11:45', endTime: '13:15', room: 'Z401' }));
+    expect(third.status).toBe(409);
+    const group2 = await api.post(`/api/offerings/${tutOffering._id}/slots`, admin,
+      slot({ type: 'tutorial', groupNumber: 2, day: 'Thursday', startTime: '11:45', endTime: '13:15', room: 'Z401' }));
+    expect(group2.status).toBe(201);
+  });
+
+  test('a lecture is rejected for a course with no lecture hours', async () => {
+    const res = await api.post(`/api/offerings/${tutOffering._id}/slots`, admin,
+      slot({ type: 'lecture', groupNumber: 2, day: 'Thursday', startTime: '13:45', endTime: '15:15', room: 'Z401' }));
+    expect(res.status).toBe(400);
+  });
+
+  test('moving a slot into a group that is already full is rejected', async () => {
+    const g2 = await model('CourseSlot').findOne({ offering: tutOffering._id, groupNumber: 2 });
+    const res = await api.put(`/api/offerings/${tutOffering._id}/slots/${g2._id}`, admin, { groupNumber: 1 });
+    expect(res.status).toBe(409);
+  });
+
+  test('a 2-lecture-hour course still allows only one lecture per group', async () => {
+    const res = await api.post('/api/offerings', admin, payload({
+      courseId: String((await model('Course').findOne({ courseCode: 'OFFR 102' }))._id),
+      slots: [
+        slot({ day: 'Thursday', startTime: '15:45', endTime: '17:15', room: 'Z402' }),
+        slot({ day: 'Wednesday', startTime: '15:45', endTime: '17:15', room: 'Z402' }),
+      ],
+    }));
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  test('the seeded German offerings give every group two tutorials and no lecture', async () => {
+    const german = await model('Course').find({ courseCode: /^DE \d{3}$/ }).lean();
+    expect(german.length).toBeGreaterThan(0);
+    for (const c of german) {
+      expect([c.lectureHours, c.tutorialHours, c.labHours]).toEqual([0, 4, 0]);
+      const off = await model('CourseOffering').findOne({ course: c._id });
+      if (!off) continue;
+      const slots = await model('CourseSlot').find({ offering: off._id }).lean();
+      expect(slots.some((s) => s.type !== 'tutorial')).toBe(false);
+      const perGroup = {};
+      slots.forEach((s) => { perGroup[s.groupNumber] = (perGroup[s.groupNumber] || 0) + 1; });
+      Object.values(perGroup).forEach((n) => expect(n).toBe(2));
+    }
+  });
+});
+
 describe('Req 25 / 26: update and delete', () => {
   const lecture = () => model('CourseSlot').findOne({ offering: offering._id, type: 'lecture' });
   const tutorial = () => model('CourseSlot').findOne({ offering: offering._id, type: 'tutorial' });

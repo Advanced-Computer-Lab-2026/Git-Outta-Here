@@ -5,6 +5,7 @@ import MessageSlot from '../../components/common/Toast/MessageSlot';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import './adminUsers.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -14,9 +15,9 @@ export default function UsersPage() {
   const [actionError, setActionError] = useState('');
   const [userToDeactivate, setUserToDeactivate] = useState(null);
   const [updatingUserId, setUpdatingUserId] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState('admin:users:search', '');
+  const [roleFilter, setRoleFilter] = useSessionState('admin:users:role', '');
+  const [statusFilter, setStatusFilter] = useSessionState('admin:users:status', '');
 
   const loadUsers = useCallback(async () => {
     setLoading(true);

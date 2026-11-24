@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 export function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
@@ -87,7 +88,9 @@ export default function NotificationsPage() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState('all');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
+  const [filter, setFilter] = useSessionState(`${pathname}:filter`, 'all');
 
   const role = String(user?.role || '').toLowerCase();
 

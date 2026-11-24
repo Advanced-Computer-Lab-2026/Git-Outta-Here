@@ -9,6 +9,7 @@ import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import { useToast } from '../../context/ToastContext';
 import '../administrator/adminUsers.css';
 import './coordinatorStudentDetails.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 // Req. 14: assign or reassign the advisor of an advising student, and see the advisor history.
 // Reassigning keeps the student's schedule, requests, plans and advisor history.
@@ -32,7 +33,7 @@ export default function AdvisorAssignmentPage() {
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSessionState('coordinator:advisorAssignment:search', '');
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
   const [assignError, setAssignError] = useState('');

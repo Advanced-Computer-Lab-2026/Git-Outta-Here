@@ -16,6 +16,7 @@ import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css'
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
 import '../../components/common/ExtraHours/extraHoursRequestDetails.css';
 import './studentExtraHours.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 // Coordinator decision label + tone (same wording as the advisor / coordinator pages).
 const DECISION_DISPLAY = {
@@ -80,8 +81,8 @@ export default function StudentFinancialHub({ mode }) {
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
   const [downloadingDocModal, setDownloadingDocModal] = useState(false);
   const [docModalError, setDocModalError] = useState(null);
-  const [recordFilter, setRecordFilter] = useState('ALL');
-  const [extraHoursFilter, setExtraHoursFilter] = useState('ALL');
+  const [recordFilter, setRecordFilter] = useSessionState('student:financial:records', 'ALL');
+  const [extraHoursFilter, setExtraHoursFilter] = useSessionState('student:financial:extraHours', 'ALL');
 
   // `loading` starts true, so only the first load shows the loading state; later refreshes update silently.
   // A request that fails is recorded in `failed` so the page shows an error instead of "no data".

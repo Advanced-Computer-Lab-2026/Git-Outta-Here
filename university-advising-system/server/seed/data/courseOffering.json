@@ -240,32 +240,8 @@
         "semester": 1
       },
       {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
         "major": "DMET",
         "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
-        "semester": 3
-      },
-      {
-        "major": "DMET",
-        "semester": 4
       }
     ],
     "publicationStatus": "published",
@@ -282,35 +258,11 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
         "semester": 2
       },
       {
         "major": "DMET",
-        "semester": 3
-      },
-      {
-        "major": "DMET",
-        "semester": 4
+        "semester": 2
       }
     ],
     "publicationStatus": "draft",
@@ -327,35 +279,11 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
         "semester": 3
       },
       {
         "major": "DMET",
-        "semester": 4
+        "semester": 3
       }
     ],
     "publicationStatus": "published",
@@ -372,31 +300,7 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
         "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
-        "semester": 3
       },
       {
         "major": "DMET",
@@ -420,32 +324,8 @@
         "semester": 1
       },
       {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
         "major": "DMET",
         "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
-        "semester": 3
-      },
-      {
-        "major": "DMET",
-        "semester": 4
       }
     ],
     "publicationStatus": "published",
@@ -462,35 +342,11 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
         "semester": 2
       },
       {
         "major": "DMET",
-        "semester": 3
-      },
-      {
-        "major": "DMET",
-        "semester": 4
+        "semester": 2
       }
     ],
     "publicationStatus": "draft",
@@ -507,35 +363,11 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
-        "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
         "semester": 3
       },
       {
         "major": "DMET",
-        "semester": 4
+        "semester": 3
       }
     ],
     "publicationStatus": "published",
@@ -552,31 +384,7 @@
     "eligibleGroups": [
       {
         "major": "CS",
-        "semester": 1
-      },
-      {
-        "major": "CS",
-        "semester": 2
-      },
-      {
-        "major": "CS",
-        "semester": 3
-      },
-      {
-        "major": "CS",
         "semester": 4
-      },
-      {
-        "major": "DMET",
-        "semester": 1
-      },
-      {
-        "major": "DMET",
-        "semester": 2
-      },
-      {
-        "major": "DMET",
-        "semester": 3
       },
       {
         "major": "DMET",

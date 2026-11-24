@@ -9,6 +9,8 @@ import Filter from '../../common/Filter/Filter';
 import Table from '../../common/Table/Table';
 import { prefetchStudent } from './useScheduleBuilder';
 import '../../../pages/administrator/adminStudents.css';
+import { useLocation } from 'react-router-dom';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 // Advising workflow statuses, copied from server/constants/statuses.js (ADVISING_WORKFLOW_STATUSES).
 const ADVISING_WORKFLOW_STATUSES = [
@@ -39,8 +41,10 @@ export default function AdviseePicker({ userRole, onOpen }) {
   const cacheKey = `${userRole}:${userKey}`;
   const [advisees, setAdvisees] = useState(() => adviseeCache[cacheKey] || []);
   const [loading, setLoading] = useState(!adviseeCache[cacheKey]);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '');
+  const [statusFilter, setStatusFilter] = useSessionState(`${pathname}:status`, '');
 
   // Loading rules carried over unchanged from the previous builder.
   const loadAdvisees = useCallback(async () => {

@@ -8,6 +8,7 @@ import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from './activityF
 import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../../../pages/administrator/adminUsers.css';
 import './scheduleActivityHistory.css';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 const EVENT_OPTIONS = [
   { label: 'All', value: '' },
@@ -88,10 +89,14 @@ export default function ScheduleActivityHistory({ role }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [search, setSearch] = useState(searchParams.get('q') || '');
-  const [action, setAction] = useState(searchParams.get('event') || '');
-  const [startDate, setStartDate] = useState(searchParams.get('from') || '');
-  const [endDate, setEndDate] = useState(searchParams.get('to') || '');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = location.pathname;
+  // Filters in the URL (a shared or bookmarked link) win; without any, the filters saved for this tab are used.
+  const fromUrl = (name) => (searchParams.toString() ? searchParams.get(name) || '' : undefined);
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '', fromUrl('q'));
+  const [action, setAction] = useSessionState(`${pathname}:event`, '', fromUrl('event'));
+  const [startDate, setStartDate] = useSessionState(`${pathname}:from`, '', fromUrl('from'));
+  const [endDate, setEndDate] = useSessionState(`${pathname}:to`, '', fromUrl('to'));
 
   useEffect(() => {
     const next = new URLSearchParams();

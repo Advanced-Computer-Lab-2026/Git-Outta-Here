@@ -7,6 +7,7 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import '../../pages/administrator/adminStudents.css';
 
 import './StudentRegisteredCourses.css';
+import { useSessionState } from '../../hooks/useSessionState';
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
@@ -14,7 +15,7 @@ export default function StudentRegisteredCourses() {
 
   const [courses, setCourses] = useState([]);
   const [totalCH, setTotalCH] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState('student:registeredCourses:search', '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 

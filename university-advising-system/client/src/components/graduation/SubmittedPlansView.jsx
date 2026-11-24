@@ -4,6 +4,8 @@ import { STATUS_META, advisorName, displayStatus, formatDate, isReturned, planSu
 import PlanDetailsDrawer from './PlanDetailsDrawer';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './graduationPlans.css';
+import { useLocation } from 'react-router-dom';
+import { useSessionState } from '../../hooks/useSessionState';
 
 const PAGE_SIZE = 20;
 
@@ -18,10 +20,12 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   const isCoordinator = role === 'COORDINATOR';
   const listId = useId();
 
-  const [searchInput, setSearchInput] = useState('');
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState('ALL');
-  const [advisorId, setAdvisorId] = useState('');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
+  const [searchInput, setSearchInput] = useSessionState(`${pathname}:search`, '');
+  const [q, setQ] = useState(() => searchInput.trim());
+  const [status, setStatus] = useSessionState(`${pathname}:status`, 'ALL');
+  const [advisorId, setAdvisorId] = useSessionState(`${pathname}:advisor`, '');
   const [page, setPage] = useState(1);
 
   const [result, setResult] = useState(null);
@@ -34,7 +38,11 @@ export default function SubmittedPlansView({ role = 'COORDINATOR', title, subtit
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const lastTrigger = useRef(null);
-  const [draftFilters, setDraftFilters] = useState({ planStatus: [], advisor: [] });
+  // The drawer opens with the applied (possibly restored) filters ticked.
+  const [draftFilters, setDraftFilters] = useState(() => ({
+    planStatus: status === 'ALL' ? [] : [status],
+    advisor: advisorId ? [advisorId] : [],
+  }));
 
   // Search as you type, after a short pause
   useEffect(() => {

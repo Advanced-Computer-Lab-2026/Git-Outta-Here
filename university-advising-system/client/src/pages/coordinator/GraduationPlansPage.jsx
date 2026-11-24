@@ -8,6 +8,7 @@ import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawe
 import { STATUS_META, advisorName, formatDate, planSummary, studentName } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 // Req. 110, 111, 112: every submitted graduation plan (private drafts never appear), searchable by student ID or
 // advisor name / GUC email, filterable by status, advisor and submission date. A row opens the plan (Req. 113).
@@ -35,10 +36,10 @@ export default function GraduationPlansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [advisor, setAdvisor] = useState('');
-  const [date, setDate] = useState('');
+  const [search, setSearch] = useSessionState('coordinator:graduationPlans:search', '');
+  const [status, setStatus] = useSessionState('coordinator:graduationPlans:status', '');
+  const [advisor, setAdvisor] = useSessionState('coordinator:graduationPlans:advisor', '');
+  const [date, setDate] = useSessionState('coordinator:graduationPlans:date', '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
 

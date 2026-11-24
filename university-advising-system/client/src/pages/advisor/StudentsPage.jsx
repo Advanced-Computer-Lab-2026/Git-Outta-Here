@@ -5,6 +5,7 @@ import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import Table from '../../components/common/Table/Table';
+import { useSessionState } from '../../hooks/useSessionState';
 import '../administrator/adminStudents.css';
 
 const ADVISING_REASONS = ['PROBATION', 'LOW_GPA', 'FAILED_COURSES', 'REGULAR'];
@@ -39,10 +40,11 @@ export default function AdvisorStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState({ major: '', advisor: '' });
-  const [modalFilters, setModalFilters] = useState(initialModalFilters);
-  const [draftModalFilters, setDraftModalFilters] = useState(initialModalFilters);
+  // Search and applied filters are kept for this tab, so opening a student and coming back shows the same list.
+  const [searchQuery, setSearchQuery] = useSessionState('students:advisor:search', '');
+  const [filters, setFilters] = useSessionState('students:advisor:filters', { major: '', advisor: '' });
+  const [modalFilters, setModalFilters] = useSessionState('students:advisor:drawer', initialModalFilters);
+  const [draftModalFilters, setDraftModalFilters] = useState(modalFilters);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
   const fetchJson = async (path) => {
@@ -151,14 +153,22 @@ export default function AdvisorStudentsPage() {
       .catch(() => setAdvisors([]));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keeps the advisor filter in step with the URL: set when ?advisor is present, cleared otherwise.
+  // "View all" from an advisor profile (?advisor=<id>) opens a fresh list for that advisor. Otherwise the page
+  // starts from the filters saved for this tab, so coming back from a student keeps them.
   useEffect(() => {
-    setFilters({ major: '', advisor: advisorParam });
     if (advisorParam) {
-      loadFiltered({ major: '', advisor: advisorParam }, initialModalFilters, '');
-    } else {
-      loadBaseData();
+      const fresh = { major: '', advisor: advisorParam };
+      setFilters(fresh);
+      setModalFilters(initialModalFilters);
+      setDraftModalFilters(initialModalFilters);
+      setSearchQuery('');
+      loadFiltered(fresh, initialModalFilters, '');
+      return;
     }
+    const hasSaved = Boolean(searchQuery.trim()) || Boolean(filters.advisor)
+      || modalFilters.advisingReason.length > 0 || modalFilters.scheduleStatus.length > 0 || modalFilters.pendingRequest.length > 0;
+    if (hasSaved) loadFiltered(filters, modalFilters, searchQuery);
+    else loadBaseData();
   }, [advisorParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearchSubmit = async (e) => {

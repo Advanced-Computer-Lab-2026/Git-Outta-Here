@@ -5,6 +5,7 @@ const Course = require('../models/Course');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
+const { slotsForHours } = require('../utils/slotRequirements');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 
@@ -151,22 +152,38 @@ function getContactHourSplit(creditHours) {
   }
 }
 
+function getCourseHourSplit(course) {
+  const rawLec = Number(course?.lectureHours) || 0;
+  const rawTut = Number(course?.tutorialHours) || 0;
+  const rawLab = Number(course?.labHours) || 0;
+  const hasExplicit = rawLec > 0 || rawTut > 0 || rawLab > 0;
+  return hasExplicit
+    ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
+    : getContactHourSplit(Number(course?.creditHours) || 0);
+}
+
+// How many slots of each type one group gets: every 2 contact hours is one slot, rounded up (the same rule the
+// advising validation and group schedules use). A course with no hours at all gets a single lecture.
+function slotsPerGroup(course) {
+  if (!course) return { lecture: 1, tutorial: 1, lab: 1 };
+  const split = getCourseHourSplit(course);
+  const counts = {
+    lecture: slotsForHours(split.lectureHours),
+    tutorial: slotsForHours(split.tutorialHours),
+    lab: slotsForHours(split.labHours),
+  };
+  if (!counts.lecture && !counts.tutorial && !counts.lab) counts.lecture = 1;
+  return counts;
+}
+
 function getApplicableSlotTypes(course) {
   if (!course) return ['lecture', 'tutorial', 'lab'];
-  const rawLec = Number(course.lectureHours) || 0;
-  const rawTut = Number(course.tutorialHours) || 0;
-  const rawLab = Number(course.labHours) || 0;
-  const hasExplicit = rawLec > 0 || rawTut > 0 || rawLab > 0;
-  const split = hasExplicit
-    ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
-    : getContactHourSplit(Number(course.creditHours) || 0);
-
-  const allowed = [];
-  if (split.lectureHours > 0) allowed.push('lecture');
-  if (split.tutorialHours > 0) allowed.push('tutorial');
-  if (split.labHours > 0) allowed.push('lab');
-  return allowed.length > 0 ? allowed : ['lecture'];
+  const counts = slotsPerGroup(course);
+  return CourseSlot.SLOT_TYPES.filter((type) => counts[type] > 0);
 }
+
+const groupLimitMessage = (courseCode, type, groupNumber, limit) =>
+  `${courseCode || 'This course'} needs ${limit} ${type} slot${limit === 1 ? '' : 's'} per group, and ${type} group ${groupNumber} already has ${limit}.`;
 
 /**
  * Derives eligible major/semester groups from Course details (major and recommendedSemester).
@@ -245,7 +262,6 @@ function normalizePayload(body = {}) {
     maxCapacity: Number(s?.maxCapacity ?? s?.capacity),
   }));
 
-  const seenSlotKeys = new Set();
   slots.forEach((s, i) => {
     const label = `Slot #${i + 1}`;
     if (!CourseSlot.SLOT_TYPES.includes(s.type)) errors.push(`${label}: type must be lecture, tutorial or lab.`);
@@ -258,10 +274,6 @@ function normalizePayload(body = {}) {
     }
     if (!s.room) errors.push(`${label}: location is required.`);
     if (!Number.isInteger(s.maxCapacity) || s.maxCapacity < 1) errors.push(`${label}: maximum capacity must be a positive whole number.`);
-
-    const key = `${s.type}-${s.groupNumber}`;
-    if (seenSlotKeys.has(key)) errors.push(`${label}: duplicate ${s.type} group ${s.groupNumber}.`);
-    seenSlotKeys.add(key);
   });
 
   if (errors.length) throw new ServiceError(400, errors.join(' '), errors);
@@ -331,6 +343,19 @@ async function createOffering(body, userId) {
     if (!applicableTypes.includes(s.type)) {
       const prettyTypes = applicableTypes.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' or ');
       clashes.push(`Slot #${i + 1}: ${course.courseCode || 'Course'} does not include ${s.type} sections. Applicable section type(s): ${prettyTypes}.`);
+    }
+  });
+
+  // Each group gets at most its required number of slots per type.
+  const perGroup = slotsPerGroup(course);
+  const seenPerGroup = new Map();
+  data.slots.forEach((s, i) => {
+    const key = `${s.type}-${s.groupNumber}`;
+    const count = (seenPerGroup.get(key) || 0) + 1;
+    seenPerGroup.set(key, count);
+    const limit = perGroup[s.type] || 0;
+    if (limit > 0 && count > limit) {
+      clashes.push(`Slot #${i + 1}: ${groupLimitMessage(course.courseCode, s.type, s.groupNumber, limit)}`);
     }
   });
 
@@ -682,17 +707,11 @@ async function createSlot(offeringId, slotData = {}) {
 
   if (errors.length) throw new ServiceError(400, errors.join(' '), errors);
 
-  // Group number uniqueness check within offering
-  const duplicate = await CourseSlot.findOne({
-    offering: offeringId,
-    type,
-    groupNumber
-  });
-  if (duplicate) {
-    throw new ServiceError(
-      409,
-      `Duplicate section group: this offering already has a ${type} Group ${groupNumber} scheduled on ${duplicate.day} (${duplicate.startTime}–${duplicate.endTime}${duplicate.room ? ` in ${duplicate.room}` : ''}).`
-    );
+  // A group gets its required number of slots per type (one per 2 contact hours), no more.
+  const limit = slotsPerGroup(offering.course)[type] || 0;
+  const inGroup = await CourseSlot.countDocuments({ offering: offeringId, type, groupNumber });
+  if (inGroup >= limit) {
+    throw new ServiceError(409, groupLimitMessage(offering.course?.courseCode, type, groupNumber, limit));
   }
 
   // Check overlapping slots in the same term and day for both Location (room) and Instructor conflicts
@@ -834,19 +853,22 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
     }
   }
 
-  // Group Number Unique Check
+  // Moving the slot to another type or group must keep that group within its required number of slots.
   if (type || groupNumber) {
     const updatedType = type || slot.type;
     const updatedGroup = groupNumber || slot.groupNumber;
     if (!Number.isInteger(updatedGroup) || updatedGroup < 1) throw new ServiceError(400, 'Group number must be a positive whole number.');
 
-    const duplicate = await CourseSlot.findOne({
+    const limit = slotsPerGroup(offering?.course)[updatedType] || 0;
+    const others = await CourseSlot.countDocuments({
       _id: { $ne: slotId },
       offering: offeringId,
       type: updatedType,
       groupNumber: updatedGroup
     });
-    if (duplicate) throw new ServiceError(409, `Offering already has a ${updatedType} group ${updatedGroup}.`);
+    if (others >= limit) {
+      throw new ServiceError(409, groupLimitMessage(offering?.course?.courseCode, updatedType, updatedGroup, limit));
+    }
   }
 
   // Apply updates

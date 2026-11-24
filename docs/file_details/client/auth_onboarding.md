@@ -34,7 +34,7 @@ Defines the application's navigation graph and access guards.
   - `getCurrentUser()` $\rightarrow$ `GET /auth/me`
   - `forgotPassword(email)` $\rightarrow$ `POST /auth/forgot-password`
   - `resetPassword(token, password)` $\rightarrow$ `POST /auth/reset-password`
-- **`authStorage.js`**: Utility for reading/writing the JWT and user data to `localStorage`.
+- **`authStorage.js`**: Utility for reading/writing the JWT and user data (per-tab `sessionStorage`, moving any legacy `localStorage` copy over). `clearAuthSession` also clears saved list filters (`clearListState`).
 
 ## Functionality
 Manages the entry point of the application:

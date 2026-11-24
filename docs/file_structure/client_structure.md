@@ -190,7 +190,8 @@ university-advising-system/client/
 │   │   └── ToastContext.jsx                      # Global toast notification state
 │   ├── hooks/                                    # Custom React hooks
 │   │   ├── useAuth.js                            # Hook for accessing auth state/methods
-│   │   └── useNotifications.js                   # Hook for managing notifications
+│   │   ├── useNotifications.js                   # Hook for managing notifications
+│   │   └── useSessionState.js                    # useState kept in sessionStorage (list filters survive opening a row)
 │   ├── pages/                                    # Route-level page components, each with its own stylesheet
 │   │   ├── administrator/                        # Administrator pages
 │   │   │   ├── activityLog.jsx                   # Administrator activity history page

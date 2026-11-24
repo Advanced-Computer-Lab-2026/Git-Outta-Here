@@ -7,6 +7,7 @@ import { StateConfirmDialog } from '../../components/common/ConfirmDialog/Confir
 import { displayStatus, statusLabel } from '../../utils/graduationFormat';
 
 import './GraduationPlansPage.css';
+import { useSessionState } from '../../hooks/useSessionState';
 export default function AdvisorGraduationPlansPage() {
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -18,10 +19,10 @@ export default function AdvisorGraduationPlansPage() {
   const [error, setError] = useState(null);
 
   // Search & Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatuses, setSelectedStatuses] = useState([]);
+  const [searchQuery, setSearchQuery] = useSessionState('advisor:graduationPlans:search', '');
+  const [selectedStatuses, setSelectedStatuses] = useSessionState('advisor:graduationPlans:statuses', []);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftStatuses, setDraftStatuses] = useState([]);
+  const [draftStatuses, setDraftStatuses] = useState(() => [...selectedStatuses]);
 
   // Workspace View Mode: 'ROSTER' vs 'BUILDER'
   const [viewMode, setViewMode] = useState('ROSTER'); // 'ROSTER' | 'BUILDER'

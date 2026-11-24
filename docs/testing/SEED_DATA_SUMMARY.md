@@ -44,8 +44,8 @@ server/seed/
 | `advisingStudents.json` | `User` (`STUDENT`) + `Student` | 16 | Advising students (IDs `64-10001` – `64-10104`) |
 | `normalStudents.json` | `User` (`STUDENT`) + `Student` | 15 | Normal students (IDs `64-20001` – `64-20014`, `61-13007`; `64-20014` is `INACTIVE`) |
 | `course.json` | `Course` | 77 | Full MET (CS & DMET) course catalog + prerequisites |
-| `courseOffering.json` | `CourseOffering` | 50 | Published & draft course offerings across terms. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602` |
-| `courseSlot.json` | `CourseSlot` | 185 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5) |
+| `courseOffering.json` | `CourseOffering` | 50 | Published & draft course offerings across terms. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602`. Winter 2026 humanities are offered to the semester of their chain only: `AS 102` and `DE 101` to CS/DMET semester 1, `CPS 402` and `DE 303` to semester 3 (the drafts `SM 101`/`DE 202` to semester 2, `RPW 401`/`DE 404` to semester 4), so each published offering is in every group schedule of its cohort |
+| `courseSlot.json` | `CourseSlot` | 240 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5). Every group has one slot per 2 contact hours of each type it offers (e.g. `MATH 103` 2 lectures + 2 tutorials, `PHYS 101` 2 lectures + 1 tutorial, German `DE 101`–`DE 404` 2 tutorials and no lecture). No room or instructor is double-booked |
 | `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses). Humanities follow their chain one term at a time (`AS 102` → `SM 101` → `CPS 402` → `RPW 401`), each after its prerequisite |
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
@@ -160,8 +160,8 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 
 ### 6.4 Advising Schedule Validation & Unresolved Mandatory Courses (Req 79)
 - **Sara Hassan Ibrahim** (`64-10002`, Sem 3 DMET, Advisor: **Mariam Fahmy**):
-  - Has a seeded `DraftSchedule` containing `EDPT 201`, `CHEMt 102`, and `MATH 301`, while missing failed Sem 2 course `CSEN 202` (`F`) and mandatory Sem 3 courses (`PHYSP 301`, `PHYST 301`, `DE 201`), immediately demonstrating **Requirement 79** validation when clicking *"Mark Ready for Review"*.
-- **Ahmed Mohamed Ali** (`64-10001`, Sem 3 CS): Has a `Processed` schedule (`EDPT 201`, `MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`) with Monday and Thursday `Free` and no overlapping slots (`MATH 301` tutorial in G3, Wednesday 10:00).
+  - Has a seeded `DraftSchedule` containing `EDPT 201`, `CHEMt 102`, and `MATH 301` (group 2: 2 lectures and 2 tutorials, Thursday kept free and no Slot 1, per her preferences). The draft is stored as saved by her advisor (`savedCopy`, as the builder's Save draft does), so the administrator sees it read-only on her details page (Req. 31). The draft holds its seats: every entry is linked to its `CourseSlot` (`slotId`) and counted in `assignedCount`, so removing or changing it gives the seat back. Every Winter 2026 `assignedCount` equals the processed schedules plus this draft, while missing failed Sem 2 course `CSEN 202` (`F`) and mandatory Sem 3 courses (`PHYSP 301`, `PHYST 301`, `DE 201`), immediately demonstrating **Requirement 79** validation when clicking *"Mark Ready for Review"*.
+- **Ahmed Mohamed Ali** (`64-10001`, Sem 3 CS): Has a `Processed` schedule (`EDPT 201`, `MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`) with Monday and Thursday `Free` and no overlapping slots. Every course has its full slot count: `MATH 301` lectures in G1 and tutorials in G3, `PHYSt 301` 2 lectures in G1 and its tutorial in G2 (Tuesday 11:45).
 
 ### 6.5 Student Scheduling Preferences (`schedulingPreferences.json` — Reqs 44–48, 74)
 - **1. Ahmed Mohamed Ali** (`64-10001`, `ahmed.ali@student.guc.edu.eg`):
@@ -175,11 +175,11 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 
 ### 6.6 Standard Schedule Templates (`ScheduleTemplate` — Reqs 28–43)
 Seeded in `seed.js` for Normal Student group assignment and group schedule swaps (`Winter 2026`):
-1. **`CS` · Semester `1` · Group `1`:** 12 slots (`DE 101`, `CSEN 102`, `MATH 103`, `PHYS 101`, `EDPT 201`, `AS 102`)
-2. **`CS` · Semester `1` · Group `2`:** 12 slots (`DE 101`, `CSEN 102`, `MATH 103`, `PHYS 101`, `EDPT 201`, `AS 102`)
-3. **`CS` · Semester `1` · Group `3`:** 12 slots (`DE 101`, `CSEN 102`, `MATH 103`, `PHYS 101`, `EDPT 201`, `AS 102`)
-4. **`CS` · Semester `7` · Group `1`:** 10 slots (`DMET 502`, `CSEN 701`, `CSEN 702`, `CSEN 703`, `CSEN 704`)
-5. **`DMET` · Semester `3` · Group `1`:** 9 slots (`MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`, `CPS 402`)
+1. **`CS` · Semester `1` · Group `1`:** 18 slots, every published semester-1 course in group 1 (`DE 101` 2 tutorials, `AS 102`, `CSEN 102`, `MATH 103` 2 lectures + 2 tutorials, `CHEMt 102`, `CHEMp 102`, `PHYS 101` 2 lectures, `EDPT 201`)
+2. **`CS` · Semester `1` · Group `2`:** 18 slots, every published semester-1 course in group 2 (`DE 101` 2 tutorials, `AS 102`, `CSEN 102`, `MATH 103` 2 lectures + 2 tutorials, `CHEMt 102`, `CHEMp 102`, `PHYS 101` 2 lectures, `EDPT 201`)
+3. **`CS` · Semester `1` · Group `3`:** 18 slots, every published semester-1 course in group 3 (`DE 101` 2 tutorials, `AS 102`, `CSEN 102`, `MATH 103` 2 lectures + 2 tutorials, `CHEMt 102`, `CHEMp 102`, `PHYS 101` 2 lectures, `EDPT 201`)
+4. **`CS` · Semester `7` · Group `1`:** 13 slots (`DMET 502`, `CSEN 701`, `CSEN 702`, `CSEN 703`, `CSEN 704`)
+5. **`DMET` · Semester `3` · Group `1`:** 14 slots (`MATH 301`, `CSEN 301`, `PHYSt 301`, `PHYSp 301`, `CPS 402`, `DE 303` 2 tutorials)
 
 ---
 
