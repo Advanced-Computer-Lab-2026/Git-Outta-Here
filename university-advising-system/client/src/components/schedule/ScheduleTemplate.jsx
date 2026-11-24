@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatRoom } from '../../utils/formatUtils';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
 import { termService } from '../../services/termService';
 import { offeringService } from '../../services/offeringService';
@@ -16,6 +16,7 @@ import '../../pages/coordinator/coordinatorPages.css';
 import '../../pages/administrator/adminOfferings.css';
 import './adminSchedule.css';
 import './scheduleTemplate.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 const MAJORS = ['CS', 'DMET'];
 // The faculty shown in the list filter bar. Terms and templates carry no faculty of their own; MET is the faculty
@@ -63,8 +64,10 @@ export default function ScheduleTemplate() {
   const mode = editId ? 'edit' : isCreate ? 'create' : 'list';
 
   const [templates, setTemplates] = useState([]);
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
   // Major filter of the list ('' = all majors).
-  const [listMajor, setListMajor] = useState('');
+  const [listMajor, setListMajor] = useSessionState(`${pathname}:major`, '');
   // Course filter of the template form ('' = all courses): only that course's slots are shown in both grids.
   const [courseFilter, setCourseFilter] = useState('');
   const [activeTerm, setActiveTerm] = useState(null);

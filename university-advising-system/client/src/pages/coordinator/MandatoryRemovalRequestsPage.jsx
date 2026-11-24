@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Notice, StateBlock } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
@@ -10,6 +10,7 @@ import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../pages/administrator/adminStudents.css';
 
 import './MandatoryRemovalRequestsPage.css';
+import { useSessionState } from '../../hooks/useSessionState';
 const STATUSES = [
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
@@ -33,21 +34,29 @@ export default function MandatoryRemovalRequestsPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
   // Filters — search + status + advisor + submission date
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '');
   // A status in the URL (for example ?status=pending from the coordinator profile) pre-selects the filter.
   const [searchParams] = useSearchParams();
   const statusParam = searchParams.get('status') || '';
   const matchStatus = (value) =>
     STATUSES.find((s) => s.value.toLowerCase() === value.toLowerCase())?.value || '';
-  const [status, setStatus] = useState(() => matchStatus(statusParam));
+  // A ?status= link (dashboard) wins over the saved status; without one the saved status is kept.
+  const [status, setStatus] = useSessionState(`${pathname}:status`, '', statusParam ? matchStatus(statusParam) : undefined);
   useEffect(() => {
-    setStatus(matchStatus(statusParam));
+    if (statusParam) setStatus(matchStatus(statusParam));
   }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [advisor, setAdvisor] = useState('');
-  const [date, setDate] = useState('');
+  const [advisor, setAdvisor] = useSessionState(`${pathname}:advisor`, '');
+  const [date, setDate] = useSessionState(`${pathname}:date`, '');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState({ advisor: [], status: [], date: [] });
+  // The drawer opens with the applied (possibly restored) filters ticked.
+  const [draftFilters, setDraftFilters] = useState(() => ({
+    advisor: advisor ? [advisor] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  }));
 
   // Load advisors directory for filter dropdown
   useEffect(() => {

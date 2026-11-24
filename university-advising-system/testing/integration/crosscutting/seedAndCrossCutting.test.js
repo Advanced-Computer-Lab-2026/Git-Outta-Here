@@ -47,7 +47,7 @@ describe('Seeding checks (DB-01 .. DB-07)', () => {
     expect((await mismatches()).filter((m) => !english.test(m))).toEqual([]);
   });
 
-  test('DB-07: the English (AS 102, SM 101, CPS 402, RPW 401) and German (DE 101-404) courses carry their lecture hours and prerequisite chain from the sheet', async () => {
+  test('DB-07: the English (AS 102, SM 101, CPS 402, RPW 401) and German (DE 101-404) courses carry their contact hours (English: lecture; German: 4 tutorial hours) and prerequisite chain from the sheet', async () => {
     expect(await mismatches()).toEqual([]);
   });
 

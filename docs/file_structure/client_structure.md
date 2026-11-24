@@ -132,7 +132,7 @@ university-advising-system/client/
 │   │   │   │   └── StatusText.jsx
 │   │   │   ├── StudentDetails/                     # Student details view
 │   │   │   │   ├── StudentDetailsView.css          # Styles for StudentDetailsView.jsx
-│   │   │   │   └── StudentDetailsView.jsx          # Student details view shared by administrator and coordinator
+│   │   │   │   └── StudentDetailsView.jsx          # Old shared student details view. No page imports it now (the coordinator has its own StudentDetailsPage); the advisor page only imports its CSS
 │   │   │   ├── StudentManagement/                  # High-level student record management
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
@@ -142,7 +142,7 @@ university-advising-system/client/
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
 │   │   │   ├── TransferIcons/                      # The download, upload, export and import glyphs
 │   │   │   │   └── TransferIcons.jsx               # The download, upload, export and import glyphs
-│   │   │   └── UploadIconButton/                   # Upload icon button, no text
+│   │   │   └── UploadIconButton/                   # Upload icon button (arrow up over a base line), no text; not used on a page yet
 │   │   │       └── UploadIconButton.jsx            # Upload icon button, no text
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
@@ -188,7 +188,8 @@ university-advising-system/client/
 │   │   └── ToastContext.jsx                        # Global toast notification state
 │   ├── hooks/                                      # Custom React hooks
 │   │   ├── useAuth.js                              # Hook for accessing auth state/methods
-│   │   └── useNotifications.js                     # Hook for managing notifications
+│   │   ├── useNotifications.js                     # Hook for managing notifications
+│   │   └── useSessionState.js                      # useState kept in sessionStorage (list filters survive opening a row)
 │   ├── pages/                                      # Route-level page components, each with its own stylesheet
 │   │   ├── administrator/                          # Administrator pages
 │   │   │   ├── activityLog.jsx                     # Administrator activity history page
@@ -259,18 +260,18 @@ university-advising-system/client/
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)
 │   │   │   ├── ExitExamRequestsPage.css            # Styles for ExitExamRequestsPage.jsx
-│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request review (Req 109)
+│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request list with search and filters (Req 109)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Coordinator extra hours financial records
 │   │   │   ├── FinancialRecordsPage.css            # Styles for FinancialRecordsPage.jsx
 │   │   │   ├── FinancialRecordsPage.jsx            # Wallet and payment records
 │   │   │   ├── graduationPlanDetails.css           # Styles for the roadmap tab of GraduationPlanDetailsPage.jsx
 │   │   │   ├── GraduationPlanDetailsPage.jsx       # One submitted graduation plan: details, roadmap, history and the decision (Req 113)
 │   │   │   ├── GraduationPlansPage.jsx             # Submitted graduation plans list with search and filters (Reqs 110-112)
-│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # Details of one mandatory course removal request
+│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # One removal request: details, reason and decision
 │   │   │   ├── MandatoryRemovalRequestsPage.css    # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx    # Mandatory course removal requests list
 │   │   │   ├── pendingWorkDashboard.css            # Styles for pendingWorkDashboard.jsx
-│   │   │   ├── PendingWorkDashboard.jsx            # Pending requests across all types, groupable by student type, request type or advisor
+│   │   │   ├── PendingWorkDashboard.jsx            # One row per request or plan waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
 │   │   │   ├── ProfilePage.jsx                     # Coordinator profile settings
 │   │   │   ├── SchedulerBuilder.jsx                # Coordinator's schedule tool
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)

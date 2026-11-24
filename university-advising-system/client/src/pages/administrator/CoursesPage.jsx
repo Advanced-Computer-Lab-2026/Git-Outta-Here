@@ -15,6 +15,7 @@ import './adminCourses.css';
 import ImportIconButton from '../../components/common/ImportIconButton/ImportIconButton';
 import './CoursesPage.css';
 import './courseFormTheme.css';
+import { useSessionState } from '../../hooks/useSessionState';
 const emptyCourse = {
   courseCode: '',
   courseName: '',
@@ -429,8 +430,8 @@ export default function CoursesPage() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useSessionState('admin:courses:search', '');
+  const [typeFilter, setTypeFilter] = useSessionState('admin:courses:type', 'all');
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [courseToDelete, setCourseToDelete] = useState(null);
   const [modalType, setModalType] = useState('create');

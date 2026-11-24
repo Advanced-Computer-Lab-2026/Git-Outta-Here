@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 // Same page design as the administrator Users page: filter bar, status text, switch in the Action column.
 import '../administrator/adminUsers.css';
 import './coordinatorPages.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 function getErrorMessage(error, fallback) {
   return error.response?.data?.message || error.message || fallback;
@@ -23,8 +24,8 @@ function isActiveAdvisor(advisor) {
 export default function AdvisorsPage() {
   const [advisors, setAdvisors] = useState([]);
   const [registeredStaff, setRegisteredStaff] = useState([]);
-    const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+    const [query, setQuery] = useSessionState('coordinator:advisors:search', '');
+  const [statusFilter, setStatusFilter] = useSessionState('coordinator:advisors:status', '');
     const [advisorToRemove, setAdvisorToRemove] = useState(null);
   const [removeError, setRemoveError] = useState('');
   const [loading, setLoading] = useState(true);

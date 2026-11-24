@@ -74,36 +74,48 @@ function getCourseHourBreakdown(course) {
     ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
     : getContactHourSplit(creditHours);
 
+  // slotsPerGroup: every 2 contact hours is one slot, rounded up (4 tutorial hours -> 2 tutorials per group).
+  // Same rule as the server's offering checks and the advising validation.
   const components = [
-    {
-      type: 'lecture',
-      label: 'Lecture',
-      shortLabel: 'LEC',
-      hours: split.lectureHours,
-      required: split.lectureHours > 0
-    },
-    {
-      type: 'tutorial',
-      label: 'Tutorial',
-      shortLabel: 'TUT',
-      hours: split.tutorialHours,
-      required: split.tutorialHours > 0
-    },
-    {
-      type: 'lab',
-      label: 'Lab',
-      shortLabel: 'LAB',
-      hours: split.labHours,
-      required: split.labHours > 0
-    }
-  ];
+    ['lecture', 'Lecture', 'LEC', split.lectureHours],
+    ['tutorial', 'Tutorial', 'TUT', split.tutorialHours],
+    ['lab', 'Lab', 'LAB', split.labHours]
+  ].map(([type, label, shortLabel, hours]) => ({
+    type,
+    label,
+    shortLabel,
+    hours,
+    slotsPerGroup: Math.ceil((Number(hours) || 0) / 2),
+    required: hours > 0
+  }));
+  if (!components.some((c) => c.required)) {
+    components[0].required = true;
+    components[0].slotsPerGroup = 1;
+  }
 
   return {
     creditHours,
     ...split,
     components,
-    requiredComponents: components.filter((c) => c.required)
+    requiredComponents: components.filter((c) => c.required),
+    slotsPerGroup: Object.fromEntries(components.map((c) => [c.type, c.slotsPerGroup]))
   };
+}
+
+// Slots of one type already in one group.
+function countGroupSlots(slots, type, groupNumber) {
+  return slots.filter(
+    (s) =>
+      Number(s.groupNumber || s.group) === groupNumber &&
+      String(s.type || s.componentType || '').toLowerCase() === type
+  ).length;
+}
+
+function formatGroupList(nums) {
+  if (nums.length === 1) return `Group ${nums[0]}`;
+  if (nums.length === 2) return `Groups ${nums[0]} and ${nums[1]}`;
+  const isConsecutive = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
+  return isConsecutive ? `Groups ${nums[0]}–${nums[nums.length - 1]}` : `Groups ${nums.join(', ')}`;
 }
 
 function getGroupedTargetList(groups) {
@@ -491,12 +503,7 @@ export default function OfferingDetailsPage() {
     const breakdown = getCourseHourBreakdown(offering?.course);
     for (let g = 1; g <= targetGroupCount; g += 1) {
       for (const comp of breakdown.requiredComponents) {
-        const exists = slots.some(
-          (s) =>
-            Number(s.groupNumber || s.group) === g &&
-            String(s.type || s.componentType || '').toLowerCase() === comp.type
-        );
-        if (!exists) {
+        if (countGroupSlots(slots, comp.type, g) < comp.slotsPerGroup) {
           return { type: comp.type, groupNumber: g };
         }
       }
@@ -548,32 +555,23 @@ export default function OfferingDetailsPage() {
   const courseBreakdown = getCourseHourBreakdown(offering.course);
   const plannedGroupNums = Array.from({ length: Math.max(1, targetGroupCount) }, (_, idx) => idx + 1);
 
-  const missingMessages = courseBreakdown.requiredComponents
-    .map((comp) => {
-      const nums = plannedGroupNums.filter(
-        (groupNum) =>
-          !slots.some(
-            (s) =>
-              Number(s.groupNumber || s.group) === groupNum &&
-              String(s.type || s.componentType || '').toLowerCase() === comp.type
-          )
-      );
-      if (nums.length === 0) return null;
-
-      let groupLabel = '';
-      if (nums.length === 1) {
-        groupLabel = `Group ${nums[0]}`;
-      } else if (nums.length === 2) {
-        groupLabel = `Groups ${nums[0]} and ${nums[1]}`;
-      } else {
-        const isConsecutive = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
-        groupLabel = isConsecutive
-          ? `Groups ${nums[0]}–${nums[nums.length - 1]}`
-          : `Groups ${nums.join(', ')}`;
-      }
-      return `Add ${comp.label.toLowerCase()} for ${groupLabel}`;
-    })
-    .filter(Boolean);
+  // One line per type and shortfall, e.g. "Add 1 more tutorial for Groups 1–3" once each group has one of two.
+  const missingMessages = courseBreakdown.requiredComponents.flatMap((comp) => {
+    const byShortfall = new Map();
+    plannedGroupNums.forEach((groupNum) => {
+      const have = countGroupSlots(slots, comp.type, groupNum);
+      const short = comp.slotsPerGroup - have;
+      if (short > 0) byShortfall.set(`${short}|${have > 0}`, [...(byShortfall.get(`${short}|${have > 0}`) || []), groupNum]);
+    });
+    return [...byShortfall].map(([key, nums]) => {
+      const [short, hasSome] = [Number(key.split('|')[0]), key.endsWith('true')];
+      const name = comp.label.toLowerCase();
+      const what = short === 1
+        ? (hasSome ? `1 more ${name}` : `${name}`)
+        : `${short} ${hasSome ? 'more ' : ''}${name}s`;
+      return `Add ${what} for ${formatGroupList(nums)}`;
+    });
+  });
 
   const allSlotsCompleted = missingMessages.length === 0;
 
@@ -734,6 +732,7 @@ export default function OfferingDetailsPage() {
         onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
         initialData={slotEditingData}
         allowedTypes={courseBreakdown.requiredComponents.map((c) => c.type)}
+        slotsPerGroup={courseBreakdown.slotsPerGroup}
         allowedGroupCount={targetGroupCount}
         instructors={instructors}
         existingSlots={slots}

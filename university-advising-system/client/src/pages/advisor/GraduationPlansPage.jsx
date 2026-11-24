@@ -13,27 +13,7 @@ import { displayStatus, formatDate, isReturned, planSummary, studentName } from 
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import './GraduationPlansPage.css';
-
-// Graduation plans of an advisor (Reqs 103-107, 110). Two tabs, each a filter bar over the shared table:
-//  - Eligible students: the senior advisees, each with the status of their plan. A row opens the plan page
-//    (new, edit or read-only) and its icons create, edit, view or delete the plan.
-//  - Submitted plans: the plans this advisor created, with the coordinator's decision on each.
-
-const TABS = [['students', 'Eligible students'], ['plans', 'Submitted plans']];
-const TONES = { waiting: 'pending', accepted: 'active', rejected: 'danger', draft: 'muted' };
-
-const STATUS_OPTIONS = [
-  { label: 'No plan yet', value: 'NO_PLAN' },
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Returned', value: 'RETURNED' },
-  { label: 'Submitted', value: 'SUBMITTED' },
-  { label: 'Accepted', value: 'ACCEPTED' },
-];
-
-// The status a plan is filtered and shown by: a draft the coordinator sent back reads "Returned".
-const planKey = (plan) => (!plan ? 'NO_PLAN' : isReturned(plan) ? 'RETURNED' : plan.status);
-const idOf = (value) => String(value?._id || value?.studentId || value || '');
-
+import { useSessionState } from '../../hooks/useSessionState';
 export default function AdvisorGraduationPlansPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,10 +25,11 @@ export default function AdvisorGraduationPlansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [search, setSearch] = useState('');
-  const [statuses, setStatuses] = useState([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [draft, setDraft] = useState([]);
+  // Search & Filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStatuses, setSelectedStatuses] = useState([]);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [draftStatuses, setDraftStatuses] = useState([]);
 
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);

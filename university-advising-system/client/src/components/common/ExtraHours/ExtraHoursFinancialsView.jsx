@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { usePageTitleSuffix } from '../../layout/PageTitleContext';
 import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
@@ -11,6 +11,7 @@ import { financialStatus } from '../../../utils/extraHoursFormat';
 import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 const ALL = { label: 'All', value: '' };
 
@@ -249,10 +250,12 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [settlementOption, setSettlementOption] = useState('');
-  const [status, setStatus] = useState('');
-  const [dateRange, setDateRange] = useState('all');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
+  const [searchQuery, setSearchQuery] = useSessionState(`${pathname}:search`, '');
+  const [settlementOption, setSettlementOption] = useSessionState(`${pathname}:settlementOption`, '');
+  const [status, setStatus] = useSessionState(`${pathname}:status`, '');
+  const [dateRange, setDateRange] = useSessionState(`${pathname}:dateRange`, 'all');
 
   // Details page: flagged in the URL (?record=<id>) so the shell's Back
   // button (and the browser's) returns to the records list.

@@ -8,6 +8,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
 import './adminTerms.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 const emptyForm = {
   name: '',
@@ -116,7 +117,7 @@ export default function TermsPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
+  const [statusFilter, setStatusFilter] = useSessionState('admin:terms:status', 'all'); // 'all' | 'active' | 'inactive'
   const initializedFor = useRef(null);
 
   const loadTerms = useCallback(async () => {

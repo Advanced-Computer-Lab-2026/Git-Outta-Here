@@ -15,6 +15,7 @@ import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import './extraHoursRequestsPage.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 /** Sort key: course code alphabetically by prefix, then numerically by number. */
 function courseCodeKey(code) {
@@ -112,10 +113,10 @@ export default function AdvisorExtraHoursRequestsPage() {
   const [selectedDetailsRequest, setSelectedDetailsRequest] = useState(null);
 
   // Search & Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDecision, setSelectedDecision] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState('advisor:extraHours:search', '');
+  const [selectedDecision, setSelectedDecision] = useSessionState('advisor:extraHours:decision', '');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState({ decisionStatus: [] });
+  const [draftFilters, setDraftFilters] = useState(() => ({ decisionStatus: selectedDecision ? [selectedDecision] : [] }));
 
   // Workspace View Mode: 'LIST' | 'CREATE'
   const [viewMode, setViewMode] = useState('LIST');

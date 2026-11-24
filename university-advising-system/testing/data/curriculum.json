@@ -648,8 +648,8 @@
  {
   "code": "DE 101",
   "title": "German 1",
-  "lecture": 4,
-  "tutorial": 0,
+  "lecture": 0,
+  "tutorial": 4,
   "lab": 0,
   "total": 4,
   "prerequisites": []
@@ -657,8 +657,8 @@
  {
   "code": "DE 202",
   "title": "German 2",
-  "lecture": 4,
-  "tutorial": 0,
+  "lecture": 0,
+  "tutorial": 4,
   "lab": 0,
   "total": 4,
   "prerequisites": [
@@ -668,8 +668,8 @@
  {
   "code": "DE 303",
   "title": "German 3",
-  "lecture": 4,
-  "tutorial": 0,
+  "lecture": 0,
+  "tutorial": 4,
   "lab": 0,
   "total": 4,
   "prerequisites": [
@@ -680,8 +680,8 @@
  {
   "code": "DE 404",
   "title": "German 4",
-  "lecture": 4,
-  "tutorial": 0,
+  "lecture": 0,
+  "tutorial": 4,
   "lab": 0,
   "total": 4,
   "prerequisites": [

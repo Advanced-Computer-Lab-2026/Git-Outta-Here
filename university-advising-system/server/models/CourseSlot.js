@@ -42,8 +42,9 @@ courseSlotSchema.pre('validate', function checkSlot(next) {
   next();
 });
 
-// One group number per component type inside an offering.
-courseSlotSchema.index({ offering: 1, type: 1, groupNumber: 1 }, { unique: true });
+// A group can hold more than one slot of a type (one slot per 2 contact hours, see offeringService.slotsPerGroup),
+// so this lookup index is not unique. The service caps how many each group gets.
+courseSlotSchema.index({ offering: 1, type: 1, groupNumber: 1 });
 // Fast room-conflict and instructor-conflict lookups within a term.
 courseSlotSchema.index({ term: 1, day: 1, room: 1 });
 courseSlotSchema.index({ term: 1, day: 1, instructor: 1 });

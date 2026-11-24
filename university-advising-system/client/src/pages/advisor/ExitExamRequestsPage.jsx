@@ -5,6 +5,7 @@ import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawe
 import { StateConfirmDialog } from '../../components/common/ConfirmDialog/ConfirmDialog';
 
 import './ExitExamRequestsPage.css';
+import { useSessionState } from '../../hooks/useSessionState';
 export default function AdvisorExitExamRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [students, setStudents] = useState([]);
@@ -15,10 +16,10 @@ export default function AdvisorExitExamRequestsPage() {
   const [error, setError] = useState(null);
 
   // Search & Filter states
-  const [searchStudentId, setSearchStudentId] = useState('');
-  const [selectedDecisions, setSelectedDecisions] = useState([]);
+  const [searchStudentId, setSearchStudentId] = useSessionState('advisor:exitExams:search', '');
+  const [selectedDecisions, setSelectedDecisions] = useSessionState('advisor:exitExams:decisions', []);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftDecisions, setDraftDecisions] = useState([]);
+  const [draftDecisions, setDraftDecisions] = useState(() => [...selectedDecisions]);
 
   // Workspace View Mode: 'LIST' vs 'CREATE'
   const [viewMode, setViewMode] = useState('LIST'); // 'LIST' | 'CREATE'

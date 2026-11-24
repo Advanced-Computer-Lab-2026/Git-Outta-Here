@@ -20,6 +20,7 @@ import './adminCourses.css';
 
 import './OfferingsPage.css';
 import './offeringsTheme.css';
+import { useSessionState } from '../../hooks/useSessionState';
 const parseWarning = (conf) => {
   const str = String(conf || '').trim();
   if (str.startsWith('Room Conflict:')) {
@@ -61,12 +62,14 @@ export default function OfferingsPage() {
 
   const [offerings, setOfferings] = useState([]);
   const [currentTerm, setCurrentTerm] = useState(null);
+  // The term picked in the dropdown, kept for this tab so coming back from an offering shows the same term.
+  const [savedTermId, setSavedTermId] = useSessionState('admin:offerings:term', '');
   const [terms, setTerms] = useState([]);
   const [courses, setCourses] = useState([]);
   const [nonInstructorNames, setNonInstructorNames] = useState([]); // administrators and coordinators
   const [editingOffering, setEditingOffering] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [publicationFilter, setPublicationFilter] = useState('all'); // 'all' | 'published' | 'draft'
+  const [searchTerm, setSearchTerm] = useSessionState('admin:offerings:search', '');
+  const [publicationFilter, setPublicationFilter] = useSessionState('admin:offerings:publication', 'all'); // 'all' | 'published' | 'draft'
   const [offeringToDelete, setOfferingToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -151,9 +154,9 @@ export default function OfferingsPage() {
       else if (Array.isArray(coursesRes?.courses)) loadedCourses = coursesRes.courses;
       setCourses(loadedCourses);
 
-      // Check URL query param for termId first!
+      // Check URL query param for termId first, then the term last picked in this tab.
       const queryParams = new URLSearchParams(location.search);
-      const queryTermId = queryParams.get('termId');
+      const queryTermId = queryParams.get('termId') || savedTermId;
       let resolvedTerm = null;
       if (queryTermId) {
         resolvedTerm = loadedTerms.find((t) => String(t._id || t.id) === String(queryTermId)) || null;
@@ -183,6 +186,7 @@ export default function OfferingsPage() {
     const found = terms.find((t) => String(t._id || t.id) === String(termId));
     if (found) {
       setCurrentTerm(found);
+      setSavedTermId(String(found._id));
       navigate(`/admin/offerings?termId=${found._id}`, { replace: true });
       fetchOfferings(found._id);
     }

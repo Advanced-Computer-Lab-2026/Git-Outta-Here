@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatStudentType } from '../../utils/formatUtils';
 import '../administrator/adminUsers.css';
 import './pendingWorkDashboard.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 // Req. 122: every request or plan waiting for the Coordinator, one row each, grouped by student type, request type
 // or advisor. A row opens that request; its status is the one the request page shows.
@@ -64,8 +65,8 @@ export default function PendingWorkDashboard() {
   const [work, setWork] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [groupBy, setGroupBy] = useState('none');
-  const [search, setSearch] = useState('');
+  const [groupBy, setGroupBy] = useSessionState('coordinator:pendingWork:groupBy', 'none');
+  const [search, setSearch] = useSessionState('coordinator:pendingWork:search', '');
 
   const load = useCallback(async () => {
     setLoading(true);

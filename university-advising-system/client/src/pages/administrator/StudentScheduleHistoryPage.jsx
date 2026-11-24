@@ -9,6 +9,7 @@ import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import { EVENT_LABELS, formatDateTime, formatDay, formatRole } from '../../components/common/ScheduleActivityHistory/activityFormat';
 import './adminUsers.css';
 import './StudentScheduleHistoryPage.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 const EVENT_OPTIONS = [
   { label: 'All', value: '' },
@@ -44,10 +45,14 @@ export default function StudentScheduleHistoryPage() {
 
   // The filters live in the URL, so coming back from a details page restores them.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState(searchParams.get('q') || '');
-  const [eventType, setEventType] = useState(searchParams.get('event') || '');
-  const [fromDate, setFromDate] = useState(searchParams.get('from') || '');
-  const [toDate, setToDate] = useState(searchParams.get('to') || '');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = location.pathname;
+  // Filters in the URL (a shared or bookmarked link) win; without any, the filters saved for this tab are used.
+  const fromUrl = (name) => (searchParams.toString() ? searchParams.get(name) || '' : undefined);
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '', fromUrl('q'));
+  const [eventType, setEventType] = useSessionState(`${pathname}:event`, '', fromUrl('event'));
+  const [fromDate, setFromDate] = useSessionState(`${pathname}:from`, '', fromUrl('from'));
+  const [toDate, setToDate] = useSessionState(`${pathname}:to`, '', fromUrl('to'));
 
   useEffect(() => {
     const next = new URLSearchParams();

@@ -60,7 +60,7 @@ Fetches only the time slots associated with an offering.
 ### 5. `POST /:id/slots`
 Adds a new time slot to an existing offering.
 - **Request Body**: Slot details (`type`, `groupNumber`, `day`, `startTime`, `endTime`, `room`, `maxCapacity`).
-- **Error Codes**: `409 Conflict` if the group number is duplicated within the offering or if a room conflict is detected in the term.
+- **Error Codes**: `400 Bad Request` if the course has no hours of that type. `409 Conflict` if the group already has all the slots of that type it needs (one per 2 contact hours, e.g. 2 tutorials for German), or if a room or instructor conflict is detected in the term. Editing a slot into a full group is also a `409`.
 
 ### 6. `DELETE /:id`
 Deletes an offering and all its slots.

@@ -14,6 +14,8 @@ export default function SlotFormModal({
   onSubmit,
   initialData = {},
   allowedTypes = ['lecture', 'tutorial', 'lab'],
+  // Slots of each type one group needs (every 2 contact hours is one slot); a group is full at this count.
+  slotsPerGroup = { lecture: 1, tutorial: 1, lab: 1 },
   allowedGroupCount = 1,
   instructors = [],
   existingSlots = [],
@@ -43,6 +45,17 @@ export default function SlotFormModal({
     () => Array.from({ length: maxGroups }, (_, idx) => idx + 1),
     [maxGroups]
   );
+
+  // Other slots of this offering (the one being edited is left out), and how full a group is for a type.
+  const otherOfferingSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
+  const limitFor = (type) => Math.max(1, Number(slotsPerGroup?.[String(type || '').toLowerCase()]) || 1);
+  const groupSlotsOf = (type, gNum) =>
+    otherOfferingSlots.filter(
+      (s) =>
+        String(s.type || s.componentType || '').toLowerCase() === String(type || '').toLowerCase() &&
+        Number(s.groupNumber || s.group) === Number(gNum)
+    );
+  const isGroupFull = (type, gNum) => groupSlotsOf(type, gNum).length >= limitFor(type);
 
   // Combine offering instructors with any instructor already saved on the slot
   const availableInstructors = useMemo(() => {
@@ -117,17 +130,8 @@ export default function SlotFormModal({
       return { disabled: false, reason: '' };
     }
 
-    // 3. Check if all groups already have this section type scheduled
-    const otherSlots = existingSlots.filter(
-      (s) => String(s._id || s.id || '') !== String(editingSlotId || '')
-    );
-    const groupsWithThisType = new Set(
-      otherSlots
-        .filter((s) => String(s.type || s.componentType || '').toLowerCase() === normType)
-        .map((s) => Number(s.groupNumber || s.group))
-    );
-
-    const allGroupsFilled = allowedGroups.length > 0 && allowedGroups.every((g) => groupsWithThisType.has(g));
+    // 3. Check if every group already has all the slots of this type it needs
+    const allGroupsFilled = allowedGroups.length > 0 && allowedGroups.every((g) => isGroupFull(normType, g));
     if (allGroupsFilled) {
       const label = SLOT_TYPES.find((t) => t.value === normType)?.label || normType;
       return {
@@ -151,21 +155,15 @@ export default function SlotFormModal({
       }
     }
 
-    const otherSlots = existingSlots.filter(
-      (s) => String(s._id || s.id || '') !== String(editingSlotId || '')
-    );
-
-    const existingSlot = otherSlots.find(
-      (s) =>
-        String(s.type || s.componentType || '').toLowerCase() === String(formData.type).toLowerCase() &&
-        Number(s.groupNumber || s.group) === gNum
-    );
-
-    if (existingSlot) {
-      const typeLabel = SLOT_TYPES.find((t) => t.value === formData.type)?.label || formData.type;
+    if (isGroupFull(formData.type, gNum)) {
+      const inGroup = groupSlotsOf(formData.type, gNum);
+      const typeLabel = (SLOT_TYPES.find((t) => t.value === formData.type)?.label || formData.type).toLowerCase();
+      const times = inGroup.map((s) => `${s.day} ${s.startTime}–${s.endTime}`).join(', ');
       return {
         disabled: true,
-        reason: `Group ${gNum} already has a ${typeLabel} (${existingSlot.day} ${existingSlot.startTime}–${existingSlot.endTime}).`
+        reason: inGroup.length === 1
+          ? `Group ${gNum} already has its ${typeLabel} (${times}).`
+          : `Group ${gNum} already has its ${inGroup.length} ${typeLabel}s (${times}).`
       };
     }
 
@@ -194,25 +192,10 @@ export default function SlotFormModal({
       // Determine initial group number:
       const rawGroup = Number(initialData?.groupNumber !== undefined ? initialData.groupNumber : (initialData?.group || 1));
       let selectedGroup = Math.max(1, Math.min(maxGroups, rawGroup));
-      // If adding a new slot and this group is already taken for selectedType, pick the first free group
-      if (!isEditing) {
-        const otherSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
-        const isTaken = otherSlots.some(
-          (s) =>
-            String(s.type || s.componentType || '').toLowerCase() === selectedType &&
-            Number(s.groupNumber || s.group) === selectedGroup
-        );
-        if (isTaken) {
-          const freeGroup = allowedGroups.find(
-            (g) =>
-              !otherSlots.some(
-                (s) =>
-                  String(s.type || s.componentType || '').toLowerCase() === selectedType &&
-                  Number(s.groupNumber || s.group) === g
-              )
-          );
-          if (freeGroup) selectedGroup = freeGroup;
-        }
+      // If adding a new slot and this group already has all its slots of selectedType, pick the first group with room
+      if (!isEditing && isGroupFull(selectedType, selectedGroup)) {
+        const freeGroup = allowedGroups.find((g) => !isGroupFull(selectedType, g));
+        if (freeGroup) selectedGroup = freeGroup;
       }
 
       let defaultInstructor = String(initialData?.instructor || '').trim();
@@ -254,24 +237,9 @@ export default function SlotFormModal({
     setFieldErrors((prev) => ({ ...prev, type: '', groupNumber: '' }));
     setFormData((prev) => {
       let nextGroup = prev.groupNumber;
-      if (!isEditing) {
-        const otherSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
-        const currentTaken = otherSlots.some(
-          (s) =>
-            String(s.type || s.componentType || '').toLowerCase() === nextType &&
-            Number(s.groupNumber || s.group) === Number(prev.groupNumber)
-        );
-        if (currentTaken) {
-          const freeGroup = allowedGroups.find(
-            (g) =>
-              !otherSlots.some(
-                (s) =>
-                  String(s.type || s.componentType || '').toLowerCase() === nextType &&
-                  Number(s.groupNumber || s.group) === g
-              )
-          );
-          if (freeGroup) nextGroup = freeGroup;
-        }
+      if (!isEditing && isGroupFull(nextType, prev.groupNumber)) {
+        const freeGroup = allowedGroups.find((g) => !isGroupFull(nextType, g));
+        if (freeGroup) nextGroup = freeGroup;
       }
       return { ...prev, type: nextType, groupNumber: nextGroup };
     });
@@ -355,17 +323,10 @@ export default function SlotFormModal({
       newFieldErrors.maxCapacity = `Cannot be less than assigned (${initialData.assignedCount}).`;
     }
 
-    // Check duplicate (type, groupNumber) in current offering
-    if (formData.type && Number.isInteger(parsedGroup) && parsedGroup >= 1) {
-      const duplicateGroupSlot = existingSlots.find(
-        (s) =>
-          String(s._id || s.id || '') !== String(editingSlotId || '') &&
-          String(s.type || s.componentType || '').toLowerCase() === formData.type &&
-          Number(s.groupNumber || s.group) === parsedGroup
-      );
-      if (duplicateGroupSlot) {
-        newFieldErrors.groupNumber = `Group ${parsedGroup} already scheduled (${duplicateGroupSlot.day} ${duplicateGroupSlot.startTime}–${duplicateGroupSlot.endTime} in ${duplicateGroupSlot.room || 'TBD'}).`;
-      }
+    // A group holds at most its required number of slots of this type
+    if (formData.type && Number.isInteger(parsedGroup) && parsedGroup >= 1 && isGroupFull(formData.type, parsedGroup)) {
+      const limit = limitFor(formData.type);
+      newFieldErrors.groupNumber = `Group ${parsedGroup} already has ${limit} ${typeLabel.toLowerCase()}${limit === 1 ? '' : 's'}, all it needs.`;
     }
 
     // Check instructor overlap across any course in the term for the same day and time

@@ -46,6 +46,7 @@ const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
 const { buildSlotIndex, linkSlots } = require('../utils/slotLinking');
+const { requiredSlotCounts } = require('../utils/slotRequirements');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
@@ -64,6 +65,8 @@ async function clearDatabase() {
     await collection.deleteMany({});
   }
   console.log(`Cleared ${collections.length} collection(s)`);
+  // deleteMany keeps old indexes; drop the old one-slot-per-group unique index so groups can hold several slots.
+  await CourseSlot.syncIndexes();
 }
 
 /**
@@ -638,26 +641,31 @@ async function seedCourseSlots(termMap, offeringMap) {
     const hasTut = existing.some((s) => s.type === 'tutorial');
     const hasLab = existing.some((s) => s.type === 'lab');
 
-    const needLec = (course.lectureHours || 0) > 0 || (!course.lectureHours && !course.tutorialHours && !course.labHours);
-    const needTut = (course.tutorialHours || 0) > 0;
-    const needLab = (course.labHours || 0) > 0;
+    // Each group gets one slot per 2 contact hours of a type (a 4-hour tutorial is 2 tutorials per group).
+    const perGroup = requiredSlotCounts(course);
 
-    if (needLec && !hasLec) {
-      const s1 = pickConflictFreeSlot(off, 'lecture', 1, 0, i % stdTimes.length, lecRooms, 250);
-      const s2 = pickConflictFreeSlot(off, 'lecture', 2, 2, i % stdTimes.length, lecRooms, 250);
-      if (s1) autoSlots.push(s1);
-      if (s2) autoSlots.push(s2);
-    }
-    if (needTut && !hasTut) {
-      [1, 3, 4].forEach((dayIdx, gIdx) => {
-        const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx, (i + 1) % stdTimes.length, tutRooms, 30);
-        if (s) autoSlots.push(s);
+    if (perGroup.lecture > 0 && !hasLec) {
+      [0, 2].forEach((dayIdx, gIdx) => {
+        for (let k = 0; k < perGroup.lecture; k++) {
+          const s = pickConflictFreeSlot(off, 'lecture', gIdx + 1, dayIdx + k, (i + k) % stdTimes.length, lecRooms, 250);
+          if (s) autoSlots.push(s);
+        }
       });
     }
-    if (needLab && !hasLab) {
+    if (perGroup.tutorial > 0 && !hasTut) {
+      [1, 3, 4].forEach((dayIdx, gIdx) => {
+        for (let k = 0; k < perGroup.tutorial; k++) {
+          const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx + k, (i + 1 + k) % stdTimes.length, tutRooms, 30);
+          if (s) autoSlots.push(s);
+        }
+      });
+    }
+    if (perGroup.lab > 0 && !hasLab) {
       [1, 3, 5].forEach((dayIdx, gIdx) => {
-        const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx, (i + 2) % stdTimes.length, labRooms, 25);
-        if (s) autoSlots.push(s);
+        for (let k = 0; k < perGroup.lab; k++) {
+          const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx + k, (i + 2 + k) % stdTimes.length, labRooms, 25);
+          if (s) autoSlots.push(s);
+        }
       });
     }
   }
@@ -819,7 +827,7 @@ async function seed() {
         const chemt102Course = await Course.findOne({ courseCode: 'CHEMt 102' });
         const math301Course = await Course.findOne({ courseCode: 'MATH 301' });
 
-        await DraftSchedule.findOneAndUpdate(
+        const saraDraft = await DraftSchedule.findOneAndUpdate(
           { student: saraStudent._id, term: 'Winter 2026' },
           {
             $set: {
@@ -830,20 +838,37 @@ async function seed() {
                 { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
                 { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
               ],
-              slots: [
-                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
+              // A draft holds its seats: each entry is linked to its CourseSlot (slotId) and courseSlot.json counts it,
+              // so removing or changing an entry gives the seat back.
+              slots: linkSlots([
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
-                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Mariam Nabil' },
+                // MATH 301 has 4 lecture and 4 tutorial hours: 2 lectures and 2 tutorials of group 2.
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Saturday', startTime: '13:45', endTime: '15:15', room: 'H1', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Saturday', startTime: '15:45', endTime: '17:15', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
-              ],
+              ], 'Winter 2026', slotIndex).slots,
               status: 'Draft',
               version: 1
             }
           },
           { upsert: true, new: true }
         );
+        // Her advisor saved this draft on purpose (the builder's Save draft keeps a savedCopy, advisingService.storeSavedCopy).
+        // The administrator's read-only view (Req. 31) shows that saved copy, so without it Sara had no schedule there.
+        const saraAdvisor = saraStudent.advisor ? await Advisor.findById(saraStudent.advisor).lean() : null;
+        const plain = (list) => (list || []).map((item) => (item && item.toObject ? item.toObject() : { ...item }));
+        saraDraft.savedCopy = {
+          courses: plain(saraDraft.courses),
+          slots: plain(saraDraft.slots),
+          savedAt: new Date(),
+          savedBy: saraAdvisor?.user || null,
+        };
+        saraDraft.markModified('savedCopy');
+        await saraDraft.save();
         console.log('Inserted draft schedule for Sara Hassan');
       }
     }

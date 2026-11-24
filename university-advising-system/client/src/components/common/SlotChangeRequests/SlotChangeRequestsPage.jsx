@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import Table from '../Table/Table';
 import SlotChangeStatus from './SlotChangeStatus';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import '../../../pages/administrator/adminUsers.css';
 import './slotChangeRequests.css';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
@@ -63,22 +64,31 @@ export default function SlotChangeRequestsPage({
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
   // Filters — search + status + advisor + course + submission date all
   // narrow the same request list together.
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '');
   // A status in the URL (for example ?status=pending from the coordinator profile) pre-selects the filter.
   const [searchParams] = useSearchParams();
   const statusParam = searchParams.get('status') || '';
   const matchStatus = (value) => STATUSES.find((s) => s.toLowerCase() === value.toLowerCase()) || '';
-  const [status, setStatus] = useState(() => matchStatus(statusParam));
+  // A ?status= link (dashboard) wins over the saved status; without one the saved status is kept.
+  const [status, setStatus] = useSessionState(`${pathname}:status`, '', statusParam ? matchStatus(statusParam) : undefined);
   useEffect(() => {
-    setStatus(matchStatus(statusParam));
+    if (statusParam) setStatus(matchStatus(statusParam));
   }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [advisor, setAdvisor] = useState('');
-  const [course, setCourse] = useState('');
-  const [date, setDate] = useState('');
+  const [advisor, setAdvisor] = useSessionState(`${pathname}:advisor`, '');
+  const [course, setCourse] = useSessionState(`${pathname}:course`, '');
+  const [date, setDate] = useSessionState(`${pathname}:date`, '');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState({ advisor: [], course: [], status: [], date: [] });
+  // The drawer opens with the applied (possibly restored) filters ticked.
+  const [draftFilters, setDraftFilters] = useState(() => ({
+    advisor: advisor ? [advisor] : [],
+    course: course ? [course] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  }));
 
   // A silent load refreshes the list in place (no loading state), so a request submitted while the page is
   // open shows up when the coordinator or advisor comes back to it.

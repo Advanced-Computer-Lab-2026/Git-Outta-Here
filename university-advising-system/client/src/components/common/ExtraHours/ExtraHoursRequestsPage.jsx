@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import api from '../../../services/api';
 import { Notice } from '../../administrator/ui';
 import { FinancialRecordHistory, HistoryIcon } from './ExtraHoursFinancialsView';
@@ -16,6 +16,7 @@ import './extraHoursRequestDetails.css';
 import './extraHoursFinancials.css';
 import '../../../pages/administrator/adminUsers.css';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [
@@ -133,14 +134,22 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
   // Search & filters — all narrow the same request list together.
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedAdvisor, setSelectedAdvisor] = useState('');
-  const [selectedDecision, setSelectedDecision] = useState('');
-  const [selectedSettlementOption, setSelectedSettlementOption] = useState('');
-  const [selectedSettlementStatus, setSelectedSettlementStatus] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState(`${pathname}:search`, '');
+  const [selectedAdvisor, setSelectedAdvisor] = useSessionState(`${pathname}:advisor`, '');
+  const [selectedDecision, setSelectedDecision] = useSessionState(`${pathname}:decision`, '');
+  const [selectedSettlementOption, setSelectedSettlementOption] = useSessionState(`${pathname}:settlementOption`, '');
+  const [selectedSettlementStatus, setSelectedSettlementStatus] = useSessionState(`${pathname}:settlementStatus`, '');
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState({ advisor: [], decisionStatus: [], settlementOption: [], settlementStatus: [] });
+  // The drawer opens with the applied (possibly restored) filters ticked.
+  const [draftFilters, setDraftFilters] = useState(() => ({
+    advisor: selectedAdvisor ? [selectedAdvisor] : [],
+    decisionStatus: selectedDecision ? [selectedDecision] : [],
+    settlementOption: selectedSettlementOption ? [selectedSettlementOption] : [],
+    settlementStatus: selectedSettlementStatus ? [selectedSettlementStatus] : [],
+  }));
 
   // Details page: flagged in the URL (?request=<id>) so the shell's Back
   // button (and the browser's) returns to the requests list.
