@@ -12,7 +12,7 @@ Handles the retrieval and assignment of student schedules.
 - `POST /reminders/evaluate` $\rightarrow$ `scheduleController.evaluateAdvisingReminders` (**Req. 121**: advising-deadline reminders for assigned schedules that remain open).
 - `GET /:studentId/weekly` $\rightarrow$ `scheduleController.getWeeklySchedule` (Returns the processed weekly calendar).
 - `GET /:studentId/courses` $\rightarrow$ `scheduleController.getRegisteredCourses` (Returns course list and total credit hours).
-- `GET /:studentId/courses/:courseCode` $\rightarrow$ `scheduleController.getCourseSlots` (Returns specific slots for one course).
+- `GET /:studentId/courses/:courseCode` $\rightarrow$ `scheduleController.getCourseSlots` (Returns every group of the course's active-term offering).
 - `GET /:studentId/swap-eligible-groups` $\rightarrow$ `scheduleController.getSwapEligibleGroups` (Finds other groups with the same course set).
 
 #### `preferenceRoutes.js`
@@ -40,9 +40,12 @@ Orchestrates the retrieval and assignment of schedules.
        - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
 - `getRegisteredCourses(req, res, next)`
   - **Logic**: 
-    1. Extracts course codes from the latest `ProcessedSchedule`.
-    2. Normalizes course codes (removing spaces/case) to join with the `Course` catalog.
-    3. Calculates the total sum of `creditHours`.
+    1. `getRegisteredSchedule(student)` finds the student's `ProcessedSchedule` of the active term with `scheduleStatus: Processed` (normal and advising students alike); without one the list is empty.
+    2. Extracts course codes from that schedule.
+    3. Normalizes course codes (removing spaces/case) to join with the `Course` catalog.
+    4. Calculates the total sum of `creditHours`.
+- `getCourseSlots(req, res, next)`
+  - **Logic**: needs the same processed active-term schedule with the course in it (otherwise `404`); returns every `CourseSlot` of the course's published offering in the active term with its group number, day, time and room; no seat counts, and the student's own slots are not marked.
 - `getSwapEligibleGroups(req, res, next)`
   - **Logic**: 
     1. Verifies student is `NORMAL` and has a `Processed` schedule.

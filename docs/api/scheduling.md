@@ -36,7 +36,7 @@ Retrieves the processed weekly calendar for a student.
 - **Response**: `200 OK` with the `ProcessedSchedule` object (or the saved draft, above).
 
 ### 3. `GET /:studentId/courses`
-Returns the list of courses the student is registered for and the total credit hours.
+Returns the list of courses the student is registered for and the total credit hours. Normal and advising students alike are registered only by a **processed** schedule (`scheduleStatus: Processed`) of the **active term**; any other schedule (draft, review, ready to process, reopened, or another term) gives an empty list.
 - **Auth**: Owner (Student).
 - **Response**:
   ```json
@@ -47,15 +47,17 @@ Returns the list of courses the student is registered for and the total credit h
         { "courseCode": "CSEN 101", "courseName": "...", "creditHours": 3 },
         ...
       ],
-      "totalCreditHours": 15
+      "totalCreditHours": 15,
+      "term": "Winter 2026"
     }
   }
   ```
 
 ### 4. `GET /:studentId/courses/:courseCode`
-Fetches the specific time slots for a given course in a student's schedule.
+One registered course with every lecture, tutorial and lab group of its **published offering in the active term**, not only the student's own slots.
 - **Auth**: Owner (Student).
-- **Response**: `200 OK` with a list of matching slots.
+- **Response**: `200 OK` with `{ courseCode, courseName, creditHours, term, slots }`. Each entry of `slots` has `slotId`, `courseCode`, `courseName`, `componentType`, `groupNumber`, `day`, `startTime`, `endTime` and `room`. Students get no seat counts, and their own slots are not marked.
+- **Errors**: `404` when there is no processed schedule in the active term, or the course is not one of the student's registered courses; `403` for anyone but the student.
 
 ### 5. `GET /:studentId/swap-eligible-groups`
 Identifies other study groups in the same term that have the exact same course set as the student.
