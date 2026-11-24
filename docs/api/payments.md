@@ -61,9 +61,9 @@ Withdraws a `PENDING` request (`WITHDRAWN`) or cancels an `APPROVED` one (`CANCE
 - **Errors**: `400` invalid choice, not approved, already paid or already deferred; `403` not the owner; `404`.
 
 ### `POST /:id/pay` (STUDENT, Req. 91, 93)
-- **Body**: `{ "paymentMethod": "WALLET" | "GATEWAY", "testCardNumber"?, "cardLast4"?, "cardBrand"? }`.
-- **WALLET**: needs a balance of at least the total cost; debits the wallet, writes a transaction, creates a `Payment`, sets `Paid`, activates the hours and notifies the student.
-- **GATEWAY** (sandbox, nothing is charged): the test cards `4000000000000002` (declined), `...0115` (insufficient funds), `...0069` (wrong CVC) and `...0010` (expired) answer `402` and set `settlementStatus` to `Failed` with a `PAYMENT_FAILED` history entry; `cancelled: true` in the body answers `400` with no change; any other card succeeds like the wallet payment. Card numbers and CVVs are never stored.
+- **Body**: `{ "paymentMethod": "WALLET" | "GATEWAY", "testCardNumber"?, "expiry"?, "cvv"?, "cardLast4"?, "cardBrand"? }`. `expiry` (`MM/YY`) and `cvv` are required for `GATEWAY`.
+- **WALLET**: needs a balance of at least the total cost (`400` otherwise). The debit, the `debit` transaction, the `Payment`, the `Paid` settlement and the activated hours are written in one MongoDB transaction, so they all commit or none do (`500` with nothing changed if a write fails). The debit only applies while the balance still covers the cost and the settlement only while the request is unpaid, so two payments sent at the same time charge once (the second answers `400`). The student is notified after the commit. Needs a replica set (MongoDB Atlas is one).
+- **GATEWAY** (sandbox, nothing is charged): `cancelled: true` is checked first. Then the card details: `expiry` must be `MM/YY` with a month of `01`-`12` and not before the current month, and `cvv` exactly 3 digits; otherwise `400` with a message, nothing charged and the request not marked `Failed`. Then the test cards `4000000000000002` (declined), `...0115` (insufficient funds), `...0069` (wrong CVC) and `...0010` (expired) answer `402` and set `settlementStatus` to `Failed` with a `PAYMENT_FAILED` history entry; `cancelled: true` in the body answers `400` with no change; any other card succeeds like the wallet payment. Card numbers and CVVs are never stored.
 - **Errors**: `400` invalid method, not approved, already paid or deferred, insufficient wallet balance; `402` declined card; `403` not the owner; `404`.
 
 ### `POST /:id/refund` (COORDINATOR, ADMINISTRATOR, Req. 102)

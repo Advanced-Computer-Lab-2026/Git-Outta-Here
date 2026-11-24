@@ -7,8 +7,8 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | Severity | Count | Fixed |
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
-| High | 11 | 11 |
-| Medium | 23 | 23 |
+| High | 12 | 12 |
+| Medium | 24 | 24 |
 | Low | 7 | 7 |
 
 ## Bugs and fixes
@@ -63,6 +63,8 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-046 | Seed data | 22, 28 | DB checks | The published Winter 2026 humanities (`AS 102`, `CPS 402`, `DE 101`, `DE 303`) were offered to every CS/DMET semester 1-4 cohort, so each semester 1-4 group schedule would need German 1 and German 3 together; the CS semester-1 group schedules also lacked the published `AS 102`, `CHEMt 102` and `CHEMp 102`, and DMET semester 3 lacked `DE 303`. `CSEN 701`-`CSEN 704` had no offering season. The seed fallback for offerings without slots added one slot per group whatever the hours. | Medium | `courseOffering.json` offers each humanities course to its chain semester only; the CS semester-1 schedules and templates take `AS 102`, `CHEMt 102` and `CHEMp 102` in their own group, and DMET semester 3 takes `DE 303` (its group 1 Tuesday tutorial moves to Thursday 11:45); `CSEN 701`-`704` run in Winter; the fallback in `seed.js` adds the required count per group. |
 | BUG-047 | Seed data | 76-78 | DB checks | Sara Hassan's seeded draft counted seats in `courseSlot.json` but its entries had no `slotId`, so removing or changing them never gave those seats back; `EDPT 201` lecture G1 did not count her seat at all; two entries named the wrong instructor. | Medium | `seed.js` links the draft entries to their `CourseSlot` with `linkSlots`, so the draft holds its seats like any assigned slot; the instructors match the real slots; every Winter 2026 seat count equals the processed schedules plus the draft (`EDPT 201` lecture G1 3 to 4). |
 | BUG-048 | Seed data | 31 | — | The administrator saw no schedule for Sara Hassan: the administrator's read-only view of an advising student shows the copy the advisor last saved on purpose (`savedCopy`), and the seeded draft had none, so `GET /api/schedules/64-10002/weekly` answered 404 'No saved draft'. | Medium | `seed.js` stores the draft's `savedCopy` (saved by her advisor), as the builder's Save draft does; the administrator now gets her Draft (3 courses, 8 slots) read-only. |
+| BUG-049 | Payments | 91 | TC-494, TC-495 | A wallet payment wrote the debit, the ledger entry, the payment, the request settlement and the student's hours as separate saves. A crash between them could take the money with no payment record, and two payments sent at the same time could both pass the balance check and charge twice. | High | `payRequest` runs the wallet payment in one MongoDB transaction with a conditional debit (`balance >= cost`) and a conditional settlement (request still unpaid). The tests run on a one-node in-memory replica set so transactions work. |
+| BUG-050 | Payments | 91 | TC-491, TC-492, TC-493 | The sandbox card payment never checked the expiry date or CVV: any value, or none, was accepted. | Medium | The server checks expiry (`MM/YY`, not past) and a 3-digit CVV before the sandbox charge (`400`, not stored, request not marked `Failed`); `Payment.jsx` applies the same rules with messages under the fields. |
 
 ## Access-control hardening done afterwards
 
@@ -75,6 +77,8 @@ While documenting every route, endpoints that were unused by the client and open
 
 - Tokens of deactivated or deleted users are refused immediately (BUG-001).
 - A payment decline leaves the request in settlement status `Failed` instead of `Awaiting Payment Choice` (BUG-037).
+- A card payment (`GATEWAY`) needs `expiry` (`MM/YY`) and a 3-digit `cvv` in the body (BUG-050).
+- Wallet payments use a MongoDB transaction, so the database must be a replica set (Atlas is; a local standalone `mongod` is not) (BUG-049).
 - Extra-hours refunds need a prior cancel (BUG-026); the client flow that cancels first is unchanged.
 - `scripts/migrateStatuses.js` (stored statuses -> requirement values) has still not been run against any real database.
 - A second removal request for a course that already has a `PENDING` request answers 409 (BUG-038).

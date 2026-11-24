@@ -7,6 +7,31 @@ import './extraHoursShared.css';
 import './Payment.css';
 const FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
+// Req. 91: the same expiry and CVV rules the server applies, so the student sees the problem before paying.
+// Returns an error message, or null when the value is valid.
+function expiryError(value) {
+  const match = /^(\d{2})\/(\d{2})$/.exec(value.trim());
+  if (!match) return 'Enter the expiry date as MM/YY.';
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return 'The month must be between 01 and 12.';
+  const now = new Date();
+  if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
+    return 'This card has expired.';
+  }
+  return null;
+}
+
+function cvvError(value) {
+  return /^\d{3}$/.test(value.trim()) ? null : 'Enter the 3-digit CVV.';
+}
+
+// Keeps digits only and adds the slash after the month as the student types (e.g. "1228" becomes "12/28").
+function formatExpiry(raw) {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
 export default function Payment({
   request,
   walletBalance = 0,
@@ -31,6 +56,8 @@ export default function Payment({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successData, setSuccessData] = useState(null);
+  // Field errors show once the student leaves the field (or presses Pay now), not on every keystroke
+  const [touched, setTouched] = useState({ expiry: false, cvv: false });
 
   const termName = request?.term?.name || 'Winter 2026';
 
@@ -81,7 +108,14 @@ export default function Payment({
             setLoading(false);
             return;
           }
+          if (expiryError(expiry) || cvvError(cvv)) {
+            setTouched({ expiry: true, cvv: true });
+            setLoading(false);
+            return;
+          }
           payload.testCardNumber = cleanCard;
+          payload.expiry = expiry.trim();
+          payload.cvv = cvv.trim();
           payload.cardLast4 = cleanCard.slice(-4) || '4242';
           payload.cardBrand = cleanCard.startsWith('4') ? 'Visa (Stripe Test)' : 'Mastercard (Stripe Test)';
         }
@@ -125,8 +159,10 @@ export default function Payment({
 
   const cannotPay =
     (selectedMethod === 'WALLET' && !isWalletSufficient) ||
-    (selectedMethod === 'GATEWAY' && !cardNumber.trim());
+    (selectedMethod === 'GATEWAY' && (!cardNumber.trim() || !!expiryError(expiry) || !!cvvError(cvv)));
   const confirmDisabled = loading || cannotPay;
+  const expiryMessage = touched.expiry ? expiryError(expiry) : null;
+  const cvvMessage = touched.cvv ? cvvError(cvv) : null;
 
           
   const consequence = {
@@ -226,11 +262,27 @@ export default function Payment({
             <div className="payment__div-15">
               <div>
                 <label className="payment__field-label" htmlFor="eh-expiry">Expiry</label>
-                <input id="eh-expiry" type="text" value={expiry} onChange={(e) => updateCardField('expiry', e.target.value)} placeholder="MM/YY" className="payment__field-input"/>
+                <input
+                  id="eh-expiry" type="text" inputMode="numeric" autoComplete="cc-exp" value={expiry}
+                  onChange={(e) => { updateCardField('expiry', formatExpiry(e.target.value)); setError(null); }}
+                  onBlur={() => setTouched((t) => ({ ...t, expiry: true }))}
+                  placeholder="e.g., 08/28" maxLength={5}
+                  aria-invalid={!!expiryMessage} aria-describedby={expiryMessage ? 'eh-expiry-error' : undefined}
+                  className={`payment__field-input${expiryMessage ? ' is-invalid' : ''}`}
+                />
+                {expiryMessage && <p id="eh-expiry-error" className="payment__field-error">{expiryMessage}</p>}
               </div>
               <div>
                 <label className="payment__field-label" htmlFor="eh-cvv">CVV</label>
-                <input id="eh-cvv" type="password" value={cvv} onChange={(e) => updateCardField('cvv', e.target.value)} placeholder="e.g., 123" maxLength={4} className="payment__field-input"/>
+                <input
+                  id="eh-cvv" type="password" inputMode="numeric" autoComplete="cc-csc" value={cvv}
+                  onChange={(e) => { updateCardField('cvv', e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
+                  onBlur={() => setTouched((t) => ({ ...t, cvv: true }))}
+                  placeholder="e.g., 123" maxLength={3}
+                  aria-invalid={!!cvvMessage} aria-describedby={cvvMessage ? 'eh-cvv-error' : undefined}
+                  className={`payment__field-input${cvvMessage ? ' is-invalid' : ''}`}
+                />
+                {cvvMessage && <p id="eh-cvv-error" className="payment__field-error">{cvvMessage}</p>}
               </div>
             </div>
             <div className="payment__span-2">Card numbers and CVVs are never stored.</div>

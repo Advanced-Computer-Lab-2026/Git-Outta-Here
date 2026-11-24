@@ -654,6 +654,32 @@ exports.chooseSettlement = async (req, res, next) => {
 // Methods: 'WALLET' or 'GATEWAY'
 // Wallet payment requires sufficient balance. Gateway is sandbox without storing card/CVV data.
 // Apply approved hours and courses only after successful payment.
+
+// Req. 91 — checks the card's expiry (MM/YY, not in the past) and CVV (3 digits) before the sandbox charge.
+// Returns an error message, or null when both are valid. Neither value is stored.
+const validateCardDetails = (expiry, cvv) => {
+  const match = /^(\d{2})\/(\d{2})$/.exec(String(expiry || '').trim());
+  if (!match) return 'Enter the card expiry date as MM/YY.';
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return 'The card expiry month must be between 01 and 12.';
+  const now = new Date();
+  // A card is valid until the last day of its expiry month
+  if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
+    return 'Your card has expired.';
+  }
+  if (!/^\d{3}$/.test(String(cvv || '').trim())) return 'Enter the 3-digit CVV on the back of the card.';
+  return null;
+};
+
+// Thrown inside the wallet transaction to abort it with a response for the student.
+class PaymentRuleError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
 exports.payRequest = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -699,40 +725,75 @@ exports.payRequest = async (req, res, next) => {
         return errorResponse(res, `Insufficient wallet balance. Total cost is EGP ${totalCost.toLocaleString()}, but your balance is EGP ${wallet ? wallet.balance.toLocaleString() : 0}.`, 400);
       }
 
-      // Deduct balance and record transaction
-      wallet.balance -= totalCost;
-      await wallet.save();
+      // One atomic step (MongoDB transaction): the wallet debit, its ledger entry, the payment record,
+      // the request settlement and the student's extra hours all commit together or not at all.
+      // The debit and the settlement are conditional updates, so two payments sent at the same time
+      // cannot overdraw the wallet or pay the same request twice.
+      let payment;
+      let updatedRequest;
+      let updatedWallet;
+      const session = await mongoose.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const paidAt = new Date();
 
-      await WalletTransaction.create({
-        wallet: wallet._id,
-        amount: totalCost,
-        type: 'debit',
-        relatedRequest: `Extra Hours Payment: Request #${request._id}`,
-        resultingBalance: wallet.balance
-      });
+          updatedWallet = await Wallet.findOneAndUpdate(
+            { _id: wallet._id, balance: { $gte: totalCost } },
+            { $inc: { balance: -totalCost } },
+            { new: true, session }
+          );
+          if (!updatedWallet) {
+            throw new PaymentRuleError('Insufficient wallet balance. Your balance changed before this payment completed.', 400);
+          }
 
-      const payment = await Payment.create({
-        student: student._id,
-        extraHoursRequest: request._id,
-        amount: totalCost,
-        currency: 'EGP',
-        paymentMethod: 'WALLET',
-        transactionReference: `PAY-WALLET-${Date.now()}`,
-        status: 'COMPLETED',
-        paidAt: new Date()
-      });
+          updatedRequest = await ExtraHoursRequest.findOneAndUpdate(
+            { _id: request._id, status: 'APPROVED', settlementStatus: { $nin: ['Paid', 'Deferred to Next Installment'] } },
+            { $set: { settlementOption: 'WALLET', settlementStatus: 'Paid', isApplied: true, appliedAt: paidAt } },
+            { new: true, session }
+          );
+          if (!updatedRequest) {
+            throw new PaymentRuleError('This request has already been paid and settled', 400);
+          }
 
-      request.settlementOption = 'WALLET';
-      request.settlementStatus = 'Paid';
-      request.isApplied = true;
-      request.appliedAt = new Date();
-      await request.save();
+          await WalletTransaction.create([{
+            wallet: wallet._id,
+            amount: totalCost,
+            type: 'debit',
+            relatedRequest: `Extra Hours Payment: Request #${request._id}`,
+            resultingBalance: updatedWallet.balance
+          }], { session });
 
-      // Apply approved hours and courses upon successful payment (schedule status is not changed here)
-      student.blockingStep = 'None';
-      student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
-      await student.save();
-      await advisingService.refreshWorkflowStatus(student);
+          [payment] = await Payment.create([{
+            student: student._id,
+            extraHoursRequest: request._id,
+            amount: totalCost,
+            currency: 'EGP',
+            paymentMethod: 'WALLET',
+            transactionReference: `PAY-WALLET-${Date.now()}`,
+            status: 'COMPLETED',
+            paidAt
+          }], { session });
+
+          // Apply approved hours and courses upon successful payment (schedule status is not changed here).
+          // updateOne skips the Student pre-save hook, so statusUpdatedAt is set here when the blocking step changes.
+          const studentSet = { blockingStep: 'None' };
+          if (student.blockingStep !== 'None') studentSet.statusUpdatedAt = paidAt;
+          await Student.updateOne(
+            { _id: student._id },
+            { $set: studentSet, $inc: { approvedExtraHours: request.requestedCreditHours } },
+            { session }
+          );
+        });
+      } catch (txError) {
+        if (txError instanceof PaymentRuleError) {
+          return errorResponse(res, txError.message, txError.status);
+        }
+        throw txError;
+      } finally {
+        await session.endSession();
+      }
+
+      await advisingService.refreshWorkflowStatus(student._id);
 
       // Req. 117 — payment confirmation (wallet).
       await notificationService.notifyStudent(
@@ -742,8 +803,8 @@ exports.payRequest = async (req, res, next) => {
 
       return successResponse(res, {
         payment,
-        request,
-        walletBalance: wallet.balance
+        request: updatedRequest,
+        walletBalance: updatedWallet.balance
       }, 'Extra hours paid successfully via student wallet. Approved hours are now active.');
     }
 
@@ -757,6 +818,13 @@ exports.payRequest = async (req, res, next) => {
       // Gateway Payment Cancellation / Abandonment simulation (Req. 93)
       if (req.body.cancelled === true || req.body.status === 'CANCELLED' || req.body.action === 'CANCEL') {
         return errorResponse(res, 'Payment session was cancelled. No charges were made. You may retry payment or select another option.', 400);
+      }
+
+      // Req. 91 — the expiry and CVV must be valid before the sandbox gateway is called. A form error
+      // is not a gateway decline, so the request is not marked Failed. Neither value is stored.
+      const cardError = validateCardDetails(req.body.expiry, req.body.cvv);
+      if (cardError) {
+        return errorResponse(res, cardError, 400);
       }
 
       // Req. 93 — a declined payment is recorded on the request as Failed; the student may retry or defer.

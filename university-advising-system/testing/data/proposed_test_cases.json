@@ -1258,5 +1258,50 @@
   "steps": "PUT /draft/bachelor-decision on for Winter 2026, then for Spring 2027, then on for Winter 2026 and off",
   "expected": "Switching on for the draft's term puts BACH801 in the draft (course and slot); moving it to the next term or switching off takes it out",
   "priority": "High"
+ },
+ {
+  "id": "TC-491",
+  "req": "91",
+  "type": "Validation",
+  "pre": "Approved extra-hours request Awaiting Payment Choice; student pays by card (sandbox gateway)",
+  "steps": "POST /api/extra-hours/:id/pay with GATEWAY and no expiry, then expiry 1228, then expiry 13/30",
+  "expected": "Each is refused (400) with an expiry message; nothing is charged, no payment is created and the request stays Awaiting Payment Choice (not Failed)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-492",
+  "req": "91",
+  "type": "Validation",
+  "pre": "Approved extra-hours request Awaiting Payment Choice",
+  "steps": "Pay by card with an expiry in December of last year, then with an expiry of the current month",
+  "expected": "The past expiry is refused (400, card expired) without charging; a card expiring this month is accepted (200)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-493",
+  "req": "91",
+  "type": "Validation",
+  "pre": "Approved extra-hours request Awaiting Payment Choice",
+  "steps": "Pay by card with a valid expiry and no CVV, then CVV 12, 1234 and 12a",
+  "expected": "Each is refused (400) with a CVV message; nothing is charged and the CVV is never stored",
+  "priority": "High"
+ },
+ {
+  "id": "TC-494",
+  "req": "91",
+  "type": "Concurrency",
+  "pre": "Wallet balance EGP 5,000; approved request of EGP 1,600",
+  "steps": "Send two wallet payments for the same request at the same time",
+  "expected": "One succeeds (200) and one is refused (400); the wallet is debited once (EGP 3,400 left) with one ledger entry and one payment",
+  "priority": "High"
+ },
+ {
+  "id": "TC-495",
+  "req": "91",
+  "type": "Reliability",
+  "pre": "Wallet balance EGP 5,000; approved request of EGP 1,600",
+  "steps": "Make the payment record fail during a wallet payment, then pay again",
+  "expected": "The failed attempt returns 500 and changes nothing (balance, ledger, payment, request status and extra hours are unchanged); the retry succeeds",
+  "priority": "High"
  }
 ]
