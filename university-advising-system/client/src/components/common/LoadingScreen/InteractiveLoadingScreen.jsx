@@ -1,0 +1,315 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import './interactiveLoadingScreen.css';
+
+const MODES = [
+  { id: 'bubbles', label: 'Bubble Pop' },
+  { id: 'snake', label: 'Mini Snake' },
+  { id: 'target', label: 'Target Tap' },
+];
+
+const GRID_COLS = 16;
+const GRID_ROWS = 8;
+
+const randomFood = (snake) => {
+  const occupied = new Set(snake.map((seg) => `${seg.x},${seg.y}`));
+  let spot = { x: 10, y: 4 };
+  for (let i = 0; i < 40; i += 1) {
+    const x = Math.floor(Math.random() * GRID_COLS);
+    const y = Math.floor(Math.random() * GRID_ROWS);
+    if (!occupied.has(`${x},${y}`)) {
+      spot = { x, y };
+      break;
+    }
+  }
+  return spot;
+};
+
+export default function InteractiveLoadingScreen({
+  isReady = false,
+  onSkip,
+  label = 'Loading…',
+  defaultMode = 'bubbles',
+}) {
+  const [mode, setMode] = useState(defaultMode);
+  const [score, setScore] = useState(0);
+
+  // Bubble Pop state
+  const arenaRef = useRef(null);
+  const [bubbles, setBubbles] = useState(() =>
+    Array.from({ length: 6 }, (_, idx) => ({
+      id: idx,
+      xPct: 14 + idx * 14,
+      yPct: 25 + (idx % 3) * 22,
+      size: 22 + (idx % 3) * 6,
+      speed: 0.35 + (idx % 3) * 0.14,
+    }))
+  );
+
+  // Mini Snake state
+  const dirRef = useRef({ x: 1, y: 0 });
+  const [snake, setSnake] = useState([
+    { x: 4, y: 4 },
+    { x: 3, y: 4 },
+    { x: 2, y: 4 },
+  ]);
+  const [food, setFood] = useState({ x: 11, y: 4 });
+
+  // Target Tap state
+  const [target, setTarget] = useState({ xPct: 50, yPct: 50, keyId: 1 });
+
+  // Keyboard shortcut to skip once content is ready
+  useEffect(() => {
+    if (!isReady || !onSkip) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        const tag = event.target?.tagName;
+        if (tag !== 'BUTTON' && tag !== 'INPUT') {
+          event.preventDefault();
+          onSkip();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isReady, onSkip]);
+
+  // Bubble motion loop
+  useEffect(() => {
+    if (mode !== 'bubbles') return undefined;
+    let rafId;
+    const step = () => {
+      setBubbles((prev) =>
+        prev.map((b) => {
+          const nextY = b.yPct - b.speed;
+          if (nextY < -14) {
+            return {
+              ...b,
+              xPct: 10 + Math.random() * 80,
+              yPct: 110,
+              speed: 0.32 + Math.random() * 0.35,
+            };
+          }
+          return { ...b, yPct: nextY };
+        })
+      );
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mode]);
+
+  const popBubble = (id) => {
+    setScore((s) => s + 1);
+    setBubbles((prev) =>
+      prev.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              xPct: 10 + Math.random() * 80,
+              yPct: 108,
+              speed: 0.35 + Math.random() * 0.35,
+            }
+          : b
+      )
+    );
+  };
+
+  // Mini Snake controls & tick
+  const setDirection = useCallback((nx, ny) => {
+    const cur = dirRef.current;
+    if (cur.x + nx === 0 && cur.y + ny === 0) return;
+    dirRef.current = { x: nx, y: ny };
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'snake') return undefined;
+    const onKey = (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w') setDirection(0, -1);
+      else if (e.key === 'ArrowDown' || e.key === 's') setDirection(0, 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'a') setDirection(-1, 0);
+      else if (e.key === 'ArrowRight' || e.key === 'd') setDirection(1, 0);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, setDirection]);
+
+  useEffect(() => {
+    if (mode !== 'snake') return undefined;
+    const timer = window.setInterval(() => {
+      setSnake((prev) => {
+        const head = prev[0];
+        const nextHead = {
+          x: (head.x + dirRef.current.x + GRID_COLS) % GRID_COLS,
+          y: (head.y + dirRef.current.y + GRID_ROWS) % GRID_ROWS,
+        };
+        const ateFood = nextHead.x === food.x && nextHead.y === food.y;
+        const nextSnake = ateFood ? [nextHead, ...prev] : [nextHead, ...prev.slice(0, -1)];
+        if (ateFood) {
+          setScore((s) => s + 1);
+          setFood(randomFood(nextSnake));
+        }
+        return nextSnake;
+      });
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [mode, food]);
+
+  const hitTarget = () => {
+    setScore((s) => s + 1);
+    setTarget((prev) => ({
+      xPct: 14 + Math.random() * 72,
+      yPct: 18 + Math.random() * 64,
+      keyId: prev.keyId + 1,
+    }));
+  };
+
+  const snakeSet = new Set(snake.map((s) => `${s.x},${s.y}`));
+
+  return (
+    <section className="interactive-loader" aria-live="polite" aria-label="Loading mini-game">
+      <div className="interactive-loader__header">
+        <div className="interactive-loader__status">
+          <span
+            className={`interactive-loader__spinner ${isReady ? 'interactive-loader__spinner--ready' : ''}`}
+            aria-hidden="true"
+          />
+          <span>{isReady ? 'Content ready' : label}</span>
+        </div>
+
+        <div className="interactive-loader__controls">
+          <div className="interactive-loader__switcher" role="group" aria-label="Choose mini-game">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={`interactive-loader__mode-btn ${mode === m.id ? 'interactive-loader__mode-btn--active' : ''}`}
+                onClick={() => setMode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {onSkip && (
+            <button
+              type="button"
+              className="interactive-loader__skip-btn"
+              disabled={!isReady}
+              onClick={onSkip}
+            >
+              {isReady ? 'Skip to Page' : 'Preparing…'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="interactive-loader__arena" ref={arenaRef}>
+        {mode === 'bubbles' &&
+          bubbles.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              aria-label="Pop bubble"
+              className="interactive-loader__bubble"
+              style={{
+                left: `${b.xPct}%`,
+                top: `${b.yPct}%`,
+                width: `${b.size}px`,
+                height: `${b.size}px`,
+              }}
+              onClick={() => popBubble(b.id)}
+            />
+          ))}
+
+        {mode === 'snake' && (
+          <div className="interactive-loader__snake-wrap">
+            <div className="interactive-loader__grid" role="img" aria-label="Mini snake grid">
+              {Array.from({ length: GRID_ROWS }, (_, y) =>
+                Array.from({ length: GRID_COLS }, (_, x) => {
+                  const isSnake = snakeSet.has(`${x},${y}`);
+                  const isFood = food.x === x && food.y === y;
+                  return (
+                    <span
+                      key={`${x}-${y}`}
+                      className={`interactive-loader__cell ${
+                        isSnake ? 'interactive-loader__cell--snake' : ''
+                      } ${isFood ? 'interactive-loader__cell--food' : ''}`}
+                    />
+                  );
+                })
+              )}
+            </div>
+
+            <div className="interactive-loader__dpad" aria-label="Snake direction pad">
+              <button
+                type="button"
+                aria-label="Move left"
+                className="interactive-loader__dpad-btn"
+                onClick={() => setDirection(-1, 0)}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M7 1.5L3 5l4 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="Move up"
+                className="interactive-loader__dpad-btn"
+                onClick={() => setDirection(0, -1)}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M1.5 7L5 3l3.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="Move down"
+                className="interactive-loader__dpad-btn"
+                onClick={() => setDirection(0, 1)}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M1.5 3L5 7l3.5-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="Move right"
+                className="interactive-loader__dpad-btn"
+                onClick={() => setDirection(1, 0)}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M3 1.5L7 5l-4 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {mode === 'target' && (
+          <button
+            key={target.keyId}
+            type="button"
+            aria-label="Hit target"
+            className="interactive-loader__target"
+            style={{ left: `${target.xPct}%`, top: `${target.yPct}%` }}
+            onClick={hitTarget}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <div className="interactive-loader__meta">
+        <span>
+          {mode === 'bubbles' && 'Click or tap rising circles to pop'}
+          {mode === 'snake' && 'Use arrow keys, WASD, or controls to steer'}
+          {mode === 'target' && 'Click or tap the target ring'}
+        </span>
+        <span>Score: {score}</span>
+      </div>
+    </section>
+  );
+}
