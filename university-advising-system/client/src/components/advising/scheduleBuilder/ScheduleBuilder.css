@@ -476,78 +476,9 @@
 
 /* ---------- Removal dialogs ---------- */
 
-.schedule-courses__dialog-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.schedule-courses__reasons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.schedule-courses__reasons legend {
-  margin-bottom: var(--space-2);
-  color: var(--color-label);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.schedule-courses__reason {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-1) 0;
-  cursor: pointer;
-}
-
-.schedule-courses__reason input {
-  margin-top: 3px;
-}
-
-.schedule-courses__reason span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.schedule-courses__reason strong {
-  color: var(--color-ink-warm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.schedule-courses__reason small {
-  color: var(--color-muted-warm);
-  font-size: var(--text-xs);
-}
-
-.schedule-courses__details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  color: var(--color-label);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
 /* Red star beside a required field's label. */
 .schedule-courses__required {
   color: var(--color-danger);
-}
-
-.schedule-courses__details textarea {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--radius-xs);
-  font: inherit;
-  font-weight: 400;
-  resize: vertical;
 }
 
 /* ---------- Loading placeholder (shape of the course page) ---------- */

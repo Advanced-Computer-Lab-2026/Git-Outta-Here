@@ -39,6 +39,7 @@ Orchestrates the retrieval and assignment of schedules.
        - `NORMAL` students only see schedules with status `Processed`.
        - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
 - `getRegisteredCourses(req, res, next)`
+  - **Which schedule counts as registered**: the Processed schedule of the active term. An advising student whose schedule is Ready for Student Review or Ready to Process and who has at least one slot change request of the active term (any status) also has their courses registered; with no request the schedule is not set yet, and a draft or reopened schedule gives none. The same lookup (`getRegisteredSchedule`) serves the course slot page.
   - **Logic**: 
     1. `getRegisteredSchedule(student)` finds the student's `ProcessedSchedule` of the active term with `scheduleStatus: Processed` (normal and advising students alike); without one the list is empty.
     2. Extracts course codes from that schedule.

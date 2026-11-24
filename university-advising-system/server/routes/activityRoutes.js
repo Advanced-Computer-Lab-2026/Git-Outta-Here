@@ -10,6 +10,10 @@ const role = require('../middleware/roleMiddleware');
 // From the global history page: show all advising students (COORDINATOR, ADMINISTRATOR)
 router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
 
+// Req. 123 for the advising student: their own history and its entries (declared before /:activityId).
+router.get('/my-history', auth, role(['STUDENT']), controller.getMyHistory);
+router.get('/my-history/:activityId', auth, role(['STUDENT']), controller.getMyHistoryEntry);
+
 // From a selected student's advising details: show that student's history (COORDINATOR, ADMINISTRATOR, ADVISOR)
 router.get('/student/:studentId', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.getByStudentId);
 router.get('/:activityId', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);

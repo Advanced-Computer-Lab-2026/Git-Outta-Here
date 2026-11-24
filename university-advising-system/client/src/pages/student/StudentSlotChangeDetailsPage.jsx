@@ -41,7 +41,7 @@ export default function StudentSlotChangeDetailsPage() {
         service={service}
         readOnly
         studentActions={(
-          <button type="button" className="slot-request__btn slot-request__btn--outline" disabled={busy} onClick={() => setConfirming(true)}>
+          <button type="button" className="slot-request__btn slot-request__btn--withdraw" disabled={busy} onClick={() => setConfirming(true)}>
             Withdraw Request
           </button>
         )}

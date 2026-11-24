@@ -257,6 +257,63 @@
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
+/* A group of radio choices inside the dialog (for example the reason of a removal request): one bordered row per choice,
+   the selected one with the olive border. */
+.confirm-dialog__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.confirm-dialog__label {
+  color: var(--color-ink-warm);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.confirm-dialog__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 6px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.confirm-dialog__option:hover {
+  background: var(--color-hover-warm);
+}
+
+.confirm-dialog__option.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-hover-warm);
+}
+
+.confirm-dialog__option input {
+  margin-top: 3px;
+  accent-color: var(--color-primary);
+}
+
+.confirm-dialog__option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.confirm-dialog__option strong {
+  color: var(--color-ink-warm);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirm-dialog__option small {
+  color: var(--color-muted-warm);
+  font-size: 12px;
+}
+
 @media (max-width: 520px) {
   .confirm-dialog {
     padding: 20px;

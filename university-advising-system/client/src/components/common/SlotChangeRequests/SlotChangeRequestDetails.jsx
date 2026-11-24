@@ -142,7 +142,29 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
     isSelectable: !readOnly && isPending && alt.isAvailable && !alt.hasClash,
     // Req. 47: a pending request shows why a group cannot be picked (no seats, or a clash with the timetable).
     historyLabel: isApproved ? 'Approved' : (!alt.isAvailable ? 'Full' : alt.hasClash ? 'Clash' : ''),
+    // The student does not see how many seats a group has.
+    hideCapacity: readOnly,
   }));
+
+  // The student's view also shows their other slots of this course component, in the same green as the current slot but
+  // without the Current badge, because they do not change.
+  const siblingsOnGrid = readOnly && currentSlot
+    ? (details.schedule?.slots || [])
+      .filter((s) => String(s.courseCode).toUpperCase() === String(request.courseCode).toUpperCase()
+        && s.componentType === request.componentType
+        && String(s.slotId) !== String(currentSlot.slotId)
+        && !(s.day === currentSlot.day && s.startTime === currentSlot.startTime))
+      .map((s, index) => ({
+        ...s,
+        type: request.componentType,
+        _id: `sibling-${s.slotId || index}`,
+        isCurrent: true,
+        isSelectable: false,
+        isBlocked: false,
+        hideCapacity: true,
+        historyLabel: '',
+      }))
+    : [];
 
   // The previous slot is shown on the grid, marked apart from replacements.
   const currentOnGrid = currentSlot
@@ -154,6 +176,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
       isSelectable: false,
       isBlocked: false,
       historyLabel: isApproved ? 'Previous' : 'Current',
+      hideCapacity: readOnly,
     }]
     : [];
 
@@ -221,10 +244,8 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
           {isPending && (
             <div className="slot-request__schedule-head">
               <h3>Weekly schedule</h3>
-              {currentSlot && comparisonAlternatives.length > 0 && (
-                <p>{readOnly
-                  ? 'Your current slot and the other groups of the course. Your advisor picks the slot you move to.'
-                  : 'Select the slot the student moves to. Full slots and slots that clash with the timetable are dimmed.'}</p>
+              {!readOnly && currentSlot && comparisonAlternatives.length > 0 && (
+                <p>Select the slot the student moves to. Full slots and slots that clash with the timetable are dimmed.</p>
               )}
             </div>
           )}
@@ -238,7 +259,8 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
               </p>
             ) : (
               <CourseSlotSchedule
-                slots={[...timetableSlots, ...currentOnGrid]}
+                slots={[...timetableSlots, ...currentOnGrid, ...siblingsOnGrid]}
+                readOnly={readOnly}
                 showRemaining
                 onSlotClick={isPending && !readOnly ? handleSlotClick : undefined}
               />

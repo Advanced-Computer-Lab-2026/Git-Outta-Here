@@ -13,6 +13,7 @@ import './WeeklySchedule.css';
 import ScheduleGrid, { scheduleCardTitle } from './ScheduleGrid';
 import DownloadScheduleButton from './DownloadScheduleButton';
 import Message from '../common/Message/Message';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 
 const UI = {
   ink: '#171717',
@@ -41,6 +42,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
   const [slotToChange, setSlotToChange] = useState(null);
   const [preferenceNote, setPreferenceNote] = useState('');
   const [workflowStatus, setWorkflowStatus] = useState('');
+  const [sendingRequest, setSendingRequest] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [deadlinePassed, setDeadlinePassed] = useState(false);
@@ -173,10 +175,10 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     return undefined;
   };
 
-  // An advising student's slot change requests are on their own page, opened from the card.
+  // An advising student's schedule history (processing, reopening and slot change requests) is on its own page, opened from the card.
   const showHistory = isStudent && user?.studentType === 'ADVISING';
   const historyIcon = showHistory ? (
-    <button type="button" className="icon-btn" title="Slot change requests" aria-label="Open my slot change requests" onClick={() => navigate('/student/slot-changes')}>
+    <button type="button" className="icon-btn" title="Schedule history" aria-label="Open my schedule history" onClick={() => navigate('/student/schedule-history')}>
       <HistoryIcon />
     </button>
   ) : null;
@@ -186,19 +188,12 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {studentView && cardAction && (
         <div className="weekly-schedule__card-tools no-print">{cardAction}</div>
       )}
-      {studentView && !cardAction && (canAccept || (showHistory && !showDownload)) && (
-        <div className="weekly-schedule__card-tools no-print">
-          {canAccept && (
-            <button type="button" onClick={acceptSchedule} className="weekly-schedule__button-3">
-              Accept Schedule
-            </button>
-          )}
-          {historyIcon}
-        </div>
+      {studentView && !cardAction && showHistory && !showDownload && (
+        <div className="weekly-schedule__card-tools no-print">{historyIcon}</div>
       )}
       {studentView && !cardAction && showDownload && <DownloadScheduleButton title={studentTitle} slots={schedule.slots || []} courseNames={courseNameMap} extra={historyIcon} />}
       {studentView && (
-        <h3 className={`admin-schedule__calendar-title weekly-schedule__h3-1${canAccept && !cardAction ? ' weekly-schedule__title--with-action' : ''}`}>
+        <h3 className={`admin-schedule__calendar-title weekly-schedule__h3-1`}>
           {studentTitle}
         </h3>
       )}
@@ -206,11 +201,16 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         slots={schedule.slots || []}
         courseNames={courseNameMap}
         renderExtra={(slot) => {
-          // One pending request per course component: the icon is off while the advisor has not answered it.
+          // One pending request per slot: only the slot that was asked about shows the pending icon. An older request has
+          // no slot, so it is matched by course, component and group.
           const norm = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
           const hasPendingRequest = mySlots.some((r) => r.status === 'Pending'
             && norm(r.courseCode) === norm(slot.courseCode)
-            && String(r.componentType || '').toLowerCase() === String(slot.componentType || '').toLowerCase());
+            && String(r.componentType || '').toLowerCase() === String(slot.componentType || '').toLowerCase()
+            && String(r.currentGroup) === String(slot.groupNumber)
+            && (r.slotId && slot.slotId
+              ? String(r.slotId) === String(slot.slotId)
+              : !(r.slotDay && r.slotStartTime) || (r.slotDay === slot.day && r.slotStartTime === slot.startTime)));
           const canRequest = isStudent && user?.studentType === 'ADVISING' && schedule?.scheduleStatus === 'Ready for Student Review' && !deadlinePassed;
           if (!canRequest) return null;
           // A request waiting for the advisor turns the swap icon into the pending icon; once it is answered (approved, rejected
@@ -268,59 +268,62 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         <div className="no-print weekly-schedule__div-6" style={{ '--border': `1px solid ${UI.border}` }}>
           <div className="weekly-schedule__div-7">
             {isStudent
-              ? 'Review your assigned courses and timetable slots below. You may request slot changes or accept the schedule so your advisor can process it.'
+              ? 'You may request slot changes or accept the schedule so your advisor can process it.'
               : 'Awaiting student review and acceptance before processing.'}
           </div>
+          {canAccept && (
+            <button type="button" onClick={acceptSchedule} className="weekly-schedule__button-3">
+              Accept Schedule
+            </button>
+          )}
         </div>
       )}
 
       {scheduleCard}
 
       {slotToChange && (
-        <div className="weekly-schedule__div-10">
-          <div className="weekly-schedule__div-11" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}>
-            <h3 className="weekly-schedule__h3-2">Request a Slot Change</h3>
-            <div className="weekly-schedule__div-12" style={{ '--background': UI.canvas, '--border': `1px solid ${UI.border}` }}>
-              <p className="weekly-schedule__p-2">{slotToChange.courseCode}</p>
-              <p className="weekly-schedule__p-3" style={{ '--color': UI.muted }}>
-                {slotToChange.componentType} — Group {slotToChange.groupNumber}
-              </p>
-            </div>
-            <label className="weekly-schedule__label-1">
-              Preference Note <span className="weekly-schedule__span-7" style={{ '--color': UI.muted }}>(Optional)</span>
-            </label>
+        <ConfirmDialog
+          idPrefix="slot-change-request"
+          eyebrow="Slot change request"
+          title={`Request a change for ${slotToChange.courseCode}?`}
+          tone="primary"
+          confirmLabel={sendingRequest ? 'Sending…' : 'Send request'}
+          busy={sendingRequest}
+          onCancel={() => setSlotToChange(null)}
+          onConfirm={async () => {
+            setSendingRequest(true);
+            try {
+              await scheduleService.submitSlotChange({
+                courseCode: slotToChange.courseCode,
+                componentType: slotToChange.componentType,
+                currentGroup: slotToChange.groupNumber,
+                slotId: slotToChange.slotId,
+                slotDay: slotToChange.day,
+                slotStartTime: slotToChange.startTime,
+                preferenceNote,
+              });
+              setSlotToChange(null);
+              showToast('success', 'Your advisor will answer it. You can follow it in your schedule history.', 'Request sent');
+              fetchAll(false);
+            } catch (err) {
+              setSlotToChange(null);
+              showToast('error', err.response?.data?.message || 'The slot-change request could not be sent. Try again in a moment.');
+            } finally {
+              setSendingRequest(false);
+            }
+          }}
+        >
+          <div className="confirm-dialog__field">
+            <label htmlFor="slot-change-note">Preference note (optional)</label>
             <textarea
+              id="slot-change-note"
+              rows={3}
               value={preferenceNote}
               onChange={(e) => setPreferenceNote(e.target.value)}
-              placeholder="e.g., Prefer First Slot or a different day..."
-              className="weekly-schedule__textarea-1" style={{ '--border': `1px solid ${UI.border}`, '--font-family': UI.font }}
+              placeholder="For example, a different day or the first slot"
             />
-            <div className="weekly-schedule__div-13">
-              <button type="button" onClick={() => setSlotToChange(null)} className="weekly-schedule__button-4">Cancel</button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await scheduleService.submitSlotChange({
-                      courseCode: slotToChange.courseCode,
-                      componentType: slotToChange.componentType,
-                      currentGroup: slotToChange.groupNumber,
-                      preferenceNote,
-                    });
-                    setSlotToChange(null);
-                    showToast('success', 'Your advisor will answer it. You can follow it in your slot change requests.', 'Request sent');
-                    fetchAll(false);
-                  } catch (err) {
-                    showToast('error', err.response?.data?.message || 'The slot-change request could not be sent. Try again in a moment.');
-                  }
-                }}
-                className="weekly-schedule__button-5"
-              >
-                Submit Request
-              </button>
-            </div>
           </div>
-        </div>
+        </ConfirmDialog>
       )}
 
     </div>

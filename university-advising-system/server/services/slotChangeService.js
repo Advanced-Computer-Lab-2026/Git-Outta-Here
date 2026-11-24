@@ -27,6 +27,7 @@ const { doSlotsOverlap, refreshWorkflowStatus } = require('./advisingService');
 const notificationService = require('./notificationService');
 const notificationTemplates = require('./notificationTemplates');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
+const { sameSlot, hasSlotIdentity } = require('../utils/slotIdentity');
 
 const EXPIRATION_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const EXPIRATION_START_DELAY_MS = 15 * 1000;
@@ -280,6 +281,11 @@ const getRequestDetails = async (requestId, actor) => {
     (s) => String(s.courseCode).toUpperCase() === request.courseCode.toUpperCase()
       && s.componentType === request.componentType
       && String(s.groupNumber) === String(request.currentGroup)
+      && sameSlot(s, request)
+  ) || scheduleSlots.find(
+    (s) => String(s.courseCode).toUpperCase() === request.courseCode.toUpperCase()
+      && s.componentType === request.componentType
+      && String(s.groupNumber) === String(request.currentGroup)
   ) || null;
 
   // Resolve the original slot even after approval replaces it in the schedule.
@@ -479,11 +485,14 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
     throw error;
   }
 
-  const slotIndex = scheduleDoc.slots.findIndex(
-    (s) => String(s.courseCode).toUpperCase() === request.courseCode.toUpperCase()
-      && s.componentType === request.componentType
-      && String(s.groupNumber) === String(request.currentGroup)
-  );
+  const matchesRequest = (s) => String(s.courseCode).toUpperCase() === request.courseCode.toUpperCase()
+    && s.componentType === request.componentType
+    && String(s.groupNumber) === String(request.currentGroup);
+  // The slot the student asked about; an older request has none, so the first slot of its group is used.
+  let slotIndex = hasSlotIdentity(request)
+    ? scheduleDoc.slots.findIndex((s) => matchesRequest(s) && sameSlot(s, request))
+    : -1;
+  if (slotIndex === -1) slotIndex = scheduleDoc.slots.findIndex(matchesRequest);
   if (slotIndex === -1) {
     const error = new Error('The slot being replaced is not present in the student schedule');
     error.statusCode = 404;

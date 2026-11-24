@@ -22,7 +22,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/courses` | Student | `CoursesPage` | `StudentLayout` | – | `authStorage` |
 | `/student/academic-records` | Student | `StudentAcademicRecordsView` (`studentId="me"`) | `StudentLayout` | `DownloadIconButton`, `Message`, `Table`, `ToastContainer`, `TransferIcons` | `authStorage` |
 | `/student/schedule` | Student | `WeeklySchedule` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `Modal`, `ScheduleGrid`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `TransferIcons`, `WeeklySchedule` | `scheduleService` |
-| `/student/slot-changes` | Student (advising) | `StudentSlotChangesPage` | `StudentLayout` | `Table`, `Filter`, `SlotChangeStatus` | `scheduleService` |
+| `/student/schedule-history` | Student (advising) | `StudentScheduleHistoryPage` | `StudentLayout` | `Table`, `Filter`, `StatusText`, `SlotChangeStatus` | `activitylogService`, `scheduleService` |
+| `/student/schedule-history/:activityId` | Student (advising) | `ScheduleActivityDetails` (`studentView`) | `StudentLayout` | `ScheduleGrid` | `activitylogService` |
 | `/student/slot-changes/:requestId` | Student (advising) | `StudentSlotChangeDetailsPage` | `StudentLayout` | `ConfirmDialog`, `SlotChangeStatus` | `scheduleService` |
 | `/student/swaps` | Student | `StudentSwaps` | `StudentLayout` | `AdminCard`, `ConfirmDialog`, `Message`, `MessageSlot`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `StatusText`, `Table`, `ToastContainer` | `scheduleService` |
 | `/student/swaps/request` | Student | `StudentRequestSwap` | `StudentLayout` | `AdminCard`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleGrid`, `StateBlock`, `SwapScheduleCarousel`, `ToastContainer` | `scheduleService` |

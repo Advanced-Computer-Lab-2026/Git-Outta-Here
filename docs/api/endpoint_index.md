@@ -300,6 +300,8 @@ Details: [activities.md](activities.md)
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
+| GET | `/api/activity/my-history` | STUDENT | `getMyHistory` (own processing and reopening entries, newest first, without snapshots) |
+| GET | `/api/activity/my-history/:activityId` | STUDENT | `getMyHistoryEntry` (own entry with the schedule snapshot; another student's entry is 404) |
 | GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR, ADVISOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
 | POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |
