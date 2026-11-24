@@ -10,6 +10,7 @@
 // priority ranking, note, a key to the marks and the last update. Back from this page asks to save the
 // draft first when slots changed since the last save.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Dropdown from '../../common/Dropdown/Dropdown';
 import { useLocation, useNavigate } from 'react-router-dom';
 import TemplateGrid from '../../schedule/TemplateGrid';
 import { formatRoom } from '../../../utils/formatUtils';
@@ -497,24 +498,24 @@ export default function SlotsScreen({ builder }) {
   return (
     <div className="schedule-courses">
       <section className="schedule-courses__card schedule-slots__bar" aria-label="Course and review">
-        <label className="schedule-slots__course">
+        <div className="schedule-slots__course">
           <span>Course</span>
-          <select
-            className="schedule-courses__select"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            disabled={courses.length === 0}
-          >
-            {courses.length === 0 && <option value="">No courses yet</option>}
-            {courses.map((c) => {
+          <Dropdown
+            ariaLabel="Course"
+            options={courses.map((c) => {
               const name = c.courseName || c.course?.courseName;
               // "CSEN 701 · Name (Lec: 4 Tut: 0 Lab: 0)": the credit hours per component, once the course's slots have loaded.
               const h = (slotsByCourse[c.courseCode] || lastPayloads.current[c.courseCode])?.course;
               const hours = h ? ` (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : '';
-              return <option key={c.courseCode} value={c.courseCode}>{`${name ? `${c.courseCode} · ${name}` : c.courseCode}${hours}`}</option>;
+              return { value: c.courseCode, label: `${name ? `${c.courseCode} · ${name}` : c.courseCode}${hours}` };
             })}
-          </select>
-        </label>
+            value={selected}
+            placeholder="No courses yet"
+            noun="courses"
+            onChange={setSelected}
+            disabled={courses.length === 0}
+          />
+          </div>
         <div className="schedule-slots__actions">{action}</div>
       </section>
 

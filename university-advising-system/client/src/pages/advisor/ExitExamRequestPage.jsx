@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
@@ -179,14 +180,15 @@ export default function AdvisorExitExamRequestPage() {
             <div className="adv-request__fields">
               <div className="adv-request__field">
                 <label htmlFor="exit-exam-student">Advising student</label>
-                <select id="exit-exam-student" className="adv-request__control" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-                  <option value="">Choose a student with a graduation plan</option>
-                  {eligibleStudents.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.user?.fullName || s.fullName || 'Unknown student'} ({s.studentId}){s.major ? ` · ${s.major}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="exit-exam-student"
+                  ariaLabel="Advising student"
+                  options={eligibleStudents.map((s) => ({ value: String(s._id), label: `${s.user?.fullName || s.fullName || 'Unknown student'} (${s.studentId})${s.major ? ` · ${s.major}` : ''}` }))}
+                  value={studentId}
+                  placeholder="Choose a student with a graduation plan"
+                  noun="students"
+                  onChange={setStudentId}
+                />
               </div>
               <div className="adv-request__field">
                 <label htmlFor="exit-exam-course-search">Search failed courses</label>

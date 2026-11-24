@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { courseService } from '../../services/courseService';
 import Table from '../../components/common/Table/Table';
@@ -1001,18 +1002,22 @@ export default function CoursesPage() {
               <input id="course-name" name="courseName" value={formData.courseName} onChange={updateFormField} placeholder="Course name"/>
             </CourseField>
             <CourseField id="course-type" label="Course Type">
-              <select id="course-type" name="courseType" value={formData.courseType} onChange={updateFormField}>
-                <option value="core">Core</option>
-                <option value="elective">Elective</option>
-                <option value="huma">Humanities</option>
-              </select>
+              <Dropdown
+                id="course-type"
+                ariaLabel="Course Type"
+                options={[{ value: 'core', label: 'Core' }, { value: 'elective', label: 'Elective' }, { value: 'huma', label: 'Humanities' }]}
+                value={formData.courseType}
+                onChange={(next) => updateFormField({ target: { name: 'courseType', value: next, type: 'select-one' } })}
+              />
             </CourseField>
             <CourseField id="major" label="Major">
-              <select id="major" name="major" value={formData.major} onChange={updateFormField}>
-                <option value="CS">CS</option>
-                <option value="DMET">DMET</option>
-                <option value="BOTH">Both</option>
-              </select>
+              <Dropdown
+                id="major"
+                ariaLabel="Major"
+                options={[{ value: 'CS', label: 'CS' }, { value: 'DMET', label: 'DMET' }, { value: 'BOTH', label: 'Both' }]}
+                value={formData.major}
+                onChange={(next) => updateFormField({ target: { name: 'major', value: next, type: 'select-one' } })}
+              />
             </CourseField>
             <CourseField id="offering-seasons" label="Offering Seasons" group error={fieldErrors.offeringSeason}>
               {/* Same control as the Season input on the term form; several seasons can be on. */}

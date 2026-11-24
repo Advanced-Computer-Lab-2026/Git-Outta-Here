@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
 import Table from '../../components/common/Table/Table';
@@ -151,11 +152,13 @@ export default function PendingWorkDashboard() {
         </div>
         <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="pending-work-group">Group by:</label>
-          <select id="pending-work-group" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
-            {GROUP_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+          <Dropdown
+            id="pending-work-group"
+            ariaLabel="Group by"
+            options={GROUP_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+            value={groupBy}
+            onChange={setGroupBy}
+          />
         </div>
       </section>
 

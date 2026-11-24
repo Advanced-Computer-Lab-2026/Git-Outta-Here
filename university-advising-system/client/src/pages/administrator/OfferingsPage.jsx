@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import { courseService } from '../../services/courseService';
@@ -812,36 +813,30 @@ export default function OfferingsPage() {
 
               <div className="admin-offerings__filter-field">
                 <label htmlFor="dup-source-term">Copy From Term (Source)</label>
-                <select
+                <Dropdown
                   id="dup-source-term"
-                  value={sourceTermId}
-                  onChange={(e) => setSourceTermId(e.target.value)}
+                  ariaLabel="Copy From Term (Source)"
+                  options={terms.filter((t) => t._id !== targetTermId).map((t) => ({ value: String(t._id), label: t.name }))}
+                  value={String(sourceTermId || '')}
+                  placeholder="Select source term..."
+                  noun="terms"
+                  onChange={setSourceTermId}
                   disabled={duplicating}
-                  required
-                >
-                  <option value="">Select source term...</option>
-                  {terms
-                    .filter((t) => t._id !== targetTermId)
-                    .map((t) => (
-                      <option key={t._id} value={t._id}>{t.name}</option>
-                    ))}
-                </select>
+                />
               </div>
 
               <div className="admin-offerings__filter-field">
                 <label htmlFor="dup-target-term">Target Term (Destination)</label>
-                <select
+                <Dropdown
                   id="dup-target-term"
-                  value={targetTermId}
-                  onChange={(e) => setTargetTermId(e.target.value)}
+                  ariaLabel="Target Term (Destination)"
+                  options={terms.filter((t) => t._id !== sourceTermId).map((t) => ({ value: String(t._id), label: t.name }))}
+                  value={String(targetTermId || '')}
+                  placeholder="Select target term"
+                  noun="terms"
+                  onChange={setTargetTermId}
                   disabled={duplicating}
-                  required
-                >
-                  <option value="">Select target term</option>
-                  {terms.filter((t) => t._id !== sourceTermId).map((t) => (
-                    <option key={t._id} value={t._id}>{t.name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               {duplicating && (

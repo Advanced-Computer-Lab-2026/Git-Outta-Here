@@ -1,0 +1,196 @@
+/* The one dropdown (components/common/Dropdown/Dropdown.jsx): a 40px trigger like the other controls, and a menu that
+   follows the colour scheme: white, 1px #cdc6b4 outline, 8px corners, hover tint #faf3e5, selected tint #fcf9ec, olive
+   focus. A long list adds a search box and the option count. */
+
+.dropdown {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.dropdown__trigger {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown__trigger::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0 0;
+  border-right: 2px solid #7c7767;
+  border-bottom: 2px solid #7c7767;
+  transform: rotate(45deg);
+}
+
+.dropdown.is-open .dropdown__trigger::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.dropdown__trigger:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+.dropdown__trigger:focus-visible,
+.dropdown.is-open .dropdown__trigger {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.dropdown__trigger:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.dropdown__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown__value.is-placeholder {
+  color: #7c7767;
+}
+
+.dropdown__menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow: hidden;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 24px rgba(30, 27, 19, 0.14);
+}
+
+.dropdown__search {
+  padding: 8px;
+  border-bottom: 1px solid #e7e2d3;
+}
+
+.dropdown__search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.dropdown__search input:focus {
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.dropdown__count {
+  padding: 6px 12px;
+  border-bottom: 1px solid #e7e2d3;
+  background: #f7f6f1;
+  color: #7c7767;
+  font-size: 12px;
+}
+
+.dropdown__clear {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid #e7e2d3;
+  background: #ffffff;
+  color: #6d5e0f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown__clear:hover {
+  background: #faf3e5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dropdown__options {
+  overflow-y: auto;
+}
+
+.dropdown__option {
+  width: 100%;
+  display: block;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid #f0ece0;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown__option:first-child {
+  border-top: 0;
+}
+
+.dropdown__option.is-active {
+  background: #faf3e5;
+}
+
+.dropdown__option.is-selected {
+  background: #fcf9ec;
+  font-weight: 650;
+}
+
+.dropdown__option.is-selected.is-active {
+  background: #faf3e5;
+}
+
+.dropdown__empty {
+  margin: 0;
+  padding: 12px;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.dropdown__option:disabled {
+  background: #ffffff;
+  color: #b3ad9c;
+  cursor: not-allowed;
+}
+
+/* A field with an error, as the other invalid controls. */
+.dropdown.is-invalid .dropdown__trigger {
+  border-color: #ba1a1a;
+}

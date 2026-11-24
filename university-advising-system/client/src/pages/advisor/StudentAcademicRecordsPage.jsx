@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
@@ -210,16 +211,14 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
             </div>
             <div className="student-academic-records-page__tools">
               {historyTab === 'completed' && years.length > 0 && (
-                <select
-                  className="filter-select student-academic-records-page__select"
+                <Dropdown
+                  className="student-academic-records-page__select"
+                  ariaLabel="Academic year"
+                  options={years.map((y) => ({ value: y, label: y }))}
                   value={effectiveYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
-                  aria-label="Academic year"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
+                  onChange={setSelectedYear}
+                  noun="academic years"
+                />
               )}
               <DownloadIconButton
                 onClick={handleDownloadPDF}

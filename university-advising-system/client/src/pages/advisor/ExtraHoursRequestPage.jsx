@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
@@ -239,23 +240,27 @@ export default function AdvisorExtraHoursRequestPage() {
             <div className="adv-request__fields">
               <div className="adv-request__field">
                 <label htmlFor="extra-hours-student">Advising student</label>
-                <select id="extra-hours-student" className="adv-request__control" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-                  <option value="">Choose an advising student</option>
-                  {students.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.user?.fullName || s.fullName} ({s.studentId}) · Semester {s.currentSemester || 5}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="extra-hours-student"
+                  ariaLabel="Advising student"
+                  options={students.map((s) => ({ value: String(s._id), label: `${s.user?.fullName || s.fullName} (${s.studentId}) · Semester ${s.currentSemester || 5}` }))}
+                  value={studentId}
+                  placeholder="Choose an advising student"
+                  noun="students"
+                  onChange={setStudentId}
+                />
               </div>
               <div className="adv-request__field">
                 <label htmlFor="extra-hours-term">Academic term</label>
-                <select id="extra-hours-term" className="adv-request__control" value={termId} onChange={(e) => setTermId(e.target.value)}>
-                  <option value="">Choose a term</option>
-                  {terms.map((t) => (
-                    <option key={t._id} value={t._id}>{t.name || t.termName}</option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="extra-hours-term"
+                  ariaLabel="Academic term"
+                  options={terms.map((t) => ({ value: String(t._id), label: t.name || t.termName }))}
+                  value={String(termId || '')}
+                  placeholder="Choose a term"
+                  noun="terms"
+                  onChange={setTermId}
+                />
               </div>
             </div>
           </div>

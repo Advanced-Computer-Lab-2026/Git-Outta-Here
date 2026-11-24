@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import api from '../../services/api';
 import { scheduleService } from '../../services/scheduleService';
 import { useAuth } from '../../hooks/useAuth';
@@ -495,12 +496,15 @@ export default function PreferencesPage() {
             {[1, 2, 3, 4, 5].map((num, index) => (
               <div key={`priority-${num}`} className={styles.priorityRow}>
                 <span className={styles.priorityNum}>{num}.</span>
-                <select className={styles.select} value={rankDraft[index] || ''} onChange={(e) => handleRankDraftChange(index, e.target.value)}>
-                  <option value="">Select a preference</option>
-                  {PRIORITY_CHOICES.map((choice) => (
-                    <option key={choice} value={choice}>{choice}</option>
-                  ))}
-                </select>
+                <Dropdown
+                  className={styles.select}
+                  ariaLabel={`Preference ${num}`}
+                  options={PRIORITY_CHOICES.map((choice) => ({ value: choice, label: choice }))}
+                  value={rankDraft[index] || ''}
+                  placeholder="Select a preference"
+                  noun="preferences"
+                  onChange={(next) => handleRankDraftChange(index, next)}
+                />
               </div>
             ))}
           </div>
