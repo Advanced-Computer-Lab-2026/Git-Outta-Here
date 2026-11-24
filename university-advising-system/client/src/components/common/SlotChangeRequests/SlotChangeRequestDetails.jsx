@@ -138,7 +138,8 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
     isSelected: isApproved || selectedSlotId === String(alt.slotId),
     isBlocked: (!isApproved && (!alt.isAvailable || alt.hasClash)),
     isSelectable: isPending && alt.isAvailable && !alt.hasClash,
-    historyLabel: isApproved ? 'Approved' : '',
+    // Req. 47: a pending request shows why a group cannot be picked (no seats, or a clash with the timetable).
+    historyLabel: isApproved ? 'Approved' : (!alt.isAvailable ? 'Full' : alt.hasClash ? 'Clash' : ''),
   }));
 
   // The previous slot is shown on the grid, marked apart from replacements.
@@ -150,7 +151,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
       isCurrent: true,
       isSelectable: false,
       isBlocked: false,
-      historyLabel: isApproved ? 'Previous' : '',
+      historyLabel: isApproved ? 'Previous' : 'Current',
     }]
     : [];
 
@@ -230,6 +231,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
             ) : (
               <CourseSlotSchedule
                 slots={[...timetableSlots, ...currentOnGrid]}
+                showRemaining
                 onSlotClick={isPending ? handleSlotClick : undefined}
               />
             )

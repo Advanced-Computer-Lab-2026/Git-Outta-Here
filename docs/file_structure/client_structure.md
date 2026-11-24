@@ -238,9 +238,9 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests of the advisor's own advisees
 │   │   │   ├── StudentAcademicRecordsPage.css      # Styles for StudentAcademicRecordsPage.jsx
 │   │   │   ├── StudentAcademicRecordsPage.jsx      # Academic records of one student (also used by coordinator and student)
-│   │   │   ├── StudentDetailsPage.css              # Styles for StudentDetailsPage.jsx
-│   │   │   ├── StudentDetailsPage.jsx              # Detailed view of an advisee
-│   │   │   └── StudentsPage.jsx                    # List of students assigned to advisor
+│   │   │   ├── StudentDetailsPage.css              # Old styles of the advisor details page. Nothing imports it now
+│   │   │   ├── StudentDetailsPage.jsx              # Read-only details of any advising student: account card with tabs, then the weekly schedule
+│   │   │   └── StudentsPage.jsx                    # Advisees: every advising student with advisor, status, blocking step and last update; filters run in the browser
 │   │   ├── auth/                                   # Login and password pages
 │   │   │   ├── AuthPage.module.css                 # Scoped styles for AuthPage
 │   │   │   ├── ForgotPasswordPage.jsx              # Password reset request page

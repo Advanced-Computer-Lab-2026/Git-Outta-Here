@@ -1,236 +1,266 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { getAuthToken } from '../../services/authStorage';
+import { advisorService } from '../../services/advisorService';
 import { studentService } from '../../services/studentService';
-import { useToast } from '../../context/ToastContext';
-import {
-  formatAcademicStanding,
-  formatStudentType,
-} from '../../utils/formatUtils';
-import { ProfileView } from '../../components/common/ProfileView/ProfileView';
+import { scheduleService } from '../../services/scheduleService';
+import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
 import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
-import '../../components/common/StudentDetails/StudentDetailsView.css';
-import '../../components/common/ExtraHours/extraHours.css';
-import '../../components/administrator/ui/adminUI.css';
-import '../administrator/adminStudents.css';
+import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
+import '../../components/common/ProfileView/AccountProfileView.css';
+import '../../components/schedule/adminSchedule.css';
+import '../administrator/adminStudentDetails.css';
 
-import './StudentDetailsPage.css';
-const displayValue = (value) => {
-  if (value === null || value === undefined || value === '') return '—';
-  return value;
-};
+// Advisor student details (Reqs 53, 54, 59). The same page as the Coordinator's: one account card with tabs, then the
+// schedule card. Any advising student opens here, whoever their advisor is, and everything is read-only; the advisor's
+// own advisees are edited in Advising Schedules. The academic records open from the icon in the schedule card (the scheduling history is for the Coordinator and Administrator, Req. 123).
 
-const displayDate = (value) => {
+const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
+// Workflow values that mean the student's schedule has not been started yet.
+const NOT_STARTED_STATUSES = ['', 'Not Started'];
+
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+const displayValue = (value) => (value === null || value === undefined || value === '' ? '—' : value);
+
+function displayDate(value) {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
-};
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
-const formatWorkflow = (value) => {
-  if (value == null || value === '') return 'Not Started';
-  return String(value);
-};
+function displayDateTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function formatStanding(standing) {
+  if (standing === 'GOOD_ACADEMIC_STANDING') return { value: 'Good Academic Standing', tone: 'active' };
+  if (standing === 'PROBATION') return { value: 'Academic Probation', tone: 'danger' };
+  return { value: standing || '—' };
+}
+
+// Colored text only, as on the student profile page.
+function renderValue({ value, tone }) {
+  const display = displayValue(value) === '—' ? '—' : String(value);
+  if (['active', 'danger', 'pending', 'muted'].includes(tone)) {
+    return <span className={`acct-status acct-status--${tone}`}>{display}</span>;
+  }
+  return display;
+}
+
+// Academic records: a graduation cap.
+function RecordsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 10 12 5 2 10l10 5 10-5Z"/>
+      <path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>
+    </svg>
+  );
+}
 
 export default function StudentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { showSuccess } = useToast();
+  const termName = useActiveTermName();
 
   const [student, setStudent] = useState(null);
+  const [schedule, setSchedule] = useState(null);
+  const [advisingStatus, setAdvisingStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const [advisingStatus, setAdvisingStatus] = useState(null);
-  const [statusLoading, setStatusLoading] = useState(false);
-  const [statusError, setStatusError] = useState('');
-
-  const studentKey = useMemo(
-    () => student?.studentId || student?.studentID || id,
-    [student, id]
-  );
-
-  const loadAdvisingStatusData = useCallback(async () => {
-    setStatusLoading(true);
-    setStatusError('');
-    try {
-      const statusData = await studentService.getAdvisingStatus(id);
-      setAdvisingStatus(statusData);
-    } catch (err) {
-      setStatusError(err.response?.data?.message || err.message || 'Could not load advising status.');
-    } finally {
-      setStatusLoading(false);
-    }
-  }, [id]);
+  const [activeTab, setActiveTab] = useState(0);
 
   useEffect(() => {
-    const fetchDetails = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        const token = getAuthToken();
-        const response = await fetch(`/api/advisors/advising-students/${id}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(result.message || 'Student not found.');
+    let isCurrent = true;
+    setLoading(true);
+    setError('');
+    setSchedule(null);
+    setAdvisingStatus(null);
+    setActiveTab(0);
+
+    advisorService
+      .getAdvisingStudentProfile(id)
+      .then(async (data) => {
+        if (!isCurrent) return;
+        setStudent(data);
+        // Advising reason, credit-hour allowance and bachelor-project eligibility (Req. 59).
+        studentService
+          .getAdvisingStatus(id)
+          .then((status) => { if (isCurrent) setAdvisingStatus(status); })
+          .catch(() => { if (isCurrent) setAdvisingStatus(null); });
+        try {
+          const response = await scheduleService.getWeeklySchedule(data.studentId || id);
+          if (isCurrent) setSchedule(response.data || response);
+        } catch {
+          if (isCurrent) setSchedule(null);
         }
-        const studentData = result.data;
-        setStudent(studentData);
+      })
+      .catch((err) => {
+        if (isCurrent) setError(err.response?.data?.message || 'Could not load this student. Please try again.');
+      })
+      .finally(() => { if (isCurrent) setLoading(false); });
 
-        loadAdvisingStatusData();
-      } catch (err) {
-        setError(err.message || 'Student not found.');
-      } finally {
-        setLoading(false);
-      }
-    };
+    return () => { isCurrent = false; };
+  }, [id]);
 
-    if (id) fetchDetails();
-  }, [id, loadAdvisingStatusData]);
-
-  if (loading) return <div className="admin-students__loading">Loading student details...</div>;
-
-  if (error || !student) {
+  if (loading) {
     return (
-      <div className="admin-students">
-        <header className="admin-students__heading">
-          <p>People</p>
-          <h2>Student Details</h2>
-        </header>
-        <div className="admin-students__error" role="alert">{error || 'Student not found.'}</div>
-      </div>
+      <section className="acct-page">
+        <div className="acct-skeleton administrator-student-details-page__div-1" aria-busy="true"/>
+      </section>
     );
   }
 
-  const enrollmentStatus = student.enrollmentStatus || 'ACTIVE';
-  const isActive = String(enrollmentStatus).toUpperCase() === 'ACTIVE';
-  const header = {
-    name: student.fullName || 'Unknown student',
-    email: student.gucEmail || '—',
-    status: {
-      label: isActive ? 'Active' : String(enrollmentStatus).toUpperCase() === 'INACTIVE' ? 'Inactive' : enrollmentStatus,
-      isActive,
-    },
-  };
+  if (error || !student) {
+    return (
+      <section className="acct-page">
+        <div className="acct-error" role="alert">{error || 'Student not found.'}</div>
+      </section>
+    );
+  }
 
-  const advisorName = student.assignedAdvisor?.name || (typeof student.advisor === 'object' ? student.advisor?.name : student.advisor) || 'No advisor assigned';
-  const advisorEmail = student.assignedAdvisor?.email || (typeof student.advisor === 'object' ? student.advisor?.email : '') || '—';
+  const isActive = String(student.enrollmentStatus || 'ACTIVE').toUpperCase() === 'ACTIVE';
+  const studentKey = student.studentId || id;
+  const advisorObj = typeof student.advisor === 'object' && student.advisor !== null ? student.advisor : null;
 
-  const workflowFields = [
-    { label: 'Workflow Status', value: displayValue(advisingStatus?.scheduleStatus || student.workflowStatus || 'Not Started'), tone: workflowStatusTone(advisingStatus?.scheduleStatus || student.workflowStatus || 'Not Started') },
-    { label: 'Blocking Step', value: displayValue(student.blockingStep || 'None') },
-  ];
+  const workflowStatus = student.workflowStatus || '';
+  const scheduleState = schedule?.scheduleStatus || '';
+  const hasStartedSchedule = Boolean(schedule) && !NOT_STARTED_STATUSES.includes(scheduleState);
 
   const sections = [
     {
-      key: 'academic',
-      title: 'Academic Information',
-      columns: 3,
+      key: 'account',
+      title: 'Account details',
       fields: [
-        { label: 'Student ID', value: displayValue(student.studentId || student.studentID) },
-        { label: 'Faculty', value: displayValue(student.faculty) },
-        { label: 'Major', value: displayValue(student.major) },
-        { label: 'Current Semester', value: student.currentSemester != null ? `Semester ${student.currentSemester}` : '—' },
-        { label: 'Study Group', value: student.studyGroup != null ? `Group ${student.studyGroup}` : '—' },
+        { label: 'Student type', value: 'Advising Student' },
+        { label: 'Student since', value: displayDate(student.createdAt) },
+        { label: 'Current term', value: termName || null },
+      ],
+    },
+    {
+      key: 'academic',
+      title: 'Academic details',
+      fields: [
+        { label: 'Student ID', value: displayValue(student.studentId) },
+        { label: 'Major', value: MAJOR_LABELS[student.major] || displayValue(student.major) },
+        { label: 'Current semester', value: student.currentSemester != null ? `Semester ${student.currentSemester}` : null },
+        { label: 'Study group', value: student.studyGroup != null ? `Group ${student.studyGroup}` : null },
+        { label: 'GPA', value: student.gpa != null ? student.gpa : null },
+        { label: 'Academic standing', ...formatStanding(student.academicStanding) },
+      ],
+    },
+    {
+      key: 'workflow',
+      title: 'Workflow details',
+      fields: [
+        { label: 'Workflow status', value: workflowStatus || null, tone: workflowStatusTone(workflowStatus) },
+        { label: 'Blocking step', value: displayValue(student.blockingStep) },
+        { label: 'Last update', value: displayDateTime(student.statusUpdatedAt || student.updatedAt) },
+      ],
+    },
+    {
+      key: 'advisor',
+      title: 'Advising details',
+      fields: [
+        { label: 'Assigned advisor', value: advisorObj?.name || 'Not assigned' },
+        { label: 'Advisor email', value: advisorObj?.email || '—' },
+        { label: 'Advisor since', value: advisorObj ? displayDate(student.currentAdvisorAssignedAt) : '—' },
+        { label: 'Advising reason', value: displayValue(advisingStatus?.advisingReason) },
+        { label: 'Credit-hour allowance', value: advisingStatus?.creditHourAllowance != null ? `${advisingStatus.creditHourAllowance} hours` : null },
         {
-          label: 'Academic Standing',
-          value: student.academicStanding ? formatAcademicStanding(student.academicStanding) : '—',
-          tone: student.academicStanding === 'PROBATION' ? 'danger' : undefined,
+          label: 'Bachelor project eligibility',
+          value: advisingStatus ? (advisingStatus.bachelorProjectEligibility ? 'Eligible' : 'Not eligible') : null,
+          tone: advisingStatus?.bachelorProjectEligibility ? 'active' : undefined,
         },
-        { label: 'GPA', value: displayValue(student.gpa) },
-        { label: 'Student Track', value: student.studentType ? formatStudentType(student.studentType) : 'Advising' },
-        { label: 'Last Updated', value: displayDate(student.statusUpdatedAt || student.updatedAt || student.lastUpdated) },
       ],
     },
   ];
 
-  if (statusLoading) {
-    sections.push({
-      key: 'advising-status',
-      title: 'Advising & Workflow Status',
-      columns: 3,
-      fields: workflowFields,
-      content: <div className="student-details__muted">Loading advising status…</div>,
-    });
-  } else if (statusError) {
-    sections.push({
-      key: 'advising-status',
-      title: 'Advising & Workflow Status',
-      columns: 3,
-      fields: workflowFields,
-      content: <div className="student-details__error">{statusError}</div>,
-    });
-  } else if (advisingStatus) {
-    sections.push({
-      key: 'advising-status',
-      title: 'Advising & Workflow Status',
-      columns: 3,
-      fields: [
-        { label: 'Advising Reason', value: displayValue(advisingStatus.advisingReason || 'No reason specified') },
-        {
-          label: 'Credit-Hour Allowance',
-          value: advisingStatus.creditHourAllowance != null ? `${advisingStatus.creditHourAllowance} hours` : '—',
-        },
-        { label: 'Workflow Status', value: displayValue(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started'), tone: workflowStatusTone(advisingStatus.scheduleStatus || student.workflowStatus || 'Not Started') },
-        { label: 'Blocking Step', value: displayValue(student.blockingStep || advisingStatus.blockingStep || 'None') },
-      ],
-    });
-  } else {
-    sections.push({
-      key: 'advising-status',
-      title: 'Advising & Workflow Status',
-      columns: 3,
-      fields: workflowFields,
-    });
-  }
-
-  sections.push({
-    key: 'advisor',
-    title: 'Academic Advisor',
-    columns: 3,
-    fields: [
-      { label: 'Assigned Advisor', value: displayValue(advisorName) },
-      { label: 'Advisor Email', value: displayValue(advisorEmail) },
-    ],
-  });
-
-  const actions = (
-    <div className="advisor-student-details-page__div-1">
-      <button
-        type="button"
-        className="btn btn--secondary advisor-student-details-page__button-1"
-        
-        onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
-      >
-        Academic records
-      </button>
-    </div>
-  );
+  const currentTab = Math.min(activeTab, sections.length - 1);
+  const currentSection = sections[currentTab];
+  const scheduleTitle = scheduleCardTitle({ status: scheduleState, term: termName, studyGroup: schedule?.studyGroup });
 
   return (
-    <div className="admin-students">
-      <div className="advisor-student-details-page__div-2">
-        <header className="admin-students__heading">
-          <p>People</p>
-          <h2>Student Details</h2>
-        </header>
-        {actions}
-      </div>
+    <section className="acct-page">
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__avatar" aria-hidden="true">{getInitials(student.fullName)}</div>
+          <div className="acct-identity__copy admin-student-details__identity-copy">
+            <div className="admin-student-details__name-row">
+              <h3 className="acct-identity__name">{student.fullName || '—'}</h3>
+              <span className={`acct-status ${isActive ? 'acct-status--active' : 'acct-status--danger'}`}>
+                <span className="acct-status__dot" aria-hidden="true"/>
+                {isActive ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <p className="acct-identity__meta">{student.gucEmail || '—'}</p>
+          </div>
+        </div>
 
-      <ProfileView
-        eyebrow=""
-        title=""
-        header={header}
-        sections={sections}
-        skeletonCols={3}
-        loading={false}
-        error=""
-      />
-    </div>
+        <div className="acct-tabs" role="tablist" aria-label="Student sections">
+          {sections.map((section, index) => (
+            <button
+              key={section.key}
+              id={`acct-tab-${index}`}
+              type="button"
+              role="tab"
+              aria-selected={index === currentTab}
+              aria-controls="acct-tabpanel"
+              tabIndex={index === currentTab ? 0 : -1}
+              className={`acct-tab${index === currentTab ? ' is-active' : ''}`}
+              onClick={() => setActiveTab(index)}
+            >
+              {section.title}
+            </button>
+          ))}
+        </div>
+
+        <div id="acct-tabpanel" role="tabpanel" aria-labelledby={`acct-tab-${currentTab}`} className="acct-panel">
+          <dl className="acct-grid">
+            {currentSection.fields.map((field) => (
+              <div key={field.label} className="acct-field">
+                <dt className="acct-label">{field.label}</dt>
+                <dd className="acct-value">{renderValue(field)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </article>
+
+      {/* Always shown, so the academic records stay one click away before a schedule exists. */}
+      {(
+        <div className="admin-schedule acct-schedule">
+          <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
+            <div className="admin-student-details__schedule-head">
+              <div className="admin-student-details__schedule-title">
+                <h3 className="admin-schedule__calendar-title">{hasStartedSchedule ? scheduleTitle : `${termName || 'Schedule'} · Not started`}</h3>
+              </div>
+              <div className="admin-student-details__schedule-actions">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Open academic records"
+                  title="Academic records"
+                  onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
+                >
+                  <RecordsIcon/>
+                </button>
+              </div>
+            </div>
+            {hasStartedSchedule
+              ? <ScheduleGrid slots={schedule?.slots || []} />
+              : <p className="admin-schedule__state">No schedule has been started for this student yet.</p>}
+          </section>
+        </div>
+      )}
+    </section>
   );
 }

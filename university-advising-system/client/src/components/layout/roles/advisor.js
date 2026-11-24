@@ -49,7 +49,7 @@ function handleBack({ navigate, pathname, search }) {
   }
   const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
   if (academicMatch) {
-    navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
+    navigate(`/advisor/students/${academicMatch[1]}`);
     return;
   }
   // A slot change request returns to the page it was opened from (the list or a notification); opened directly,
@@ -69,7 +69,9 @@ function handleBack({ navigate, pathname, search }) {
 function getPageTitle(pathname) {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/profile') return 'My Profile';
-  if (pathname === '/advisor/students') return 'Students';
+  if (pathname === '/advisor/students') return 'Advisees';
+  if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
+  if (/^\/advisor\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/advisor/notifications') return 'Notifications';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';

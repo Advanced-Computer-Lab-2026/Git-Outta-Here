@@ -269,8 +269,10 @@ export default function SlotChangeRequestsPage({
   const columns = [
     { key: 'studentName', title: 'Student' },
     { key: 'studentId', title: 'Student ID', nowrap: true },
-    { key: 'advisorName', title: 'Advisor' },
-    { key: 'courseCode', title: 'Course', nowrap: true },
+    // The advisor's list holds only their own advisees, so an Advisor column would repeat their own name.
+    ...(showAdvisorFilter ? [{ key: 'advisorName', title: 'Advisor' }] : []),
+    // The component is shown too: one student can have a tutorial and a lab request for the same course.
+    { key: 'courseCode', title: 'Course', nowrap: true, render: (value, row) => (row.componentType ? `${value} · ${String(row.componentType).charAt(0).toUpperCase()}${String(row.componentType).slice(1)}` : value) },
     { key: 'submittedAt', title: 'Submitted', nowrap: true, render: (value) => formatDate(value) },
     { key: 'status', title: 'Status', nowrap: true, render: (value) => <SlotChangeStatus status={value} /> },
   ];

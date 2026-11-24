@@ -246,7 +246,8 @@
 }
 
 .schedule-slots__course .schedule-courses__select {
-  min-width: 220px;
+  min-width: 420px;
+  max-width: 100%;
 }
 
 .schedule-slots__actions {

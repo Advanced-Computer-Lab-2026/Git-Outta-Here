@@ -207,6 +207,29 @@ exports.lookup = async (req, res, next) => {
 // Requirement 50 - view a list of advising students
 
 // Req. 50
+// Open requests per student, for the advisor list's "Pending request" filter (Req. 52): the request types a student has
+// that still wait for a decision. Returns Map<studentObjectId, string[]>.
+const openRequestTypesByStudent = async () => {
+  const SlotChangeRequest = require('../models/SlotChangeRequest');
+  const ExitExamRequest = require('../models/ExitExamRequest');
+  const sources = [
+    ['SLOT_CHANGE', SlotChangeRequest, 'Pending'],
+    ['EXTRA_HOURS', ExtraHoursRequest, 'PENDING'],
+    ['EXIT_EXAM', ExitExamRequest, 'PENDING'],
+    ['COURSE_REMOVAL', MandatoryCourseRemovalRequest, 'PENDING'],
+  ];
+  const map = new Map();
+  await Promise.all(sources.map(async ([type, Model, status]) => {
+    const rows = await Model.find({ status }).select('student').lean();
+    rows.forEach((r) => {
+      const key = String(r.student);
+      if (!map.has(key)) map.set(key, new Set());
+      map.get(key).add(type);
+    });
+  }));
+  return map;
+};
+
 exports.getAllAdvising = async (req, res, next) => {
   try {
     const allAdvising = await Student.find({ studentType: 'ADVISING'})
@@ -218,6 +241,7 @@ exports.getAllAdvising = async (req, res, next) => {
         path: 'user',
         select: 'fullName'
       }}).lean();
+    const openRequests = await openRequestTypesByStudent();
     const data = allAdvising.map(student => {
       let advisorName = 'Unassigned';
       if (student.advisor && student.advisor.user && student.advisor.user.fullName) {
@@ -229,6 +253,10 @@ exports.getAllAdvising = async (req, res, next) => {
         gucEmail: student.user ? student.user.email: 'N/A',
         major: student.major || '',
         advisor: advisorName,
+        advisorId: student.advisor ? String(student.advisor._id) : null,
+        advisingReason: student.advisingReason || '',
+        academicStanding: student.academicStanding || '',
+        pendingRequestTypes: [...(openRequests.get(String(student._id)) || [])],
         workflow: student.workflowStatus || 'Not Started',
         blocking: student.blockingStep || 'None',
         lastUpdate: student.updatedAt

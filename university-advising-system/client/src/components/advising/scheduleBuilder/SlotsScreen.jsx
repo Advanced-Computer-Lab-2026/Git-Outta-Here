@@ -317,7 +317,7 @@ export default function SlotsScreen({ builder }) {
   // A slot change drops the course's cached slots so the seats reload; the last loaded slots stay on the
   // grid meanwhile, so the page keeps its height and does not jump up.
   const lastPayloads = useRef({});
-  if (slotsByCourse[selected]) lastPayloads.current[selected] = slotsByCourse[selected];
+  Object.keys(slotsByCourse).forEach((code) => { if (slotsByCourse[code]) lastPayloads.current[code] = slotsByCourse[code]; });
   const payload = slotsByCourse[selected] || lastPayloads.current[selected];
   // Credit hours of the selected course's lecture, tutorial and lab. They come from the last loaded slots, so they stay
   // put while a slot change reloads the course's seats (the cache entry is dropped meanwhile).
@@ -520,7 +520,10 @@ export default function SlotsScreen({ builder }) {
             {courses.length === 0 && <option value="">No courses yet</option>}
             {courses.map((c) => {
               const name = c.courseName || c.course?.courseName;
-              return <option key={c.courseCode} value={c.courseCode}>{name ? `${c.courseCode} · ${name}` : c.courseCode}</option>;
+              // "CSEN 701 · Name (Lec: 4 Tut: 0 Lab: 0)": the credit hours per component, once the course's slots have loaded.
+              const h = (slotsByCourse[c.courseCode] || lastPayloads.current[c.courseCode])?.course;
+              const hours = h ? ` (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : '';
+              return <option key={c.courseCode} value={c.courseCode}>{`${name ? `${c.courseCode} · ${name}` : c.courseCode}${hours}`}</option>;
             })}
           </select>
         </label>

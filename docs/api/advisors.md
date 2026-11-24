@@ -50,7 +50,7 @@ All below are ADVISOR-only unless noted.
 
 | Route | Purpose | Input | Returns |
 | :--- | :--- | :--- | :--- |
-| `GET /advising-students` | All advising students (Req. 50) | none | `{ success, count, data: [{ studentID, studentName, gucEmail, major, advisor, workflow, blocking, lastUpdate }] }` (`advisor` is `Unassigned` when none; `workflow` defaults to `Not Started`) |
+| `GET /advising-students` | All advising students (Req. 50) | none | `{ success, count, data: [{ studentID, studentName, gucEmail, major, advisor, advisorId, advisingReason, academicStanding, pendingRequestTypes, workflow, blocking, lastUpdate }] }` (`advisorId` is `null` and `advisor` is `Unassigned` when none; `pendingRequestTypes` lists the open request types of the student: `SLOT_CHANGE`, `EXTRA_HOURS`, `EXIT_EXAM`, `COURSE_REMOVAL`, so the Advisees page can filter by them; `workflow` defaults to `Not Started`) |
 | `GET /advising-students/search?query=` | Search by student ID, name or email (Req. 51) | `query` required | same list shape; `400` when empty |
 | `GET /advising-students/filter` | Filter (Req. 52) | any of `advisor` (`me` or an advisor id), `major`, `advisingReason`, `scheduleStatus` (workflow status), `pendingRequestType` | same list shape |
 | `GET /advising-students/:id` | Details of one advising student (Req. 53) | id or student ID | `{ studentId, mongoId, fullName, gucEmail, accountStatus, faculty, major, currentSemester, studyGroup, gpa, academicStanding, enrollmentStatus, assignedAdvisor: { advisorId, name, email }, lastUpdated, createdAt }`; `404` when not an advising student |
