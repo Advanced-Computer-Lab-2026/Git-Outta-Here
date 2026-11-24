@@ -10,7 +10,7 @@
 // priority ranking, note, a key to the marks and the last update. Back from this page asks to save the
 // draft first when slots changed since the last save.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import TemplateGrid from '../../schedule/TemplateGrid';
 import { formatRoom } from '../../../utils/formatUtils';
 import { useToast } from '../../../context/ToastContext';
@@ -159,6 +159,7 @@ export default function SlotsScreen({ builder }) {
     userRole,
   } = builder;
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast, showSuccess } = useToast();
 
   const courses = useMemo(
@@ -319,20 +320,6 @@ export default function SlotsScreen({ builder }) {
   const lastPayloads = useRef({});
   Object.keys(slotsByCourse).forEach((code) => { if (slotsByCourse[code]) lastPayloads.current[code] = slotsByCourse[code]; });
   const payload = slotsByCourse[selected] || lastPayloads.current[selected];
-  // Credit hours of the selected course's lecture, tutorial and lab. They come from the last loaded slots, so they stay
-  // put while a slot change reloads the course's seats (the cache entry is dropped meanwhile).
-  const courseHours = useMemo(() => {
-    const course = payload?.course;
-    if (!course) return null;
-    const needed = requiredSlotCounts(course);
-    return [['Lecture', course.lectureHours, 'lecture'], ['Tutorial', course.tutorialHours, 'tutorial'], ['Lab', course.labHours, 'lab']]
-      .map(([label, hours, type]) => ({
-        label,
-        hours: hours ?? 0,
-        needed: needed[type],
-        taken: scheduled.filter((s) => s.courseCode === selected && typeOf(s) === type).length,
-      }));
-  }, [payload, scheduled, selected]);
   const available = useMemo(
     () => (payload?.allSlots || []).map((s) => ({ ...s, componentType: s.type, courseCode: selected })),
     [payload, selected]
@@ -471,7 +458,7 @@ export default function SlotsScreen({ builder }) {
       ? '/coordinator/requests/slot-changes'
       : '/advisor/requests/slot-changes';
     action = (
-      <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(requestsPath)}>
+      <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(requestsPath, { state: { from: `${location.pathname}${location.search}` } })}>
         Review slot change request
       </button>
     );
@@ -527,16 +514,6 @@ export default function SlotsScreen({ builder }) {
             })}
           </select>
         </label>
-        {courseHours && (
-          <dl className="schedule-slots__hours" aria-label="Credit hours">
-            {courseHours.map(({ label, hours }) => (
-              <div key={label} className="schedule-slots__hours-item">
-                <dt>{label}</dt>
-                <dd>{hours}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
         <div className="schedule-slots__actions">{action}</div>
       </section>
 

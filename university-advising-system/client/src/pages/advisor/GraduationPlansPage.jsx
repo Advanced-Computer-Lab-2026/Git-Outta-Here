@@ -14,6 +14,25 @@ import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import './GraduationPlansPage.css';
 import { useSessionState } from '../../hooks/useSessionState';
+
+// Reqs 103-107, 110: the advisor's senior advisees and the plans they created, with their private drafts.
+const TABS = [['students', 'Eligible students'], ['plans', 'Submitted plans']];
+// "No plan yet" only applies to the Eligible students tab, so the Submitted plans tab drops the first option.
+const STATUS_OPTIONS = [
+  { value: 'NONE', label: 'No plan yet' },
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'RETURNED', label: 'Returned' },
+  { value: 'SUBMITTED', label: 'Submitted' },
+  { value: 'ACCEPTED', label: 'Accepted' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
+// Waiting for a decision is olive, accepted is green, rejected is red.
+const TONES = { waiting: 'pending', accepted: 'active', rejected: 'danger', draft: 'muted' };
+
+const idOf = (value) => String(value?._id || value || '');
+// The filter value of a plan: a returned draft is told apart from a plain draft, and no plan is its own value.
+const planKey = (plan) => (!plan ? 'NONE' : isReturned(plan) ? 'RETURNED' : plan.status);
+
 export default function AdvisorGraduationPlansPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,11 +44,11 @@ export default function AdvisorGraduationPlansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Search & Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStatuses, setSelectedStatuses] = useState([]);
-  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-  const [draftStatuses, setDraftStatuses] = useState([]);
+  // Search and applied status filter are kept for this tab, so opening a plan and coming back shows the same list.
+  const [search, setSearch] = useSessionState('graduation-plans:advisor:search', '');
+  const [statuses, setStatuses] = useSessionState('graduation-plans:advisor:statuses', []);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState([]);
 
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);

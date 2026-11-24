@@ -59,6 +59,7 @@ export default function SlotChangeRequestsPage({
   detailsBasePath,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -362,7 +363,7 @@ export default function SlotChangeRequestsPage({
           keyField="_id"
           emptyMessage={hasFilters ? 'No slot change requests match the current filters.' : 'No advising student slot change requests found.'}
           rowTitle={(request) => `Open the ${request.courseCode} request of ${request.studentName}`}
-          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`)}
+          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`, { state: location.state })}
         />
       )}
     </div>

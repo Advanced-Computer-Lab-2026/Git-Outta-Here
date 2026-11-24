@@ -474,33 +474,6 @@
   color: var(--color-danger);
 }
 
-/* Credit hours of the selected course's lecture, tutorial and lab, in the top bar beside the course. */
-.schedule-slots__hours {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0 auto 0 var(--space-4);
-  color: var(--color-body-warm);
-  font-size: var(--text-sm);
-}
-
-.schedule-slots__hours-item {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.schedule-slots__hours dt {
-  color: var(--color-muted-warm);
-  font-weight: 600;
-}
-
-.schedule-slots__hours dd {
-  margin: 0;
-  color: var(--color-ink-warm);
-  font-weight: 600;
-}
-
 /* ---------- Removal dialogs ---------- */
 
 .schedule-courses__dialog-form {
@@ -649,12 +622,3 @@
   opacity: 0.5;
 }
 
-/* "1 of 2 slots" beside a component's credit hours; green once the component has all its slots. */
-.schedule-slots__hours .schedule-slots__hours-slots {
-  color: var(--color-muted-warm);
-  font-weight: 500;
-}
-
-.schedule-slots__hours .schedule-slots__hours-slots.is-complete {
-  color: var(--color-status-active);
-}
