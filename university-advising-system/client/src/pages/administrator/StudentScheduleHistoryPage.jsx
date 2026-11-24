@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import DatePicker from '../../components/common/DatePicker/DatePicker';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import activitylogService from '../../services/activitylogService';
@@ -194,22 +195,22 @@ export default function StudentScheduleHistoryPage() {
         />
         <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="history-from">From:</label>
-          <input
+          <DatePicker
             id="history-from"
-            type="date"
+            ariaLabel="From date"
             value={fromDate}
             max={toDate || undefined}
-            onChange={(event) => setFromDate(event.target.value)}
+            onChange={setFromDate}
           />
         </div>
         <div className="filter-bar__field filter-bar__field--date">
           <label htmlFor="history-to">To:</label>
-          <input
+          <DatePicker
             id="history-to"
-            type="date"
+            ariaLabel="To date"
             value={toDate}
             min={fromDate || undefined}
-            onChange={(event) => setToDate(event.target.value)}
+            onChange={setToDate}
           />
         </div>
       </div>

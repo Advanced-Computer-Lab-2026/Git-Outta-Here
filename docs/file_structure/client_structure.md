@@ -61,10 +61,12 @@ university-advising-system/client/
 │   │   ├── common/                                 # Shared components used by several roles
 │   │   │   ├── ConfirmDialog/                      # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
 │   │   │   │   └── ConfirmDialog.jsx               # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
+│   │   │   ├── DatePicker/                       # The one date picker (calendar in the colour scheme)
+│   │   │   │   └── DatePicker.jsx                # Replaces the browser's date input: trigger, calendar, keyboard
 │   │   │   ├── DownloadIconButton/                 # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
 │   │   │   │   └── DownloadIconButton.jsx          # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
-│   │   │   ├── Dropdown/                         # The one dropdown (search and option count for long lists)
-│   │   │   │   └── Dropdown.jsx                  # Replaces the browser's select: trigger, menu, search, keyboard
+│   │   │   ├── Dropdown/                           # Replaces the browser's select: trigger, menu, search, keyboard
+│   │   │   │   └── Dropdown.jsx                    # Replaces the browser's select: trigger, menu, search, keyboard
 │   │   │   ├── ExportIconButton/                   # Export icon button (tray with an arrow out), no text
 │   │   │   │   └── ExportIconButton.jsx            # Export icon button (tray with an arrow out), no text
 │   │   │   ├── ExtraHours/                         # Extra hours request and financial record views
@@ -341,7 +343,8 @@ university-advising-system/client/
 │   │   │   ├── account-menu.css                    # Top-right avatar button and account dropdown
 │   │   │   ├── button.css                          # Buttons (.btn variants and sizes), chips and icon buttons
 │   │   │   ├── confirm-dialog.css                  # Confirmation dialog (used for logout)
-│   │   │   ├── dropdown.css                  # The one dropdown: trigger, menu, search box, option count                        # Styles: dropdown
+│   │   │   ├── date-picker.css                     # The date picker: trigger, calendar, selected and today days
+│   │   │   ├── dropdown.css                        # The one dropdown: trigger, menu, search box, option count                        # Styles: dropdown
 │   │   │   ├── filter-bar.css                      # Filter bar, its fields and the active-filter chips
 │   │   │   ├── filter-drawer.css                   # Filter drawer panel and its trigger button
 │   │   │   ├── message.css                         # Styles: message

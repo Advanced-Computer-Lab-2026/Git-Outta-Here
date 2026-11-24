@@ -168,9 +168,10 @@ List pages share one implementation, so search, filters and tables read the same
 
 - **Filter bar**: a `section` or `div` with class `filter-bar` containing `filter-bar__field` children (`--grow` takes the free width, `--fixed` is a 130px dropdown, `--wide` a 200px dropdown) and a `filter-bar__actions` group. Labels sit above the controls. Styles: `styles/components/filter-bar.css`.
 - **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. Styles: `styles/components/filter-drawer.css`.
+- **Date field**: the shared `DatePicker` (`components/common/DatePicker/DatePicker.jsx`) inside a `filter-bar__field--date` (150px, same 40px control look); it replaces the browser's date input, whose calendar cannot follow the colour scheme. `/admin/activity`, `/coordinator/activity` and `/admin/students/:id/history` keep their From and To dates in the URL (`from`, `to`).
 - **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear all"), which resets the search and every filter.
 - **Table**: `components/common/Table/Table.jsx` renders `styles/components/table.css`. Columns are `{ key, title, render?, nowrap?, minWidth? }`; every cell is left-aligned. Add `data-table--card` to a table that must keep the roomier card look (used only on the student Weekly Schedule).
-- **Search input**: `SearchBar` (class `search-field`); labelled dropdowns: `Filter` (class `select-filter`).
+- **Search input**: `SearchBar` (class `search-field`); labelled dropdowns: `Filter` (a label over the shared `Dropdown`, which replaces the browser's select everywhere).
 
 Routes whose pages (or the components they render) use the filter bar:
 
