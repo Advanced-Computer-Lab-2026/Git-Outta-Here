@@ -9,6 +9,7 @@ import { useActiveTermName } from '../../components/common/ProfileView/AccountPr
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import '../administrator/adminStudentDetails.css';
+import { showGpa } from '../../utils/formatUtils';
 
 // Advisor student details (Reqs 53, 54, 59). The same page as the Coordinator's: one account card with tabs, then the
 // schedule card. Any advising student opens here, whoever their advisor is, and everything is read-only; the advisor's
@@ -153,7 +154,7 @@ export default function StudentDetailsPage() {
         { label: 'Major', value: MAJOR_LABELS[student.major] || displayValue(student.major) },
         { label: 'Current semester', value: student.currentSemester != null ? `Semester ${student.currentSemester}` : null },
         { label: 'Study group', value: student.studyGroup != null ? `Group ${student.studyGroup}` : null },
-        { label: 'GPA', value: student.gpa != null ? student.gpa : null },
+        { label: 'GPA', value: showGpa(student.gpa) },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
       ],
     },

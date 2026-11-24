@@ -31,7 +31,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/registered-courses/:courseCode` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `ScheduleGrid` | `scheduleService` |
 | `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `ScheduleGrid` | `scheduleService` |
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `TransferIcons` | `authStorage` |
-| `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | – | `graduationService` |
+| `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | `Table`, `StatusText` | `graduationService` |
 | `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `Modal`, `Payment`, `PaymentReceipt`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `scheduleService` |
 | `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `ToastContainer` | `api`, `scheduleService` |
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |

@@ -8,6 +8,7 @@ import Table from '../../components/common/Table/Table';
 import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import '../administrator/adminUsers.css';
 import './StudentAcademicRecordsPage.css';
+import { showGpa } from '../../utils/formatUtils';
 
 function toYearKey(y) {
   return String(y || '').replace(/\//g, '-');
@@ -79,7 +80,7 @@ function CoursesTable({ courses, mode, totals, emptyText }) {
   const data = (courses || []).map((course, index) => ({ ...course, rowKey: `${course.courseCode || course.courseId || course._id || 'course'}-${index}` }));
   // Like the downloaded transcript: a closing row with the term's credit hours and GPA.
   if (mode === 'completed' && data.length > 0 && totals) {
-    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${totals.gpa ?? 0}` });
+    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${showGpa(totals.gpa) ?? '0.0'}` });
   }
   return (
     <Table
@@ -183,7 +184,7 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
   };
 
   // The top bar reads "Academic Records · <student name> (Cumulative GPA: n)" for staff, and the GPA alone for a student.
-  const gpaLabel = summary ? `Cumulative GPA: ${summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}` : '';
+  const gpaLabel = summary ? `Cumulative GPA: ${showGpa(summary.cumulativeGPA ?? summary.gpa) ?? 'N/A'}` : '';
   // A student's top bar reads "My Academic Records (Cumulative GPA: n)".
   usePageTitleSuffix(isStudentViewer ? (gpaLabel ? { full: `My Academic Records (${gpaLabel})` } : '') : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
 

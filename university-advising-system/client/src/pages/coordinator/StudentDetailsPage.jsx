@@ -9,6 +9,7 @@ import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import '../administrator/adminStudentDetails.css';
 import './coordinatorStudentDetails.css';
+import { showGpa } from '../../utils/formatUtils';
 
 // Coordinator student details (Req. 6, 9, 14, 59). Same page as the administrator's: one account card with
 // tabs, then the schedule card. The Coordinator also assigns or reassigns the advisor (Req. 14), opens the
@@ -195,7 +196,7 @@ export default function StudentDetailsPage() {
           value: student.studyGroup != null ? `Group ${student.studyGroup}` : null,
         },
         // Req. 54: the Coordinator sees a student's GPA, as the Advisor does.
-        { label: 'GPA', value: student.gpa != null ? student.gpa : null },
+        { label: 'GPA', value: showGpa(student.gpa) },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
       ],
     },

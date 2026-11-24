@@ -9,6 +9,7 @@ import SlotChangeStatus from '../../components/common/SlotChangeRequests/SlotCha
 import { EVENT_LABELS, formatDateTime } from '../../components/common/ScheduleActivityHistory/activityFormat';
 import { useSessionState } from '../../hooks/useSessionState';
 import '../administrator/adminUsers.css';
+import './StudentScheduleHistoryPage.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 
 // Req. 123 and 41 for the advising student: the whole history of their schedule in one list, newest first: when it was
@@ -110,7 +111,7 @@ export default function StudentScheduleHistoryPage() {
           />
         </div>
         <Filter
-          className="filter-bar__field filter-bar__field--fixed"
+          className="filter-bar__field filter-bar__field--fixed student-history__event"
           label="Event"
           options={EVENT_OPTIONS}
           selected={event}

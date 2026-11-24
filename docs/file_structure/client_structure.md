@@ -284,7 +284,7 @@ university-advising-system/client/
 │   │       ├── CalendarSyncPage.jsx                # Google Calendar connection and schedule sync (Req. 116)
 │   │       ├── CoursesPage.jsx                     # Student's registered courses
 │   │       ├── GraduationPage.css                  # Styles for GraduationPage.jsx
-│   │       ├── GraduationPage.jsx                  # Personal graduation progress
+│   │       ├── GraduationPage.jsx                  # The student's graduation plan: details, roadmap and exit exam requests (tabs)
 │   │       ├── PreferencesPage.css                 # Styles for PreferencesPage.jsx
 │   │       ├── PreferencesPage.jsx                 # Scheduling preferences settings
 │   │       ├── PreferencesPage.module.css          # Page styling
