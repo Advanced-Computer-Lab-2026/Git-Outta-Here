@@ -439,22 +439,31 @@ export default function AdvisorGraduationPlanPage() {
 
   const shown = plan ? displayStatus(plan) : { label: 'New plan', tone: 'draft' };
 
+  // The tables of the roadmap sit one under the other, so they share one set of column widths (in %, Actions only when
+  // the plan is editable) and their columns line up.
+  const COL = { course: 16, name: 30, type: 20, hours: 18, actions: 16 };
+  const colTotal = isReadOnly ? 100 - COL.actions : 100;
+  const share = (n) => `${(n / colTotal) * 100}%`;
+
   const mappedColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name', render: (value, row) => `${value || '—'}${exitCourseIds.has(String(row.courseId)) ? ' (exit exam)' : ''}` },
+    { key: 'courseCode', title: 'Course', nowrap: true, width: share(COL.course) },
+    { key: 'courseName', title: 'Name', width: share(COL.name), render: (value, row) => `${value || '—'}${exitCourseIds.has(String(row.courseId)) ? ' (exit exam)' : ''}` },
     {
       key: 'courseType',
       title: 'Course Type',
       nowrap: true,
+      width: share(COL.type),
       render: (_, row) => TYPE_LABELS[exitCourseIds.has(String(row.courseId)) ? 'exit' : courses.find((c) => String(c._id) === String(row.courseId))?.courseType] || '—',
     },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value || 0} hrs` },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: share(COL.hours), render: (value) => `${value || 0} hrs` },
     ...(isReadOnly
       ? []
       : [{
           key: 'actions',
           title: 'Actions',
           nowrap: true,
+          align: 'center',
+          width: share(COL.actions),
           render: (_, row) => (
             <div className="grad-plans__row-actions">
               <button type="button" className="icon-btn is-danger" title="Remove course" aria-label={`Remove ${row.courseCode} from ${activeTerm.termName}`} onClick={() => removeCourse(row.courseId)}>
@@ -466,14 +475,16 @@ export default function AdvisorGraduationPlanPage() {
   ];
 
   const bankColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name' },
-    { key: 'courseType', title: 'Course Type', nowrap: true, render: (value) => TYPE_LABELS[value] || value || '—' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value || 0} hrs` },
+    { key: 'courseCode', title: 'Course', nowrap: true, width: share(COL.course) },
+    { key: 'courseName', title: 'Name', width: share(COL.name) },
+    { key: 'courseType', title: 'Course Type', nowrap: true, width: share(COL.type), render: (value) => TYPE_LABELS[value] || value || '—' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: share(COL.hours), render: (value) => `${value || 0} hrs` },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
+      align: 'center',
+      width: share(COL.actions),
       render: (_, course) => (
         <div className="grad-plans__row-actions">
           <button type="button" className="icon-btn" title={`Add to ${activeTerm.termName}`} aria-label={`Add ${course.courseCode} to ${activeTerm.termName}`} onClick={() => addCourse(course)}>
@@ -489,11 +500,12 @@ export default function AdvisorGraduationPlanPage() {
   const exitInActiveTerm = studentExitRequests.filter((request) =>
     activeTerm?.courses.some((c) => String(c.courseId) === String(request.course?._id || request.course)));
   const exitColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
+    { key: 'courseCode', title: 'Course', nowrap: true, width: share(COL.course) },
     {
       key: 'status',
       title: 'Exit Exam',
       nowrap: true,
+      width: share(COL.name),
       render: (value) => {
         const meta = EXIT_EXAM_META[value] || { label: value, tone: 'waiting' };
         return <StatusText tone={TONES[meta.tone] || 'muted'}>{meta.label}</StatusText>;
@@ -502,6 +514,7 @@ export default function AdvisorGraduationPlanPage() {
     {
       key: 'coordinatorResponse',
       title: 'In the Plan',
+      width: share(colTotal - COL.course - COL.name),
       render: (_, request) => {
         if (request.status === 'APPROVED') return 'Taken in this term.';
         if (request.status === 'REJECTED') return `Place it in a term before submitting.${request.coordinatorResponse ? ` Coordinator: ${request.coordinatorResponse}` : ''}`;

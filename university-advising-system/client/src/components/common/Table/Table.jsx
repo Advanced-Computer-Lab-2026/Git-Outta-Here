@@ -15,7 +15,9 @@ function getCellProps(col) {
 /**
  * Generic data table.
  *
- * columns: [{ key, title, render?(value, row), nowrap?, minWidth?, align? }] (align: 'center' centres a column)
+ * columns: [{ key, title, render?(value, row), nowrap?, minWidth?, align?, width? }] (align: 'center' centres a column)
+ * width: a column width ('20%' or a number of px). When any column sets one the table uses a fixed layout, so tables
+ * stacked on one page can be given the same widths and their columns line up.
  * rowTitle: optional string or (row) => string, shown as the row's hover tooltip.
  * onRowHover: optional (row) => void, called when the pointer enters a row (for example to prefetch).
  * Looks are defined once in styles/components/table.css; cells are left-aligned unless the column sets align: 'center'.
@@ -36,9 +38,18 @@ export default function Table({
     ? { '--table-min-width': typeof minWidth === 'number' ? `${minWidth}px` : minWidth }
     : undefined;
 
+  const hasWidths = columns.some((col) => col.width);
+
   return (
     <div className={`data-table ${className}`}>
-      <table className="data-table__table" style={tableStyle}>
+      <table className={`data-table__table${hasWidths ? ' data-table__table--fixed' : ''}`} style={tableStyle}>
+        {hasWidths && (
+          <colgroup>
+            {columns.map((col) => (
+              <col key={col.key} style={col.width ? { width: typeof col.width === 'number' ? `${col.width}px` : col.width } : undefined} />
+            ))}
+          </colgroup>
+        )}
         <thead>
           <tr>
             {columns.map((col) => (

@@ -64,16 +64,17 @@ function fmtList(v) {
 function CoursesTable({ courses, mode, totals, emptyText }) {
   const showGrade = mode === 'completed' || mode === 'current';
   const columns = [
-    { key: 'courseCode', title: 'Course Code', nowrap: true },
-    { key: 'courseName', title: 'Course Name' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    // The tables of a page sit one under the other, so each kind has fixed column widths and its tables line up.
+    { key: 'courseCode', title: 'Course Code', nowrap: true, width: mode === 'remaining' ? '14%' : '18%' },
+    { key: 'courseName', title: 'Course Name', width: mode === 'remaining' ? '30%' : '46%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: mode === 'remaining' ? '14%' : '18%', render: (value) => `${value} hrs` },
     ...(mode === 'remaining'
       ? [
-          { key: 'prerequisites', title: 'Prerequisites', render: (value) => fmtList(value) },
-          { key: 'offeringSeason', title: 'Offering Season', render: (value) => fmtList(value) },
+          { key: 'prerequisites', title: 'Prerequisites', width: '24%', render: (value) => fmtList(value) },
+          { key: 'offeringSeason', title: 'Offering Season', width: '18%', render: (value) => fmtList(value) },
         ]
       : []),
-    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
+    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, width: '18%', render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
   ];
   const data = (courses || []).map((course, index) => ({ ...course, rowKey: `${course.courseCode || course.courseId || course._id || 'course'}-${index}` }));
   // Like the downloaded transcript: a closing row with the term's credit hours and GPA.

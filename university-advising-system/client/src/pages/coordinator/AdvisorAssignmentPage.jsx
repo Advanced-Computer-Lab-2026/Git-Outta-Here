@@ -130,12 +130,14 @@ export default function AdvisorAssignmentPage() {
   }
 
   const advisorColumns = [
-    { key: 'fullName', title: 'Name', render: (_, row) => <span className="admin-users__name">{row.user?.fullName || 'Name unavailable'}</span> },
-    { key: 'email', title: 'Email', render: (_, row) => row.user?.email || 'Email unavailable' },
+    // The advisor table and the history table are stacked, so their first columns share widths.
+    { key: 'fullName', title: 'Name', width: '24%', render: (_, row) => <span className="admin-users__name">{row.user?.fullName || 'Name unavailable'}</span> },
+    { key: 'email', title: 'Email', width: '30%', render: (_, row) => row.user?.email || 'Email unavailable' },
     {
       key: 'actions',
       title: 'Action',
       nowrap: true,
+      width: '46%',
       render: (_, row) => (
         <button
           type="button"
@@ -151,17 +153,18 @@ export default function AdvisorAssignmentPage() {
   ];
 
   const historyColumns = [
-    { key: 'name', title: 'Advisor', render: (_, row) => <span className="admin-users__name">{row.advisor?.name || 'Advisor unavailable'}</span> },
-    { key: 'email', title: 'Email', render: (_, row) => row.advisor?.email || '—' },
+    { key: 'name', title: 'Advisor', width: '24%', render: (_, row) => <span className="admin-users__name">{row.advisor?.name || 'Advisor unavailable'}</span> },
+    { key: 'email', title: 'Email', width: '30%', render: (_, row) => row.advisor?.email || '—' },
     {
       key: 'status',
       title: 'Status',
+      width: '16%',
       render: (_, row) => (
         <StatusText tone={row.isCurrent ? 'active' : 'muted'}>{row.isCurrent ? 'Current advisor' : 'Former advisor'}</StatusText>
       ),
     },
-    { key: 'assignedAt', title: 'Assigned', nowrap: true, render: (value) => displayDateTime(value) },
-    { key: 'removedAt', title: 'Removed', nowrap: true, render: (value) => displayDateTime(value) },
+    { key: 'assignedAt', title: 'Assigned', nowrap: true, width: '15%', render: (value) => displayDateTime(value) },
+    { key: 'removedAt', title: 'Removed', nowrap: true, width: '15%', render: (value) => displayDateTime(value) },
   ];
 
   return (

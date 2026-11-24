@@ -55,13 +55,6 @@
   gap: 8px;
 }
 
-/* The course bank can be long, so it scrolls inside its own box. */
-.grad-plan__bank {
-  max-height: 360px;
-  overflow: auto;
-  border-radius: 8px;
-}
-
 /* The status, then Delete Draft, Save Draft and Submit Plan, at the right of the student's name row. */
 .grad-plan__status-actions {
   margin-left: auto;
