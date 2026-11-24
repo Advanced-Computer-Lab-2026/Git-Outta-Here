@@ -7,6 +7,7 @@ import Filter from '../../components/common/Filter/Filter';
 import StatusText from '../../components/common/StatusText/StatusText';
 import { displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
+import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import './GraduationPlansPage.css';
 import { useSessionState } from '../../hooks/useSessionState';
@@ -137,19 +138,22 @@ export default function AdvisorGraduationPlansPage() {
 
   return (
     <div className="admin-users">
-      <div className="grad-plans__tabs" role="tablist" aria-label="Graduation plan lists">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            className={`chip${tab === key ? ' is-active' : ''}`}
-            onClick={() => changeTab(key)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="acct-page">
+        <div className="acct-tabs grad-plans__tabs" role="tablist" aria-label="Graduation plan lists">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              tabIndex={tab === key ? 0 : -1}
+              className={`acct-tab${tab === key ? ' is-active' : ''}`}
+              onClick={() => changeTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <section className="slot-requests__filters filter-bar" aria-label="Graduation plan filters">
