@@ -1,124 +1,146 @@
-/* ── GraduationPlansPage: styles moved out of inline style props ── */
+/* Advisor graduation plans: the list (two tabs) and the plan page. Everything else comes from the shared
+   filter bar, table, chip, icon button, account card and tab styles. */
 
-.graduation-plans-page__svg-1 {
-  vertical-align: middle;
-}
-
-.graduation-plans-page__div-1 {
-  gap: 12px;
-}
-
-.graduation-plans-page__div-2 {
+/* Tabs of the list: Eligible students / Submitted plans. */
+.grad-plans__tabs {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 4px;
 }
 
-.graduation-plans-page__h2-1 {
-  font-size: 18px;
-  margin: 0 0 2px 0;
-}
-
-.graduation-plans-page__p-1 {
-  font-size: 12px;
-  margin: 0;
-}
-
-.graduation-plans-page__div-3 {
+/* Row actions are icons, always visible, at the start of the Actions column. */
+.grad-plans__row-actions {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 4px;
 }
 
-.graduation-plans-page__div-4 {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 12px;
-  margin-bottom: 8px;
-}
+/* ---------- Plan page, roadmap tab ---------- */
 
-.graduation-plans-page__div-5 {
+.grad-plan__section {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
+}
+
+.grad-plan__section + .grad-plan__section {
+  margin-top: 24px;
+}
+
+.grad-plan__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.grad-plan__head h4 {
   margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
 }
 
-.graduation-plans-page__label-1 {
-  font-size: 11px;
+.grad-plan__head span {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.graduation-plans-page__input-1 {
-  padding: 8px 10px;
+/* The terms of the roadmap as pressable chips, with Add term at the end. */
+.grad-plan__terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Term select, credits and Remove term on one line. */
+.grad-plan__term-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.grad-plan__term-select {
+  width: 200px;
+}
+
+/* A label above a 40px control: the same look as the controls of the shared filter bar. */
+.grad-plan__field {
+  display: flex;
+  flex-direction: column;
+}
+
+.grad-plan__field label {
+  height: 18px;
+  margin: 0 0 6px;
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 18px;
+}
+
+.grad-plan__control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
   border-radius: 6px;
-  border: 1px solid var(--admin-border);
-  font-size: 12px;
-  background: #f7f7f5;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
 }
 
-.graduation-plans-page__select-1 {
-  padding: 4px 8px;
-  font-size: 12px;
+.grad-plan__control:focus {
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
 }
 
-.graduation-plans-page__div-6 {
-  min-height: 320px;
+.grad-plan__control:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
-.graduation-plans-page__div-7 {
-  max-height: 240px;
+.grad-plan__credits {
+  margin-left: auto;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.graduation-plans-page__p-2 {
-  margin-top: 40px;
+.grad-plan__credits.is-full {
+  color: #93000a;
 }
 
-.graduation-plans-page__div-8 {
-  grid-column: var(--grid-column);
+/* The course bank can be long, so it scrolls inside its own box. */
+.grad-plan__bank {
+  max-height: 360px;
+  overflow: auto;
+  border-radius: 8px;
 }
 
-.graduation-plans-page__div-9 {
-  max-height: 260px;
+.grad-plan__search {
+  max-width: 360px;
 }
 
-.graduation-plans-page__div-10 {
-  padding: 30px 16px;
-  margin-top: 10px;
+/* The status, then Delete Draft, Save Draft and Submit Plan, at the right of the student's name row. */
+.grad-plan__status-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
 }
 
-.graduation-plans-page__span-1 {
-  font-size: 11px;
-  color: var(--admin-muted);
-}
-
-.graduation-plans-page__div-11 {
-  justify-content: center;
-}
-
-.graduation-plans-page__div-12 {
-  gap: 14px;
-}
-
-.graduation-plans-page__div-13 {
-  margin-bottom: 0;
-}
-
-.graduation-plans-page__th-1 {
-  width: 150px;
-}
-
-.graduation-plans-page__p-3 {
+.grad-plan__note {
   margin: 0;
-}
-
-/* ── GraduationPlansPage: more styles moved out of inline style props ── */
-
-.advisor-graduation-plans-page__table-action-button {
-  width: 110px;
-  min-width: 110px;
-  text-align: center;
-  justify-content: center;
+  padding: 0 24px 16px;
+  color: #7c7767;
+  font-size: 13px;
 }

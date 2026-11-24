@@ -24,6 +24,7 @@ Related files:
 - **Responses** use `utils/response.js` (`{ success, message, data }`). Status values come from `server/constants/statuses.js` (copied from `requirements.xlsx`) and `Student.workflowStatus` is written only through `utils/workflowStatus.js`.
 - **Frontend conventions**: follow `docs/frontend/styling.md` (design tokens, shared components, no inline styles) and `agents/UI_UX_DESIGN_GUIDELINES.md`.
 - **Tests**: `npm test` (from `university-advising-system/`) must pass before a task is reported as done. New behavior needs a test named after its test-case ID, and `testing/TEST_MASTER.xlsx` is rebuilt with `python testing/tools/build_workbook.py`.
+- **A change in behavior updates the tests in the same task.** When a request, a pull from `main` or another developer's change alters how the code behaves (a new validation rule, a different status, an extra call a test's mocks do not expect), update the existing tests that describe the old behavior so they match the new one, and add tests for anything new. Check the docs (`docs/api/`, `docs/file_details/`) first: if they describe the new behavior, the test is out of date, not the code. Never loosen or delete an assertion just to make a failing test pass, and never change application code to satisfy an outdated test. Say in the report which tests were updated and why.
 - **Report honestly**: say what was run, what failed and what was not verified.
 
 ## 3. Documentation Must Follow Every Change

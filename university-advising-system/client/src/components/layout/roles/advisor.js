@@ -41,6 +41,12 @@ function handleBack({ navigate, pathname, search }) {
     navigate(scheduleBuilderBackTarget('/advisor/schedule-builder', pathname, search) || '/advisor/dashboard');
     return;
   }
+  // A graduation plan returns to the list it was opened from (its Eligible students or Submitted plans tab).
+  if (pathname.startsWith('/advisor/graduation-plans/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/graduation-plans');
+    return;
+  }
   const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
   if (academicMatch) {
     navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
@@ -66,6 +72,9 @@ function getPageTitle(pathname) {
   if (pathname === '/advisor/students') return 'Students';
   if (pathname === '/advisor/notifications') return 'Notifications';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
+  if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';
+  if (pathname === '/advisor/graduation-plans/new') return 'New Graduation Plan';
+  if (pathname.startsWith('/advisor/graduation-plans/')) return 'Graduation Plan';
   if (pathname === '/advisor/requests/slot-changes') return 'Slot Change Requests';
   if (pathname.startsWith('/advisor/requests/slot-changes/')) return 'Slot Change Request Details';
   return 'Advisor Portal';

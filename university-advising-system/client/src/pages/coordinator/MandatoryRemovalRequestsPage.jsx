@@ -304,20 +304,15 @@ export default function MandatoryRemovalRequestsPage({
         <div className="mandatory-removal-requests-page__div-1">
           <StateBlock>Loading mandatory course removal requests…</StateBlock>
         </div>
-      ) : requests.length === 0 ? (
-        <div className="mandatory-removal-requests-page__div-1">
-          <StateBlock as="p">
-            {hasFilters
-              ? 'No mandatory course removal requests match the current filters.'
-              : 'No mandatory course removal requests found.'}
-          </StateBlock>
-        </div>
       ) : (
         <Table
           columns={columns}
           data={requests}
           keyField="id"
           className="admin-students__table"
+          emptyMessage={hasFilters
+            ? 'No mandatory course removal requests match the current filters.'
+            : 'No mandatory course removal requests found.'}
           onRowClick={(row) => navigate(`/coordinator/requests/mandatory-removal/${row.id}`)}
         />
       )}
