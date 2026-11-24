@@ -201,9 +201,10 @@ export default function GraduationPlanDetailsPage() {
   };
 
   const courseColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    // One table per term, stacked: the same widths keep their columns lined up.
+    { key: 'courseCode', title: 'Course', nowrap: true, width: '20%' },
+    { key: 'courseName', title: 'Name', width: '60%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: '20%', render: (value) => `${value} hrs` },
   ];
 
   return (
@@ -245,11 +246,11 @@ export default function GraduationPlanDetailsPage() {
               <Field label="Major" value={student.major} />
               <Field label="Current semester" value={student.currentSemester ? `Semester ${student.currentSemester}` : null} />
               <Field label="Advisor" value={advisorName(plan)} />
-              <Field label="Submitted at" value={plan.isDecisionRecord ? formatDateTime(plan.submittedAt) : formatDateTime(plan.submittedAt || plan.updatedAt)} />
               <Field
                 label="Remaining credits"
                 value={plan.isDecisionRecord && !plan.hasSnapshot ? null : `${plan.totalRemainingCredits ?? 0} hrs · ${pluralize(terms.length, 'term')}`}
               />
+              <Field label="Submitted at" value={plan.isDecisionRecord ? formatDateTime(plan.submittedAt) : formatDateTime(plan.submittedAt || plan.updatedAt)} />
               {plan.isDecisionRecord && <Field label="Decided at" value={formatDateTime(plan.decidedAt)} />}
               {plan.coordinatorResponse && (
                 <>

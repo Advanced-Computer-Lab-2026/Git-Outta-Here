@@ -9,6 +9,7 @@ import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/schedule/adminSchedule.css';
 import '../administrator/adminStudentDetails.css';
 import './coordinatorStudentDetails.css';
+import { showGpa } from '../../utils/formatUtils';
 
 // Coordinator student details (Req. 6, 9, 14, 59). Same page as the administrator's: one account card with
 // tabs, then the schedule card. The Coordinator also assigns or reassigns the advisor (Req. 14), opens the
@@ -194,6 +195,8 @@ export default function StudentDetailsPage() {
           label: 'Study group',
           value: student.studyGroup != null ? `Group ${student.studyGroup}` : null,
         },
+        // Req. 54: the Coordinator sees a student's GPA, as the Advisor does.
+        { label: 'GPA', value: showGpa(student.gpa) },
         { label: 'Academic standing', ...formatStanding(student.academicStanding) },
       ],
     },
@@ -310,12 +313,13 @@ export default function StudentDetailsPage() {
         </div>
       </article>
 
-      {hasStartedSchedule && (
+      {/* An advising student's card is always shown, so the academic records stay one click away before a schedule exists. */}
+      {(hasStartedSchedule || isAdvising) && (
         <div className="admin-schedule acct-schedule">
           <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
             <div className="admin-student-details__schedule-head">
               <div className="admin-student-details__schedule-title">
-                <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
+                <h3 className="admin-schedule__calendar-title">{hasStartedSchedule ? scheduleTitle : `${termName || 'Schedule'} · Not started`}</h3>
               </div>
               <div className="admin-student-details__schedule-actions">
               {isAdvising && (
@@ -329,18 +333,22 @@ export default function StudentDetailsPage() {
                   <RecordsIcon/>
                 </button>
               )}
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Open scheduling history"
-                title="Scheduling history"
-                onClick={() => navigate(`/coordinator/students/${encodeURIComponent(studentKey)}/history`)}
-              >
-                <HistoryIcon/>
-              </button>
+              {hasStartedSchedule && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Open scheduling history"
+                  title="Scheduling history"
+                  onClick={() => navigate(`/coordinator/students/${encodeURIComponent(studentKey)}/history`)}
+                >
+                  <HistoryIcon/>
+                </button>
+              )}
               </div>
             </div>
-            <ScheduleGrid slots={slots} />
+            {hasStartedSchedule
+              ? <ScheduleGrid slots={slots} />
+              : <p className="admin-schedule__state">No schedule has been started for this student yet.</p>}
           </section>
         </div>
       )}

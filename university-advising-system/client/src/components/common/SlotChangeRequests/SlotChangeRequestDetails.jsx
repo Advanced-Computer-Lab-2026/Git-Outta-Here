@@ -39,8 +39,10 @@ function Field({ label, value, wide = false }) {
  *  - requestId    the SlotChangeRequest _id
  *  - service      role-specific service exposing getSlotChangeRequestDetails and decideSlotChangeRequest
  *  - onDone       called after a successful decision so the parent can refresh
+ *  - readOnly     the advising student's own view (Req. 41): the same account card and timetable, with no student record
+ *                 lookup, no replacement picking and no decision form; `studentActions` shows under a pending request
  */
-export default function SlotChangeRequestDetails({ requestId, service, onDone }) {
+export default function SlotChangeRequestDetails({ requestId, service, onDone, readOnly = false, studentActions = null }) {
   const { showSuccess } = useToast();
   const [details, setDetails] = useState(null);
   // The student's major and semester are not part of the request, so they are read from the student record.
@@ -60,7 +62,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
       const data = await service.getSlotChangeRequestDetails(requestId);
       setDetails(data);
       const studentKey = data?.request?.studentId;
-      if (studentKey && studentKey !== 'N/A') {
+      if (!readOnly && studentKey && studentKey !== 'N/A') {
         studentService.getStudentDetails(studentKey).then(setStudentInfo).catch(() => setStudentInfo(null));
       }
     } catch (err) {
@@ -137,9 +139,32 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
     isCurrent: false,
     isSelected: isApproved || selectedSlotId === String(alt.slotId),
     isBlocked: (!isApproved && (!alt.isAvailable || alt.hasClash)),
-    isSelectable: isPending && alt.isAvailable && !alt.hasClash,
-    historyLabel: isApproved ? 'Approved' : '',
+    isSelectable: !readOnly && isPending && alt.isAvailable && !alt.hasClash,
+    // Req. 47: a pending request shows why a group cannot be picked (no seats, or a clash with the timetable).
+    historyLabel: isApproved ? 'Approved' : (!alt.isAvailable ? 'Full' : alt.hasClash ? 'Clash' : ''),
+    // The student does not see how many seats a group has.
+    hideCapacity: readOnly,
   }));
+
+  // The student's view also shows their other slots of this course component, in the same green as the current slot but
+  // without the Current badge, because they do not change.
+  const siblingsOnGrid = readOnly && currentSlot
+    ? (details.schedule?.slots || [])
+      .filter((s) => String(s.courseCode).toUpperCase() === String(request.courseCode).toUpperCase()
+        && s.componentType === request.componentType
+        && String(s.slotId) !== String(currentSlot.slotId)
+        && !(s.day === currentSlot.day && s.startTime === currentSlot.startTime))
+      .map((s, index) => ({
+        ...s,
+        type: request.componentType,
+        _id: `sibling-${s.slotId || index}`,
+        isCurrent: true,
+        isSelectable: false,
+        isBlocked: false,
+        hideCapacity: true,
+        historyLabel: '',
+      }))
+    : [];
 
   // The previous slot is shown on the grid, marked apart from replacements.
   const currentOnGrid = currentSlot
@@ -150,12 +175,13 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
       isCurrent: true,
       isSelectable: false,
       isBlocked: false,
-      historyLabel: isApproved ? 'Previous' : '',
+      historyLabel: isApproved ? 'Previous' : 'Current',
+      hideCapacity: readOnly,
     }]
     : [];
 
   const handleSlotClick = (slot) => {
-    if (!isPending || slot.isCurrent || slot.isBlocked) return;
+    if (readOnly || !isPending || slot.isCurrent || slot.isBlocked) return;
     const alt = alternatives.find((a) => String(a.slotId) === String(slot._id));
     if (!alt) return; // clicking the current slot does nothing
     setSelectedSlotId(String(alt.slotId));
@@ -186,11 +212,15 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
         <div id="request-tabpanel" role="tabpanel" aria-labelledby="request-tab" className="acct-panel">
           <dl className="acct-grid">
             <Field label="Student ID" value={request.studentId} />
-            <Field
-              label="Current semester"
-              value={studentInfo?.currentSemester != null ? `Semester ${studentInfo.currentSemester}` : null}
-            />
-            <Field label="Major" value={MAJOR_LABELS[studentInfo?.major] || studentInfo?.major} />
+            {!readOnly && (
+              <>
+                <Field
+                  label="Current semester"
+                  value={studentInfo?.currentSemester != null ? `Semester ${studentInfo.currentSemester}` : null}
+                />
+                <Field label="Major" value={MAJOR_LABELS[studentInfo?.major] || studentInfo?.major} />
+              </>
+            )}
             <Field label="Course" value={`${request.courseCode} · ${componentLabel}`} />
             <Field label="Advisor" value={request.advisorName} />
             <Field
@@ -214,7 +244,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
           {isPending && (
             <div className="slot-request__schedule-head">
               <h3>Weekly schedule</h3>
-              {currentSlot && comparisonAlternatives.length > 0 && (
+              {!readOnly && currentSlot && comparisonAlternatives.length > 0 && (
                 <p>Select the slot the student moves to. Full slots and slots that clash with the timetable are dimmed.</p>
               )}
             </div>
@@ -229,8 +259,10 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
               </p>
             ) : (
               <CourseSlotSchedule
-                slots={[...timetableSlots, ...currentOnGrid]}
-                onSlotClick={isPending ? handleSlotClick : undefined}
+                slots={[...timetableSlots, ...currentOnGrid, ...siblingsOnGrid]}
+                readOnly={readOnly}
+                showRemaining
+                onSlotClick={isPending && !readOnly ? handleSlotClick : undefined}
               />
             )
           ) : (
@@ -239,7 +271,13 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone })
             </p>
           )}
 
-          {isPending && (
+          {isPending && readOnly && studentActions && (
+            <div className="slot-request__decision">
+              <div className="slot-request__actions">{studentActions}</div>
+            </div>
+          )}
+
+          {isPending && !readOnly && (
             <div className="slot-request__decision">
               {decisionError && <Notice variant="error">{decisionError}</Notice>}
               <label className="acct-label slot-request__note-label" htmlFor="slot-response-note">

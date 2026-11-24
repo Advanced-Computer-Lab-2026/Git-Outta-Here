@@ -10,7 +10,7 @@
 // priority ranking, note, a key to the marks and the last update. Back from this page asks to save the
 // draft first when slots changed since the last save.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import TemplateGrid from '../../schedule/TemplateGrid';
 import { formatRoom } from '../../../utils/formatUtils';
 import { useToast } from '../../../context/ToastContext';
@@ -22,6 +22,7 @@ import '../../../pages/administrator/adminOfferings.css';
 import '../../schedule/adminSchedule.css';
 import '../../schedule/scheduleTemplate.css';
 import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
+import { sortByCourseCode } from '../../../utils/courseOrder';
 
 // "21 Nov 2026, 14:32"
 const formatUpdated = (value) => {
@@ -159,10 +160,11 @@ export default function SlotsScreen({ builder }) {
     userRole,
   } = builder;
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast, showSuccess } = useToast();
 
   const courses = useMemo(
-    () => draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE),
+    () => sortByCourseCode(draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE)),
     [draftCourses]
   );
   // Course code -> name, for the name line on the slot cards (as in the weekly schedule).
@@ -317,22 +319,8 @@ export default function SlotsScreen({ builder }) {
   // A slot change drops the course's cached slots so the seats reload; the last loaded slots stay on the
   // grid meanwhile, so the page keeps its height and does not jump up.
   const lastPayloads = useRef({});
-  if (slotsByCourse[selected]) lastPayloads.current[selected] = slotsByCourse[selected];
+  Object.keys(slotsByCourse).forEach((code) => { if (slotsByCourse[code]) lastPayloads.current[code] = slotsByCourse[code]; });
   const payload = slotsByCourse[selected] || lastPayloads.current[selected];
-  // Credit hours of the selected course's lecture, tutorial and lab. They come from the last loaded slots, so they stay
-  // put while a slot change reloads the course's seats (the cache entry is dropped meanwhile).
-  const courseHours = useMemo(() => {
-    const course = payload?.course;
-    if (!course) return null;
-    const needed = requiredSlotCounts(course);
-    return [['Lecture', course.lectureHours, 'lecture'], ['Tutorial', course.tutorialHours, 'tutorial'], ['Lab', course.labHours, 'lab']]
-      .map(([label, hours, type]) => ({
-        label,
-        hours: hours ?? 0,
-        needed: needed[type],
-        taken: scheduled.filter((s) => s.courseCode === selected && typeOf(s) === type).length,
-      }));
-  }, [payload, scheduled, selected]);
   const available = useMemo(
     () => (payload?.allSlots || []).map((s) => ({ ...s, componentType: s.type, courseCode: selected })),
     [payload, selected]
@@ -471,7 +459,7 @@ export default function SlotsScreen({ builder }) {
       ? '/coordinator/requests/slot-changes'
       : '/advisor/requests/slot-changes';
     action = (
-      <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(requestsPath)}>
+      <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(requestsPath, { state: { from: `${location.pathname}${location.search}` } })}>
         Review slot change request
       </button>
     );
@@ -520,20 +508,13 @@ export default function SlotsScreen({ builder }) {
             {courses.length === 0 && <option value="">No courses yet</option>}
             {courses.map((c) => {
               const name = c.courseName || c.course?.courseName;
-              return <option key={c.courseCode} value={c.courseCode}>{name ? `${c.courseCode} · ${name}` : c.courseCode}</option>;
+              // "CSEN 701 · Name (Lec: 4 Tut: 0 Lab: 0)": the credit hours per component, once the course's slots have loaded.
+              const h = (slotsByCourse[c.courseCode] || lastPayloads.current[c.courseCode])?.course;
+              const hours = h ? ` (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : '';
+              return <option key={c.courseCode} value={c.courseCode}>{`${name ? `${c.courseCode} · ${name}` : c.courseCode}${hours}`}</option>;
             })}
           </select>
         </label>
-        {courseHours && (
-          <dl className="schedule-slots__hours" aria-label="Credit hours">
-            {courseHours.map(({ label, hours }) => (
-              <div key={label} className="schedule-slots__hours-item">
-                <dt>{label}</dt>
-                <dd>{hours}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
         <div className="schedule-slots__actions">{action}</div>
       </section>
 

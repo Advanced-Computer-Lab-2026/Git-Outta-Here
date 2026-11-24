@@ -12,6 +12,10 @@ export const activitylogService = {
     return response.data;
   },
 
+  // Req. 123 for the advising student: their own history, and one of its entries with the schedule at that time.
+  getMyHistory: async () => (await api.get('/activity/my-history')).data,
+  getMyHistoryEntry: async (activityId) => (await api.get(`/activity/my-history/${encodeURIComponent(activityId)}`)).data,
+
   // Get logs for a specific student (Student Advising Details Page)
   getByStudentId: async (studentId) => {
     const response = await api.get(`/activity/student/${studentId}`);

@@ -124,11 +124,12 @@ export default function PendingWorkDashboard() {
     return names.map((name) => ({ name, rows: map.get(name) }));
   }, [visibleRows, groupBy]);
 
+  // One table per group, stacked: the same column widths keep every group's columns lined up, whatever its rows hold.
   const columns = [
-    { key: 'fullName', title: 'Student', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
-    { key: 'studentId', title: 'Student ID', nowrap: true, render: (value) => value || '—' },
-    { key: 'studentType', title: 'Type', nowrap: true, render: (value) => formatStudentType(value) },
-    { key: 'request', title: 'Awaiting Your Action', nowrap: true, render: (_, row) => (row.detail ? `${WORK[row.type].label} · ${row.detail}` : WORK[row.type].label) },
+    { key: 'fullName', title: 'Student', width: '30%', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
+    { key: 'studentId', title: 'Student ID', nowrap: true, width: '20%', render: (value) => value || '—' },
+    { key: 'studentType', title: 'Type', nowrap: true, width: '20%', render: (value) => formatStudentType(value) },
+    { key: 'request', title: 'Awaiting Your Action', nowrap: true, width: '30%', render: (_, row) => (row.detail ? `${WORK[row.type].label} · ${row.detail}` : WORK[row.type].label) },
   ];
 
   const emptyMessage = search.trim() ? 'No pending work matches this search.' : 'Nothing is waiting for you right now.';

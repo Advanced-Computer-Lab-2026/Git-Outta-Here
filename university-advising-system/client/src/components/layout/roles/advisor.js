@@ -30,7 +30,7 @@ const navigationGroups = [
   },
 ];
 
-function handleBack({ navigate, pathname, search }) {
+function handleBack({ navigate, pathname, search, locationState }) {
   // Extra hours request workspace / request details -> back to the extra hours requests list.
   if (pathname === '/advisor/requests/extra-hours' && search && (search.includes('view=create') || search.includes('request='))) {
     navigate('/advisor/requests/extra-hours');
@@ -49,7 +49,13 @@ function handleBack({ navigate, pathname, search }) {
   }
   const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
   if (academicMatch) {
-    navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
+    navigate(`/advisor/students/${academicMatch[1]}`);
+    return;
+  }
+  // The slot change list returns to the advising schedule when it was opened from its "Review slot change request"
+  // button; opened from the sidebar it goes to the dashboard.
+  if (pathname === '/advisor/requests/slot-changes' && locationState?.from) {
+    navigate(locationState.from);
     return;
   }
   // A slot change request returns to the page it was opened from (the list or a notification); opened directly,
@@ -69,7 +75,9 @@ function handleBack({ navigate, pathname, search }) {
 function getPageTitle(pathname) {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/profile') return 'My Profile';
-  if (pathname === '/advisor/students') return 'Students';
+  if (pathname === '/advisor/students') return 'Advisees';
+  if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
+  if (/^\/advisor\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/advisor/notifications') return 'Notifications';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';
@@ -86,7 +94,13 @@ const advisorShellConfig = {
   homePath: '/advisor/dashboard',
   profilePath: '/advisor/profile',
   getNavigationGroups: () => navigationGroups,
-  isItemActive: (pathname, item) => {
+  // A page opened from the advising schedule (the slot change requests of its review button) keeps Advising Schedules
+  // highlighted instead of Slot Change.
+  isItemActive: (pathname, item, locationState) => {
+    const from = locationState?.from;
+    if (from && from.startsWith('/advisor/schedule-builder') && pathname.startsWith('/advisor/requests/slot-changes')) {
+      return item.to === '/advisor/schedule-builder';
+    }
     if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   },

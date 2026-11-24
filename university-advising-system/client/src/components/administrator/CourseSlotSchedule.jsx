@@ -53,6 +53,7 @@ export default function CourseSlotSchedule({
   onAddSlot,
   onSlotDelete,
   showRemaining = false, // Req. 22: also show the remaining capacity of each group
+  readOnly = false, // nothing in the grid can be clicked (the student's view of a request): no hover, no button role
 }) {
   const [hoveredCell, setHoveredCell] = React.useState(null);
   const safeSlots = Array.isArray(slots) ? slots : [];
@@ -155,6 +156,7 @@ export default function CourseSlotSchedule({
                               slot.isSelected ? 'is-selected-slot' : '',
                               slot.isBlocked ? 'is-blocked-slot' : '',
                               slot.isSelectable ? 'is-selectable-slot' : '',
+                              readOnly ? 'is-static' : '',
                             ].filter(Boolean).join(' ');
 
                             return (
@@ -164,16 +166,16 @@ export default function CourseSlotSchedule({
                                 )}
                                 <div
                                   className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}
-                                  onClick={() => onSlotClick && onSlotClick(slot)}
-                                  onKeyDown={(e) => {
+                                  onClick={readOnly ? undefined : () => onSlotClick && onSlotClick(slot)}
+                                  onKeyDown={readOnly ? undefined : (e) => {
                                     if ((e.key === 'Enter' || e.key === ' ') && onSlotClick) {
                                       e.preventDefault();
                                       onSlotClick(slot);
                                     }
                                   }}
-                                  role="button"
-                                  tabIndex={0}
-                                  title={
+                                  role={readOnly ? undefined : 'button'}
+                                  tabIndex={readOnly ? undefined : 0}
+                                  title={readOnly ? undefined :
                                     slot.isCurrent
                                       ? 'Currently assigned slot'
                                       : slot.isBlocked
@@ -216,12 +218,14 @@ export default function CourseSlotSchedule({
                                     {formatRoom(slot.room) || 'TBD'}
                                   </span>
 
+                                  {!slot.hideCapacity && (
                                   <span className="admin-slot-schedule__meta admin-slot-schedule__card-row--capacity">
                                     Capacity: <span className="admin-slot-schedule__value">{assigned} / {capacity}</span>
                                     {showRemaining && (
                                       <span className="admin-slot-schedule__value"> · {Math.max(0, capacity - assigned)} left</span>
                                     )}
                                   </span>
+                                  )}
                                 </div>
                               </React.Fragment>
                             );

@@ -12,6 +12,7 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
+const { sameSlot, hasSlotIdentity } = require('../utils/slotIdentity');
 
 // Req. 38 ... view my submitted requests
 exports.getMySwapRequests = async (req, res, next) => {
@@ -78,7 +79,8 @@ exports.withdrawSwapRequest = async (req, res, next) => {
 // Req. 40 — Submit a slot change request
 exports.submitSlotChange = async (req, res, next) => {
   try {
-    const { courseCode, componentType, currentGroup, preferenceNote } = req.body;
+    const { courseCode, componentType, currentGroup, preferenceNote, slotId, slotDay, slotStartTime } = req.body;
+    const slotRef = { slotId, slotDay, slotStartTime };
     
     // 1. Find the student
     const student = await Student.findOne({ user: req.user.id });
@@ -101,7 +103,8 @@ exports.submitSlotChange = async (req, res, next) => {
     const inSchedule = (sched.slots || []).some((slot) =>
       String(slot.courseCode).toUpperCase() === wanted
       && (!componentType || slot.componentType === componentType)
-      && (!currentGroup || String(slot.groupNumber) === String(currentGroup)));
+      && (!currentGroup || String(slot.groupNumber) === String(currentGroup))
+      && sameSlot(slot, slotRef));
     if (!inSchedule) {
       return errorResponse(res, 'That course slot is not in your schedule', 400);
     }
@@ -110,9 +113,11 @@ exports.submitSlotChange = async (req, res, next) => {
     // tutorial); a second one would show the advisor and coordinator the same request twice.
     const normalizeCode = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
     const pendingRequests = await SlotChangeRequest.find({ student: student._id, status: 'Pending' }).lean();
+    // With a slot, one pending request per slot; without one (older callers), per course component.
     const duplicate = pendingRequests.some((existing) =>
       normalizeCode(existing.courseCode) === normalizeCode(courseCode)
-      && String(existing.componentType || '').toLowerCase() === String(componentType || '').toLowerCase());
+      && String(existing.componentType || '').toLowerCase() === String(componentType || '').toLowerCase()
+      && (!hasSlotIdentity(slotRef) || !hasSlotIdentity(existing) || sameSlot({ slotId: existing.slotId, day: existing.slotDay, startTime: existing.slotStartTime }, slotRef)));
     if (duplicate) {
       return errorResponse(
         res,
@@ -127,6 +132,9 @@ exports.submitSlotChange = async (req, res, next) => {
       courseCode,
       componentType,
       currentGroup,
+      slotId: slotId ? String(slotId) : undefined,
+      slotDay: slotDay || undefined,
+      slotStartTime: slotStartTime || undefined,
       term: sched.term,
       preferenceNote,
       status: 'Pending' // Default

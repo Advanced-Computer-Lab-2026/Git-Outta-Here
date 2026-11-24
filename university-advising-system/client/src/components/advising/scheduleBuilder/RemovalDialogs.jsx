@@ -20,42 +20,41 @@ export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
     <ConfirmDialog
       idPrefix="removal-request"
       eyebrow="Removal request"
-      title={`Remove ${course.courseCode}?`}
+      title={`Request the removal of ${course.courseCode}?`}
+      description="The coordinator decides. Pick the reason that applies."
       tone="primary"
       confirmLabel="Send request"
       confirmDisabled={!reason}
       onCancel={onCancel}
       onConfirm={submit}
     >
-      <div className="schedule-courses__dialog-form">
-        <fieldset className="schedule-courses__reasons">
-          <legend>Reason</legend>
-          {REMOVAL_REASONS.map((r) => (
-            <label key={r.value} className="schedule-courses__reason">
-              <input
-                type="radio"
-                name="removal-reason"
-                value={r.value}
-                checked={reason === r.value}
-                onChange={() => setReason(r.value)}
-              />
-              <span>
-                <strong>{r.value}</strong>
-                <small>{r.hint}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="schedule-courses__details" htmlFor="removal-details">
-          Details
-          <textarea
-            id="removal-details"
-            rows={3}
-            value={details}
-            onChange={(e) => setDetails(e.target.value)}
-            placeholder="For example, which restricted pair"
-          />
-        </label>
+      <div className="confirm-dialog__group" role="radiogroup" aria-labelledby="removal-reason-label">
+        <span id="removal-reason-label" className="confirm-dialog__label">Reason (required)</span>
+        {REMOVAL_REASONS.map((r) => (
+          <label key={r.value} className={`confirm-dialog__option${reason === r.value ? ' is-selected' : ''}`}>
+            <input
+              type="radio"
+              name="removal-reason"
+              value={r.value}
+              checked={reason === r.value}
+              onChange={() => setReason(r.value)}
+            />
+            <span>
+              <strong>{r.value}</strong>
+              <small>{r.hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="confirm-dialog__field">
+        <label htmlFor="removal-details">Details (optional)</label>
+        <textarea
+          id="removal-details"
+          rows={3}
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          placeholder="For example, which restricted pair"
+        />
       </div>
     </ConfirmDialog>
   );

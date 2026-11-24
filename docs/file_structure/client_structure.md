@@ -238,9 +238,9 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests of the advisor's own advisees
 │   │   │   ├── StudentAcademicRecordsPage.css      # Styles for StudentAcademicRecordsPage.jsx
 │   │   │   ├── StudentAcademicRecordsPage.jsx      # Academic records of one student (also used by coordinator and student)
-│   │   │   ├── StudentDetailsPage.css              # Styles for StudentDetailsPage.jsx
-│   │   │   ├── StudentDetailsPage.jsx              # Detailed view of an advisee
-│   │   │   └── StudentsPage.jsx                    # List of students assigned to advisor
+│   │   │   ├── StudentDetailsPage.css              # Old styles of the advisor details page. Nothing imports it now
+│   │   │   ├── StudentDetailsPage.jsx              # Read-only details of any advising student: account card with tabs, then the weekly schedule
+│   │   │   └── StudentsPage.jsx                    # Advisees: every advising student with advisor, status, blocking step and last update; filters run in the browser
 │   │   ├── auth/                                   # Login and password pages
 │   │   │   ├── AuthPage.module.css                 # Scoped styles for AuthPage
 │   │   │   ├── ForgotPasswordPage.jsx              # Password reset request page
@@ -284,7 +284,7 @@ university-advising-system/client/
 │   │       ├── CalendarSyncPage.jsx                # Google Calendar connection and schedule sync (Req. 116)
 │   │       ├── CoursesPage.jsx                     # Student's registered courses
 │   │       ├── GraduationPage.css                  # Styles for GraduationPage.jsx
-│   │       ├── GraduationPage.jsx                  # Personal graduation progress
+│   │       ├── GraduationPage.jsx                  # The student's graduation plan: details, roadmap and exit exam requests (tabs)
 │   │       ├── PreferencesPage.css                 # Styles for PreferencesPage.jsx
 │   │       ├── PreferencesPage.jsx                 # Scheduling preferences settings
 │   │       ├── PreferencesPage.module.css          # Page styling
@@ -352,7 +352,7 @@ university-advising-system/client/
 │   │   ├── extraHoursFinancialCsv.js               # Builds the CSV export of extra hours financial records
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
-│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
+│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans, and the term calendar helpers (next terms, order, academic year)
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid)
 │   │   └── sounds.js
 │   ├── App.jsx                                     # Root component providing context and routes

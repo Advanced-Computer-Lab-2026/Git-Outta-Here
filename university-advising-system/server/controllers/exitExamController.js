@@ -138,19 +138,6 @@ exports.updateExitExamDecision = async (req, res, next) => {
   }
 };
 
-// List requests for coordinator review
-exports.getAllExitExamRequests = async (req, res, next) => {
-  try {
-    const requests = await ExitExamRequest.find()
-      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
-      .sort({ createdAt: -1 });
-    return successResponse(res, requests, 'Exit exam requests fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
 // Req. 115: the exit-exam requests an Advisor submitted for the signed-in student, with status and the Coordinator's response.
 exports.getMyExitExamRequests = async (req, res, next) => {
   try {

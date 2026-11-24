@@ -12,6 +12,7 @@ import ScheduleHistory from '../ScheduleHistory/ScheduleHistory';
 import WeeklySchedule from '../../schedule/WeeklySchedule';
 import { useToast } from '../../../context/ToastContext';
 import './StudentDetailsView.css';
+import { showGpa } from '../../../utils/formatUtils';
 
 const displayValue = (value) => {
   if (value === null || value === undefined || value === '') return '—';
@@ -193,7 +194,7 @@ function buildDossierSections({
           value: student.academicStanding ? formatAcademicStanding(student.academicStanding) : '—',
           tone: student.academicStanding === 'PROBATION' ? 'danger' : undefined,
         },
-        { label: 'GPA', value: displayValue(student.gpa) },
+        { label: 'GPA', value: displayValue(showGpa(student.gpa)) },
         {
           label: 'Student Track',
           value: student.studentType ? formatStudentType(student.studentType) : '—',

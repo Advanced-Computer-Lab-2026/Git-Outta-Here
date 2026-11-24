@@ -142,6 +142,19 @@
   color: #ffffff;
 }
 
+/* Withdraw (the student's own request): white with a red stroke and red text, like Cancel Deferred Charge. */
+.slot-request__btn--withdraw {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.slot-request__btn--withdraw:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
 /* Reject: white with a black stroke. */
 .slot-request__btn--outline {
   background: #ffffff;

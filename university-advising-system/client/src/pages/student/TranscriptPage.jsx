@@ -3,6 +3,7 @@ import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcon
 import { getAuthToken } from '../../services/authStorage';
 
 import './TranscriptPage.css';
+import { showGpa } from '../../utils/formatUtils';
 export default function TranscriptPage() {
   const [academicYear, setAcademicYear] = useState('2022/2023');
   const [transcriptData, setTranscriptData] = useState(null);
@@ -220,7 +221,7 @@ export default function TranscriptPage() {
             </div>
             <div>
               <span className="transcript-page__span-2">Cumulative GPA</span>
-              <strong className="transcript-page__strong-2">{transcriptData.gpa}</strong>
+              <strong className="transcript-page__strong-2">{showGpa(transcriptData.gpa) ?? '—'}</strong>
             </div>
           </div>
 
@@ -229,7 +230,7 @@ export default function TranscriptPage() {
             <div className="transcript-page__div-8">
               <div>
                 <span className="transcript-page__span-3">Academic Year GPA: </span>
-                <strong className="transcript-page__strong-3">{transcriptData.summary.academicYearGPA}</strong>
+                <strong className="transcript-page__strong-3">{showGpa(transcriptData.summary.academicYearGPA) ?? '—'}</strong>
               </div>
               <div>
                 <span className="transcript-page__span-3">Credits Attempted: </span>

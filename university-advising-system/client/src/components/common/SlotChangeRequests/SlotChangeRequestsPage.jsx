@@ -59,6 +59,7 @@ export default function SlotChangeRequestsPage({
   detailsBasePath,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -269,8 +270,10 @@ export default function SlotChangeRequestsPage({
   const columns = [
     { key: 'studentName', title: 'Student' },
     { key: 'studentId', title: 'Student ID', nowrap: true },
-    { key: 'advisorName', title: 'Advisor' },
-    { key: 'courseCode', title: 'Course', nowrap: true },
+    // The advisor's list holds only their own advisees, so an Advisor column would repeat their own name.
+    ...(showAdvisorFilter ? [{ key: 'advisorName', title: 'Advisor' }] : []),
+    // The component is shown too: one student can have a tutorial and a lab request for the same course.
+    { key: 'courseCode', title: 'Course', nowrap: true, render: (value, row) => (row.componentType ? `${value} · ${String(row.componentType).charAt(0).toUpperCase()}${String(row.componentType).slice(1)}` : value) },
     { key: 'submittedAt', title: 'Submitted', nowrap: true, render: (value) => formatDate(value) },
     { key: 'status', title: 'Status', nowrap: true, render: (value) => <SlotChangeStatus status={value} /> },
   ];
@@ -360,7 +363,7 @@ export default function SlotChangeRequestsPage({
           keyField="_id"
           emptyMessage={hasFilters ? 'No slot change requests match the current filters.' : 'No advising student slot change requests found.'}
           rowTitle={(request) => `Open the ${request.courseCode} request of ${request.studentName}`}
-          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`)}
+          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`, { state: location.state })}
         />
       )}
     </div>

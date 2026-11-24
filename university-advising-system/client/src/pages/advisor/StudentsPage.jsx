@@ -1,38 +1,62 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { getAuthToken } from '../../services/authStorage';
+import { advisorService } from '../../services/advisorService';
+import { studentService } from '../../services/studentService';
+import { useAuth } from '../../hooks/useAuth';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import Table from '../../components/common/Table/Table';
+import StatusText, { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useSessionState } from '../../hooks/useSessionState';
 import '../administrator/adminStudents.css';
 
-const ADVISING_REASONS = ['PROBATION', 'LOW_GPA', 'FAILED_COURSES', 'REGULAR'];
-const SCHEDULE_STATUSES = ['Not Started', 'DRAFT', 'Ready for Student Review', 'SCHEDULE ASSIGNED', 'Processed', 'COMPLETED'];
-const PENDING_REQUEST_OPTIONS = ['None', 'Available'];
+// Requirements 50-53: every advising student, whoever their advisor is. The list shows each student's advisor,
+// workflow status; the search covers all students; the filters combine (Req. 52).
+// A group with several choices matches any of them; different filters must all match.
 
-const initialModalFilters = {
-  advisingReason: [],
-  scheduleStatus: [],
-  pendingRequest: [],
-  academicStanding: [],
-};
+const ADVISING_REASONS = [
+  'Probation',
+  'More than two failed courses in a season',
+  'Unattended courses',
+  'Undeclared CS or DMET major',
+  'Transfer from another major/university',
+];
+// Advising workflow statuses (server/constants/statuses.js).
+const SCHEDULE_STATUSES = [
+  'Not Started',
+  'Draft',
+  'Ready for Student Review',
+  'Change Request Pending',
+  'Pending Approval',
+  'Awaiting Payment Choice',
+  'Deferred to Next Installment',
+  'Ready to Process',
+  'Processed',
+  'Reopened',
+];
+const REQUEST_TYPES = [
+  { value: 'SLOT_CHANGE', label: 'Slot change' },
+  { value: 'EXTRA_HOURS', label: 'Extra hours' },
+  { value: 'EXIT_EXAM', label: 'Exit exam' },
+  { value: 'COURSE_REMOVAL', label: 'Course removal' },
+];
+const STANDINGS = [
+  { value: 'GOOD_ACADEMIC_STANDING', label: 'Good Academic Standing' },
+  { value: 'PROBATION', label: 'Probation' },
+];
 
-function formatFilterLabel(value) {
-  if (value == null || value === '') return value;
-  const normalized = String(value).replace(/_/g, ' ').toLowerCase();
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
-}
+const DRAWER_KEYS = ['advisingReason', 'scheduleStatus', 'pendingRequest', 'academicStanding'];
+const INITIAL_DRAWER = { advisingReason: [], scheduleStatus: [], pendingRequest: [], academicStanding: [] };
+const INITIAL_MAIN = { major: '', advisor: '' };
 
-function getStudentId(student) {
-  return student.studentID || student.studentId || student.id || '';
-}
+const sameSelection = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
 
 export default function AdvisorStudentsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth() || {};
   const [searchParams] = useSearchParams();
-  // "View all" from the advisor profile passes ?advisor=<id>; a plain sidebar visit has no parameter.
+  // "View all" on an advisor profile passes ?advisor=<id>; a sidebar visit has no parameter.
   const advisorParam = searchParams.get('advisor') || '';
 
   const [students, setStudents] = useState([]);
@@ -42,354 +66,170 @@ export default function AdvisorStudentsPage() {
 
   // Search and applied filters are kept for this tab, so opening a student and coming back shows the same list.
   const [searchQuery, setSearchQuery] = useSessionState('students:advisor:search', '');
-  const [filters, setFilters] = useSessionState('students:advisor:filters', { major: '', advisor: '' });
-  const [modalFilters, setModalFilters] = useSessionState('students:advisor:drawer', initialModalFilters);
-  const [draftModalFilters, setDraftModalFilters] = useState(modalFilters);
+  const [main, setMain] = useSessionState('students:advisor:main', INITIAL_MAIN);
+  const [drawer, setDrawer] = useSessionState('students:advisor:drawer-filters', INITIAL_DRAWER);
+  const [draft, setDraft] = useState(drawer);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
-  const fetchJson = async (path) => {
-    const token = getAuthToken();
-    const response = await fetch(path, {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(result.message || `Failed request: ${path}`);
-    }
-    return result.data || [];
-  };
-
-  const normalizeAdvisorList = (list) =>
-    (Array.isArray(list) ? list : [])
-      .map((a) => {
-        const name = a.user?.fullName || a.fullName || a.name || '';
-        const id = String(a._id || a.id || '');
-        return name && id ? { id, name } : null;
-      })
-      .filter(Boolean);
-
-  const normalizeStudents = useCallback((list) => {
-    return (Array.isArray(list) ? list : []).map((s) => {
-      const id = getStudentId(s);
-      return {
-        ...s,
-        _rowId: id || String(s._id || Math.random()),
-        studentID: id,
-        fullName: s.studentName || s.fullName || s.user?.fullName || 'N/A',
-        gucEmail: s.gucEmail || s.email || s.user?.email || 'N/A',
-        major: s.major || '',
-        advisor: s.advisor || s.assignedAdvisor?.name || s.advisorName || 'Not Assigned',
-      };
-    });
-  }, []);
-
-  const loadBaseData = useCallback(async () => {
+  useEffect(() => {
+    let current = true;
     setLoading(true);
     setError('');
-    try {
-      const [studentData, advisorData] = await Promise.all([
-        fetchJson('/api/advisors/advising-students'),
-        fetchJson('/api/advisors'),
-      ]);
-      setAdvisors(normalizeAdvisorList(advisorData));
-      setStudents(normalizeStudents(studentData));
-    } catch (err) {
-      setError(err.message || 'Failed to load advising students');
-      setStudents([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [normalizeStudents]);
+    Promise.all([advisorService.getAdvisingStudents(), studentService.getAllAdvisors().catch(() => [])])
+      .then(([list, advisorList]) => {
+        if (!current) return;
+        setStudents(Array.isArray(list) ? list : []);
+        setAdvisors(Array.isArray(advisorList) ? advisorList : []);
+      })
+      .catch((err) => {
+        if (current) setError(err.response?.data?.message || err.message || 'Could not load the advising students.');
+      })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, []);
 
-  const hasServerFilters = useMemo(
-    () =>
-      Boolean(filters.advisor) ||
-      modalFilters.advisingReason.length > 0 ||
-      modalFilters.scheduleStatus.length > 0 ||
-      modalFilters.pendingRequest.length > 0,
-    [filters.advisor, modalFilters]
-  );
-
-  const loadFiltered = useCallback(
-    async (nextFilters, nextModal, queryOverride = searchQuery) => {
-      setLoading(true);
-      setError('');
-      try {
-        const params = new URLSearchParams();
-        if (nextFilters.advisor) params.append('advisor', nextFilters.advisor);
-        if (nextModal.advisingReason.length > 0) params.append('advisingReason', nextModal.advisingReason.join(','));
-        if (nextModal.scheduleStatus.length > 0) params.append('scheduleStatus', nextModal.scheduleStatus.join(','));
-        if (nextModal.pendingRequest.includes('Available') && !nextModal.pendingRequest.includes('None')) {
-          params.append('pendingRequestType', 'SLOT_CHANGE');
-        }
-
-        let data = [];
-        if (params.toString()) {
-          data = await fetchJson(`/api/advisors/advising-students/filter?${params.toString()}`);
-        } else if (queryOverride.trim()) {
-          data = await fetchJson(`/api/advisors/advising-students/search?query=${encodeURIComponent(queryOverride.trim())}`);
-        } else {
-          data = await fetchJson('/api/advisors/advising-students');
-        }
-
-        setStudents(normalizeStudents(data));
-      } catch (err) {
-        setError(err.message || 'Failed to load advising students');
-        setStudents([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [normalizeStudents, searchQuery]
-  );
-
-  // The advisor dropdown needs its options even when the page opens already filtered from the URL.
+  // A link that names an advisor opens a fresh list for that advisor.
   useEffect(() => {
-    fetchJson('/api/advisors')
-      .then((data) => setAdvisors(normalizeAdvisorList(data)))
-      .catch(() => setAdvisors([]));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // "View all" from an advisor profile (?advisor=<id>) opens a fresh list for that advisor. Otherwise the page
-  // starts from the filters saved for this tab, so coming back from a student keeps them.
-  useEffect(() => {
-    if (advisorParam) {
-      const fresh = { major: '', advisor: advisorParam };
-      setFilters(fresh);
-      setModalFilters(initialModalFilters);
-      setDraftModalFilters(initialModalFilters);
-      setSearchQuery('');
-      loadFiltered(fresh, initialModalFilters, '');
-      return;
-    }
-    const hasSaved = Boolean(searchQuery.trim()) || Boolean(filters.advisor)
-      || modalFilters.advisingReason.length > 0 || modalFilters.scheduleStatus.length > 0 || modalFilters.pendingRequest.length > 0;
-    if (hasSaved) loadFiltered(filters, modalFilters, searchQuery);
-    else loadBaseData();
+    if (!advisorParam) return;
+    setMain({ ...INITIAL_MAIN, advisor: advisorParam });
+    setDrawer(INITIAL_DRAWER);
+    setDraft(INITIAL_DRAWER);
+    setSearchQuery('');
   }, [advisorParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSearchSubmit = async (e) => {
-    e?.preventDefault?.();
-    const q = searchQuery.trim();
-    if (!q && !hasServerFilters) {
-      loadBaseData();
-      return;
-    }
-    await loadFiltered(filters, modalFilters, q);
-  };
+  // The signed-in advisor's own entry reads "(me)", so "My assigned students" is one pick (Req. 52).
+  const advisorOptions = useMemo(() => {
+    const myEmail = String(user?.email || '').toLowerCase();
+    return [
+      { label: 'All', value: '' },
+      ...advisors.map((a) => {
+        const name = a.user?.fullName || 'Unknown advisor';
+        const isMe = myEmail && String(a.user?.email || '').toLowerCase() === myEmail;
+        return { label: isMe ? `${name} (me)` : name, value: String(a._id) };
+      }),
+    ];
+  }, [advisors, user]);
 
-  const handleMainFilterChange = async (key, value) => {
-    const next = { ...filters, [key]: value };
-    setFilters(next);
-    if (!searchQuery.trim() && !value && modalFilters.advisingReason.length === 0 && modalFilters.scheduleStatus.length === 0 && modalFilters.pendingRequest.length === 0) {
-      loadBaseData();
-      return;
-    }
-    await loadFiltered(next, modalFilters, searchQuery);
-  };
-
-  const toggleDraftMulti = (key, value) => {
-    setDraftModalFilters((prev) => {
-      const list = prev[key] || [];
-      return {
-        ...prev,
-        [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value],
-      };
-    });
-  };
-
-  const applyModalFilters = async () => {
-    const nextModal = {
-      advisingReason: [...draftModalFilters.advisingReason],
-      scheduleStatus: [...draftModalFilters.scheduleStatus],
-      pendingRequest: [...draftModalFilters.pendingRequest],
-      academicStanding: [...draftModalFilters.academicStanding],
-    };
-    setModalFilters(nextModal);
-    setIsFilterPanelOpen(false);
-    if (!searchQuery.trim() && !filters.advisor && nextModal.advisingReason.length === 0 && nextModal.scheduleStatus.length === 0 && nextModal.pendingRequest.length === 0) {
-      loadBaseData();
-      return;
-    }
-    await loadFiltered(filters, nextModal, searchQuery);
-  };
-
-  const clearAll = () => {
-    setSearchQuery('');
-    setFilters({ major: '', advisor: '' });
-    setModalFilters(initialModalFilters);
-    setDraftModalFilters(initialModalFilters);
-    loadBaseData();
-  };
-
-  const removeSingle = async (type, value) => {
-    if (type === 'search') {
-      setSearchQuery('');
-      await loadFiltered(filters, modalFilters, '');
-      return;
-    }
-    if (type === 'major') {
-      setFilters((prev) => ({ ...prev, major: '' }));
-      return;
-    }
-    if (type === 'advisor') {
-      const next = { ...filters, advisor: '' };
-      setFilters(next);
-      await loadFiltered(next, modalFilters, searchQuery);
-      return;
-    }
-    const nextModal = { ...modalFilters, [type]: modalFilters[type].filter((v) => v !== value) };
-    setModalFilters(nextModal);
-    setDraftModalFilters(nextModal);
-    await loadFiltered(filters, nextModal, searchQuery);
-  };
-
-  const displayedStudents = useMemo(() => {
+  const visible = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
-      if (filters.major && String(s.major || '').toUpperCase() !== filters.major) return false;
-      if (modalFilters.academicStanding.length && !modalFilters.academicStanding.includes(s.blocking === 'PROBATION' ? 'PROBATION' : 'GOOD')) return false;
-      if (!q) return true;
-      return [s.studentID, s.fullName, s.gucEmail]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
+      if (q && ![s.studentID, s.studentName, s.gucEmail].some((v) => String(v || '').toLowerCase().includes(q))) return false;
+      if (main.major && String(s.major || '').toUpperCase() !== main.major) return false;
+      if (main.advisor && s.advisorId !== main.advisor) return false;
+      if (drawer.advisingReason.length && !drawer.advisingReason.includes(s.advisingReason)) return false;
+      if (drawer.scheduleStatus.length && !drawer.scheduleStatus.includes(s.workflow)) return false;
+      if (drawer.academicStanding.length && !drawer.academicStanding.includes(s.academicStanding)) return false;
+      if (drawer.pendingRequest.length && !drawer.pendingRequest.some((t) => (s.pendingRequestTypes || []).includes(t))) return false;
+      return true;
     });
-  }, [students, filters.major, searchQuery, modalFilters.academicStanding]);
+  }, [students, searchQuery, main, drawer]);
 
-  const advisorOptions = useMemo(
-    () => [{ label: 'All', value: '' }, ...advisors.map((a) => ({ label: a.name, value: a.id }))],
-    [advisors]
-  );
-
-  const activeFilters = [
-    ...(searchQuery.trim() ? [{ type: 'search', label: `Search: ${searchQuery.trim()}` }] : []),
-    ...(filters.major ? [{ type: 'major', label: `Major: ${filters.major}` }] : []),
-    ...(filters.advisor
-      ? [{ type: 'advisor', label: `Advisor: ${advisorOptions.find((o) => o.value === filters.advisor)?.label || filters.advisor}` }]
-      : []),
-    ...modalFilters.advisingReason.map((v) => ({ type: 'advisingReason', value: v, label: `Advising reason: ${formatFilterLabel(v)}` })),
-    ...modalFilters.scheduleStatus.map((v) => ({ type: 'scheduleStatus', value: v, label: `Schedule status: ${formatFilterLabel(v)}` })),
-    ...modalFilters.pendingRequest.map((v) => ({ type: 'pendingRequest', value: v, label: `Pending request: ${formatFilterLabel(v)}` })),
-    ...modalFilters.academicStanding.map((v) => ({ type: 'academicStanding', value: v, label: `Academic standing: ${v === 'GOOD' ? 'Good Academic Standing' : 'Probation'}` })),
+  const groups = [
+    { key: 'advisingReason', label: 'Advising Reason', options: ADVISING_REASONS.map((v) => ({ label: v, value: v })) },
+    { key: 'scheduleStatus', label: 'Schedule Status', options: SCHEDULE_STATUSES.map((v) => ({ label: v, value: v })) },
+    { key: 'pendingRequest', label: 'Pending Request', options: REQUEST_TYPES.map((t) => ({ label: t.label, value: t.value })) },
+    { key: 'academicStanding', label: 'Academic Standing', options: STANDINGS.map((t) => ({ label: t.label, value: t.value })) },
   ];
+  const labelOf = (key, value) => groups.find((g) => g.key === key)?.options.find((o) => o.value === value)?.label || value;
 
-  const advisorFilterGroups = [
-    { key: 'academicStanding', label: 'Academic Standing', options: [{ label: 'Good Academic Standing', value: 'GOOD' }, { label: 'Probation', value: 'PROBATION' }] },
-    {
-      key: 'advisingReason',
-      label: 'Advising Reason',
-      options: ADVISING_REASONS.map((opt) => ({ label: formatFilterLabel(opt), value: opt })),
-    },
-    {
-      key: 'scheduleStatus',
-      label: 'Schedule Status',
-      options: SCHEDULE_STATUSES.map((opt) => ({ label: formatFilterLabel(opt), value: opt })),
-    },
-    {
-      key: 'pendingRequest',
-      label: 'Pending Request',
-      options: PENDING_REQUEST_OPTIONS.map((opt) => ({ label: formatFilterLabel(opt), value: opt })),
-    },
-  ];
-
-  // The sidebar's Apply button stays disabled until the draft differs from the applied filters.
-  const advisorFiltersDirty = ['advisingReason', 'scheduleStatus', 'pendingRequest', 'academicStanding'].some(
-    (key) =>
-      JSON.stringify([...draftModalFilters[key]].sort()) !==
-      JSON.stringify([...modalFilters[key]].sort())
-  );
-
-  // Closing without applying discards the draft and goes back to the applied filters.
-  const closeFilterPanel = () => {
-    setIsFilterPanelOpen(false);
-    setDraftModalFilters({
-      advisingReason: [...modalFilters.advisingReason],
-      scheduleStatus: [...modalFilters.scheduleStatus],
-      pendingRequest: [...modalFilters.pendingRequest],
-      academicStanding: [...modalFilters.academicStanding],
+  const toggleDraft = (key, value) => {
+    setDraft((prev) => {
+      const list = prev[key] || [];
+      return { ...prev, [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] };
     });
   };
+  const applyDrawer = () => {
+    setDrawer({ ...draft });
+    setIsFilterPanelOpen(false);
+  };
+  // Closing without applying discards the draft and goes back to the applied filters.
+  const closeDrawer = () => {
+    setIsFilterPanelOpen(false);
+    setDraft(drawer);
+  };
+  const clearAll = () => {
+    setSearchQuery('');
+    setMain(INITIAL_MAIN);
+    setDrawer(INITIAL_DRAWER);
+    setDraft(INITIAL_DRAWER);
+  };
+  const removeChip = (type, value) => {
+    if (type === 'search') setSearchQuery('');
+    else if (type === 'major' || type === 'advisor') setMain((prev) => ({ ...prev, [type]: '' }));
+    else {
+      const next = { ...drawer, [type]: drawer[type].filter((v) => v !== value) };
+      setDrawer(next);
+      setDraft(next);
+    }
+  };
 
-  const advisorFilterCount =
-    modalFilters.advisingReason.length +
-    modalFilters.scheduleStatus.length +
-    modalFilters.pendingRequest.length + modalFilters.academicStanding.length;
+  const chips = [
+    ...(searchQuery.trim() ? [{ type: 'search', label: `Search: ${searchQuery.trim()}` }] : []),
+    ...(main.major ? [{ type: 'major', label: `Major: ${main.major}` }] : []),
+    ...(main.advisor ? [{ type: 'advisor', label: `Advisor: ${advisorOptions.find((o) => o.value === main.advisor)?.label || 'Selected advisor'}` }] : []),
+    ...DRAWER_KEYS.flatMap((key) =>
+      drawer[key].map((value) => ({ type: key, value, label: `${groups.find((g) => g.key === key).label}: ${labelOf(key, value)}` }))
+    ),
+  ];
+  const drawerCount = DRAWER_KEYS.reduce((sum, key) => sum + drawer[key].length, 0);
+  const drawerDirty = DRAWER_KEYS.some((key) => !sameSelection(draft[key], drawer[key]));
 
   const columns = [
-    { key: 'fullName', title: 'Full Name', render: (val) => val || 'N/A' },
-    { key: 'gucEmail', title: 'Email' },
-    { key: 'studentID', title: 'Student ID' },
-    { key: 'major', title: 'Major', render: (val) => val || 'N/A' },
-    { key: 'workflow', title: 'Workflow Status', render: (val) => val || 'Not Started' },
+    { key: 'studentName', title: 'Full Name', render: (v) => v || 'N/A' },
+    { key: 'gucEmail', title: 'Email', nowrap: true },
+    { key: 'studentID', title: 'Student ID', nowrap: true },
+    { key: 'major', title: 'Major', nowrap: true, render: (v) => v || 'N/A' },
+    { key: 'advisor', title: 'Assigned Advisor', nowrap: true, render: (v) => (v && v !== 'Unassigned' ? v : 'Not Assigned') },
+    { key: 'workflow', title: 'Workflow Status', nowrap: true, render: (v) => <StatusText tone={workflowStatusTone(v || 'Not Started')}>{v || 'Not Started'}</StatusText> },
   ];
 
   return (
     <div className="admin-students">
-
-      <form className="admin-students__filters admin-students__filters--students filter-bar" onSubmit={handleSearchSubmit}>
+      <div className="admin-students__filters admin-students__filters--students filter-bar">
         <div className="admin-students__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="advisor-student-search">Search Students</label>
-          <SearchBar
-            id="advisor-student-search"
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search ID, name, or email"
-          />
+          <SearchBar id="advisor-student-search" value={searchQuery} onChange={setSearchQuery} placeholder="Search ID, name, or email" />
         </div>
-
         <Filter
           className="admin-students__major-filter filter-bar__field filter-bar__field--fixed"
           label="Major"
-          options={[
-            { label: 'All', value: '' },
-            { label: 'CS', value: 'CS' },
-            { label: 'DMET', value: 'DMET' },
-          ]}
-          selected={filters.major}
-          onChange={(value) => handleMainFilterChange('major', value)}
+          options={[{ label: 'All', value: '' }, { label: 'CS', value: 'CS' }, { label: 'DMET', value: 'DMET' }]}
+          selected={main.major}
+          onChange={(value) => setMain((prev) => ({ ...prev, major: value }))}
         />
-
         <Filter
           className="admin-students__type-filter filter-bar__field filter-bar__field--fixed"
           label="Advisor"
           options={advisorOptions}
-          selected={filters.advisor}
-          onChange={(value) => handleMainFilterChange('advisor', value)}
+          selected={main.advisor}
+          onChange={(value) => setMain((prev) => ({ ...prev, advisor: value }))}
         />
-
         <div className="admin-students__filter-actions filter-bar__actions">
-          <FilterTrigger count={advisorFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={drawerCount} onClick={() => { setDraft(drawer); setIsFilterPanelOpen(true); }} />
         </div>
-      </form>
+      </div>
 
-      {activeFilters.length > 0 && (
+      {chips.length > 0 && (
         <div className="admin-students__active-filters active-filters">
-          {activeFilters.map((f) => (
-            <span key={`${f.type}-${f.value || f.label}`} className="admin-students__filter-chip active-filters__chip">
-              {f.label}
-              <button type="button" aria-label={`Remove ${f.label}`} onClick={() => removeSingle(f.type, f.value)}>
-                ×
-              </button>
+          {chips.map((chip) => (
+            <span key={`${chip.type}-${chip.value || chip.label}`} className="admin-students__filter-chip active-filters__chip">
+              {chip.label}
+              <button type="button" aria-label={`Remove ${chip.label}`} onClick={() => removeChip(chip.type, chip.value)}>×</button>
             </span>
           ))}
-          <button type="button" className="admin-students__clear-all-chips active-filters__clear" onClick={clearAll}>
-            Clear All
-          </button>
+          <button type="button" className="admin-students__clear-all-chips active-filters__clear" onClick={clearAll}>Clear All</button>
         </div>
       )}
 
       <FilterDrawer
         isOpen={isFilterPanelOpen}
-        onClose={closeFilterPanel}
-        groups={advisorFilterGroups}
-        selected={draftModalFilters}
-        onToggle={toggleDraftMulti}
-        onApply={applyModalFilters}
-        onClear={() => setDraftModalFilters(initialModalFilters)}
-        canApply={advisorFiltersDirty}
+        onClose={closeDrawer}
+        groups={groups}
+        selected={draft}
+        onToggle={toggleDraft}
+        onApply={applyDrawer}
+        onClear={() => setDraft(INITIAL_DRAWER)}
+        canApply={drawerDirty}
       />
 
       {error ? (
@@ -399,13 +239,12 @@ export default function AdvisorStudentsPage() {
       ) : (
         <Table
           columns={columns}
-          data={displayedStudents}
-          keyField="_rowId"
+          data={visible}
+          keyField="studentID"
           className="admin-students__table"
-          onRowClick={(row) => navigate(`/advisor/students/${row.studentID}?tab=overview`)}
+          onRowClick={(row) => navigate(`/advisor/students/${encodeURIComponent(row.studentID)}`)}
         />
       )}
     </div>
   );
 }
-

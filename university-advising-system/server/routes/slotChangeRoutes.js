@@ -37,6 +37,18 @@ router.post('/advising-requests/:id/decision', auth, role(['ADVISOR', 'COORDINAT
   }
 });
 
+// Req. 41: an advising student opens one of their own requests: the same details (current slot, alternatives, the
+// approved slot), read-only. A request that is not theirs answers 404.
+router.get('/my-requests/:id', auth, role(['STUDENT']), async (req, res, next) => {
+  try {
+    const result = await service.getRequestDetails(req.params.id, req.user);
+    return successResponse(res, result, 'Slot change request details fetched');
+  } catch (error) {
+    if (error.statusCode) return errorResponse(res, error.message, error.statusCode);
+    next(error);
+  }
+});
+
 router.get('/', auth, role(['COORDINATOR']), controller.getAll);
 
 module.exports = router;
