@@ -22,6 +22,7 @@ import BachelorProjectCard from './BachelorProjectCard';
 import { ConfirmRemovalDialog, RemovalRequestDialog } from './RemovalDialogs';
 import { ArrowRightIcon, NewDraftIcon } from './icons';
 import CreditHoursCard from './CreditHoursCard';
+import { sortByCourseCode } from '../../../utils/courseOrder';
 
 const NO_DRAFT = 'Create the draft first';
 const PROCESSED = 'The schedule is processed. Reopen it first.';
@@ -60,16 +61,9 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
   // Req. 60: the project counts for this term only when it is planned for this term.
   const takeProject = Boolean(bachelorEligibility.eligible && bachelorDecision.takeProject && bachelorDecision.projectTerm === term);
 
-  // A course keeps the place it had when it was first listed, so adding, removing or putting a course
-  // back changes its status but never moves its row. The order lives in the hook (builder.rowOrder), so
-  // it also survives a visit to Slots; it is kept for this student only.
-  const { rowOrder } = builder;
-  const keepOrder = (list) => {
-    list.forEach((row) => {
-      if (!rowOrder.current.has(row.course.courseCode)) rowOrder.current.set(row.course.courseCode, rowOrder.current.size);
-    });
-    return [...list].sort((a, b) => rowOrder.current.get(a.course.courseCode) - rowOrder.current.get(b.course.courseCode));
-  };
+  // Courses are ordered by course code: the letters alphabetically, then the number. A course's row depends only on its
+  // code, so adding, removing or putting a course back changes its status but never moves its row.
+  const keepOrder = (list) => sortByCourseCode(list, (row) => row.course.courseCode);
 
   // ---------------------------------------------------------------- rows of both pages
   // Humanities courses are courses like any other: a failed or unattended one is mandatory. The
@@ -184,9 +178,12 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
 
   // ---------------------------------------------------------------- table
   // Added is green, Removed is red, and a course that is neither shows a dash.
+  const needsPrerequisite = (row) => (row.course.unmetPrerequisites || []).length > 0;
   const statusOf = (row) => {
     if (row.group === 'REMOVED') return <StatusText tone="danger">Removed</StatusText>;
     if (draftCodes.has(row.course.courseCode)) return <StatusText tone="active">Added</StatusText>;
+    // A course whose prerequisite is not completed cannot be taken yet (it cannot share the term with its prerequisite).
+    if (needsPrerequisite(row)) return <StatusText tone="muted">Needs {row.course.unmetPrerequisites.join(', ')}</StatusText>;
     return '—';
   };
 
@@ -195,7 +192,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     const inDraft = draftCodes.has(course.courseCode);
     const pending = course.removal?.status === 'PENDING';
     const blocked = addBlockedReason(row);
-    const showPlus = row.group === 'REMOVED' || !inDraft;
+    const showPlus = (row.group === 'REMOVED' || !inDraft) && !(needsPrerequisite(row) && !inDraft);
     const showMinus = row.group !== 'REMOVED' && (row.group !== 'ELIGIBLE' || inDraft);
     let minusTitle = row.group === 'ELIGIBLE'
       ? `Remove ${course.courseCode} from the draft`

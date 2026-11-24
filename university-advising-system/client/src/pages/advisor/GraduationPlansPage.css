@@ -55,77 +55,11 @@
   gap: 8px;
 }
 
-/* Term select, credits and Remove term on one line. */
-.grad-plan__term-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 16px;
-}
-
-.grad-plan__term-select {
-  width: 200px;
-}
-
-/* A label above a 40px control: the same look as the controls of the shared filter bar. */
-.grad-plan__field {
-  display: flex;
-  flex-direction: column;
-}
-
-.grad-plan__field label {
-  height: 18px;
-  margin: 0 0 6px;
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 18px;
-}
-
-.grad-plan__control {
-  box-sizing: border-box;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.grad-plan__control:focus {
-  border-color: #6d5e0f;
-  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
-}
-
-.grad-plan__control:disabled {
-  cursor: default;
-  opacity: 0.7;
-}
-
-.grad-plan__credits {
-  margin-left: auto;
-  color: #4b4739;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.grad-plan__credits.is-full {
-  color: #93000a;
-}
-
 /* The course bank can be long, so it scrolls inside its own box. */
 .grad-plan__bank {
   max-height: 360px;
   overflow: auto;
   border-radius: 8px;
-}
-
-.grad-plan__search {
-  max-width: 360px;
 }
 
 /* The status, then Delete Draft, Save Draft and Submit Plan, at the right of the student's name row. */
@@ -143,4 +77,95 @@
   padding: 0 24px 16px;
   color: #7c7767;
   font-size: 13px;
+}
+
+/* A term of the plan, drawn like a filter bubble: white with a border, an x to remove it; the selected term is dark. */
+.grad-plan__term-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #4b4739;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grad-plan__term-chip:has(button) {
+  padding-right: 4px;
+}
+
+.grad-plan__term-chip:hover {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+}
+
+.grad-plan__term-chip.is-active,
+.grad-plan__term-chip.is-active:hover {
+  border-color: #1e1b13;
+  background: #1e1b13;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.grad-plan__term-chip button {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #7c7767;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.grad-plan__term-chip button:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.grad-plan__term-chip.is-active button {
+  color: #cdc6b4;
+}
+
+.grad-plan__term-chip.is-active button:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.grad-plan__head span.is-full {
+  color: #93000a;
+}
+
+/* A line between the courses of the term and the remaining courses. */
+.grad-plan__rule {
+  height: 0;
+  margin: 24px 0 0;
+  border: 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.grad-plan__rule + .grad-plan__section {
+  margin-top: 24px;
+}
+
+/* Delete Draft: the same shape as Save Draft and Submit Plan (slot-request__btn), in the destructive red. */
+.slot-request__btn.grad-plan__delete {
+  border-color: #ba1a1a;
+  background: #ba1a1a;
+  color: #ffffff;
+}
+
+.slot-request__btn.grad-plan__delete:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #93000a;
 }

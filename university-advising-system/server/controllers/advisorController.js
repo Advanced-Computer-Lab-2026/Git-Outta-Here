@@ -1073,6 +1073,9 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       }
     });
 
+    // Prerequisites not completed yet (Req. 63, 71): such a course cannot be taken this term, so the builder lists it
+    // with what it needs, without an add button, and does not count it as required.
+    const completedCodes = advisingService.completedCodesOf(academicRecords);
     const failedCourses = [];
     const attemptedOrCurrentCourseIds = new Set();
 
@@ -1095,6 +1098,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
           creditHours: record.course.creditHours,
           failedSemester: record.semester,
           grade: record.grade || 'F',
+          unmetPrerequisites: advisingService.unmetPrerequisitesOf(record.course, completedCodes),
           reason: 'Failed in previous semester',
         });
       }
@@ -1125,6 +1129,7 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
           semester: semList[0] || student.currentSemester || 1,
           prerequisites: course.prerequisites || [],
           offeringSeason: course.offeringSeason || [],
+          unmetPrerequisites: advisingService.unmetPrerequisitesOf(course, completedCodes),
           reason: 'Required core course not yet attended',
         });
       }

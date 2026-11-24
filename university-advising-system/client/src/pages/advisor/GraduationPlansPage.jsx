@@ -3,12 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import { graduationService } from '../../services/graduationService';
 import Table from '../../components/common/Table/Table';
-import MessageSlot from '../../components/common/Toast/MessageSlot';
+import Filter from '../../components/common/Filter/Filter';
 import StatusText from '../../components/common/StatusText/StatusText';
-import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
-import { CreateIcon, EyeIcon, PenIcon, TrashIcon } from '../../components/common/Icons/Icons';
-import { useToast } from '../../context/ToastContext';
 import { displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
@@ -16,6 +12,7 @@ import './GraduationPlansPage.css';
 import { useSessionState } from '../../hooks/useSessionState';
 
 // Reqs 103-107, 110: the advisor's senior advisees and the plans they created, with their private drafts.
+// A row opens its plan (or a new one for a student without a plan); drafts are edited and deleted on the plan page.
 const TABS = [['students', 'Eligible students'], ['plans', 'Submitted plans']];
 // "No plan yet" only applies to the Eligible students tab, so the Submitted plans tab drops the first option.
 const STATUS_OPTIONS = [
@@ -37,21 +34,15 @@ export default function AdvisorGraduationPlansPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'plans' ? 'plans' : 'students';
-  const { showSuccess, showError } = useToast();
 
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Search and applied status filter are kept for this tab, so opening a plan and coming back shows the same list.
+  // Search and status are kept for this tab, so opening a plan and coming back shows the same list.
   const [search, setSearch] = useSessionState('graduation-plans:advisor:search', '');
-  const [statuses, setStatuses] = useSessionState('graduation-plans:advisor:statuses', []);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [draft, setDraft] = useState([]);
-
-  const [toDelete, setToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
+  const [status, setStatus] = useSessionState('graduation-plans:advisor:status', '');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,7 +71,7 @@ export default function AdvisorGraduationPlansPage() {
 
   const changeTab = (next) => {
     setSearch('');
-    setStatuses([]);
+    setStatus('');
     setSearchParams(next === 'plans' ? { tab: 'plans' } : {});
   };
 
@@ -106,63 +97,18 @@ export default function AdvisorGraduationPlansPage() {
   const term = search.trim().toLocaleLowerCase();
   const visibleStudents = studentRows.filter(
     (row) =>
-      (statuses.length === 0 || statuses.includes(row.status)) &&
+      (!status || row.status === status) &&
       (!term || row.studentCode.toLowerCase().includes(term) || row.name.toLowerCase().includes(term))
   );
   const visiblePlans = plans.filter(
     (plan) =>
-      (statuses.length === 0 || statuses.includes(planKey(plan))) &&
+      (!status || planKey(plan) === status) &&
       (!term || [plan.student?.studentId, studentName(plan)].some((v) => String(v || '').toLowerCase().includes(term)))
   );
 
   const openNew = (student) => navigate(`/advisor/graduation-plans/new?student=${student._id}`);
   const openPlan = (plan) => navigate(`/advisor/graduation-plans/${plan._id}`);
   const openRow = (row) => (row.plan ? openPlan(row.plan) : openNew(row.student));
-
-  const confirmDelete = async () => {
-    setDeleting(true);
-    try {
-      await advisorService.deleteGraduationPlan(toDelete._id);
-      showSuccess(`The draft plan of ${studentName(toDelete)} was deleted.`, 'Plan deleted');
-      setToDelete(null);
-      load();
-    } catch (err) {
-      setToDelete(null);
-      showError(err.response?.data?.message || err.message || 'The plan could not be deleted.', 'Delete failed');
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  // Icons are always visible: create (no plan), edit and delete (a draft), view (everything else).
-  const rowActions = (plan, student, name) => {
-    const editable = plan && plan.status === 'DRAFT';
-    return (
-      <div className="grad-plans__row-actions">
-        {!plan && student && (
-          <button type="button" className="icon-btn" title="Create plan" aria-label={`Create a graduation plan for ${name}`} onClick={() => openNew(student)}>
-            <CreateIcon />
-          </button>
-        )}
-        {plan && (
-          <button
-            type="button"
-            className="icon-btn"
-            title={editable ? 'Edit plan' : 'View plan'}
-            aria-label={`${editable ? 'Edit' : 'View'} the graduation plan of ${name}`}
-            onClick={() => openPlan(plan)}
-          >
-            {editable ? <PenIcon /> : <EyeIcon />}
-          </button>
-        )}
-        {editable && (
-          <button type="button" className="icon-btn is-danger" title="Delete draft" aria-label={`Delete the draft plan of ${name}`} onClick={() => setToDelete(plan)}>
-            <TrashIcon />
-          </button>
-        )}
-      </div>
-    );
-  };
 
   const statusCell = (plan) => {
     if (!plan) return <StatusText tone="muted">No plan yet</StatusText>;
@@ -173,10 +119,9 @@ export default function AdvisorGraduationPlansPage() {
   const studentColumns = [
     { key: 'name', title: 'Student' },
     { key: 'studentCode', title: 'Student ID', nowrap: true },
-    { key: 'major', title: 'Major and Semester', nowrap: true, render: (_, row) => `${row.student.major || 'CS'} · Semester ${row.student.currentSemester ?? '—'}` },
+    { key: 'major', title: 'Major', nowrap: true, render: (_, row) => row.student.major || 'CS' },
+    { key: 'semester', title: 'Semester', nowrap: true, render: (_, row) => (row.student.currentSemester != null ? `Semester ${row.student.currentSemester}` : '—') },
     { key: 'status', title: 'Plan Status', nowrap: true, render: (_, row) => statusCell(row.plan) },
-    { key: 'credits', title: 'Remaining Credits', nowrap: true, render: (_, row) => (row.plan ? `${row.plan.totalRemainingCredits ?? 0} hrs` : '—') },
-    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => rowActions(row.plan, row.student, row.name) },
   ];
 
   const planColumns = [
@@ -185,19 +130,10 @@ export default function AdvisorGraduationPlansPage() {
     { key: 'plan', title: 'Plan', render: (_, plan) => planSummary(plan).headline },
     { key: 'submitted', title: 'Submitted', nowrap: true, render: (_, plan) => formatDate(plan.submittedOn || plan.submittedAt) },
     { key: 'status', title: 'Status', nowrap: true, render: (_, plan) => statusCell(plan) },
-    { key: 'actions', title: 'Actions', nowrap: true, render: (_, plan) => rowActions(plan, null, studentName(plan)) },
   ];
 
-  const filterOptions = tab === 'students' ? STATUS_OPTIONS : STATUS_OPTIONS.slice(1);
-  const labelOf = (value) => STATUS_OPTIONS.find((o) => o.value === value)?.label || value;
-  const canApply = JSON.stringify([...draft].sort()) !== JSON.stringify([...statuses].sort());
-  const activeCount = (term ? 1 : 0) + statuses.length;
-  const hasFilters = activeCount > 0;
-  const clearAll = () => {
-    setSearch('');
-    setStatuses([]);
-    setDraft([]);
-  };
+  const statusFilterOptions = [{ value: '', label: 'All' }, ...(tab === 'students' ? STATUS_OPTIONS : STATUS_OPTIONS.slice(1))];
+  const hasFilters = Boolean(term || status);
 
   return (
     <div className="admin-users">
@@ -228,41 +164,15 @@ export default function AdvisorGraduationPlansPage() {
             autoComplete="off"
           />
         </div>
-        <div className="filter-bar__actions">
-          <FilterTrigger count={activeCount} onClick={() => { setDraft([...statuses]); setFiltersOpen(true); }} />
-        </div>
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Status"
+          options={statusFilterOptions}
+          selected={status}
+          onChange={setStatus}
+        />
       </section>
 
-      <FilterDrawer
-        isOpen={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        groups={[{ key: 'status', label: 'Plan Status', options: filterOptions }]}
-        selected={{ status: draft }}
-        onToggle={(_, value) => setDraft((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]))}
-        onApply={() => { setStatuses(draft); setFiltersOpen(false); }}
-        onClear={() => setDraft([])}
-        canApply={canApply}
-      />
-
-      {hasFilters && (
-        <div className="active-filters" aria-label="Active filters">
-          {term && (
-            <span className="active-filters__chip">
-              Search: {search.trim()}
-              <button type="button" aria-label="Remove search" onClick={() => setSearch('')}>×</button>
-            </span>
-          )}
-          {statuses.map((value) => (
-            <span key={value} className="active-filters__chip">
-              Status: {labelOf(value)}
-              <button type="button" aria-label={`Remove status filter ${labelOf(value)}`} onClick={() => setStatuses(statuses.filter((v) => v !== value))}>×</button>
-            </span>
-          ))}
-          <button type="button" className="active-filters__clear" onClick={clearAll}>Clear All</button>
-        </div>
-      )}
-
-      <MessageSlot inline />
       {error ? (
         <div className="admin-users__load-error" role="alert">
           <p>{error}</p>
@@ -287,20 +197,6 @@ export default function AdvisorGraduationPlansPage() {
           emptyMessage={hasFilters ? 'No graduation plans match the current search and filters.' : 'No graduation plans yet. Create one from the Eligible students tab.'}
           rowTitle={(plan) => `Open the graduation plan of ${studentName(plan)}`}
           onRowClick={openPlan}
-        />
-      )}
-
-      {toDelete && (
-        <ConfirmDialog
-          idPrefix="plan-delete"
-          eyebrow="Graduation Plans"
-          title="Delete this draft plan?"
-          description={`The draft graduation plan of ${studentName(toDelete)} will be permanently removed. This cannot be undone.`}
-          tone="danger"
-          confirmLabel={deleting ? 'Deleting…' : 'Delete Plan'}
-          busy={deleting}
-          onCancel={() => setToDelete(null)}
-          onConfirm={confirmDelete}
         />
       )}
     </div>

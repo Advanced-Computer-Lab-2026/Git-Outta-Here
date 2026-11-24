@@ -245,11 +245,11 @@ export default function GraduationPlanDetailsPage() {
               <Field label="Major" value={student.major} />
               <Field label="Current semester" value={student.currentSemester ? `Semester ${student.currentSemester}` : null} />
               <Field label="Advisor" value={advisorName(plan)} />
-              <Field label="Submitted at" value={plan.isDecisionRecord ? formatDateTime(plan.submittedAt) : formatDateTime(plan.submittedAt || plan.updatedAt)} />
               <Field
                 label="Remaining credits"
                 value={plan.isDecisionRecord && !plan.hasSnapshot ? null : `${plan.totalRemainingCredits ?? 0} hrs · ${pluralize(terms.length, 'term')}`}
               />
+              <Field label="Submitted at" value={plan.isDecisionRecord ? formatDateTime(plan.submittedAt) : formatDateTime(plan.submittedAt || plan.updatedAt)} />
               {plan.isDecisionRecord && <Field label="Decided at" value={formatDateTime(plan.decidedAt)} />}
               {plan.coordinatorResponse && (
                 <>

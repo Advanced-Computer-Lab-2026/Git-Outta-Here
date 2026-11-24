@@ -352,7 +352,7 @@ university-advising-system/client/
 │   │   ├── extraHoursFinancialCsv.js               # Builds the CSV export of extra hours financial records
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
-│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
+│   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans, and the term calendar helpers (next terms, order, academic year)
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid)
 │   │   └── sounds.js
 │   ├── App.jsx                                     # Root component providing context and routes

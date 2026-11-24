@@ -22,6 +22,7 @@ import '../../../pages/administrator/adminOfferings.css';
 import '../../schedule/adminSchedule.css';
 import '../../schedule/scheduleTemplate.css';
 import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
+import { sortByCourseCode } from '../../../utils/courseOrder';
 
 // "21 Nov 2026, 14:32"
 const formatUpdated = (value) => {
@@ -163,7 +164,7 @@ export default function SlotsScreen({ builder }) {
   const { showToast, showSuccess } = useToast();
 
   const courses = useMemo(
-    () => draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE),
+    () => sortByCourseCode(draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE)),
     [draftCourses]
   );
   // Course code -> name, for the name line on the slot cards (as in the weekly schedule).
