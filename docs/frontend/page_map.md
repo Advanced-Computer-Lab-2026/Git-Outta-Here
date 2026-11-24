@@ -39,7 +39,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
 | `/student/finances` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
 | `/student/wallet` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
-| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
+| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `Table`, `StatusText`, `FinancialRecordHistory`, `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
 
 ### Notification delivery (Reqs 117 / 119 / 120 / 121)
 

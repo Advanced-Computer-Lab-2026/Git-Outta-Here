@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import PaymentReceipt from './PaymentReceipt';
 import { requestRef, courseLines } from '../../utils/extraHoursFormat';
+import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './extraHoursShared.css';
 
 import './Payment.css';
@@ -115,6 +116,7 @@ export default function Payment({
           term: termName,
           hours: request.requestedCreditHours,
           courses: request.courses || [],
+          itemizedCost: request.itemizedCost,
           requestId: request._id,
           method: successData.method,
           date: new Date().toISOString()
@@ -139,7 +141,6 @@ export default function Payment({
     <div
       className="payment__div-1" style={{ '--font-family': FONT }}
     >
-      <div className="extra-hours-stripe" style={{ '--stripe-radius': '14px' }}/>
       {/* Header: what is being settled */}
       <h2 className="payment__h2-1">
         Pay or defer overload fee
@@ -182,8 +183,8 @@ export default function Payment({
           <div className="payment__div-10">Payment didn't go through.</div>
           <div className="payment__div-11">{error} Nothing was charged.</div>
           <div className="payment__div-12">
-            <button type="button" onClick={handleConfirm} disabled={loading} className="payment__outline-button">Retry</button>
-            <button type="button" onClick={() => handleSelectMethod('INSTALLMENT')} className="payment__outline-button">Use installment instead</button>
+            <button type="button" onClick={handleConfirm} disabled={loading} className="slot-request__btn slot-request__btn--outline">Retry</button>
+            <button type="button" onClick={() => handleSelectMethod('INSTALLMENT')} className="slot-request__btn slot-request__btn--outline">Use installment instead</button>
           </div>
         </div>
       )}
@@ -198,7 +199,7 @@ export default function Payment({
               <div className="payment__option-hint">Balance: EGP {walletBalance.toLocaleString()}</div>
             </div>
           </label>
-          <span className="payment__span-4" style={{ '--color': isWalletSufficient ? '#737373' : '#991B1B' }}>
+          <span className="payment__span-4" style={{ '--color': isWalletSufficient ? '#7c7767' : '#93000a' }}>
             {isWalletSufficient ? 'Sufficient balance' : `EGP ${shortfall.toLocaleString()} short`}
           </span>
         </div>
@@ -262,15 +263,12 @@ export default function Payment({
       {/* Footer: Cancel (outline) and the single primary action */}
       <div className="payment__div-17">
         {loading && <span className="payment__span-2">Please do not submit again.</span>}
-        <button type="button" onClick={onBack} disabled={loading} className="payment__button-2">Cancel</button>
+        <button type="button" onClick={onBack} disabled={loading} className="slot-request__btn slot-request__btn--outline">Cancel</button>
         <button
           type="button"
           onClick={handleConfirm}
           disabled={confirmDisabled}
-          className="payment__button-1" style={{ '--background': confirmDisabled ? '#efeee9' : '#f4e7a1', '--color': confirmDisabled ? '#9a9a93' : '#171717', '--cursor': confirmDisabled ? 'not-allowed' : 'pointer' }}
-          onMouseEnter={(e) => { if (!confirmDisabled) e.currentTarget.style.background = '#e5ce63'; }}
-          onMouseLeave={(e) => { if (!confirmDisabled) e.currentTarget.style.background = '#f4e7a1'; }}
-        >
+          className="slot-request__btn slot-request__btn--primary">
           {loading ? 'Processing...' : selectedMethod === 'INSTALLMENT' ? 'Confirm deferral' : 'Pay now'}
         </button>
       </div>
