@@ -5,14 +5,15 @@ import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { CloseIcon, PlusIcon } from '../../components/common/Icons/Icons';
+import { BACHELOR_PROJECT_CODE } from '../../components/advising/scheduleBuilder/courseRules';
 import { useToast } from '../../context/ToastContext';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './advisorRequests.css';
 
 // Reqs 83, 84: a new extra credit hours request, on its own page (/advisor/requests/extra-hours?view=create). The advisor
-// picks an advising student and the term, then the courses beyond the student's allowance: the courses the student can
-// still take are added with the plus icon and the requested courses removed with the cross. The total hours are checked
+// picks an advising student and the term, then the courses beyond the student's allowance: the student's mandatory
+// courses (failed or not yet attended) and the eligible courses of that term, in one list, are added with the plus icon and the requested courses removed with the cross. The total hours are checked
 // against the student's maximum and the cost is shown (EGP 800 per hour, EGP 1,000 for a repeated course).
 
 const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
@@ -55,6 +56,7 @@ export default function AdvisorExtraHoursRequestPage() {
 
   const [students, setStudents] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [coursesLoading, setCoursesLoading] = useState(false);
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -71,13 +73,11 @@ export default function AdvisorExtraHoursRequestPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const [studentList, courseList, termList] = await Promise.all([
+      const [studentList, termList] = await Promise.all([
         advisorService.getAdvisorStudents(),
-        advisorService.getCourses(),
         advisorService.getAcademicTerms(),
       ]);
       setStudents(asList(studentList));
-      setCourses(asList(courseList));
       const termItems = asList(termList);
       setTerms(termItems);
       setTermId(findCurrentTermId(termItems));
@@ -107,6 +107,36 @@ export default function AdvisorExtraHoursRequestPage() {
     return () => { current = false; };
   }, [studentId]);
 
+  // Available courses: the student's mandatory courses plus the eligible courses of the chosen term, one list,
+  // kept only when the course has a published offering in the active term.
+  useEffect(() => {
+    setCourses([]);
+    if (!studentId || !termId) return undefined;
+    let current = true;
+    setCoursesLoading(true);
+    Promise.allSettled([
+      advisorService.getMandatoryCandidates(studentId),
+      advisorService.getEligibleCourses(studentId, termId),
+      advisorService.getSlotChangeCourses(),
+    ]).then(([mandatoryRes, eligibleRes, offeredRes]) => {
+      if (!current) return;
+      const body = (res) => (res.status === 'fulfilled' ? (res.value?.data ?? res.value) : null);
+      const candidates = body(mandatoryRes)?.mandatoryCandidates || {};
+      const mandatory = [...(candidates.failedCourses || []), ...(candidates.unattendedCourses || [])]
+        .map((c) => ({ ...c, kind: 'Mandatory' }));
+      const eligible = (body(eligibleRes)?.eligibleCourses || []).map((c) => ({ ...c, kind: 'Eligible' }));
+      const offered = new Set((offeredRes.status === 'fulfilled' ? asList(offeredRes.value) : [])
+        .map((c) => String(c.courseCode || '').trim().toUpperCase()));
+      const byCode = new Map();
+      [...mandatory, ...eligible].forEach((c) => {
+        if (!offered.has(String(c.courseCode || '').trim().toUpperCase())) return;
+        if (c.courseCode && !byCode.has(c.courseCode)) byCode.set(c.courseCode, { ...c, _id: String(c.courseId || c._id) });
+      });
+      setCourses([...byCode.values()]);
+    }).finally(() => { if (current) setCoursesLoading(false); });
+    return () => { current = false; };
+  }, [studentId, termId]);
+
   const student = students.find((s) => String(s._id) === String(studentId));
   const allowance = allowanceOf(student);
   const codeOf = (r) => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null);
@@ -119,6 +149,8 @@ export default function AdvisorExtraHoursRequestPage() {
   const requestedCodes = new Set(requested.map((rc) => rc.courseCode));
   const available = courses
     .filter((c) => {
+      // The bachelor project is planned in the schedule builder (Req. 60), never requested as extra hours.
+      if (c.courseCode === BACHELOR_PROJECT_CODE) return false;
       if (passed.has(c.courseCode) || requestedCodes.has(c.courseCode)) return false;
       const term = courseSearch.trim().toLowerCase();
       return !term || c.courseCode?.toLowerCase().includes(term) || c.courseName?.toLowerCase().includes(term);
@@ -216,6 +248,7 @@ export default function AdvisorExtraHoursRequestPage() {
   const availableColumns = [
     { key: 'courseCode', title: 'Course', nowrap: true },
     { key: 'courseName', title: 'Name' },
+    { key: 'kind', title: 'Type', nowrap: true },
     { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value || 4} hrs` },
     {
       key: 'actions',
@@ -283,7 +316,6 @@ export default function AdvisorExtraHoursRequestPage() {
           <div className="adv-request__section">
             <div className="adv-request__head">
               <h4>Available courses</h4>
-              <span>Courses the student already passed are left out.</span>
             </div>
             <div className="adv-request__field">
               <label htmlFor="extra-hours-course-search">Search courses</label>
@@ -303,7 +335,13 @@ export default function AdvisorExtraHoursRequestPage() {
                 columns={availableColumns}
                 data={studentId ? available : []}
                 keyField="_id"
-                emptyMessage={studentId ? 'No courses match the search.' : 'Choose an advising student first.'}
+                emptyMessage={
+                  !studentId ? 'Choose an advising student first.'
+                    : !termId ? 'Choose a term first.'
+                      : coursesLoading ? 'Loading…'
+                        : courseSearch.trim() ? 'No courses match the search.'
+                          : 'No mandatory or eligible courses offered in the active term for this student.'
+                }
               />
             </div>
           </div>
@@ -324,7 +362,7 @@ export default function AdvisorExtraHoursRequestPage() {
           idPrefix="extra-hours-submit"
           eyebrow="Extra Credit Hours"
           title="Submit this petition?"
-          description={`The petition asks for ${totalHours} credit hours (EGP ${totalCost.toLocaleString()}) for ${student?.user?.fullName || student?.fullName || 'the student'}. The student's maximum is ${allowance.maxAllowed} hrs.`}
+          description={`The petition asks for ${totalHours} credit hours (EGP ${totalCost.toLocaleString()}) for ${student?.user?.fullName || student?.fullName || 'the student'}.`}
           tone="primary"
           confirmLabel={saving ? 'Submitting…' : 'Submit Petition'}
           busy={saving}

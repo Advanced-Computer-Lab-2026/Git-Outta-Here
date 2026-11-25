@@ -284,7 +284,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
     expect(payment).toBeDefined();
     expect(payment.paymentMethod).toBe('GATEWAY');
     expect(payment.amount).toBe(3000);
-    expect(payment.transactionReference).toMatch(/^PAY-GW-SANDBOX-/);
+    expect(payment.transactionReference).toMatch(/^PAY-GW-[0-9]+$/);
     expect(payment.gatewayMetadata.sandbox).toBe(true);
     expect(payment.gatewayMetadata.cardLast4).toBe('8888');
 

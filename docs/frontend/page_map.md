@@ -39,7 +39,10 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
 | `/student/awaiting-payments` | Student | Redirects to `/student/transactions` (Awaiting payment tab) | – | – | – |
 | `/student/awaiting-payments/:id` | Student | `PayOrDeferPage` | `StudentLayout` | `ConfirmDialog`, `Payment`, `PaymentReceipt`, `TransferIcons` | `extraHoursService` |
-| `/student/transactions` | Student | `TransactionsPage` (Payments: Awaiting payment, Transactions, Deferred tabs) | `StudentLayout` | `DownloadIconButton`, `FilterDrawer`, `Icons`, `PaymentReceipt`, `StatusText`, `Table`, `TransferIcons` | `extraHoursService` |
+| `/student/transactions` | Student | `TransactionsPage` (Payments: Awaiting payment, Transactions, Deferred tabs) | `StudentLayout` | `DownloadIconButton`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `TransferIcons` | `extraHoursService` |
+| `/student/transactions/deferred/:id` | Student | `DeferredDetailsPage` (Deferred Payment Details) | `StudentLayout` | `DownloadIconButton`, `StatusText`, `Table` | `extraHoursService` |
+| `/student/transactions/receipts/:id` | Student | `ReceiptDetailsPage` (Receipt Details) | `StudentLayout` | `DownloadIconButton`, `Table` | `extraHoursService` |
+| `/student/transactions/refunds/:id` | Student | `ReceiptDetailsPage` with `refund` (Refund Details) | `StudentLayout` | `DownloadIconButton`, `Table` | `extraHoursService` |
 | `/student/finances` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |
 | `/student/wallet` | Student | Redirects to `/student/transactions` | – | – | – |
 | `/student/wallet/history` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |

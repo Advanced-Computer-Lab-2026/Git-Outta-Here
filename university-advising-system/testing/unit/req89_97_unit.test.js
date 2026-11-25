@@ -38,7 +38,7 @@ jest.mock('pdfkit', () => {
   };
 });
 
-const { createReceiptPDF, createDeferredConfirmationPDF } = require('../../server/utils/receiptPdf');
+const { createReceiptPDF, createDeferredConfirmationPDF, createRefundRecordPDF } = require('../../server/utils/receiptPdf');
 const extraHoursController = require('../../server/controllers/extraHoursController');
 const Payment = require('../../server/models/Payment');
 const WalletTransaction = require('../../server/models/WalletTransaction');
@@ -122,11 +122,38 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
   test('TC-168: a paid receipt states the payment method and the transaction reference', () => {
     createReceiptPDF(paidData(), sink);
     const text = allText();
-    expect(text).toContain('Payment receipt');
+    expect(text).toContain('Payment Receipt');
     expect(text).toContain('PAY-WALLET-64-10001-0311');
     expect(text).toContain('Wallet');
     expect(text).not.toContain('Student Digital Wallet');
     expect(text).toContain('EGP 3,200');
+    // Same formal layout as the deferred confirmation: labelled fields, an Amount paid total row and a plain note.
+    expect(text).toContain('PAYMENT METHOD');
+    expect(text).toContain('Amount paid');
+    expect(text).toMatch(/November 12, 2026/);
+    expect(text).toContain('Paid in full.');
+    expect(text).toContain('Computer Science');
+  });
+
+  test('the receipt opens with the university, then the document title', () => {
+    createReceiptPDF(paidData(), sink);
+    expect(mockTexts.slice(0, 2)).toEqual(['German University in Cairo', 'Payment Receipt']);
+  });
+
+  test('Req. 102: a refund record has the same formal layout, the amount refunded once and where it went', () => {
+    createRefundRecordPDF(singleCourseData({
+      refund: { reference: 'PAY-WALLET-64-10001-0311', amount: 3200, refundedTo: 'Wallet', refundedAt: '2026-11-15T10:00:00Z' }
+    }), sink);
+    const text = allText();
+    expect(mockTexts.slice(0, 2)).toEqual(['German University in Cairo', 'Refund Record']);
+    expect(text).toContain('REFUNDED TO');
+    expect(text).toContain('Amount refunded');
+    expect(text).toMatch(/November 15, 2026/);
+    expect(text).toContain('Refunded to your wallet.');
+    expect(count('PAY-WALLET-64-10001-0311')).toBe(1);
+    expect(count('EGP 3,200')).toBe(2); // the line total and the amount refunded
+    expect(count('Winter 2026')).toBe(1);
+    expect(text).not.toMatch(/receipt/i);
   });
 
   test('a card receipt says Card and only the last four digits of the card', () => {
@@ -140,7 +167,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
       }
     }), sink);
     const text = allText();
-    expect(text).toContain('Card ending 4242');
+    expect(text).toContain('•••• 4242'); // masked: four dots, then the last four digits
     expect(text).not.toContain('Payment Gateway');
     expect(text).not.toContain('Visa');
     expect(text).not.toMatch(/\b\d{12,19}\b/); // never a full card number
@@ -152,18 +179,30 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     expect(text).toContain('DEF-INST-64-10001-00312');
     expect(text).toContain('Amount due');
     expect(text).toContain('EGP 3,200');
-    expect(text).toContain('Next University Installment');
-    expect(text).toContain('Confirmation date');
-    expect(text).toMatch(/Nov 1[23], 2026/);
+    // The installment is named from the term: a Winter 2026 fee is due with the Spring 2027 installment.
+    expect(text).toContain('Payment is due with the Spring 2027 installment');
+    // Labels are printed in capitals; the date in full.
+    expect(text).toContain('CONFIRMATION DATE');
+    expect(text).toMatch(/November 1[23], 2026/);
+    // The student block: name, ID and the full major name, with no dot separators.
+    expect(text).toContain('STUDENT ID');
+    expect(text).toContain('Computer Science');
+    expect(text).not.toContain(' · Computer Science');
+  });
+
+  test('the deferred confirmation opens with the university, then the document title', () => {
+    createDeferredConfirmationPDF(deferredData(), sink);
+    expect(mockTexts.slice(0, 2)).toEqual(['German University in Cairo', 'Deferred Payment Confirmation']);
   });
 
   test('TC-298: a deferred confirmation is never labelled a receipt, and says so exactly once', () => {
     createDeferredConfirmationPDF(deferredData(), sink);
-    expect(mockTexts).toContain('Deferred-payment confirmation');
+    expect(mockTexts).toContain('Deferred Payment Confirmation');
     expect(mockTexts).not.toContain('Payment receipt');
-    // the only place the word "receipt" may appear is the "not a paid receipt" notice
+    // the only place the word "receipt" may appear is the "not a paid receipt" sentence of the Payment due panel
     const receiptMentions = mockTexts.filter((t) => /receipt/i.test(t));
-    expect(receiptMentions).toEqual(['This is not a paid receipt.']);
+    expect(receiptMentions).toHaveLength(1);
+    expect(receiptMentions[0]).toMatch(/is not a paid receipt\.$/);
   });
 
   test('a paid receipt never carries the deferral wording', () => {

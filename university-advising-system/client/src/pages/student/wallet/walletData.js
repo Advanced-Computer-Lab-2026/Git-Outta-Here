@@ -62,10 +62,8 @@ const METHOD_LABELS = {
   INSTALLMENT: 'Next University Installment',
 };
 
-// How a receipt names the payment method: "Wallet", or "Card ending 4242" when the last four digits are known.
+// How the pages name the payment method: "Wallet" or "Card". The card's last four digits appear only on the receipt PDF.
 function methodLabel(record) {
-  const last4 = record.cardDetails?.cardLast4;
-  if (record.settlementOption === 'GATEWAY' && last4) return `Card ending ${last4}`;
   return METHOD_LABELS[record.settlementOption] || record.settlementOptionLabel;
 }
 
@@ -103,6 +101,20 @@ export function isCardPayment(record) {
 /** Deferred to the next installment (Req 92), still owed or later cancelled. */
 export function isDeferral(record) {
   return record?.settlementOption === 'INSTALLMENT' || record?.settlementStatus === DEFERRED;
+}
+
+/**
+ * The installment a deferred fee is added to, named after the next regular term: Winter 2026 -> "Spring 2027
+ * installment", Spring 2026 or Summer 2026 -> "Winter 2026 installment". Summer is skipped because it is not a
+ * regular tuition term. Assumes Winter is the first term of the academic year (Winter 2026 starts in autumn 2026).
+ * An unrecognised term name falls back to "Next university installment".
+ */
+export function installmentName(termName) {
+  const match = String(termName || '').match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return 'Next university installment';
+  const season = match[1].toLowerCase();
+  const year = Number(match[2]);
+  return season === 'winter' ? `Spring ${year + 1} installment` : `Winter ${year} installment`;
 }
 
 export function isOpenDeferral(record) {

@@ -52,8 +52,8 @@ export default function PaymentReceipt({
   const dateValue = document.date || document.confirmedAt || document.paidAt;
   const dateStr = dateValue ? formatDate(dateValue, true) : formatDate(new Date(), true);
 
-  // "Wallet", or "Card ending 4242" (the last four digits when known).
-  const cardLabel = document.cardLast4 ? `Card ending ${document.cardLast4}` : 'Card';
+  // "Wallet" or "Card": the card's last four digits appear only on the receipt PDF.
+  const cardLabel = 'Card';
   const methodLabel = document.paymentMethod === 'WALLET'
     ? 'Wallet'
     : document.paymentMethod === 'GATEWAY'

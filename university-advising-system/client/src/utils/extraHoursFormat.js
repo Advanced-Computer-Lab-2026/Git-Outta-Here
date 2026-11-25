@@ -17,6 +17,16 @@ export function formatDate(value, withTime = false) {
 }
 
 // Per-course line items for Req 88: credit hours, price per hour and subtotal.
+/**
+ * The display name of a settlement option, the same on every page and in the CSV export. The stored value stays
+ * GATEWAY; students and staff see "Card".
+ */
+const SETTLEMENT_OPTION_NAMES = { WALLET: 'Wallet', GATEWAY: 'Card', INSTALLMENT: 'Installment', PENDING: 'Pending' };
+export function settlementOptionName(option) {
+  const key = String(option || '').toUpperCase();
+  return SETTLEMENT_OPTION_NAMES[key] || option || '';
+}
+
 export function courseLines(request) {
   const subtotals = request?.itemizedCost?.subtotals || [];
   return (request?.courses || []).map((c) => {

@@ -49,10 +49,16 @@ exports.create = async (req, res, next) => {
 
     let totalRequestedHours = 0;
     const itemizedSubtotals = [];
+    // The course names, in the same order as itemizedSubtotals, saved on each requested course.
+    const courseNames = [];
 
     for (const item of requestedCourses) {
       const course = await Course.findById(item.courseId);
       if (!course) return errorResponse(res, `Course not found: ${item.courseId}`, 404);
+      // Req. 60: the bachelor project is planned in the schedule builder, never requested as extra hours.
+      if (String(course.courseCode || '').trim().toUpperCase() === advisingService.BACHELOR_PROJECT_CODE) {
+        return errorResponse(res, 'The bachelor project cannot be requested as extra hours. Plan it in the schedule builder.', 400);
+      }
 
       const ch = course.creditHours || 4;
       totalRequestedHours += ch;
@@ -67,6 +73,7 @@ exports.create = async (req, res, next) => {
         pricePerHour,
         subtotal
       });
+      courseNames.push(course.courseName || course.courseCode);
     }
 
     // Req. 60: with the bachelor project planned for this term, the allowance is the project and the courses
@@ -119,7 +126,7 @@ exports.create = async (req, res, next) => {
       courses: itemizedSubtotals.map((sub, idx) => ({
         course: requestedCourses[idx].courseId,
         courseCode: sub.courseCode,
-        courseName: sub.courseCode,
+        courseName: courseNames[idx],
         creditHours: sub.creditHours,
         isRepeated: requestedCourses[idx].isRepeated
       })),
@@ -289,7 +296,26 @@ exports.getFinancialRecords = async (req, res, next) => {
       })
       .sort({ createdAt: -1 });
 
-    return successResponse(res, records, 'Financial records fetched successfully');
+    // Each record's settlement reference, from its Payment (transaction reference) or DeferredCharge (installment
+    // reference). Paying or deferring stores the reference there, not in decisionHistory, so without this a request
+    // settled through the app showed no reference. Two batched lookups, not one per record.
+    const ids = records.map((r) => r._id);
+    const [payments, deferrals] = await Promise.all([
+      Payment.find({ extraHoursRequest: { $in: ids } }).select('extraHoursRequest transactionReference').lean(),
+      DeferredCharge.find({ $or: [{ extraHoursRequest: { $in: ids } }, { request: { $in: ids } }] })
+        .select('extraHoursRequest request installmentReference').lean(),
+    ]);
+    const refById = new Map();
+    deferrals.forEach((d) => {
+      if (d.installmentReference) refById.set(String(d.extraHoursRequest || d.request), d.installmentReference);
+    });
+    // A payment wins over a deferral for the same request.
+    payments.forEach((p) => {
+      if (p.transactionReference) refById.set(String(p.extraHoursRequest), p.transactionReference);
+    });
+
+    const data = records.map((r) => ({ ...r.toJSON(), reference: refById.get(String(r._id)) || null }));
+    return successResponse(res, data, 'Financial records fetched successfully');
   } catch (err) {
     next(err);
   }
@@ -397,83 +423,106 @@ exports.refundOrCancel = async (req, res, next) => {
 
     const student = request.student;
     const refundType = request.settlementStatus === 'Paid' ? 'WALLET_REFUND' : 'DEFERRED_CANCEL';
+    const amount = request.itemizedCost.totalCost;
 
-    // 3. REVERSE THE MONEY
+    // A wallet refund needs a wallet to credit. Without one, nothing is changed,
+    // so the coordinator can retry once the wallet exists.
+    let wallet = null;
     if (refundType === 'WALLET_REFUND') {
-      const wallet = await Wallet.findOne({ student: student.user });
-      
-      if (wallet) {
-        wallet.balance += request.itemizedCost.totalCost;
-        await wallet.save();
-
-        await WalletTransaction.create({
-          wallet: wallet._id,
-          amount: request.itemizedCost.totalCost,
-          type: 'refund',
-          relatedRequest: request._id,
-          resultingBalance: wallet.balance,
-          metadata: { note: 'Extra Hours Refund' }
-        });
-      } else {
-        console.error("[ExtraHours] Wallet not found for user:", student.user);
+      wallet = await Wallet.findOne({ student: student.user });
+      if (!wallet) {
+        return errorResponse(res, 'The student has no wallet to refund to. Nothing was changed.', 409);
       }
-      request.settlementStatus = 'Refunded';
-    } else if (refundType === 'DEFERRED_CANCEL') {
-      // Find the DeferredCharge by the request ID and update its status to CANCELLED
-      // (We don't delete it, so we keep the audit trail)
-      await DeferredCharge.findOneAndUpdate(
-        { request: request._id },
-        { status: 'CANCELLED' }
-      );
-      request.settlementStatus = 'Cancelled';
     }
 
-    // 4. REVOKE THE ACADEMICS (Remove courses from schedules)
+    // 3-5. One MongoDB transaction (like payRequest): the settlement change, the
+    // wallet credit and ledger entry or the deferred-charge cancellation, the
+    // schedule removals, the hours and the refund history commit together or not
+    // at all. The settlement change is conditional on the state read above, so two
+    // refunds sent at the same moment cannot both credit the wallet.
+    const reversedStatus = refundType === 'WALLET_REFUND' ? 'Refunded' : 'Cancelled';
     const requestedCourseCodes = request.courses.map(c => c.courseCode);
+    let reversed;
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        // 3. CLAIM THE REVERSAL and record it.
+        reversed = await ExtraHoursRequest.findOneAndUpdate(
+          { _id: request._id, status: 'CANCELLED', settlementStatus: request.settlementStatus },
+          {
+            $set: { settlementStatus: reversedStatus, isApplied: false },
+            $push: { refundHistory: { refundedBy: req.user.id, type: refundType, notes: `Reversed ${refundType} by ${req.user.role}` } }
+          },
+          { new: true, session }
+        );
+        if (!reversed) {
+          throw new PaymentRuleError('This request has already been refunded or cancelled', 400);
+        }
 
-    if (requestedCourseCodes.length > 0) {
-      // Remove from Draft Schedule (if it exists)
-      const draft = await DraftSchedule.findOne({ student: student._id });
-      if (draft) {
-        // Remove courses from the courses array
-        draft.courses = draft.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
-        // Remove the associated slots
-        draft.slots = draft.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
-        await draft.save();
+        // 4. REVERSE THE MONEY
+        if (refundType === 'WALLET_REFUND') {
+          const credited = await Wallet.findOneAndUpdate(
+            { _id: wallet._id },
+            { $inc: { balance: amount } },
+            { new: true, session }
+          );
+          if (!credited) {
+            throw new PaymentRuleError('The student has no wallet to refund to. Nothing was changed.', 409);
+          }
+          await WalletTransaction.create([{
+            wallet: credited._id,
+            amount,
+            type: 'refund',
+            relatedRequest: request._id,
+            resultingBalance: credited.balance,
+            metadata: { note: 'Extra Hours Refund' }
+          }], { session });
+        } else {
+          // The deferred charge is kept as CANCELLED (not deleted) for the audit trail.
+          await DeferredCharge.findOneAndUpdate(
+            { request: request._id },
+            { status: 'CANCELLED' },
+            { session }
+          );
+        }
+
+        // 5. REVOKE THE ACADEMICS (remove the courses from the schedules)
+        if (requestedCourseCodes.length > 0) {
+          const draft = await DraftSchedule.findOne({ student: student._id }).session(session);
+          if (draft) {
+            draft.courses = draft.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
+            draft.slots = draft.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+            await draft.save({ session });
+          }
+
+          const processed = await ProcessedSchedule.findOne({ student: student._id }).session(session);
+          if (processed) {
+            processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+            await processed.save({ session });
+          }
+        }
+
+        // Req. 102 — the extra hours the payment had activated are taken back.
+        if (request.isApplied && student) {
+          await Student.updateOne(
+            { _id: student._id },
+            [{ $set: { approvedExtraHours: { $max: [0, { $subtract: [{ $ifNull: ['$approvedExtraHours', 0] }, request.requestedCreditHours] }] } } }],
+            { session }
+          );
+        }
+      });
+    } catch (txError) {
+      if (txError instanceof PaymentRuleError) {
+        return errorResponse(res, txError.message, txError.status);
       }
-
-      // Remove from Processed Schedule (if it exists)
-      const processed = await ProcessedSchedule.findOne({ student: student._id });
-      if (processed) {
-        processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
-        await processed.save();
-      }
+      throw txError;
+    } finally {
+      await session.endSession();
     }
 
-    // Req. 102 — the extra hours the payment had activated are taken back.
-    if (request.isApplied && student) {
-      await Student.updateOne(
-        { _id: student._id },
-        [{ $set: { approvedExtraHours: { $max: [0, { $subtract: [{ $ifNull: ['$approvedExtraHours', 0] }, request.requestedCreditHours] }] } } }]
-      );
-      request.isApplied = false;
-    }
-
-    // 5. UPDATE HISTORY & SAVE
-    request.status = 'CANCELLED';
-
-     if (!request.refundHistory) {
-      request.refundHistory = [];
-    }
-
-    request.refundHistory.push({
-      refundedBy: req.user.id,
-      type: refundType,
-      notes: `Reversed ${refundType} by ${req.user.role}`
-    });
-
-    await request.save();
-    await advisingService.refreshWorkflowStatus(request.student);
+    // 6. WORKFLOW AND NOTIFICATION (after the commit)
+    reversed.student = student;
+    await advisingService.refreshWorkflowStatus(student);
 
     // Req. 117 — reversal confirmation (wallet refund or deferred-charge cancellation).
     await notificationService.notifyStudent(
@@ -484,7 +533,7 @@ exports.refundOrCancel = async (req, res, next) => {
       })
     );
 
-    return successResponse(res, request, 'Financial record reversed and schedule updated successfully');
+    return successResponse(res, reversed, 'Financial record reversed and schedule updated successfully');
   } catch (err) {
     next(err);
   }
@@ -644,7 +693,7 @@ exports.chooseSettlement = async (req, res, next) => {
       totalCost: request.itemizedCost.totalCost,
       walletBalance: wallet ? wallet.balance : 0,
       sufficientWalletBalance: wallet ? wallet.balance >= request.itemizedCost.totalCost : false
-    }, 'Settlement choice set to Pay Now. Please select Wallet or Payment Gateway.');
+    }, 'Settlement choice set to Pay Now. Please select Wallet or Card.');
   } catch (err) {
     next(err);
   }
@@ -862,7 +911,8 @@ exports.payRequest = async (req, res, next) => {
         amount: totalCost,
         currency: 'EGP',
         paymentMethod: 'GATEWAY',
-        transactionReference: `PAY-GW-SANDBOX-${Date.now()}`,
+        // Shown to the student on Receipt Details and the receipt PDF, so it carries no "SANDBOX" wording.
+        transactionReference: `PAY-GW-${Date.now()}`,
         status: 'COMPLETED',
         gatewayMetadata: {
           sandbox: true,
@@ -1315,7 +1365,7 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
 
     if (currentStatus === 'Paid' || currentStatus === 'Refunded') {
       const pMethod = payment?.paymentMethod || request.settlementOption || 'WALLET';
-      const methodLabel = pMethod === 'WALLET' ? 'Student Digital Wallet' : 'Payment Gateway (Card)';
+      const methodLabel = pMethod === 'WALLET' ? 'Student Digital Wallet' : 'Card';
       const pRef = payment?.transactionReference || `PAY-${pMethod}-${request._id.toString().slice(-6).toUpperCase()}`;
       const tPaid = tSettlement || new Date(tDecision.getTime() + 180000);
 
@@ -1662,7 +1712,7 @@ exports.getMySettlementHistory = async (req, res, next) => {
 
       let settlementOptionLabel = 'Not Selected';
       if (settlementOption === 'WALLET') settlementOptionLabel = 'Student Digital Wallet';
-      else if (settlementOption === 'GATEWAY') settlementOptionLabel = 'Payment Gateway (Card)';
+      else if (settlementOption === 'GATEWAY') settlementOptionLabel = 'Card';
       else if (settlementOption === 'INSTALLMENT') settlementOptionLabel = 'Next University Installment';
 
       let settlementStatus = reqItem.settlementStatus;

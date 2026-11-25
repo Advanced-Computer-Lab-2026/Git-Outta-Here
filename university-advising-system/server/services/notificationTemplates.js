@@ -250,7 +250,8 @@ const extraHoursRejected = ({ hours, note }) =>
 const paymentCompleted = ({ amount, method, last4 }) => {
   const via = String(method).toUpperCase() === 'WALLET'
     ? 'your wallet'
-    : `card ending ${last4 || '****'}`;
+    // The card's last four digits appear only on the receipt PDF.
+    : 'your card';
   return build(
     TYPE.PAYMENT,
     EVENT.PAID,

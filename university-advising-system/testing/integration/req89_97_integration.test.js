@@ -450,7 +450,7 @@ describe('Req. 91: pay the approved amount now', () => {
     const payment = await Payment.findOne({ extraHoursRequest: r._id });
     expect(payment.paymentMethod).toBe('GATEWAY');
     expect(payment.amount).toBe(3000);
-    expect(payment.transactionReference).toMatch(/^PAY-GW-SANDBOX-/);
+    expect(payment.transactionReference).toMatch(/^PAY-GW-[0-9]+$/);
     expect(payment.gatewayMetadata.sandbox).toBe(true);
     expect(await walletBalance(A)).toBe(700); // the wallet is not charged for a card payment
     expect(await approvedHours(A)).toBe(hoursBefore + 3);
@@ -1085,7 +1085,7 @@ describe('Req. 97: payment and deferred-charge history with settlement option an
   test('a gateway payment shows its option, the Paid status and only the last four card digits', () => {
     const r = byId(gatewayPaid._id);
     expect(r.settlementOption).toBe('GATEWAY');
-    expect(r.settlementOptionLabel).toBe('Payment Gateway (Card)');
+    expect(r.settlementOptionLabel).toBe('Card');
     expect(r.settlementStatusLabel).toBe('Paid');
     expect(r.amount).toBe(3000);
     expect(r.cardDetails).toEqual({ cardBrand: 'Visa Sandbox', cardLast4: '4242' });

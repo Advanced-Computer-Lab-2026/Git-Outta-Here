@@ -7,7 +7,7 @@ import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
-import { financialStatus } from '../../../utils/extraHoursFormat';
+import { financialStatus, settlementOptionName } from '../../../utils/extraHoursFormat';
 import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
@@ -18,7 +18,7 @@ const ALL = { label: 'All', value: '' };
 const SETTLEMENT_OPTIONS = [
   ALL,
   { value: 'WALLET', label: 'Wallet' },
-  { value: 'GATEWAY', label: 'Gateway' },
+  { value: 'GATEWAY', label: 'Card' },
   { value: 'INSTALLMENT', label: 'Installment' },
   { value: 'PENDING', label: 'Pending' },
 ];
@@ -53,12 +53,6 @@ const STATUS_TONES = {
 
 const labelOf = (options, value) => options.find((option) => option.value === value)?.label || value;
 
-function titleCase(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 /** Request shown as REQ-###### (last six characters of the id). */
 function requestRef(id) {
@@ -70,7 +64,9 @@ function requestRef(id) {
  * The record itself does not carry it, so it is read from the settlement event
  * in the request's history.
  */
+// The server sends the reference from the request's Payment or DeferredCharge; older history entries are the fallback.
 function settlementReference(record) {
+  if (record?.reference) return String(record.reference);
   const events = Array.isArray(record?.decisionHistory) ? record.decisionHistory : [];
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const meta = events[i]?.metadata || {};
@@ -103,7 +99,7 @@ const formatAmount = (record) => `EGP ${(record?.itemizedCost?.totalCost || 0).t
 /** There is no settlement option until the student chooses one. */
 function settlementOptionLabel(record) {
   const option = record?.settlementOption;
-  return !option || option === 'PENDING' ? '—' : titleCase(option);
+  return !option || option === 'PENDING' ? '—' : settlementOptionName(option);
 }
 
 function getInitials(name) {

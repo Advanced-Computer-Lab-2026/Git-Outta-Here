@@ -28,6 +28,8 @@ import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import StudentFinancialHub from '../pages/student/StudentFinancialHub';
 import TransactionsPage from '../pages/student/wallet/TransactionsPage';
 import PayOrDeferPage from '../pages/student/wallet/PayOrDeferPage';
+import DeferredDetailsPage from '../pages/student/wallet/DeferredDetailsPage';
+import ReceiptDetailsPage from '../pages/student/wallet/ReceiptDetailsPage';
 import StudentLayout from '../components/student/StudentLayout';
 import StudentSwaps from '../pages/student/StudentSwaps';
 import StudentRequestSwap from '../pages/student/StudentRequestSwap';
@@ -133,6 +135,12 @@ export default function AppRoutes() {
           <Route path="/student/awaiting-payments" element={<Navigate to="/student/transactions" replace />} />
           <Route path="/student/awaiting-payments/:id" element={<StudentLayout><PayOrDeferPage /></StudentLayout>} />
           <Route path="/student/transactions" element={<StudentLayout><TransactionsPage /></StudentLayout>} />
+          {/* A row of the Deferred tab opens its details page (Reqs 92, 94). */}
+          <Route path="/student/transactions/deferred/:id" element={<StudentLayout><DeferredDetailsPage /></StudentLayout>} />
+          {/* A payment row of the Transactions tab opens its receipt details page (Req 94). */}
+          <Route path="/student/transactions/receipts/:id" element={<StudentLayout><ReceiptDetailsPage /></StudentLayout>} />
+          {/* A refund row of the Transactions tab opens its refund record details (Req 102). */}
+          <Route path="/student/transactions/refunds/:id" element={<StudentLayout><ReceiptDetailsPage refund /></StudentLayout>} />
           {/* Older links: payment and refund notifications use /student/finances, so they open the Transactions tab. */}
           <Route path="/student/finances" element={<Navigate to="/student/transactions?tab=transactions" replace />} />
           <Route path="/student/wallet" element={<Navigate to="/student/transactions" replace />} />

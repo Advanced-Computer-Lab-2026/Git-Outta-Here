@@ -163,6 +163,16 @@ describe('Req 98-102: financial records and reversals', () => {
     expect(deferredRow.settlementOption).toBe('INSTALLMENT');
   });
 
+  test('a request paid or deferred through the app carries its reference (from its Payment or DeferredCharge)', async () => {
+    const rows = (await api.get('/api/extra-hours/financials', coordinator)).body.data;
+    const paidRow = rows.find((r) => String(r._id) === String(paid._id));
+    const deferredRow = rows.find((r) => String(r._id) === String(deferred._id));
+    const payment = await model('Payment').findOne({ extraHoursRequest: paid._id });
+    const charge = await model('DeferredCharge').findOne({ $or: [{ extraHoursRequest: deferred._id }, { request: deferred._id }] });
+    expect(paidRow.reference).toBe(payment.transactionReference);
+    expect(deferredRow.reference).toBe(charge.installmentReference);
+  });
+
   test('TC-304, TC-305: records are searchable by student and filterable by settlement through the list endpoint', async () => {
     const byStudent = await api.get('/api/extra-hours?studentId=64-10001&settlementStatus=Paid', coordinator);
     expect(byStudent.body.data.map((r) => String(r._id))).toEqual([String(paid._id)]);
@@ -222,5 +232,38 @@ describe('Req 98-102: financial records and reversals', () => {
     expect(res.status).toBe(200);
     const text = JSON.stringify(res.body);
     expect(text).toMatch(/refund/i);
+  });
+
+  test('TC-180, TC-309: two refunds sent at the same moment credit the wallet only once', async () => {
+    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const before = wallet.balance;
+    const results = await Promise.all([
+      api.post(`/api/extra-hours/${request._id}/refund`, coordinator, {}),
+      api.post(`/api/extra-hours/${request._id}/refund`, admin, {}),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect((await model('Wallet').findById(wallet._id)).balance).toBe(before + 800);
+    expect(await model('WalletTransaction').countDocuments({ relatedRequest: request._id, type: 'refund' })).toBe(1);
+    expect((await model('ExtraHoursRequest').findById(request._id)).refundHistory).toHaveLength(1);
+  });
+
+  test('a paid refund with no student wallet changes nothing and can be retried once the wallet exists', async () => {
+    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const user = (await F.studentDoc('64-10001')).user;
+    const wallet = await model('Wallet').findOne({ student: user }).lean();
+    await model('Wallet').deleteOne({ _id: wallet._id });
+    try {
+      const res = await api.post(`/api/extra-hours/${request._id}/refund`, coordinator, {});
+      expect(res.status).toBe(409);
+      const saved = await model('ExtraHoursRequest').findById(request._id);
+      expect(saved.settlementStatus).toBe('Paid');
+      expect(saved.refundHistory).toHaveLength(0);
+    } finally {
+      await model('Wallet').create(wallet);
+    }
+    const retry = await api.post(`/api/extra-hours/${request._id}/refund`, coordinator, {});
+    expect(retry.status).toBe(200);
+    expect((await model('Wallet').findById(wallet._id)).balance).toBe(wallet.balance + 800);
   });
 });

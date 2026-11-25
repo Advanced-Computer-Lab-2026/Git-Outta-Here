@@ -4,13 +4,10 @@ import { useAuth } from '../../../hooks/useAuth';
 import Table from '../../../components/common/Table/Table';
 import FilterDrawer, { FilterTrigger } from '../../../components/common/FilterDrawer/FilterDrawer';
 import DownloadIconButton from '../../../components/common/DownloadIconButton/DownloadIconButton';
-import StatusText from '../../../components/common/StatusText/StatusText';
-import PaymentReceipt from '../../../components/extraHours/PaymentReceipt';
 import extraHoursService from '../../../services/extraHoursService';
 import {
   courseCodes,
   documentFromSettlement,
-  failureReason,
   formatDate,
   hoursLabel,
   isCardPayment,
@@ -47,13 +44,17 @@ const sameFilters = (a, b) => ['kind', 'term'].every(
 /**
  * Payments (Reqs 89-94), in the sidebar under Financials & Fees, at /student/transactions. One page, three tabs:
  * - Awaiting payment (default): one row per approved extra-hours request not yet paid or deferred, failed card
- *   payments first. Settle, or Retry after a failed payment, opens Pay or Defer, the only place a fee is paid or
+ *   payments first. Pay / Defer, or Retry after a failed payment, opens Pay or Defer, the only place a fee is paid or
  *   deferred (Reqs 90-93).
  * - Transactions: money that moved. Every wallet transaction with the balance after it (Req 89), plus card payments,
- *   which never touch the wallet (balance after = the unchanged wallet balance). Each row views its payment receipt or refund record (Req 94).
- * - Deferred: fees moved to the next installment, each with its deferred-payment confirmation (Reqs 92, 94).
+ *   which never touch the wallet (balance after = the unchanged wallet balance). A payment row opens Receipt Details
+ *   (/student/transactions/receipts/:id); a refund row opens Refund Details (/student/transactions/refunds/:id)
+ *   (Reqs 94, 102). No row opens a dialog.
+ * - Deferred: fees moved to the next installment (Reqs 92, 94). A row opens Deferred Payment Details
+ *   (/student/transactions/deferred/:id), a page rather than a dialog, like the other details views.
  * Every tab has its own search and filters (Status or Type, Term) (the drawer applies only when something changed).
- * After a successful settlement Pay or Defer returns here; the page opens the new document on the tab that holds it.
+ * After a successful settlement Pay or Defer returns here: a payment opens Receipt Details over the Transactions tab;
+ * a deferral opens Deferred Payment Details over the Deferred tab.
  */
 export default function TransactionsPage() {
   const navigate = useNavigate();
@@ -73,8 +74,6 @@ export default function TransactionsPage() {
   const [applied, setApplied] = useState({ awaiting: EMPTY_FILTERS, transactions: EMPTY_FILTERS, deferred: EMPTY_FILTERS });
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // The open document: { document, downloadable }.
-  const [receipt, setReceipt] = useState(null);
   const [downloadError, setDownloadError] = useState('');
 
   // Coming back from a successful settlement: once the records are loaded, switch to the tab that holds the new
@@ -83,14 +82,15 @@ export default function TransactionsPage() {
   useEffect(() => {
     if (!settledId || loading) return;
     const record = settlements.find((item) => item._id === settledId);
-    let nextTab = 'transactions';
+    // A deferral opens its details page on top of the Deferred tab, so Back lands on that tab.
     if (record && isOpenDeferral(record)) {
-      setReceipt({ document: documentFromSettlement(record), downloadable: true });
-      nextTab = 'deferred';
-    } else if (record && record.settlementStatus === 'Paid') {
-      setReceipt({ document: receiptFromSettlement(record), downloadable: true });
+      navigate(`${location.pathname}?tab=deferred`, { replace: true, state: null });
+      navigate(`/student/transactions/deferred/${record._id}`);
+      return;
     }
-    navigate(`${location.pathname}?tab=${nextTab}`, { replace: true, state: null });
+    navigate(`${location.pathname}?tab=transactions`, { replace: true, state: null });
+    // A payment opens its receipt details page on top of the Transactions tab, so Back lands on that tab.
+    if (record && record.settlementStatus === 'Paid') navigate(`/student/transactions/receipts/${record._id}`);
   }, [settledId, loading, settlements, navigate, location.pathname]);
 
   const awaiting = useMemo(
@@ -126,6 +126,8 @@ export default function TransactionsPage() {
         balanceAfter: tx.resultingBalance,
         term: request?.term?.name || record?.termName || '',
         document,
+        // The details page the row opens: Receipt Details for a payment, Refund Details for a refund.
+        detailPath: record ? `/student/transactions/${credit ? 'refunds' : 'receipts'}/${record._id}` : null,
         // Every payment and refund has a PDF: the server serves a refunded request's receipt and its refund record.
         downloadRecord: record && (credit ? record.settlementStatus === 'Refunded' : PDF_STATUSES.includes(record.settlementStatus)) ? record : null,
       };
@@ -150,6 +152,7 @@ export default function TransactionsPage() {
       balanceAfter: balanceAt(record.settledAt),
       term: record.termName || '',
       document: receiptFromSettlement(record),
+      detailPath: `/student/transactions/receipts/${record._id}`,
       downloadRecord: PDF_STATUSES.includes(record.settlementStatus) ? record : null,
     }));
     return [...walletRows, ...cardRows].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
@@ -235,9 +238,14 @@ export default function TransactionsPage() {
   const activeCount = filters.kind.length + filters.term.length;
   const hasFilters = activeCount > 0 || Boolean(query);
 
+  // A payment row opens Receipt Details, a refund row Refund Details. A wallet transaction with no matching record
+  // has nothing to open.
   const openDocument = (row) => {
-    if (row.document) setReceipt({ document: row.document, downloadable: Boolean(row.downloadRecord) });
+    if (row.detailPath) navigate(row.detailPath);
   };
+
+  // A Deferred row (open or cancelled) opens its details page, like the details views elsewhere in the app.
+  const openDeferral = (row) => navigate(`/student/transactions/deferred/${row._id}`);
 
   // The row's document as a PDF. A refunded request has two: its refund record, and the receipt of the payment.
   const download = async (row) => {
@@ -253,43 +261,20 @@ export default function TransactionsPage() {
     }
   };
 
+  // Set widths, as on the Deferred tab, so spare width is shared instead of all going to one column.
+  // No Status column: a failed payment shows only as Retry in Actions (its gateway reason is not shown here).
   const awaitingColumns = [
-    { key: 'reference', title: 'Reference', nowrap: true, render: (_, req) => requestRef(req._id) },
-    {
-      key: 'courses',
-      title: 'Courses',
-      render: (_, req) => (
-        <div className="wallet-cell">
-          <span>{courseCodes(req) || 'No courses recorded'}</span>
-          <span className="wallet-cell__meta">
-            {[req.term?.name, hoursLabel(req.requestedCreditHours)].filter(Boolean).join(' · ')}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      title: 'Status',
-      render: (_, req) => {
-        const reason = failureReason(req);
-        return (
-          <div className="wallet-cell">
-            {reason
-              ? <StatusText tone="danger">Payment failed</StatusText>
-              : <StatusText tone="pending">Awaiting payment choice</StatusText>}
-            {reason && <span className="wallet-cell__meta">{reason}</span>}
-          </div>
-        );
-      },
-    },
-    { key: 'total', title: 'Total', nowrap: true, render: (_, req) => money(req.itemizedCost?.totalCost) },
+    { key: 'reference', title: 'Reference', nowrap: true, width: '30%', render: (_, req) => requestRef(req._id) },
+    { key: 'hours', title: 'Hours', nowrap: true, width: '22%', render: (_, req) => hoursLabel(req.requestedCreditHours) },
+    { key: 'total', title: 'Total', nowrap: true, width: '24%', render: (_, req) => money(req.itemizedCost?.totalCost) },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
+      width: '24%',
       render: (_, req) => (
-        <button type="button" className="wallet-btn wallet-btn--primary wallet-btn--sm" onClick={() => openPayOrDefer(req)}>
-          {req.settlementStatus === 'Failed' ? 'Retry' : 'Settle'}
+        <button type="button" className="wallet-btn wallet-btn--row" onClick={() => openPayOrDefer(req)}>
+          {req.settlementStatus === 'Failed' ? 'Retry' : 'Pay / Defer'}
         </button>
       ),
     },
@@ -336,27 +321,13 @@ export default function TransactionsPage() {
     { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => renderActions(row) },
   ];
 
+  // Set widths so spare width is shared across the columns (left to the browser, it all went to Reference and
+  // opened a wide gap before Amount). A long reference wraps inside its cell instead of widening the table.
   const deferredColumns = [
-    { key: 'reference', title: 'Reference', nowrap: true },
-    {
-      key: 'courseList',
-      title: 'Courses',
-      render: (value, row) => (
-        <div className="wallet-cell">
-          <span>{value || 'No courses recorded'}</span>
-          <span className="wallet-cell__meta">{[row.term, hoursLabel(row.hours)].filter(Boolean).join(' · ')}</span>
-        </div>
-      ),
-    },
-    { key: 'amount', title: 'Amount', nowrap: true, render: (value) => money(value) },
-    { key: 'date', title: 'Deferred on', nowrap: true, render: (value) => formatDate(value) },
-    {
-      key: 'kind',
-      title: 'Status',
-      nowrap: true,
-      render: (value, row) => <StatusText tone={row.open ? 'pending' : 'muted'}>{value}</StatusText>,
-    },
-    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => renderActions(row) },
+    { key: 'reference', title: 'Reference', width: '40%', render: (value) => <span className="wallet-ref">{value}</span> },
+    { key: 'amount', title: 'Amount', nowrap: true, width: '20%', render: (value) => money(value) },
+    { key: 'date', title: 'Date', nowrap: true, width: '24%', render: (value) => formatDate(value) },
+    { key: 'actions', title: 'Actions', nowrap: true, width: '16%', render: (_, row) => renderActions(row) },
   ];
 
   const emptyMessage = loading
@@ -370,9 +341,9 @@ export default function TransactionsPage() {
           : 'No deferred fees. A fee you defer to your next installment appears here with its confirmation.';
 
   const searchPlaceholder = {
-    awaiting: 'Search by request ID or course, e.g. REQ-000313',
+    awaiting: 'Search by request ID, e.g. REQ-000313',
     transactions: 'Search by request ID, e.g. REQ-000313',
-    deferred: 'Search by reference or course, e.g. DEF-INST',
+    deferred: 'Search by reference, e.g. DEF-INST',
   }[tab];
 
   return (
@@ -469,7 +440,7 @@ export default function TransactionsPage() {
             keyField="_id"
             emptyMessage={emptyMessage}
             onRowClick={openDocument}
-            rowTitle={(row) => (row.document ? `View the ${docName(row)}` : undefined)}
+            rowTitle={(row) => (row.detailPath ? `View the ${docName(row)}` : undefined)}
           />
         )}
 
@@ -479,8 +450,8 @@ export default function TransactionsPage() {
             data={loading ? [] : visibleRows}
             keyField="_id"
             emptyMessage={emptyMessage}
-            onRowClick={openDocument}
-            rowTitle={(row) => (row.document ? `View the ${docName(row)}` : undefined)}
+            onRowClick={openDeferral}
+            rowTitle={(row) => `View deferral ${row.reference}`}
           />
         )}
       </div>
@@ -495,15 +466,6 @@ export default function TransactionsPage() {
         onClear={() => setDraft(EMPTY_FILTERS)}
         canApply={!sameFilters(draft, filters)}
       />
-
-      {receipt && (
-        <PaymentReceipt
-          document={receipt.document}
-          downloadable={receipt.downloadable}
-          isModal
-          onClose={() => setReceipt(null)}
-        />
-      )}
     </section>
   );
 }

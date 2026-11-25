@@ -8,12 +8,6 @@
   gap: 24px;
 }
 
-/* ── Awaiting payment tab: Total (4th column) is right-aligned so the amounts line up. ── */
-.wallet-panel--awaiting .data-table th:nth-child(4),
-.wallet-panel--awaiting .data-table td:nth-child(4) {
-  text-align: right;
-}
-
 /* Two lines in one cell: the value, then muted detail under it. */
 .wallet-cell {
   display: flex;
@@ -99,6 +93,20 @@
   background: #faf3e5;
 }
 
+/* Row action in the Awaiting payment table (Pay / Defer, Retry): outlined like Assign / Reassign on Advisor
+   Assignment (btn--outline btn--sm: 34px, 16px sides), but olive instead of black. */
+.wallet-btn--row {
+  min-height: 34px;
+  padding: 0 16px;
+  border-color: var(--color-primary);
+  background: #ffffff;
+  color: var(--color-primary);
+}
+
+.wallet-btn--row:hover {
+  background: #faf3e5;
+}
+
 .wallet-btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -147,9 +155,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Pay or Defer: the shared payment form in the theme. The top bar names the page, so its own heading is hidden. ── */
+/* ── Pay or Defer: the shared payment form in the theme, full page width like the other account cards.
+   The top bar names the page, so its own heading is hidden. ── */
 .wallet-settle .payment__div-1 {
-  max-width: 720px;
+  padding: 24px;
   border-color: #cdc6b4;
   border-radius: 8px;
   box-shadow: none;
@@ -173,18 +182,7 @@
   border-color: #cdc6b4;
 }
 
-.wallet-settle .payment__option {
-  border-color: #cdc6b4;
-}
-
-.wallet-settle .payment__option:hover {
-  background: #faf3e5;
-}
-
-.wallet-settle .payment__option.is-selected {
-  border-color: #6d5e0f;
-  background: #faf3e5;
-}
+/* Options are plain radio rows with no box (borderless; the hover tint is in Payment.css). */
 
 .wallet-settle .payment__input-1 {
   accent-color: #6d5e0f;
@@ -220,7 +218,7 @@
   background: #faf3e5;
 }
 
-/* Pay now / Confirm deferral: the olive primary. !important overrides the form's inline colours. */
+/* Pay / Continue: the olive primary. !important overrides the form's inline colours. */
 .wallet-settle .payment__button-1 {
   min-width: 160px;
   min-height: 40px;
@@ -364,5 +362,50 @@
 
   .wallet-settle .payment__div-17 > button {
     flex: 1 1 100%;
+  }
+}
+
+/* Deferred tab: a long deferral reference (DEF-INST-...) wraps inside its fixed-width cell. */
+.wallet-ref {
+  overflow-wrap: anywhere;
+}
+
+/* ── Deferred payment details (DeferredDetailsPage): one card with the reference and the Download confirmation icon
+   (or "Cancelled") on one row, then the facts in the shared account grid; the courses table sits under it.
+   Nothing scrolls sideways. ── */
+.wallet-detail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 24px 0;
+}
+
+.wallet-detail__head .acct-identity__name {
+  min-width: 0;
+}
+
+.wallet-detail__head > .icon-btn,
+.wallet-detail__head > .status-text {
+  flex: 0 0 auto;
+}
+
+.wallet-detail__grid {
+  padding: 24px;
+}
+
+.wallet-detail__grid dd {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .wallet-detail__head {
+    padding: 16px 16px 0;
+  }
+
+  /* Two columns even on a phone (the shared grid drops to one), so the five facts take three short rows. */
+  .wallet-detail__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
   }
 }

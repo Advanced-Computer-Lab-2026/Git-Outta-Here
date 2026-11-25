@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import Payment from '../../../components/extraHours/Payment';
 import { needsSettlement, useWalletData } from './walletData';
@@ -7,8 +7,9 @@ import '../../../components/common/ProfileView/AccountProfileView.css';
 import './wallet.css';
 
 /**
- * Pay or Defer (Req 90-93), opened from the Awaiting payment tab of Payments, the only place a fee is paid or deferred. One page holds the three options so the student
- * compares them side by side: wallet, sandbox card gateway, or next installment (confirmed in a dialog).
+ * Pay or Defer (Req 90-93), opened from the Awaiting payment tab of Payments, the only place a fee is paid or deferred.
+ * Two screens beside a fee summary: first add to next installment (confirmed in a dialog) or pay now; then, for a
+ * payment only, wallet or card (?step=pay). Nothing is chosen at first and the card fields start empty.
  * A declined card keeps the student here with a Retry. Success returns to the Receipts tab of Payments with the
  * receipt or deferral confirmation open.
  */
@@ -16,15 +17,24 @@ export default function PayOrDeferPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const defaultCardholder = user?.fullName || user?.name || '';
   const { loading, error, wallet, requests, reload } = useWalletData({ studentId: user?.studentId, ready: !authLoading });
-  const [cardData, setCardData] = useState({ cardholderName: '', cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
+  const [cardData, setCardData] = useState({ cardholderName: '', cardNumber: '', expiry: '', cvv: '', settleChoice: null, selectedMethod: null });
 
   const request = requests.find((item) => item._id === id);
 
   // Cancel goes back to where the student came from (the Awaiting payment tab in normal use).
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/student/transactions'));
+
+  // Two screens in the URL (?step=pay for the payment method), so the browser Back button steps back too.
+  // Continue pushes the payment screen; Back pops it when it was pushed from here, and replaces it otherwise.
+  const step = searchParams.get('step') === 'pay' ? 'pay' : 'settle';
+  const changeStep = (next) => {
+    if (next === 'pay') setSearchParams({ step: 'pay' }, { state: { fromSettle: true } });
+    else if (location.state?.fromSettle) navigate(-1);
+    else setSearchParams({}, { replace: true });
+  };
 
   if (loading) {
     return <section className="acct-page wallet-page"><p className="wallet-state">Loading the fee…</p></section>;
@@ -51,8 +61,10 @@ export default function PayOrDeferPage() {
         key={request._id}
         request={request}
         walletBalance={wallet?.balance ?? 0}
-        persistedCardData={{ ...cardData, cardholderName: cardData.cardholderName || defaultCardholder }}
+        persistedCardData={cardData}
         onCardDataChange={setCardData}
+        step={step}
+        onStepChange={changeStep}
         onBack={goBack}
         confirmDeferral
         onSettlementComplete={() => navigate('/student/transactions?tab=transactions',{ replace: true, state: { settledId: request._id } })}
