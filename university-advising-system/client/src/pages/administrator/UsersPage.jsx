@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
@@ -160,28 +161,23 @@ export default function UsersPage() {
         </div>
         <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-role-filter">Role:</label>
-          <select
+          <Dropdown
             id="user-role-filter"
+            ariaLabel="Role"
+            options={[{ value: '', label: 'All' }, ...roles.map((role) => ({ value: role, label: formatRole(role) }))]}
             value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value)}
-          >
-            <option value="">All</option>
-            {roles.map((role) => (
-              <option key={role} value={role}>{formatRole(role)}</option>
-            ))}
-          </select>
+            onChange={setRoleFilter}
+          />
         </div>
         <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-status-filter">Status:</label>
-          <select
+          <Dropdown
             id="user-status-filter"
+            ariaLabel="Status"
+            options={[{ value: '', label: 'All' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]}
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">All</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+            onChange={setStatusFilter}
+          />
         </div>
       </section>
 

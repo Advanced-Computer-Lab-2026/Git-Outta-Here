@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Modal from '../../components/common/Modal/Modal';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { DAYS, SCHEDULE_SLOTS, getSlotNumber } from './CourseSlotSchedule';
 
 const SLOT_TYPES = [
@@ -404,18 +405,14 @@ export default function SlotFormModal({
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.day}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-day-select"
+              ariaLabel="Day"
+              options={DAYS.map((dayName) => ({ value: dayName, label: dayName }))}
               value={formData.day}
-              onChange={(e) => handleSelectDay(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.day ? ' is-invalid' : ''}`}
-            >
-              {DAYS.map((dayName) => (
-                <option key={dayName} value={dayName}>
-                  {dayName}
-                </option>
-              ))}
-            </select>
+              onChange={handleSelectDay}
+              className={fieldErrors.day ? 'is-invalid' : ''}
+            />
           </div>
 
           <div className="admin-slot-modal__filter-section">
@@ -425,22 +422,17 @@ export default function SlotFormModal({
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.slot}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-time-select"
-              value={getSlotNumber(formData)}
-              onChange={(e) => {
-                const selectedNum = Number(e.target.value);
-                const match = SCHEDULE_SLOTS.find((s) => s.slotNum === selectedNum);
+              ariaLabel="Time slot"
+              options={SCHEDULE_SLOTS.map((slot) => ({ value: String(slot.slotNum), label: slot.label }))}
+              value={String(getSlotNumber(formData) ?? '')}
+              onChange={(next) => {
+                const match = SCHEDULE_SLOTS.find((slot) => slot.slotNum === Number(next));
                 if (match) handleSelectSlot(match);
               }}
-              className={`admin-slot-modal__filter-input${fieldErrors.slot ? ' is-invalid' : ''}`}
-            >
-              {SCHEDULE_SLOTS.map((s) => (
-                <option key={s.slotNum} value={s.slotNum}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+              className={fieldErrors.slot ? 'is-invalid' : ''}
+            />
           </div>
         </div>
 
@@ -453,21 +445,17 @@ export default function SlotFormModal({
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.type}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-type-select"
-              value={formData.type}
-              onChange={(e) => handleSelectType(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.type ? ' is-invalid' : ''}`}
-            >
-              {SLOT_TYPES.map((t) => {
+              ariaLabel="Type"
+              options={SLOT_TYPES.map((t) => {
                 const status = getTypeStatus(t.value);
-                return (
-                  <option key={t.value} value={t.value} disabled={status.disabled}>
-                    {t.label}{status.disabled && status.reason ? ` (${status.reason})` : ''}
-                  </option>
-                );
+                return { value: t.value, label: `${t.label}${status.disabled && status.reason ? ` (${status.reason})` : ''}`, disabled: status.disabled };
               })}
-            </select>
+              value={formData.type}
+              onChange={handleSelectType}
+              className={fieldErrors.type ? 'is-invalid' : ''}
+            />
           </div>
 
           <div className="admin-slot-modal__filter-section">
@@ -477,21 +465,17 @@ export default function SlotFormModal({
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.groupNumber}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-group-select"
-              value={formData.groupNumber}
-              onChange={(e) => handleSelectGroup(Number(e.target.value))}
-              className={`admin-slot-modal__filter-input${fieldErrors.groupNumber ? ' is-invalid' : ''}`}
-            >
-              {allowedGroups.map((gNum) => {
+              ariaLabel="Group"
+              options={allowedGroups.map((gNum) => {
                 const status = getGroupStatus(gNum);
-                return (
-                  <option key={gNum} value={gNum} disabled={status.disabled}>
-                    Group {gNum}{status.disabled && status.reason ? ` (${status.reason})` : ''}
-                  </option>
-                );
+                return { value: String(gNum), label: `Group ${gNum}${status.disabled && status.reason ? ` (${status.reason})` : ''}`, disabled: status.disabled };
               })}
-            </select>
+              value={String(formData.groupNumber ?? '')}
+              onChange={(next) => handleSelectGroup(Number(next))}
+              className={fieldErrors.groupNumber ? 'is-invalid' : ''}
+            />
           </div>
         </div>
 
@@ -504,19 +488,17 @@ export default function SlotFormModal({
             )}
           </div>
           {availableInstructors.length > 0 ? (
-            <select
+            <Dropdown
               id="slot-instructor-select"
-              value={formData.instructor}
-              onChange={(e) => handleSelectInstructor(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.instructor ? ' is-invalid' : ''}`}
-            >
-              <option value="">Select Instructor</option>
-              {availableInstructors.map((instName) => (
-                <option key={instName} value={instName}>
-                  {instName}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Instructor"
+              options={availableInstructors.map((instName) => ({ value: instName, label: instName }))}
+              value={formData.instructor || ''}
+              onChange={handleSelectInstructor}
+              placeholder="Select Instructor"
+              noun="instructors"
+              clearable
+              className={fieldErrors.instructor ? 'is-invalid' : ''}
+            />
           ) : (
             <div className="admin-slot-modal__filter-empty">No instructors assigned to this course offering</div>
           )}

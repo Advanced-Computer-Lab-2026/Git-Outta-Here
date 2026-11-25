@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
 import Table from '../../components/common/Table/Table';
@@ -252,15 +253,13 @@ export default function AdvisorsPage() {
           </div>
           <div className="filter-bar__field filter-bar__field--fixed">
             <label htmlFor="advisor-status-filter">Status:</label>
-            <select
+            <Dropdown
               id="advisor-status-filter"
+              ariaLabel="Status"
+              options={[{ value: '', label: 'All' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]}
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+              onChange={setStatusFilter}
+            />
           </div>
         </section>
 

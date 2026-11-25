@@ -42,7 +42,7 @@ All routes pass `authMiddleware`; `roleMiddleware` is applied as shown.
 - `getSettlementDocument`, `downloadSettlementDocumentPDF`, `getRequestHistory` (Req. 94, 95): financial document and decision timeline (`buildDecisionTimeline`). A receipt names the payment method as "Wallet" or "Card ending 4242" (the last four digits only, no brand or gateway name). The PDF route also serves a refunded request: `?document=refund` (default) streams the refund record through `createRefundRecordPDF`, `?document=receipt` the original payment receipt.
 
 #### `paymentController.js`
-`downloadReceiptPDF` builds the receipt data and streams it through `utils/receiptPdf.js` (university logo at the top right via `utils/pdfLogo.js`; and the black, red and gold stripe across the top of the page via `drawStripe`).
+`downloadReceiptPDF` builds the receipt data and streams it through `utils/receiptPdf.js` (university logo at the top right via `utils/pdfLogo.js`; and the black, red and gold stripe across the top of the page via `drawStripe`). The receipt and the deferred-payment confirmation share the layout of the on-screen receipt (`PaymentReceipt.jsx`): title and issuer with the logo, the student on the left with the reference on the line of the name and the date on the line of the ID and major, a table of course lines (No., Description, Hours, Rate, Total), a note on the left, and the settlement, term and a dark Total bar on the right, then a thank-you line. The deferred confirmation still says once that it is not a paid receipt.
 
 #### `deferredChargeController.js`
 `getMyDeferredCharges` (outstanding charges of the student), `getAllDeferredCharges` (staff list), `downloadConfirmationPDF` (confirmation PDF via `utils/receiptPdf.js`).

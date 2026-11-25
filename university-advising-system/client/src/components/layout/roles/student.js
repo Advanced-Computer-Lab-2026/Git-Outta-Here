@@ -54,6 +54,13 @@ function getPageTitle(pathname) {
   if (pathname === '/student/profile') return 'My Profile';
   if (pathname === '/student/notifications') return 'Notifications';
   if (pathname === '/student/schedule') return 'My Weekly Schedule';
+  if (pathname === '/student/academic-records') return 'My Academic Records';
+  if (pathname === '/student/preferences') return 'Scheduling Preferences';
+  if (pathname === '/student/graduation') return 'Graduation Plan';
+  if (pathname === '/student/extra-hours') return 'Extra Hours Financials';
+  if (pathname === '/student/schedule-history') return 'Schedule History';
+  if (/^\/student\/schedule-history\/[^/]+$/.test(pathname)) return 'Schedule History Details';
+  if (/^\/student\/slot-changes\/[^/]+$/.test(pathname)) return 'Slot Change Request Details';
   if (/^\/student\/registered-courses\/[^/]+/.test(pathname)) return 'Registered Course Details';
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
   if (pathname === '/student/swaps') return 'Schedule Swap Requests';
@@ -65,13 +72,22 @@ function getPageTitle(pathname) {
 
 const isAdvising = (user) => user?.studentType === 'ADVISING';
 
+// Graduation plans (Reqs. 103-115) exist for senior students only: semester 9 or higher, or an advising reason of Graduation (the advisor's Eligible students rule).
+const isGraduationEligible = (user) => Number(user?.currentSemester) >= 9 || user?.advisingReason === 'Graduation';
+
 const studentShellConfig = {
   role: 'student',
   roleLabel: 'Student',
   homePath: '/student/dashboard',
   profilePath: '/student/profile',
-  getNavigationGroups: (user) => (isAdvising(user) ? advisingNavigationGroups : normalNavigationGroups),
+  getNavigationGroups: (user) => {
+    if (!isAdvising(user)) return normalNavigationGroups;
+    if (isGraduationEligible(user)) return advisingNavigationGroups;
+    return advisingNavigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => item.to !== '/student/graduation') }));
+  },
   isItemActive: (pathname, item) => {
+    // The schedule history (and a slot change request opened from it) is opened from the weekly schedule card, so Weekly Schedule stays highlighted.
+    if (pathname.startsWith('/student/slot-changes') || pathname.startsWith('/student/schedule-history')) return item.to === '/student/schedule';
     if (item.to === '/student/dashboard') return pathname === '/student/dashboard';
     // Pay or Defer is opened from Payments, so Payments stays highlighted there.
     if (item.to === '/student/transactions' && pathname.startsWith('/student/awaiting-payments/')) return true;

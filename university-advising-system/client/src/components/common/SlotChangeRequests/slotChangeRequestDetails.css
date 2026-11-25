@@ -116,6 +116,12 @@
 }
 
 /* Full / timetable clash: dimmed, not clickable. */
+/* The student's read-only view: nothing reacts to the pointer. */
+.admin-slot-schedule__card.is-static {
+  pointer-events: none;
+  cursor: default;
+}
+
 .admin-slot-schedule__card.is-blocked-slot {
   opacity: 0.6;
   cursor: not-allowed;

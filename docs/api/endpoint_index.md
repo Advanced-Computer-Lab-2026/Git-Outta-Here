@@ -187,6 +187,7 @@ Details: [requests.md](requests.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
+| GET | `/api/slot-changes/my-requests/:id` | STUDENT | service `getRequestDetails` (a student opens only their own request; otherwise 404) |
 | GET | `/api/slot-changes/advising-requests` | ADVISOR, COORDINATOR | `listAdvisingRequests` |
 | GET | `/api/slot-changes/advising-requests/:id` | ADVISOR, COORDINATOR | `inline handler` |
 | POST | `/api/slot-changes/advising-requests/:id/decision` | ADVISOR, COORDINATOR | `inline handler` |
@@ -299,6 +300,8 @@ Details: [activities.md](activities.md)
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
+| GET | `/api/activity/my-history` | STUDENT | `getMyHistory` (own processing and reopening entries, newest first, without snapshots) |
+| GET | `/api/activity/my-history/:activityId` | STUDENT | `getMyHistoryEntry` (own entry with the schedule snapshot; another student's entry is 404) |
 | GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR, ADVISOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
 | POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |

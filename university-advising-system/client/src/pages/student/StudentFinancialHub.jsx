@@ -7,10 +7,16 @@ import api from '../../services/api';
 import extraHoursService from '../../services/extraHoursService';
 import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
-import { AdminCard, StateBlock } from '../../components/administrator/ui';
+import Table from '../../components/common/Table/Table';
+import StatusText from '../../components/common/StatusText/StatusText';
+import { FinancialRecordHistory, HistoryIcon } from '../../components/common/ExtraHours/ExtraHoursFinancialsView';
+import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import '../administrator/adminStudents.css';
 import '../../components/common/ExtraHours/extraHours.css';
 import '../../components/common/ProfileView/ProfileView.css';
+import '../../components/common/ProfileView/AccountProfileView.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
+import '../../components/common/ExtraHours/extraHoursFinancials.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
 import '../../components/common/SlotChangeRequests/slotChangeStatus.css';
 import '../../components/common/ExtraHours/extraHoursRequestDetails.css';
@@ -20,19 +26,24 @@ import { useSessionState } from '../../hooks/useSessionState';
 // Coordinator decision label + tone (same wording as the advisor / coordinator pages).
 const DECISION_DISPLAY = {
   PENDING: { label: 'Pending', tone: 'pending' },
-  APPROVED: { label: 'Accepted', tone: 'approved' },
-  REJECTED: { label: 'Rejected', tone: 'rejected' },
-  WITHDRAWN: { label: 'Withdrawn', tone: 'withdrawn' },
-  CANCELLED: { label: 'Withdrawn', tone: 'withdrawn' },
+  APPROVED: { label: 'Accepted', tone: 'active' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
+  CANCELLED: { label: 'Withdrawn', tone: 'danger' },
 };
+
+const DETAIL_TABS = [['request', 'Request details'], ['courses', 'Requested courses']];
+
+// StatusText tones for the list: done is green, waiting is olive, rejected is red, the rest is grey.
+const LIST_TONES = { approved: 'active', pending: 'pending', rejected: 'danger', withdrawn: 'muted' };
 
 const SETTLEMENT_TONES = {
   'Awaiting Payment Choice': 'pending',
-  Paid: 'approved',
-  'Deferred to Next Installment': 'rejected',
-  Failed: 'rejected',
-  Cancelled: 'withdrawn',
-  Refunded: 'withdrawn',
+  Paid: 'active',
+  'Deferred to Next Installment': 'pending',
+  Failed: 'danger',
+  Cancelled: 'muted',
+  Refunded: 'muted',
 };
 
 function titleCase(value) {
@@ -44,9 +55,9 @@ function titleCase(value) {
 
 function DetailField({ label, value, className = '' }) {
   return (
-    <div className={`profile-dossier__field ${className}`.trim()}>
-      <dt className="profile-dossier__label">{label}</dt>
-      <dd className="profile-dossier__value">{value || '—'}</dd>
+    <div className={`acct-field ${className}`.trim()}>
+      <dt className="acct-label">{label}</dt>
+      <dd className="acct-value">{value || '—'}</dd>
     </div>
   );
 }
@@ -74,6 +85,7 @@ export default function StudentFinancialHub({ mode }) {
   const [docModalError, setDocModalError] = useState(null);
   const [recordFilter, setRecordFilter] = useSessionState('student:financial:records', 'ALL');
   const [extraHoursFilter, setExtraHoursFilter] = useSessionState('student:financial:extraHours', 'ALL');
+  const [detailTab, setDetailTab] = useState('request');
 
   // `loading` starts true, so only the first load shows the loading state; later refreshes update silently.
   // A request that fails is recorded in `failed` so the page shows an error instead of "no data".
@@ -164,6 +176,7 @@ export default function StudentFinancialHub({ mode }) {
   // The request details page is also a real history entry (?request=<request id>), so Back returns to the list.
   const detailsId = searchParams.get('request');
   const detailsRequest = detailsId ? requests.find((r) => r._id === detailsId) || null : null;
+  usePageTitleSuffix(detailsRequest ? requestRef(detailsRequest._id) : '');
   const openDetails = (req) => {
     setDetailsPdfError(null);
     navigate(`${location.pathname}?request=${req._id}`);
@@ -297,7 +310,7 @@ export default function StudentFinancialHub({ mode }) {
   // Status shown on the list rows and the details header (dot + label, like the other request pages).
   const getRequestDisplay = (req) => {
     if (req.settlementStatus === 'Paid') return { label: 'Paid', tone: 'approved' };
-    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', tone: 'rejected' };
+    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', tone: 'pending' };
     if (req.settlementStatus === 'Refunded') return { label: 'Refunded', tone: 'withdrawn' };
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', tone: 'pending' };
     if (req.status === 'PENDING') return { label: 'Under Review', tone: 'pending' };
@@ -326,21 +339,10 @@ export default function StudentFinancialHub({ mode }) {
       : { title: 'No extra hours requests found.', body: 'When your advisor requests extra hours for you, they appear here.' };
 
   // =========================================================
-  // EXTRA HOURS REQUESTS: list + details (the Pay or Defer page
-  // below still renders through the shared layout).
+  // EXTRA HOURS REQUESTS: list + details. Pay / Defer opens the Pay or Defer page.
   // =========================================================
-  // Paying and deferring happen only on Awaiting Payments (/student/awaiting-payments).
+  // Paying and deferring happen only on Payments (Pay or Defer, /student/awaiting-payments/:id).
   if (isExtraHours) {
-    const statusChip = (req) => {
-      const status = getRequestDisplay(req);
-      return (
-        <span className={`slot-change-status is-${status.tone}`}>
-          <span aria-hidden="true"/>
-          {status.label}
-        </span>
-      );
-    };
-
     const receiptModal = activeDocumentModal && (
       <PaymentReceipt
         document={activeDocumentModal}
@@ -356,220 +358,201 @@ export default function StudentFinancialHub({ mode }) {
     if (detailsId) {
       if (!detailsRequest) {
         return (
-          <div className="admin-students">
-            <header className="admin-students__heading">
-              <p>Financials &amp; Fees</p>
-              <h2>Extra Hours Requests Details</h2>
-            </header>
-            <StateBlock as="p">
-              {loading ? 'Loading extra hours request…' : 'Extra hours request not found.'}
-            </StateBlock>
-          </div>
+          <section className="acct-page">
+            <div className="eh-financials__state">{loading ? 'Loading extra hours request…' : 'Extra hours request not found.'}</div>
+          </section>
         );
       }
 
       const req = detailsRequest;
-      const termName = req.term?.name || 'Current Term';
+
+      // The status and decision history is its own page (?view=history), the same as the Coordinator's.
+      if (searchParams.get('view') === 'history') return <FinancialRecordHistory record={req} />;
+
       const hours = Number(req.requestedCreditHours) || 0;
       const lines = courseLines(req);
       const decision = DECISION_DISPLAY[req.status] || { label: titleCase(req.status) || 'Pending', tone: 'pending' };
-      const settlementTone = SETTLEMENT_TONES[req.settlementStatus] || 'pending';
+      const settlement = req.settlementStatus || '-';
       const awaiting = isAwaitingPayment(req);
       // Refunded requests have no receipt to download, so the button is hidden.
       const canDownload = ['Paid', 'Deferred to Next Installment'].includes(req.settlementStatus);
 
       return (
-        <div className="admin-students student-eh__details">
-          <div className="student-eh__heading-row">
-            <header className="admin-students__heading">
-              <p>Financials &amp; Fees</p>
-              <h2>Extra Hours Requests Details</h2>
-            </header>
+        <section className="acct-page">
+          <article className="acct-card student-eh__card">
             {canDownload && (
               <button
                 type="button"
-                className="btn btn--secondary student-eh__action"
+                className="icon-btn icon-btn--outlined student-eh__download"
+                title={req.settlementStatus === 'Paid' ? 'Download receipt' : 'Download confirmation'}
+                aria-label={req.settlementStatus === 'Paid' ? 'Download the payment receipt' : 'Download the deferral confirmation'}
                 onClick={() => handleDownloadRequestPdf(req)}
                 disabled={downloadingDetailsPdf}
               >
                 <DownloadIcon />
               </button>
             )}
-          </div>
-
-          {detailsPdfError && <div className="admin-students__error" role="alert">{detailsPdfError}</div>}
-
-          <AdminCard className="slot-details__card">
-            <div className="slot-details__header">
-              <div>
-                <p className="slot-details__eyebrow">Extra Hours Request</p>
-                <h2>{termName} Overload</h2>
-              </div>
-              <div className="profile-dossier__chips">{statusChip(req)}</div>
+            <div className="acct-tabs" role="tablist" aria-label="Request sections">
+              {DETAIL_TABS.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  id={`eh-tab-${key}`}
+                  aria-selected={detailTab === key}
+                  aria-controls="eh-tabpanel"
+                  tabIndex={detailTab === key ? 0 : -1}
+                  className={`acct-tab${detailTab === key ? ' is-active' : ''}`}
+                  onClick={() => setDetailTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <div className="profile-dossier__section">
-              <dl className="profile-dossier__grid slot-details__fields eh-details__fields">
-                <DetailField label="Reference Number" value={requestRef(req._id)}/>
-                <DetailField label="Requested Hours" value={`${hours} ${hours === 1 ? 'Hour' : 'Hours'}`} />
-                <DetailField label="Submitted At" value={formatDate(req.createdAt, true)}/>
-                <DetailField
-                  label="Coordinator Decision"
-                  value={(
-                    <span className={`slot-change-status is-${decision.tone}`}>
-                      <span aria-hidden="true"/>
-                      {decision.label}
-                    </span>
-                  )}
-                />
-                <DetailField
-                  label="Settlement Status"
-                  value={(
-                    <span className={`slot-change-status is-${settlementTone}`}>
-                      <span aria-hidden="true"/>
-                      {req.settlementStatus || '-'}
-                    </span>
-                  )}
-                />
-                <DetailField label="Settlement Option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')}/>
-                {req.status !== 'PENDING' && req.coordinatorResponse && (
-                  <DetailField
-                    label="Response Note"
-                    value={req.coordinatorResponse}
-                    className="slot-details__note-field"
-                  />
-                )}
-              </dl>
-            </div>
-          </AdminCard>
 
-          <AdminCard className="slot-details__card">
-            <header className="slot-details__header">
-              <div>
-                <p className="slot-details__eyebrow">Payment</p>
-                <h2>Requested courses</h2>
-              </div>
-            </header>
-            <div className="eh-details__receipt">
-              {lines.length === 0 ? (
-                <p className="slot-details__missing">No requested courses recorded.</p>
-              ) : (
-                lines.map((line) => (
-                  <div key={line.code} className="eh-details__receipt-row">
-                    <div className="eh-details__receipt-item">
-                      <strong>{line.code}</strong>
-                      {line.name && <span>{line.name}</span>}
-                      <span>
-                        {line.isRepeated ? 'Repeated course' : 'New course'} • {line.hours} {line.hours === 1 ? 'Hour' : 'Hours'} × EGP {Number(line.rate).toLocaleString()}
-                      </span>
-                    </div>
-                    <span className="eh-details__receipt-amount">EGP {Number(line.subtotal).toLocaleString()}</span>
-                  </div>
-                ))
+            <div id="eh-tabpanel" role="tabpanel" aria-labelledby={`eh-tab-${detailTab}`} className="acct-panel eh-financials__panel">
+              {detailTab === 'request' && (
+                <dl className="acct-grid">
+                  <DetailField label="Term" value={req.term?.name || 'Current Term'} />
+                  <DetailField label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
+                  <DetailField label="Coordinator decision" value={<span className={`acct-status acct-status--${decision.tone}`}>{decision.label}</span>} />
+                  <DetailField label="Settlement status" value={<span className={`acct-status acct-status--${SETTLEMENT_TONES[req.settlementStatus] || 'pending'}`}>{settlement}</span>} />
+                  <DetailField label="Settlement option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')} />
+                  <DetailField label="Submitted at" value={formatDate(req.createdAt, true)} />
+                  {req.status !== 'PENDING' && req.coordinatorResponse && (
+                    <>
+                      <div className="slot-request__rule" role="separator" />
+                      <DetailField label="Response note" value={req.coordinatorResponse} className="slot-request__wide" />
+                    </>
+                  )}
+                </dl>
               )}
-              <div className="eh-details__receipt-row eh-details__receipt-total">
-                <span>Total ({hours} {hours === 1 ? 'Hour' : 'Hours'})</span>
-                <span className="eh-details__receipt-amount">EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</span>
-              </div>
-            </div>
-          </AdminCard>
 
-          <AdminCard className="slot-details__card">
-            <header className="slot-details__header">
-              <div>
-                <p className="slot-details__eyebrow">History</p>
-                <h2>Decision and status history</h2>
-              </div>
-            </header>
-            <div className="eh-details__history">
-              <ExtraHoursDecisionHistory
-                isModal={false}
-                requestId={req._id}
-                request={req}
-                userRole="STUDENT"
-                hideHeading
-                newestFirst
-                actorInTitle
-              />
+              {detailTab === 'courses' && (
+                <>
+                  <button
+                    type="button"
+                    className="icon-btn eh-financials__history-btn"
+                    title="View history"
+                    aria-label="View the status and decision history of this request"
+                    onClick={() => navigate(`${location.pathname}?request=${req._id}&view=history`)}
+                  >
+                    <HistoryIcon />
+                  </button>
+                  {lines.length === 0 ? (
+                    <p className="eh-financials__empty">No requested courses recorded.</p>
+                  ) : (
+                    <Table
+                      columns={[
+                        { title: 'Course', key: 'course', nowrap: true },
+                        { title: 'Name', key: 'name' },
+                        { title: 'Course Type', key: 'type', nowrap: true },
+                        { title: 'Hours', key: 'hours', nowrap: true },
+                        { title: 'Price per hour', key: 'rate', nowrap: true },
+                        { title: 'Subtotal', key: 'amount', nowrap: true, minWidth: 160 }, // room for the history icon at the right edge
+                      ]}
+                      data={[
+                        ...lines.map((line) => ({
+                          key: line.code,
+                          course: line.code,
+                          name: line.name || '—',
+                          type: line.isRepeated ? 'Repeated' : 'New',
+                          hours: line.hours,
+                          rate: `EGP ${Number(line.rate).toLocaleString()}`,
+                          amount: `EGP ${Number(line.subtotal).toLocaleString()}`,
+                        })),
+                        { key: 'total', course: 'Total', name: '', type: '', hours, rate: '', amount: `EGP ${(req.itemizedCost?.totalCost || 0).toLocaleString()}`, isTotal: true },
+                      ]}
+                      keyField="key"
+                      className="eh-financials__receipt"
+                      rowClassName={(row) => (row.isTotal ? 'is-total' : '')}
+                    />
+                  )}
+                </>
+              )}
             </div>
-          </AdminCard>
 
+            {(awaiting || detailsPdfError) && (
+              <div className="student-eh__card-footer">
+                {detailsPdfError && <p className="student-eh__error" role="alert">{detailsPdfError}</p>}
+                <div className="slot-request__actions">
+                  {awaiting && (
+                    <button type="button" className="slot-request__btn slot-request__btn--primary" onClick={() => navigate(`/student/awaiting-payments/${req._id}`)}>
+                      Pay / Defer
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </article>
           {receiptModal}
-        </div>
+        </section>
       );
     }
 
     // ---------- List view ----------
-    return (
-      <div className="admin-students">
-        <header className="admin-students__heading">
-          <p>Financials &amp; Fees</p>
-          <h2>Extra Hours Financials</h2>
-        </header>
+    const columns = [
+      { key: 'ref', title: 'Request', nowrap: true, width: '14%' },
+      { key: 'term', title: 'Term', nowrap: true, width: '16%' },
+      { key: 'courses', title: 'Courses' },
+      { key: 'hours', title: 'Hours', nowrap: true, width: '9%' },
+      { key: 'amount', title: 'Total Cost', nowrap: true, width: '14%' },
+      { key: 'status', title: 'Status', nowrap: true, width: '18%', render: (value) => <StatusText tone={value.tone}>{value.label}</StatusText> },
+      { key: 'date', title: 'Submitted', nowrap: true, width: '13%' },
+    ];
+    const rows = sortedExtraHoursRequests.map((req) => {
+      const lines = courseLines(req);
+      const display = getRequestDisplay(req);
+      return {
+        id: req._id,
+        ref: requestRef(req._id),
+        term: req.term?.name || 'Current Term',
+        courses: lines.length ? lines.map((line) => line.code).join(', ') : '—',
+        hours: Number(req.requestedCreditHours) || 0,
+        amount: `EGP ${(req.itemizedCost?.totalCost || 0).toLocaleString()}`,
+        status: { label: display.label, tone: LIST_TONES[display.tone] || 'muted' },
+        date: formatDate(req.createdAt),
+      };
+    });
 
+    return (
+      <div className="student-eh">
         {(error || loadError) && (
-          <div className="admin-students__error" role="alert">{error || loadError}</div>
+          <div className="slot-request__state" role="alert">
+            <p>{error || loadError}</p>
+            <button type="button" className="slot-request__btn slot-request__btn--primary" onClick={fetchData}>Try Again</button>
+          </div>
         )}
 
-        <div className="content-section-box student-financial-hub__div-1">
-          <div className="student-eh__filters">
-            {[
-              { key: 'ALL', label: 'All' },
-              { key: 'PENDING', label: 'Action Required' },
-              { key: 'SETTLED', label: 'Settled' }
-            ].map((filterOption) => (
-              <button
-                key={filterOption.key}
-                type="button"
-                className={`chip${extraHoursFilter === filterOption.key ? ' is-active' : ''} student-financial-hub__button-1`}
-                
-                onClick={() => setExtraHoursFilter(filterOption.key)}
-              >
-                {loading ? filterOption.label : `${filterOption.label} (${extraHoursCounts[filterOption.key]})`}
-              </button>
-            ))}
-          </div>
-
-          {loading ? (
-            <div className="admin-students__loading">Loading extra hours requests...</div>
-          ) : sortedExtraHoursRequests.length === 0 ? (
-            <div className="admin-students__empty">
-              {failed.requests ? "Couldn't load your requests." : emptyState.title}
-            </div>
-          ) : (
-            <div className="student-eh__list">
-              {sortedExtraHoursRequests.map((req) => {
-                const lines = courseLines(req);
-                const hours = Number(req.requestedCreditHours) || 0;
-                const courseSummary = lines.length
-                  ? lines.map((line) => line.code).join(' • ')
-                  : 'No courses recorded';
-                return (
-                  <button
-                    key={req._id}
-                    type="button"
-                    className="student-eh__row"
-                    onClick={() => openDetails(req)}
-                    aria-label={`Open details for ${req.term?.name || 'Current Term'} overload request ${requestRef(req._id)}`}
-                  >
-                    <div className="student-eh__row-line">
-                      <span className="student-eh__row-title">
-                        {req.term?.name || 'Current Term'} Overload . {requestRef(req._id)}
-                        {statusChip(req)}
-                      </span>
-                      <span className="student-eh__row-date">{formatDate(req.createdAt)}</span>
-                    </div>
-                    <div className="student-eh__row-line student-eh__row-line--body">
-                      <span className="student-eh__row-meta">
-                        {courseSummary} • {hours} {hours === 1 ? 'Hour' : 'Hours'}
-                      </span>
-                      <span className="student-eh__amount">EGP {(req.itemizedCost?.totalCost || 0).toLocaleString()}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        <div className="student-eh__filters" role="group" aria-label="Filter extra hours requests">
+          {[
+            { key: 'ALL', label: 'All' },
+            { key: 'PENDING', label: 'Action Required' },
+            { key: 'SETTLED', label: 'Settled' },
+          ].map((filterOption) => (
+            <button
+              key={filterOption.key}
+              type="button"
+              className={`chip${extraHoursFilter === filterOption.key ? ' is-active' : ''}`}
+              aria-pressed={extraHoursFilter === filterOption.key}
+              onClick={() => setExtraHoursFilter(filterOption.key)}
+            >
+              {loading ? filterOption.label : `${filterOption.label} (${extraHoursCounts[filterOption.key]})`}
+            </button>
+          ))}
         </div>
+
+        {loading ? (
+          <div className="eh-financials__state">Loading extra hours requests…</div>
+        ) : (
+          <Table
+            columns={columns}
+            data={rows}
+            keyField="id"
+            onRowClick={(row) => openDetails({ _id: row.id })}
+            emptyMessage={failed.requests ? "Couldn't load your requests." : emptyState.title}
+          />
+        )}
 
         {receiptModal}
       </div>
@@ -577,7 +560,7 @@ export default function StudentFinancialHub({ mode }) {
   }
 
   return (
-    <div className="student-financial-hub__div-2">
+    <div className={`student-financial-hub__div-2${isExtraHours ? ' student-eh__pay' : ''}`}>
       <style>{`
         .nav-tab-item {
           flex: 1;
@@ -627,8 +610,8 @@ export default function StudentFinancialHub({ mode }) {
         }
       `}</style>
 
-      {/* Page Header: Single Unified Header */}
-      <div className="student-financial-hub__div-3">
+      {/* Page Header (Wallet only: the Extra Hours pages have their name in the top bar) */}
+      {!isExtraHours && (      <div className="student-financial-hub__div-3">
         <div>
           <p className="student-financial-hub__p-1">Financials &amp; Fees</p>
           <h1 className="student-financial-hub__h1-1">
@@ -643,7 +626,7 @@ export default function StudentFinancialHub({ mode }) {
           )}
         </div>
 
-      </div>
+      </div>)}
 
       {/* Error state: what failed and how to recover */}
       {(error || loadError) && (

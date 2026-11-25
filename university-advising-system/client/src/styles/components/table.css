@@ -17,6 +17,11 @@
   background: var(--color-surface);
 }
 
+/* Fixed layout (columns with a width): the widths decide the columns, not the content, so stacked tables align. */
+.data-table__table--fixed {
+  table-layout: fixed;
+}
+
 .data-table__table {
   width: 100%;
   min-width: var(--table-min-width, auto);

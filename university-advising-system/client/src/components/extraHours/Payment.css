@@ -293,3 +293,70 @@
   padding: 13px 17px;
   background: #faf9f5;
 }
+
+/* ── Redesign: the account card look (8px radius, no shadow, olive controls, theme colours) ── */
+.payment__div-1 {
+  border-color: #cdc6b4;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.payment__h2-1 {
+  font-size: 18px;
+  color: #1e1b13;
+  letter-spacing: 0;
+}
+
+.payment__div-2,
+.payment__span-2,
+.payment__option-hint {
+  color: #7c7767;
+}
+
+.payment__div-3,
+.payment__div-4,
+.payment__div-7,
+.payment__div-17 {
+  border-color: #e8e6e0;
+}
+
+.payment__option {
+  border-color: #cdc6b4;
+  border-radius: 6px;
+}
+
+.payment__option:hover {
+  background: #faf3e5;
+}
+
+.payment__option.is-selected {
+  border: 1px solid #6d5e0f;
+  padding: 14px 18px;
+  background: #faf3e5;
+}
+
+.payment__input-1 {
+  accent-color: #6d5e0f;
+}
+
+.payment__field-input {
+  border-color: #cdc6b4;
+}
+
+.payment__field-input:focus {
+  border-color: #6d5e0f;
+  outline: none;
+}
+
+.payment__div-9,
+.payment__div-16 {
+  background: #ffdad6;
+  border-color: #ba1a1a;
+  border-radius: 8px;
+}
+
+.payment__div-10,
+.payment__div-11,
+.payment__div-16 {
+  color: #93000a;
+}

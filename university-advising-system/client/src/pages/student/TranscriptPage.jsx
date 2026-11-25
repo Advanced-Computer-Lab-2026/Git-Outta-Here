@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { getAuthToken } from '../../services/authStorage';
 
 import './TranscriptPage.css';
+import { showGpa } from '../../utils/formatUtils';
 export default function TranscriptPage() {
   const [academicYear, setAcademicYear] = useState('2022/2023');
   const [transcriptData, setTranscriptData] = useState(null);
@@ -161,15 +163,14 @@ export default function TranscriptPage() {
         <div className="transcript-page__div-4">
           <div>
             <label className="transcript-page__label-1">Academic Year:</label>
-            <select
-              value={academicYear}
-              onChange={(e) => setAcademicYear(e.target.value)}
+            <Dropdown
               className="transcript-page__select-1"
-            >
-              <option value="2023/2024">2023/2024</option>
-              <option value="2022/2023">2022/2023</option>
-              <option value="2021/2022">2021/2022</option>
-            </select>
+              ariaLabel="Academic year"
+              options={['2023/2024', '2022/2023', '2021/2022'].map((y) => ({ value: y, label: y }))}
+              value={academicYear}
+              onChange={setAcademicYear}
+              noun="academic years"
+            />
           </div>
 
           {/* Fixed-size PDF Download Button preventing layout shifts */}
@@ -220,7 +221,7 @@ export default function TranscriptPage() {
             </div>
             <div>
               <span className="transcript-page__span-2">Cumulative GPA</span>
-              <strong className="transcript-page__strong-2">{transcriptData.gpa}</strong>
+              <strong className="transcript-page__strong-2">{showGpa(transcriptData.gpa) ?? '—'}</strong>
             </div>
           </div>
 
@@ -229,7 +230,7 @@ export default function TranscriptPage() {
             <div className="transcript-page__div-8">
               <div>
                 <span className="transcript-page__span-3">Academic Year GPA: </span>
-                <strong className="transcript-page__strong-3">{transcriptData.summary.academicYearGPA}</strong>
+                <strong className="transcript-page__strong-3">{showGpa(transcriptData.summary.academicYearGPA) ?? '—'}</strong>
               </div>
               <div>
                 <span className="transcript-page__span-3">Credits Attempted: </span>

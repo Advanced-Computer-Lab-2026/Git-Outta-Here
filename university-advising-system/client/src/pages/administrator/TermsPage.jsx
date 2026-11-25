@@ -7,8 +7,17 @@ import TermForm, { suggestTermDates } from '../../components/administrator/TermF
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
+import SearchBar from '../../components/common/SearchBar/SearchBar';
+import Filter from '../../components/common/Filter/Filter';
+import { CreateIcon } from '../../components/common/Icons/Icons';
 import './adminTerms.css';
 import { useSessionState } from '../../hooks/useSessionState';
+
+const STATUS_OPTIONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+];
 
 const emptyForm = {
   name: '',
@@ -118,6 +127,7 @@ export default function TermsPage() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useSessionState('admin:terms:status', 'all'); // 'all' | 'active' | 'inactive'
+  const [searchTerm, setSearchTerm] = useSessionState('admin:terms:search', '');
   const initializedFor = useRef(null);
 
   const loadTerms = useCallback(async () => {
@@ -260,9 +270,15 @@ export default function TermsPage() {
   ];
 
   const visibleTerms = terms.filter((term) => {
+    if (searchTerm.trim() && !String(term.name || '').toLowerCase().includes(searchTerm.trim().toLowerCase())) return false;
     if (statusFilter === 'all') return true;
     return isTermActive(term) === (statusFilter === 'active');
   });
+  const hasFilters = Boolean(searchTerm.trim() || statusFilter !== 'all');
+  const clearFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+  };
 
   const listError = error ? (
     <div className="admin-terms__notice is-error" role="alert">
@@ -323,26 +339,44 @@ export default function TermsPage() {
 
   return (
     <div className="admin-terms">
-      <div className="admin-terms__toolbar">
-        <div className="admin-terms__filters" role="group" aria-label="Filter terms by status">
-          {[['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`chip${statusFilter === value ? ' is-active' : ''}`}
-              aria-pressed={statusFilter === value}
-              onClick={() => setStatusFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="filter-bar" aria-label="Term filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="term-search">Search Terms</label>
+          <SearchBar id="term-search" value={searchTerm} onChange={setSearchTerm} placeholder="Search term name" />
         </div>
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Status"
+          options={STATUS_OPTIONS}
+          selected={statusFilter}
+          onChange={setStatusFilter}
+        />
         {user?.role === 'administrator' && (
-          <button type="button" className="btn btn--primary admin-terms__create" onClick={openCreatePage}>
-            Create Term
-          </button>
+          <div className="filter-bar__actions">
+            <button type="button" className="icon-btn filter-bar__icon-btn" onClick={openCreatePage} title="Create term" aria-label="Create term">
+              <CreateIcon />
+            </button>
+          </div>
         )}
       </div>
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchTerm.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchTerm.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchTerm('')}>×</button>
+            </span>
+          )}
+          {statusFilter !== 'all' && (
+            <span className="active-filters__chip">
+              Status: {STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('all')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>Clear All</button>
+        </div>
+      )}
 
       <MessageSlot inline />
       {listError || (authLoading || loading ? loadingNotice : (
@@ -351,7 +385,7 @@ export default function TermsPage() {
           data={visibleTerms}
           keyField="_id"
           className="admin-terms__table"
-          emptyMessage={statusFilter === 'all' ? 'No academic terms yet.' : `No ${statusFilter} terms.`}
+          emptyMessage={hasFilters ? 'No academic terms match the current search and filters.' : 'No academic terms yet.'}
         />
       ))}
     </div>

@@ -178,3 +178,148 @@
   cursor: not-allowed;
   opacity: 0.7;
 }
+
+/* ── Redesign: laid out like a receipt (title and logo, student and reference, lines, note and total) ── */
+.receipt-document-container {
+  border-color: #cdc6b4;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.receipt-document-container.is-modal {
+  border-radius: 12px;
+}
+
+.payment-receipt__h3-1 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+.payment-receipt__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 20px;
+}
+
+.payment-receipt__issuer {
+  margin: 4px 0 0;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.payment-receipt__logo {
+  height: 44px;
+  width: auto;
+}
+
+.payment-receipt__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.payment-receipt__meta-label {
+  margin: 0 0 4px;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.payment-receipt__meta-text {
+  margin: 0 0 4px;
+  color: #4b4739;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.payment-receipt__meta-sub {
+  margin: 0;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.payment-receipt__meta-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.payment-receipt__meta-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.payment-receipt__meta-list dt {
+  color: #1e1b13;
+  font-weight: 650;
+}
+
+.payment-receipt__meta-list dd {
+  margin: 0;
+  color: #4b4739;
+}
+
+.payment-receipt__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 20px;
+}
+
+.payment-receipt__note {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.payment-receipt__totals {
+  flex: 0 1 300px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.payment-receipt__totals-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #4b4739;
+  font-size: 13px;
+}
+
+.payment-receipt__totals-row span:first-child {
+  color: #1e1b13;
+  font-weight: 650;
+}
+
+.payment-receipt__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #171717;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.payment-receipt__total span {
+  font-weight: 650;
+}
+
+.payment-receipt__thanks {
+  margin: 24px 0 16px;
+  color: #7c7767;
+  font-size: 13px;
+  text-align: center;
+}

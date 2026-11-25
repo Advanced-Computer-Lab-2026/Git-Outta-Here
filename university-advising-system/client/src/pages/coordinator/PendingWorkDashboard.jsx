@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
 import Table from '../../components/common/Table/Table';
@@ -124,11 +125,12 @@ export default function PendingWorkDashboard() {
     return names.map((name) => ({ name, rows: map.get(name) }));
   }, [visibleRows, groupBy]);
 
+  // One table per group, stacked: the same column widths keep every group's columns lined up, whatever its rows hold.
   const columns = [
-    { key: 'fullName', title: 'Student', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
-    { key: 'studentId', title: 'Student ID', nowrap: true, render: (value) => value || '—' },
-    { key: 'studentType', title: 'Type', nowrap: true, render: (value) => formatStudentType(value) },
-    { key: 'request', title: 'Awaiting Your Action', nowrap: true, render: (_, row) => (row.detail ? `${WORK[row.type].label} · ${row.detail}` : WORK[row.type].label) },
+    { key: 'fullName', title: 'Student', width: '30%', render: (value) => <span className="admin-users__name">{value || '—'}</span> },
+    { key: 'studentId', title: 'Student ID', nowrap: true, width: '20%', render: (value) => value || '—' },
+    { key: 'studentType', title: 'Type', nowrap: true, width: '20%', render: (value) => formatStudentType(value) },
+    { key: 'request', title: 'Awaiting Your Action', nowrap: true, width: '30%', render: (_, row) => (row.detail ? `${WORK[row.type].label} · ${row.detail}` : WORK[row.type].label) },
   ];
 
   const emptyMessage = search.trim() ? 'No pending work matches this search.' : 'Nothing is waiting for you right now.';
@@ -150,11 +152,13 @@ export default function PendingWorkDashboard() {
         </div>
         <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="pending-work-group">Group by:</label>
-          <select id="pending-work-group" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
-            {GROUP_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+          <Dropdown
+            id="pending-work-group"
+            ariaLabel="Group by"
+            options={GROUP_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+            value={groupBy}
+            onChange={setGroupBy}
+          />
         </div>
       </section>
 

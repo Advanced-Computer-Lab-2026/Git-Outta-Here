@@ -1,17 +1,33 @@
-/* ── GraduationPage: styles moved out of inline style props ── */
+/* GraduationPage: the card, tabs and fields come from the shared account styles. */
 
-.graduation-page__span-1 {
-  width: 40%;
+.graduation-page__empty {
+  margin: 0;
+  color: #4b4739;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.graduation-page__span-2 {
-  width: 70%;
+.graduation-page__term + .graduation-page__term {
+  margin-top: 24px;
 }
 
-.graduation-page__div-1 {
-  margin-top: 16px;
+.graduation-page__term-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
-.graduation-page__ul-1 {
-  margin-top: 0;
+.graduation-page__term-head h4 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.graduation-page__term-head span {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 600;
 }

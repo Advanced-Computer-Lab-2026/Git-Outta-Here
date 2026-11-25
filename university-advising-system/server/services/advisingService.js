@@ -758,6 +758,19 @@ const resolveAcademicTerm = async (termIdentifier) => {
   return await AcademicTerm.findOne({ name: termIdentifier });
 };
 
+// A prerequisite counts only when the student has completed it: a course taken or planned in the same term does not
+// (German II cannot be taken with German I when I is its prerequisite). Used by the mandatory list, the eligible
+// courses and the draft save.
+const completedCodesOf = (records) => new Set(
+  (records || [])
+    .filter((r) => r.course && (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade)))
+    .map((r) => String(r.course.courseCode || '').trim().toUpperCase())
+);
+const unmetPrerequisitesOf = (course, completedCodes) =>
+  (course?.prerequisites || [])
+    .map((p) => String(p || '').trim())
+    .filter((p) => p && !completedCodes.has(p.toUpperCase()));
+
 /**
  * Requirements 69 & 71:
  * "getUnresolvedMandatoryCourses(student, termIdentifier)"
@@ -876,7 +889,15 @@ const getUnresolvedMandatoryCourses = async (student, termIdentifier, preloaded 
     }
   });
 
-  return [...unresolvedFailed, ...unattendedCourses];
+  // A mandatory course whose prerequisite is not completed cannot be taken this term, so it is not required yet:
+  // it neither blocks the schedule nor can it be added.
+  const completedCodes = completedCodesOf(records);
+  const prerequisitesByCode = new Map();
+  records.forEach((r) => { if (r.course) prerequisitesByCode.set(r.course.courseCode, r.course.prerequisites || []); });
+  curriculumCoreCourses.forEach((c) => prerequisitesByCode.set(c.courseCode, c.prerequisites || []));
+  const takeable = (c) => unmetPrerequisitesOf({ prerequisites: prerequisitesByCode.get(c.courseCode) }, completedCodes).length === 0;
+
+  return [...unresolvedFailed, ...unattendedCourses].filter(takeable);
 };
 
 /**
@@ -1594,6 +1615,25 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}, { acto
   }
 
   if (Array.isArray(draftData.courses)) {
+    // A course added now needs its prerequisites completed; it cannot share the term with them.
+    const present = new Set((draft.courses || []).map((c) => String(c.courseCode || '').trim().toUpperCase()));
+    const added = draftData.courses.filter((c) => c && !present.has(String(c.courseCode || '').trim().toUpperCase()));
+    if (added.length > 0) {
+      const [records, addedDocs] = await Promise.all([
+        AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean(),
+        Course.find({ $or: [{ _id: { $in: added.map((c) => c.course).filter(Boolean) } }, { courseCode: { $in: added.map((c) => c.courseCode).filter(Boolean) } }] }).select('courseCode prerequisites').lean(),
+      ]);
+      const completed = completedCodesOf(records);
+      for (const doc of addedDocs) {
+        if (!added.some((c) => String(c.courseCode || '').trim().toUpperCase() === String(doc.courseCode).trim().toUpperCase() || String(c.course) === String(doc._id))) continue;
+        const unmet = unmetPrerequisitesOf(doc, completed);
+        if (unmet.length > 0) {
+          const error = new Error(`${doc.courseCode} cannot be added: its prerequisite ${unmet.join(', ')} has not been completed.`);
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+    }
     // Req. 60: with the project planned for this term, the courses with it stay within the limits.
     if (isBachelorPlannedFor(draft, termName)) {
       await assertBachelorLimits(draft.courses || [], draftData.courses);
@@ -2936,6 +2976,8 @@ module.exports = {
   resolveAcademicTerm,
   getEligibleOtherCourses,
   getUnresolvedMandatoryCourses,
+  completedCodesOf,
+  unmetPrerequisitesOf,
   getCreditHoursSummary,
   addNonMandatoryCourse,
   removeNonMandatoryCourse,

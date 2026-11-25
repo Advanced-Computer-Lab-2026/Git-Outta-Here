@@ -7,7 +7,7 @@ import { downloadSchedulePdf, schedulePdfFileName } from '../../utils/schedulePd
  * "Download as PDF" icon for a schedule card, shown at the top right of the card. It builds the PDF
  * from the schedule (title as the header, then the weekly grid) and saves it at once, with no print preview.
  */
-export default function DownloadScheduleButton({ title, slots, courseNames }) {
+export default function DownloadScheduleButton({ title, slots, courseNames, extra = null }) {
   const [busy, setBusy] = useState(false);
   const { showError } = useToast();
 
@@ -24,6 +24,7 @@ export default function DownloadScheduleButton({ title, slots, courseNames }) {
 
   return (
     <div className="weekly-schedule__card-tools no-print">
+      {extra}
       <DownloadIconButton onClick={handleDownload} disabled={busy} label="Download schedule as PDF" />
     </div>
   );

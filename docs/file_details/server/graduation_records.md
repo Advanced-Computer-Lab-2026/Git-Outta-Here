@@ -93,7 +93,7 @@ Contract: [`docs/api/graduation.md`](../../api/graduation.md).
 
 ### 5. Utils
 - **`transcriptData.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
-- **`transcriptPdf.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data.
+- **`transcriptPdf.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data. Every GPA in the PDF (cumulative, term/year and the per-term footer) goes through its `formatGpa`: at least one decimal (4 and 4.00 show as 4.0, 3.7 as 3.7) and a second decimal only when it is not zero (1.92).
 
 ## Functionality Summary
 This system handles a complex academic record-keeping process:

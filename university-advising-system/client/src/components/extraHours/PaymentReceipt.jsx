@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { DownloadIcon } from '../common/TransferIcons/TransferIcons';
+import Table from '../common/Table/Table';
+import gucLogo from '../../assets/images/guc.png';
+import { useAuth } from '../../hooks/useAuth';
+import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import extraHoursService from '../../services/extraHoursService';
-import { formatDate } from '../../utils/extraHoursFormat';
+import { formatDate, courseLines } from '../../utils/extraHoursFormat';
 import './extraHoursShared.css';
 
 import './PaymentReceipt.css';
@@ -25,6 +28,9 @@ export default function PaymentReceipt({
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const { user } = useAuth() || {};
+  const studentName = user?.name || user?.fullName || '';
+  const studentId = user?.studentId || '';
 
   // Esc closes the dialog
   useEffect(() => {
@@ -68,26 +74,11 @@ export default function PaymentReceipt({
     ? 'Confirms the deferral of your extra-hours fee.'
     : 'Confirms settlement of your approved extra credit hours.';
 
-  const rows = isRefunded
-    ? [
-        ['Reference', reference],
-        ['Amount refunded', `EGP ${amount.toLocaleString()}`],
-        ['Refunded to', methodLabel],
-        ['Date', dateStr]
-      ]
-    : isDeferred
-    ? [
-        ['Installment reference', reference],
-        ['Amount due', `EGP ${amount.toLocaleString()}`],
-        ['Related installment', document.relatedInstallment || methodLabel || 'Next University Installment'],
-        ['Confirmation date', dateStr]
-      ]
-    : [
-        ['Transaction reference', reference],
-        ['Amount paid', `EGP ${amount.toLocaleString()}`],
-        ['Payment method', methodLabel],
-        ['Date', dateStr]
-      ];
+  const lines = courseLines({ courses, itemizedCost: document.itemizedCost });
+  const referenceLabel = isRefunded ? 'Reference' : isDeferred ? 'Installment reference' : 'Transaction reference';
+  const methodRowLabel = isRefunded ? 'Refunded to' : isDeferred ? 'Settlement' : 'Payment method';
+  const methodRowValue = isDeferred ? (document.relatedInstallment || methodLabel || 'Next University Installment') : methodLabel;
+  const totalLabel = isRefunded ? 'Amount refunded' : isDeferred ? 'Amount due' : 'Amount paid';
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(reference);
@@ -120,60 +111,94 @@ export default function PaymentReceipt({
     <div
       className={`receipt-document-container${isDeferred ? ' is-deferred' : ''}${isModal ? ' is-modal' : ''}`}
     >
-      <div className="extra-hours-stripe" style={{ '--stripe-radius': `${isModal ? 12 : 14}px` }}/>
-      <h3 className="payment-receipt__h3-1">
-        {title}
-      </h3>
-      <p className="payment-receipt__p-1">{sentence}</p>
+      <div className="extra-hours-stripe" style={{ '--stripe-radius': `${isModal ? 12 : 8}px` }}/>
 
-      {/* Required wording for deferrals (Req 94): stated once */}
-      {isDeferred && (
-        <p className="payment-receipt__p-2">
-          <strong>This is not a paid receipt.</strong> Payment is due with your next university installment.
-        </p>
+      {/* Title and issuer on the left, the university logo on the right */}
+      <header className="payment-receipt__head">
+        <div>
+          <h3 className="payment-receipt__h3-1">{title}</h3>
+          <p className="payment-receipt__issuer">German University in Cairo</p>
+        </div>
+        <img className="payment-receipt__logo" src={gucLogo} alt="German University in Cairo" />
+      </header>
+
+      {/* Who it is for on the left, reference and date on the right */}
+      <div className="payment-receipt__meta">
+        <div>
+          <p className="payment-receipt__meta-label">Student</p>
+          <p className="payment-receipt__meta-text">{studentName || '—'}</p>
+          {studentId && <p className="payment-receipt__meta-sub">{studentId}</p>}
+        </div>
+        <dl className="payment-receipt__meta-list">
+          <div>
+            <dt>{referenceLabel}</dt>
+            <dd>
+              {reference}
+              <button type="button" onClick={handleCopy} className="payment-receipt__button-1">
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>{isDeferred ? 'Confirmation date' : 'Date'}</dt>
+            <dd>{dateStr}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* The courses the fee covers, like the lines of a receipt (a refund record lists them too) */}
+      {(!isRefunded || lines.length > 0) && (
+        <Table
+          columns={[
+            { key: 'no', title: 'No.', width: '8%', nowrap: true },
+            { key: 'description', title: 'Description' },
+            { key: 'hours', title: 'Hours', width: '11%', nowrap: true },
+            { key: 'rate', title: 'Rate', width: '17%', nowrap: true },
+            { key: 'total', title: 'Total', width: '16%', nowrap: true },
+          ]}
+          data={lines.map((line, index) => ({
+            id: `${line.code}-${index}`,
+            no: index + 1,
+            description: [line.code, line.name].filter(Boolean).join(' · '),
+            hours: line.hours,
+            rate: `EGP ${Number(line.rate).toLocaleString()}`,
+            total: `EGP ${Number(line.subtotal).toLocaleString()}`,
+          }))}
+          keyField="id"
+          emptyMessage={`${termName} · +${hours} hrs`}
+        />
       )}
 
-      {/* Label / value list: dividers instead of nested boxes */}
-      <div className="payment-receipt__div-1">
-        {rows.map(([label, value]) => (
-          <div
-            key={label}
-            className="payment-receipt__div-2"
-          >
-            <span className="payment-receipt__label">{label}</span>
-            <span className="payment-receipt__span-2">
-              {value}
-              {(label === 'Transaction reference' || label === 'Installment reference') && (
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="payment-receipt__button-1"
-                >
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              )}
-            </span>
+      {/* Note on the left, how it was settled and the total on the right */}
+      <div className="payment-receipt__foot">
+        <div className="payment-receipt__note">
+          <p className="payment-receipt__meta-label">Note</p>
+          <p className="payment-receipt__meta-text">{sentence}</p>
+          {isDeferred && (
+            <p className="payment-receipt__meta-text">
+              <strong>This is not a paid receipt.</strong> Payment is due with your next university installment.
+            </p>
+          )}
+        </div>
+        <div className="payment-receipt__totals">
+          <div className="payment-receipt__totals-row">
+            <span>{methodRowLabel}</span>
+            <span>{methodRowValue}</span>
           </div>
-        ))}
-
-        {(!isRefunded || courses.length > 0) && (
-          <div className="payment-receipt__div-3">
-            <div className="payment-receipt__div-4">
-              <span className="payment-receipt__label">Courses and hours</span>
-              <span className="payment-receipt__value">{termName} · +{hours} hrs</span>
-            </div>
-            {courses.length > 0 && (
-              <div className="payment-receipt__div-5">
-                {courses.map((c, i) => (
-                  <div key={i} className="payment-receipt__div-6">
-                    <span className="payment-receipt__span-1">{c.courseCode}</span> {c.courseName}
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="payment-receipt__totals-row">
+            <span>Term</span>
+            <span>{termName}</span>
           </div>
-        )}
+          <div className="payment-receipt__total">
+            <span>{totalLabel}</span>
+            <strong>EGP {amount.toLocaleString()}</strong>
+          </div>
+        </div>
       </div>
+
+      {!isRefunded && (
+        <p className="payment-receipt__thanks">{isDeferred ? 'Thank you for confirming your payment choice.' : 'Thank you for your payment.'}</p>
+      )}
 
       {downloadError && (
         <div className="payment-receipt__div-7">
@@ -183,16 +208,15 @@ export default function PaymentReceipt({
 
       <div className="payment-receipt__div-8">
         {onClose && (
-          <button type="button" onClick={onClose} className={`payment-receipt__button${mode === 'success' && isRefunded ? ' payment-receipt__button--primary' : ''}`}>
+          <button type="button" onClick={onClose} className="slot-request__btn slot-request__btn--outline">
             {closeLabel}
           </button>
         )}
         {downloadable && (
-          <button type="button" onClick={handleDownload} disabled={downloading} className="payment-receipt__button payment-receipt__button--primary">
+          <button type="button" onClick={handleDownload} disabled={downloading} className="slot-request__btn slot-request__btn--primary">
             {downloading
               ? 'Generating PDF...'
               : isRefunded ? 'Download refund record (PDF)' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
-            <DownloadIcon  className="transfer-icon--inline" />
           </button>
         )}
       </div>

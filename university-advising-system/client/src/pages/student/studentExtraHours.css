@@ -477,3 +477,51 @@
   text-align: center;
   line-height: 1.3;
 }
+
+/* ── Extra Hours Financials (redesign): chips and a table, and one account card for a request ── */
+.student-eh {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.student-eh__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.student-eh__card-footer {
+  padding: 0 24px 24px;
+}
+
+.student-eh__card-footer .slot-request__actions {
+  margin-top: 0;
+}
+
+.student-eh__error {
+  margin: 0 0 12px;
+  color: #93000a;
+  font-size: 13px;
+}
+
+/* The Pay or Defer page of an Extra Hours request uses the page width like the list and the details. */
+.student-financial-hub__div-2.student-financial-hub__div-2.student-eh__pay {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The download icon sits on the tab line, at the right edge of the request card. */
+.student-eh__card {
+  position: relative;
+}
+
+.student-eh__download {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  z-index: 1;
+}

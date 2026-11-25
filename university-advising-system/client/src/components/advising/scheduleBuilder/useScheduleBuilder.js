@@ -433,7 +433,8 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
   // Approved removals are not in `listed`, so every listed course not in the draft is unresolved
   // (a PENDING removal request does not resolve it).
   const unresolvedMandatory = useMemo(
-    () => mandatory.listed.filter((c) => !draftCourseCodes.has(c.courseCode)),
+    // A mandatory course whose prerequisite is not completed cannot be taken this term, so it is not required yet.
+    () => mandatory.listed.filter((c) => !draftCourseCodes.has(c.courseCode) && !(c.unmetPrerequisites || []).length),
     [mandatory.listed, draftCourseCodes]
   );
   const mandatoryResolved = unresolvedMandatory.length === 0;

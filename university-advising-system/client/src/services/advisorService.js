@@ -4,6 +4,11 @@ import api from './api';
 
 export const advisorService = {
   getDashboard: async () => (await api.get('/advisors/dashboard')).data,
+  // Req. 50: every advising student, with the assigned advisor, workflow status, blocking step and last update.
+  // Req. 53: one advising student's profile (any advisor may open any advising student).
+  getAdvisingStudentProfile: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/profile`)).data?.data,
+  getAdvisingStudents: async () => (await api.get('/advisors/advising-students')).data?.data || [],
   getAdvisees: async () => {
     try {
       const { data } = await api.get('/advisors/advisor-students');

@@ -57,6 +57,7 @@ class UserProfileService {
       major: student.major,                    // 'CS' | 'DMET'
       currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
+      advisingReason: student.advisingReason || '', // 'Graduation' makes a student eligible for a graduation plan
       academicStanding: student.academicStanding, // 'PROBATION' | 'GOOD_ACADEMIC_STANDING'
       advisor,
       advisorAssignedAt: advisor ? (student.currentAdvisorAssignedAt || null) : null,

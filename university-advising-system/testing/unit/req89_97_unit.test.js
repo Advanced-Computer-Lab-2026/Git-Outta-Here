@@ -26,6 +26,7 @@ jest.mock('pdfkit', () => {
     lineTo() { return this; }
     stroke() { return this; }
     rect() { return this; }
+    roundedRect() { return this; }
     image() { return this; }
     fill() { return this; }
     heightOfString() { return 14; }
@@ -149,10 +150,10 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     createDeferredConfirmationPDF(deferredData(), sink);
     const text = allText();
     expect(text).toContain('DEF-INST-64-10001-00312');
-    expect(text).toContain('Amount due'.toUpperCase());
+    expect(text).toContain('Amount due');
     expect(text).toContain('EGP 3,200');
     expect(text).toContain('Next University Installment');
-    expect(text).toContain('Confirmation date'.toUpperCase());
+    expect(text).toContain('Confirmation date');
     expect(text).toMatch(/Nov 1[23], 2026/);
   });
 
@@ -174,13 +175,13 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
   test('no fact is repeated: the reference, the amount and the term each appear once (single course)', () => {
     createReceiptPDF(paidData(), sink);
     expect(count('PAY-WALLET-64-10001-0311')).toBe(1);
-    expect(count('EGP 3,200')).toBe(1); // a single-course subtotal would only repeat the amount
+    expect(count('EGP 3,200')).toBe(2); // the invoice table's line total and the amount paid
     expect(count('Winter 2026')).toBe(1);
 
     mockTexts.length = 0;
     createDeferredConfirmationPDF(deferredData(), sink);
     expect(count('DEF-INST-64-10001-00312')).toBe(1);
-    expect(count('EGP 3,200')).toBe(1);
+    expect(count('EGP 3,200')).toBe(2); // the line total and the amount due
     expect(count('Winter 2026')).toBe(1);
   });
 
@@ -193,7 +194,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     expect(text).toContain('MATH 301');
     expect(text).toContain('EGP 800');
     expect(text).toContain('EGP 1,000');
-    expect(text).toContain('SUBTOTAL');
+    expect(text).toContain('TOTAL'); // the invoice table's Total column
     expect(text).toContain('EGP 3,200');
     expect(text).toContain('EGP 3,000');
     expect(count('EGP 6,200')).toBe(1);

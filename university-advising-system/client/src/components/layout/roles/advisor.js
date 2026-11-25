@@ -30,10 +30,19 @@ const navigationGroups = [
   },
 ];
 
-function handleBack({ navigate, pathname, search }) {
-  // Extra hours request workspace / request details -> back to the extra hours requests list.
+function handleBack({ navigate, pathname, search, locationState }) {
+  // Extra hours: a request's history goes back to the request; the request and the new request page go back to the list.
+  if (pathname === '/advisor/requests/extra-hours' && search && search.includes('view=history')) {
+    navigate(`/advisor/requests/extra-hours?request=${new URLSearchParams(search).get('request')}`);
+    return;
+  }
   if (pathname === '/advisor/requests/extra-hours' && search && (search.includes('view=create') || search.includes('request='))) {
     navigate('/advisor/requests/extra-hours');
+    return;
+  }
+  // An exit exam request and the new request page go back to the list.
+  if (pathname.startsWith('/advisor/requests/exit-exams/')) {
+    navigate('/advisor/requests/exit-exams');
     return;
   }
   if (pathname.includes('/schedule-builder')) {
@@ -49,7 +58,13 @@ function handleBack({ navigate, pathname, search }) {
   }
   const academicMatch = pathname.match(/^\/advisor\/students\/([^/]+)\/academic-records$/);
   if (academicMatch) {
-    navigate(`/advisor/students/${academicMatch[1]}?tab=overview`);
+    navigate(`/advisor/students/${academicMatch[1]}`);
+    return;
+  }
+  // The slot change list returns to the advising schedule when it was opened from its "Review slot change request"
+  // button; opened from the sidebar it goes to the dashboard.
+  if (pathname === '/advisor/requests/slot-changes' && locationState?.from) {
+    navigate(locationState.from);
     return;
   }
   // A slot change request returns to the page it was opened from (the list or a notification); opened directly,
@@ -66,10 +81,12 @@ function handleBack({ navigate, pathname, search }) {
   navigate('/advisor/dashboard');
 }
 
-function getPageTitle(pathname) {
+function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/profile') return 'My Profile';
-  if (pathname === '/advisor/students') return 'Students';
+  if (pathname === '/advisor/students') return 'Advisees';
+  if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
+  if (/^\/advisor\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/advisor/notifications') return 'Notifications';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';
@@ -77,6 +94,14 @@ function getPageTitle(pathname) {
   if (pathname.startsWith('/advisor/graduation-plans/')) return 'Graduation Plan';
   if (pathname === '/advisor/requests/slot-changes') return 'Slot Change Requests';
   if (pathname.startsWith('/advisor/requests/slot-changes/')) return 'Slot Change Request Details';
+  if (pathname === '/advisor/requests/exit-exams') return 'Exit Exam Requests';
+  if (pathname === '/advisor/requests/exit-exams/new') return 'New Exit Exam Request';
+  if (pathname.startsWith('/advisor/requests/exit-exams/')) return 'Exit Exam Request Details';
+  if (pathname === '/advisor/requests/extra-hours') {
+    if (search.includes('view=history')) return 'Extra Hours Request History';
+    if (search.includes('view=create')) return 'Request Extra Hours';
+    return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
+  }
   return 'Advisor Portal';
 }
 
@@ -86,7 +111,13 @@ const advisorShellConfig = {
   homePath: '/advisor/dashboard',
   profilePath: '/advisor/profile',
   getNavigationGroups: () => navigationGroups,
-  isItemActive: (pathname, item) => {
+  // A page opened from the advising schedule (the slot change requests of its review button) keeps Advising Schedules
+  // highlighted instead of Slot Change.
+  isItemActive: (pathname, item, locationState) => {
+    const from = locationState?.from;
+    if (from && from.startsWith('/advisor/schedule-builder') && pathname.startsWith('/advisor/requests/slot-changes')) {
+      return item.to === '/advisor/schedule-builder';
+    }
     if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   },

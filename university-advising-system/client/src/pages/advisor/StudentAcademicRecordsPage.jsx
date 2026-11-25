@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
@@ -8,6 +9,7 @@ import Table from '../../components/common/Table/Table';
 import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import '../administrator/adminUsers.css';
 import './StudentAcademicRecordsPage.css';
+import { showGpa } from '../../utils/formatUtils';
 
 function toYearKey(y) {
   return String(y || '').replace(/\//g, '-');
@@ -64,21 +66,22 @@ function fmtList(v) {
 function CoursesTable({ courses, mode, totals, emptyText }) {
   const showGrade = mode === 'completed' || mode === 'current';
   const columns = [
-    { key: 'courseCode', title: 'Course Code', nowrap: true },
-    { key: 'courseName', title: 'Course Name' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    // The tables of a page sit one under the other, so each kind has fixed column widths and its tables line up.
+    { key: 'courseCode', title: 'Course Code', nowrap: true, width: mode === 'remaining' ? '14%' : '18%' },
+    { key: 'courseName', title: 'Course Name', width: mode === 'remaining' ? '30%' : '46%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: mode === 'remaining' ? '14%' : '18%', render: (value) => `${value} hrs` },
     ...(mode === 'remaining'
       ? [
-          { key: 'prerequisites', title: 'Prerequisites', render: (value) => fmtList(value) },
-          { key: 'offeringSeason', title: 'Offering Season', render: (value) => fmtList(value) },
+          { key: 'prerequisites', title: 'Prerequisites', width: '24%', render: (value) => fmtList(value) },
+          { key: 'offeringSeason', title: 'Offering Season', width: '18%', render: (value) => fmtList(value) },
         ]
       : []),
-    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
+    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, width: '18%', render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
   ];
   const data = (courses || []).map((course, index) => ({ ...course, rowKey: `${course.courseCode || course.courseId || course._id || 'course'}-${index}` }));
   // Like the downloaded transcript: a closing row with the term's credit hours and GPA.
   if (mode === 'completed' && data.length > 0 && totals) {
-    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${totals.gpa ?? 0}` });
+    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${showGpa(totals.gpa) ?? '0.0'}` });
   }
   return (
     <Table
@@ -182,8 +185,9 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
   };
 
   // The top bar reads "Academic Records · <student name> (Cumulative GPA: n)" for staff, and the GPA alone for a student.
-  const gpaLabel = summary ? `Cumulative GPA: ${summary.cumulativeGPA ?? summary.gpa ?? 'N/A'}` : '';
-  usePageTitleSuffix(isStudentViewer ? gpaLabel : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
+  const gpaLabel = summary ? `Cumulative GPA: ${showGpa(summary.cumulativeGPA ?? summary.gpa) ?? 'N/A'}` : '';
+  // A student's top bar reads "My Academic Records (Cumulative GPA: n)".
+  usePageTitleSuffix(isStudentViewer ? (gpaLabel ? { full: `My Academic Records (${gpaLabel})` } : '') : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
 
   return (
     <div className="student-academic-records-page">
@@ -207,16 +211,14 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
             </div>
             <div className="student-academic-records-page__tools">
               {historyTab === 'completed' && years.length > 0 && (
-                <select
-                  className="filter-select student-academic-records-page__select"
+                <Dropdown
+                  className="student-academic-records-page__select"
+                  ariaLabel="Academic year"
+                  options={years.map((y) => ({ value: y, label: y }))}
                   value={effectiveYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
-                  aria-label="Academic year"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
+                  onChange={setSelectedYear}
+                  noun="academic years"
+                />
               )}
               <DownloadIconButton
                 onClick={handleDownloadPDF}

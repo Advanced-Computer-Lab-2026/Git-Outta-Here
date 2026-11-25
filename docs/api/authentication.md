@@ -131,7 +131,7 @@ Semantic logout (stateless JWT).
 
 ### `GET /api/profile/me` (Req. 4)
 The logged-in user's own profile, built by `userProfileService.buildProfile` (the same payload as `GET /api/auth/me` and the login response). There is no id parameter, so a user can only read their own profile.
-- **Response**: `200 OK` `{ "data": { "user": { "id", "name", "email", "role" (lower case), "accountStatus", "memberSince", ... } } }`; students also receive their academic fields and advisor.
+- **Response**: `200 OK` `{ "data": { "user": { "id", "name", "email", "role" (lower case), "accountStatus", "memberSince", ... } } }`; students also receive their academic fields and advisor. The student fields include `advisingReason`; the student sidebar shows Graduation Plan only when `currentSemester` is 9 or more or `advisingReason` is `Graduation`.
 - **Errors**: `404` when the user no longer exists.
 
 ### `GET /api/users` (ADMINISTRATOR, Req. 10)

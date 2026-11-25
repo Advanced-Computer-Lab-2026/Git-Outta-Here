@@ -16,6 +16,8 @@ import SetupPasswordPage from '../pages/auth/SetupPasswordPage';
 
 // Student Pages
 import StudentDashboard from '../pages/student/StudentDashboard';
+import StudentScheduleHistoryPage from '../pages/student/StudentScheduleHistoryPage';
+import StudentSlotChangeDetailsPage from '../pages/student/StudentSlotChangeDetailsPage';
 import ProfilePage from '../pages/student/ProfilePage';
 import CoursesPage from '../pages/student/CoursesPage';
 import TranscriptPage from '../pages/student/TranscriptPage';
@@ -48,6 +50,8 @@ import AdvisorGraduationPlansPage from '../pages/advisor/GraduationPlansPage';
 import AdvisorGraduationPlanPage from '../pages/advisor/GraduationPlanPage';
 import AdvisorProfilePage from '../pages/advisor/ProfilePage';
 import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
+import AdvisorExitExamRequestPage from '../pages/advisor/ExitExamRequestPage';
+import AdvisorExitExamRequestDetailsPage from '../pages/advisor/ExitExamRequestDetailsPage';
 import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
 
 // Coordinator Pages
@@ -108,6 +112,9 @@ export default function AppRoutes() {
           <Route path="/student/courses" element={<StudentLayout><CoursesPage /></StudentLayout>} />
           <Route path="/student/academic-records" element={<StudentLayout><StudentAcademicRecordsView studentId="me" /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
+          <Route path="/student/schedule-history" element={<StudentLayout><StudentScheduleHistoryPage /></StudentLayout>} />
+          <Route path="/student/schedule-history/:activityId" element={<StudentLayout><ScheduleActivityDetails studentView /></StudentLayout>} />
+          <Route path="/student/slot-changes/:requestId" element={<StudentLayout><StudentSlotChangeDetailsPage /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
           <Route path="/student/swaps/request" element={<StudentLayout><StudentRequestSwap /></StudentLayout>} />
           <Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />
@@ -148,6 +155,8 @@ export default function AppRoutes() {
           <Route path="/advisor/graduation-plans/new" element={<AdvisorLayout><AdvisorGraduationPlanPage /></AdvisorLayout>} />
           <Route path="/advisor/graduation-plans/:planId" element={<AdvisorLayout><AdvisorGraduationPlanPage /></AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout><AdvisorExitExamRequestsPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/exit-exams/new" element={<AdvisorLayout><AdvisorExitExamRequestPage /></AdvisorLayout>} />
+          <Route path="/advisor/requests/exit-exams/:requestId" element={<AdvisorLayout><AdvisorExitExamRequestDetailsPage /></AdvisorLayout>} />
           <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout><AdvisorExtraHoursRequestsPage /></AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout><AdvisorProfilePage /></AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout><NotificationsView /></AdvisorLayout>} />

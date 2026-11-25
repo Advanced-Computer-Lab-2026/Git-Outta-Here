@@ -173,16 +173,27 @@ exports.getWeeklySchedule = async (req, res, next) => {
 // "MATH 103" / "ELCT 201"; both sides are normalized before they are compared.
 const normalizeCode = (c) => (c || '').replace(/\s+/g, '').toUpperCase();
 
-// Reqs. 32 / 33: a student's registration is their processed schedule of the ACTIVE term, for normal and advising
-// students alike. A schedule of another term, or one that is not processed yet (draft, review, ready to process,
-// reopened), is no registration, so the student sees no registered courses.
+// Reqs. 32 / 33: a student's registration is their processed schedule of the ACTIVE term. An advising student whose
+// schedule is under review (Ready for Student Review or Ready to Process) and who has asked for a slot change this term has
+// their courses registered too, because the schedule is then in use; with no request the schedule is not set yet. A draft,
+// reopened schedule or a schedule of another term is no registration, so the student sees no registered courses.
 const getRegisteredSchedule = async (student) => {
   const activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
   if (!activeTerm) return { activeTerm: null, schedule: null };
-  const schedule = await ProcessedSchedule
+  let schedule = await ProcessedSchedule
     .findOne({ student: student._id, term: activeTerm.name, scheduleStatus: 'Processed' })
     .sort({ updatedAt: -1 })
     .lean();
+  if (!schedule && student.studentType === 'ADVISING') {
+    const SlotChangeRequest = require('../models/SlotChangeRequest');
+    const hasRequest = await SlotChangeRequest.exists({ student: student._id, term: activeTerm.name });
+    if (hasRequest) {
+      schedule = await ProcessedSchedule
+        .findOne({ student: student._id, term: activeTerm.name, scheduleStatus: { $in: ['Ready for Student Review', 'Ready to Process'] } })
+        .sort({ updatedAt: -1 })
+        .lean();
+    }
+  }
   return { activeTerm, schedule: schedule && (schedule.slots || []).length ? schedule : null };
 };
 

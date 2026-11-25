@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getAuthToken } from '../../services/authStorage';
 import './AdvisingStudentsList.css';
+import { showGpa } from '../../utils/formatUtils';
 
 const CoursePage = () => {
   const [academicHistory, setAcademicHistory] = useState(null);
@@ -77,7 +78,7 @@ const CoursePage = () => {
               </div>
               <div className="summary-item">
                 <span className="summary-label">Cumulative GPA</span>
-                <span className="summary-value">{academicHistory.summary.gpa}</span>
+                <span className="summary-value">{showGpa(academicHistory.summary.gpa) ?? '—'}</span>
               </div>
               <div className="summary-item">
                 <span className="summary-label">Completed Hours</span>
