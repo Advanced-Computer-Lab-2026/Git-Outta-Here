@@ -5,7 +5,6 @@ import { requestRef, formatDate, courseLines } from '../../utils/extraHoursForma
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import extraHoursService from '../../services/extraHoursService';
-import Payment from '../../components/extraHours/Payment';
 import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import { AdminCard, StateBlock } from '../../components/administrator/ui';
@@ -58,7 +57,6 @@ export default function StudentFinancialHub({ mode }) {
   const [searchParams] = useSearchParams();
   const isExtraHours = mode === 'extra-hours' || location.pathname.includes('extra-hours');
   const { user, loading: authLoading } = useAuth();
-  const defaultCardholder = user?.name || user?.fullName || '';
   const studentId = user?.studentId;
 
   // Shared Data States
@@ -69,13 +67,6 @@ export default function StudentFinancialHub({ mode }) {
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState({ requests: false, wallet: false, settlements: false });
   const [walletLoaded, setWalletLoaded] = useState(false);
-  const [persistedCardData, setPersistedCardData] = useState({
-    cardholderName: defaultCardholder,
-    cardNumber: '',
-    expiry: '',
-    cvv: '',
-    selectedMethod: null
-  });
   const [downloadingDetailsPdf, setDownloadingDetailsPdf] = useState(false);
   const [detailsPdfError, setDetailsPdfError] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
@@ -170,15 +161,6 @@ export default function StudentFinancialHub({ mode }) {
     ? "Some of your financial records couldn't be loaded. Check your connection and try again."
     : null;
 
-  // The Pay or Defer page is a real history entry (?pay=<request id>), so the browser Back button
-  // and the top-bar Back button return to the list the student came from.
-  const payId = searchParams.get('pay');
-  const activeRequestToSettle = payId ? requests.find((r) => r._id === payId) || null : null;
-  const openPayment = (req) => navigate(`${location.pathname}?pay=${req._id}`, { state: { fromList: true } });
-  const closePayment = () => {
-    if (location.state?.fromList) navigate(-1);
-    else navigate(location.pathname, { replace: true });
-  };
   // The request details page is also a real history entry (?request=<request id>), so Back returns to the list.
   const detailsId = searchParams.get('request');
   const detailsRequest = detailsId ? requests.find((r) => r._id === detailsId) || null : null;
@@ -347,7 +329,8 @@ export default function StudentFinancialHub({ mode }) {
   // EXTRA HOURS REQUESTS: list + details (the Pay or Defer page
   // below still renders through the shared layout).
   // =========================================================
-  if (isExtraHours && !activeRequestToSettle) {
+  // Paying and deferring happen only on Awaiting Payments (/student/awaiting-payments).
+  if (isExtraHours) {
     const statusChip = (req) => {
       const status = getRequestDisplay(req);
       return (
@@ -410,11 +393,6 @@ export default function StudentFinancialHub({ mode }) {
                 disabled={downloadingDetailsPdf}
               >
                 <DownloadIcon />
-              </button>
-            )}
-            {awaiting && (
-              <button type="button" className="btn btn--primary student-eh__action" onClick={() => openPayment(req)}>
-                Pay / Defer
               </button>
             )}
           </div>
@@ -862,43 +840,6 @@ export default function StudentFinancialHub({ mode }) {
             </table>
           </div>
         </div>
-      </div>
-    )}
-
-    {/* ========================================================= */}
-    {/* VIEW 2: EXTRA-HOUR REQUESTS PAGE                          */}
-    {/* ========================================================= */}
-    {isExtraHours && (
-      <div>
-        {activeRequestToSettle ? (
-          <Payment
-            request={activeRequestToSettle}
-            walletBalance={walletBalance}
-            persistedCardData={persistedCardData}
-            onCardDataChange={setPersistedCardData}
-            onBack={() => {
-              closePayment();
-              setPersistedCardData({ cardholderName: defaultCardholder, cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
-              fetchData();
-            }}
-            onSettlementComplete={() => {
-              setPersistedCardData({ cardholderName: defaultCardholder, cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
-              fetchData();
-            }}
-            onViewDocument={(type, ref, amount, term) => {
-              setActiveDocumentModal({
-                type,
-                reference: ref,
-                amount,
-                term,
-                courses: activeRequestToSettle?.courses || [],
-                requestId: activeRequestToSettle?._id,
-                date: new Date().toLocaleDateString()
-              });
-              setDocModalError(null);
-            }}
-          />
-        ) : null}
       </div>
     )}
 

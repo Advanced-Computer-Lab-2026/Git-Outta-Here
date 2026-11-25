@@ -2,8 +2,11 @@
 
 /* Toolbar: chips on the left, Request Swap on the right, like the Academic Terms page. */
 .swap-page .template-list__toolbar {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+  gap: 8px;
 }
 
 .swap-page__tabs {

@@ -25,18 +25,22 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/swaps` | Student | `StudentSwaps` | `StudentLayout` | `AdminCard`, `ConfirmDialog`, `Message`, `MessageSlot`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `StatusText`, `Table`, `ToastContainer` | `scheduleService` |
 | `/student/swaps/request` | Student | `StudentRequestSwap` | `StudentLayout` | `AdminCard`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleGrid`, `StateBlock`, `SwapScheduleCarousel`, `ToastContainer` | `scheduleService` |
 | `/student/registered-courses` | Student | `StudentRegisteredCourses` | `StudentLayout` | `SearchBar`, `Table` | `scheduleService` |
-| `/student/registered-courses/:courseCode` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `ScheduleGrid` | `scheduleService` |
-| `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `ScheduleGrid` | `scheduleService` |
+| `/student/registered-courses/:courseCode` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `TemplateGrid` | `scheduleService` |
+| `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `TemplateGrid` | `scheduleService` |
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `TransferIcons` | `authStorage` |
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | – | `graduationService` |
-| `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `Modal`, `Payment`, `PaymentReceipt`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `scheduleService` |
+| `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `Modal`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer` | `extraHoursService`, `scheduleService` |
 | `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `Message`, `Modal`, `ToastContainer` | `api`, `scheduleService` |
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
-| `/student/finances` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
-| `/student/wallet` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
-| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `Payment`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
+| `/student/awaiting-payments` | Student | Redirects to `/student/transactions` (Awaiting payment tab) | – | – | – |
+| `/student/awaiting-payments/:id` | Student | `PayOrDeferPage` | `StudentLayout` | `ConfirmDialog`, `Payment`, `PaymentReceipt`, `TransferIcons` | `extraHoursService` |
+| `/student/transactions` | Student | `TransactionsPage` (Payments: Awaiting payment, Transactions, Deferred tabs) | `StudentLayout` | `DownloadIconButton`, `FilterDrawer`, `Icons`, `PaymentReceipt`, `StatusText`, `Table`, `TransferIcons` | `extraHoursService` |
+| `/student/finances` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |
+| `/student/wallet` | Student | Redirects to `/student/transactions` | – | – | – |
+| `/student/wallet/history` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |
+| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `AdminCard`, `ExtraHoursDecisionHistory`, `Message`, `Notice`, `PageHeading`, `PaymentReceipt`, `PillButton`, `StateBlock`, `TransferIcons` | `api`, `extraHoursService` |
 
 ### Notification delivery (Reqs 117 / 119 / 120 / 121)
 
@@ -171,7 +175,7 @@ Routes whose pages (or the components they render) use the filter bar:
 
 | Portal | Routes |
 | :--- | :--- |
-| Student | `/student/registered-courses` |
+| Student | `/student/registered-courses`, `/student/transactions` |
 | Advisor | `/advisor/students`, `/advisor/schedule-builder`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
 | Coordinator | `/coordinator/students`, `/coordinator/students/:id/advisor`, `/coordinator/students/:id/history`, `/coordinator/advisors`, `/coordinator/pending-work`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/slot-changes`, `/coordinator/graduation-plans`, `/coordinator/graduation-plans/:planId`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/schedule-builder`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
 | Administrator | `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |

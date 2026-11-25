@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import PaymentReceipt from './PaymentReceipt';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import { requestRef, courseLines } from '../../utils/extraHoursFormat';
 import './extraHoursShared.css';
 
@@ -38,7 +39,9 @@ export default function Payment({
   persistedCardData,
   onCardDataChange,
   onBack,
-  onSettlementComplete
+  onSettlementComplete,
+  // Req 92: when true, "Confirm deferral" first asks in the shared confirmation dialog (used by the Wallet settle page).
+  confirmDeferral = false
 }) {
   const totalCost = request?.itemizedCost?.totalCost || 0;
   const isWalletSufficient = walletBalance >= totalCost;
@@ -58,16 +61,17 @@ export default function Payment({
   const [successData, setSuccessData] = useState(null);
   // Field errors show once the student leaves the field (or presses Pay now), not on every keystroke
   const [touched, setTouched] = useState({ expiry: false, cvv: false });
+  const [askDeferral, setAskDeferral] = useState(false);
 
   const termName = request?.term?.name || 'Winter 2026';
 
   // Esc cancels (not while a payment is processing or after it succeeded)
   useEffect(() => {
-    if (successData || loading) return undefined;
+    if (successData || loading || askDeferral) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onBack(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [successData, loading, onBack]);
+  }, [successData, loading, askDeferral, onBack]);
 
   const updateCardField = (field, val) => {
     if (field === 'cardNumber') setCardNumber(val);
@@ -123,7 +127,7 @@ export default function Payment({
         setSuccessData({
           type: 'PAID',
           reference: res.data?.payment?.transactionReference || 'PAY-CONFIRMED',
-          method: selectedMethod === 'WALLET' ? 'Student Digital Wallet' : 'Payment Gateway (Sandbox)'
+          method: selectedMethod === 'WALLET' ? 'Wallet' : `Card ending ${payload.cardLast4}`
         });
         if (onSettlementComplete) onSettlementComplete(res.data);
       }
@@ -317,7 +321,7 @@ export default function Payment({
         <button type="button" onClick={onBack} disabled={loading} className="payment__button-2">Cancel</button>
         <button
           type="button"
-          onClick={handleConfirm}
+          onClick={confirmDeferral && selectedMethod === 'INSTALLMENT' ? () => setAskDeferral(true) : handleConfirm}
           disabled={confirmDisabled}
           className="payment__button-1" style={{ '--background': confirmDisabled ? '#efeee9' : '#f4e7a1', '--color': confirmDisabled ? '#9a9a93' : '#171717', '--cursor': confirmDisabled ? 'not-allowed' : 'pointer' }}
           onMouseEnter={(e) => { if (!confirmDisabled) e.currentTarget.style.background = '#e5ce63'; }}
@@ -326,6 +330,23 @@ export default function Payment({
           {loading ? 'Processing...' : selectedMethod === 'INSTALLMENT' ? 'Confirm deferral' : 'Pay now'}
         </button>
       </div>
+
+      {askDeferral && (
+        <ConfirmDialog
+          idPrefix="defer-extra-hours"
+          eyebrow="Extra Credit Hours"
+          title="Add this fee to your next installment?"
+          description={`EGP ${totalCost.toLocaleString()} will be added to your next university installment and your extra hours activate now. Nothing is charged to your wallet or card, and this is not a payment receipt.`}
+          confirmLabel="Confirm deferral"
+          tone="primary"
+          busy={loading}
+          onCancel={() => setAskDeferral(false)}
+          onConfirm={async () => {
+            await handleConfirm();
+            setAskDeferral(false);
+          }}
+        />
+      )}
     </div>
   );
 }

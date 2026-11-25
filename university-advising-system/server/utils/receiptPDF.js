@@ -1,4 +1,4 @@
-// Requirements: 94 — payment receipt and deferred-payment confirmation PDFs
+// Requirements: 94, 102 — payment receipt, deferred-payment confirmation and refund record PDFs
 
 const PDFDocument = require('pdfkit');
 const { drawLogo, drawStripe } = require('./pdfLogo');
@@ -170,10 +170,10 @@ function createReceiptPDF(data, stream) {
   const termName = data.term || 'Winter 2026';
   const amount = Number((data.itemizedCost && data.itemizedCost.totalCost) || payment.amount || 0);
 
-  let method = 'Student Digital Wallet';
+  // "Wallet", or "Card ending 4242": the method and the last four digits only, never the brand or full number.
+  let method = 'Wallet';
   if (payment.paymentMethod === 'GATEWAY') {
-    const brand = String(payment.cardBrand || 'Card').replace(/\s*\(.*\)\s*$/, '');
-    method = `Payment Gateway (Sandbox), ${brand}${payment.cardLast4 ? ` ending ${payment.cardLast4}` : ''}`;
+    method = payment.cardLast4 ? `Card ending ${payment.cardLast4}` : 'Card';
   }
 
   drawHeader(doc, {
@@ -226,7 +226,35 @@ function createDeferredConfirmationPDF(data, stream) {
   doc.end();
 }
 
+/** Refund record: a paid extra-hours fee returned from the university to the student's wallet (Req. 102). */
+function createRefundRecordPDF(data, stream) {
+  const doc = new PDFDocument({ margin: MARGIN, size: 'A4' });
+  doc.pipe(stream);
+
+  const student = data.student || {};
+  const refund = data.refund || {};
+  const termName = data.term || 'Winter 2026';
+
+  drawHeader(doc, {
+    title: 'Refund record',
+    sentence: 'This amount was returned to your wallet.'
+  });
+
+  drawRows(doc, [
+    ['Reference', refund.reference || 'N/A'],
+    ['Amount refunded', money(refund.amount)],
+    ['Refunded to', refund.refundedTo || 'Wallet'],
+    ['Date', formatDateTime(refund.refundedAt)],
+    ['Student', studentLine(student)]
+  ]);
+
+  drawCourses(doc, { termName, lines: buildLines(data) });
+  drawFooter(doc);
+  doc.end();
+}
+
 module.exports = {
   createReceiptPDF,
-  createDeferredConfirmationPDF
+  createDeferredConfirmationPDF,
+  createRefundRecordPDF
 };

@@ -20,10 +20,12 @@ export const extraHoursService = {
   withdrawRequest: async (id, reason) => (await api.put(`/extra-hours/${id}/withdraw`, { reason })).data,
   // Req. 97: Advising Student view extra-hours payment and deferred-charge history
   getMySettlements: async () => (await api.get('/extra-hours/my/settlements')).data,
-  // Req. 94: Download official PDF
-  downloadSettlementDocumentPDF: async (id, fallbackName) => {
+  // Req. 94: Download official PDF. For a refunded request, documentKind picks 'refund' (the refund record,
+  // the server's default) or 'receipt' (the receipt of the original payment).
+  downloadSettlementDocumentPDF: async (id, fallbackName, documentKind) => {
     const token = getAuthToken();
-    const res = await fetch(`/api/extra-hours/${id}/document/pdf`, {
+    const query = documentKind ? `?document=${encodeURIComponent(documentKind)}` : '';
+    const res = await fetch(`/api/extra-hours/${id}/document/pdf${query}`, {
       method: 'GET',
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {})

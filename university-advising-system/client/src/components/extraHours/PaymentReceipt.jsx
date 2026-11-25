@@ -18,6 +18,7 @@ export default function PaymentReceipt({
   onClose,
   isModal = true,
   onDownload,
+  downloadable = true, // false hides the PDF button
   mode = 'view', // 'view' | 'success'
   closeLabel = 'Close'
 }) {
@@ -45,9 +46,13 @@ export default function PaymentReceipt({
   const dateValue = document.date || document.confirmedAt || document.paidAt;
   const dateStr = dateValue ? formatDate(dateValue, true) : formatDate(new Date(), true);
 
-  const methodLabel = document.method || document.paymentMethod
-    ? (document.paymentMethod === 'WALLET' ? 'Student Digital Wallet' : document.paymentMethod === 'GATEWAY' ? 'Payment Gateway (Sandbox)' : document.method)
-    : (isDeferred ? 'Next University Installment' : 'Payment Gateway (Sandbox)');
+  // "Wallet", or "Card ending 4242" (the last four digits when known).
+  const cardLabel = document.cardLast4 ? `Card ending ${document.cardLast4}` : 'Card';
+  const methodLabel = document.paymentMethod === 'WALLET'
+    ? 'Wallet'
+    : document.paymentMethod === 'GATEWAY'
+    ? cardLabel
+    : document.method || (isDeferred ? 'Next University Installment' : cardLabel);
 
   const title = isRefunded
     ? 'Refund record'
@@ -96,10 +101,10 @@ export default function PaymentReceipt({
     setDownloadError(null);
     try {
       if (document.requestId) {
-        await extraHoursService.downloadSettlementDocumentPDF(
-          document.requestId,
-          isDeferred ? `Deferred_Confirmation_${reference}.pdf` : `Payment_Receipt_${reference}.pdf`
-        );
+        const prefix = isRefunded ? 'Refund_Record' : isDeferred ? 'Deferred_Confirmation' : 'Payment_Receipt';
+        // A refunded request has two PDFs: its refund record, and the receipt of the payment before the refund.
+        const kind = document.downloadKind || (isRefunded ? 'refund' : undefined);
+        await extraHoursService.downloadSettlementDocumentPDF(document.requestId, `${prefix}_${reference}.pdf`, kind);
       } else {
         throw new Error('This document has no saved record to download.');
       }
@@ -151,7 +156,7 @@ export default function PaymentReceipt({
           </div>
         ))}
 
-        {!isRefunded && (
+        {(!isRefunded || courses.length > 0) && (
           <div className="payment-receipt__div-3">
             <div className="payment-receipt__div-4">
               <span className="payment-receipt__label">Courses and hours</span>
@@ -182,9 +187,11 @@ export default function PaymentReceipt({
             {closeLabel}
           </button>
         )}
-        {!isRefunded && (
+        {downloadable && (
           <button type="button" onClick={handleDownload} disabled={downloading} className="payment-receipt__button payment-receipt__button--primary">
-            {downloading ? 'Generating PDF...' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
+            {downloading
+              ? 'Generating PDF...'
+              : isRefunded ? 'Download refund record (PDF)' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
             <DownloadIcon  className="transfer-icon--inline" />
           </button>
         )}

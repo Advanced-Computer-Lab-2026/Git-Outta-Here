@@ -71,8 +71,8 @@ Reverses a settled request that was **cancelled**.
 - **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft and processed schedules, the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
 - **Errors**: `400` not cancelled, unpaid (`Awaiting Payment Choice` or `Failed`) or already reversed; `404`.
 
-### `GET /:id/document` and `GET /:id/document/pdf` (any logged-in user, Req. 94)
-The financial document of a **paid or deferred** request (JSON, or a PDF download). A student can open only their own (`403`); `400` for a request that is neither paid nor deferred; `404`.
+### `GET /:id/document` and `GET /:id/document/pdf` (any logged-in user, Reqs. 94, 102)
+The financial document of a **paid or deferred** request (JSON, or a PDF download). The PDF route also serves a **refunded** request (paid, then returned to the wallet), which has two documents: `?document=refund` (the default) is the refund record (`Refund_Record_<reference>.pdf`: reference, amount refunded, "Refunded to: Wallet", refund date, student, courses), and `?document=receipt` is the receipt of the original payment (`Payment_Receipt_<reference>.pdf`). `document` is accepted only for a refunded request (`400` otherwise, and for any other value). A student can open only their own (`403`); `400` for a request that is not paid, deferred or refunded (a cancelled deferral has no document); `404`.
 
 ### `GET /:id/history` (any logged-in user, Req. 95)
 The decision and settlement timeline of a request (submitted, approved or rejected, payment choice, paid, failed, deferred, hours activated, withdrawn, cancelled, refunded). A student can open only their own (`403`); `404`.

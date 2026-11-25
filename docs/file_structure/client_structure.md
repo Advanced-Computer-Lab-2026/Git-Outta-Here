@@ -132,7 +132,7 @@ university-advising-system/client/
 │   │   │   │   └── StatusText.jsx
 │   │   │   ├── StudentDetails/                     # Student details view
 │   │   │   │   ├── StudentDetailsView.css          # Styles for StudentDetailsView.jsx
-│   │   │   │   └── StudentDetailsView.jsx          # Old shared student details view. No page imports it now (the coordinator has its own StudentDetailsPage); the advisor page only imports its CSS
+│   │   │   │   └── StudentDetailsView.jsx          # Student details view shared by administrator and coordinator
 │   │   │   ├── StudentManagement/                  # High-level student record management
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
@@ -142,7 +142,7 @@ university-advising-system/client/
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
 │   │   │   ├── TransferIcons/                      # The download, upload, export and import glyphs
 │   │   │   │   └── TransferIcons.jsx               # The download, upload, export and import glyphs
-│   │   │   └── UploadIconButton/                   # Upload icon button (arrow up over a base line), no text; not used on a page yet
+│   │   │   └── UploadIconButton/                   # Upload icon button, no text
 │   │   │       └── UploadIconButton.jsx            # Upload icon button, no text
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
@@ -260,18 +260,18 @@ university-advising-system/client/
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)
 │   │   │   ├── ExitExamRequestsPage.css            # Styles for ExitExamRequestsPage.jsx
-│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request list with search and filters (Req 109)
+│   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request review (Req 109)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Coordinator extra hours financial records
 │   │   │   ├── FinancialRecordsPage.css            # Styles for FinancialRecordsPage.jsx
 │   │   │   ├── FinancialRecordsPage.jsx            # Wallet and payment records
 │   │   │   ├── graduationPlanDetails.css           # Styles for the roadmap tab of GraduationPlanDetailsPage.jsx
 │   │   │   ├── GraduationPlanDetailsPage.jsx       # One submitted graduation plan: details, roadmap, history and the decision (Req 113)
 │   │   │   ├── GraduationPlansPage.jsx             # Submitted graduation plans list with search and filters (Reqs 110-112)
-│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # One removal request: details, reason and decision
+│   │   │   ├── MandatoryRemovalRequestDetailsPage.jsx  # Details of one mandatory course removal request
 │   │   │   ├── MandatoryRemovalRequestsPage.css    # Styles for the removal request list and details pages
 │   │   │   ├── MandatoryRemovalRequestsPage.jsx    # Mandatory course removal requests list
 │   │   │   ├── pendingWorkDashboard.css            # Styles for pendingWorkDashboard.jsx
-│   │   │   ├── PendingWorkDashboard.jsx            # One row per request or plan waiting for the Coordinator (Req. 122), groupable by student type, request type or advisor
+│   │   │   ├── PendingWorkDashboard.jsx            # Pending requests across all types, groupable by student type, request type or advisor
 │   │   │   ├── ProfilePage.jsx                     # Coordinator profile settings
 │   │   │   ├── SchedulerBuilder.jsx                # Coordinator's schedule tool
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
@@ -279,6 +279,12 @@ university-advising-system/client/
 │   │   │   ├── StudentDetailsPage.jsx              # Detailed student view for coordinators
 │   │   │   └── StudentsPage.jsx                    # Global student record management
 │   │   └── student/                                # Student pages
+│   │       ├── wallet/                         # Student Payments and Pay or Defer pages (Reqs 89-94)
+│   │       │   ├── AwaitingPaymentsPage.jsx    # Not routed: moved into the Payments Awaiting payment tab (pending deletion)
+│   │       │   ├── PayOrDeferPage.jsx          # Pay or Defer one approved extra-hours fee
+│   │       │   ├── TransactionsPage.jsx        # Payments: Awaiting payment, Transactions and Deferred tabs
+│   │       │   ├── wallet.css                  # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt
+│   │       │   └── walletData.js                   # useWalletData hook and wallet / receipt helpers
 │   │       ├── AdvisingStudentsList.css            # Styles: AdvisingStudentsList
 │   │       ├── CalendarSyncPage.css                # Styles for CalendarSyncPage.jsx
 │   │       ├── CalendarSyncPage.jsx                # Google Calendar connection and schedule sync (Req. 116)

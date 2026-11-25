@@ -50,7 +50,7 @@ server/seed/
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
 | `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
-| `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active `5,000 EGP` wallets for all 16 advising students + ledger transactions |
+| `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active wallets for all 16 advising students. Sara Hassan holds `3,000 EGP` from one refund; the others start at `0 EGP` with no transactions |
 | `extraHours.json` | `ExtraHoursRequest` + `DeferredCharge` | 1 | Ahmed Ali's approved & deferred extra-hours request (`3,200 EGP`) |
 | `graduationPlans.json` | `GraduationPlan` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
 | `exitExamRequests.json` | `ExitExamRequest` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
@@ -81,7 +81,7 @@ server/seed/
 
 ## 4. Advising Students Master Table (`advisingStudents.json`)
 
-All advising students use password **`Password123!`** and start with a **`5,000 EGP`** active wallet in `wallets.json`.
+All advising students use password **`Password123!`** and have an active wallet in `wallets.json` (see 6.3 for balances).
 
 | # | Student ID | Full Name | Email | Sem | Major | Group | GPA | Standing | Advisor | Bachelor (`BACH801`) Eligible? | Workflow Status |
 | :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -153,10 +153,13 @@ All normal students use password **`Password123!`** and have `advisor: null`.
   7. **Student (`youssef.ayman@student.guc.edu.eg`):** View his **Accepted Graduation Plan** (Req 114).
 
 ### 6.3 Extra Credit Hours, Wallets & Financial Records (Reqs 83–102, 127)
-- **All 14 Advising Students (`wallets.json`):** Every advising student has an active `Wallet` seeded with **`5,000 EGP`** (`Initial Tuition Deposit` of `+5,000 EGP`) so any student can pay via Wallet or receive a Coordinator refund to Wallet.
+- **Wallets (`wallets.json`):** Every advising student has an active `Wallet`. There is no opening deposit: a wallet only gains money from a coordinator refund (Req 102). Only **Sara Hassan** (`64-10002`) has a balance, **`3,000 EGP`**, from the refund below; the other 15 start at `0 EGP` with no transactions. A transaction's `relatedRequest` may be a 24-character request id (stored as an ObjectId) and its date may be given as `date` (ISO) instead of `daysAgo`.
 - **Seeded Extra-Hours Record (`extraHours.json`):**
   - **Ahmed Mohamed Ali** (`64-10001`, `ahmed.ali@student.guc.edu.eg`, Advisor: **Mina Abdelmassih**) has 1 accepted & deferred extra-hours request:
     - `#673c00000000000000000312` (`DMET 501`, 4 credit hours, `3,200 EGP`): `status: "APPROVED"`, `settlementOption: "INSTALLMENT"`, `settlementStatus: "DEFERRED"`, `isApplied: true` (Generates `DeferredCharge` `DEF-INST-64-10001-00312` and sets his student status to `Deferred to Next Installment` with `+4` approved extra hours).
+  - **Sara Hassan Ibrahim** (`64-10002`, Advisor: **Mariam Fahmy**) has 1 cancelled and refunded request from a past term, which explains her wallet balance:
+    - `#673c00000000000000000313` (`Spring 2026`, `EDPT 201` repeated, 3 credit hours × `1,000 EGP` = `3,000 EGP`). She failed EDPT 201 (`FF`) in Winter, so her advisor requested it as an overload. Approved 10 Feb 2026, paid by sandbox card 11 Feb 2026 (`Payment` `PAY-GATEWAY-64-10002-0313`, status `REFUNDED`), cancelled by her advisor on 12 Mar 2026, before the swap deadline, because she was placed on academic probation and probation students are not eligible for extra credit hours, and refunded to her wallet by the coordinator the same day (wallet transaction `refund +3,000`, balance `3,000`). EDPT 201 stays `FAILED` on her transcript because the refund reversed the overload. Dates come from the record's `timeline` field.
+    - Hand test of Req 89 and Req 94 (view) with Sara: Payments shows the `3,000 EGP` balance beside the tabs, the refund on the Transactions tab, whose View icon opens the refund record; the Awaiting payment tab is empty. She is on probation, so the server rejects a new extra-hours request for her; test paying and deferring (Reqs 90-93) with a student in good standing, for example Omar Samy (`64-10103`, advisor Hadwa Hassan) with a course of at most 3 hours (for example `ENGD 301`, `EGP 2,400`). Sandbox card `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined (then Retry).
 
 ### 6.4 Advising Schedule Validation & Unresolved Mandatory Courses (Req 79)
 - **Sara Hassan Ibrahim** (`64-10002`, Sem 3 DMET, Advisor: **Mariam Fahmy**):
@@ -193,7 +196,7 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 | S4 | Advising student `64-10103` Omar Samy Fouad, semester 3, GPA 3.69 (not probation), advisor Hadwa Hassan, `omar.samy@student.guc.edu.eg` |
 | S5 | Advising student `64-10104` Nadine Karim Salem, semester 7, GPA 3.80, `PROBATION`, advisor Nourhan Ahmed, `nadine.karim@student.guc.edu.eg` |
 
-Both new advising students use password `Password123!`, have a 5,000 EGP wallet and a transcript cloned from an existing student.
+Both new advising students use password `Password123!`, have an empty (0 EGP) wallet and a transcript cloned from an existing student.
 
 ### Workflow statuses in the seed
 

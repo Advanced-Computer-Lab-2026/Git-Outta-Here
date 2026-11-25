@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import { scheduleService } from '../../services/scheduleService';
-import Payment from '../../components/extraHours/Payment';
 import Table from '../../components/common/Table/Table';
 import SlotChangeStatus from '../../components/common/SlotChangeRequests/SlotChangeStatus';
 import SlotRequestDetailsModal from '../../components/common/SlotChangeRequests/SlotRequestDetailsModal';
@@ -22,7 +21,6 @@ export default function RequestsPage() {
   const [walletBalance, setWalletBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeRequestToSettle, setActiveRequestToSettle] = useState(null);
 
   const [slotRequests, setSlotRequests] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
@@ -186,24 +184,6 @@ export default function RequestsPage() {
     );
   };
 
-  if (activeRequestToSettle) {
-    return (
-      <div className="student-requests-page__div-2">
-        <Payment
-          request={activeRequestToSettle}
-          walletBalance={walletBalance}
-          onBack={() => {
-            setActiveRequestToSettle(null);
-            fetchRequests();
-          }}
-          onSettlementComplete={() => {
-            fetchRequests();
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="student-requests-page__div-3">
       {/* Tab Switcher */}
@@ -331,15 +311,9 @@ export default function RequestsPage() {
                         </strong>
                       </div>
 
+                      {/* Paying and deferring happen only on Awaiting Payments. */}
                       {isApprovedAwaitingChoice && (
-                        <button
-                          onClick={() => setActiveRequestToSettle(req)}
-                          className="student-requests-page__button-2"
-                          onMouseEnter={(e) => { e.currentTarget.style.background = '#e5ce63'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = '#f4e7a1'; }}
-                        >
-                          Settle Request
-                        </button>
+                        <span className="student-requests-page__span-19">Pay or defer it in Awaiting Payments</span>
                       )}
 
                       {req.settlementStatus === 'Paid' && (

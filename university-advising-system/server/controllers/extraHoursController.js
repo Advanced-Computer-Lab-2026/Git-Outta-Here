@@ -10,7 +10,7 @@ const WalletTransaction = require('../models/WalletTransaction');
 const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
 const User = require('../models/User');
-const { createReceiptPDF, createDeferredConfirmationPDF } = require('../utils/receiptPdf');
+const { createReceiptPDF, createDeferredConfirmationPDF, createRefundRecordPDF } = require('../utils/receiptPdf');
 const { successResponse, errorResponse } = require('../utils/response');
 const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
@@ -1014,7 +1014,9 @@ exports.getSettlementDocument = async (req, res, next) => {
   }
 };
 
-// Req. 94 — Download payment receipt or deferred-payment confirmation PDF
+// Req. 94 — Download payment receipt, deferred-payment confirmation or refund record PDF.
+// A refunded request (money returned to the wallet) has two documents: ?document=refund (the default) gives the
+// refund record, ?document=receipt the receipt of the original payment.
 exports.downloadSettlementDocumentPDF = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -1034,8 +1036,14 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
       }
     }
 
-    if (!['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus)) {
-      return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
+    if (!['Paid', 'Deferred to Next Installment', 'Refunded'].includes(request.settlementStatus)) {
+      return errorResponse(res, 'Financial document is only available for paid, deferred or refunded requests', 400);
+    }
+
+    const isRefunded = request.settlementStatus === 'Refunded';
+    const wanted = String(req.query.document || '').toLowerCase();
+    if (wanted && !(isRefunded && ['refund', 'receipt'].includes(wanted))) {
+      return errorResponse(res, 'document can be "refund" or "receipt", and only for a refunded request', 400);
     }
 
     const isDeferred = request.settlementStatus === 'Deferred to Next Installment';
@@ -1059,6 +1067,30 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
       courses: request.courses || [],
       itemizedCost: request.itemizedCost
     };
+
+    if (isRefunded && wanted !== 'receipt') {
+      // The refund record: the paid amount returned from the university to the student's wallet (Req. 102).
+      // Same reference as the settlement history shows for this request.
+      const payment = await Payment.findOne({ extraHoursRequest: request._id });
+      const refund = [...(request.refundHistory || [])].reverse().find((entry) => entry.type === 'WALLET_REFUND')
+        || (request.refundHistory || [])[request.refundHistory.length - 1];
+      const reference = payment?.transactionReference || `REQ-${request._id.toString().slice(-6).toUpperCase()}`;
+
+      pdfData.refund = {
+        reference,
+        amount: payment?.amount || request.itemizedCost?.totalCost || 0,
+        refundedTo: 'Wallet',
+        refundedAt: refund?.refundedAt || request.updatedAt
+      };
+
+      const filename = `Refund_Record_${reference}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+      createRefundRecordPDF(pdfData, res);
+      return;
+    }
 
     if (isDeferred) {
       let deferred = await DeferredCharge.findOne({

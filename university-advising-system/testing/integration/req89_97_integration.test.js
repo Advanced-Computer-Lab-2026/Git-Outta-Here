@@ -128,9 +128,9 @@ const refund = async (id) => {
 };
 const history = (id, token) => request(app).get(`/api/extra-hours/${id}/history`).set(auth(token));
 const document = (id, token) => request(app).get(`/api/extra-hours/${id}/document`).set(auth(token));
-const pdf = (id, token) =>
+const pdf = (id, token, query = '') =>
   request(app)
-    .get(`/api/extra-hours/${id}/document/pdf`)
+    .get(`/api/extra-hours/${id}/document/pdf${query}`)
     .set(auth(token))
     .buffer(true)
     .parse((res, cb) => {
@@ -739,11 +739,15 @@ describe('Req. 94: receipt and deferred-payment confirmation', () => {
   let paidReq;
   let deferredReq;
   let unsettledReq;
+  let refundedReq;
 
   beforeAll(async () => {
     await setWallet(A, 10000);
     paidReq = await makeRequest(A, { hours: 2 });
     await pay(paidReq._id, A.token, { paymentMethod: 'WALLET' });
+    refundedReq = await makeRequest(A, { hours: 1 });
+    await pay(refundedReq._id, A.token, { paymentMethod: 'WALLET' });
+    await refund(refundedReq._id);
     deferredReq = await makeRequest(A);
     await choose(deferredReq._id, A.token, 'INSTALLMENT');
     unsettledReq = await makeRequest(A);
@@ -816,6 +820,30 @@ describe('Req. 94: receipt and deferred-payment confirmation', () => {
     expect(res.headers['content-disposition']).toMatch(/filename="Deferred_Confirmation_DEF-INST-.*\.pdf"/);
     expect(res.headers['content-disposition']).not.toMatch(/Receipt/);
     expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+  });
+
+  test('a refunded request downloads its refund record by default', async () => {
+    const res = await pdf(refundedReq._id, A.token);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/pdf/);
+    expect(res.headers['content-disposition']).toMatch(/filename="Refund_Record_PAY-WALLET-.*\.pdf"/);
+    expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+    const asked = await pdf(refundedReq._id, A.token, '?document=refund');
+    expect(asked.status).toBe(200);
+    expect(asked.headers['content-disposition']).toMatch(/Refund_Record_/);
+  });
+
+  test('a refunded request still downloads the receipt of its original payment', async () => {
+    const res = await pdf(refundedReq._id, A.token, '?document=receipt');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/filename="Payment_Receipt_PAY-WALLET-.*\.pdf"/);
+    expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+  });
+
+  test('the document choice is only for refunded requests, and another student cannot download a refund record', async () => {
+    expect((await pdf(paidReq._id, A.token, '?document=refund')).status).toBe(400);
+    expect((await pdf(refundedReq._id, A.token, '?document=other')).status).toBe(400);
+    expect((await pdf(refundedReq._id, B.token)).status).toBe(403);
   });
 });
 

@@ -123,11 +123,12 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     const text = allText();
     expect(text).toContain('Payment receipt');
     expect(text).toContain('PAY-WALLET-64-10001-0311');
-    expect(text).toContain('Student Digital Wallet');
+    expect(text).toContain('Wallet');
+    expect(text).not.toContain('Student Digital Wallet');
     expect(text).toContain('EGP 3,200');
   });
 
-  test('a gateway receipt shows the sandbox gateway and only the last four digits of the card', () => {
+  test('a card receipt says Card and only the last four digits of the card', () => {
     createReceiptPDF(paidData({
       payment: {
         transactionReference: 'PAY-GW-SANDBOX-1',
@@ -138,8 +139,9 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
       }
     }), sink);
     const text = allText();
-    expect(text).toContain('Payment Gateway (Sandbox)');
-    expect(text).toContain('ending 4242');
+    expect(text).toContain('Card ending 4242');
+    expect(text).not.toContain('Payment Gateway');
+    expect(text).not.toContain('Visa');
     expect(text).not.toMatch(/\b\d{12,19}\b/); // never a full card number
   });
 
