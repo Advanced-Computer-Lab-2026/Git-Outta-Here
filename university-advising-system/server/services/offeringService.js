@@ -602,6 +602,52 @@ async function assertCanUnpublish(offering) {
   }
 }
 
+/**
+ * An offering can only be published when it has slots and every group that has a slot holds all the
+ * slots of every component the course has (one slot per 2 contact hours, see slotsPerGroup).
+ * Example: tutorial groups 1-3 but lecture groups 1-2 blocks publishing (group 3 has no lecture).
+ */
+async function assertCanPublish(offering) {
+  const course = offering.course && offering.course.courseCode !== undefined
+    ? offering.course
+    : await Course.findById(offering.course).lean();
+  const courseCode = course?.courseCode || 'This offering';
+  const slots = await CourseSlot.find({ offering: offering._id }).select('type groupNumber').lean();
+
+  if (!slots.length) {
+    throw new ServiceError(
+      400,
+      `Cannot publish ${courseCode}: it has no slots. Add the lecture, tutorial and lab slots of every group first.`,
+      ['No slots.']
+    );
+  }
+
+  const needed = slotsPerGroup(course);
+  const types = CourseSlot.SLOT_TYPES.filter((type) => needed[type] > 0);
+  const counts = new Map();
+  slots.forEach((s) => {
+    if (!counts.has(s.groupNumber)) counts.set(s.groupNumber, { lecture: 0, tutorial: 0, lab: 0 });
+    counts.get(s.groupNumber)[s.type] += 1;
+  });
+
+  const problems = [];
+  [...counts.keys()].sort((a, b) => a - b).forEach((group) => {
+    const have = counts.get(group);
+    const missing = types
+      .filter((type) => have[type] < needed[type])
+      .map((type) => `${type} ${have[type]} of ${needed[type]}`);
+    if (missing.length) problems.push(`Group ${group}: ${missing.join(', ')}`);
+  });
+
+  if (problems.length) {
+    throw new ServiceError(
+      400,
+      `Cannot publish ${courseCode}: every group needs all its slots. ${problems.join('; ')}.`,
+      problems
+    );
+  }
+}
+
 async function updatePublicationStatus(id, status) {
   if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
   if (!CourseOffering.PUBLICATION_STATUSES.includes(status)) {
@@ -612,6 +658,7 @@ async function updatePublicationStatus(id, status) {
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
   if (status === 'draft' && offering.publicationStatus === 'published') await assertCanUnpublish(offering);
+  if (status === 'published' && offering.publicationStatus !== 'published') await assertCanPublish(offering);
 
   offering.publicationStatus = status;
   await offering.save();
@@ -656,6 +703,9 @@ async function updateOffering(id, updateData) {
     }
     if (publicationStatus === 'draft' && offering.publicationStatus === 'published') {
       await assertCanUnpublish(offering);
+    }
+    if (publicationStatus === 'published' && offering.publicationStatus !== 'published') {
+      await assertCanPublish(offering);
     }
     offering.publicationStatus = publicationStatus;
   }

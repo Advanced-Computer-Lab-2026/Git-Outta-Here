@@ -232,7 +232,8 @@ const openRequestTypesByStudent = async () => {
 
 exports.getAllAdvising = async (req, res, next) => {
   try {
-    const allAdvising = await Student.find({ studentType: 'ADVISING'})
+    // Deactivated student accounts are not listed for advisors and coordinators (same as the search).
+    const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
     .populate({
         path: 'user',
         select: 'fullName email',
@@ -357,6 +358,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     const queryFilter = {
       studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE', // deactivated accounts are not listed
     };
 
     // Advisor Filter ('me' or specific Advisor ObjectId)
@@ -2309,7 +2311,7 @@ exports.getAdvisorStudents = async (req, res, next) => {
 
     if (isCoordinator) {
       // Coordinators have visibility over all advising students across the department
-      const students = await Student.find({ studentType: 'ADVISING' })
+      const students = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
         .populate({ path: 'user', select: 'fullName email' })
         .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
         .lean();
@@ -2333,7 +2335,7 @@ exports.getAdvisorStudents = async (req, res, next) => {
       return successResponse(res, [], 'No advisees found for this advisor');
     }
 
-    const students = await Student.find({ advisor: advisor._id })
+    const students = await Student.find({ advisor: advisor._id, enrollmentStatus: 'ACTIVE' })
       .populate({ path: 'user', select: 'fullName email' })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
       .lean();

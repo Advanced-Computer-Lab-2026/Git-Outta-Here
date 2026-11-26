@@ -193,6 +193,7 @@ university-advising-system/client/
 │   ├── hooks/                                      # Custom React hooks
 │   │   ├── useAuth.js                              # Hook for accessing auth state/methods
 │   │   ├── useNotifications.js                     # Hook for managing notifications
+│   │   ├── useCourseNames.js                       # Course code -> name from the catalogue, shared by every schedule layout
 │   │   └── useSessionState.js                      # useState kept in sessionStorage (list filters survive opening a row)
 │   ├── pages/                                      # Route-level page components, each with its own stylesheet
 │   │   ├── administrator/                          # Administrator pages

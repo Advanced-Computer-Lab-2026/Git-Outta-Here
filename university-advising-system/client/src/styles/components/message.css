@@ -93,8 +93,9 @@
   z-index: 30;
 }
 
+/* Every message sits 24px (the section spacing) away from the table or card under it. */
 .app-message-slot:not(:empty) {
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
 /* Inline slot (above a table or card): follows the page's spacing instead of sticking to the top. */
@@ -161,4 +162,17 @@
 
 .app-message-slot:empty {
   display: none;
+}
+
+/*
+ * Pages whose column gap is smaller than 24px: a message above their filters or table gets the
+ * difference as a bottom margin, so it is still 24px away like everywhere else.
+ * (.slot-requests uses --admin-gap, 20px; .activity-history uses 16px.)
+ */
+.slot-requests > .app-message:not(:last-child) {
+  margin-bottom: calc(var(--space-6) - var(--admin-gap, 20px));
+}
+
+.activity-history > .activity-history__state.is-error:not(:last-child) {
+  margin-bottom: calc(var(--space-6) - 16px);
 }

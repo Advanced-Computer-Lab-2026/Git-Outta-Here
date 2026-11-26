@@ -140,6 +140,23 @@ describe('Req 10: activate or deactivate an account', () => {
     expect((await login(A.youssef.email, A.youssef.password)).status).toBe(200);
   });
 
+  test('changing a student account status also updates the student record shown on details pages', async () => {
+    const user = await model('User').findOne({ email: A.youssef.email });
+    const student = await model('Student').findOne({ user: user._id });
+    const details = async () => (await api.get(`/api/students/${student._id}`, admin)).body.data;
+
+    expect((await setStatus(user, 'INACTIVE')).status).toBe(200);
+    expect((await model('Student').findById(student._id)).enrollmentStatus).toBe('INACTIVE');
+    expect((await details()).enrollmentStatus).toBe('INACTIVE');
+
+    // Reactivation must clear both fields, otherwise login stays blocked.
+    await model('Student').updateOne({ _id: student._id }, { enrollmentStatus: 'INACTIVE' });
+    expect((await setStatus(user, 'ACTIVE')).status).toBe(200);
+    expect((await model('Student').findById(student._id)).enrollmentStatus).toBe('ACTIVE');
+    expect((await details()).enrollmentStatus).toBe('ACTIVE');
+    expect((await login(A.youssef.email, A.youssef.password)).status).toBe(200);
+  });
+
   test('an invalid status value or a missing id is a 400', async () => {
     const user = await model('User').findOne({ email: A.youssef.email });
     expect((await setStatus(user, 'BANNED')).status).toBe(400);

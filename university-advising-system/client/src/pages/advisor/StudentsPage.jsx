@@ -79,7 +79,9 @@ export default function AdvisorStudentsPage() {
       .then(([list, advisorList]) => {
         if (!current) return;
         setStudents(Array.isArray(list) ? list : []);
-        setAdvisors(Array.isArray(advisorList) ? advisorList : []);
+        // Deactivated advisor accounts are not offered in the Advisor filter.
+        setAdvisors((Array.isArray(advisorList) ? advisorList : [])
+          .filter((a) => String(a.user?.status || '').toUpperCase() !== 'INACTIVE'));
       })
       .catch((err) => {
         if (current) setError(err.response?.data?.message || err.message || 'Could not load the advising students.');

@@ -22,6 +22,14 @@ function isActiveAdvisor(advisor) {
     && Boolean(advisor.user?.registeredStaff);
 }
 
+// The administrator deactivated this account on the Users page: the user is INACTIVE but the
+// coordinator never removed the advisor. The coordinator cannot add them back from here
+// (only the administrator can reactivate the account), so the row is hidden.
+// Advisors the coordinator removed (status REMOVED) stay listed so they can be added again.
+function isDeactivatedAccount(advisor) {
+  return advisor.user?.status === 'INACTIVE' && advisor.status !== 'REMOVED';
+}
+
 export default function AdvisorsPage() {
   const [advisors, setAdvisors] = useState([]);
   const [registeredStaff, setRegisteredStaff] = useState([]);
@@ -108,7 +116,7 @@ export default function AdvisorsPage() {
     }
 
     for (const advisor of advisors) {
-      if (isActiveAdvisor(advisor)) continue;
+      if (isActiveAdvisor(advisor) || isDeactivatedAccount(advisor)) continue;
       const email = advisor.user?.email;
       const emailKey = email?.trim().toLocaleLowerCase();
       if (!emailKey || seenEmails.has(emailKey)) continue;

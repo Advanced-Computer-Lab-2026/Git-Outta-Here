@@ -141,6 +141,7 @@ Every account with `fullName`, `email`, `role` and `status` (used by the adminis
 Activates or deactivates an account.
 - **Body**: `{ "id": "<user _id>", "status": "ACTIVE" | "INACTIVE" }`.
 - **Effect**: a deactivated user cannot log in and every token they hold stops working immediately (see the next section).
+- **Students**: for a `STUDENT` user the same value is also written to `Student.enrollmentStatus`, which the student details pages (administrator, coordinator, advisor) display and login checks. Both fields always change together, so a deactivated student shows as Inactive everywhere and reactivation restores login.
 - **Response**: `200 OK` with the updated user. **Errors**: `400` missing fields or invalid status; `404` unknown user; `403` for other roles.
 
 ## Account status on every request

@@ -270,3 +270,54 @@ describe('Req 27: publish and unpublish', () => {
     expect((await model('CourseOffering').findById(target._id)).publicationStatus).toBe('published');
   });
 });
+
+describe('Req 27: publishing needs every component slot of every group', () => {
+  // OFFR 104: 2 lecture hours + 2 tutorial hours, so each group needs 1 lecture and 1 tutorial slot.
+  let c;
+  let n = 0;
+  beforeAll(async () => {
+    c = await model('Course').create({ courseCode: 'OFFR 104', courseName: 'Publish Completeness Course', creditHours: 4, courseType: 'core', faculty: 'MET', major: 'CS', recommendedSemester: [3], offeringSeason: ['Winter'], lectureHours: 2, tutorialHours: 2, labHours: 0 });
+  });
+  const setStatus = (id, status) => api.patch(`/api/offerings/${id}/publish`, admin, { status });
+  // Offerings and slots are written directly so slot-conflict rules do not interfere with this check.
+  const makeOffering = async (slots) => {
+    await model('CourseOffering').deleteMany({ course: c._id, term: term._id });
+    const off = await model('CourseOffering').create({ course: c._id, term: term._id, instructors: ['Dr. Offering'], eligibleGroups: [{ major: 'CS', semester: 3 }] });
+    for (const [type, groupNumber] of slots) {
+      n += 1;
+      await model('CourseSlot').create({ offering: off._id, term: term._id, type, groupNumber, day: 'Thursday', startTime: '08:15', endTime: '09:45', room: `P${n}`, maxCapacity: 30 });
+    }
+    return off;
+  };
+
+  test('an offering with no slots cannot be published', async () => {
+    const off = await makeOffering([]);
+    const res = await setStatus(off._id, 'published');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/no slots/i);
+    expect((await model('CourseOffering').findById(off._id)).publicationStatus).toBe('draft');
+  });
+
+  test('a group missing a component blocks publishing and the message names the group', async () => {
+    const off = await makeOffering([['lecture', 1], ['tutorial', 1], ['lecture', 2], ['tutorial', 2], ['tutorial', 3]]);
+    const res = await setStatus(off._id, 'published');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('Group 3: lecture 0 of 1');
+    expect(res.body.message).not.toContain('Group 1');
+    expect((await model('CourseOffering').findById(off._id)).publicationStatus).toBe('draft');
+  });
+
+  test('publishing through the offering update is blocked the same way', async () => {
+    const off = await makeOffering([['lecture', 1]]);
+    const res = await api.put(`/api/offerings/${off._id}`, admin, { publicationStatus: 'published' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('Group 1: tutorial 0 of 1');
+    expect((await model('CourseOffering').findById(off._id)).publicationStatus).toBe('draft');
+  });
+
+  test('an offering whose every group has all its slots can be published', async () => {
+    const off = await makeOffering([['lecture', 1], ['tutorial', 1], ['lecture', 2], ['tutorial', 2]]);
+    expect((await setStatus(off._id, 'published')).status).toBe(200);
+    expect((await model('CourseOffering').findById(off._id)).publicationStatus).toBe('published');
+  });
+});

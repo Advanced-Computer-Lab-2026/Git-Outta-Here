@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatRoom } from '../../utils/formatUtils';
+import useCourseNames from '../../hooks/useCourseNames';
 import './adminSchedule.css';
 
 /**
@@ -59,6 +60,10 @@ export default function ScheduleGrid({
 }) {
   const list = slots || [];
   const lookup = courseNames instanceof Map ? courseNames : null;
+  // Every schedule shows the course name under the code. When a slot does not carry its name and the page gave
+  // no lookup for it, the name comes from the course catalogue.
+  const needsCatalogue = list.some((slot) => !slot.courseName && !lookup?.get(norm(slot.courseCode)));
+  const catalogue = useCourseNames(needsCatalogue);
 
   return (
     <div className="admin-schedule__table-scroll">
@@ -94,7 +99,7 @@ export default function ScheduleGrid({
                           <div className="admin-schedule__slot" key={`${slot.slotId || slot._id || slot.courseCode}-${slot.componentType}-${index}`}>
                             <ScheduleSlotContent
                               slot={slot}
-                              courseName={lookup?.get(norm(slot.courseCode))}
+                              courseName={lookup?.get(norm(slot.courseCode)) || catalogue.get(norm(slot.courseCode))}
                               showGroup={showGroup}
                             />
                             {renderExtra?.(slot)}

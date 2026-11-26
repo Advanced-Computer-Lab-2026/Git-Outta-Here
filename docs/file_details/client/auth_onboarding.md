@@ -17,6 +17,8 @@ Defines the application's navigation graph and access guards.
 - **`LoginPage.jsx` / `LoginForm.jsx`**: The entry view that handles the submission of credentials and triggers the `login` method from `AuthContext`.
 - **`ForgotPasswordPage.jsx` / `ForgotPasswordForm.jsx`**: Interface for requesting a password reset OTP.
 - **`ResetPasswordPage.jsx` / `ResetPasswordForm.jsx`**: Interface for submitting the OTP and setting a new password.
+  - Client validation mirrors `server/validators/authValidator.js` (`resetPasswordSchema`) with identical messages: GUC email (trimmed and lowercased first), 6-digit reset code, password of at least 6 characters (`MIN_PASSWORD_LENGTH`), plus a client-only "confirm password" match. If the server rule changes, update the constants at the top of `ResetPasswordForm.jsx` too.
+  - Each error shows under its own field (`.fieldError` in `AuthPage.module.css`, 12px danger text) and clears when that field is edited. Server `errors.{email, token, newPassword}` map to the email, code and password fields; wrong, invalid or expired reset codes (400/401) show under the code field. Only network or server failures use the general error box above the button.
 - **`SetupPasswordPage.jsx`**: Activation page for newly invited staff to set their first password.
 
 ### 3. State Management: `AuthContext.jsx` & `useAuth.js`
