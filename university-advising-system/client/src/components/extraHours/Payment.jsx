@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import extraHoursService from '../../services/extraHoursService';
 import PaymentReceipt from './PaymentReceipt';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import Message from '../common/Message/Message';
 import { requestRef, courseLines } from '../../utils/extraHoursFormat';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './extraHoursShared.css';
@@ -118,12 +119,6 @@ export default function Payment({
     }
   };
 
-  // After a failed card payment: switch to the installment on the first screen.
-  const switchToInstallment = () => {
-    handleSettleChoice('INSTALLMENT');
-    goToStep('settle');
-  };
-
   const handleConfirm = async () => {
     setLoading(true);
     setError(null);
@@ -217,18 +212,12 @@ export default function Payment({
     </div>
   );
 
-  // Failure state (Req 93): nothing was charged; retry, or (after a failed payment) switch to the installment.
+  // Failure state (Req 93): nothing was charged. The shared error message, with no buttons: the footer's Pay
+  // (or Continue) retries, and the top bar's Back returns to the first screen to choose the installment.
   const errorBox = error && (
-    <div role="alert" className="payment__div-9">
-      <div className="payment__div-10">{step === 'pay' ? 'Payment did not go through.' : 'The deferral did not go through.'}</div>
-      <div className="payment__div-11">{error} Nothing was charged.</div>
-      <div className="payment__div-12">
-        <button type="button" onClick={handleConfirm} disabled={loading} className="slot-request__btn slot-request__btn--outline">Retry</button>
-        {step === 'pay' && (
-          <button type="button" onClick={switchToInstallment} className="slot-request__btn slot-request__btn--outline">Use installment instead</button>
-        )}
-      </div>
-    </div>
+    <Message variant="error" title={step === 'pay' ? 'Payment did not go through' : 'The deferral did not go through'} className="payment__message">
+      {/Nothing was charged/i.test(error) ? error : `${error} Nothing was charged.`}
+    </Message>
   );
 
   // Footer: its own row under both columns, with a full-width line above Cancel / Continue (or Back / Pay now).
@@ -359,9 +348,9 @@ export default function Payment({
             </div>
 
             {selectedMethod === 'WALLET' && !isWalletSufficient && (
-              <div role="alert" className="payment__div-16">
+              <Message variant="error" title="Not enough in your wallet" className="payment__message">
                 Split payments are not supported. Pay by card, or go back and add the fee to your next installment.
-              </div>
+              </Message>
             )}
           </>
         )}

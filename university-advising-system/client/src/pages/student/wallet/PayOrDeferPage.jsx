@@ -10,7 +10,7 @@ import './wallet.css';
  * Pay or Defer (Req 90-93), opened from the Awaiting payment tab of Payments, the only place a fee is paid or deferred.
  * Two screens beside a fee summary: first add to next installment (confirmed in a dialog) or pay now; then, for a
  * payment only, wallet or card (?step=pay). Nothing is chosen at first and the card fields start empty.
- * A declined card keeps the student here with a Retry. Success returns to the Receipts tab of Payments with the
+ * A declined card keeps the student here with the error message (Pay retries). Success returns to the Receipts tab of Payments with the
  * receipt or deferral confirmation open.
  */
 export default function PayOrDeferPage() {

@@ -98,31 +98,9 @@
   margin: 0 0 12px 0;
 }
 
-.payment__div-9 {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 8px;
-  padding: 12px 16px;
+/* Errors use the shared <Message> (styles/components/message.css); this only spaces them in the form. */
+.payment__message {
   margin-bottom: 16px;
-}
-
-.payment__div-10 {
-  color: #991B1B;
-  font-weight: 600;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.payment__div-11 {
-  color: #991B1B;
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-
-.payment__div-12 {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .payment__div-13 {
@@ -169,16 +147,6 @@
   color: #171717;
   margin: 0 0 16px 0;
   line-height: 1.5;
-}
-
-.payment__div-16 {
-  font-size: 14px;
-  color: #991B1B;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
 }
 
 .payment__div-17 {
@@ -346,19 +314,6 @@
 .payment__field-input:focus {
   border-color: #6d5e0f;
   outline: none;
-}
-
-.payment__div-9,
-.payment__div-16 {
-  background: #ffdad6;
-  border-color: #ba1a1a;
-  border-radius: 8px;
-}
-
-.payment__div-10,
-.payment__div-11,
-.payment__div-16 {
-  color: #93000a;
 }
 
 /* ── Two cards side by side: the fee summary card (about 40%) on the left and the settle card (about 60%) on

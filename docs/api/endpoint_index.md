@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 177 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 183 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -93,8 +93,8 @@ Details: [advisors.md](advisors.md)
 | POST | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `assignCourseSlots` |
 | PUT | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `changeAssignedSlot` |
 | DELETE | `/api/advisors/students/:studentIdentifier/draft/slots/:slotId` | ADVISOR, COORDINATOR | `removeAssignedSlot` |
-| DELETE | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `removeAssignedSlot` |
 | DELETE | `/api/advisors/students/:studentIdentifier/draft/all-slots` | ADVISOR, COORDINATOR | `clearAssignedSlots` |
+| DELETE | `/api/advisors/students/:studentIdentifier/draft/slots` | ADVISOR, COORDINATOR | `removeAssignedSlot` |
 | GET | `/api/advisors/students/:studentIdentifier/draft/validate` | ADVISOR, COORDINATOR | `validateDraftSchedule` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/ready-for-review` | ADVISOR, COORDINATOR | `markScheduleReadyForReview` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/mark-ready` | ADVISOR, COORDINATOR | `markScheduleReadyForReview` |
@@ -187,10 +187,10 @@ Details: [requests.md](requests.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
-| GET | `/api/slot-changes/my-requests/:id` | STUDENT | service `getRequestDetails` (a student opens only their own request; otherwise 404) |
 | GET | `/api/slot-changes/advising-requests` | ADVISOR, COORDINATOR | `listAdvisingRequests` |
 | GET | `/api/slot-changes/advising-requests/:id` | ADVISOR, COORDINATOR | `inline handler` |
 | POST | `/api/slot-changes/advising-requests/:id/decision` | ADVISOR, COORDINATOR | `inline handler` |
+| GET | `/api/slot-changes/my-requests/:id` | STUDENT | `inline handler` |
 | GET | `/api/slot-changes` | COORDINATOR | `getAll` |
 
 ## `/api/mandatory-courses` (mandatoryCourseRoutes.js)
@@ -215,7 +215,7 @@ Details: [payments.md](payments.md)
 | GET | `/api/extra-hours/my/settlements` | STUDENT | `getMySettlementHistory` |
 | POST | `/api/extra-hours/:id/refund` | COORDINATOR, ADMINISTRATOR | `refundOrCancel` |
 | GET | `/api/extra-hours/financials` | COORDINATOR, ADMINISTRATOR | `getFinancialRecords` |
-| PATCH | `/api/extra-hours/:id/cancel` | ADVISOR, STUDENT, COORDINATOR | `cancelRequest` |
+| PATCH | `/api/extra-hours/:id/cancel` | COORDINATOR, ADMINISTRATOR | `cancelRequest` |
 | GET | `/api/extra-hours/:id` | STUDENT, ADVISOR, COORDINATOR | `getById` |
 | PUT | `/api/extra-hours/:id` | COORDINATOR | `update` |
 | POST | `/api/extra-hours/:id/settlement-choice` | STUDENT | `chooseSettlement` |
@@ -300,8 +300,8 @@ Details: [activities.md](activities.md)
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
-| GET | `/api/activity/my-history` | STUDENT | `getMyHistory` (own processing and reopening entries, newest first, without snapshots) |
-| GET | `/api/activity/my-history/:activityId` | STUDENT | `getMyHistoryEntry` (own entry with the schedule snapshot; another student's entry is 404) |
+| GET | `/api/activity/my-history` | STUDENT | `getMyHistory` |
+| GET | `/api/activity/my-history/:activityId` | STUDENT | `getMyHistoryEntry` |
 | GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR, ADVISOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
 | POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |

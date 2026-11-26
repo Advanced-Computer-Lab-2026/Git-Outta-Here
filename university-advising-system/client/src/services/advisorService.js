@@ -156,7 +156,6 @@ export const advisorService = {
   withdrawExtraHoursRequest: async (id, reason) => {
     return (await api.put(`/extra-hours/${id}/withdraw`, { reason })).data;
   },
-
   // Exit Exam Requests (Req 108-109)
   getExitExamRequests: async () => {
     const { data } = await api.get('/exit-exams');

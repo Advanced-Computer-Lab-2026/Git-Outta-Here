@@ -289,7 +289,8 @@ university-advising-system/client/
 │   │       │   ├── AwaitingPaymentsPage.jsx    # Not routed: moved into the Payments Awaiting payment tab (pending deletion)
 │   │       │   ├── PayOrDeferPage.jsx          # Pay or Defer one approved extra-hours fee
 │   │       │   ├── DeferredDetailsPage.jsx     # Deferred Payment Details, opened from a Deferred row
-│   │       │   ├── FeeCoursesTable.jsx         # Courses table shared by the two details pages
+│   │       │   ├── FeeCoursesTable.jsx         # Courses table in the Courses tab of FeeDetailsCard
+│   │       │   ├── FeeDetailsCard.jsx          # Tabbed card shared by Receipt, Refund and Deferred Payment Details
 │   │       │   ├── ReceiptDetailsPage.jsx      # Receipt Details and Refund Details, opened from Transactions rows
 │   │       │   ├── TransactionsPage.jsx        # Payments: Awaiting payment, Transactions and Deferred tabs
 │   │       │   ├── wallet.css                  # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
-import DownloadIconButton from '../../../components/common/DownloadIconButton/DownloadIconButton';
 import extraHoursService from '../../../services/extraHoursService';
-import FeeCoursesTable from './FeeCoursesTable';
+import FeeDetailsCard from './FeeDetailsCard';
 import { formatDate, hoursLabel, money, receiptFromSettlement, useWalletData } from './walletData';
 import '../../../components/common/ProfileView/AccountProfileView.css';
 import './wallet.css';
@@ -17,8 +16,8 @@ const hasRefund = (record) => record?.settlementStatus === 'Refunded';
  * Receipt Details (Req 94) and Refund Details (Req 102), opened from a row of the Transactions tab of Payments:
  * a wallet or card payment opens its receipt (/student/transactions/receipts/:id), a refund its refund record
  * (/student/transactions/refunds/:id, with `refund`). A payment also opens its receipt right after it succeeds.
- * Same layout as Deferred Payment Details: one card with the reference and the Download PDF icon, then the facts in
- * the account grid; the courses table under it.
+ * Same layout as Deferred Payment Details and the request card of Extra Hours Financials (FeeDetailsCard): one card
+ * with the tabs Receipt details (or Refund details) and Courses, and the Download PDF icon on the tab line.
  */
 export default function ReceiptDetailsPage({ refund = false }) {
   const { id } = useParams();
@@ -78,6 +77,7 @@ export default function ReceiptDetailsPage({ refund = false }) {
   // The refund page leads with where the money went and when; the receipt with how and when it was paid.
   const fields = refund
     ? [
+      ['Reference', <span className="wallet-ref">{record.reference}</span>],
       ['Amount refunded', money(record.amount)],
       ['Refunded to', 'Wallet'],
       ['Refunded on', formatDate(refundedAt)],
@@ -85,6 +85,7 @@ export default function ReceiptDetailsPage({ refund = false }) {
       ['Extra hours', hoursLabel(record.requestedCreditHours)],
     ]
     : [
+      ['Reference', <span className="wallet-ref">{record.reference}</span>],
       ['Amount paid', money(record.amount)],
       ['Payment method', receipt.method],
       ['Paid on', formatDate(record.settledAt)],
@@ -104,28 +105,18 @@ export default function ReceiptDetailsPage({ refund = false }) {
         </div>
       )}
 
-      <article className="acct-card">
-        <header className="wallet-detail__head">
-          <h2 className="acct-identity__name wallet-ref">{record.reference}</h2>
-          <DownloadIconButton
-            onClick={download}
-            disabled={downloading}
-            title={refund ? 'Download refund record (PDF)' : 'Download receipt (PDF)'}
-            label={refund ? 'Download the refund record as PDF' : 'Download the payment receipt as PDF'}
-          />
-        </header>
-
-        <dl className="acct-grid wallet-detail__grid">
-          {fields.map(([label, value]) => (
-            <div key={label} className="acct-field">
-              <dt className="acct-label">{label}</dt>
-              <dd className="acct-value">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </article>
-
-      <FeeCoursesTable record={record} request={request} />
+      <FeeDetailsCard
+        detailsLabel={refund ? 'Refund details' : 'Receipt details'}
+        fields={fields}
+        record={record}
+        request={request}
+        download={{
+          onClick: download,
+          disabled: downloading,
+          title: refund ? 'Download refund record (PDF)' : 'Download receipt (PDF)',
+          label: refund ? 'Download the refund record as PDF' : 'Download the payment receipt as PDF',
+        }}
+      />
     </section>
   );
 }

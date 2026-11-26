@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import StatusText from '../../../components/common/StatusText/StatusText';
-import DownloadIconButton from '../../../components/common/DownloadIconButton/DownloadIconButton';
 import extraHoursService from '../../../services/extraHoursService';
-import FeeCoursesTable from './FeeCoursesTable';
+import FeeDetailsCard from './FeeDetailsCard';
 import { formatDate, hoursLabel, installmentName, isDeferral, isOpenDeferral, money, useWalletData } from './walletData';
 import '../../../components/common/ProfileView/AccountProfileView.css';
 import './wallet.css';
@@ -12,8 +11,9 @@ import './wallet.css';
 /**
  * Deferred payment details (Reqs 92, 94), opened from a row of the Deferred tab of Payments.
  * A page, not a dialog, like every other details view: the old receipt-style dialog scrolled both ways.
- * Two cards: the deferral (reference with the Download confirmation icon, then the facts the student needs) and its
- * courses. A cancelled deferral shows "Cancelled" where the icon would be, since it has no confirmation.
+ * One card, like the request card of Extra Hours Financials (FeeDetailsCard): the tabs Deferral details and Courses,
+ * with the Download confirmation icon on the tab line. A cancelled deferral has no confirmation, so it has no icon
+ * and its Status reads Cancelled.
  * The formal document (logo, student block, itemised lines) lives in the PDF only.
  */
 export default function DeferredDetailsPage() {
@@ -76,48 +76,26 @@ export default function DeferredDetailsPage() {
         </div>
       )}
 
-      <article className="acct-card">
-        {/* The reference on the left; on the right the confirmation download (the shared card icon, like Download
-            as PDF on the weekly schedule), or "Cancelled" when the deferral was cancelled and has no confirmation. */}
-        <header className="wallet-detail__head">
-          <h2 className="acct-identity__name wallet-ref">{record.reference}</h2>
-          {open ? (
-            <DownloadIconButton
-              onClick={download}
-              disabled={downloading}
-              title="Download confirmation (PDF)"
-              label="Download the deferred-payment confirmation as PDF"
-            />
-          ) : (
-            <StatusText tone="muted">Cancelled</StatusText>
-          )}
-        </header>
-
-        <dl className="acct-grid wallet-detail__grid">
-          <div className="acct-field">
-            <dt className="acct-label">{open ? 'Amount due' : 'Amount'}</dt>
-            <dd className="acct-value">{money(record.amount)}</dd>
-          </div>
-          <div className="acct-field">
-            <dt className="acct-label">Due with</dt>
-            <dd className="acct-value">{open ? installmentName(record.termName) : '—'}</dd>
-          </div>
-          <div className="acct-field">
-            <dt className="acct-label">Confirmed on</dt>
-            <dd className="acct-value">{formatDate(record.settledAt)}</dd>
-          </div>
-          <div className="acct-field">
-            <dt className="acct-label">Term</dt>
-            <dd className="acct-value">{record.termName || '—'}</dd>
-          </div>
-          <div className="acct-field">
-            <dt className="acct-label">Extra hours</dt>
-            <dd className="acct-value">{hoursLabel(record.requestedCreditHours)}</dd>
-          </div>
-        </dl>
-      </article>
-
-      <FeeCoursesTable record={record} request={request} />
+      <FeeDetailsCard
+        detailsLabel="Deferral details"
+        fields={[
+          ['Reference', <span className="wallet-ref">{record.reference}</span>],
+          ['Status', <StatusText tone={open ? 'pending' : 'muted'}>{open ? 'Outstanding' : 'Cancelled'}</StatusText>],
+          [open ? 'Amount due' : 'Amount', money(record.amount)],
+          ['Due with', open ? installmentName(record.termName) : '—'],
+          ['Confirmed on', formatDate(record.settledAt)],
+          ['Term', record.termName || '—'],
+          ['Extra hours', hoursLabel(record.requestedCreditHours)],
+        ]}
+        record={record}
+        request={request}
+        download={open ? {
+          onClick: download,
+          disabled: downloading,
+          title: 'Download confirmation (PDF)',
+          label: 'Download the deferred-payment confirmation as PDF',
+        } : null}
+      />
     </section>
   );
 }

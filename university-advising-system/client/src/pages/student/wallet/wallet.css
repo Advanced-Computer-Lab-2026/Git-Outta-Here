@@ -192,19 +192,7 @@
   border-color: #cdc6b4;
 }
 
-.wallet-settle .payment__div-9,
-.wallet-settle .payment__div-16 {
-  border-color: #ffdad6;
-  background: #ffdad6;
-  color: #93000a;
-}
-
-.wallet-settle .payment__div-10,
-.wallet-settle .payment__div-11 {
-  color: #93000a;
-}
-
-/* Cancel and Retry: white with a black stroke. */
+/* Cancel: white with a black stroke. */
 .wallet-settle .payment__button-2,
 .wallet-settle .payment__outline-button {
   border-color: #1e1b13;
@@ -370,28 +358,24 @@
   overflow-wrap: anywhere;
 }
 
-/* ── Deferred payment details (DeferredDetailsPage): one card with the reference and the Download confirmation icon
-   (or "Cancelled") on one row, then the facts in the shared account grid; the courses table sits under it.
-   Nothing scrolls sideways. ── */
-.wallet-detail__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px 24px 0;
+/* ── Receipt, Refund and Deferred Payment Details (FeeDetailsCard): one card like the request card of Extra Hours
+   Financials. Tabs, with the Download PDF icon (the shared card icon) at the right end of the tab line; the facts in
+   the shared account grid; the courses table with the history icon in the Courses tab. Nothing scrolls sideways
+   except the courses table on a phone. ── */
+.wallet-detail__card {
+  position: relative;
 }
 
-.wallet-detail__head .acct-identity__name {
-  min-width: 0;
+.wallet-detail__download {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  z-index: 1;
 }
 
-.wallet-detail__head > .icon-btn,
-.wallet-detail__head > .status-text {
-  flex: 0 0 auto;
-}
-
-.wallet-detail__grid {
-  padding: 24px;
+/* Room on the tab line so the tabs never run under the icon. */
+.wallet-detail__card .acct-tabs {
+  padding-right: 64px;
 }
 
 .wallet-detail__grid dd {
@@ -399,13 +383,8 @@
 }
 
 @media (max-width: 600px) {
-  .wallet-detail__head {
-    padding: 16px 16px 0;
-  }
-
-  /* Two columns even on a phone (the shared grid drops to one), so the five facts take three short rows. */
+  /* Two columns even on a phone (the shared grid drops to one), so the facts take short rows. */
   .wallet-detail__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 16px;
   }
 }

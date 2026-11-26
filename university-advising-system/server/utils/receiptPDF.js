@@ -274,7 +274,7 @@ function createDeferredConfirmationPDF(data, stream) {
 
 /**
  * Refund record (Req 102): a paid extra-hours fee returned from the university to the student's wallet, in the
- * formal layout above. The student on the left; the reference, refund date, where it went and term on the right; the
+ * formal layout above. The student and term on the left; the reference, refund date and where it went on the right; the
  * course lines closed by Amount refunded; then a plain note.
  */
 function createRefundRecordPDF(data, stream) {
@@ -291,11 +291,11 @@ function createRefundRecordPDF(data, stream) {
     ['Student name', student.studentName || 'N/A'],
     ['Student ID', student.studentId || 'N/A'],
     ['Major', majorName(student.major)],
+    ['Term', termName],
   ], [
     ['Reference', refund.reference || 'N/A'],
     ['Refund date', formatLongDate(refund.refundedAt)],
     ['Refunded to', refundedTo],
-    ['Term', termName],
   ]);
   y = drawLinesWithTotal(doc, y, data, termName, 'Amount refunded', refund.amount);
   drawNote(doc, y, `Refunded to your ${refundedTo.toLowerCase()}.`,

@@ -47,6 +47,32 @@ exports.create = async (req, res, next) => {
       return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
     }
 
+    // A course the student already holds through another request for the same term cannot be requested again:
+    // pending, approved and not reversed (awaiting payment, failed, paid, deferred), or cancelled with its
+    // payment or deferral still waiting for the coordinator's reversal.
+    if (mongoose.Types.ObjectId.isValid(termId)) {
+      const requestedIds = requestedCourses.map((r) => r.courseId).filter((id) => mongoose.Types.ObjectId.isValid(id));
+      const holding = await ExtraHoursRequest.findOne({
+        student: student._id,
+        term: termId,
+        'courses.course': { $in: requestedIds },
+        $or: [
+          { status: 'PENDING' },
+          { status: 'APPROVED', settlementStatus: { $nin: ['Refunded', 'Cancelled'] } },
+          { status: 'CANCELLED', settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } },
+        ],
+      }).select('courses').lean();
+      if (holding) {
+        const wanted = new Set(requestedIds.map(String));
+        const codes = holding.courses.filter((c) => wanted.has(String(c.course))).map((c) => c.courseCode);
+        return errorResponse(
+          res,
+          `The student already has an extra-hours request for ${codes.join(', ')} this term.`,
+          400
+        );
+      }
+    }
+
     let totalRequestedHours = 0;
     const itemizedSubtotals = [];
     // The course names, in the same order as itemizedSubtotals, saved on each requested course.
@@ -321,12 +347,13 @@ exports.getFinancialRecords = async (req, res, next) => {
   }
 };
 
-// Req. 96 / Req. 102 / Req. 120 — cancel or withdraw an extra-hours request.
+// Req. 96 / Req. 102 / Req. 120 — cancel an extra-hours request (Coordinator / Administrator; the route
+// enforces the roles). The advisor withdraws a request only before the decision (withdrawRequest).
 // A PENDING request is withdrawn. An APPROVED request is cancelled. When the
 // request was already settled (PAID or DEFERRED), the cancellation leaves the
-// settlement untouched so it becomes pending coordinator reversal work; the
-// coordinator notification is sent here and the money/schedule changes stay in
-// refundOrCancel.
+// settlement untouched so it becomes pending reversal work; the coordinator
+// notification is sent here and the money/schedule changes stay in
+// refundOrCancel (which also cancels an approved request itself).
 exports.cancelRequest = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -334,20 +361,6 @@ exports.cancelRequest = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id).populate('student');
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
-
-    const role = String(req.user?.role || '').toUpperCase();
-
-    if (role === 'ADVISOR') {
-      const advisor = await Advisor.findOne({ user: req.user.id });
-      if (!advisor || String(request.advisor) !== String(advisor._id)) {
-        return errorResponse(res, 'Only the requesting advisor can cancel this request', 403);
-      }
-    } else if (role === 'STUDENT') {
-      const student = await Student.findOne({ user: req.user.id });
-      if (!student || String(request.student?._id || request.student) !== String(student._id)) {
-        return errorResponse(res, 'You can only cancel your own extra-hours request', 403);
-      }
-    }
 
     if (['CANCELLED', 'WITHDRAWN', 'REJECTED'].includes(request.status)) {
       return errorResponse(res, 'This extra-hours request is already closed', 400);
@@ -410,10 +423,13 @@ exports.refundOrCancel = async (req, res, next) => {
     if (!request) return errorResponse(res, 'Request not found', 404);
 
     // 2. Validate status
-    // Req. 102 — only a cancelled request can be reversed.
-    if (request.status !== 'CANCELLED') {
-      return errorResponse(res, 'Only a cancelled request can be refunded. Cancel it first.', 400);
+    // Req. 102 — a cancelled request is reversed. An approved request is cancelled by this same call
+    // (the coordinator or administrator takes both actions), in the same transaction as the reversal.
+    if (!['CANCELLED', 'APPROVED'].includes(request.status)) {
+      return errorResponse(res, 'Only an approved or cancelled request can be refunded.', 400);
     }
+    const cancelsNow = request.status === 'APPROVED';
+    const reason = String(req.body?.reason || '').trim();
     if (['Refunded', 'Cancelled'].includes(request.settlementStatus)) {
       return errorResponse(res, 'This request has already been refunded or cancelled', 400);
     }
@@ -448,11 +464,14 @@ exports.refundOrCancel = async (req, res, next) => {
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
-        // 3. CLAIM THE REVERSAL and record it.
+        // 3. CLAIM THE REVERSAL and record it (cancelling an approved request at the same time).
+        const cancellation = cancelsNow
+          ? { status: 'CANCELLED', cancellationReason: reason || null, cancelledBy: req.user.id, cancelledAt: new Date() }
+          : {};
         reversed = await ExtraHoursRequest.findOneAndUpdate(
-          { _id: request._id, status: 'CANCELLED', settlementStatus: request.settlementStatus },
+          { _id: request._id, status: request.status, settlementStatus: request.settlementStatus },
           {
-            $set: { settlementStatus: reversedStatus, isApplied: false },
+            $set: { ...cancellation, settlementStatus: reversedStatus, isApplied: false },
             $push: { refundHistory: { refundedBy: req.user.id, type: refundType, notes: `Reversed ${refundType} by ${req.user.role}` } }
           },
           { new: true, session }
@@ -931,7 +950,7 @@ exports.payRequest = async (req, res, next) => {
 
       // Stripe Test Mode card decline simulations (Req. 93)
       if (rawCard === '4000000000000002' || safeLast4 === '0002') {
-        return await declinePayment('Your card was declined by the payment gateway. Please try another card or choose installment deferral.');
+        return await declinePayment('Your card was declined. Nothing was charged. Try another card or add the fee to your next installment.');
       }
       if (rawCard === '4000000000000115' || safeLast4 === '0115') {
         return await declinePayment('Your card has insufficient funds.');
