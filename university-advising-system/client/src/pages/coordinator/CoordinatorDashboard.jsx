@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import coordinatorService from '../../services/coordinatorService';
@@ -8,14 +8,32 @@ import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
 import '../administrator/adminOverview.css';
 
-// Coordinator home, same design as the Administrator dashboard (1366x768, no scrolling):
-//  1. greeting with today's date
-//  2. one strip of the main numbers (each links to its page)
-//  3. two columns: requests waiting on the coordinator (wide) and this term's deadlines (narrow)
+// Coordinator dashboard (requirement 122):
+//  - every workflow status per student type with its student count; a row opens the Students page
+//    filtered to that type and status, where each student's status and blocking step are listed
+//  - requests awaiting action per request type (a row opens that request page) and the ones waiting longest;
+//    the full list grouped by student type, request type and Advisor is on the Pending Work page
+// Statuses are system-derived from completed actions; this page only reads them and never edits them.
 const DAY = 24 * 60 * 60 * 1000;
 
-const num = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
-const isPending = (r) => String(r?.status || '').toUpperCase() === 'PENDING';
+// Every official status, in workflow order (req 122: open and completed normal-student swaps, and the
+// advising draft, review, change-request, approval, settlement and processing states)
+const ADVISING_STATUSES = [
+  'Not Started', 'Draft', 'Reopened', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval',
+  'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed'
+];
+const NORMAL_STATUSES = ['Not Assigned', 'Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
+
+const REQUEST_TYPES = {
+  slot: { label: 'Slot-change requests', one: 'Slot change', to: '/coordinator/requests/slot-changes' },
+  extra: { label: 'Extra-hours requests', one: 'Extra hours', to: '/coordinator/requests/extra-hours' },
+  mandatory: { label: 'Mandatory-course removals', one: 'Mandatory removal', to: '/coordinator/requests/mandatory-removal' },
+  exit: { label: 'Exit-exam requests', one: 'Exit exam', to: '/coordinator/requests/exit-exams' },
+  plan: { label: 'Graduation plans', one: 'Graduation plan', to: '/coordinator/graduation-plans' }
+};
+
+const isPending = (r) => ['PENDING', 'OPEN'].includes(String(r?.status || '').toUpperCase()); // same rule as Pending Work
+const list = (v) => (Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : Array.isArray(v?.data) ? v.data : undefined);
 const shortDate = (value) => {
   const d = value ? new Date(value) : null;
   if (!d || Number.isNaN(d.getTime())) return '—';
@@ -25,63 +43,23 @@ const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
-const deadlineState = (value) => {
+const passed = (value) => {
   const d = value ? new Date(value) : null;
-  if (!d || Number.isNaN(d.getTime())) return null;
-  const days = Math.ceil((d.getTime() - Date.now()) / DAY);
-  if (days < 0) return { text: 'Passed', tone: 'past' };
-  if (days === 0) return { text: 'Today', tone: 'warn' };
-  return { text: `${days} ${days === 1 ? 'day' : 'days'} left`, tone: days <= 7 ? 'warn' : 'ok' };
+  return Boolean(d && !Number.isNaN(d.getTime()) && d.getTime() < Date.now() - DAY / 2);
 };
+const typeLabel = (t) => (t === 'NORMAL' ? 'Normal students' : 'Advising students');
 
-// how many of a request type are waiting (`total` from the server when it pages the list)
-const waitingOf = (rows, total) => (rows ? { n: typeof total === 'number' ? total : rows.length } : undefined);
-
-// Simple line icons (24px grid, stroke follows the text colour)
-const ICONS = {
-  // Lucide conventions: one person, a group, a staff ID card, a person crossed out, a clock for pending
-  user: 'M17 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM20 21a8 8 0 0 0-16 0',
-  group: 'M15 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM18 21a8 8 0 0 0-16 0M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3',
-  staff: 'M16 2v2M8 2v2M17.915 22a6 6 0 0 0-12 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
-  userX: 'M2 21a8 8 0 0 1 11.873-7M15 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM17 17l5 5M22 17l-5 5',
-  calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
-  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
-  swap: 'M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
-  flag: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7'
-};
-function Icon({ name }) {
-  return (
-    <svg className="ad-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
-
-function Stat({ to, icon, label, value }) {
-  return (
-    <Link to={to} className="ad-stat">
-      <span className="ad-stat__icon"><Icon name={icon} /></span>
-      <span className="ad-stat__copy">
-        <span className="ad-stat__label">{label}</span>
-        <span className="ad-stat__value">{value}</span>
-      </span>
-    </Link>
-  );
-}
-
-function Deadline({ icon, label, value }) {
-  const state = deadlineState(value);
-  return (
-    <li className="ad-deadline">
-      <span className="ad-stat__icon"><Icon name={icon} /></span>
-      <span className="ad-deadline__copy">
-        <span className="ad-deadline__label">{label}</span>
-        <span className="ad-deadline__date">{shortDate(value)}</span>
-      </span>
-      {state && <span className={`ad-chip is-${state.tone}`}>{state.text}</span>}
-    </li>
-  );
-}
+// One request, whatever endpoint it came from
+const toRequest = (type) => (r) => ({
+  id: `${type}-${r._id || r.id}`,
+  type,
+  student: r.student?.user?.fullName || r.studentName || r.student?.fullName || 'Unknown student',
+  studentId: r.student?.studentId || r.studentId || '',
+  // only advising students have advisors and these request types, so a missing type means advising
+  studentType: r.student?.studentType || 'ADVISING',
+  advisor: r.advisor?.user?.fullName || r.advisorName || r.advisor?.fullName || 'No advisor',
+  date: r.submittedOn || r.createdAt
+});
 
 export default function CoordinatorDashboard() {
   const { user } = useAuth();
@@ -89,38 +67,54 @@ export default function CoordinatorDashboard() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
+  // how many "Waiting longest" rows fit in the requests panel without scrolling (follows the screen height)
+  const reqBox = useRef(null);
+  const [fit, setFit] = useState(3);
+  useEffect(() => {
+    const box = reqBox.current;
+    if (!box || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      const style = getComputedStyle(box);
+      const groupsEl = box.querySelector('.cd2-zero--one');
+      const free = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (groupsEl?.offsetHeight || 0);
+      const head = box.querySelector('.cd2-oldest-wrap .cd2-track__title');
+      const room = free - 20 - (head ? head.offsetHeight + 8 : 30);
+      const rowH = box.querySelector('.cd2-oldest-wrap .cd2-req')?.offsetHeight || 52;
+      setFit(Math.max(0, Math.min(4, Math.floor(room / rowH))));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [loading, data]);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     (async () => {
       const results = await Promise.allSettled([
         coordinatorService.getStudents(),
-        coordinatorService.getAdvisors(),
         adminService.getCurrentTerm(),
-        graduationService.getSubmittedPlans({ status: 'SUBMITTED', limit: 1 }),
+        coordinatorService.getSlotChangeRequests(),
         coordinatorService.getExtraHoursRequests(),
-        mandatoryCourseService.getMandatoryRemovalRequests({ status: 'PENDING', limit: 1 }),
+        mandatoryCourseService.getMandatoryRemovalRequests({ status: 'PENDING', limit: 100 }),
         coordinatorService.getExitExamRequests(),
-        coordinatorService.getSlotChangeRequests()
+        graduationService.getSubmittedPlans({ status: 'SUBMITTED', limit: 100 })
       ]);
       if (cancelled) return;
       const val = (i) => (results[i].status === 'fulfilled' ? results[i].value : undefined);
-      const arr = (v) => (Array.isArray(v) ? v : undefined);
-      const mandatory = val(5);
-      const mandatoryRows = Array.isArray(mandatory) ? mandatory : mandatory?.items;
+      const pendingOf = (i, type, filter = true) => (list(val(i)) || []).filter((r) => !filter || isPending(r)).map(toRequest(type));
       setData({
-        students: arr(val(0)),
-        advisors: arr(val(1)),
-        term: val(2),
-        // each type: how many are waiting, and the newest few to show by name
-        pending: {
-          slotChanges: waitingOf(arr(val(7))?.filter(isPending)),
-          extraHours: waitingOf(arr(val(4))?.filter(isPending)),
-          // the server filters by status, so `total` is the full pending count even past the first page
-          mandatory: waitingOf(mandatoryRows?.filter(isPending), mandatory?.total),
-          plans: waitingOf(val(3)?.items, val(3)?.counts?.SUBMITTED),
-          exitExams: waitingOf(arr(val(6))?.filter(isPending))
-        },
+        students: list(val(0)),
+        term: val(1),
+        requests: [
+          ...pendingOf(2, 'slot'),
+          ...pendingOf(3, 'extra'),
+          ...pendingOf(4, 'mandatory'),
+          ...pendingOf(5, 'exit'),
+          ...pendingOf(6, 'plan', false) // already filtered to SUBMITTED by the server
+        ],
+        failedRequests: [2, 3, 4, 5, 6].some((i) => results[i].status === 'rejected'),
         failed: results.some((r) => r.status === 'rejected')
       });
       setLoading(false);
@@ -130,59 +124,61 @@ export default function CoordinatorDashboard() {
     };
   }, [attempt]);
 
-  const name = user?.name || user?.fullName || 'Coordinator';
-  const firstName = name.trim().split(/\s+/)[0];
-  const { students, advisors, term, pending = {}, failed } = data || {};
-  const advising = students?.filter((s) => s.studentType === 'ADVISING');
-  const normal = students?.filter((s) => s.studentType === 'NORMAL');
-  const unassigned = advising?.filter((s) => !s.advisorId || s.advisor === 'Not Assigned').length;
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const firstName = (user?.name || user?.fullName || 'Coordinator').trim().split(/\s+/)[0];
+  const { students, term, requests = [], failed, failedRequests } = data || {};
 
-  // each request type as a plain sentence, grouped by what it is about
-  const many = (n, one, more) => (n === 1 ? one : more);
-  const sections = [
-    {
-      title: 'Advising schedules',
-      rows: [
-        {
-          key: 'slotChanges',
-          to: '/coordinator/requests/slot-changes',
-          say: (n) => [`${n} ${many(n, 'student is', 'students are')}`, ' asking to move to a different slot']
-        },
-        {
-          key: 'extraHours',
-          to: '/coordinator/requests/extra-hours',
-          say: (n) => [`${n} extra-hours ${many(n, 'request', 'requests')}`, ` from advisors ${many(n, 'is', 'are')} waiting for your approval`]
-        },
-        {
-          key: 'mandatory',
-          to: '/coordinator/requests/mandatory-removal',
-          say: (n) => [`${n} ${many(n, 'advisor wants', 'advisors want')}`, ' to remove a mandatory course from a schedule']
-        }
-      ]
-    },
-    {
-      title: 'Graduation',
-      rows: [
-        {
-          key: 'plans',
-          to: '/coordinator/graduation-plans',
-          say: (n) => [`${n} graduation ${many(n, 'plan is', 'plans are')}`, ' waiting for you to accept or reject']
-        },
-        {
-          key: 'exitExams',
-          to: '/coordinator/requests/exit-exams',
-          say: (n) => [`${n} exit-exam ${many(n, 'request is', 'requests are')}`, ' waiting for your decision']
-        }
-      ]
-    }
-  ];
-  const queue = sections.flatMap((x) => x.rows);
-  const waiting = queue.reduce((sum, q) => sum + (pending[q.key]?.n || 0), 0);
+  // Every status per student type with how many students are in it
+  const tracks = useMemo(() => {
+    const build = (type, order, fallback) => {
+      const group = (students || []).filter((s) => s.studentType === type);
+      const rows = order.map((status) => ({ status, n: 0 }));
+      group.forEach((s) => {
+        const status = s.workflowStatus || fallback;
+        let row = rows.find((r) => r.status === status);
+        if (!row) rows.push((row = { status, n: 0 })); // a status the list does not know still shows
+        row.n += 1;
+      });
+      // statuses with students first, then the empty ones
+      return { type, total: group.length, rows: [...rows.filter((r) => r.n), ...rows.filter((r) => !r.n)] };
+    };
+    return [build('ADVISING', ADVISING_STATUSES, 'Not Started'), build('NORMAL', NORMAL_STATUSES, 'Not Assigned')];
+  }, [students]);
+
+  // Requests per type, busiest first; every type shows, even at 0
+  const byType = useMemo(() => {
+    const rows = Object.entries(REQUEST_TYPES).map(([key, t]) => ({ key, ...t, n: requests.filter((r) => r.type === key).length }));
+    return [...rows.filter((r) => r.n).sort((a, b) => b.n - a.n), ...rows.filter((r) => !r.n)];
+  }, [requests]);
+
+  const oldest = useMemo(
+    () => [...requests].sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, fit),
+    [requests, fit]
+  );
+  const oldestDate = requests.reduce((min, r) => (r.date && (!min || new Date(r.date) < new Date(min)) ? r.date : min), null);
+
+  // A friendly line under the greeting that changes with the day, so the page feels a little alive
+  const summary = (() => {
+    const t = term?.name || 'this term';
+    if (!loading && requests.length === 0) return `Nothing is waiting on you in ${t}. Enjoy the quiet while it lasts.`;
+    const lines = [
+      `New week, fresh start. Here's where ${t} stands.`,
+      `Let's keep ${t} moving. Here's what's on your desk.`,
+      `A good day to clear a few requests. Here's ${t} at a glance.`,
+      `Halfway through the week already. Here's where ${t} stands.`,
+      `One small push and the week is done. Here's ${t} today.`,
+      `Weekend's close. Here's a quick look at ${t}.`,
+      `A calm day to catch up. Here's where ${t} stands.`
+    ];
+    return lines[new Date().getDay()];
+  })();
+
+  const skeleton = <div className="ad-skeletons">{[0, 1, 2, 3].map((i) => <span key={i} className="ad-skeleton" />)}</div>;
+  // opens the Students page already filtered to one type and status
+  const statusLink = (type, status) => `/coordinator/students?studentType=${type}&workflowStatus=${encodeURIComponent(status)}`;
 
   return (
     <CoordinatorLayout>
-      <div className="ad-page" aria-busy={loading}>
+      <div className="ad-page cd2-page" aria-busy={loading}>
         {failed && !loading && (
           <div className="ad-error" role="alert">
             <span>Some information could not be loaded.</span>
@@ -192,99 +188,124 @@ export default function CoordinatorDashboard() {
           </div>
         )}
 
-        {/* 1. Greeting and date */}
-        <header className="ad-head">
+        {/* Welcome band */}
+        <header className="cd2-hero">
           <div>
-            <h2 className="ad-head__title">{greeting()}, {firstName}</h2>
-            <p className="ad-head__sub">
-              {loading ? 'Loading the latest…' : term ? "Here's what's happening." : 'No academic term is active yet.'}
-            </p>
+            <h2 className="cd2-hero__title">{greeting()}, {firstName}</h2>
+            {!loading && <p className="cd2-hero__term">{summary}</p>}
           </div>
-          <span className="ad-date">
-            <Icon name="calendar" />
-            {today}
-          </span>
+          {/* soft overlapping circles in the site's beige and gold, purely decorative */}
+          <svg className="cd2-hero__art" viewBox="0 0 320 120" aria-hidden="true" focusable="false">
+            <circle cx="250" cy="30" r="78" fill="#ecdfc6" />
+            <circle cx="170" cy="118" r="56" fill="#e8d6ae" opacity="0.7" />
+            <circle cx="300" cy="104" r="40" fill="#dcc48f" opacity="0.55" />
+            <circle cx="120" cy="20" r="14" fill="#e3cf9f" opacity="0.8" />
+          </svg>
         </header>
 
-        {/* 2. Main numbers in one strip; each opens its page */}
-        <nav className="ad-card ad-strip" aria-label="Overview">
-          {loading ? (
-            [0, 1, 2, 3, 4].map((i) => <span key={i} className="ad-skeleton" />)
-          ) : (
-            <>
-              <Stat to="/coordinator/students" icon="user" label="Advising students" value={num(advising?.length)} />
-              <Stat to="/coordinator/students" icon="group" label="Normal students" value={num(normal?.length)} />
-              <Stat to="/coordinator/advisors" icon="staff" label="Advisors" value={num(advisors?.length)} />
-              <Stat to="/coordinator/students" icon="userX" label="No advisor" value={num(unassigned)} />
-              <Stat to="/coordinator/pending-work" icon="clock" label="Waiting on you" value={num(waiting)} />
-            </>
-          )}
-        </nav>
-
-        {/* 3. Two columns that fill the rest of the screen */}
-        <div className="ad-cols">
-          <section className="ad-card ad-panel" aria-labelledby="co-queue">
-            <header className="ad-panel__head">
+        <div className="cd2-cols">
+          {/* Every workflow status per student type; a row opens the Students page filtered to it */}
+          <section className="ad-card cd2-panel" aria-labelledby="cd2-status">
+            <header className="cd2-panel__head cd2-panel__head--sub">
               <div>
-                <h2 id="co-queue" className="ad-panel__title">Needs your decision</h2>
-                <p className="ad-panel__sub">Requests from advisors and students</p>
+                <h2 id="cd2-status" className="cd2-panel__title">Students by workflow status</h2>
+                {/* both deadlines on one quiet line under the title; they decide whether these students can still move */}
+                {!loading && term && (
+                  <p className="cd2-panel__sub">
+                    {/* short wording so it stays on one line: "Deadlines: advising passed Nov 19, swap passed Nov 2" */}
+                    Deadlines:{' '}
+                    {[
+                      { label: 'advising', value: term.advisingDeadline },
+                      { label: 'swap', value: term.scheduleSwapDeadline }
+                    ].filter((d) => d.value).map((d, i) => (
+                      <React.Fragment key={d.label}>
+                        {i > 0 && ', '}
+                        {d.label} {passed(d.value)
+                          ? <><span className="cd2-passed">passed</span> {shortDate(d.value)}</>
+                          : <>on {shortDate(d.value)}</>}
+                      </React.Fragment>
+                    ))}
+                  </p>
+                )}
               </div>
-              <Link to="/coordinator/pending-work" className="ad-btn">All pending work</Link>
             </header>
-            {loading ? (
-              <div className="ad-skeletons">{[0, 1, 2].map((i) => <span key={i} className="ad-skeleton" />)}</div>
+            {loading ? skeleton : !students ? (
+              <p className="ad-empty">Could not load the students.</p>
             ) : (
-              <div className="ad-groups">
-                {sections.map((sec) => (
-                  <section key={sec.title} className="ad-group">
-                    <h3 className="ad-group__title">{sec.title}</h3>
-                    <ul className="ad-group__list">
-                      {sec.rows.map((q) => {
-                        const n = pending[q.key]?.n;
-                        const [lead, rest] = q.say(n || 0);
-                        return (
-                          <li key={q.key}>
-                            <Link to={q.to} className={`ad-queue__row${n ? ' has-work' : ''}`}>
-                              <span className="ad-queue__label">
-                                {typeof n !== 'number' ? 'Could not load these requests' : (
-                                  <>
-                                    {lead && <strong>{lead}</strong>}
-                                    {rest}
-                                  </>
-                                )}
-                              </span>
+              <div className="cd2-scroll cd2-scroll--line">
+                {tracks.map((track) => {
+                  return (
+                    <div key={track.type} className="cd2-track">
+                      <h3 className="cd2-track__title">{typeLabel(track.type)} ({track.total})</h3>
+                      <ul className="cd2-zero cd2-zero--roomy">
+                        {track.rows.map((r) => (
+                          <li key={r.status}>
+                            <Link to={statusLink(track.type, r.status)} className={`cd2-status${r.n ? '' : ' is-zero'}`}>
+                              <span>{r.status}</span>
+                              <span className={`cd2-count${r.n ? '' : ' cd2-count--zero'}`}>{r.n}</span>
                             </Link>
                           </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ))}
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
 
-          <section className="ad-card ad-panel" aria-labelledby="co-term">
-            <header className="ad-panel__head">
+          {/* Requests per type (a row opens that request page) and the ones waiting longest */}
+          <section className="ad-card cd2-panel" aria-labelledby="cd2-requests">
+            <header className="cd2-panel__head cd2-panel__head--sub">
               <div>
-                <h2 id="co-term" className="ad-panel__title">{term ? term.name : 'Academic term'}</h2>
-                <p className="ad-panel__sub">{term ? 'Deadlines for this term' : 'Nothing scheduled yet'}</p>
+                <h2 id="cd2-requests" className="cd2-panel__title">Requests awaiting action</h2>
+                {/* one quiet line, matching the status card, so both card dividers line up */}
+                {!loading && (
+                  <p className="cd2-panel__sub">
+                    {requests.length === 0
+                      ? '0 requests waiting for your decision'
+                      : `${requests.length} waiting for your decision, the oldest since ${shortDate(oldestDate)}`}
+                  </p>
+                )}
               </div>
             </header>
-            {loading ? (
-              <div className="ad-skeletons">{[0, 1, 2].map((i) => <span key={i} className="ad-skeleton" />)}</div>
-            ) : term ? (
-              <ul className="ad-deadlines">
-                <Deadline icon="clock" label="Advising deadline" value={term.advisingDeadline} />
-                <Deadline icon="swap" label="Schedule-swap deadline" value={term.scheduleSwapDeadline} />
-                <Deadline icon="flag" label="Term ends" value={term.termEnd} />
-              </ul>
+            {loading ? skeleton : failedRequests && requests.length === 0 ? (
+              <p className="ad-empty">Could not load the requests.</p>
             ) : (
-              <p className="ad-empty">The Administrator creates the academic term.</p>
+              <div className="cd2-scroll cd2-scroll--line" ref={reqBox}>
+                <ul className="cd2-zero cd2-zero--one">
+                  {byType.map((t) => (
+                    <li key={t.key}>
+                      <Link to={t.to} className={`cd2-status${t.n ? '' : ' is-zero'}`}>
+                        <span>{t.label}</span>
+                        <span className={`cd2-count${t.n ? '' : ' cd2-count--zero'}`}>{t.n}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {requests.length > 0 && fit > 0 && (
+                  <div className="cd2-oldest cd2-oldest-wrap">
+                    <h3 className="cd2-track__title">Waiting longest</h3>
+                    <ul className="cd2-reqlist">
+                      {oldest.map((r) => {
+                        const days = Math.max(0, Math.floor((Date.now() - new Date(r.date)) / DAY));
+                        return (
+                          <li key={r.id} className="cd2-req">
+                            <div className="cd2-req__main">
+                              <span className="cd2-req__who">{r.student}</span>
+                              <span className="cd2-muted">
+                                {[REQUEST_TYPES[r.type].one, r.studentId, `waiting ${days} ${days === 1 ? 'day' : 'days'}`].filter(Boolean).join(' · ')}
+                              </span>
+                            </div>
+                            <Link to={REQUEST_TYPES[r.type].to} className="ad-btn ad-btn--small">Review</Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
             )}
-            <Link to="/coordinator/schedule-templates" className="ad-btn ad-btn--primary ad-panel__cta">
-              Schedule templates
-            </Link>
           </section>
         </div>
       </div>

@@ -1,106 +1,60 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
 import { extraHoursService } from '../../services/extraHoursService';
 import { graduationService } from '../../services/graduationService';
 import { scheduleService } from '../../services/scheduleService';
+import { NotificationContext } from '../../context/NotificationContext';
+import DashboardHero, { NextClass, Row, componentName, upcomingClasses, useFitRows, useNow } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
-// Advising student home, same design as the Administrator and Coordinator dashboards (1366x768, no scrolling):
-//  1. greeting with today's date
-//  2. one strip of the main facts (each links to its page)
-//  3. two columns: where my schedule, payments and graduation stand (wide) and my deadlines and advisor (narrow)
+// Advising student home, same design as the Coordinator dashboard (1366x768, no scrolling):
+//  1. welcome band with one sentence on where my schedule stands
+//  2. left: my classes — the one happening now or next, then what comes after
+//     (only once the schedule is Ready for Student Review or later; a draft is never shown, req 31)
+//  3. right: deadlines on one line under the title, then my term, my latest update and my requests waiting
+// Details the Profile page already shows (advisor, semester, standing, status) are left out.
 const DAY = 24 * 60 * 60 * 1000;
 
 const norm = (s) => String(s || '').trim().toLowerCase();
-const many = (n, one, more) => (n === 1 ? one : more);
 const unwrap = (res) => res?.data?.data ?? res?.data ?? res;
 const shortDate = (value) => {
   const d = value ? new Date(value) : null;
   if (!d || Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-};
-const deadlineState = (value) => {
+// a deadline in a few words for the line under a card title: "passed Nov 19" / "ends Jan 12"; only "passed"/"ended" is red
+function due(value, pastVerb = 'passed', futureVerb = 'on') {
   const d = value ? new Date(value) : null;
-  if (!d || Number.isNaN(d.getTime())) return null;
-  const days = Math.ceil((d.getTime() - Date.now()) / DAY);
-  if (days < 0) return { text: 'Passed', tone: 'past' };
-  if (days === 0) return { text: 'Today', tone: 'warn' };
-  return { text: `${days} ${days === 1 ? 'day' : 'days'} left`, tone: days <= 7 ? 'warn' : 'ok' };
-};
+  if (!d || Number.isNaN(d.getTime())) return 'not set';
+  if (d.getTime() < Date.now() - DAY / 2) return <><span className="cd2-passed">{pastVerb}</span> {shortDate(value)}</>;
+  return `${futureVerb} ${shortDate(value)}`;
+}
 
 // What the schedule status means for the student, as one sentence (system-derived, read-only)
 function scheduleSentence(status) {
   switch (norm(status)) {
     case 'draft':
-      return 'Your advisor is preparing your schedule';
+      return 'Your advisor is preparing your schedule.';
     case 'reopened':
-      return 'Your advisor reopened your schedule to revise it';
+      return 'Your advisor reopened your schedule to revise it.';
     case 'ready for student review':
-      return 'Your schedule is ready for you to review';
+      return 'Your schedule is ready for you to review.';
     case 'change request pending':
-      return 'Your slot-change request is being reviewed';
+      return 'Your slot-change request is being reviewed.';
     case 'pending approval':
-      return 'Your schedule is waiting for the Coordinator to approve a change';
+      return 'Your schedule is waiting for the Coordinator to approve a change.';
     case 'awaiting payment choice':
-      return 'Your extra hours were approved, choose to pay now or defer';
+      return 'Your extra hours were approved. Choose to pay now or defer.';
     case 'deferred to next installment':
     case 'ready to process':
-      return 'Your schedule is settled and about to be finalized';
+      return 'Your schedule is settled and about to be finalized.';
     case 'processed':
-      return 'Your schedule is final, you can view and download it';
+      return 'Your schedule is final. You can view and download it.';
     default:
-      return 'Your advisor has not started your schedule yet';
+      return 'Your advisor has not started your schedule yet.';
   }
-}
-
-// Simple line icons (Lucide, 24px grid, stroke follows the text colour)
-const ICONS = {
-  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5A2.5 2.5 0 0 1 4 18.5',
-  award: 'M18 8a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15.477 12.89 17 22l-5-3-5 3 1.523-9.11',
-  wallet: 'M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7M16 14h.01',
-  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
-  calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
-  flag: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7',
-  user: 'M17 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM20 21a8 8 0 0 0-16 0'
-};
-function Icon({ name }) {
-  return (
-    <svg className="ad-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
-
-function Stat({ to, icon, label, value }) {
-  return (
-    <Link to={to} className="ad-stat">
-      <span className="ad-stat__icon"><Icon name={icon} /></span>
-      <span className="ad-stat__copy">
-        <span className="ad-stat__label">{label}</span>
-        <span className="ad-stat__value">{value}</span>
-      </span>
-    </Link>
-  );
-}
-
-function Fact({ icon, label, value, state }) {
-  return (
-    <li className="ad-deadline">
-      <span className="ad-stat__icon"><Icon name={icon} /></span>
-      <span className="ad-deadline__copy">
-        <span className="ad-deadline__label">{label}</span>
-        <span className="ad-deadline__date">{value}</span>
-      </span>
-      {state && <span className={`ad-chip is-${state.tone}`}>{state.text}</span>}
-    </li>
-  );
 }
 
 export default function AdvisingStudentDashboard({ profile }) {
@@ -108,11 +62,14 @@ export default function AdvisingStudentDashboard({ profile }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const walletId = user?.studentId;
+  const studentId = user?.studentId;
+  const listBox = useRef(null);
+  const now = useNow();
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    const needsId = (run) => (studentId ? run() : Promise.resolve(null));
     (async () => {
       const results = await Promise.allSettled([
         adminService.getCurrentTerm(),
@@ -120,7 +77,10 @@ export default function AdvisingStudentDashboard({ profile }) {
         scheduleService.getMySlotRequests(),
         graduationService.getMyPlan(),
         graduationService.getMyExitExamRequests(),
-        walletId ? api.get(`/wallet/history/${walletId}`) : Promise.resolve(null)
+        needsId(() => api.get(`/wallet/history/${studentId}`)),
+        needsId(() => scheduleService.getWeeklySchedule(studentId)),
+        needsId(() => scheduleService.getRegisteredCourses(studentId)),
+        api.get('/preferences/my')
       ]);
       if (cancelled) return;
       const ok = (i) => results[i].status === 'fulfilled';
@@ -128,6 +88,8 @@ export default function AdvisingStudentDashboard({ profile }) {
       const requests = ok(1) ? val(1)?.data?.requests || val(1)?.requests || [] : undefined;
       const slotRows = ok(2) ? unwrap(val(2)) : undefined;
       const exitRows = val(4);
+      // a schedule the student may not see yet comes back as 403 or 404: that is a normal state, not a failure
+      const hidden = !ok(6) && [403, 404].includes(results[6].reason?.response?.status);
       setData({
         term: val(0),
         extraPending: requests?.filter((r) => r.status === 'PENDING').length,
@@ -135,143 +97,142 @@ export default function AdvisingStudentDashboard({ profile }) {
         slotPending: Array.isArray(slotRows) ? slotRows.filter((r) => norm(r.status) === 'pending').length : undefined,
         plan: ok(3) ? val(3) || null : undefined,
         exitPending: Array.isArray(exitRows) ? exitRows.filter((r) => r.status === 'PENDING').length : undefined,
-        wallet: ok(5) && walletId ? unwrap(val(5)) : undefined,
-        failed: results.some((r) => r.status === 'rejected')
+        wallet: ok(5) && studentId ? unwrap(val(5)) : undefined,
+        schedule: ok(6) ? unwrap(val(6)) : hidden ? null : undefined,
+        registered: ok(7) ? unwrap(val(7)) : undefined,
+        preferences: ok(8) ? unwrap(val(8)) || null : undefined,
+        failed: results.some((r, i) => r.status === 'rejected' && !(i === 6 && hidden) && i !== 8)
       });
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [walletId, attempt]);
+  }, [studentId, attempt]);
 
-  const firstName = profile.name?.trim().split(/\s+/)[0] || 'there';
-  const { term, extraPending, toPay, slotPending, plan, exitPending, wallet, failed } = data || {};
+  const { term, extraPending, toPay, slotPending, plan, exitPending, wallet, schedule, registered, preferences, failed } = data || {};
   const balance = wallet?.balance;
-  const onProbation = profile.academicStanding === 'PROBATION';
-  const waiting = [slotPending, extraPending, exitPending].reduce((sum, n) => sum + (n || 0), 0);
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const missing = 'Could not load this';
-  const count = (n, text) => (typeof n === 'number' ? text(n) : missing);
-
-  // where everything stands, as plain sentences grouped by topic
-  const sections = [
-    {
-      title: 'My schedule',
-      rows: [
-        { key: 'status', to: '/student/schedule', text: scheduleSentence(profile.scheduleStatus) },
-        { key: 'slots', to: '/student/schedule', text: count(slotPending, (n) => `${n} slot-change ${many(n, 'request is', 'requests are')} waiting for a decision`) }
-      ]
-    },
-    {
-      title: 'Extra hours',
-      rows: [
-        { key: 'extra', to: '/student/extra-hours', text: count(extraPending, (n) => `${n} extra-hours ${many(n, 'request is', 'requests are')} waiting for the Coordinator`) },
-        { key: 'pay', to: '/student/extra-hours', text: count(toPay, (n) => `${n} approved ${many(n, 'charge needs', 'charges need')} you to pay now or defer`) }
-      ]
-    },
-    {
-      title: 'Graduation',
-      rows: [
-        {
-          key: 'plan',
-          to: '/student/graduation',
-          text: plan === undefined ? missing : plan ? 'Your graduation plan was accepted' : 'Your graduation plan is not available yet'
-        },
-        { key: 'exit', to: '/student/graduation', text: count(exitPending, (n) => `${n} exit-exam ${many(n, 'request is', 'requests are')} waiting for a decision`) }
-      ]
-    }
-  ];
-  const rowsTemplate = sections.map((s) => `auto repeat(${s.rows.length}, 1fr)`).join(' ');
+  const status = profile.scheduleStatus || 'Not Started';
+  const classes = useMemo(() => upcomingClasses(schedule?.slots, 8, now), [schedule, now]);
+  const fit = useFitRows(listBox, [loading, data]);
+  const prefDate = preferences?.updatedAt || preferences?.submittedAt || preferences?.createdAt;
+  // the newest notification, from the app's notification list (bell in the top bar)
+  const notes = useContext(NotificationContext)?.notifications || [];
+  const latest = [...notes].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+  // classes per week and how many different courses they belong to
+  const weekly = schedule?.slots?.length
+    ? { classes: schedule.slots.length, courses: new Set(schedule.slots.map((x) => x.courseCode)).size }
+    : null;
+  const skeleton = <div className="ad-skeletons">{[0, 1, 2, 3].map((i) => <span key={i} className="ad-skeleton" />)}</div>;
 
   return (
-    <div className="ad-page" aria-busy={loading}>
+    <div className="ad-page cd2-page" aria-busy={loading}>
       {failed && !loading && (
         <div className="ad-error" role="alert">
           <span>Some information could not be loaded.</span>
-          <button type="button" className="ad-retry" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="ad-retry" onClick={() => setAttempt((k) => k + 1)}>
             Try again
           </button>
         </div>
       )}
 
-      {/* 1. Greeting and date */}
-      <header className="ad-head">
-        <div>
-          <h2 className="ad-head__title">{greeting()}, {firstName}</h2>
-          <p className="ad-head__sub">{loading ? 'Loading the latest…' : "Here's what's happening."}</p>
-        </div>
-        <span className="ad-date">
-          <Icon name="calendar" />
-          {today}
-        </span>
-      </header>
+      <DashboardHero name={profile.name} line={`${scheduleSentence(status)} Here's where ${term?.name || 'this term'} stands.`} loading={loading} />
 
-      {/* 2. Main facts in one strip; each opens its page */}
-      <nav className="ad-card ad-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} aria-label="Overview">
-        {loading ? (
-          [0, 1, 2, 3].map((i) => <span key={i} className="ad-skeleton" />)
-        ) : (
-          <>
-            <Stat to="/student/profile" icon="book" label="Semester" value={profile.currentSemester ?? '—'} />
-            <Stat to="/student/academic-records" icon="award" label="Standing" value={onProbation ? 'Probation' : 'Good'} />
-            <Stat to="/student/wallet" icon="wallet" label="Wallet (EGP)" value={typeof balance === 'number' ? balance.toLocaleString('en-US') : '—'} />
-            <Stat to="/student/requests" icon="clock" label="Requests waiting" value={waiting} />
-          </>
-        )}
-      </nav>
-
-      {/* 3. Two columns that fill the rest of the screen */}
-      <div className="ad-cols">
-        <section className="ad-card ad-panel" aria-labelledby="sd-status">
-          <header className="ad-panel__head">
+      <div className="cd2-cols">
+        {/* My classes: now or next, then what comes after */}
+        <section className="ad-card cd2-panel" aria-labelledby="sd2-classes">
+          <header className="cd2-panel__head cd2-panel__head--sub">
             <div>
-              <h2 id="sd-status" className="ad-panel__title">Where things stand</h2>
-              <p className="ad-panel__sub">Your schedule, payments and graduation</p>
+              <h2 id="sd2-classes" className="cd2-panel__title">My classes</h2>
+              {/* one quiet line under the title, as on the Coordinator dashboard */}
+              {!loading && (
+                <p className="cd2-panel__sub">
+                  {weekly ? `${weekly.classes} classes a week across ${weekly.courses} ${weekly.courses === 1 ? 'course' : 'courses'}` : 'Your weekly classes'}
+                </p>
+              )}
             </div>
-            <Link to="/student/requests" className="ad-btn">My requests</Link>
           </header>
-          {loading ? (
-            <div className="ad-skeletons">{[0, 1, 2].map((i) => <span key={i} className="ad-skeleton" />)}</div>
-          ) : (
-            <div className="ad-groups" style={{ gridTemplateRows: rowsTemplate }}>
-              {sections.map((sec) => (
-                <section key={sec.title} className="ad-group">
-                  <h3 className="ad-group__title">{sec.title}</h3>
-                  <ul className="ad-group__list">
-                    {sec.rows.map((r) => (
-                      <li key={r.key}>
-                        <Link to={r.to} className="ad-queue__row">
-                          <span className="ad-queue__label">{r.text}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+          {loading ? skeleton : (
+            <div className="cd2-scroll cd2-scroll--line" ref={listBox}>
+              {classes.length > 0 ? (
+                <>
+                  <NextClass item={classes[0]} now={now} />
+                  {classes.length > 1 && (
+                    <div className={`cd2-oldest cd2-oldest-wrap${fit ? '' : ' is-hidden'}`}>
+                      <h3 className="cd2-track__title">Coming up</h3>
+                      <ul className="cd2-reqlist">
+                        {classes.slice(1, 1 + fit).map(({ label, slot }, i) => (
+                          <li key={i} className="cd2-req">
+                            <div className="cd2-req__main">
+                              <span className="cd2-req__who">{slot.courseName || slot.courseCode}</span>
+                              <span className="cd2-muted">
+                                {[slot.courseName ? slot.courseCode : null, componentName(slot.componentType), `${label} at ${slot.startTime}`, slot.room ? `Room ${slot.room}` : null].filter(Boolean).join(' · ')}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="cd2-muted cd2-allclear">
+                  {schedule === undefined
+                    ? 'Could not load your classes.'
+                    : schedule === null
+                      ? 'Your classes appear here once your advisor shares your schedule for review.'
+                      : 'You have no classes coming up.'}
+                </p>
+              )}
             </div>
           )}
         </section>
 
-        <section className="ad-card ad-panel" aria-labelledby="sd-term">
-          <header className="ad-panel__head">
+        {/* This term: deadlines, my requests and my term at a glance */}
+        <section className="ad-card cd2-panel" aria-labelledby="sd2-term">
+          <header className="cd2-panel__head cd2-panel__head--sub">
             <div>
-              <h2 id="sd-term" className="ad-panel__title">{term ? term.name : 'Academic term'}</h2>
-              <p className="ad-panel__sub">Your deadlines and advisor</p>
+              <h2 id="sd2-term" className="cd2-panel__title">{term ? term.name : 'Academic term'}</h2>
+              {/* the deadlines on one quiet line under the title */}
+              {!loading && term && (
+                <p className="cd2-panel__sub">
+                  Deadlines: advising {due(term.advisingDeadline)}, term {due(term.termEnd, 'ended', 'ends')}
+                </p>
+              )}
             </div>
           </header>
-          {loading ? (
-            <div className="ad-skeletons">{[0, 1, 2].map((i) => <span key={i} className="ad-skeleton" />)}</div>
-          ) : (
-            <ul className="ad-deadlines">
-              <Fact icon="clock" label="Advising deadline" value={shortDate(term?.advisingDeadline)} state={deadlineState(term?.advisingDeadline)} />
-              <Fact icon="flag" label="Term ends" value={shortDate(term?.termEnd)} state={deadlineState(term?.termEnd)} />
-              <Fact icon="user" label="Your advisor" value={profile.advisor?.name || 'Not assigned yet'} />
-            </ul>
+          {loading ? skeleton : (
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain">
+              <div className="cd2-track">
+                <h3 className="cd2-track__title">My term</h3>
+                <ul className="cd2-zero cd2-zero--one">
+                  <Row to="/student/registered-courses" label="Registered courses" value={registered ? `${registered.courses?.length || 0} courses, ${registered.totalCreditHours || 0} credit hours` : '—'} />
+                  <Row to="/student/preferences" label="Scheduling preferences" value={preferences === undefined ? '—' : preferences ? (prefDate ? `Sent on ${shortDate(prefDate)}` : 'Sent') : 'Not sent yet'} />
+                  <Row to="/student/graduation" label="Graduation plan" value={plan === undefined ? '—' : plan ? 'Accepted' : 'Not available yet'} />
+                  <Row to="/student/wallet" label="Wallet balance" value={typeof balance === 'number' ? `${balance.toLocaleString('en-US')} EGP` : '—'} />
+                  {/* a schedule can be downloaded only once it is Processed (visibility rule) */}
+                  <Row to="/student/schedule" label="Schedule file" value={norm(status) === 'processed' ? 'Ready to download' : 'After processing'} />
+                </ul>
+              </div>
+              <div className="cd2-track">
+                <h3 className="cd2-track__title">Latest update</h3>
+                <ul className="cd2-zero cd2-zero--one">
+                  {latest
+                    ? <Row to="/student/notifications" label={latest.title} value={shortDate(latest.createdAt)} />
+                    : <Row to="/student/notifications" label="New updates" count={0} />}
+                </ul>
+              </div>
+              <div className="cd2-track">
+                <h3 className="cd2-track__title">My requests waiting</h3>
+                <ul className="cd2-zero">
+                  <Row to="/student/requests" label="Slot changes" count={slotPending} />
+                  <Row to="/student/extra-hours" label="Extra hours" count={extraPending} />
+                  <Row to="/student/extra-hours" label="To pay or defer" count={toPay} />
+                  <Row to="/student/graduation" label="Exit exams" count={exitPending} />
+                </ul>
+              </div>
+            </div>
           )}
-          <Link to="/student/schedule" className="ad-btn ad-btn--primary ad-panel__cta">
-            My schedule
-          </Link>
         </section>
       </div>
     </div>

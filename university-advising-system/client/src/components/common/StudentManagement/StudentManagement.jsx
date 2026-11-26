@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getAuthToken } from '../../../services/authStorage';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
 import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
@@ -92,13 +92,26 @@ const hasActiveServerFilters = (filterParams) =>
 export default function StudentManagement({ role }) {
   const navigate = useNavigate();
 
+  // A link can open the list already filtered, e.g. ?studentType=ADVISING&workflowStatus=Not%20Started
+  // (used by the coordinator dashboard's status rows)
+  const [searchParams] = useSearchParams();
+  const [linkFilters] = useState(() => {
+    const type = searchParams.get('studentType');
+    const statuses = searchParams.getAll('workflowStatus').filter(Boolean);
+    return {
+      ...INITIAL_FILTERS,
+      studentType: type === 'NORMAL' || type === 'ADVISING' ? type : '',
+      workflowStatus: statuses,
+    };
+  });
+
   const [students, setStudents] = useState([]);
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [modalFilters, setModalFilters] = useState(INITIAL_OPTIONAL_FILTERS);
+  const [filters, setFilters] = useState(linkFilters);
+  const [modalFilters, setModalFilters] = useState({ ...INITIAL_OPTIONAL_FILTERS, workflowStatus: linkFilters.workflowStatus });
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [observedOptions, setObservedOptions] = useState({
     workflowStatus: [],
@@ -170,7 +183,7 @@ export default function StudentManagement({ role }) {
     const initData = async () => {
       try {
         const [, advisorData] = await Promise.all([
-          loadStudents(),
+          loadStudents(hasActiveServerFilters(linkFilters) ? linkFilters : null),
           studentService.getAllAdvisors(),
         ]);
         setAdvisors(advisorData || []);
@@ -183,7 +196,7 @@ export default function StudentManagement({ role }) {
       }
     };
     initData();
-  }, [loadStudents]);
+  }, [loadStudents, linkFilters]);
 
   const handleMainFilterChange = (key, value) => {
     const nextFilters = { ...filters, [key]: value };
