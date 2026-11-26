@@ -460,6 +460,18 @@ export default function GraduationPlansPage() {
     },
   ];
 
+  if (showLoader) {
+    return (
+      <div className="admin-users">
+        <InteractiveLoadingScreen
+          isReady={!loading}
+          onSkip={() => setShowLoader(false)}
+          label="Loading graduation plans…"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="admin-users">
       {showLoader && (
