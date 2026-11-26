@@ -231,8 +231,9 @@ function testTemplates() {
   });
 
   const gateway = templates.paymentCompleted({ amount: 800, method: 'GATEWAY', last4: '4242' });
-  check('gateway payment shows only the last four digits', () => {
-    assert.match(gateway.message, /card ending 4242/);
+  check('gateway payment names the card without any digits (only the receipt PDF has the last four)', () => {
+    assert.match(gateway.message, /via your card\./);
+    assert.doesNotMatch(gateway.message, /4242/);
     assert.doesNotMatch(gateway.message, /424242424242/);
   });
 

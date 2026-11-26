@@ -783,6 +783,14 @@
         "termSeason": "WINTER"
       },
       {
+        "courseCode": "DE 101",
+        "grade": "C",
+        "status": "COMPLETED",
+        "semester": 1,
+        "academicYear": "2022-2023",
+        "termSeason": "WINTER"
+      },
+      {
         "courseCode": "MATH 203",
         "grade": "D",
         "status": "COMPLETED",
@@ -831,6 +839,14 @@
         "termSeason": "SPRING"
       },
       {
+        "courseCode": "DE 202",
+        "grade": "D+",
+        "status": "COMPLETED",
+        "semester": 2,
+        "academicYear": "2022-2023",
+        "termSeason": "SPRING"
+      },
+      {
         "courseCode": "MATH 301",
         "grade": "D",
         "status": "COMPLETED",
@@ -856,8 +872,8 @@
       },
       {
         "courseCode": "ELCT 301",
-        "grade": "D",
-        "status": "COMPLETED",
+        "grade": "F",
+        "status": "FAILED",
         "semester": 3,
         "academicYear": "2023-2024",
         "termSeason": "WINTER"
@@ -873,6 +889,14 @@
       {
         "courseCode": "CPS 402",
         "grade": "C+",
+        "status": "COMPLETED",
+        "semester": 3,
+        "academicYear": "2023-2024",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DE 303",
+        "grade": "C-",
         "status": "COMPLETED",
         "semester": 3,
         "academicYear": "2023-2024",
@@ -920,6 +944,14 @@
       },
       {
         "courseCode": "COMM 401",
+        "grade": "D",
+        "status": "COMPLETED",
+        "semester": 4,
+        "academicYear": "2023-2024",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "DE 404",
         "grade": "D",
         "status": "COMPLETED",
         "semester": 4,
@@ -1032,8 +1064,8 @@
       },
       {
         "courseCode": "CSEN 502",
-        "grade": "F",
-        "status": "FAILED",
+        "grade": "D",
+        "status": "COMPLETED",
         "semester": 5,
         "academicYear": "2024-2025",
         "termSeason": "WINTER"
@@ -2068,6 +2100,14 @@
         "termSeason": "WINTER"
       },
       {
+        "courseCode": "DE 101",
+        "grade": "A",
+        "status": "COMPLETED",
+        "semester": 1,
+        "academicYear": "2022-2023",
+        "termSeason": "WINTER"
+      },
+      {
         "courseCode": "MATH 203",
         "grade": "A",
         "status": "COMPLETED",
@@ -2116,6 +2156,14 @@
         "termSeason": "SPRING"
       },
       {
+        "courseCode": "DE 202",
+        "grade": "A",
+        "status": "COMPLETED",
+        "semester": 2,
+        "academicYear": "2022-2023",
+        "termSeason": "SPRING"
+      },
+      {
         "courseCode": "MATH 301",
         "grade": "A",
         "status": "COMPLETED",
@@ -2157,6 +2205,14 @@
       },
       {
         "courseCode": "CPS 402",
+        "grade": "A",
+        "status": "COMPLETED",
+        "semester": 3,
+        "academicYear": "2023-2024",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DE 303",
         "grade": "A",
         "status": "COMPLETED",
         "semester": 3,
@@ -2213,6 +2269,14 @@
       },
       {
         "courseCode": "RPW 401",
+        "grade": "A",
+        "status": "COMPLETED",
+        "semester": 4,
+        "academicYear": "2023-2024",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "DE 404",
         "grade": "A",
         "status": "COMPLETED",
         "semester": 4,

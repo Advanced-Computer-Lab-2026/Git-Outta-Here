@@ -30,7 +30,8 @@ beforeAll(async () => {
   admin = await tokenFor(A.admin.email);
   coordinator = await tokenFor(A.coordinator.email);
   student = await model('Student').findOne({ studentId: STUDENT_ID });
-  const activeTerm = await model('AcademicTerm').findOne({}).sort({ createdAt: -1 });
+  // The active term: builder changes are refused for a term whose advising deadline has passed.
+  const activeTerm = await model('AcademicTerm').findOne({ status: 'ACTIVE' });
   term = activeTerm ? activeTerm.name : 'Winter 2026';
 
   // A clean start: an editable draft with work in progress and nothing saved yet.

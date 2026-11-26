@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import DownloadIconButton from '../common/DownloadIconButton/DownloadIconButton';
 import { useToast } from '../../context/ToastContext';
 import { downloadSchedulePdf, schedulePdfFileName } from '../../utils/schedulePdf';
+import useCourseNames from '../../hooks/useCourseNames';
 
 /**
  * "Download as PDF" icon for a schedule card, shown at the top right of the card. It builds the PDF
@@ -10,11 +11,14 @@ import { downloadSchedulePdf, schedulePdfFileName } from '../../utils/schedulePd
 export default function DownloadScheduleButton({ title, slots, courseNames, extra = null }) {
   const [busy, setBusy] = useState(false);
   const { showError } = useToast();
+  // The PDF shows the course name under the code like the on-screen grid; without a lookup it uses the catalogue.
+  const catalogue = useCourseNames(!(courseNames instanceof Map));
 
   const handleDownload = async () => {
     setBusy(true);
     try {
-      await downloadSchedulePdf({ title, slots, courseNames, fileName: schedulePdfFileName(title) });
+      const names = courseNames instanceof Map ? new Map([...catalogue, ...courseNames]) : catalogue;
+      await downloadSchedulePdf({ title, slots, courseNames: names, fileName: schedulePdfFileName(title) });
     } catch (err) {
       showError('The schedule PDF could not be created. Try again in a moment.', 'Download failed');
     } finally {

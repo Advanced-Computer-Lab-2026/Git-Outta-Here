@@ -6,7 +6,7 @@
 university-advising-system/testing/
 ├── jest.config.js                  # Jest config: global setup/teardown, per-file setup, module paths
 ├── setup/
-│   ├── globalSetup.js              # Starts one in-memory MongoDB and seeds a template database with server/seed/seed.js
+│   ├── globalSetup.js              # Starts one in-memory MongoDB (a one-node replica set, for transactions) and seeds a template database with server/seed/seed.js
 │   ├── globalTeardown.js           # Stops the in-memory MongoDB
 │   └── perFile.js                  # Gives each test file a private copy of the seeded database; sets test env values
 ├── helpers/

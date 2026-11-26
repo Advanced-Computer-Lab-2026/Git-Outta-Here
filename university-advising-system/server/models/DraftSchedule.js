@@ -27,7 +27,10 @@ const DraftCourseSchema = new mongoose.Schema({
   courseCode:  { type: String, required: true },
   courseName:  { type: String },
   creditHours: { type: Number, default: 0 },
-  isMandatory: { type: Boolean, default: false }
+  isMandatory: { type: Boolean, default: false },
+  // Added automatically because the student paid for (or deferred) it as extra hours. It uses the
+  // extra hours, and it leaves the draft only through the extra-hours cancel and refund.
+  fromExtraHours: { type: Boolean, default: false }
 }, { _id: false });
 
 const DraftScheduleSchema = new mongoose.Schema({

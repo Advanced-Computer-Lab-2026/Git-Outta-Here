@@ -13,6 +13,9 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 // Students can view their own requests; Coordinators can view all requests
 router.get('/', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getAll);
 
+// Req. 83: how many extra hours may still be requested (declared before /:id)
+router.get('/limit', auth, role(['ADVISOR', 'COORDINATOR']), controller.getLimit);
+
 // Req. 88 / Req. 90: Advising Student view their own extra-hours requests
 router.get('/my', auth, role(['STUDENT']), controller.getMyRequests);
 
@@ -23,9 +26,10 @@ router.get('/my/settlements', auth, role(['STUDENT']), controller.getMySettlemen
 router.post('/:id/refund', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.refundOrCancel);
 router.get('/financials', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getFinancialRecords);
 
-// Req. 96 / Req. 102 / Req. 120: Withdraw a pending request or cancel an approved one.
-// Cancelling a settled request leaves it pending coordinator reversal.
-router.patch('/:id/cancel', auth, role(['ADVISOR', 'STUDENT', 'COORDINATOR']), controller.cancelRequest);
+// Req. 96 / Req. 102 / Req. 120: Cancel an approved request (Coordinator / Administrator only). The advisor can
+// only withdraw a request before the decision (PUT /:id/withdraw). Cancelling a settled request without
+// refunding it leaves it pending reversal; POST /:id/refund cancels and reverses it in one step.
+router.patch('/:id/cancel', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.cancelRequest);
 
 // Req. 88 & Req. 84 (Single detail view): View specific extra-hours request itemized details
 router.get('/:id', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getById);

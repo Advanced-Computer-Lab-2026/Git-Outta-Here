@@ -64,7 +64,9 @@ async function makeStudent(letter) {
     studentType: 'ADVISING',
     faculty: 'MET',
     major: 'CS',
-    currentSemester: 9
+    currentSemester: 9,
+    // Every plan in this suite is written by the Alpha advisor, so its students are assigned to Alpha.
+    advisor: advisor?.advisor?._id
   });
   created.students.push(student._id);
   return { user, student, token: sign(user._id, 'STUDENT') };

@@ -1,0 +1,11 @@
+/* Reqs. 16, 17: the deadline card, first thing on every page a deadline closes (from the preferences page). */
+.deadline-notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #f7f6f1;
+  color: #4b4739;
+  font-size: 13px;
+  line-height: 1.5;
+}

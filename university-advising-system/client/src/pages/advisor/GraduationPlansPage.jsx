@@ -5,6 +5,11 @@ import { graduationService } from '../../services/graduationService';
 import Table from '../../components/common/Table/Table';
 import Filter from '../../components/common/Filter/Filter';
 import StatusText from '../../components/common/StatusText/StatusText';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { PlusIcon, TrashIcon } from '../../components/common/Icons/Icons';
+import { useToast } from '../../context/ToastContext';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import { displayStatus, formatDate, isReturned, planSummary, studentName } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
 import '../../components/common/ProfileView/AccountProfileView.css';
@@ -13,7 +18,8 @@ import './GraduationPlansPage.css';
 import { useSessionState } from '../../hooks/useSessionState';
 
 // Reqs 103-107, 110: the advisor's senior advisees and the plans they created, with their private drafts.
-// A row opens its plan (or a new one for a student without a plan); drafts are edited and deleted on the plan page.
+// A row opens its plan (or a new one for a student without a plan). The Actions column creates a plan (plus) for a
+// student without one and deletes a draft (trash), after the shared confirmation dialog.
 const TABS = [['students', 'Eligible students'], ['plans', 'Submitted plans']];
 // "No plan yet" only applies to the Eligible students tab, so the Submitted plans tab drops the first option.
 const STATUS_OPTIONS = [
@@ -31,8 +37,14 @@ const idOf = (value) => String(value?._id || value || '');
 // The filter value of a plan: a returned draft is told apart from a plain draft, and no plan is its own value.
 const planKey = (plan) => (!plan ? 'NONE' : isReturned(plan) ? 'RETURNED' : plan.status);
 
+const CLOSED_TITLE = 'The advising deadline has passed';
+
 export default function AdvisorGraduationPlansPage() {
   const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
+  // Reqs. 16, 17: after the active term's advising deadline plans can no longer be created or deleted.
+  const advisingDeadline = useAdvisingDeadline();
+  const closed = advisingDeadline.passed;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'plans' ? 'plans' : 'students';
 
@@ -40,6 +52,8 @@ export default function AdvisorGraduationPlansPage() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [toDelete, setToDelete] = useState(null); // the draft plan waiting for confirmation
+  const [deleting, setDeleting] = useState(false);
 
   // Search and status are kept for this tab, so opening a plan and coming back shows the same list.
   const [search, setSearch] = useSessionState('graduation-plans:advisor:search', '');
@@ -109,7 +123,54 @@ export default function AdvisorGraduationPlansPage() {
 
   const openNew = (student) => navigate(`/advisor/graduation-plans/new?student=${student._id}`);
   const openPlan = (plan) => navigate(`/advisor/graduation-plans/${plan._id}`);
-  const openRow = (row) => (row.plan ? openPlan(row.plan) : openNew(row.student));
+  // After the deadline a student without a plan has nothing to open: a new plan can no longer be created.
+  const openRow = (row) => (row.plan ? openPlan(row.plan) : (!closed && openNew(row.student)));
+
+  const deleteDraft = async () => {
+    setDeleting(true);
+    try {
+      await advisorService.deleteGraduationPlan(toDelete._id);
+      showSuccess(`The draft plan of ${studentName(toDelete)} was deleted.`, 'Plan deleted');
+      setToDelete(null);
+      await load();
+    } catch (err) {
+      setToDelete(null);
+      showError(err?.response?.data?.message || 'The plan could not be deleted.', 'Delete failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Row actions, always visible: a plus for a student without a plan, a trash icon for a draft (returned drafts too).
+  // A submitted, accepted or rejected plan has no action here. After the advising deadline both are disabled.
+  const actionsCell = (plan, student) => (
+    <div className="grad-plans__row-actions">
+      {!plan && student && (
+        <button
+          type="button"
+          className="icon-btn"
+          title={closed ? CLOSED_TITLE : 'Create plan'}
+          aria-label={`Create a graduation plan for ${student.user?.fullName || student.studentId || 'this student'}`}
+          disabled={closed}
+          onClick={(e) => { e.stopPropagation(); openNew(student); }}
+        >
+          <PlusIcon />
+        </button>
+      )}
+      {plan?.status === 'DRAFT' && (
+        <button
+          type="button"
+          className="icon-btn is-danger"
+          title={closed ? CLOSED_TITLE : 'Delete draft'}
+          aria-label={`Delete the draft plan of ${studentName(plan)}`}
+          disabled={closed}
+          onClick={(e) => { e.stopPropagation(); setToDelete(plan); }}
+        >
+          <TrashIcon />
+        </button>
+      )}
+    </div>
+  );
 
   const statusCell = (plan) => {
     if (!plan) return <StatusText tone="muted">No plan yet</StatusText>;
@@ -121,8 +182,8 @@ export default function AdvisorGraduationPlansPage() {
     { key: 'name', title: 'Student' },
     { key: 'studentCode', title: 'Student ID', nowrap: true },
     { key: 'major', title: 'Major', nowrap: true, render: (_, row) => row.student.major || 'CS' },
-    { key: 'semester', title: 'Semester', nowrap: true, render: (_, row) => (row.student.currentSemester != null ? `Semester ${row.student.currentSemester}` : '—') },
     { key: 'status', title: 'Plan Status', nowrap: true, render: (_, row) => statusCell(row.plan) },
+    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => actionsCell(row.plan, row.student) },
   ];
 
   const planColumns = [
@@ -131,6 +192,7 @@ export default function AdvisorGraduationPlansPage() {
     { key: 'plan', title: 'Plan', render: (_, plan) => planSummary(plan).headline },
     { key: 'submitted', title: 'Submitted', nowrap: true, render: (_, plan) => formatDate(plan.submittedOn || plan.submittedAt) },
     { key: 'status', title: 'Status', nowrap: true, render: (_, plan) => statusCell(plan) },
+    { key: 'actions', title: 'Actions', nowrap: true, render: (_, plan) => actionsCell(plan, null) },
   ];
 
   const statusFilterOptions = [{ value: '', label: 'All' }, ...(tab === 'students' ? STATUS_OPTIONS : STATUS_OPTIONS.slice(1))];
@@ -138,6 +200,11 @@ export default function AdvisorGraduationPlansPage() {
 
   return (
     <div className="admin-users">
+      {closed && (
+        <DeadlineNotice>
+          {`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. Graduation plans can no longer be created or changed.`}
+        </DeadlineNotice>
+      )}
       <div className="acct-page">
         <div className="acct-tabs grad-plans__tabs" role="tablist" aria-label="Graduation plan lists">
           {TABS.map(([key, label]) => (
@@ -201,6 +268,20 @@ export default function AdvisorGraduationPlansPage() {
           emptyMessage={hasFilters ? 'No graduation plans match the current search and filters.' : 'No graduation plans yet. Create one from the Eligible students tab.'}
           rowTitle={(plan) => `Open the graduation plan of ${studentName(plan)}`}
           onRowClick={openPlan}
+        />
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          idPrefix="plan-delete"
+          eyebrow="Graduation Plan"
+          title="Delete this draft plan?"
+          description={`The draft graduation plan of ${studentName(toDelete)} will be permanently removed. This cannot be undone.`}
+          tone="danger"
+          confirmLabel={deleting ? 'Deleting…' : 'Delete Plan'}
+          busy={deleting}
+          onCancel={() => setToDelete(null)}
+          onConfirm={deleteDraft}
         />
       )}
     </div>

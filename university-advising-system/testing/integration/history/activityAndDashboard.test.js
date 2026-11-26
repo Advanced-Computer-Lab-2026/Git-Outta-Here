@@ -66,6 +66,23 @@ describe('Req 123-125: schedule activity history', () => {
     for (const e of res.body.data) expect(e.studentId.studentId).toBe('64-10001');
   });
 
+  test('the processing and reopening history is closed to advisors and students on every route', async () => {
+    const advisor = await tokenFor(A.advisorMina.email);
+    const student = await tokenFor(A.ahmed.email);
+    const entry = await model('ActivityLog').findOne({});
+    const routes = [
+      '/api/activity', `/api/activity/${entry._id}`, '/api/activity/student/64-10001',
+      '/api/advisors/students/64-10001/activity', '/api/advisors/students/64-10001/history',
+    ];
+    for (const token of [advisor, student]) {
+      for (const route of routes) expect({ route, status: (await api.get(route, token)).status }).toEqual({ route, status: 403 });
+    }
+    // The old student endpoints no longer exist (the path now matches the staff-only entry route).
+    expect((await api.get('/api/activity/my-history', student)).status).toBe(403);
+    expect((await api.get(`/api/activity/my-history/${entry._id}`, student)).status).toBe(404);
+    for (const route of routes.slice(2)) expect((await api.get(route, coordinator)).status).toBe(200);
+  });
+
   test('TC-339, TC-123: the global history covers all advising students and both administrator and coordinator can open it', async () => {
     for (const token of [coordinator, admin]) {
       const res = await api.get('/api/activity', token);

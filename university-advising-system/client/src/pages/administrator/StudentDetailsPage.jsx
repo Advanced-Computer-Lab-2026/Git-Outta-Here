@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { studentService } from '../../services/studentService';
 import { scheduleService } from '../../services/scheduleService';
 import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
+import PendingScheduleCard, { staffPendingSchedule } from '../../components/schedule/PendingScheduleCard';
 import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
 import '../../components/common/ProfileView/AccountProfileView.css';
@@ -73,6 +74,7 @@ export default function StudentDetailsPage() {
 
   const [student, setStudent] = useState(null);
   const [schedule, setSchedule] = useState(null);
+  const [scheduleError, setScheduleError] = useState(''); // why no schedule came back
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(0);
@@ -83,6 +85,7 @@ export default function StudentDetailsPage() {
     setLoading(true);
     setError('');
     setSchedule(null);
+    setScheduleError('');
     setAdvisingStatus(null);
     setActiveTab(0);
 
@@ -101,8 +104,11 @@ export default function StudentDetailsPage() {
         try {
           const response = await scheduleService.getWeeklySchedule(data.studentId || id);
           if (isCurrent) setSchedule(response.data || response);
-        } catch {
-          if (isCurrent) setSchedule(null);
+        } catch (err) {
+          if (isCurrent) {
+            setSchedule(null);
+            setScheduleError(err.response?.data?.message || err.message || '');
+          }
         }
       })
       .catch((err) => {
@@ -222,6 +228,18 @@ export default function StudentDetailsPage() {
 
   const slots = schedule?.slots || [];
 
+  const historyButton = (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Open scheduling history"
+      title="Scheduling history"
+      onClick={() => navigate(`/admin/students/${encodeURIComponent(studentKey)}/history`)}
+    >
+      <HistoryIcon/>
+    </button>
+  );
+
   return (
     <section className="acct-page">
       <article className="acct-card">
@@ -271,25 +289,22 @@ export default function StudentDetailsPage() {
         </div>
       </article>
 
-      {hasStartedSchedule && (
+      {/* An advising student's card is always shown, so its icon stays while the schedule is a draft. */}
+      {hasStartedSchedule ? (
         <div className="admin-schedule acct-schedule">
           <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
             <div className="admin-student-details__schedule-head">
               <div className="admin-student-details__schedule-title">
                 <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
               </div>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Open scheduling history"
-                title="Scheduling history"
-                onClick={() => navigate(`/admin/students/${encodeURIComponent(studentKey)}/history`)}
-              >
-                <HistoryIcon/>
-              </button>
+              {historyButton}
             </div>
             <ScheduleGrid slots={slots} />
           </section>
+        </div>
+      ) : isAdvising && (
+        <div className="admin-schedule acct-schedule">
+          <PendingScheduleCard {...staffPendingSchedule(workflowStatus, scheduleError)} actions={historyButton} />
         </div>
       )}
     </section>

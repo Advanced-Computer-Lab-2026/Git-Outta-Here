@@ -304,7 +304,8 @@ const placeBachelorProjectInDraft = async (draft, include) => {
 const EXTRA_HOUR_PRICE = { NEW: 800, REPEATED: 1000 }; // EGP per credit hour (Req. 83)
 
 // Req. 60 limits with the project: at most four other courses, at most two core and two humanities.
-const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2 };
+// Only core and humanities courses can be taken with the project: no electives.
+const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2, electives: 0 };
 
 // Humanities: German courses, seminars, Introduction to Management and Project Management (same rule as
 // the builder's courseRules.isHumanitiesCourse).
@@ -315,8 +316,8 @@ const isHumanitiesCourse = (course) => {
     || ['seminar', 'introduction to management', 'project management', 'german'].some((word) => name.includes(word));
 };
 
-// Courses other than the project: total, core (mandatory or catalogue type core, never humanities) and
-// humanities. Each course is counted once.
+// Courses other than the project: total, core (mandatory or catalogue type core, never humanities), humanities
+// and electives (catalogue type elective, neither mandatory nor humanities). Each course is counted once.
 const countBachelorCourses = async (courses = []) => {
   const byCode = new Map();
   courses.forEach((c) => {
@@ -333,6 +334,7 @@ const countBachelorCourses = async (courses = []) => {
     total: named.length,
     core: named.filter((c) => !isHumanitiesCourse(c) && (c.isMandatory || info.get(c.courseCode)?.courseType === 'core')).length,
     humanities: named.filter(isHumanitiesCourse).length,
+    electives: named.filter((c) => !isHumanitiesCourse(c) && !c.isMandatory && info.get(c.courseCode)?.courseType === 'elective').length,
   };
 };
 
@@ -344,6 +346,7 @@ const countBachelorCourses = async (courses = []) => {
 const assertBachelorLimits = async (beforeCourses, afterCourses) => {
   const [before, after] = await Promise.all([countBachelorCourses(beforeCourses), countBachelorCourses(afterCourses)]);
   const checks = [
+    ['electives', 'Electives cannot be taken with the bachelor project: only core and humanities courses can'],
     ['total', 'At most four courses can be taken with the bachelor project'],
     ['core', 'At most two core courses can be taken with the bachelor project'],
     ['humanities', 'At most two humanities courses can be taken with the bachelor project'],
@@ -1074,6 +1077,91 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
   };
 };
 
+// ---------------------------------------------------------------- purchased extra hours
+// Extra hours count only once the student has paid for them or deferred them to the next installment,
+// and they are only for the courses of those requests. A cancelled request is no longer APPROVED, so
+// it stops counting at once (its refund then takes the courses out of the schedules).
+const PURCHASED_SETTLEMENTS = ['Paid', 'Deferred to Next Installment'];
+const normalizeCode = (code) => String(code || '').trim().toUpperCase();
+
+const getPurchasedExtraHours = async (studentId, termDoc) => {
+  const query = { student: studentId, status: 'APPROVED', settlementStatus: { $in: PURCHASED_SETTLEMENTS } };
+  if (termDoc) query.term = termDoc._id;
+  const requests = await ExtraHoursRequest.find(query).select('requestedCreditHours courses').lean();
+  const courses = [];
+  const seen = new Set();
+  for (const request of requests) {
+    for (const c of request.courses || []) {
+      const code = normalizeCode(c.courseCode);
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      courses.push(c);
+    }
+  }
+  return {
+    hours: requests.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0),
+    courses,
+    codes: seen,
+  };
+};
+
+// Hours of the selected courses that were not paid for as extra hours. They must fit within the
+// normal allowance (the planned bachelor project counts here too).
+const ownSelectedHours = (creditSummary, purchasedCodes) =>
+  (creditSummary.selectedCourses || [])
+    .filter((c) => !purchasedCodes.has(normalizeCode(c.courseCode)))
+    .reduce((sum, c) => sum + (c.creditHours || 0), 0) + (creditSummary.plannedProjectHours || 0);
+
+// Puts every purchased course in the draft's course list (marked fromExtraHours) and marks a purchased
+// course that is already there. Changes the document in memory; returns the codes that were added.
+const applyPurchasedCourses = (draft, purchasedCourses) => {
+  const added = [];
+  let changed = false;
+  if (!Array.isArray(draft.courses)) draft.courses = [];
+  for (const c of purchasedCourses) {
+    const code = normalizeCode(c.courseCode);
+    const entry = draft.courses.find((d) => normalizeCode(d.courseCode) === code);
+    if (entry) {
+      if (!entry.fromExtraHours) { entry.fromExtraHours = true; changed = true; }
+      continue;
+    }
+    if (!c.course) continue;
+    draft.courses.push({
+      course: c.course,
+      courseCode: c.courseCode,
+      courseName: c.courseName,
+      creditHours: c.creditHours || 0,
+      isMandatory: false,
+      fromExtraHours: true,
+    });
+    added.push(c.courseCode);
+    changed = true;
+  }
+  return { added, changed };
+};
+
+/**
+ * Adds the student's purchased extra-hours courses to the draft of a term, if that draft exists (a draft
+ * created later gets them when it is created). Only the courses are added: slots are still picked in the
+ * builder. A processed schedule is not touched; the draft behind it gets the courses, so they appear when
+ * the schedule is reopened. Returns { added, draft }.
+ */
+const syncPurchasedCourses = async (studentId, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  if (!termDoc) return { added: [], draft: null };
+  const [draft, purchased] = await Promise.all([
+    DraftSchedule.findOne({ student: studentId, term: { $in: [termDoc.name, termDoc._id.toString()] } }),
+    getPurchasedExtraHours(studentId, termDoc),
+  ]);
+  if (!draft || purchased.courses.length === 0) return { added: [], draft, termName: termDoc.name };
+  const { added, changed } = applyPurchasedCourses(draft, purchased.courses);
+  if (changed) {
+    draft.markModified('courses');
+    await draft.save();
+  }
+  return { added, draft, termName: termDoc.name };
+};
+
 /**
  * Requirement 73:
  * "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule"
@@ -1082,7 +1170,8 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
  * While creating or updating a draft schedule, advisors and coordinators must have live visibility into:
  * 1. Allowed credit hours: The student's semester allowance (34 for sem 3-4, 30 for sem 5-6, 28 for sem 7, 24 for sem 8+),
  *    with a 25% reduction (rounded up) applied if the student is on probation (GPA >= 3.70 on the GUC scale).
- * 2. Extra credit hours: Sum of hours approved by the coordinator via ExtraHoursRequest for this term.
+ * 2. Extra credit hours: Sum of the hours of this term's approved ExtraHoursRequests that are paid or deferred.
+ *    They are only for those requests' courses (see ownSelectedHours).
  * 3. Total allowed: allowed hours + approved extra hours.
  * 4. Selected credit hours: Sum of credit hours of courses currently included in the student's DraftSchedule.
  * 5. Remaining credit hours: totalAllowedHours - selectedCreditHours (and flag if over limit).
@@ -1095,23 +1184,15 @@ const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) 
   // 1. Allowed credit hours (with the bachelor project planned for this term, the project alone; Req. 60)
   let allowedCreditHours = calculateCreditHourAllowance(student);
 
-  // 2. Extra credit hours from approved ExtraHoursRequest
-  let extraCreditHours = 0;
-  const extraQuery = {
-    student: student._id,
-    status: 'APPROVED',
-  };
-  if (termDoc) {
-    extraQuery.term = termDoc._id;
-  }
-  const [approvedExtra, draft] = await Promise.all([
-    ExtraHoursRequest.find(extraQuery).lean(),
+  // 2. Extra credit hours: approved requests the student has paid for or deferred (not merely approved)
+  const [purchased, draft] = await Promise.all([
+    getPurchasedExtraHours(student._id, termDoc),
     DraftSchedule.findOne({
       student: student._id,
       term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
     }).lean(),
   ]);
-  extraCreditHours = approvedExtra.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0);
+  const extraCreditHours = purchased.hours;
 
   // Req. 60: the courses taken with the project are extra hours, so the allowance is the project's hours.
   const bachelorPlanned = isBachelorPlannedFor(draft, termName);
@@ -1270,9 +1351,10 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier, 
   // 4. Verify eligibility (prerequisites, season, offerings, non-mandatory). The eligibility result
   //    already carries the unresolved mandatory courses, and the credit summary does not depend on it,
   //    so both run together.
-  const [eligibilityResult, creditSummary] = await Promise.all([
+  const [eligibilityResult, creditSummary, purchased] = await Promise.all([
     getEligibleOtherCourses(student, termIdentifier),
     getCreditHoursSummary(student, termIdentifier, termDoc),
+    getPurchasedExtraHours(student._id, termDoc),
   ]);
   const isEligible = eligibilityResult.eligibleCourses.some((c) => c.courseCode === course.courseCode);
   if (!isEligible) {
@@ -1311,6 +1393,19 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier, 
     );
     error.statusCode = 400;
     throw error;
+  }
+  // The extra hours are only for the purchased courses: any other course fits in the normal allowance.
+  const isPurchasedCourse = purchased.codes.has(normalizeCode(course.courseCode));
+  if (!(creditSummary.bachelorPlanned && isCoordinatorActor) && !isPurchasedCourse) {
+    const ownAfter = ownSelectedHours(creditSummary, purchased.codes) + (course.creditHours || 0);
+    if (ownAfter > creditSummary.allowedCreditHours) {
+      const left = Math.max(0, creditSummary.allowedCreditHours - ownSelectedHours(creditSummary, purchased.codes));
+      const error = new Error(
+        `${course.courseCode} needs ${course.creditHours || 0} credit hours; ${left} left in the normal allowance. The extra hours are only for the courses paid for with them.`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
   }
 
   // 6. Append course to draft schedule
@@ -1394,6 +1489,16 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   if (!courseEntry && !hasSlots) {
     const error = new Error(`Course ${targetCode} is not in the student's draft schedule`);
     error.statusCode = 404;
+    throw error;
+  }
+
+  // A course paid for as extra hours leaves the draft only through the extra-hours cancel and refund.
+  const purchased = await getPurchasedExtraHours(student._id, termDoc);
+  if (purchased.codes.has(normalizeCode(targetCode))) {
+    const error = new Error(
+      `${targetCode} was paid for with extra hours. Cancel and refund the extra-hours request to remove it.`
+    );
+    error.statusCode = 400;
     throw error;
   }
 
@@ -1639,6 +1744,8 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}, { acto
       await assertBachelorLimits(draft.courses || [], draftData.courses);
     }
     draft.courses = draftData.courses;
+    // Purchased extra-hours courses stay in the draft whatever list was sent.
+    if (termDoc) applyPurchasedCourses(draft, (await getPurchasedExtraHours(student._id, termDoc)).courses);
   }
   if (Array.isArray(draftData.slots)) {
     draft.slots = draftData.slots;
@@ -2415,12 +2522,13 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
   if (termDoc) offeringBatchQuery.term = termDoc._id;
 
   // Run all validation queries in parallel instead of sequential per-course/per-slot round-trips
-  const [allStudentRecords, courseDocs, courseOfferings, slotDocs, creditSummary] = await Promise.all([
+  const [allStudentRecords, courseDocs, courseOfferings, slotDocs, creditSummary, purchased] = await Promise.all([
     AcademicRecord.find({ student: student._id }).populate('course').lean(),
     courseIds.length > 0 ? Course.find({ _id: { $in: courseIds } }).lean() : Promise.resolve([]),
     courseIds.length > 0 ? CourseOffering.find(offeringBatchQuery).lean() : Promise.resolve([]),
     slotIds.length > 0 ? CourseSlot.find({ _id: { $in: slotIds } }).lean() : Promise.resolve([]),
     getCreditHoursSummary(student, termIdentifier),
+    getPurchasedExtraHours(student._id, termDoc),
   ]);
 
   const courseDocMap = new Map();
@@ -2555,6 +2663,17 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
       selectedCreditHours: creditSummary.selectedCreditHours,
       allowedCreditHours: creditSummary.totalAllowedHours,
       message: `Selected credit hours (${creditSummary.selectedCreditHours}) exceed total allowed credit hours (${creditSummary.totalAllowedHours}).`,
+    });
+  }
+  // The extra hours are only for the courses paid for with them; the other courses fit in the normal allowance.
+  // A coordinator's courses with the bachelor project go on its automatic extra-hours request (Req. 60).
+  const ownHours = ownSelectedHours(creditSummary, purchased.codes);
+  if (!creditSummary.bachelorPlanned && ownHours > creditSummary.allowedCreditHours) {
+    blockingIssues.push({
+      type: 'EXTRA_HOURS_NOT_FOR_COURSE',
+      selectedCreditHours: ownHours,
+      allowedCreditHours: creditSummary.allowedCreditHours,
+      message: `Courses not paid for as extra hours take ${ownHours} credit hours, over the normal allowance of ${creditSummary.allowedCreditHours}. The extra hours are only for the courses paid for with them.`,
     });
   }
 
@@ -2954,6 +3073,8 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
 
 module.exports = {
   calculateCreditHourAllowance,
+  getPurchasedExtraHours,
+  syncPurchasedCourses,
   checkBachelorProjectEligibility,
   MANDATORY_COURSE_TYPES,
   getBachelorProjectEligibility,

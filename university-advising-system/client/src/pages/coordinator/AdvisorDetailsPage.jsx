@@ -49,7 +49,9 @@ export default function AdvisorDetailsPage() {
         }
         setAdvisor(found);
         // The students list names the advisor by full name.
-        setStudents(studentList.filter((student) => student.advisor === found.user?.fullName));
+        // Deactivated student accounts are not listed for the coordinator.
+        setStudents(studentList.filter((student) => student.advisor === found.user?.fullName
+          && String(student.accountStatus || '').toUpperCase() !== 'INACTIVE'));
       })
       .catch((err) => {
         if (isCurrent) setError(err.response?.data?.message || 'Could not load this advisor. Please try again.');

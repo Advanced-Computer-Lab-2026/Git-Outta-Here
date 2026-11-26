@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { Notice, StateBlock } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
+import DatePicker from '../../components/common/DatePicker/DatePicker';
 import MandatoryRemovalStatus from '../../components/common/MandatoryRemoval/MandatoryRemovalStatus';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
@@ -15,6 +16,7 @@ const STATUSES = [
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
+  { value: 'EXPIRED', label: 'Expired' },
 ];
 
 function formatDate(value) {
@@ -22,6 +24,37 @@ function formatDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const PAGE_SIZE = 500; // the most the server returns at once
+
+// Every request, pending first, then newest submission.
+async function loadAllRequests(service) {
+  const first = await service.getMandatoryRemovalRequests({ limit: PAGE_SIZE });
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, (first?.totalPages || 1) - 1) }, (_, i) =>
+      service.getMandatoryRemovalRequests({ limit: PAGE_SIZE, page: i + 2 }))
+  );
+  const list = [first, ...rest].flatMap((res) => (Array.isArray(res) ? res : (res?.items || [])));
+  const isPending = (item) => String(item.status).toUpperCase() === 'PENDING';
+  return list
+    .map((item) => ({ ...item, id: String(item.id || item._id) }))
+    .sort((a, b) => Number(isPending(b)) - Number(isPending(a)) || new Date(b.submittedAt) - new Date(a.submittedAt));
+}
+
+// The search looks at the student (ID, name, email), the course (code, name) and the advisor (name, email).
+const searchText = (row) => [
+  row.student?.studentId, row.student?.fullName, row.student?.gucEmail,
+  row.course?.courseCode, row.course?.courseName,
+  row.advisor?.fullName, row.advisor?.gucEmail,
+].filter(Boolean).join(' | ').toLowerCase();
+
+// The submission day as the date picker gives it (YYYY-MM-DD), in the viewer's time zone like the table shows it.
+function submissionDay(row) {
+  const date = new Date(row.submittedAt || row.createdAt);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export default function MandatoryRemovalRequestsPage({
@@ -55,7 +88,6 @@ export default function MandatoryRemovalRequestsPage({
   const [draftFilters, setDraftFilters] = useState(() => ({
     advisor: advisor ? [advisor] : [],
     status: status ? [status] : [],
-    date: date ? [date] : [],
   }));
 
   // Load advisors directory for filter dropdown
@@ -71,50 +103,35 @@ export default function MandatoryRemovalRequestsPage({
     return () => { cancelled = true; };
   }, [service]);
 
-  const fetchRequests = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = {};
-      if (search.trim()) params.q = search.trim();
-      if (status) params.status = status;
-      if (advisor) params.advisorId = advisor;
-      if (date) params.date = date;
-
-      const res = await service.getMandatoryRemovalRequests(params);
-      const list = Array.isArray(res) ? res : (res?.items || []);
-
-      const normalizedList = list.map((item) => ({
-        ...item,
-        id: String(item.id || item._id),
-      }));
-
-      // Pending first, then newest submission
-      const sorted = [...normalizedList].sort((a, b) => {
-        const isAPending = a.status === 'PENDING' || a.status === 'Pending';
-        const isBPending = b.status === 'PENDING' || b.status === 'Pending';
-        if (isAPending && !isBPending) return -1;
-        if (!isAPending && isBPending) return 1;
-        return new Date(b.submittedAt) - new Date(a.submittedAt);
-      });
-      setRequests(sorted);
-      return sorted;
-    } catch (err) {
-      setError(err.response?.data?.message || 'Could not load mandatory course removal requests.');
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // The list is loaded once; searching and filtering then work on it in the browser, so the table never
+  // goes back to the loading state while filtering.
   useEffect(() => {
-    fetchRequests();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, status, advisor, date]);
+    let cancelled = false;
+    loadAllRequests(service)
+      .then((list) => {
+        if (!cancelled) setRequests(list);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.response?.data?.message || 'Could not load mandatory course removal requests.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [service]);
+
+  const visibleRequests = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return requests.filter((row) =>
+      (!query || searchText(row).includes(query))
+      && (!status || String(row.status).toUpperCase() === status)
+      && (!advisor || String(row.advisor?.advisorId || '') === advisor)
+      && (!date || submissionDay(row) === date));
+  }, [requests, search, status, advisor, date]);
 
   const hasFilters = Boolean(search || status || advisor || date);
 
-  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(advisor) ? 1 : 0) + (Boolean(date) ? 1 : 0);
+  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(advisor) ? 1 : 0);
 
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({
@@ -129,23 +146,8 @@ export default function MandatoryRemovalRequestsPage({
     setStatus('');
     setAdvisor('');
     setDate('');
-    setDraftFilters({ advisor: [], status: [], date: [] });
+    setDraftFilters({ advisor: [], status: [] });
   };
-
-  const dateOptions = useMemo(() => {
-    const seen = new Set();
-    const options = [{ label: 'Any submission date', value: '' }];
-    (requests || []).forEach((req) => {
-      const raw = req.submittedAt || req.createdAt;
-      if (!raw) return;
-      const value = String(raw).slice(0, 10);
-      if (value && !seen.has(value)) {
-        seen.add(value);
-        options.push({ label: formatDate(value), value });
-      }
-    });
-    return options;
-  }, [requests]);
 
   const filterGroups = [
     ...(advisorOptions.length
@@ -162,39 +164,27 @@ export default function MandatoryRemovalRequestsPage({
       label: 'Status',
       options: STATUSES.map((s) => ({ label: s.label, value: s.value })),
     },
-    {
-      key: 'date',
-      label: 'Submission Date',
-      options: dateOptions,
-    },
   ];
 
   const appliedFilters = {
     advisor: advisor ? [advisor] : [],
     status: status ? [status] : [],
-    date: date ? [date] : [],
   };
 
   const canApplyFilters =
     JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(appliedFilters.advisor.slice().sort()) ||
-    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort()) ||
-    JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort());
 
   const handleToggleFilters = (key, value) => {
-    setDraftFilters((prev) => {
-      const list = prev[key] || [];
-      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-      return { ...prev, [key]: next };
-    });
+    // One value per group: ticking another replaces it, ticking it again clears it.
+    setDraftFilters((prev) => ({ ...prev, [key]: (prev[key] || []).includes(value) ? [] : [value] }));
   };
 
   const handleApplyFilters = () => {
     const advisorValue = draftFilters.advisor?.[0];
     const statusValue = draftFilters.status?.[0];
-    const dateValue = draftFilters.date?.[0];
     setAdvisor(advisorValue || '');
     setStatus(statusValue || '');
-    setDate(dateValue || '');
     setIsFilterPanelOpen(false);
   };
 
@@ -203,11 +193,10 @@ export default function MandatoryRemovalRequestsPage({
     setDraftFilters({
       advisor: advisor ? [advisor] : [],
       status: status ? [status] : [],
-      date: date ? [date] : [],
     });
   };
 
-  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], status: [], date: [] });
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], status: [] });
 
   // 5 table columns: Student, Student ID, Advisor, Submitted At, Status (Course and Reason removed)
   const columns = useMemo(() => [
@@ -260,8 +249,18 @@ export default function MandatoryRemovalRequestsPage({
           />
         </div>
 
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="mandatory-date">Submission Date</label>
+          <DatePicker
+            id="mandatory-date"
+            ariaLabel="Submission date"
+            value={date}
+            onChange={setDate}
+          />
+        </div>
+
         <div className="admin-students__filter-actions filter-bar__actions">
-          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)}/>
+          <FilterTrigger count={activeFilterCount} onClick={() => { setDraftFilters(appliedFilters); setIsFilterPanelOpen(true); }}/>
         </div>
       </section>
 
@@ -269,7 +268,7 @@ export default function MandatoryRemovalRequestsPage({
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}
-        selected={appliedFilters}
+        selected={draftFilters}
         onToggle={handleToggleFilters}
         onApply={handleApplyFilters}
         onClear={handleClearFiltersDraft}
@@ -298,7 +297,7 @@ export default function MandatoryRemovalRequestsPage({
           )}
           {date && (
             <span className="active-filters__chip">
-              Date: {formatDate(date)}
+              Date: {formatDate(`${date}T00:00:00`)}
               <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
             </span>
           )}
@@ -316,7 +315,7 @@ export default function MandatoryRemovalRequestsPage({
       ) : (
         <Table
           columns={columns}
-          data={requests}
+          data={visibleRequests}
           keyField="id"
           className="admin-students__table"
           emptyMessage={hasFilters

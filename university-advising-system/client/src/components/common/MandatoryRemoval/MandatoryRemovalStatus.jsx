@@ -8,6 +8,9 @@ const STATUS_TONES = {
   Approved: 'approved',
   REJECTED: 'rejected',
   Rejected: 'rejected',
+  // Still pending when the advising deadline passed (Reqs. 16, 17): the pending tone, as for slot changes.
+  EXPIRED: 'pending',
+  Expired: 'pending',
 };
 
 const STATUS_LABELS = {
@@ -17,6 +20,8 @@ const STATUS_LABELS = {
   Approved: 'Approved',
   REJECTED: 'Rejected',
   Rejected: 'Rejected',
+  EXPIRED: 'Expired',
+  Expired: 'Expired',
 };
 
 export default function MandatoryRemovalStatus({ status }) {

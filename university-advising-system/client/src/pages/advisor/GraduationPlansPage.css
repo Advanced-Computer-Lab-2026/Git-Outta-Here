@@ -138,7 +138,7 @@
   color: #93000a;
 }
 
-/* A line between the courses of the term and the remaining courses. */
+/* A line between the courses of the term and the current and remaining courses. */
 .grad-plan__rule {
   height: 0;
   margin: 24px 0 0;
@@ -150,14 +150,3 @@
   margin-top: 24px;
 }
 
-/* Delete Draft: the same shape as Save Draft and Submit Plan (slot-request__btn), in the destructive red. */
-.slot-request__btn.grad-plan__delete {
-  border-color: #ba1a1a;
-  background: #ba1a1a;
-  color: #ffffff;
-}
-
-.slot-request__btn.grad-plan__delete:hover:not(:disabled) {
-  border-color: #93000a;
-  background: #93000a;
-}

@@ -98,31 +98,9 @@
   margin: 0 0 12px 0;
 }
 
-.payment__div-9 {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 8px;
-  padding: 12px 16px;
+/* Errors use the shared <Message> (styles/components/message.css); this only spaces them in the form. */
+.payment__message {
   margin-bottom: 16px;
-}
-
-.payment__div-10 {
-  color: #991B1B;
-  font-weight: 600;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.payment__div-11 {
-  color: #991B1B;
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-
-.payment__div-12 {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .payment__div-13 {
@@ -169,16 +147,6 @@
   color: #171717;
   margin: 0 0 16px 0;
   line-height: 1.5;
-}
-
-.payment__div-16 {
-  font-size: 14px;
-  color: #991B1B;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
 }
 
 .payment__div-17 {
@@ -264,6 +232,17 @@
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Expiry or CVV that fails validation (Req. 91): error border and a short message under the field. */
+.payment__field-input.is-invalid {
+  border-color: #ba1a1a;
+}
+
+.payment__field-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #93000a;
+}
+
 /* Payment method choice. */
 .payment__option {
   border: 1px solid #e8e6e0;
@@ -337,15 +316,199 @@
   outline: none;
 }
 
-.payment__div-9,
-.payment__div-16 {
-  background: #ffdad6;
-  border-color: #ba1a1a;
-  border-radius: 8px;
+/* ── Two cards side by side: the fee summary card (about 40%) on the left and the settle card (about 60%) on
+   the right, stretched to the same height so their edges always line up; Cancel / Continue sit under the right
+   card, outside it, right-aligned. The wrapper itself is no longer a card. On a phone everything stacks. ── */
+.payment__layout,
+.wallet-settle .payment__div-1.payment__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.payment__div-10,
-.payment__div-11,
-.payment__div-16 {
-  color: #93000a;
+.payment__summary,
+.payment__main {
+  box-sizing: border-box;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 24px;
+}
+
+.payment__main {
+  min-width: 0;
+  order: 2;
+}
+
+.payment__summary {
+  min-width: 0;
+  order: 1;
+}
+
+.payment__layout .payment__footer {
+  order: 3;
+  grid-column: 2;
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.payment__step-title {
+  margin: 0 0 16px;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Title on the left, the request ID (same size and weight as the title) on the right of the same row. */
+.payment__summary-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.payment__summary-head .payment__step-title {
+  margin: 0;
+}
+
+.payment__summary-ref {
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Options are plain radio rows, with no box around them; hover tints the row. */
+.payment__layout .payment__option,
+.payment__layout .payment__option.is-selected {
+  border: 0;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.payment__layout .payment__option:hover {
+  background: #faf3e5;
+}
+
+.payment__layout .payment__div-13 {
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+
+@media (max-width: 600px) {
+  .payment__layout,
+  .wallet-settle .payment__div-1.payment__layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .payment__summary,
+  .payment__main {
+    padding: 16px;
+  }
+
+  .payment__layout .payment__footer {
+    grid-column: 1;
+  }
+}
+
+/* ── Type scale on Pay or Defer: 18 section headings; 15 option titles and the request ID; 13 option
+   descriptions. The fee itself is the shared table, with the table's own sizes. ── */
+.payment__layout .payment__step-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1e1b13;
+}
+
+.payment__layout .payment__summary-ref {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e1b13;
+}
+
+.payment__layout .payment__option-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e1b13;
+}
+
+.payment__layout .payment__option-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: #7c7767;
+}
+
+/* Fee summary as lines (no table): each line has the course on the left and its amount in a fixed right column,
+   so every amount and the total share one right edge. Lines are separated by the outline colour. */
+.payment__summary-head {
+  margin-bottom: 12px;
+}
+
+.payment__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.payment__line-course,
+.payment__line-course .payment__span-1 {
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.payment__line-amount {
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment__line--total {
+  align-items: center;
+  padding-bottom: 0;
+}
+
+.payment__line--total .payment__line-text {
+  color: #4b4739;
+  font-size: 15px;
+}
+
+/* The total is the only large number on the page, in ink. */
+.payment__line--total .payment__line-amount {
+  color: #1e1b13;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* The Total line always sits at the bottom of the summary card: the card is a column, the lines fill the
+   space left under the heading, and the total is pushed to the end. */
+.payment__summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.payment__lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.payment__line--total {
+  margin-top: auto;
 }

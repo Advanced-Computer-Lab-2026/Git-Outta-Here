@@ -5,6 +5,8 @@ import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
 import { PlusIcon, CloseIcon } from '../../components/common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './advisorRequests.css';
@@ -18,6 +20,7 @@ const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
 export default function AdvisorExitExamRequestPage() {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
+  const advisingDeadline = useAdvisingDeadline();
 
   const [students, setStudents] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -174,6 +177,11 @@ export default function AdvisorExitExamRequestPage() {
 
   return (
     <section className="acct-page">
+      {advisingDeadline.passed && (
+        <DeadlineNotice>
+          {`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. New exit exam requests can no longer be created.`}
+        </DeadlineNotice>
+      )}
       <article className="acct-card">
         <div className="acct-panel">
           <div className="adv-request__section">
@@ -252,7 +260,7 @@ export default function AdvisorExitExamRequestPage() {
           <button type="button" className="slot-request__btn slot-request__btn--outline" disabled={saving} onClick={() => navigate('/advisor/requests/exit-exams')}>
             Cancel
           </button>
-          <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving} onClick={submit}>
+          <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving || advisingDeadline.passed} onClick={submit}>
             {saving ? 'Submitting…' : 'Submit Request'}
           </button>
         </div>

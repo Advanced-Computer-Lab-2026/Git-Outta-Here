@@ -22,7 +22,7 @@ The page has no heading of its own (the top bar shows the page name). It reads t
   - *Synchronize schedule* $\rightarrow$ `POST /calendar/sync`; disabled until `schedulePreview.readyToSync`.
   - *Disconnect* $\rightarrow$ `POST /calendar/disconnect` after the shared confirmation dialog.
   - *Download .ics* $\rightarrow$ `GET /calendar/export` as a blob, saved through an object URL.
-- **Last synchronization**: below the cards, the events created by the most recent sync in the shared table (course code and name, type, day, time, room).
+- **Last synchronization**: below the cards, the events created by the most recent sync in the shared table (course code and name, type, day, time, room). The course code has the table's normal first-column weight (600) and the course name is regular (`.calendar-sync__course-name`). Every synced or exported event repeats weekly until the term's last teaching day (`teachingEnd`, 23:59:59 in the university timezone).
 - **Messages**: results of the actions (connected, synchronized, disconnected, downloaded, or why not) use the shared success / error messages with a title and a detail; only a failed status load is shown as a banner on the page.
 
 ### 3. State management

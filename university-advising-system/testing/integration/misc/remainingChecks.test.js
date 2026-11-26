@@ -1,6 +1,8 @@
 // Remaining cases that do not belong to one feature file
 const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor } = require('../../helpers');
 const F = require('../../helpers/factories');
+// Req. 91: a card payment needs a future expiry (MM/YY) and a 3-digit CVV; neither is stored.
+const VALID_CARD = { expiry: `12/${String((new Date().getFullYear() + 2) % 100).padStart(2, '0')}`, cvv: '123' };
 
 let admin; let coordinator; let mina; let mariam; let sara; let ahmed;
 beforeAll(async () => {
@@ -53,10 +55,15 @@ describe('Req 16 / 17: deadlines follow the term dates', () => {
     await model('SlotChangeRequest').deleteMany({});
     await model('Student').updateOne({ _id: student._id }, { workflowStatus: 'Ready for Student Review' });
     const earlier = new Date(Date.now() - 3600 * 1000).toISOString();
-    expect((await api.put(`/api/terms/${term._id}`, admin, { name: 'Winter 2026', advisingDeadline: earlier })).status).toBe(200);
-    const blocked = await api.post('/api/schedules/slots/request', nour, body);
-    expect(blocked.status).toBe(400);
-    expect(blocked.body.message).toMatch(/deadline/i);
+    try {
+      expect((await api.put(`/api/terms/${term._id}`, admin, { name: 'Winter 2026', advisingDeadline: earlier })).status).toBe(200);
+      const blocked = await api.post('/api/schedules/slots/request', nour, body);
+      expect(blocked.status).toBe(400);
+      expect(blocked.body.message).toMatch(/deadline/i);
+    } finally {
+      // Later tests in this file (extra-hours decisions) need the term's advising deadline still ahead.
+      await model('AcademicTerm').updateOne({ _id: term._id }, { advisingDeadline: term.advisingDeadline });
+    }
   });
 });
 
@@ -101,7 +108,7 @@ describe('Req 87-93: extra-hours settlement details', () => {
   test('TC-439: a declined gateway payment does not apply the hours or courses', async () => {
     const approved = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
     const hoursBefore = (await model('Student').findOne({ studentId: '64-10001' })).approvedExtraHours;
-    const res = await api.post(`/api/extra-hours/${approved._id}/pay`, ahmed, { paymentMethod: 'GATEWAY', testCardNumber: '4000000000000002' });
+    const res = await api.post(`/api/extra-hours/${approved._id}/pay`, ahmed, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: '4000000000000002' });
     expect(res.status).toBe(402);
     expect((await model('ExtraHoursRequest').findById(approved._id)).isApplied).toBe(false);
     expect((await model('Student').findOne({ studentId: '64-10001' })).approvedExtraHours).toBe(hoursBefore);
@@ -110,7 +117,7 @@ describe('Req 87-93: extra-hours settlement details', () => {
 
   test('TC-439: a declined gateway payment is recorded as Failed in the request status history', async () => {
     const approved = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
-    await api.post(`/api/extra-hours/${approved._id}/pay`, ahmed, { paymentMethod: 'GATEWAY', testCardNumber: '4000000000000002' });
+    await api.post(`/api/extra-hours/${approved._id}/pay`, ahmed, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: '4000000000000002' });
     expect((await model('ExtraHoursRequest').findById(approved._id)).settlementStatus).toBe('Failed');
   });
 });

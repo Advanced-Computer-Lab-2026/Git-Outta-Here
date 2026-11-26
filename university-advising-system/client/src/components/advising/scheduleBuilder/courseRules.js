@@ -6,8 +6,9 @@ export const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 
 
 export const BACHELOR_PROJECT_CODE = 'BACH801';
 
-// Req. 60: with the bachelor project, at most four courses: two core and two humanities.
-export const BACHELOR_LIMITS = { core: 2, humanities: 2, total: 4 };
+// Req. 60: with the bachelor project, at most four courses: two core and two humanities. Electives are not allowed.
+export const BACHELOR_LIMITS = { core: 2, humanities: 2, total: 4, electives: 0 };
+export const NO_ELECTIVES_MESSAGE = 'Electives cannot be taken with the bachelor project: only core and humanities courses can';
 
 export const isHumanitiesCourse = (course) => {
   const code = String(course?.courseCode || '').toUpperCase();
@@ -30,10 +31,14 @@ export const bachelorCounts = ({ draftCourses = [], mandatory = {}, eligibleCour
   const inDraft = draftCourses.filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE);
   const isCore = (c) => !isHumanitiesCourse(c)
     && (c.isMandatory || mandatoryCodes.has(c.courseCode) || coreCodes.has(c.courseCode));
+  const electiveCodes = new Set(eligibleCourses.filter((c) => c.courseType === 'elective').map((c) => c.courseCode));
+  const isElective = (c) => !isHumanitiesCourse(c) && !isCore(c)
+    && (c.courseType === 'elective' || electiveCodes.has(c.courseCode));
   return {
     total: inDraft.length,
     core: inDraft.filter(isCore).length,
     humanities: inDraft.filter((c) => isHumanitiesCourse(c)).length,
+    electives: inDraft.filter(isElective).length,
   };
 };
 
@@ -45,6 +50,9 @@ export const bachelorLimitIssues = (counts) => {
       issues.push({ type: 'BACHELOR_LIMIT', message: `${count} ${what} with the bachelor project, ${limit} allowed` });
     }
   };
+  if (counts.electives > BACHELOR_LIMITS.electives) {
+    issues.push({ type: 'BACHELOR_LIMIT', message: `${NO_ELECTIVES_MESSAGE} (${counts.electives} selected)` });
+  }
   add(counts.total, BACHELOR_LIMITS.total, 'courses');
   add(counts.core, BACHELOR_LIMITS.core, 'core courses');
   add(counts.humanities, BACHELOR_LIMITS.humanities, 'humanities courses');
@@ -62,22 +70,10 @@ export const nextTermName = (termName) => {
 
 // Req. 64: the reasons the server accepts (advisingService.validateRemovalReason matches these words).
 export const REMOVAL_REASONS = [
-  {
-    value: 'First makeup eligibility',
-    hint: 'Wrongly marked mandatory: the student can sit the first makeup.',
-  },
-  {
-    value: 'Second makeup eligibility',
-    hint: 'Only when the student has one or two failed courses.',
-  },
-  {
-    value: 'Deferral: completed more than 157 hours',
-    hint: 'The student has completed more than 157 credit hours.',
-  },
-  {
-    value: 'Deferral: restricted pair in the same term',
-    hint: 'Would put a restricted pair of CS, Math or Physics courses in the same term.',
-  },
+  { value: 'First makeup eligibility' },
+  { value: 'Second makeup eligibility' },
+  { value: 'Deferral: completed more than 157 hours' },
+  { value: 'Deferral: restricted pair in the same term' },
 ];
 
 // Slots a student takes per component: every 2 contact hours is one slot, rounded up (4 hours -> 2, 3 hours -> 2,

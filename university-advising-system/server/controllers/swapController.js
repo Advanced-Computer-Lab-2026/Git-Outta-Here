@@ -12,6 +12,7 @@ const ScheduleTemplate = require('../models/ScheduleTemplate');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
+const swapExpiryService = require('../services/swapExpiryService');
 const { sameSlot, hasSlotIdentity } = require('../utils/slotIdentity');
 
 // Req. 38 ... view my submitted requests
@@ -24,21 +25,10 @@ exports.getMySwapRequests = async (req, res, next) => {
       return errorResponse(res, 'Whole-schedule swaps are for normal students only', 403);
     }
 
-        const requests = await SwapRequest.find({ requester: student._id }).sort({ createdAt: -1 });
-    for (let reqObj of requests) {
-      if (reqObj.status === 'Open') {
-        const term = await AcademicTerm.findOne({ name: reqObj.term });
-        if (term && new Date() > new Date(term.scheduleSwapDeadline)) {
-          reqObj.status = 'Expired';
-          await reqObj.save();
-          
-          //new: Update the student's workflow status
-          setWorkflowStatus(student, 'Swap Expired');
-          student.blockingStep = 'None';
-          await student.save();
-        }
-      }
-    }//for the expire
+    // Req. 38 — past-deadline Open requests are Expired before the list is read
+    // (the scheduler also does this every 15 minutes).
+    await swapExpiryService.expirePastDeadlineSwaps();
+    const requests = await SwapRequest.find({ requester: student._id }).sort({ createdAt: -1 });
     return successResponse(res, requests, 'My swap requests fetched');
   } catch (e) { next(e); }
 };
@@ -212,14 +202,14 @@ exports.createSwapRequest = async (req, res, next) => {
       return errorResponse(res, 'You already have an active swap request. Withdraw it first.', 400);
     }
 
-    // Check deadline
-    // We use a fallback just in case the term name format differs slightly
-    let term = await AcademicTerm.findOne({ name: mySched.term });
+    // Req. 35 — the deadline is the swap deadline of the schedule's own term. Without that term the
+    // deadline is unknown, so the request is refused rather than checked against another term.
+    const term = await AcademicTerm.findOne({ name: mySched.term });
     if (!term) {
-       term = await AcademicTerm.findOne({}); // Just grab the first term if exact match fails
+      return errorResponse(res, 'The term of your schedule could not be found, so a swap request cannot be submitted.', 400);
     }
-    
-    if (term && new Date() > new Date(term.scheduleSwapDeadline)) {
+
+    if (swapExpiryService.isPastSwapDeadline(term)) {
       return errorResponse(res, 'The schedule swap deadline has passed.', 400);
     }
 
@@ -316,6 +306,14 @@ exports.getEligibleOpenSwaps = async (req, res, next) => {
 
     if (!mySched || !mySched.studyGroup) {
       return errorResponse(res, 'You do not have an assigned group or processed schedule', 400);
+    }
+
+    // Req. 36 — after the swap deadline no request can be completed, so none is listed.
+    // Past-deadline requests are also expired here so the Open filter below cannot return them.
+    const term = await AcademicTerm.findOne({ name: mySched.term }).select('scheduleSwapDeadline').lean();
+    if (swapExpiryService.isPastSwapDeadline(term)) {
+      await swapExpiryService.expirePastDeadlineSwaps();
+      return successResponse(res, [], 'The schedule swap deadline has passed');
     }
 
     // Req. 36 — a request is shown when the requester wants MY group and has the same

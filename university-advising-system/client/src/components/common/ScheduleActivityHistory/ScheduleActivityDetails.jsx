@@ -65,9 +65,7 @@ function ScheduleCalendar({ slots }) {
 }
 
 // Req. 123 - one processing or reopening entry: who did it, when, and the schedule version it produced.
-// `studentView`: the advising student's own entry (`GET /activity/my-history/:id`): the same card and schedule, without the
-// staff member's email and role.
-export default function ScheduleActivityDetails({ studentView = false }) {
+export default function ScheduleActivityDetails() {
   const { activityId } = useParams();
   const [activity, setActivity] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +76,7 @@ export default function ScheduleActivityDetails({ studentView = false }) {
     let isCurrent = true;
     setLoading(true);
     setError('');
-    (studentView ? activitylogService.getMyHistoryEntry(activityId) : activitylogService.getById(activityId))
+    activitylogService.getById(activityId)
       .then((response) => {
         if (!response.data?._id) throw new Error('The activity history response was invalid.');
         if (isCurrent) setActivity(response.data);
@@ -98,7 +96,7 @@ export default function ScheduleActivityDetails({ studentView = false }) {
     return () => {
       isCurrent = false;
     };
-  }, [activityId, reloadKey, studentView]);
+  }, [activityId, reloadKey]);
 
   if (loading) {
     return (
@@ -133,10 +131,8 @@ export default function ScheduleActivityDetails({ studentView = false }) {
     { label: 'Schedule version', value: activity.scheduleVersion != null ? `Version ${activity.scheduleVersion}` : null },
     { label: 'Date', value: formatDateTime(activity.actionDate) },
     { label: 'Performed by', value: staff.fullName },
-    ...(studentView ? [] : [
-      { label: 'Staff email', value: staff.email },
-      { label: 'Role', value: staff.role ? capitalize(staff.role) : null },
-    ]),
+    { label: 'Staff email', value: staff.email },
+    { label: 'Role', value: staff.role ? capitalize(staff.role) : null },
   ];
 
   const scheduleTitle = [

@@ -27,6 +27,8 @@ const DraftSchedule = require('../../server/models/DraftSchedule');
 const Payment = require('../../server/models/Payment');
 const DeferredCharge = require('../../server/models/DeferredCharge');
 const Notification = require('../../server/models/Notification');
+// Req. 91: a card payment needs a future expiry (MM/YY) and a 3-digit CVV; neither is stored.
+const VALID_CARD = { expiry: `12/${String((new Date().getFullYear() + 2) % 100).padStart(2, '0')}`, cvv: '123' };
 
 jest.setTimeout(180000);
 // Atlas occasionally drops a connection mid-run on some networks. Each test builds its own data, so a retry
@@ -67,7 +69,9 @@ async function makeStudent(tag, balance = 0) {
     major: 'CS',
     currentSemester: 7,
     gpa: 3.0,
-    academicStanding: 'GOOD_ACADEMIC_STANDING'
+    academicStanding: 'GOOD_ACADEMIC_STANDING',
+    // The petitions in this suite are written by advisorDoc, so its students are assigned to that advisor.
+    advisor: advisorDoc._id
   });
   const wallet = await Wallet.create({ student: user._id, balance });
   createdUserIds.push(user._id);
@@ -126,9 +130,9 @@ const refund = async (id) => {
 };
 const history = (id, token) => request(app).get(`/api/extra-hours/${id}/history`).set(auth(token));
 const document = (id, token) => request(app).get(`/api/extra-hours/${id}/document`).set(auth(token));
-const pdf = (id, token) =>
+const pdf = (id, token, query = '') =>
   request(app)
-    .get(`/api/extra-hours/${id}/document/pdf`)
+    .get(`/api/extra-hours/${id}/document/pdf${query}`)
     .set(auth(token))
     .buffer(true)
     .parse((res, cb) => {
@@ -440,7 +444,7 @@ describe('Req. 91: pay the approved amount now', () => {
     await setWallet(A, 700);
     const hoursBefore = await approvedHours(A);
     const r = await makeRequest(A, { hours: 3, rate: 1000 }); // 3,000
-    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD, cardBrand: 'Visa Sandbox' });
+    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD, cardBrand: 'Visa Sandbox' });
     expect(res.status).toBe(200);
     expect(res.body.data.request.settlementOption).toBe('GATEWAY');
     expect(res.body.data.request.settlementStatus).toBe('Paid');
@@ -448,7 +452,7 @@ describe('Req. 91: pay the approved amount now', () => {
     const payment = await Payment.findOne({ extraHoursRequest: r._id });
     expect(payment.paymentMethod).toBe('GATEWAY');
     expect(payment.amount).toBe(3000);
-    expect(payment.transactionReference).toMatch(/^PAY-GW-SANDBOX-/);
+    expect(payment.transactionReference).toMatch(/^PAY-GW-[0-9]+$/);
     expect(payment.gatewayMetadata.sandbox).toBe(true);
     expect(await walletBalance(A)).toBe(700); // the wallet is not charged for a card payment
     expect(await approvedHours(A)).toBe(hoursBefore + 3);
@@ -456,7 +460,7 @@ describe('Req. 91: pay the approved amount now', () => {
 
   test('TC-165: gateway: no card number, CVV or password is stored anywhere', async () => {
     const r = await makeRequest(A);
-    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD, cvv: '123', password: 'secret' });
+    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD, cvv: '123', password: 'secret' });
 
     const payment = await Payment.findOne({ extraHoursRequest: r._id }).lean();
     expect(payment.gatewayMetadata.cardLast4).toBe('4242');
@@ -472,7 +476,7 @@ describe('Req. 91: pay the approved amount now', () => {
     const r = await makeRequest(A);
     await pay(r._id, A.token, { paymentMethod: 'WALLET' }); // fails: no money
     expect(await approvedHours(A)).toBe(hoursBefore);
-    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(await approvedHours(A)).toBe(hoursBefore + 4);
   });
 
@@ -484,14 +488,14 @@ describe('Req. 91: pay the approved amount now', () => {
 
   test('a request that is not approved cannot be paid', async () => {
     const r = await makeRequest(A, { status: 'PENDING', settlementStatus: null });
-    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(res.status).toBe(400);
     expect(await Payment.findOne({ extraHoursRequest: r._id })).toBeNull();
   });
 
   test('TC-440: a student cannot pay for someone else\'s request', async () => {
     const r = await makeRequest(A);
-    const res = await pay(r._id, B.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    const res = await pay(r._id, B.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(res.status).toBe(403);
     expect(await Payment.findOne({ extraHoursRequest: r._id })).toBeNull();
   });
@@ -500,6 +504,88 @@ describe('Req. 91: pay the approved amount now', () => {
     const r = await makeRequest(A);
     const res = await request(app).post(`/api/extra-hours/${r._id}/pay`).send({ paymentMethod: 'WALLET' });
     expect(res.status).toBe(401);
+  });
+
+  // A form error is refused before the gateway is called: nothing is charged and the request is not marked Failed.
+  const expectCardRefused = async (body, message) => {
+    const hoursBefore = await approvedHours(A);
+    const r = await makeRequest(A);
+    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD, ...body });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(message);
+    expect(await Payment.findOne({ extraHoursRequest: r._id })).toBeNull();
+    expect(await approvedHours(A)).toBe(hoursBefore);
+    expect((await ExtraHoursRequest.findById(r._id)).settlementStatus).toBe('Awaiting Payment Choice');
+  };
+
+  test('TC-491: gateway: a missing or badly formatted expiry date is refused', async () => {
+    await expectCardRefused({ cvv: '123' }, /MM\/YY/);
+    await expectCardRefused({ cvv: '123', expiry: '1228' }, /MM\/YY/);
+    await expectCardRefused({ cvv: '123', expiry: '13/30' }, /month/i);
+  });
+
+  test('TC-492: gateway: an expiry date in the past is refused', async () => {
+    const lastYear = String((new Date().getFullYear() - 1) % 100).padStart(2, '0');
+    await expectCardRefused({ cvv: '123', expiry: `12/${lastYear}` }, /expired/i);
+  });
+
+  test('TC-492: gateway: a card expiring this month is still accepted', async () => {
+    const now = new Date();
+    const thisMonth = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear() % 100).padStart(2, '0')}`;
+    const r = await makeRequest(A);
+    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD, expiry: thisMonth, cvv: '123' });
+    expect(res.status).toBe(200);
+  });
+
+  test('TC-493: gateway: a CVV that is not exactly 3 digits is refused', async () => {
+    const { expiry } = VALID_CARD;
+    await expectCardRefused({ expiry }, /CVV/);
+    await expectCardRefused({ expiry, cvv: '12' }, /CVV/);
+    await expectCardRefused({ expiry, cvv: '1234' }, /CVV/);
+    await expectCardRefused({ expiry, cvv: '12a' }, /CVV/);
+  });
+
+  test('TC-494: wallet: two payments sent at the same time charge the wallet once', async () => {
+    await setWallet(A, 5000);
+    const hoursBefore = await approvedHours(A);
+    const r = await makeRequest(A, { hours: 2 }); // 1,600
+    const results = await Promise.all([
+      pay(r._id, A.token, { paymentMethod: 'WALLET' }),
+      pay(r._id, A.token, { paymentMethod: 'WALLET' }),
+    ]);
+    expect(results.map((x) => x.status).sort()).toEqual([200, 400]);
+    expect(await walletBalance(A)).toBe(3400);
+    expect(await Payment.countDocuments({ extraHoursRequest: r._id })).toBe(1);
+    const wallet = await Wallet.findOne({ student: A.user._id });
+    expect(await WalletTransaction.countDocuments({ wallet: wallet._id, relatedRequest: `Extra Hours Payment: Request #${r._id}` })).toBe(1);
+    expect(await approvedHours(A)).toBe(hoursBefore + 2);
+  });
+
+  test('TC-495: wallet: if any step fails, the debit and every other change are rolled back', async () => {
+    await setWallet(A, 5000);
+    const hoursBefore = await approvedHours(A);
+    const r = await makeRequest(A, { hours: 2 });
+    const wallet = await Wallet.findOne({ student: A.user._id });
+    const txBefore = await WalletTransaction.countDocuments({ wallet: wallet._id });
+
+    // Fail the payment record, the step after the debit and the ledger entry
+    const spy = jest.spyOn(Payment, 'create').mockRejectedValueOnce(new Error('simulated database failure'));
+    try {
+      const res = await pay(r._id, A.token, { paymentMethod: 'WALLET' });
+      expect(res.status).toBe(500);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(await walletBalance(A)).toBe(5000);
+    expect(await WalletTransaction.countDocuments({ wallet: wallet._id })).toBe(txBefore);
+    expect(await Payment.findOne({ extraHoursRequest: r._id })).toBeNull();
+    expect((await ExtraHoursRequest.findById(r._id)).settlementStatus).toBe('Awaiting Payment Choice');
+    expect(await approvedHours(A)).toBe(hoursBefore);
+
+    // Nothing is left half-done, so the same payment can be made again
+    expect((await pay(r._id, A.token, { paymentMethod: 'WALLET' })).status).toBe(200);
+    expect(await walletBalance(A)).toBe(3400);
   });
 });
 
@@ -566,7 +652,7 @@ describe('Req. 92: add the amount to the next university installment', () => {
     const wallet = await pay(r._id, A.token, { paymentMethod: 'WALLET' });
     expect(wallet.status).toBe(400);
     expect(wallet.body.message).toMatch(/deferred/i);
-    const card = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    const card = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(card.status).toBe(400);
 
     expect(await walletBalance(A)).toBe(5000);
@@ -595,7 +681,7 @@ describe('Req. 93: retry a failed or cancelled gateway payment', () => {
     await setWallet(A, 800);
     const hoursBefore = await approvedHours(A);
     const r = await makeRequest(A);
-    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: card });
+    const res = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: card });
     expect(res.status).toBe(402);
     expect(res.body.message).toMatch(message);
 
@@ -619,10 +705,10 @@ describe('Req. 93: retry a failed or cancelled gateway payment', () => {
   test('TC-167: after a failure the student can retry with another card and succeed', async () => {
     const hoursBefore = await approvedHours(A);
     const r = await makeRequest(A);
-    expect((await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: '4000000000000002' })).status).toBe(402);
+    expect((await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: '4000000000000002' })).status).toBe(402);
     expect((await pay(r._id, A.token, { paymentMethod: 'GATEWAY', cancelled: true })).status).toBe(400);
 
-    const retry = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    const retry = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(retry.status).toBe(200);
     expect(retry.body.data.request.settlementStatus).toBe('Paid');
     expect(await approvedHours(A)).toBe(hoursBefore + 4);
@@ -631,7 +717,7 @@ describe('Req. 93: retry a failed or cancelled gateway payment', () => {
 
   test('after a failure the student can switch to the next installment instead', async () => {
     const r = await makeRequest(A);
-    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: '4000000000000002' });
+    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: '4000000000000002' });
     const res = await choose(r._id, A.token, 'INSTALLMENT');
     expect(res.status).toBe(200);
     expect((await ExtraHoursRequest.findById(r._id)).settlementStatus).toBe('Deferred to Next Installment');
@@ -640,8 +726,8 @@ describe('Req. 93: retry a failed or cancelled gateway payment', () => {
 
   test('a request that is already paid cannot be charged again by a retry', async () => {
     const r = await makeRequest(A);
-    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
-    const dup = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD });
+    await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
+    const dup = await pay(r._id, A.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD });
     expect(dup.status).toBe(400);
     expect(dup.body.message).toMatch(/already been paid/i);
     expect(await Payment.countDocuments({ extraHoursRequest: r._id })).toBe(1);
@@ -655,11 +741,15 @@ describe('Req. 94: receipt and deferred-payment confirmation', () => {
   let paidReq;
   let deferredReq;
   let unsettledReq;
+  let refundedReq;
 
   beforeAll(async () => {
     await setWallet(A, 10000);
     paidReq = await makeRequest(A, { hours: 2 });
     await pay(paidReq._id, A.token, { paymentMethod: 'WALLET' });
+    refundedReq = await makeRequest(A, { hours: 1 });
+    await pay(refundedReq._id, A.token, { paymentMethod: 'WALLET' });
+    await refund(refundedReq._id);
     deferredReq = await makeRequest(A);
     await choose(deferredReq._id, A.token, 'INSTALLMENT');
     unsettledReq = await makeRequest(A);
@@ -732,6 +822,30 @@ describe('Req. 94: receipt and deferred-payment confirmation', () => {
     expect(res.headers['content-disposition']).toMatch(/filename="Deferred_Confirmation_DEF-INST-.*\.pdf"/);
     expect(res.headers['content-disposition']).not.toMatch(/Receipt/);
     expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+  });
+
+  test('a refunded request downloads its refund record by default', async () => {
+    const res = await pdf(refundedReq._id, A.token);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/pdf/);
+    expect(res.headers['content-disposition']).toMatch(/filename="Refund_Record_PAY-WALLET-.*\.pdf"/);
+    expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+    const asked = await pdf(refundedReq._id, A.token, '?document=refund');
+    expect(asked.status).toBe(200);
+    expect(asked.headers['content-disposition']).toMatch(/Refund_Record_/);
+  });
+
+  test('a refunded request still downloads the receipt of its original payment', async () => {
+    const res = await pdf(refundedReq._id, A.token, '?document=receipt');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/filename="Payment_Receipt_PAY-WALLET-.*\.pdf"/);
+    expect(res.body.slice(0, 5).toString()).toBe('%PDF-');
+  });
+
+  test('the document choice is only for refunded requests, and another student cannot download a refund record', async () => {
+    expect((await pdf(paidReq._id, A.token, '?document=refund')).status).toBe(400);
+    expect((await pdf(refundedReq._id, A.token, '?document=other')).status).toBe(400);
+    expect((await pdf(refundedReq._id, B.token)).status).toBe(403);
   });
 });
 
@@ -938,7 +1052,7 @@ describe('Req. 97: payment and deferred-charge history with settlement option an
     walletPaid = await makeRequest(C, { hours: 2 });
     await pay(walletPaid._id, C.token, { paymentMethod: 'WALLET' });
     gatewayPaid = await makeRequest(C, { hours: 3, rate: 1000 });
-    await pay(gatewayPaid._id, C.token, { paymentMethod: 'GATEWAY', testCardNumber: FULL_TEST_CARD, cardBrand: 'Visa Sandbox' });
+    await pay(gatewayPaid._id, C.token, { paymentMethod: 'GATEWAY', ...VALID_CARD, testCardNumber: FULL_TEST_CARD, cardBrand: 'Visa Sandbox' });
     deferredReq = await makeRequest(C);
     await choose(deferredReq._id, C.token, 'INSTALLMENT');
     refundedReq = await makeRequest(C, { hours: 1 });
@@ -973,7 +1087,7 @@ describe('Req. 97: payment and deferred-charge history with settlement option an
   test('a gateway payment shows its option, the Paid status and only the last four card digits', () => {
     const r = byId(gatewayPaid._id);
     expect(r.settlementOption).toBe('GATEWAY');
-    expect(r.settlementOptionLabel).toBe('Payment Gateway (Card)');
+    expect(r.settlementOptionLabel).toBe('Card');
     expect(r.settlementStatusLabel).toBe('Paid');
     expect(r.amount).toBe(3000);
     expect(r.cardDetails).toEqual({ cardBrand: 'Visa Sandbox', cardLast4: '4242' });

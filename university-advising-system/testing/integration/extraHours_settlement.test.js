@@ -15,6 +15,8 @@ const Payment = require('../../server/models/Payment');
 const DeferredCharge = require('../../server/models/DeferredCharge');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../../server/config/env');
+// Req. 91: a card payment needs a future expiry (MM/YY) and a 3-digit CVV; neither is stored.
+const VALID_CARD = { expiry: `12/${String((new Date().getFullYear() + 2) % 100).padStart(2, '0')}`, cvv: '123' };
 
 jest.setTimeout(90000);
 
@@ -266,7 +268,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       .post(`/api/extra-hours/${extraReq._id}/pay`)
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
-        paymentMethod: 'GATEWAY',
+        paymentMethod: 'GATEWAY', ...VALID_CARD,
         cardLast4: '8888',
         cardBrand: 'Mastercard Sandbox'
       });
@@ -282,7 +284,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
     expect(payment).toBeDefined();
     expect(payment.paymentMethod).toBe('GATEWAY');
     expect(payment.amount).toBe(3000);
-    expect(payment.transactionReference).toMatch(/^PAY-GW-SANDBOX-/);
+    expect(payment.transactionReference).toMatch(/^PAY-GW-[0-9]+$/);
     expect(payment.gatewayMetadata.sandbox).toBe(true);
     expect(payment.gatewayMetadata.cardLast4).toBe('8888');
 
@@ -331,7 +333,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       .post(`/api/extra-hours/${extraReq._id}/pay`)
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
-        paymentMethod: 'GATEWAY',
+        paymentMethod: 'GATEWAY', ...VALID_CARD,
         testCardNumber: '4000000000000002'
       });
 
@@ -356,7 +358,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       .post(`/api/extra-hours/${extraReq._id}/pay`)
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
-        paymentMethod: 'GATEWAY',
+        paymentMethod: 'GATEWAY', ...VALID_CARD,
         cancelled: true
       });
 
@@ -368,7 +370,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       .post(`/api/extra-hours/${extraReq._id}/pay`)
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
-        paymentMethod: 'GATEWAY',
+        paymentMethod: 'GATEWAY', ...VALID_CARD,
         testCardNumber: '4242424242424242',
         cardLast4: '4242',
         cardBrand: 'Visa Sandbox'
@@ -395,7 +397,7 @@ describe('Requirements 90 & 91 Settlement Tests', () => {
       .post(`/api/extra-hours/${extraReq._id}/pay`)
       .set('Authorization', `Bearer ${studentToken}`)
       .send({
-        paymentMethod: 'GATEWAY',
+        paymentMethod: 'GATEWAY', ...VALID_CARD,
         testCardNumber: '4242424242424242'
       });
 

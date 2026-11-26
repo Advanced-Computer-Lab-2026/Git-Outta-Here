@@ -10,7 +10,8 @@
       4
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "MATH 103",
@@ -139,7 +140,8 @@
       3
     ],
     "offeringSeason": [
-      "Winter"
+      "Winter",
+      "Summer"
     ],
     "prerequisites": [
       "MATH 103",
@@ -221,7 +223,8 @@
       3
     ],
     "offeringSeason": [
-      "Winter"
+      "Winter",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 102",
@@ -243,7 +246,8 @@
       5
     ],
     "offeringSeason": [
-      "Winter"
+      "Winter",
+      "Summer"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -429,7 +433,8 @@
       4
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -821,7 +826,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "AS 102",
@@ -994,7 +1000,8 @@
       9
     ],
     "offeringSeason": [
-      "Winter"
+      "Winter",
+      "Spring"
     ],
     "prerequisites": [
       "CSEN 301"
@@ -1014,7 +1021,9 @@
       9
     ],
     "offeringSeason": [
-      "Winter"
+      "Winter",
+      "Summer",
+      "Spring"
     ],
     "prerequisites": [],
     "lectureHours": 0,
@@ -1072,7 +1081,8 @@
       4
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -1091,7 +1101,8 @@
       4
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -1109,7 +1120,8 @@
       10
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -1127,7 +1139,8 @@
       10
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [],
     "lectureHours": 0,
@@ -1145,7 +1158,8 @@
       10
     ],
     "offeringSeason": [
-      "Spring"
+      "Spring",
+      "Winter"
     ],
     "prerequisites": [
       "CSEN 502"
@@ -1281,7 +1295,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 301"
@@ -1362,7 +1377,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 503",
@@ -1522,7 +1538,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [],
     "lectureHours": 2,
@@ -1542,7 +1559,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [],
     "lectureHours": 4,
@@ -1602,7 +1620,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [],
     "lectureHours": 3,
@@ -1642,7 +1661,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "MATH 103"
@@ -1664,7 +1684,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "PHYS 101"
@@ -1686,7 +1707,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 102"

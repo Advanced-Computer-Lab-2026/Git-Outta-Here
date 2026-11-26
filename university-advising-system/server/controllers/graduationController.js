@@ -8,11 +8,14 @@ const Course = require('../models/Course');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const AcademicRecord = require('../models/AcademicRecord');
 const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
 const advisingService = require('../services/advisingService');
 const { successResponse, errorResponse } = require('../utils/response');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const planQuery = require('../services/graduationPlanQueryService');
+const { isAssigned } = require('../utils/advisorScope');
 
 // Req. 103 — a planned term may hold the student's credit-hour allowance for their semester
 // (Req. 59: 34 / 30 / 28 / 24, reduced on probation) plus the extra hours approved for them.
@@ -42,6 +45,33 @@ async function currentTermOrder() {
   return current ? termOrder(current.name) : null;
 }
 
+// Req. 107 — the courses the student is taking now: the course codes of their latest processed schedule (the same
+// source as the "Current courses" of the advisor's academic history). A course in progress is not a remaining course.
+async function currentCourseCodes(studentId) {
+  const latest = await ProcessedSchedule.findOne({ student: studentId })
+    .sort({ updatedAt: -1, createdAt: -1 })
+    .select('slots.courseCode')
+    .lean();
+  return new Set((latest?.slots || []).map((slot) => String(slot.courseCode || '').trim().toUpperCase()).filter(Boolean));
+}
+
+// Req. 75, 103 — the courses that have a published offering in each term, keyed by the term's name in lower case.
+// A draft offering, or none at all, keeps a course out of that term.
+async function publishedCoursesByTerm() {
+  const offerings = await CourseOffering.find({ publicationStatus: 'published' })
+    .select('course term')
+    .populate('term', 'name')
+    .lean();
+  const byTerm = new Map();
+  for (const offering of offerings) {
+    const key = String(offering.term?.name || '').trim().toLowerCase();
+    if (!key || !offering.course) continue;
+    if (!byTerm.has(key)) byTerm.set(key, new Set());
+    byTerm.get(key).add(String(offering.course));
+  }
+  return byTerm;
+}
+
 async function validatePlannedTerms(student, plannedTerms) {
   const studentRecords = await AcademicRecord.find({ student: student._id }).populate('course');
   const passedCourseCodes = new Set(
@@ -54,6 +84,7 @@ async function validatePlannedTerms(student, plannedTerms) {
   const studentCreditLimit = getCreditLimit(student);
   const scheduledCourseCodesByTermIndex = {};
   const startOrder = await currentTermOrder();
+  const publishedByTerm = await publishedCoursesByTerm();
 
   // Req. 103, 107 — planned terms are real Winter / Spring / Summer terms, not in the past.
   for (const term of plannedTerms) {
@@ -84,14 +115,19 @@ async function validatePlannedTerms(student, plannedTerms) {
       const codeUpper = course.courseCode.trim().toUpperCase();
       scheduledCourseCodesByTermIndex[termIdx].add(codeUpper);
 
-      // 1. Offering Season check
+      // 1. Published offering check: the course is offered, and published, in this exact term.
+      if (!publishedByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
+        throw new Error(`Course ${course.courseCode} has no published offering in ${term.termName}.`);
+      }
+
+      // 2. Offering Season check
       const allowedSeasons = (course.offeringSeason || []).map(s => s.toUpperCase());
       const termSeason = (term.termSeason || '').toUpperCase();
       if (allowedSeasons.length > 0 && !allowedSeasons.includes(termSeason)) {
         throw new Error(`Course ${course.courseCode} cannot be assigned to term season ${termSeason}. Allowed: ${course.offeringSeason.join(', ')}`);
       }
 
-      // 2. Prerequisite check
+      // 3. Prerequisite check
       const prereqs = course.prerequisites || [];
       for (const prereqCode of prereqs) {
         const prereqUpper = prereqCode.trim().toUpperCase();
@@ -125,13 +161,24 @@ async function isCreatingAdvisor(req, plan) {
   return Boolean(advisor && String(plan.advisor) === String(advisor._id));
 }
 
+// A draft is edited, deleted or submitted only by the advisor who wrote it, and only while its student is still
+// assigned to them. Returns an error response, or null when allowed.
+async function denyDraftWrite(req, res, plan) {
+  if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
+  const advisor = await Advisor.findOne({ user: req.user?.id || req.user?._id }).select('_id').lean();
+  if (!(await isAssigned(advisor._id, plan.student))) {
+    return errorResponse(res, 'Forbidden: this student is no longer assigned to you.', 403);
+  }
+  return null;
+}
+
 function handleQueryError(res, err, next) {
   if (err instanceof planQuery.QueryError) return errorResponse(res, err.message, err.statusCode);
   return next(err);
 }
 
 // Req. 110: the plans I may see.
-//  - Advisor: the plans they created, including their own private drafts (Req. 106).
+//  - Advisor: the plans of the advising students currently assigned to them; drafts only their own (Req. 106).
 //  - Coordinator: every submitted plan; private drafts are never included.
 // Req. 111 / 112: optional ?status=&advisorId=&from=&to=&q= (see graduationPlanQueryService).
 exports.getAll = async (req, res, next) => {
@@ -218,6 +265,9 @@ exports.createDraftPlan = async (req, res, next) => {
 
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
+    if (!(await isAssigned(advisor._id, student))) {
+      return errorResponse(res, 'You can only create a graduation plan for students assigned to you', 403);
+    }
 
     try {
       await validatePlannedTerms(student, plannedTerms);
@@ -282,7 +332,8 @@ exports.updateDraftPlan = async (req, res, next) => {
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
 
-    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be updated.', 400);
@@ -342,7 +393,8 @@ exports.deleteDraftPlan = async (req, res, next) => {
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
 
-    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be deleted.', 400);
@@ -362,7 +414,8 @@ exports.submitPlan = async (req, res, next) => {
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
 
-    if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'Plan is already submitted or processed.', 400);
@@ -390,7 +443,10 @@ exports.submitPlan = async (req, res, next) => {
         ]
       });
 
-      const remainingCourses = allCatalogCourses.filter(c => !passedCourseIds.has(c._id.toString()));
+      // A core course the student is taking this term is in progress, so the plan does not have to place it.
+      const inProgress = await currentCourseCodes(plan.student);
+      const remainingCourses = allCatalogCourses.filter(c =>
+        !passedCourseIds.has(c._id.toString()) && !inProgress.has(String(c.courseCode || '').trim().toUpperCase()));
 
       const assignedCourseIds = new Set();
       for (const term of plan.plannedTerms) {

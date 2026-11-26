@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import api from '../../../services/api';
+import extraHoursService from '../../../services/extraHoursService';
 import { Notice } from '../../administrator/ui';
 import { FinancialRecordHistory, HistoryIcon } from './ExtraHoursFinancialsView';
 import { StateConfirmDialog } from '../ConfirmDialog/ConfirmDialog';
@@ -24,6 +25,7 @@ const DECISION_STATUS_OPTIONS = [
   { value: 'APPROVED', label: 'Accepted' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'WITHDRAWN', label: 'Withdrawn' },
+  { value: 'CANCELLED', label: 'Cancelled' },
   { value: 'EXPIRED', label: 'Expired' },
 ];
 
@@ -42,13 +44,14 @@ const SETTLEMENT_STATUS_OPTIONS = [
   { value: 'Refunded', label: 'Refunded' },
 ];
 
-// Decision label and StatusText tone: Pending waits (olive), Accepted is done (green), Rejected, Withdrawn and
-// Expired are red.
+// Decision label and StatusText tone: Pending waits (olive), Accepted is done (green), Rejected, Withdrawn,
+// Cancelled and Expired are red.
 const STATUS_DISPLAY = {
   PENDING: { label: 'Pending', tone: 'pending' },
   APPROVED: { label: 'Accepted', tone: 'active' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
+  CANCELLED: { label: 'Cancelled', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
 };
 
@@ -70,12 +73,11 @@ function titleCase(value) {
 }
 
 /**
- * Decision shown to the coordinator. A cancelled request reads as Withdrawn,
- * and a request still pending after its term's advising deadline reads as
- * Expired (same rule as the advisor page and slot change requests).
+ * Decision shown to the coordinator: the request's status (Cancelled included),
+ * except that a request still pending after its term's advising deadline reads
+ * as Expired (same rule as the advisor page and slot change requests).
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
-  if (req.status === 'CANCELLED') return 'WITHDRAWN';
   if (req.status === 'PENDING') {
     const termId = String(req.term?._id || req.term || '');
     const deadline = deadlineByTermId.get(termId);
@@ -103,26 +105,23 @@ function Field({ label, value, wide = false }) {
 }
 
 /**
- * Eligibility checks shown as a checklist. The server enforces these rules when
- * a request is submitted (it stores no per-check result), so they are restated
- * here: the credit-hour maximum is recomputed from the student's semester, and
- * the probation rule is shown as passed because a request cannot exist otherwise.
+ * Eligibility checks shown as a checklist. The server enforces these rules when a request is submitted and approved
+ * (it stores no per-check result): the credit-hour check uses the server's limit for deciding this request, and the
+ * probation rule is shown as passed because a request cannot exist otherwise.
  */
-function getEligibilityChecks(student, requestedHours) {
-  const checks = [{ label: 'Student is not on academic probation', passed: true }];
-  const sem = Number(student?.currentSemester);
-  if (sem) {
-    let standardAllowance = 24;
-    if (sem <= 4) standardAllowance = 34;
-    else if (sem <= 6) standardAllowance = 30;
-    else if (sem === 7) standardAllowance = 28;
-    const maxAllowed = sem >= 9 ? 34 : Math.min(34, standardAllowance + 3);
-    checks.push({
-      label: `Requested hours are within the ${maxAllowed}-hour maximum for Semester ${sem}`,
-      passed: Number(requestedHours) <= maxAllowed,
-    });
+function getEligibilityChecks(limit, limitError, requestedHours) {
+  const checks = [{ label: 'Student is not on academic probation', passed: !limit?.probation }];
+  if (limitError) {
+    checks.push({ label: 'The credit-hour limit could not be checked', passed: false });
+  } else if (!limit) {
+    return checks; // still loading
+  } else if (limit.maxNewHours === null) {
+    checks.push({ label: 'Bachelor project planned: its course limits apply instead of an hour limit', passed: true });
   } else {
-    checks.push({ label: 'Requested hours are within the credit-hour maximum', passed: true });
+    checks.push({
+      label: `Requested hours are within the ${limit.maxNewHours} extra ${limit.maxNewHours === 1 ? 'hour' : 'hours'} allowed (allowance ${limit.standardAllowance}, already approved this term ${limit.heldHours})`,
+      passed: Number(requestedHours) <= limit.maxNewHours,
+    });
   }
   return checks;
 }
@@ -295,11 +294,8 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     JSON.stringify([...draftFilters.settlementStatus].sort()) !== JSON.stringify(selectedFilters.settlementStatus.slice().sort());
 
   const handleToggleFilters = (key, value) => {
-    setDraftFilters((prev) => {
-      const list = prev[key] || [];
-      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-      return { ...prev, [key]: next };
-    });
+    // One value per group: ticking another replaces it, ticking it again clears it.
+    setDraftFilters((prev) => ({ ...prev, [key]: (prev[key] || []).includes(value) ? [] : [value] }));
   };
 
   const handleApplyFilters = () => {
@@ -326,7 +322,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
 
   const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], decisionStatus: [], settlementOption: [], settlementStatus: [] });
 
-  // Requests with the status the coordinator sees (Expired / Withdrawn) resolved.
+  // Requests with the status the coordinator sees (Expired) resolved.
   const decoratedRequests = useMemo(
     () => requests.map((req) => ({ ...req, displayStatus: getDisplayStatus(req, deadlineByTermId) })),
     [requests, deadlineByTermId]
@@ -362,6 +358,24 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       : null),
     [decoratedRequests, reviewRequestId]
   );
+
+  // The server's credit-hour limit for deciding the open request.
+  const [reviewLimit, setReviewLimit] = useState(null);
+  const [reviewLimitError, setReviewLimitError] = useState('');
+  const reviewId = activeReviewRequest?._id;
+  const reviewStudentId = activeReviewRequest?.student?._id || activeReviewRequest?.student;
+  const reviewTermId = activeReviewRequest?.term?._id || activeReviewRequest?.term;
+  useEffect(() => {
+    setReviewLimit(null);
+    setReviewLimitError('');
+    if (!reviewId || !reviewStudentId || !reviewTermId) return undefined;
+    let current = true;
+    extraHoursService
+      .getLimit({ studentId: reviewStudentId, termId: reviewTermId, requestId: reviewId })
+      .then((data) => { if (current) setReviewLimit(data); })
+      .catch(() => { if (current) setReviewLimitError('unavailable'); });
+    return () => { current = false; };
+  }, [reviewId, reviewStudentId, reviewTermId]);
 
   const handleOpenReviewPage = (req) => {
     setResponseNote('');
@@ -416,7 +430,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     const decision = STATUS_DISPLAY[request.displayStatus] || { label: titleCase(request.displayStatus) || 'Pending', tone: 'pending' };
     const isPending = request.displayStatus === 'PENDING';
     const hours = Number(request.requestedCreditHours) || 0;
-    const eligibilityChecks = getEligibilityChecks(request.student, hours);
+    const eligibilityChecks = getEligibilityChecks(reviewLimit, reviewLimitError, hours);
     const subtotalByCode = new Map((request.itemizedCost?.subtotals || []).map((sub) => [sub.courseCode, sub]));
     const courseLines = (request.courses?.length ? request.courses : request.itemizedCost?.subtotals || []).map((course) => {
       const sub = subtotalByCode.get(course.courseCode) || {};
@@ -644,7 +658,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         </div>
 
         <div className="filter-bar__actions">
-          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => { setDraftFilters(selectedFilters); setIsFilterPanelOpen(true); }} />
         </div>
       </section>
 
@@ -652,7 +666,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}
-        selected={selectedFilters}
+        selected={draftFilters}
         onToggle={handleToggleFilters}
         onApply={handleApplyFilters}
         onClear={handleClearFiltersDraft}

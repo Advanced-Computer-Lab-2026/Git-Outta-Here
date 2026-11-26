@@ -13,6 +13,8 @@ const DraftSchedule = require('../models/DraftSchedule');
 const AcademicTerm = require('../models/AcademicTerm');
 const advisingReminderService = require('../services/advisingReminderService');
 const { setWorkflowStatus } = require('../utils/workflowStatus');
+// Reqs. 16, 17 — a schedule not processed by the advising deadline is hidden from the student
+const { isHiddenFromStudent, isTermPastAdvisingDeadline } = require('../utils/scheduleVisibility');
 
 // Controller: Schedule retrieval, generation, and validation
 // Req. 30
@@ -152,6 +154,11 @@ exports.getWeeklySchedule = async (req, res, next) => {
         if (isDraft || !['Ready for Student Review', 'Ready to Process', 'Processed'].includes(schedule.scheduleStatus)) {
           return errorResponse(res, 'Schedule not yet available for review', 403);
         }
+        // Reqs. 16, 17: a schedule that was not processed by its term's advising deadline is no schedule for the
+        // student (the documents are kept and staff still see them).
+        if (await isHiddenFromStudent(schedule)) {
+          return errorResponse(res, 'The advising deadline has passed. Your schedule was not processed, so there is no schedule for this term.', 404);
+        }
       }
     }
         //fix end
@@ -184,7 +191,8 @@ const getRegisteredSchedule = async (student) => {
     .findOne({ student: student._id, term: activeTerm.name, scheduleStatus: 'Processed' })
     .sort({ updatedAt: -1 })
     .lean();
-  if (!schedule && student.studentType === 'ADVISING') {
+  // Reqs. 16, 17: after the advising deadline only a processed schedule is a registration.
+  if (!schedule && student.studentType === 'ADVISING' && !(await isTermPastAdvisingDeadline(activeTerm.name))) {
     const SlotChangeRequest = require('../models/SlotChangeRequest');
     const hasRequest = await SlotChangeRequest.exists({ student: student._id, term: activeTerm.name });
     if (hasRequest) {
@@ -370,6 +378,10 @@ exports.acceptAdvisingSchedule = async (req, res, next) => {
     const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
     if (!schedule || schedule.scheduleStatus !== 'Ready for Student Review') {
       return errorResponse(res, 'Schedule is not currently awaiting student review', 400);
+    }
+    // Reqs. 16, 17: after the advising deadline the unprocessed schedule is hidden and can no longer be accepted.
+    if (await isTermPastAdvisingDeadline(schedule.term)) {
+      return errorResponse(res, 'The advising deadline has passed. This schedule can no longer be accepted.', 400);
     }
 
     schedule.scheduleStatus = 'Ready to Process';

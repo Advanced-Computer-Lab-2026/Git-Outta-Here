@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../../components/common/Table/Table';
-import { Notice } from '../../components/administrator/ui';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import StatusText from '../../components/common/StatusText/StatusText';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
 import '../../pages/coordinator/coordinatorPages.css';
@@ -12,6 +12,7 @@ import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
 import '../../components/common/NotificationsView/notificationsView.css';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { CloseIcon } from '../../components/common/Icons/Icons';
 import './studentSwaps.css';
 
 
@@ -23,16 +24,6 @@ const iconProps = {
   width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
   strokeWidth: 2.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
 };
-// Same trash icon as the template students page's remove action.
-const TrashIcon = () => (
-  <svg {...iconProps}>
-    <path d="M3 6h18" />
-    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-    <path d="M10 11v6" />
-    <path d="M14 11v6" />
-  </svg>
-);
 // Same "move to another group" icon as the template students page.
 const MoveIcon = () => (
   <svg {...iconProps}><path d="M20 8H4" /><path d="M8 4L4 8l4 4" /><path d="M4 16h16" /><path d="M16 12l4 4-4 4" /></svg>
@@ -54,7 +45,6 @@ export default function StudentSwaps() {
   const [eligibleSwaps, setEligibleSwaps] = useState([]);
   const [mySwaps, setMySwaps] = useState([]);
   const [deadline, setDeadline] = useState(null);
-  const [currentGroup, setCurrentGroup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -72,7 +62,6 @@ export default function StudentSwaps() {
     ]);
     const schedule = unwrap(scheduleRes);
     setDeadline(schedule?.scheduleSwapDeadline || null);
-    setCurrentGroup(schedule?.studyGroup ?? null);
     setEligibleGroups(unwrap(groupsRes) || []);
     setEligibleSwaps(unwrap(swapsRes) || []);
     setMySwaps(unwrap(mySwapsRes) || []);
@@ -124,19 +113,16 @@ export default function StudentSwaps() {
   };
 
   const columns = [
-    // A request stores the group the student was in when it was made. Once it is Completed that group is out of
-    // date, so a completed request shows the student's group now; the other requests keep the stored group.
+    // From Group is the group the student was in when the request was made (stored on the request), for every
+    // status, so a completed request reads "Group 1 -> Group 2". The student's group today is on the weekly schedule.
     {
       key: 'requesterGroup',
-      title: 'Current Group',
-      render: (val, row) => {
-        const group = row.status === 'Completed' && currentGroup != null && currentGroup !== '' ? currentGroup : val;
-        return group ? `Group ${group}` : '—';
-      },
+      title: 'From Group',
+      render: (val) => (val ? `Group ${val}` : '—'),
     },
     {
       key: 'desiredGroups',
-      title: 'Desired Groups',
+      title: 'To Group',
       render: (val) => (val || []).map((g) => `Group ${g}`).join(', ') || '—',
     },
     { key: 'createdAt', title: 'Submitted', render: (val) => (val ? new Date(val).toLocaleDateString() : '—') },
@@ -160,7 +146,8 @@ export default function StudentSwaps() {
               aria-label="Withdraw request"
               onClick={() => setToWithdraw(row)}
             >
-              <TrashIcon />
+              {/* Withdraw uses the X icon everywhere (same as the advisor's withdraw petition). */}
+              <CloseIcon />
             </button>
           )}
         </div>
@@ -208,10 +195,10 @@ export default function StudentSwaps() {
   return (
     <div className="coordinator-advisors swap-page">
       {deadlinePassed && (
-        <Notice variant="warning">
+        <DeadlineNotice>
           The swap deadline has passed. You can still see your requests, but you can no longer
           request, complete or withdraw swaps.
-        </Notice>
+        </DeadlineNotice>
       )}
 
       <div className="template-list">

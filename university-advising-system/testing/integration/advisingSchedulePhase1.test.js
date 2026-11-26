@@ -55,8 +55,9 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
     }
 
     // Fetch an advising student with valid semester progression
-    // Workflow status is derived, so pick a student with no extra-hours requests of their own
-    const studentsWithExtraHours = await ExtraHoursRequest.distinct('student');
+    // Workflow status is derived, so pick a student with no open (pending or approved) extra-hours request.
+    // A cancelled or refunded request from a past term does not change the status.
+    const studentsWithExtraHours = await ExtraHoursRequest.distinct('student', { status: { $in: ['PENDING', 'APPROVED'] } });
     preseededStudent = (await Student.findOne({ studentType: 'ADVISING', currentSemester: { $gte: 3 }, _id: { $nin: studentsWithExtraHours } }))
       || (await Student.findOne({ studentType: 'ADVISING' }));
     // An advisor only edits the drafts of their own students (Req. 14), so the student is assigned to this advisor.

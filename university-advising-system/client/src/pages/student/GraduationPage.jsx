@@ -134,8 +134,8 @@ export default function GraduationPage() {
     });
   };
 
-  // Each request sits under the term of the plan that holds its exit exam (the same term header as the roadmap); a request
-  // that is not in the plan yet (pending or rejected) goes under "Not in a term yet".
+  // Each request sits under the term of the plan that holds its exit exam (the same term header as the roadmap); the
+  // requests that are in no term of the plan are listed after them in one table with no heading.
   const renderExams = () => {
     if (!examRows.length) return <p className="graduation-page__empty">No exit-exam request has been submitted for you.</p>;
     const groups = terms
@@ -147,12 +147,14 @@ export default function GraduationPage() {
       .filter((group) => group.rows.length);
     const placed = new Set(groups.flatMap((group) => group.rows.map((row) => row._id)));
     const unplaced = examRows.filter((row) => !placed.has(row._id));
-    if (unplaced.length) groups.push({ key: 'unplaced', name: 'Not in a term yet', rows: unplaced });
+    if (unplaced.length) groups.push({ key: 'unplaced', name: '', rows: unplaced });
     return groups.map((group) => (
       <div key={group.key} className="graduation-page__term">
-        <div className="graduation-page__term-head">
-          <h4>{group.name}</h4>
-        </div>
+        {group.name && (
+          <div className="graduation-page__term-head">
+            <h4>{group.name}</h4>
+          </div>
+        )}
         <Table columns={EXAM_COLUMNS} data={group.rows} keyField="_id" />
       </div>
     ));

@@ -10,6 +10,8 @@ import { CloseIcon, CreateIcon } from '../../components/common/Icons/Icons';
 import { FinancialRecordHistory, HistoryIcon } from '../../components/common/ExtraHours/ExtraHoursFinancialsView';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import AdvisorExtraHoursRequestPage from './ExtraHoursRequestPage';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
@@ -21,6 +23,7 @@ import '../../components/common/ExtraHours/extraHoursFinancials.css';
 //  /advisor/requests/extra-hours                   the list (filter bar, Filters drawer, shared table); a row opens the request
 //  /advisor/requests/extra-hours?request=<id>      the request: the student and the decision in an account card with the tabs
 //                                                  Request details and Requested courses; a pending request can be withdrawn
+//                                                  (after the decision only a coordinator or administrator can cancel it)
 //  /advisor/requests/extra-hours?request=<id>&view=history   its status and decision history
 //  /advisor/requests/extra-hours?view=create       a new request (ExtraHoursRequestPage)
 
@@ -30,6 +33,7 @@ const DECISION_OPTIONS = [
   { value: 'APPROVED', label: 'Accepted' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'WITHDRAWN', label: 'Withdrawn' },
+  { value: 'CANCELLED', label: 'Cancelled' },
   { value: 'EXPIRED', label: 'Expired' },
 ];
 const STATUS_DISPLAY = {
@@ -37,18 +41,29 @@ const STATUS_DISPLAY = {
   APPROVED: { label: 'Accepted', tone: 'active' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
+  CANCELLED: { label: 'Cancelled', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
 };
 const TABS = [['request', 'Request details'], ['courses', 'Requested courses']];
 
+// What happens to a cancelled request's money, shown in its Request details.
+function cancellationNote(req) {
+  if (req.settlementStatus === 'Refunded') return "Cancelled. The payment was refunded to the student's wallet.";
+  if (req.settlementStatus === 'Paid') return "Cancelled. Waiting for a coordinator or administrator to refund the payment to the student's wallet.";
+  if (req.settlementStatus === 'Deferred to Next Installment') return 'Cancelled. Waiting for a coordinator or administrator to cancel the deferred charge.';
+  if ((req.refundHistory || []).some((entry) => entry.type === 'DEFERRED_CANCEL')) return 'Cancelled. The deferred charge was removed from the next installment.';
+  return 'Cancelled before payment. Nothing is charged.';
+}
+
 const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
 
 /**
- * Status shown to the advisor. A cancelled request reads as Withdrawn, and a request still pending after its term's
- * advising deadline reads as Expired (the same rule as slot change requests).
+ * Status shown to the advisor. A request cancelled after approval (it has a settlement status) reads as Cancelled;
+ * one cancelled before review reads as Withdrawn. A request still pending after its term's advising deadline reads
+ * as Expired (the same rule as slot change requests).
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
-  if (req.status === 'CANCELLED') return 'WITHDRAWN';
+  if (req.status === 'CANCELLED') return req.settlementStatus ? 'CANCELLED' : 'WITHDRAWN';
   if (req.status === 'PENDING') {
     const deadline = deadlineByTermId.get(String(req.term?._id || req.term || ''));
     if (deadline && deadline <= now) return 'EXPIRED';
@@ -80,6 +95,8 @@ export default function AdvisorExtraHoursRequestsPage() {
   const isCreate = searchParams.get('view') === 'create';
   const isHistory = searchParams.get('view') === 'history';
   const { showSuccess, showError } = useToast();
+  // Reqs. 16, 17: after the active term's advising deadline no new petition can be created.
+  const advisingDeadline = useAdvisingDeadline();
 
   const [requests, setRequests] = useState([]);
   const [deadlineByTermId, setDeadlineByTermId] = useState(() => new Map());
@@ -237,7 +254,10 @@ export default function AdvisorExtraHoursRequestsPage() {
       return { ...course, creditHours, rate, subtotal: sub.subtotal ?? creditHours * rate };
     });
     const responseNote = request.coordinatorResponse
-      || (request.displayStatus === 'WITHDRAWN' ? 'Withdrawn before review.' : request.displayStatus === 'EXPIRED' ? 'Expired before review.' : 'Waiting for the coordinator.');
+      || (request.displayStatus === 'WITHDRAWN' ? 'Withdrawn before review.'
+        : request.displayStatus === 'EXPIRED' ? 'Expired before review.'
+          : ['APPROVED', 'CANCELLED'].includes(request.displayStatus) ? 'Approved.'
+            : 'Waiting for the coordinator.');
 
     return (
       <section className="acct-page">
@@ -282,6 +302,13 @@ export default function AdvisorExtraHoursRequestsPage() {
                 <Field label="Submitted at" value={request.createdAt ? new Date(request.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'} />
                 <div className="slot-request__rule" role="separator" />
                 <Field label="Coordinator response" value={responseNote} wide />
+                {request.displayStatus === 'CANCELLED' && (
+                  <Field
+                    label="Cancellation"
+                    value={request.cancellationReason ? `${cancellationNote(request)} Reason: ${request.cancellationReason}` : cancellationNote(request)}
+                    wide
+                  />
+                )}
               </dl>
             )}
 
@@ -403,6 +430,9 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   return (
     <div className="admin-users">
+      {advisingDeadline.passed && (
+        <DeadlineNotice>{`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. New extra hours requests can no longer be created.`}</DeadlineNotice>
+      )}
       <section className="slot-requests__filters filter-bar" aria-label="Extra credit hours request filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="extra-hours-requests-search">Search</label>
@@ -420,8 +450,9 @@ export default function AdvisorExtraHoursRequestsPage() {
           <button
             type="button"
             className="icon-btn filter-bar__icon-btn"
-            title="Request extra hours"
+            title={advisingDeadline.passed ? 'The advising deadline has passed' : 'Request extra hours'}
             aria-label="Request extra credit hours for a student"
+            disabled={advisingDeadline.passed}
             onClick={() => setSearchParams({ view: 'create' })}
           >
             <CreateIcon />

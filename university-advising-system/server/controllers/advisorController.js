@@ -232,7 +232,8 @@ const openRequestTypesByStudent = async () => {
 
 exports.getAllAdvising = async (req, res, next) => {
   try {
-    const allAdvising = await Student.find({ studentType: 'ADVISING'})
+    // Deactivated student accounts are not listed for advisors and coordinators (same as the search).
+    const allAdvising = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
     .populate({
         path: 'user',
         select: 'fullName email',
@@ -357,6 +358,7 @@ exports.filterAdvisingStudents = async (req, res, next) => {
 
     const queryFilter = {
       studentType: 'ADVISING',
+      enrollmentStatus: 'ACTIVE', // deactivated accounts are not listed
     };
 
     // Advisor Filter ('me' or specific Advisor ObjectId)
@@ -619,9 +621,13 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 
     // 4. Current courses: from latest processed/completed schedule (grades "-")
     let currentCourses = [];
-    const latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+    let latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
       .sort({ updatedAt: -1, createdAt: -1 })
       .lean();
+    // Reqs. 16, 17: a schedule not processed by the advising deadline gives the student no current courses.
+    if (req.user?.role === 'STUDENT' && await require('../utils/scheduleVisibility').isHiddenFromStudent(latestProcessed)) {
+      latestProcessed = null;
+    }
     if (latestProcessed && Array.isArray(latestProcessed.slots) && latestProcessed.slots.length > 0) {
       const seen = new Set();
       latestProcessed.slots.forEach((slot) => {
@@ -1000,6 +1006,8 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
 exports.getMandatoryCourseCandidates = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
+    // Reqs. 16, 17 — a removal request still pending at the advising deadline shows as expired.
+    await require('../services/removalRequestExpiryService').expirePastDeadlineRemovalRequests();
 
     if (!studentIdentifier) {
       return res.status(400).json({
@@ -1245,8 +1253,11 @@ exports.createDraftSchedule = async (req, res, next) => {
       { upsert: true, new: true }
     );
 
+    // Courses the student already paid for (or deferred) as extra hours start in the new draft.
+    const synced = await advisingService.syncPurchasedCourses(student._id, term);
+
     const responseData = {
-      draft: draft,
+      draft: synced.draft || draft,
       studentDetails: {
         studentId: student.studentId,
         fullName: student.user ? student.user.fullName : 'N/A',
@@ -2306,7 +2317,7 @@ exports.getAdvisorStudents = async (req, res, next) => {
 
     if (isCoordinator) {
       // Coordinators have visibility over all advising students across the department
-      const students = await Student.find({ studentType: 'ADVISING' })
+      const students = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' })
         .populate({ path: 'user', select: 'fullName email' })
         .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
         .lean();
@@ -2330,7 +2341,7 @@ exports.getAdvisorStudents = async (req, res, next) => {
       return successResponse(res, [], 'No advisees found for this advisor');
     }
 
-    const students = await Student.find({ advisor: advisor._id })
+    const students = await Student.find({ advisor: advisor._id, enrollmentStatus: 'ACTIVE' })
       .populate({ path: 'user', select: 'fullName email' })
       .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } })
       .lean();

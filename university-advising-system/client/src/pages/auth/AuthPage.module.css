@@ -151,6 +151,15 @@
   outline-color: rgba(186, 26, 26, 0.2);
 }
 
+/* Inline message under a single field (sits 4px below the input via inputGroup gap). */
+.fieldError {
+  margin: -2px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+}
+
 .errorText {
   width: 100%;
   padding: 11px 12px;

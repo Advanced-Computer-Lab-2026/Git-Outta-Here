@@ -257,12 +257,12 @@
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
-/* A group of radio choices inside the dialog (for example the reason of a removal request): one bordered row per choice,
-   the selected one with the olive border. */
+/* A group of radio choices inside the dialog (for example the reason of a removal request): plain rows without borders;
+   the radio shows the choice and hovering tints the row. */
 .confirm-dialog__group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   margin: 0 0 16px;
 }
 
@@ -276,10 +276,8 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-warm);
+  padding: 4px 8px;
   border-radius: 6px;
-  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -287,31 +285,16 @@
   background: var(--color-hover-warm);
 }
 
-.confirm-dialog__option.is-selected {
-  border-color: var(--color-primary);
-  background: var(--color-hover-warm);
-}
-
 .confirm-dialog__option input {
-  margin-top: 3px;
+  margin: 3px 0 0;
   accent-color: var(--color-primary);
-}
-
-.confirm-dialog__option span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .confirm-dialog__option strong {
   color: var(--color-ink-warm);
   font-size: 14px;
   font-weight: 600;
-}
-
-.confirm-dialog__option small {
-  color: var(--color-muted-warm);
-  font-size: 12px;
+  line-height: 1.4;
 }
 
 @media (max-width: 520px) {
@@ -325,5 +308,53 @@
 
   .confirm-dialog__actions button {
     width: 100%;
+  }
+}
+
+/* A dialog with a group of choices is wider and tighter, so it fits the screen without scrolling. */
+.confirm-dialog:has(.confirm-dialog__group) {
+  width: min(100%, 520px);
+}
+
+.confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__field textarea {
+  min-height: 56px;
+  resize: none;
+}
+
+/* Phones and short screens: less padding around the dialog and the buttons side by side. The space between the texts
+   stays, so the lines do not run together. */
+@media (max-width: 520px), (max-height: 640px) {
+  .confirm-dialog:has(.confirm-dialog__group) {
+    max-height: calc(100vh - 16px);
+    padding: 16px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions {
+    flex-direction: row;
+    padding-top: 12px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions button {
+    width: auto;
+    flex: 1 1 0;
+  }
+}
+
+/* Very short screens: tighter, so the dialog still fits without scrolling. */
+@media (max-height: 500px) {
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__header,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__description,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__group,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__field {
+    margin-bottom: 8px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__option {
+    padding-block: 0;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions {
+    margin-top: 8px;
+    padding-top: 8px;
   }
 }

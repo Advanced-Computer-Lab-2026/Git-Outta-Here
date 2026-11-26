@@ -14,6 +14,8 @@ const errorHandler = require('./middleware/errorMiddleware');
 const { initRealtime } = require('./socket');
 const probationService = require('./services/probationService');
 const slotChangeService = require('./services/slotChangeService');
+const swapExpiryService = require('./services/swapExpiryService');
+const removalRequestExpiryService = require('./services/removalRequestExpiryService');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -105,6 +107,10 @@ if (config.NODE_ENV !== 'test') {
   // deadline for schedules that remain open (mail + in-app notification).
   advisingReminderService.startScheduler();
   slotChangeService.startExpirationScheduler();
+  // Req. 6, 38 — open swap requests expire at the term's swap deadline.
+  swapExpiryService.startExpirationScheduler();
+  // Reqs. 16, 17 — pending mandatory-course removal requests expire at the advising deadline.
+  removalRequestExpiryService.startExpirationScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

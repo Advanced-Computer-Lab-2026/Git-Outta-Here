@@ -286,6 +286,7 @@ import Table from '../../components/common/Table/Table';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
 import StatusText from '../../components/common/StatusText/StatusText';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
+import DatePicker from '../../components/common/DatePicker/DatePicker';
 import InteractiveLoadingScreen from '../../components/common/LoadingScreen/InteractiveLoadingScreen';
 import { STATUS_META, advisorName, formatDate, planSummary, studentName } from '../../utils/graduationFormat';
 import '../administrator/adminUsers.css';
@@ -293,7 +294,8 @@ import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import { useSessionState } from '../../hooks/useSessionState';
 
 // Req. 110, 111, 112: every submitted graduation plan (private drafts never appear), searchable by student ID or
-// advisor name / GUC email, filterable by status, advisor and submission date. A row opens the plan (Req. 113).
+// advisor name / GUC email, filterable by status and advisor (in the filter drawer) and by submission date (a date
+// picker beside the search). A row opens the plan (Req. 113).
 // A rejected plan is the advisor's private draft again, so each rejection is listed as a read-only "Rejected" record of
 // the plan as it was rejected, beside any later Submitted plan.
 
@@ -310,7 +312,7 @@ const submittedDay = (plan) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-const EMPTY_DRAFT = { status: [], advisor: [], date: [] };
+const EMPTY_DRAFT = { status: [], advisor: [] };
 
 export default function GraduationPlansPage() {
   const navigate = useNavigate();
@@ -381,11 +383,6 @@ export default function GraduationPlansPage() {
     return [...byId.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [plans]);
 
-  const dateOptions = useMemo(() => {
-    const days = [...new Set(plans.map(submittedDay).filter(Boolean))].sort().reverse();
-    return days.map((day) => ({ value: day, label: formatDate(`${day}T12:00:00`) }));
-  }, [plans]);
-
   const visiblePlans = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     return plans.filter((plan) => {
@@ -401,14 +398,15 @@ export default function GraduationPlansPage() {
   const filterGroups = [
     { key: 'status', label: 'Status', options: STATUS_OPTIONS.map((value) => ({ value, label: STATUS_META[value].label })) },
     { key: 'advisor', label: 'Advisor', options: advisorOptions },
-    { key: 'date', label: 'Submission Date', options: dateOptions },
   ];
-  const applied = { status: status ? [status] : [], advisor: advisor ? [advisor] : [], date: date ? [date] : [] };
-  const canApply = ['status', 'advisor', 'date'].some(
+  const applied = { status: status ? [status] : [], advisor: advisor ? [advisor] : [] };
+  const canApply = ['status', 'advisor'].some(
     (key) => JSON.stringify([...draft[key]].sort()) !== JSON.stringify([...applied[key]].sort())
   );
-  const activeCount = (search.trim() ? 1 : 0) + (status ? 1 : 0) + (advisor ? 1 : 0) + (date ? 1 : 0);
-  const hasFilters = activeCount > 0;
+  // The badge of the Filters button counts what the bar does not show; the date has its own picker, as on the
+  // mandatory removal requests page.
+  const activeCount = (search.trim() ? 1 : 0) + (status ? 1 : 0) + (advisor ? 1 : 0);
+  const hasFilters = activeCount > 0 || Boolean(date);
 
   const toggleDraft = (key, value) => {
     setDraft((prev) => {
@@ -419,12 +417,11 @@ export default function GraduationPlansPage() {
   const applyFilters = () => {
     setStatus(draft.status[0] || '');
     setAdvisor(draft.advisor[0] || '');
-    setDate(draft.date[0] || '');
     setFiltersOpen(false);
   };
   const closeFilters = () => {
     setFiltersOpen(false);
-    setDraft({ status: applied.status, advisor: applied.advisor, date: applied.date });
+    setDraft({ status: applied.status, advisor: applied.advisor });
   };
   const clearAll = () => {
     setSearch('');
@@ -492,6 +489,15 @@ export default function GraduationPlansPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Student ID, advisor name or GUC email"
             autoComplete="off"
+          />
+        </div>
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="graduation-plan-date">Submission Date</label>
+          <DatePicker
+            id="graduation-plan-date"
+            ariaLabel="Submission date"
+            value={date}
+            onChange={setDate}
           />
         </div>
         <div className="filter-bar__actions">

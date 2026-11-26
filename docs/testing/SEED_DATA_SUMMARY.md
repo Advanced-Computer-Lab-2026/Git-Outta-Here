@@ -36,21 +36,21 @@ server/seed/
 
 | File | Model(s) Populated | Records | Purpose |
 | :--- | :--- | :---: | :--- |
-| `academicTerm.json` | `AcademicTerm` | 3 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`) |
+| `academicTerm.json` | `AcademicTerm` | 4 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`), `Summer 2027` (`INACTIVE`, 26 Jun – 28 Aug 2027) |
 | `administrator.json` | `User` (`ADMINISTRATOR`) | 1 | Albus Dumbledore (`albus.dumbledore@guc.edu.eg`) |
 | `coordinator.json` | `User` (`COORDINATOR`) | 1 | Minerva McGonagall (`minerva.mcgonagall@guc.edu.eg`) |
 | `registeredStaff.json` | `RegisteredStaff` | 11 | Pre-registered GUC staff emails |
 | `advisors.json` | `User` (`ADVISOR`) + `Advisor` | 7 | Academic advisors (6 active, `filius.flitwick@guc.edu.eg` is `INACTIVE`) |
 | `advisingStudents.json` | `User` (`STUDENT`) + `Student` | 16 | Advising students (IDs `64-10001` – `64-10104`) |
 | `normalStudents.json` | `User` (`STUDENT`) + `Student` | 15 | Normal students (IDs `64-20001` – `64-20014`, `61-13007`; `64-20014` is `INACTIVE`) |
-| `course.json` | `Course` | 77 | Full MET (CS & DMET) course catalog + prerequisites |
-| `courseOffering.json` | `CourseOffering` | 50 | Published & draft course offerings across terms. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602`. Winter 2026 humanities are offered to the semester of their chain only: `AS 102` and `DE 101` to CS/DMET semester 1, `CPS 402` and `DE 303` to semester 3 (the drafts `SM 101`/`DE 202` to semester 2, `RPW 401`/`DE 404` to semester 4), so each published offering is in every group schedule of its cohort |
-| `courseSlot.json` | `CourseSlot` | 240 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5). Every group has one slot per 2 contact hours of each type it offers (e.g. `MATH 103` 2 lectures + 2 tutorials, `PHYS 101` 2 lectures + 1 tutorial, German `DE 101`–`DE 404` 2 tutorials and no lecture). No room or instructor is double-booked |
+| `course.json` | `Course` | 77 | Full MET (CS & DMET) course catalog + prerequisites. The 14 courses offered in Summer 2027 list `Summer` among their offering seasons. So that every remaining course of Youssef (`64-10005`) can go into Winter or Spring, `CSEN 1001`–`CSEN 1003`, `HUMA 1001`, `MNGT 601` and `SEM 1000` also list `Winter`, and `CSEN 901` and `CSEN 903` also list `Spring` |
+| `courseOffering.json` | `CourseOffering` | 89 | Published & draft course offerings across terms. Summer 2027 has 14 published offerings, one group each: every math course (`MATH 103`, `203`, `301`, `401`, `501`), `CSEN 102`, `CSEN 202`, `CSEN 301`, `PHYS 101`, `PHYS 202`, the core `CSEN 903`, the electives `CSEN 907` and `CSEN 911`, and `RPW 401`. Not every core course is in Summer: `CSEN 901` stays Winter only and `ELCT 301` has no offering in any term (Youssef's exit-exam course). Spring 2027 has 9 published offerings: `CSEN 202`, `CSEN 403`, `CSIS 402`, `CSEN 602`, `DMET 602` and `CSEN 1016` (two groups each), and `CSEN 907`, `CSEN 911` and `RPW 401` (one group each, so Youssef has Spring options). **Youssef's remaining courses:** each of his 18 remaining courses except `ELCT 301` (his exit-exam course, offered in no term) has a published offering in both Winter 2026 and Spring 2027. For this, Winter 2026 gains 9 published offerings (`CSEN 1001`–`1004`, `CSEN 906`, `CSEN 910`, `HUMA 1001`, `MNGT 601`, `SEM 1000`) and its `RPW 401` draft is published, and Spring 2027 gains 13 (`CSEN 1001`–`1005`, `CSEN 901`, `CSEN 903`, `CSEN 905`, `CSEN 906`, `CSEN 910`, `HUMA 1001`, `MNGT 601`, `SEM 1000`). All are one group, open to CS (and DMET where the course allows) semesters 9 and 10. Includes 4 Spring 2026 demo offerings for duplicating into Spring 2027: room conflict `CSEN 604`, instructor conflict `CSEN 906`, skipped `CSIS 402` & `CSEN 602`. Winter 2026 humanities are offered to the semester of their chain only: `AS 102` and `DE 101` to CS/DMET semester 1, `CPS 402` and `DE 303` to semester 3 (the drafts `SM 101`/`DE 202` to semester 2 and `DE 404` to semester 4, and the published `RPW 401` to semester 4), so each published offering is in every group schedule of its cohort |
+| `courseSlot.json` | `CourseSlot` | 323 | Lecture, tutorial, and lab slots (Saturday–Thursday, Slots 1–5). Every group has one slot per 2 contact hours of each type it offers (e.g. `MATH 103` 2 lectures + 2 tutorials, `PHYS 101` 2 lectures + 1 tutorial, German `DE 101`–`DE 404` 2 tutorials and no lecture). The Spring 2027 electives and `RPW 401` add 5 slots (rooms `H21`–`H23`, `C7.221`–`C7.222`). Youssef's Winter 2026 and Spring 2027 offerings add 40 slots (rooms `H51`–`H72`, `C8.6xx`, `C8.7xx LAB`); in the full Winter 2026 timetable of semesters 9–10 some of them share a time with one other senior course. Summer 2027 has 38 slots (rooms `H1`–`H14`, `C7.2xx`, `C7.3xx LAB`) where no course of the same semester overlaps. No room or instructor is double-booked |
 | `transcripts.json` | `AcademicRecord` | 16 students | Explicit per-student transcript histories (passed & failed courses). Humanities follow their chain one term at a time (`AS 102` → `SM 101` → `CPS 402` → `RPW 401`), each after its prerequisite |
 | `schedulingPreferences.json` | `SchedulingPreference` | 2 | Student scheduling preferences (Ahmed Ali & Sara Hassan) |
 | `studentSchedules.json` | `ProcessedSchedule` + `ActivityLog` | 8 | Processed weekly schedules + schedule activity history logs |
 | `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
-| `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active `5,000 EGP` wallets for all 16 advising students + ledger transactions |
+| `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active wallets for all 16 advising students. Sara Hassan holds `3,000 EGP` from one refund; the others start at `0 EGP` with no transactions |
 | `extraHours.json` | `ExtraHoursRequest` + `DeferredCharge` | 1 | Ahmed Ali's approved & deferred extra-hours request (`3,200 EGP`) |
 | `graduationPlans.json` | `GraduationPlan` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
 | `exitExamRequests.json` | `ExitExamRequest` | 0 (`[]`) | Empty by default for live manual testing on Youssef Ayman (`64-10005`) |
@@ -81,7 +81,7 @@ server/seed/
 
 ## 4. Advising Students Master Table (`advisingStudents.json`)
 
-All advising students use password **`Password123!`** and start with a **`5,000 EGP`** active wallet in `wallets.json`.
+All advising students use password **`Password123!`** and have an active wallet in `wallets.json` (see 6.3 for balances).
 
 | # | Student ID | Full Name | Email | Sem | Major | Group | GPA | Standing | Advisor | Bachelor (`BACH801`) Eligible? | Workflow Status |
 | :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
@@ -140,23 +140,28 @@ All normal students use password **`Password123!`** and have `advisor: null`.
 ### 6.2 Graduation Plans & Exit Exam Requests (Reqs 103–115)
 - **Pre-Seeded Records:** `graduationPlans.json` (`[]`) and `exitExamRequests.json` (`[]`) are intentionally empty so all requirements 103–115 can be tested live from scratch on **Youssef Ayman Mansour** (`64-10005`, `youssef.ayman@student.guc.edu.eg`, Sem 9 CS, Advisor: **Mina Abdelmassih**).
 - **Youssef's Remaining Core Courses (`transcripts.json`):**
-  1. **`CSEN 502`** (`F` / `FAILED`) — His **single remaining failed course** (appears in the **Failed Courses Bank** when requesting an Exit Exam under **Req 108**).
+  1. **`ELCT 301`** Electric Circuits I (6 credits, `Winter`, `F` / `FAILED` in Winter 2023-2024) — His **single failed course**. It has no course offering in any term, so it cannot be placed in a graduation plan and the exit exam is the only way to cover it (appears in the **Failed Courses Bank** when requesting an Exit Exam under **Req 108**). `CSEN 502` is passed (`D`).
   2. **`CSEN 901`** (4 credits, `Winter`) — Assign to `Winter 2026` in his Graduation Plan.
   3. **`CSEN 903`** (4 credits, `Winter`) — Assign to `Winter 2026` in his Graduation Plan.
+- **German finished:** Youssef and Marwan Tamer (`64-10011`) both passed `DE 101`–`DE 404` in semesters 1–4 (Winter 2022 to Spring 2024), so German never shows in their remaining courses. German has to be taken one level per term and is not offered in Summer, so it could not be finished inside a graduation plan. `ELCT 301` is left out of every planned term: it is left for the exit exam.
+- **Current courses:** neither student has a processed schedule, so the plan page's Current courses table shows its empty state for them.
 - **Step-by-Step Manual Testing Flow on Youssef (`64-10005`):**
-  1. **Advisor (`mina.abdelmassih@guc.edu.eg`):** Open **Graduation Plans**, select **Youssef Ayman (`64-10005`)**, add `CSEN 901` & `CSEN 903` to `Winter 2026`, and click **Save Draft** (Reqs 103, 104, 106; or test Delete Draft for Req 105).
-  2. **Advisor (`mina.abdelmassih@guc.edu.eg`):** Open **Exit Exam Requests**, click **New Request**, select **Youssef Ayman**, pick failed course **`CSEN 502`**, enter a reason, and submit (Req 108).
-  3. **Coordinator (`minerva.mcgonagall@guc.edu.eg`):** Open **Exit Exam Requests** and **Approve** Youssef's `CSEN 502` exit exam with a response note (Req 109).
+  1. **Advisor (`mina.abdelmassih@guc.edu.eg`):** Open **Graduation Plans**, select **Youssef Ayman (`64-10005`)**, add `CSEN 901` & `CSEN 903` to `Winter 2026`, and click **Save Draft** (Reqs 103, 104, 106; or delete the draft with the trash icon in the plans list for Req 105).
+  2. **Advisor (`mina.abdelmassih@guc.edu.eg`):** Open **Exit Exam Requests**, click **New Request**, select **Youssef Ayman**, pick failed course **`ELCT 301`**, enter a reason, and submit (Req 108).
+  3. **Coordinator (`minerva.mcgonagall@guc.edu.eg`):** Open **Exit Exam Requests** and **Approve** Youssef's `ELCT 301` exit exam with a response note (Req 109).
   4. **Student (`youssef.ayman@student.guc.edu.eg`):** View the approved Exit Exam status and Coordinator response note (Req 115).
   5. **Advisor (`mina.abdelmassih@guc.edu.eg`):** Return to Youssef's draft Graduation Plan and click **Save & Submit** (Req 107).
   6. **Coordinator (`minerva.mcgonagall@guc.edu.eg`):** View, filter, and search Youssef's submitted plan (Reqs 110–112), then **Accept** (or **Reject**) it with a response note (Req 113).
   7. **Student (`youssef.ayman@student.guc.edu.eg`):** View his **Accepted Graduation Plan** (Req 114).
 
 ### 6.3 Extra Credit Hours, Wallets & Financial Records (Reqs 83–102, 127)
-- **All 14 Advising Students (`wallets.json`):** Every advising student has an active `Wallet` seeded with **`5,000 EGP`** (`Initial Tuition Deposit` of `+5,000 EGP`) so any student can pay via Wallet or receive a Coordinator refund to Wallet.
+- **Wallets (`wallets.json`):** Every advising student has an active `Wallet`. There is no opening deposit: a wallet only gains money from a coordinator refund (Req 102). Only **Sara Hassan** (`64-10002`) has a balance, **`3,000 EGP`**, from the refund below; the other 15 start at `0 EGP` with no transactions. A transaction's `relatedRequest` may be a 24-character request id (stored as an ObjectId) and its date may be given as `date` (ISO) instead of `daysAgo`.
 - **Seeded Extra-Hours Record (`extraHours.json`):**
   - **Ahmed Mohamed Ali** (`64-10001`, `ahmed.ali@student.guc.edu.eg`, Advisor: **Mina Abdelmassih**) has 1 accepted & deferred extra-hours request:
     - `#673c00000000000000000312` (`DMET 501`, 4 credit hours, `3,200 EGP`): `status: "APPROVED"`, `settlementOption: "INSTALLMENT"`, `settlementStatus: "DEFERRED"`, `isApplied: true` (Generates `DeferredCharge` `DEF-INST-64-10001-00312` and sets his student status to `Deferred to Next Installment` with `+4` approved extra hours).
+  - **Sara Hassan Ibrahim** (`64-10002`, Advisor: **Mariam Fahmy**) has 1 cancelled and refunded request from a past term, which explains her wallet balance:
+    - `#673c00000000000000000313` (`Spring 2026`, `EDPT 201` repeated, 3 credit hours × `1,000 EGP` = `3,000 EGP`). She failed EDPT 201 (`FF`) in Winter, so her advisor requested it as an overload. Approved 10 Feb 2026, paid by sandbox card 11 Feb 2026 (`Payment` `PAY-GATEWAY-64-10002-0313`, status `REFUNDED`), cancelled by her advisor on 12 Mar 2026, before the swap deadline, because she was placed on academic probation and probation students are not eligible for extra credit hours, and refunded to her wallet by the coordinator the same day (wallet transaction `refund +3,000`, balance `3,000`). EDPT 201 stays `FAILED` on her transcript because the refund reversed the overload. Dates come from the record's `timeline` field.
+    - Hand test of Req 89 and Req 94 (view) with Sara: Payments shows the `3,000 EGP` balance beside the tabs, the refund on the Transactions tab, whose View icon opens the refund record; the Awaiting payment tab is empty. She is on probation, so the server rejects a new extra-hours request for her; test paying and deferring (Reqs 90-93) with a student in good standing, for example Omar Samy (`64-10103`, advisor Hadwa Hassan) with a course of at most 3 hours (for example `ENGD 301`, `EGP 2,400`). Sandbox card `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined (then Retry).
 
 ### 6.4 Advising Schedule Validation & Unresolved Mandatory Courses (Req 79)
 - **Sara Hassan Ibrahim** (`64-10002`, Sem 3 DMET, Advisor: **Mariam Fahmy**):
@@ -193,7 +198,7 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 | S4 | Advising student `64-10103` Omar Samy Fouad, semester 3, GPA 3.69 (not probation), advisor Hadwa Hassan, `omar.samy@student.guc.edu.eg` |
 | S5 | Advising student `64-10104` Nadine Karim Salem, semester 7, GPA 3.80, `PROBATION`, advisor Nourhan Ahmed, `nadine.karim@student.guc.edu.eg` |
 
-Both new advising students use password `Password123!`, have a 5,000 EGP wallet and a transcript cloned from an existing student.
+Both new advising students use password `Password123!`, have an empty (0 EGP) wallet and a transcript cloned from an existing student.
 
 ### Workflow statuses in the seed
 
