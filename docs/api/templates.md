@@ -7,6 +7,7 @@ Standard weekly schedules ("study groups") for Normal students, and the assignme
 - **Auth Header**: Required (JWT).
 - **Roles**: `GET /` and `GET /:id` allow COORDINATOR and ADMINISTRATOR; every other route is **COORDINATOR only** (`403` otherwise).
 - **Controller**: `templateController.js`; **Service**: `templateAssignmentService.js`; **Models**: `ScheduleTemplate.js`, `ProcessedSchedule.js`, `CourseSlot.js`.
+- **Swap deadline (Req. 16, 17)**: `POST /:id/assign`, `POST /:id/unassign`, `POST /:id/move` and `DELETE /:id/students/:studentId` pass `swapDeadlineMiddleware.forTemplate`: once the swap deadline of the template's term has passed they answer `400` ("The swap deadline for <term> has passed. Students can no longer be assigned to or removed from groups."). Reading the roster stays open.
 - A student is "on" a template when their `ProcessedSchedule` has the template's `term` and `studyGroup` and they match its `major` and `semester`; there is no separate link record.
 
 ## Template object

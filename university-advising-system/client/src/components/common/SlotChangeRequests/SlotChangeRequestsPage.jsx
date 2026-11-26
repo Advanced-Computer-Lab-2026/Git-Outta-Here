@@ -91,6 +91,7 @@ export default function SlotChangeRequestsPage({
     date: date ? [date] : [],
   }));
 
+  // The whole list is loaded once and searched and filtered here, so typing or applying a filter is instant.
   // A silent load refreshes the list in place (no loading state), so a request submitted while the page is
   // open shows up when the coordinator or advisor comes back to it.
   const load = useCallback(async (silent = false) => {
@@ -99,14 +100,7 @@ export default function SlotChangeRequestsPage({
       setError(null);
     }
     try {
-      const params = {};
-      if (search.trim()) params.query = search.trim();
-      if (status) params.status = status;
-      if (advisor) params.advisor = advisor;
-      if (course) params.course = course;
-      if (date) params.date = date;
-
-      const data = await service.getSlotChangeRequests(params);
+      const data = await service.getSlotChangeRequests();
       setRequests(Array.isArray(data) ? data : []);
       setError(null);
     } catch (err) {
@@ -114,7 +108,7 @@ export default function SlotChangeRequestsPage({
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [service, search, status, advisor, course, date]);
+  }, [service]);
 
   useEffect(() => {
     load(false);
@@ -140,6 +134,23 @@ export default function SlotChangeRequestsPage({
     () => advisors.map((a) => ({ value: a._id, label: a.name })),
     [advisors]
   );
+
+  // Search (student ID, name or course code) and the drawer filters combine over the loaded list.
+  const visibleRequests = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    const wantedCourse = course.trim().toLocaleLowerCase();
+    const advisorName = advisorOptions.find((a) => a.value === advisor)?.label;
+    return requests.filter((request) => {
+      if (term && ![request.studentId, request.studentName, request.courseCode]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(term))) return false;
+      if (status && request.status !== status) return false;
+      if (wantedCourse && String(request.courseCode || '').toLocaleLowerCase() !== wantedCourse) return false;
+      if (date && String(request.submittedAt || request.createdAt || '').slice(0, 10) !== date) return false;
+      // A list row names its advisor; the filter holds the advisor's id.
+      if (advisor && (request.advisorId ? request.advisorId !== advisor : request.advisorName !== advisorName)) return false;
+      return true;
+    });
+  }, [requests, search, status, course, date, advisor, advisorOptions]);
 
   const [loadedCourses, setLoadedCourses] = useState(courses);
 
@@ -236,11 +247,8 @@ export default function SlotChangeRequestsPage({
     JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
 
   const handleToggleFilters = (key, value) => {
-    setDraftFilters((prev) => {
-      const list = prev[key] || [];
-      const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-      return { ...prev, [key]: next };
-    });
+    // One value per group: ticking another replaces it, ticking it again clears it.
+    setDraftFilters((prev) => ({ ...prev, [key]: (prev[key] || []).includes(value) ? [] : [value] }));
   };
 
   const handleApplyFilters = () => {
@@ -294,7 +302,7 @@ export default function SlotChangeRequestsPage({
         </div>
 
         <div className="filter-bar__actions">
-          <FilterTrigger count={activeFilterCount} onClick={() => setIsFilterPanelOpen(true)} />
+          <FilterTrigger count={activeFilterCount} onClick={() => { setDraftFilters(appliedFilters); setIsFilterPanelOpen(true); }} />
         </div>
       </section>
 
@@ -302,7 +310,7 @@ export default function SlotChangeRequestsPage({
         isOpen={isFilterPanelOpen}
         onClose={handleCloseFilterPanel}
         groups={filterGroups}
-        selected={appliedFilters}
+        selected={draftFilters}
         onToggle={handleToggleFilters}
         onApply={handleApplyFilters}
         onClear={handleClearFiltersDraft}
@@ -359,7 +367,7 @@ export default function SlotChangeRequestsPage({
       ) : (
         <Table
           columns={columns}
-          data={requests}
+          data={visibleRequests}
           keyField="_id"
           emptyMessage={hasFilters ? 'No slot change requests match the current filters.' : 'No advising student slot change requests found.'}
           rowTitle={(request) => `Open the ${request.courseCode} request of ${request.studentName}`}

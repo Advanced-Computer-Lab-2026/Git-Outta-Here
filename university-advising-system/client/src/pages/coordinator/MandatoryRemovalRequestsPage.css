@@ -6,6 +6,22 @@
   font-weight: 650;
 }
 
+/* Submission Date picker beside the search bar; on a phone it takes its own line. */
+.slot-requests .filter-bar .filter-bar__field--date {
+  flex: 0 0 180px;
+}
+
+@media (max-width: 600px) {
+  .slot-requests .filter-bar {
+    flex-wrap: wrap;
+  }
+
+  .slot-requests .filter-bar .filter-bar__field--grow,
+  .slot-requests .filter-bar .filter-bar__field--date {
+    flex: 1 1 100%;
+  }
+}
+
 /* Loading and empty states under the filter bar. */
 .mandatory-removal-requests-page__div-1 {
   padding: 32px 0;

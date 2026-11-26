@@ -77,11 +77,12 @@ export const termAtOrder = (order) => {
   return `${SEASONS[season]} ${season === 0 ? base : base + 1}`;
 };
 
-// The `count` terms that follow a term, in order: after Winter 2026 come Spring 2027, Summer 2027 and Winter 2027.
-export const termsAfter = (name, count = 3) => {
+// The `count` terms starting at a term, the term itself first: from Winter 2026 come Winter 2026, Spring 2027 and
+// Summer 2027.
+export const termsFrom = (name, count = 3) => {
   const order = termOrder(name);
   if (order === null) return [];
-  return Array.from({ length: count }, (_, i) => termAtOrder(order + i + 1));
+  return Array.from({ length: count }, (_, i) => termAtOrder(order + i));
 };
 
 // "Winter 2026" is in academic year 2026-2027; "Spring 2027" is in the same year.

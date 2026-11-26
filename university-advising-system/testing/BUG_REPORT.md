@@ -8,7 +8,7 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
 | High | 13 | 13 |
-| Medium | 27 | 27 |
+| Medium | 30 | 30 |
 | Low | 7 | 7 |
 
 ## Bugs and fixes
@@ -69,6 +69,9 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-052 | Extra-hours refunds | 102 | - | A paid refund for a student with no wallet logged an error, credited nothing, and still marked the request `Refunded` and notified the student, so it could never be retried. | Medium | The wallet is checked before anything changes; without one the call answers 409 and the request stays `Paid`, so it can be retried once the wallet exists. |
 | BUG-053 | Extra-hours refunds | 102 | TC-178, TC-307 | The refund looked up the student's draft and processed schedule without a term, so with schedules in two terms it could remove the courses from the wrong one. It also left the courses in the draft's saved copy, which the administrator's read-only view shows. | Medium | The schedules are matched by the request's term (name or id), and the courses are removed from `savedCopy` too. |
 | BUG-054 | Extra-hours requests | 83 | - | A course the student already held through another extra-hours request of the term (pending, awaiting payment, failed, paid or deferred) was offered again on the advisor's new-request page, and `POST /api/extra-hours` accepted it, so the student could be charged twice for the same course. | Medium | The server refuses a course held by another active request of the same term (`400`); the page hides those courses. A refunded, cancelled-before-payment, withdrawn or rejected request frees them. |
+| BUG-055 | Whole-schedule swaps | 6, 36, 38 | TC-497, TC-498 | An Open swap request became `Expired` only when its requester opened their own swap list. Until then it stayed `Open`: other students still saw it under eligible swaps after the deadline, and the coordinator's lists kept showing `Swap Request Open`. | Medium | `services/swapExpiryService.js` expires every past-deadline Open request (and sets the requester's `Swap Expired` status) every 15 minutes from server start, and before the requester's list is read. `GET /swaps/eligible` returns an empty list once the term's swap deadline has passed. |
+| BUG-056 | Whole-schedule swaps | 35 | TC-499 | When the schedule's term name matched no term, `createSwapRequest` checked the deadline of whichever term the database returned first, so a request could pass or fail on another term's swap deadline. | Medium | The request is refused (`400`) when the schedule's term cannot be found. |
+| BUG-057 | Extra-hours requests | 16, 17, 83, 87 | TC-500 | The requests pages show a request still pending at the term's advising deadline as `Expired`, but the server still let the coordinator approve or reject it and let the advisor submit new requests for that term. | Medium | `PUT /api/extra-hours/:id` and `POST /api/extra-hours` answer `400` once the term's advising deadline has passed. |
 
 ## Access-control hardening done afterwards
 
@@ -80,6 +83,13 @@ While documenting every route, endpoints that were unused by the client and open
 ## Behaviour changes to be aware of
 
 - Tokens of deactivated or deleted users are refused immediately (BUG-001).
+- After a term's advising deadline an advisor can no longer submit extra-hours requests for that term, and a coordinator can no longer decide a pending one (BUG-057). The advisor can no longer withdraw it either: it reads as Expired (TC-504).
+- The advising schedule builder closes at the advising deadline (TC-501, TC-502): every draft, slot, removal-request, send-for-review, process and reopen route answers `400` (`advisingDeadlineMiddleware`); the Advising Schedules picker no longer opens students and a processed schedule shows without Reopen. `integration/schedules/adminSavedDraft.test.js` now uses the `ACTIVE` term instead of the most recently created one, whose deadline could already have passed.
+- Assigning, unassigning, moving and removing normal students on a schedule template, and `POST /api/schedules/assign-group`, answer `400` after the swap deadline of the term (`swapDeadlineMiddleware`, TC-505, TC-506); the template's student page becomes read-only.
+- The scheduling preferences page reads the advising deadline from the active term instead of the student's weekly schedule, so it also locks for an advising student whose schedule is not visible yet (before, the page stayed editable for them and only the save was refused).
+- Graduation plans can no longer be created, edited, deleted or submitted, and exit exam requests can no longer be created, after the `ACTIVE` term's advising deadline (TC-507). The advisor's pages lock with the deadline card at the top; the create icons of the extra hours and exit exam request lists are disabled, and a student's slot-change icon stays visible but disabled instead of disappearing.
+- After the advising deadline an advising student's schedule that was never processed (Draft, Ready for Student Review, Ready to Process, Reopened) is hidden from the student: the weekly schedule answers `404` with the deadline message, it gives no registered or current courses, and it can no longer be accepted (TC-508, TC-509). The documents are kept and staff still see them; a processed schedule is unaffected.
+- Mandatory-course removal requests have a fourth status, `EXPIRED`: one still `PENDING` when an advising deadline passes expires and cannot be decided (TC-503). A test in `integration/misc/remainingChecks.test.js` that moved the Winter 2026 advising deadline into the past now restores it, so later tests in that file are not affected.
 - A payment decline leaves the request in settlement status `Failed` instead of `Awaiting Payment Choice` (BUG-037).
 - A card payment (`GATEWAY`) needs `expiry` (`MM/YY`) and a 3-digit `cvv` in the body (BUG-050).
 - Wallet payments use a MongoDB transaction, so the database must be a replica set (Atlas is; a local standalone `mongod` is not) (BUG-049).

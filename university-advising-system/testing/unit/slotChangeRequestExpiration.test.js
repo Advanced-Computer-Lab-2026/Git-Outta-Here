@@ -75,6 +75,18 @@ describe('expirePastDeadlineRequests', () => {
     expect(DraftSchedule.find).not.toHaveBeenCalled();
   });
 
+  test('the list starts the check in the background at most once a minute', async () => {
+    AcademicTerm.find.mockReturnValue(queryResult([]));
+    SlotChangeRequest.find.mockReturnValue(queryResult([]));
+    const start = Date.now();
+
+    await expect(slotChangeService.expirePastDeadlineRequestsInBackground(start)).resolves.toBe(0);
+    expect(slotChangeService.expirePastDeadlineRequestsInBackground(start + 59000)).toBeNull();
+    await expect(slotChangeService.expirePastDeadlineRequestsInBackground(start + 61000)).resolves.toBe(0);
+
+    expect(AcademicTerm.find).toHaveBeenCalledTimes(2);
+  });
+
   test('blocks decisions after an expired request was auto-rejected', async () => {
     AcademicTerm.find.mockReturnValue(queryResult([
       { _id: 'term-winter-2025', name: 'Winter 2025' },

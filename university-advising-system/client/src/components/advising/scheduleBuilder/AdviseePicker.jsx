@@ -11,6 +11,7 @@ import { prefetchStudent } from './useScheduleBuilder';
 import '../../../pages/administrator/adminStudents.css';
 import { useLocation } from 'react-router-dom';
 import { useSessionState } from '../../../hooks/useSessionState';
+import DeadlineNotice from '../../common/DeadlineNotice/DeadlineNotice';
 
 // Advising workflow statuses, copied from server/constants/statuses.js (ADVISING_WORKFLOW_STATUSES).
 const ADVISING_WORKFLOW_STATUSES = [
@@ -34,8 +35,10 @@ const listOf = (res) => (Array.isArray(res?.data) ? res.data : (Array.isArray(re
 /**
  * @param {'ADVISOR'|'COORDINATOR'} userRole
  * @param {(studentId: string) => void} onOpen
+ * @param {string} closedMessage set after the advising deadline (Reqs. 16, 17): shown above the list, and the rows
+ *   no longer open the builder.
  */
-export default function AdviseePicker({ userRole, onOpen }) {
+export default function AdviseePicker({ userRole, onOpen, closedMessage = '' }) {
   const { user } = useAuth();
   const userKey = String(user?._id || user?.id || user?.email || '');
   const cacheKey = `${userRole}:${userKey}`;
@@ -146,6 +149,8 @@ export default function AdviseePicker({ userRole, onOpen }) {
 
   return (
     <div className="admin-students">
+      <DeadlineNotice>{closedMessage}</DeadlineNotice>
+
       <form
         className="admin-students__filters admin-students__filters--students filter-bar"
         onSubmit={(e) => e.preventDefault()}
@@ -205,9 +210,9 @@ export default function AdviseePicker({ userRole, onOpen }) {
           keyField="_rowId"
           className="admin-students__table"
           emptyMessage="No advisees found."
-          rowTitle="Open schedule builder"
-          onRowHover={(row) => prefetchStudent(userKey, String(row.studentId))}
-          onRowClick={(row) => onOpen(String(row.studentId))}
+          rowTitle={closedMessage ? undefined : 'Open schedule builder'}
+          onRowHover={closedMessage ? undefined : (row) => prefetchStudent(userKey, String(row.studentId))}
+          onRowClick={closedMessage ? undefined : (row) => onOpen(String(row.studentId))}
         />
       )}
     </div>

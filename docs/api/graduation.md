@@ -7,6 +7,7 @@ Requirements 103-115. An Advisor drafts a graduation plan for a student, submits
 - **Auth Header**: Required (JWT).
 - **Controllers**: `graduationController.js`, `exitExamController.js`; **Service**: `graduationPlanQueryService.js` (visibility, filters, search); **Models**: `GraduationPlan`, `ExitExamRequest`, `AcademicRecord`.
 - Routes with roles: [endpoint_index.md](endpoint_index.md).
+- **Advising deadline (Req. 16, 17)**: a plan spans several future terms, so the deadline is the `ACTIVE` term's. Once it has passed, `POST /`, `PUT /:id`, `DELETE /:id` and `POST /:id/submit` of `/api/graduation` (`graduationPlanOpen`) and `POST /api/exit-exams` (`exitExamRequestOpen`, both in `middleware/advisingDeadlineMiddleware.js`) answer `400`. Reading plans and requests, and the coordinator's decisions, stay open.
 
 ## Plan object
 ```json
@@ -34,7 +35,8 @@ Requirements 103-115. An Advisor drafts a graduation plan for a student, submits
 `status` is `DRAFT` (private to the creating advisor), `SUBMITTED`, `ACCEPTED` or `REJECTED`. A rejected plan is stored as `DRAFT` again (the rejection stays in `decisionHistory` with its note). A `REJECTED` entry of `decisionHistory` also carries a `snapshot`: a frozen copy of the plan as it was submitted (`submittedAt`, `totalRemainingCredits`, and `plannedTerms` with each course's `courseCode`, `creditHours`, `isExitExam` and `course.courseName`). The snapshot is what the Coordinator's *rejected* records show; rejections made before snapshots existed have none.
 
 ## Visibility rules (Req. 106, 110, 114)
-- A **DRAFT** is visible only to the advisor who created it. Anyone else gets `404 Graduation plan not found`.
+- An **advisor** sees the plans of the advising students **currently assigned** to them (`403` for any other student's plan, `403` when the account has no advisor profile). After a reassignment the new advisor sees the student's submitted plans and the previous advisor no longer does.
+- A **DRAFT** is visible only to the advisor who created it, and only while the student is still assigned to them. Anyone else gets `404 Graduation plan not found`. Creating a plan, and editing, deleting or submitting a draft, also require the student to be assigned to the advisor (`403`).
 - A **Coordinator** sees submitted plans only, never drafts.
 - A **student** sees only their own **accepted** plan.
 
@@ -47,9 +49,10 @@ Creates (or overwrites the same advisor's existing draft for the student) a priv
 - **Body**: `{ "studentId": "<student _id>", "plannedTerms": [{ "termName", "termSeason", "academicYear", "courses": [{ "courseId", "isExitExam" }] }] }`.
 - **Validation** (`validatePlannedTerms`):
   1. `termName` is `Winter|Spring|Summer YYYY`, matches `termSeason`, and is not before the current term.
-  2. Each course is offered in the term's season (`offeringSeason`).
-  3. Each prerequisite is passed already or scheduled in an **earlier** planned term.
-  4. The credits of a term do not exceed the student's limit: the allowance of their semester (34/30/28/24, 25% less on probation) plus approved extra hours, at most 34.
+  2. Each course has a **published** course offering in that exact term (`CourseOffering` with `publicationStatus: 'published'` whose term has that name). A draft offering, or none, fails with `Course <code> has no published offering in <term>.`
+  3. Each course is offered in the term's season (`offeringSeason`).
+  4. Each prerequisite is passed already or scheduled in an **earlier** planned term.
+  5. The credits of a term do not exceed the student's limit: the allowance of their semester (34/30/28/24, 25% less on probation) plus approved extra hours, at most 34.
 - **Returns**: `201` with the plan. **Errors**: `400` missing fields or a failed rule (the message names it); `403` no advisor profile; `404` student or course not found.
 
 ### `PUT /:id` (ADVISOR, Req. 104)
@@ -60,7 +63,7 @@ Deletes a draft. **Returns**: `200` `{ id }`. **Errors**: `400` not a draft; `40
 
 ### `POST /:id/submit` (ADVISOR, Req. 107)
 Submits a draft to the coordinator.
-- **Rules**: every remaining core course of the student's major (not passed) must be assigned to a planned term, or covered by an **approved** exit-exam request; a course marked `isExitExam` needs an approved request.
+- **Rules**: every remaining core course of the student's major (not passed, and not in the student's latest processed schedule, which means it is in progress) must be assigned to a planned term, or covered by an **approved** exit-exam request; a course marked `isExitExam` needs an approved request.
 - **Effect**: status `SUBMITTED`, `submittedAt` set, previous coordinator note cleared, coordinators notified.
 - **Errors**: `400` not a draft or a rule above is broken (`Submission blocked: ...`); `404` not found or not created by this advisor.
 
@@ -71,7 +74,7 @@ Submits a draft to the coordinator.
 - **Errors**: `400` invalid decision, missing or too long note; `404` unknown, malformed id or a private draft; `409` already decided.
 
 ### `GET /` (ADVISOR, COORDINATOR, Req. 110-112)
-The plans the caller may see (advisor: those they created, drafts included; coordinator: every submitted plan). Optional filters: `status`, `advisorId`, `from`, `to` (submission date, inclusive), `q` (student ID, advisor full name or advisor GUC email, case-insensitive partial), `studentId`.
+The plans the caller may see (advisor: the plans of their currently assigned students, with drafts only their own; coordinator: every submitted plan). Optional filters: `status`, `advisorId`, `from`, `to` (submission date, inclusive), `q` (student ID, advisor full name or advisor GUC email, case-insensitive partial), `studentId`.
 
 ### `GET /submitted` (ADVISOR, COORDINATOR)
 Same filters with paging: `page` (default 1) and `limit` (default 25, max 100).
@@ -97,10 +100,10 @@ One plan with its courses, subject to the visibility rules. **Errors**: `403`/`4
 - **Body**: `{ "studentId": "<student _id>", "courseId": "...", "reason": "text" }` (all required).
 - **Rules**: the student must have **exactly one** failed course (failed and never passed afterwards) and `courseId` must be that course.
 - **Returns**: `201` the request (`PENDING`); coordinators are notified.
-- **Errors**: `400` missing fields, not exactly one failed course, or another course; `403` no advisor profile; `404` student or course.
+- **Errors**: `400` missing fields, not exactly one failed course, or another course; `403` no advisor profile, or the student is not assigned to this advisor; `404` student or course.
 
 ### `GET /` (ADVISOR, COORDINATOR, Req. 109)
-Requests with student and advisor names, newest first. An advisor sees only requests they made.
+Requests with student and advisor names, newest first. An advisor sees only the requests of the advising students currently assigned to them (`403` when the account has no advisor profile); a coordinator sees all.
 
 ### `GET /mine` (STUDENT, Req. 115)
 The student's own requests with course and advisor. **Errors**: `403` no student profile.

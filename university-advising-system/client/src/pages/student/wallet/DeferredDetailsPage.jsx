@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
-import StatusText from '../../../components/common/StatusText/StatusText';
 import extraHoursService from '../../../services/extraHoursService';
 import FeeDetailsCard from './FeeDetailsCard';
 import { formatDate, hoursLabel, installmentName, isDeferral, isOpenDeferral, money, useWalletData } from './walletData';
@@ -52,6 +51,8 @@ export default function DeferredDetailsPage() {
 
   const open = isOpenDeferral(record);
   const request = requests.find((item) => item._id === id);
+  // A cancelled deferral stays listed, with when it was cancelled (Req. 102).
+  const cancellation = (record.refundHistory || []).find((entry) => entry.type === 'DEFERRED_CANCEL');
 
   const download = async () => {
     setDownloading(true);
@@ -80,10 +81,13 @@ export default function DeferredDetailsPage() {
         detailsLabel="Deferral details"
         fields={[
           ['Reference', <span className="wallet-ref">{record.reference}</span>],
-          ['Status', <StatusText tone={open ? 'pending' : 'muted'}>{open ? 'Outstanding' : 'Cancelled'}</StatusText>],
+          // A status inside a card field: coloured text in the field's own size, no dot.
+          ['Status', <span className={`acct-status acct-status--${open ? 'pending' : 'muted'}`}>{open ? 'Deferred' : 'Cancelled'}</span>],
           [open ? 'Amount due' : 'Amount', money(record.amount)],
           ['Due with', open ? installmentName(record.termName) : '—'],
           ['Confirmed on', formatDate(record.settledAt)],
+          ...(!open && cancellation ? [['Cancelled on', formatDate(cancellation.refundedAt)]] : []),
+          ...(!open && record.cancellationReason ? [['Cancellation reason', record.cancellationReason]] : []),
           ['Term', record.termName || '—'],
           ['Extra hours', hoursLabel(record.requestedCreditHours)],
         ]}

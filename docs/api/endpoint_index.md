@@ -100,8 +100,8 @@ Details: [advisors.md](advisors.md)
 | POST | `/api/advisors/students/:studentIdentifier/draft/mark-ready` | ADVISOR, COORDINATOR | `markScheduleReadyForReview` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/process` | ADVISOR, COORDINATOR | `processAdvisingSchedule` |
 | POST | `/api/advisors/students/:studentIdentifier/draft/reopen` | ADVISOR, COORDINATOR | `reopenAdvisingSchedule` |
-| GET | `/api/advisors/students/:studentIdentifier/activity` | ADVISOR, COORDINATOR | `inline handler` |
-| GET | `/api/advisors/students/:studentIdentifier/history` | ADVISOR, COORDINATOR | `inline handler` |
+| GET | `/api/advisors/students/:studentIdentifier/activity` | COORDINATOR | `inline handler` |
+| GET | `/api/advisors/students/:studentIdentifier/history` | COORDINATOR | `inline handler` |
 | GET | `/api/advisors/advisor-students` | ADVISOR, COORDINATOR | `getAdvisorStudents` |
 | GET | `/api/advisors/advisees` | ADVISOR, COORDINATOR | `getAdvisorStudents` |
 | GET | `/api/advisors/lookup` | COORDINATOR | `lookup` |
@@ -211,6 +211,7 @@ Details: [payments.md](payments.md)
 | :--- | :--- | :--- | :--- |
 | POST | `/api/extra-hours` | ADVISOR | `create` |
 | GET | `/api/extra-hours` | STUDENT, ADVISOR, COORDINATOR | `getAll` |
+| GET | `/api/extra-hours/limit` | ADVISOR, COORDINATOR | `getLimit` |
 | GET | `/api/extra-hours/my` | STUDENT | `getMyRequests` |
 | GET | `/api/extra-hours/my/settlements` | STUDENT | `getMySettlementHistory` |
 | POST | `/api/extra-hours/:id/refund` | COORDINATOR, ADMINISTRATOR | `refundOrCancel` |
@@ -300,9 +301,7 @@ Details: [activities.md](activities.md)
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
-| GET | `/api/activity/my-history` | STUDENT | `getMyHistory` |
-| GET | `/api/activity/my-history/:activityId` | STUDENT | `getMyHistoryEntry` |
-| GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR, ADVISOR | `getByStudentId` |
+| GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
 | POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |
 

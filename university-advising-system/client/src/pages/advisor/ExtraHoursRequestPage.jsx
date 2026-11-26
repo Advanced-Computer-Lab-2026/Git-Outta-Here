@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
+import extraHoursService from '../../services/extraHoursService';
 import Table from '../../components/common/Table/Table';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { CloseIcon, PlusIcon } from '../../components/common/Icons/Icons';
-import { BACHELOR_PROJECT_CODE } from '../../components/advising/scheduleBuilder/courseRules';
+import { BACHELOR_LIMITS, BACHELOR_PROJECT_CODE, NO_ELECTIVES_MESSAGE, bachelorCounts } from '../../components/advising/scheduleBuilder/courseRules';
 import { useToast } from '../../context/ToastContext';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './advisorRequests.css';
@@ -46,17 +48,6 @@ const holdsCourses = (request) => request.status === 'PENDING'
   || (request.status === 'APPROVED' && !['Refunded', 'Cancelled'].includes(request.settlementStatus))
   || (request.status === 'CANCELLED' && ['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus));
 
-const allowanceOf = (student) => {
-  const sem = student?.currentSemester || 5;
-  let standard = 30;
-  if (sem <= 4) standard = 34;
-  else if (sem <= 6) standard = 30;
-  else if (sem === 7) standard = 28;
-  else standard = 24;
-  const graduating = sem >= 9;
-  return { standard, maxAllowed: graduating ? 34 : Math.min(34, standard + 3), graduating, sem };
-};
-
 export default function AdvisorExtraHoursRequestPage() {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
@@ -72,10 +63,16 @@ export default function AdvisorExtraHoursRequestPage() {
   const [termId, setTermId] = useState('');
   const [records, setRecords] = useState([]);
   const [heldCodes, setHeldCodes] = useState(() => new Set());
+  const [heldCourses, setHeldCourses] = useState([]); // the courses of those requests
+  // With the bachelor project planned: the courses already in the term's draft (null while loading).
+  const [draftCourses, setDraftCourses] = useState(null);
   const [courseSearch, setCourseSearch] = useState('');
   const [requested, setRequested] = useState([]);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The server's extra-hours limit for the chosen student and term (null while loading).
+  const [limit, setLimit] = useState(null);
+  const [limitError, setLimitError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -118,6 +115,7 @@ export default function AdvisorExtraHoursRequestPage() {
   // Courses the student already holds through another extra-hours request for the chosen term are not offered again.
   useEffect(() => {
     setHeldCodes(new Set());
+    setHeldCourses([]);
     if (!studentId || !termId) return undefined;
     let current = true;
     advisorService
@@ -125,15 +123,42 @@ export default function AdvisorExtraHoursRequestPage() {
       .then((list) => {
         if (!current) return;
         const idOf = (value) => String(value?._id || value || '');
-        const codes = new Set();
-        asList(list)
+        const held = asList(list)
           .filter((r) => idOf(r.student) === String(studentId) && idOf(r.term) === String(termId) && holdsCourses(r))
-          .forEach((r) => (r.courses || []).forEach((c) => c.courseCode && codes.add(c.courseCode)));
-        setHeldCodes(codes);
+          .flatMap((r) => r.courses || [])
+          .filter((c) => c.courseCode);
+        setHeldCodes(new Set(held.map((c) => c.courseCode)));
+        setHeldCourses(held);
       })
       .catch(() => { if (current) setHeldCodes(new Set()); });
     return () => { current = false; };
   }, [studentId, termId]);
+
+  useEffect(() => {
+    setLimit(null);
+    setLimitError('');
+    if (!studentId || !termId) return undefined;
+    let current = true;
+    extraHoursService
+      .getLimit({ studentId, termId })
+      .then((data) => { if (current) setLimit(data); })
+      .catch((err) => { if (current) setLimitError(err.response?.data?.message || 'The extra-hours limit could not be loaded.'); });
+    return () => { current = false; };
+  }, [studentId, termId]);
+
+  const bachelorPlanned = Boolean(limit?.bachelorPlanned);
+  useEffect(() => {
+    setDraftCourses(null);
+    if (!bachelorPlanned || !studentId || !termId) return undefined;
+    const term = terms.find((t) => String(t._id) === String(termId));
+    let current = true;
+    advisorService
+      .getDraftSchedule(studentId, term?.name || term?.termName, { withOfferings: false })
+      .then((res) => { if (current) setDraftCourses((res?.data?.draft || res?.draft)?.courses || []); })
+      // The server checks the same limits on submission, so the form still counts what it knows.
+      .catch(() => { if (current) setDraftCourses([]); });
+    return () => { current = false; };
+  }, [bachelorPlanned, studentId, termId, terms]);
 
   // Available courses: the student's mandatory courses plus the eligible courses of the chosen term, one list,
   // kept only when the course has a published offering in the active term.
@@ -166,7 +191,6 @@ export default function AdvisorExtraHoursRequestPage() {
   }, [studentId, termId]);
 
   const student = students.find((s) => String(s._id) === String(studentId));
-  const allowance = allowanceOf(student);
   const codeOf = (r) => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null);
   const attempted = useMemo(() => new Set(records.map(codeOf).filter(Boolean)), [records]);
   const passed = useMemo(
@@ -188,27 +212,105 @@ export default function AdvisorExtraHoursRequestPage() {
   const totalHours = requested.reduce((sum, rc) => sum + rc.creditHours, 0);
   const totalCost = requested.reduce((sum, rc) => sum + rc.creditHours * (rc.isRepeated ? 1000 : 800), 0);
 
+  // null: no hour limit (the bachelor project's course limits apply); the server checks them on submission.
+  const maxHours = limit ? limit.maxNewHours : null;
+  const overLimit = (hours) => maxHours !== null && hours > maxHours;
+  const limitReason = (hours) => {
+    if (limit.probation) return 'Probation students are not eligible for extra credit hours.';
+    const rule = limit.graduatingWithinOneYear
+      ? 'Students graduating within one year cannot exceed 34 total credit hours.'
+      : 'A student not graduating within one year may add at most 3 hours above the standard allowance, and cannot exceed 34 total credit hours.';
+    return `${rule} Allowance ${limit.standardAllowance} hrs, already held this term ${limit.heldHours} hrs, still allowed ${maxHours} hrs (requested: ${hours} hrs).`;
+  };
+
+  // Req. 60: with the bachelor project, at most two core and two humanities courses (four in all, no electives) can be
+  // taken with it. The courses already in the draft and in earlier requests of the term count too, each course once.
+  const countWith = (selected) => {
+    const known = new Map(courses.map((c) => [c.courseCode, c]));
+    const byCode = new Map();
+    [...(draftCourses || []), ...heldCourses, ...selected].forEach((c) => {
+      if (!c.courseCode || byCode.has(c.courseCode)) return;
+      const info = known.get(c.courseCode);
+      byCode.set(c.courseCode, {
+        courseCode: c.courseCode,
+        courseName: c.courseName || info?.courseName,
+        courseType: c.courseType || info?.courseType,
+        isMandatory: Boolean(c.isMandatory) || info?.kind === 'Mandatory',
+      });
+    });
+    const list = [...byCode.values()];
+    return bachelorCounts({ draftCourses: list, eligibleCourses: list });
+  };
+
+  // Why this selection breaks a course limit, or '' when it is allowed.
+  const courseLimitProblem = (selected, previous) => {
+    if (!bachelorPlanned) return '';
+    const before = countWith(previous);
+    const after = countWith(selected);
+    if (after.electives > before.electives) return `${NO_ELECTIVES_MESSAGE}.`;
+    const rules = [
+      ['core', 'At most two core courses can be taken with the bachelor project.'],
+      ['humanities', 'At most two humanities courses can be taken with the bachelor project.'],
+      ['total', 'At most four courses can be taken with the bachelor project.'],
+    ];
+    const broken = rules.find(([key]) => after[key] > BACHELOR_LIMITS[key] && after[key] > before[key]);
+    return broken ? `${broken[1]} Courses already in the draft or in earlier requests of this term are counted.` : '';
+  };
+  const courseCounts = bachelorPlanned ? countWith(requested) : null;
+
+  // Reqs. 16, 17: after the chosen term's advising deadline no request can be submitted for it (the server refuses too).
+  const chosenTerm = terms.find((t) => String(t._id) === String(termId));
+  const deadlineTime = chosenTerm?.advisingDeadline ? new Date(chosenTerm.advisingDeadline).getTime() : NaN;
+  const termClosed = !Number.isNaN(deadlineTime) && deadlineTime <= Date.now();
+  const termClosedMessage = `The advising deadline for ${chosenTerm?.name || 'this term'} has passed. Extra hours can no longer be requested for it.`;
+
   const addCourse = (course) => {
     const added = course.creditHours || 4;
-    if (totalHours + added > allowance.maxAllowed) {
-      showError(
-        allowance.graduating
-          ? `Students graduating within one year cannot exceed 34 credit hours (requested total: ${totalHours + added} hrs).`
-          : `A semester ${allowance.sem} student has a standard allowance of ${allowance.standard} hrs and may add at most 3 extra hours (maximum: ${allowance.maxAllowed} hrs, requested total: ${totalHours + added} hrs).`,
-        'Credit limit exceeded'
-      );
+    if (!studentId || !termId) {
+      showError('Choose an advising student and a term first.', 'Request incomplete');
       return;
     }
-    setRequested([...requested, { courseId: course._id, courseCode: course.courseCode, courseName: course.courseName, creditHours: added, isRepeated: attempted.has(course.courseCode) }]);
+    if (termClosed) {
+      showError(termClosedMessage, 'Advising deadline passed');
+      return;
+    }
+    if (!limit) {
+      showError(limitError || 'The extra-hours limit is still loading. Try again in a moment.', 'Limit not ready');
+      return;
+    }
+    if (overLimit(totalHours + added)) {
+      showError(limitReason(totalHours + added), 'Credit limit exceeded');
+      return;
+    }
+    if (bachelorPlanned && draftCourses === null) {
+      showError('The courses already in the draft are still loading. Try again in a moment.', 'Limit not ready');
+      return;
+    }
+    const entry = { courseId: course._id, courseCode: course.courseCode, courseName: course.courseName, creditHours: added, isRepeated: attempted.has(course.courseCode) };
+    const problem = courseLimitProblem([...requested, entry], requested);
+    if (problem) {
+      showError(problem, 'Course not allowed');
+      return;
+    }
+    setRequested([...requested, entry]);
   };
 
   const askToSubmit = () => {
+    if (termClosed) {
+      showError(termClosedMessage, 'Advising deadline passed');
+      return;
+    }
     if (!studentId || !termId || requested.length === 0) {
       showError('Choose an advising student and a term, and add at least one course.', 'Request incomplete');
       return;
     }
-    if (totalHours > allowance.maxAllowed) {
-      showError(`The requested hours (${totalHours} hrs) exceed this student's maximum of ${allowance.maxAllowed} hrs.`, 'Too many hours');
+    if (limit && overLimit(totalHours)) {
+      showError(limitReason(totalHours), 'Too many hours');
+      return;
+    }
+    const problem = courseLimitProblem(requested, []);
+    if (problem) {
+      showError(problem, 'Too many courses');
       return;
     }
     setConfirming(true);
@@ -295,6 +397,7 @@ export default function AdvisorExtraHoursRequestPage() {
 
   return (
     <section className="acct-page">
+      {termClosed && <DeadlineNotice>{termClosedMessage}</DeadlineNotice>}
       <article className="acct-card">
         <div className="acct-panel">
           <div className="adv-request__section">
@@ -329,15 +432,22 @@ export default function AdvisorExtraHoursRequestPage() {
           <div className="adv-request__section">
             <div className="adv-request__head">
               <h4>Requested courses</h4>
-              <span className={totalHours >= allowance.maxAllowed ? 'is-full' : undefined}>
-                {totalHours}/{allowance.maxAllowed} hrs · EGP {totalCost.toLocaleString()}
+              <span className={maxHours !== null && totalHours >= maxHours && studentId ? 'is-full' : undefined}>
+                {maxHours === null ? `${totalHours} hrs` : `${totalHours}/${maxHours} hrs`}
+                {courseCounts ? ` · Core ${courseCounts.core}/${BACHELOR_LIMITS.core} · Humanities ${courseCounts.humanities}/${BACHELOR_LIMITS.humanities}` : ''}
+                {' · '}EGP {totalCost.toLocaleString()}
               </span>
             </div>
             <Table
               columns={requestedColumns}
               data={[...requested].sort(byCourseCode)}
               keyField="courseId"
-              emptyMessage={studentId ? 'No courses requested yet. Add them from the courses below.' : 'Choose an advising student first.'}
+              emptyMessage={!studentId
+                ? 'Choose an advising student first.'
+                : limitError
+                  || (maxHours === 0
+                    ? `No extra hours can be requested for this student this term (allowance ${limit.standardAllowance} hrs, already held ${limit.heldHours} hrs).`
+                    : 'No courses requested yet. Add them from the courses below.')}
             />
           </div>
 
@@ -379,7 +489,7 @@ export default function AdvisorExtraHoursRequestPage() {
           <button type="button" className="slot-request__btn slot-request__btn--outline" disabled={saving} onClick={() => navigate('/advisor/requests/extra-hours')}>
             Cancel
           </button>
-          <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving} onClick={askToSubmit}>
+          <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving || termClosed} onClick={askToSubmit}>
             {saving ? 'Submitting…' : 'Submit Petition'}
           </button>
         </div>

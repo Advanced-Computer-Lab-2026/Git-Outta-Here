@@ -5,8 +5,10 @@
 import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
+import { useAdvisingDeadline } from '../../../hooks/useAdvisingDeadline';
 import { usePageTitle } from '../../layout/PageTitleContext';
 import { Notice } from '../../administrator/ui';
+import DeadlineNotice from '../../common/DeadlineNotice/DeadlineNotice';
 import AdviseePicker from './AdviseePicker';
 import CoursesScreen from './CoursesScreen';
 import ProcessedScheduleScreen from './ProcessedScheduleScreen';
@@ -34,7 +36,12 @@ function BuilderSkeleton() {
 const PAGE_TO_SCREEN = { eligible: 'ELIGIBLE', slots: 'SLOTS', processed: 'SLOTS' };
 const SCREEN_TO_PAGE = { ELIGIBLE: 'eligible', SLOTS: 'slots' };
 
-function StudentBuilder({ studentId, userRole }) {
+// Reqs. 16, 17: after the active term's advising deadline no schedule can be built or changed.
+export function deadlineClosedMessage(termName) {
+  return `The advising deadline${termName ? ` for ${termName}` : ''} has passed. Advising schedules can no longer be built, changed or reopened.`;
+}
+
+function StudentBuilder({ studentId, userRole, deadline }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const builder = useScheduleBuilder(studentId, userRole, String(user?._id || user?.id || user?.email || ''));
@@ -72,17 +79,22 @@ function StudentBuilder({ studentId, userRole }) {
   // Slots waits for the status: a processed schedule has its own view.
   if (screen === 'SLOTS' && loading) return <BuilderSkeleton />;
 
-  // A processed schedule: the student's weekly-schedule page with Reopen (Reqs. 81, 82).
+  // A processed schedule: the student's weekly-schedule page with Reopen (Reqs. 81, 82). After the advising
+  // deadline it stays readable, without Reopen.
   if (screen === 'SLOTS' && isProcessed) {
     return (
       <ProcessedScheduleScreen
         builder={builder}
         studentId={studentId}
+        canReopen={!deadline.passed}
         onReopened={() => setScreen('MANDATORY')}
         onReopenFailed={() => setScreen('SLOTS')}
       />
     );
   }
+
+  // After the advising deadline the builder pages do not open (also when reached by a direct link).
+  if (deadline.passed) return <DeadlineNotice>{deadlineClosedMessage(deadline.termName)}</DeadlineNotice>;
 
   return (
     <div className="schedule-builder">
@@ -96,10 +108,19 @@ function StudentBuilder({ studentId, userRole }) {
 export default function ScheduleBuilder({ userRole = 'ADVISOR' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const studentId = searchParams.get('studentId') || '';
+  const deadline = useAdvisingDeadline();
 
   if (!studentId) {
-    return <AdviseePicker userRole={userRole} onOpen={(id) => setSearchParams({ studentId: id })} />;
+    return (
+      <AdviseePicker
+        userRole={userRole}
+        closedMessage={deadline.passed ? deadlineClosedMessage(deadline.termName) : ''}
+        onOpen={(id) => setSearchParams({ studentId: id })}
+      />
+    );
   }
+  // Wait for the deadline so a closed builder never shows its pages first.
+  if (deadline.loading) return <BuilderSkeleton />;
   // key: a different student starts from a fresh hook state.
-  return <StudentBuilder key={studentId} studentId={studentId} userRole={userRole} />;
+  return <StudentBuilder key={studentId} studentId={studentId} userRole={userRole} deadline={deadline} />;
 }

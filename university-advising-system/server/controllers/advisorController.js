@@ -621,9 +621,13 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 
     // 4. Current courses: from latest processed/completed schedule (grades "-")
     let currentCourses = [];
-    const latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+    let latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
       .sort({ updatedAt: -1, createdAt: -1 })
       .lean();
+    // Reqs. 16, 17: a schedule not processed by the advising deadline gives the student no current courses.
+    if (req.user?.role === 'STUDENT' && await require('../utils/scheduleVisibility').isHiddenFromStudent(latestProcessed)) {
+      latestProcessed = null;
+    }
     if (latestProcessed && Array.isArray(latestProcessed.slots) && latestProcessed.slots.length > 0) {
       const seen = new Set();
       latestProcessed.slots.forEach((slot) => {
@@ -1002,6 +1006,8 @@ exports.getStudentSchedulingPreferences = async (req, res, next) => {
 exports.getMandatoryCourseCandidates = async (req, res, next) => {
   try {
     const { studentIdentifier } = req.params;
+    // Reqs. 16, 17 — a removal request still pending at the advising deadline shows as expired.
+    await require('../services/removalRequestExpiryService').expirePastDeadlineRemovalRequests();
 
     if (!studentIdentifier) {
       return res.status(400).json({

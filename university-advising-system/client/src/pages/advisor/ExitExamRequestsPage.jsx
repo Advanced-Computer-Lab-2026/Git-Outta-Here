@@ -8,6 +8,8 @@ import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawe
 import { CreateIcon } from '../../components/common/Icons/Icons';
 import { EXIT_EXAM_META, formatDate } from '../../utils/graduationFormat';
 import { useSessionState } from '../../hooks/useSessionState';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 
@@ -23,6 +25,8 @@ const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
 
 export default function AdvisorExitExamRequestsPage() {
   const navigate = useNavigate();
+  // Reqs. 16, 17: after the active term's advising deadline no new exit exam request can be created.
+  const advisingDeadline = useAdvisingDeadline();
   const [requests, setRequests] = useState([]);
   const [studentsWithPlans, setStudentsWithPlans] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
@@ -99,6 +103,9 @@ export default function AdvisorExitExamRequestsPage() {
 
   return (
     <div className="admin-users">
+      {advisingDeadline.passed && (
+        <DeadlineNotice>{`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. New exit exam requests can no longer be created.`}</DeadlineNotice>
+      )}
       <section className="slot-requests__filters filter-bar" aria-label="Exit exam request filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="exit-exam-search">Search</label>
@@ -116,8 +123,9 @@ export default function AdvisorExitExamRequestsPage() {
           <button
             type="button"
             className="icon-btn filter-bar__icon-btn"
-            title="Request exit exam"
+            title={advisingDeadline.passed ? 'The advising deadline has passed' : 'Request exit exam'}
             aria-label="Request an exit exam for a student"
+            disabled={advisingDeadline.passed}
             onClick={() => navigate('/advisor/requests/exit-exams/new')}
           >
             <CreateIcon />

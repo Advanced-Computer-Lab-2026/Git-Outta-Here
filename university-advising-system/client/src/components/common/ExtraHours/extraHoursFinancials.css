@@ -71,9 +71,45 @@
   border-radius: 8px;
 }
 
+/* Search, Status, Settlement, Date and Export stay on one line: the fields narrow with the page, and wrap only when
+   even their smallest widths do not fit. */
+.eh-financials .filter-bar {
+  flex-wrap: wrap;
+}
+
+.eh-financials .filter-bar .filter-bar__field--grow {
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+
+.eh-financials .filter-bar .filter-bar__field--wide {
+  flex: 0 1 140px;
+  min-width: 0;
+}
+
+.eh-financials .filter-bar .filter-bar__field--fixed {
+  flex: 0 1 104px;
+  min-width: 0;
+}
+
+.eh-financials .filter-bar .filter-bar__field--date {
+  flex: 0 1 134px;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .eh-financials .filter-bar .filter-bar__field--wide {
+    flex-basis: 200px;
+  }
+
+  .eh-financials .filter-bar .filter-bar__field--fixed,
+  .eh-financials .filter-bar .filter-bar__field--date {
+    flex-basis: 150px;
+  }
+}
+
 @media (max-width: 900px) {
   .eh-financials .filter-bar {
-    flex-wrap: wrap;
     padding: 16px;
   }
 
@@ -82,7 +118,8 @@
   }
 
   .eh-financials .filter-bar .filter-bar__field--fixed,
-  .eh-financials .filter-bar .filter-bar__field--wide {
+  .eh-financials .filter-bar .filter-bar__field--wide,
+  .eh-financials .filter-bar .filter-bar__field--date {
     flex: 1 1 140px;
   }
 }

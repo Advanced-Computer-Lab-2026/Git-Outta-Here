@@ -162,13 +162,24 @@ describe('buildListFilter: who sees what (Req. 110)', () => {
     expect(statusesOf(filter)).toEqual(['ACCEPTED']);
   });
 
-  test('an Advisor is limited to the plans they created, found by their advisor profile', async () => {
+  test('an Advisor is limited to the plans of their assigned students, and to their own drafts', async () => {
     const advisorId = oid();
     const userId = oid();
+    const assigned = oid();
     mockAdvisorFindOne.mockReturnValue(chain({ _id: advisorId }));
-    const { filter } = await svc.buildListFilter({ role: 'ADVISOR', id: String(userId) }, {}, 'submitted');
-    const own = filter.$and.find((c) => c.advisor);
-    expect(own.advisor.$in.map(String)).toEqual([String(advisorId), String(userId)]);
+    mockStudentFind.mockReturnValue(chain([{ _id: assigned }]));
+    const { filter } = await svc.buildListFilter({ role: 'ADVISOR', id: String(userId) }, {}, 'mine');
+    expect(mockStudentFind).toHaveBeenCalledWith({ advisor: advisorId });
+    const students = filter.$and.find((c) => c.student);
+    expect(students.student.$in.map(String)).toEqual([String(assigned)]);
+    const drafts = filter.$and.find((c) => c.$or);
+    expect(drafts.$or[0]).toEqual({ status: { $ne: 'DRAFT' } });
+    expect(drafts.$or[1].advisor.$in.map(String)).toEqual([String(advisorId), String(userId)]);
+  });
+
+  test('an Advisor account with no advisor profile is refused', async () => {
+    mockAdvisorFindOne.mockReturnValue(chain(null));
+    await expect(svc.buildListFilter({ role: 'ADVISOR', id: String(oid()) }, {}, 'submitted')).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test('an Advisor sees their own private drafts in the "mine" scope but not in the "submitted" scope', async () => {
@@ -180,14 +191,16 @@ describe('buildListFilter: who sees what (Req. 110)', () => {
     expect(statusesOf(submitted.filter)).not.toContain('DRAFT');
   });
 
-  test('an Advisor cannot widen the list by passing another advisor\'s id: the ownership condition always applies', async () => {
+  test('an Advisor cannot widen the list by passing another advisor\'s id: the assigned-students condition always applies', async () => {
     const mine = oid();
+    const assigned = oid();
     mockAdvisorFindOne.mockReturnValue(chain({ _id: mine }));
+    mockStudentFind.mockReturnValue(chain([{ _id: assigned }]));
     const other = oid();
     const { filter } = await svc.buildListFilter({ role: 'ADVISOR', id: String(oid()) }, { advisorId: String(other) }, 'submitted');
-    const advisorConditions = filter.$and.filter((c) => c.advisor);
-    expect(advisorConditions).toHaveLength(2); // own AND requested: nothing can satisfy both unless they match
-    expect(String(advisorConditions[1].advisor)).toBe(String(other));
+    // assigned students AND the requested advisor: only plans of this advisor's students can match
+    expect(filter.$and.find((c) => c.student).student.$in.map(String)).toEqual([String(assigned)]);
+    expect(String(filter.$and.find((c) => c.advisor).advisor)).toBe(String(other));
   });
 
   test.each([['STUDENT'], ['ADMINISTRATOR'], [undefined]])('role %s is refused', async (role) => {
@@ -252,18 +265,31 @@ describe('denyPlanAccess', () => {
     expect(await svc.denyPlanAccess({ role: 'COORDINATOR' }, plan({ status: 'DRAFT' }))).toMatchObject({ statusCode: 404 });
   });
 
-  test('an Advisor can open their own plans, drafts included', async () => {
+  test('an Advisor can open the plans of their assigned students, their own drafts included', async () => {
+    const student = oid();
     mockAdvisorFindOne.mockReturnValue(chain({ _id: advisorId }));
+    mockStudentFind.mockReturnValue(chain([{ _id: student }]));
     const advisor = { role: 'ADVISOR', id: String(oid()) };
-    expect(await svc.denyPlanAccess(advisor, plan({ status: 'DRAFT' }))).toBeNull();
-    expect(await svc.denyPlanAccess(advisor, plan({ status: 'REJECTED' }))).toBeNull();
+    expect(await svc.denyPlanAccess(advisor, plan({ student, status: 'DRAFT' }))).toBeNull();
+    expect(await svc.denyPlanAccess(advisor, plan({ student, status: 'REJECTED' }))).toBeNull();
   });
 
-  test('an Advisor cannot open another advisor\'s submitted plan (403) or draft (looks missing, 404)', async () => {
-    mockAdvisorFindOne.mockReturnValue(chain({ _id: oid() }));
+  test('after a reassignment the new Advisor opens the student\'s submitted plan, but not the old advisor\'s draft', async () => {
+    const student = oid();
+    mockAdvisorFindOne.mockReturnValue(chain({ _id: oid() })); // a different advisor, now assigned to the student
+    mockStudentFind.mockReturnValue(chain([{ _id: student }]));
+    const advisor = { role: 'ADVISOR', id: String(oid()) };
+    expect(await svc.denyPlanAccess(advisor, plan({ student }))).toBeNull();
+    expect(await svc.denyPlanAccess(advisor, plan({ student, status: 'DRAFT' }))).toMatchObject({ statusCode: 404 });
+  });
+
+  test('an Advisor cannot open a plan of a student not assigned to them (403), even one they wrote; another advisor\'s draft looks missing (404)', async () => {
+    mockAdvisorFindOne.mockReturnValue(chain({ _id: advisorId }));
+    mockStudentFind.mockReturnValue(chain([]));
     const advisor = { role: 'ADVISOR', id: String(oid()) };
     expect(await svc.denyPlanAccess(advisor, plan())).toMatchObject({ statusCode: 403 });
-    expect(await svc.denyPlanAccess(advisor, plan({ status: 'DRAFT' }))).toMatchObject({ statusCode: 404 });
+    expect(await svc.denyPlanAccess(advisor, plan({ status: 'DRAFT' }))).toMatchObject({ statusCode: 403 });
+    expect(await svc.denyPlanAccess(advisor, plan({ status: 'DRAFT', advisor: oid() }))).toMatchObject({ statusCode: 404 });
   });
 
   test('other roles are refused', async () => {

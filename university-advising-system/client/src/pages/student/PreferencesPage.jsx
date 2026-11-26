@@ -3,6 +3,8 @@ import Dropdown from '../../components/common/Dropdown/Dropdown';
 import api from '../../services/api';
 import { scheduleService } from '../../services/scheduleService';
 import { useAuth } from '../../hooks/useAuth';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import { formatPreferredSlotLabel, GUC_TIME_SLOTS } from '../../utils/formatUtils';
 import { useToast } from '../../context/ToastContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
@@ -12,6 +14,7 @@ import '../administrator/adminStudents.css';
 import styles from './PreferencesPage.module.css';
 
 import './PreferencesPage.css';
+import SwapScheduleCarousel, { ChooseGroupButton } from '../../components/student/SwapScheduleCarousel';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const PRIORITY_CHOICES = [
   'Ideal Days Off',
@@ -116,6 +119,7 @@ export default function PreferencesPage() {
   // One choice for the whole page: Prefer, Avoid or Day Off. A day takes it as a preferred, avoided or off day; a slot takes Prefer or Avoid.
   const [mode, setMode] = useState('prefer');
   const [groups, setGroups] = useState([]);
+  const [groupIndex, setGroupIndex] = useState(0); // the group shown in the carousel
   const [groupsError, setGroupsError] = useState(false);
   const [groupsTouched, setGroupsTouched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -124,7 +128,9 @@ export default function PreferencesPage() {
   const [rankOpen, setRankOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [rankDraft, setRankDraft] = useState(['', '', '', '', '', '']);
-  const [deadlinePassed, setDeadlinePassed] = useState(false);
+  // Req. 57: preferences close at the active term's advising deadline. Read from the term itself, so the page
+  // also locks for a student who has no visible schedule yet (the server refuses a save either way).
+  const { passed: deadlinePassed } = useAdvisingDeadline();
   const hydrated = useRef(false);
 
   useEffect(() => {
@@ -155,18 +161,6 @@ export default function PreferencesPage() {
           seen.add(name);
           return true;
         }));
-
-        // Advising deadline: disable preference submission after deadline
-        const studentId = me?.studentId || user?.studentId;
-        if (studentId) {
-          try {
-            const schedRes = await scheduleService.getWeeklySchedule(studentId);
-            const sched = schedRes?.data || schedRes;
-            if (sched?.advisingDeadline) {
-              setDeadlinePassed(new Date() >= new Date(sched.advisingDeadline));
-            }
-          } catch (_) { /* ignore - deadline unknown */ }
-        }
 
         // Start with all days/slots/groups unselected unless seeded
         if (data) {
@@ -345,6 +339,9 @@ export default function PreferencesPage() {
 
   return (
     <div className="admin-students">
+      {deadlinePassed && (
+        <DeadlineNotice>The advising deadline has passed. Your saved preferences stay as they are and can no longer be changed.</DeadlineNotice>
+      )}
       <div className={styles.topBar}>
         <div className={styles.modes} role="group" aria-label="What a click sets">
           {[['prefer', 'Prefer'], ['avoid', 'Avoid'], ['off', 'Day Off']].map(([key, label]) => (
@@ -364,7 +361,6 @@ export default function PreferencesPage() {
           <div className="admin-students__loading">Loading preferences...</div>
         ) : (
           <form onSubmit={handleSubmit} className={styles.form}>
-            {deadlinePassed ? <p className={styles.notice} role="status">The advising deadline has passed. Your saved preferences stay as they are and can no longer be changed.</p> : null}
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Weekly Preferences</h3>
               <p className={styles.hint}>Choose Prefer, Avoid or Day Off above, then click a day name to mark the whole day, or a time slot to mark only that slot. Click it again to clear it.</p>
@@ -424,45 +420,27 @@ export default function PreferencesPage() {
                     : 'No group schedules available.'}
                 </div>
               ) : (
-                <div className={styles.groupsGrid}>
-                  {groups.map((g) => {
-                    const name = groupLabel(g);
-                    const grid = buildGroupGrid(g.slots || []);
-                    const selected = preferredGroups.includes(name);
-                    const suggested = suggestedGroups.includes(name);
-                    return (
-                      <div key={g._id || name} className={`${styles.groupCard} ${selected ? styles.groupCardSelected : ''}`}>
-                        <label className={styles.groupHeader}>
-                          <input type="checkbox" className={styles.checkboxInput} checked={selected} onChange={() => toggleGroup(name)} disabled={deadlinePassed}/>
-                          <span className={styles.groupName}>{name}</span>
-                          {suggested ? <span className={styles.suggestedBadge}>Suggested</span> : null}
-                        </label>
-                        <div className={styles.groupMeta}>{g.major ? `${g.major} · Sem ${g.semester}` : ''}{g.term ? ` · ${g.term}` : ''}</div>
-                        <div className={styles.miniTableWrap}>
-                          <table className={styles.miniTable}>
-                            <thead>
-                              <tr>
-                                <th></th>
-                                {GUC_TIME_SLOTS.map((s, i) => <th key={s}>{i + 1}</th>)}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {DAYS.map((day) => (
-                                <tr key={day}>
-                                  <th>{day.slice(0, 3)}</th>
-                                  {grid[day].map((cell, i) => (
-                                    <td key={i} className={cell ? styles.miniBusy : ''} title={cell ? `${cell.courseCode || ''} ${cell.componentType || ''}` : ''}>
-                                      {cell ? (cell.courseCode || '•') : ''}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className={styles.fitSchedule}>
+                  <SwapScheduleCarousel
+                    ariaLabel="Preferred groups"
+                    items={groups}
+                    index={groupIndex}
+                    onIndexChange={setGroupIndex}
+                    renderTitle={groupLabel}
+                    renderMeta={(g) => (suggestedGroups.includes(groupLabel(g)) ? 'Suggested' : '')}
+                    getSlots={(g) => g.slots}
+                    renderAction={(g) => {
+                      const name = groupLabel(g);
+                      return (
+                        <ChooseGroupButton
+                          group={g.studyGroup ?? name}
+                          chosen={preferredGroups.includes(name)}
+                          disabled={deadlinePassed}
+                          onClick={() => toggleGroup(name)}
+                        />
+                      );
+                    }}
+                  />
                 </div>
               )}
             </section>

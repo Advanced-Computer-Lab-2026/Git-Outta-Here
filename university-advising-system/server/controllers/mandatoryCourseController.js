@@ -8,12 +8,14 @@ const Advisor = require('../models/Advisor');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const mongoose = require('mongoose');
+// Reqs. 16, 17 — pending requests expire at the advising deadline
+const { expirePastDeadlineRemovalRequests } = require('../services/removalRequestExpiryService');
 
 // GET /api/mandatory-courses/requests
 // Query params:
 //   q            – free-text: student ID, course code, advisor name OR guc email
 //   advisorId    – ObjectId of advisor
-//   status       – PENDING | APPROVED | REJECTED
+//   status       – PENDING | APPROVED | REJECTED | EXPIRED
 //   date         – ISO date YYYY-MM-DD
 //   from, to     – ISO dates (submission range)
 //   page, limit  – pagination (default 1, 100)
@@ -32,10 +34,12 @@ exports.listRequests = async (req, res, next) => {
       limit = 100,
     } = req.query;
 
+    // Past-deadline pending requests are expired before the list is read (the scheduler also does this).
+    await expirePastDeadlineRemovalRequests();
     const filter = {};
 
     const normStatus = status ? String(status).toUpperCase() : '';
-    if (normStatus && ['PENDING', 'APPROVED', 'REJECTED'].includes(normStatus)) {
+    if (normStatus && ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(normStatus)) {
       filter.status = normStatus;
     }
     if (advisorId && mongoose.Types.ObjectId.isValid(advisorId)) {
@@ -174,6 +178,7 @@ exports.listRequests = async (req, res, next) => {
 // Req. 68
 exports.getRequestById = async (req, res, next) => {
   try {
+    await expirePastDeadlineRemovalRequests();
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return errorResponse(res, 'Invalid request id', 400);
@@ -251,6 +256,8 @@ exports.respondToRequest = async (req, res, next) => {
       return errorResponse(res, 'A response note is required', 400);
     }
 
+    // An expired request is no longer PENDING, so processRemovalRequest refuses it (400).
+    await expirePastDeadlineRemovalRequests();
     const updatedRequest = await advisingService.processRemovalRequest(
       req.params.id,
       normStatus,

@@ -57,7 +57,8 @@ async function makeAdvisor(label) {
   return { user, advisor, token: sign(user._id, 'ADVISOR') };
 }
 
-async function makeStudent(letter, fullName) {
+// Each student is assigned to one advisor: an Advisor sees and writes plans only for their assigned students.
+async function makeStudent(letter, fullName, advisor) {
   const user = await makeUser(fullName, `req110.student.${letter.toLowerCase()}.${STAMP}@student.guc.edu.eg`, 'STUDENT');
   const student = await Student.create({
     user: user._id,
@@ -65,7 +66,8 @@ async function makeStudent(letter, fullName) {
     studentType: 'ADVISING',
     faculty: 'MET',
     major: 'CS',
-    currentSemester: 9
+    currentSemester: 9,
+    advisor: advisor.advisor._id
   });
   created.students.push(student._id);
   return { user, student, studentId: student.studentId, token: sign(user._id, 'STUDENT') };
@@ -114,10 +116,14 @@ beforeAll(async () => {
   adv1 = await makeAdvisor('Alpha');
   adv2 = await makeAdvisor('Beta');
   noPlansAdvisor = await makeAdvisor('Gamma');
-  stu.A = await makeStudent('A', `Req110 Student A ${STAMP}`);
-  stu.B = await makeStudent('B', `Req110 Student B ${STAMP}`);
-  stu.C = await makeStudent('C', `Req110 Student C ${STAMP}`);
-  stu.D = await makeStudent('D', `Req110 Student D ${STAMP}`);
+  // Alpha advises A, B and E; Beta advises C, D, F and G.
+  stu.A = await makeStudent('A', `Req110 Student A ${STAMP}`, adv1);
+  stu.B = await makeStudent('B', `Req110 Student B ${STAMP}`, adv1);
+  stu.E = await makeStudent('E', `Req110 Student E ${STAMP}`, adv1);
+  stu.C = await makeStudent('C', `Req110 Student C ${STAMP}`, adv2);
+  stu.D = await makeStudent('D', `Req110 Student D ${STAMP}`, adv2);
+  stu.F = await makeStudent('F', `Req110 Student F ${STAMP}`, adv2);
+  stu.G = await makeStudent('G', `Req110 Student G ${STAMP}`, adv2);
 
   adv1Token = adv1.token;
   adv2Token = adv2.token;
@@ -128,12 +134,12 @@ beforeAll(async () => {
   // Alpha: P1 submitted (Oct 5), P2 accepted (Oct 20), P5 private draft
   await makePlan('P1', { advisor: adv1, student: stu.A, status: 'SUBMITTED', submittedAt: '2026-10-05T10:00:00Z', credits: 24, terms: 3 });
   await makePlan('P2', { advisor: adv1, student: stu.B, status: 'ACCEPTED', submittedAt: '2026-10-20T10:00:00Z', response: 'Approved for graduation.' });
-  await makePlan('P5', { advisor: adv1, student: stu.C, status: 'DRAFT' });
+  await makePlan('P5', { advisor: adv1, student: stu.E, status: 'DRAFT' });
   // Beta: P3 rejected (Nov 2), P4 submitted (Nov 10), P7 rejected with no submission date, P6 private draft
   await makePlan('P3', { advisor: adv2, student: stu.C, status: 'REJECTED', submittedAt: '2026-11-02T10:00:00Z', response: 'Please re-allocate the missing prerequisite.' });
   await makePlan('P4', { advisor: adv2, student: stu.D, status: 'SUBMITTED', submittedAt: '2026-11-10T10:00:00Z' });
-  await makePlan('P7', { advisor: adv2, student: stu.B, status: 'REJECTED' });
-  await makePlan('P6', { advisor: adv2, student: stu.A, status: 'DRAFT' });
+  await makePlan('P7', { advisor: adv2, student: stu.F, status: 'REJECTED' });
+  await makePlan('P6', { advisor: adv2, student: stu.G, status: 'DRAFT' });
 }, 180000);
 
 afterAll(async () => {
@@ -424,8 +430,9 @@ describe('Req. 112: search submitted graduation plans', () => {
   });
 
   test('by part of a student ID, ignoring letter case', async () => {
-    expect(oursOnly(await search(`97-b${S6}`.toLowerCase()))).toEqual(idsOf('P2', 'P7')); // student B has two submitted plans
-    expect(oursOnly(await search(`97-B${S6.slice(0, 4)}`))).toEqual(idsOf('P2', 'P7'));
+    expect(oursOnly(await search(`97-b${S6}`.toLowerCase()))).toEqual(idsOf('P2'));
+    expect(oursOnly(await search(`97-f${S6}`.toLowerCase()))).toEqual(idsOf('P7'));
+    expect(oursOnly(await search(`97-B${S6.slice(0, 4)}`))).toEqual(idsOf('P2'));
   });
 
   test('TC-198: by the Advisor\'s full name', async () => {
@@ -482,7 +489,7 @@ describe('Req. 112: search submitted graduation plans', () => {
 
   test('search combines with the status, Advisor and date filters', async () => {
     expect(oursOnly(await search(`Alpha ${STAMP}`, { status: 'ACCEPTED' }))).toEqual(idsOf('P2'));
-    expect(oursOnly(await search(`97-B${S6}`, { status: 'REJECTED' }))).toEqual(idsOf('P7'));
+    expect(oursOnly(await search(`97-F${S6}`, { status: 'REJECTED' }))).toEqual(idsOf('P7'));
     expect(oursOnly(await search(`Beta ${STAMP}`, { from: '2026-11-05', advisorId: String(adv2.advisor._id), status: 'SUBMITTED' }))).toEqual(idsOf('P4'));
     expect(ids(await search(`Alpha ${STAMP}`, { advisorId: String(adv2.advisor._id) }))).toEqual([]); // contradicting filters match nothing
   });
@@ -499,8 +506,8 @@ describe('Req. 112: search submitted graduation plans', () => {
   });
 
   test('an Advisor searching their own full list also finds their private drafts', async () => {
-    expect(ids(await list(adv1Token, { q: stu.C.studentId }, '/api/graduation'))).toEqual(idsOf('P5'));
-    expect(ids(await list(adv1Token, { q: stu.C.studentId }))).toEqual([]); // not in the submitted view
+    expect(ids(await list(adv1Token, { q: stu.E.studentId }, '/api/graduation'))).toEqual(idsOf('P5'));
+    expect(ids(await list(adv1Token, { q: stu.E.studentId }))).toEqual([]); // not in the submitted view
   });
 
   test('the same search works on the full list endpoint', async () => {

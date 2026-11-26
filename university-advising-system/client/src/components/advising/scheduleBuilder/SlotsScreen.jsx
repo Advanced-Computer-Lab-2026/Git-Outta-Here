@@ -45,21 +45,22 @@ const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.start
 const WAITING_STATUSES = ['Ready for Student Review'];
 
 // Req. 79 — one short bullet per problem, built from the issue's fields (the server's sentences are long).
-// Missing slots of one course are joined: "CSEN 301: missing lecture and lab slots".
+// Missing slots of one course are joined: "CSEN 301: missing 1 lecture slot, 2 lab slots".
 export function shortIssues(issues) {
-  // Slots of one course are joined: "CSEN 301: lecture 1 of 2 slots, lab 0 of 1 slot".
-  const slotLines = new Map();
+  const slotLines = new Map(); // course code -> { missing: [], extra: [] }
   const lines = [];
   issues.forEach((issue) => {
     switch (issue.type) {
       case 'MISSING_REQUIRED_SLOT':
       case 'TOO_MANY_SLOTS': {
         if (!slotLines.has(issue.courseCode)) {
-          slotLines.set(issue.courseCode, []);
+          slotLines.set(issue.courseCode, { missing: [], extra: [] });
           lines.push({ slots: issue.courseCode });
         }
-        const needed = issue.required ?? 1;
-        slotLines.get(issue.courseCode).push(`${issue.componentType} ${issue.assigned ?? 0} of ${needed} slot${needed > 1 ? 's' : ''}`);
+        const difference = (issue.required ?? 1) - (issue.assigned ?? 0);
+        const count = Math.abs(difference);
+        slotLines.get(issue.courseCode)[difference > 0 ? 'missing' : 'extra']
+          .push(`${count} ${issue.componentType} slot${count > 1 ? 's' : ''}`);
         break;
       }
       case 'TIMETABLE_CLASH':
@@ -90,8 +91,15 @@ export function shortIssues(issues) {
         lines.push(issue.message);
     }
   });
+  const slotText = (code) => {
+    const { missing, extra } = slotLines.get(code);
+    return `${code}: ${[
+      missing.length && `missing ${missing.join(', ')}`,
+      extra.length && `remove ${extra.join(', ')}`,
+    ].filter(Boolean).join('; ')}`;
+  };
   // The same pair of courses can clash more than once (lecture and tutorial): one bullet each.
-  return [...new Set(lines.map((line) => (typeof line === 'string' ? line : `${line.slots}: ${slotLines.get(line.slots).join(', ')}`)))];
+  return [...new Set(lines.map((line) => (typeof line === 'string' ? line : slotText(line.slots))))];
 }
 
 // Send for review with issues: blocking ones must be fixed (one action, Back to the schedule); warnings
@@ -175,7 +183,12 @@ export default function SlotsScreen({ builder }) {
   );
   const [selected, setSelected] = useState(courses[0]?.courseCode || '');
   const [slotErrors, setSlotErrors] = useState({});
-  const [serverIssues, setIssues] = useState({ blocking: [], warnings: [], checked: false });
+  // `key` names the saved draft these issues belong to, so an older check is never used for a changed draft.
+  const [serverIssues, setIssues] = useState({ blocking: [], warnings: [], key: null });
+  const [checkFailure, setCheckFailure] = useState(null); // { key, error } of the last check that failed
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  // Send for review pressed before the check of the current draft answered: it carries on when it does.
+  const [reviewAsked, setReviewAsked] = useState(false);
   // Req. 60: with the bachelor project planned, the course limits (four courses, two core, two
   // humanities) are checked here in the browser and join the server's blocking issues.
   const bachelorIssues = useMemo(
@@ -269,11 +282,16 @@ export default function SlotsScreen({ builder }) {
     let cancelled = false;
     const timer = setTimeout(async () => {
       const result = await validate();
-      if (cancelled || !result.ok) return;
-      setIssues({ blocking: result.data?.blockingIssues || [], warnings: result.data?.warnings || [], checked: true });
+      if (cancelled) return;
+      if (!result.ok) {
+        setCheckFailure({ key: savedKey, error: result.error });
+        return;
+      }
+      setCheckFailure(null);
+      setIssues({ blocking: result.data?.blockingIssues || [], warnings: result.data?.warnings || [], key: savedKey });
     }, 150);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [savedKey, saving, validate]);
+  }, [savedKey, saving, validate, checkAttempt]);
 
   // A scheduled slot saved without its slotId gets it from the course's slot list (same component and
   // group), so it can be changed or removed.
@@ -297,6 +315,7 @@ export default function SlotsScreen({ builder }) {
   // Counts slot changes, so a save that finishes after a newer change does not mark that change saved.
   const changeCount = useRef(0);
   const changeSlots = async (change) => {
+    setReviewAsked(false); // a slot changed after Send for review was pressed: it has to be pressed again
     changeCount.current += 1;
     setUnsaved(true);
     report(await change());
@@ -409,19 +428,42 @@ export default function SlotsScreen({ builder }) {
   );
 
   // ---------------------------------------------------------------- review action (Reqs. 80, 81)
-  // Send for review stays pressable while issues exist; pressing it shows them in a dialog.
-  const checking = !issues.checked || saving;
+  // Send for review is pressable from the start and while issues exist; pressing it shows them in a dialog. If
+  // the draft is still being saved or checked, the button reads "Checking…" and carries on by itself.
+  const checked = !saving && serverIssues.key === savedKey;
   const [showIssues, setShowIssues] = useState(false);
   const send = async () => {
     report(await clearsUnsaved(markReady), 'Sent to the student for review.');
   };
-  const sendForReview = () => {
+  const review = () => {
     if (issues.blocking.length || issues.warnings.length) setShowIssues(true);
     else send();
   };
+  const sendForReview = () => {
+    if (checked) {
+      review();
+      return;
+    }
+    if (checkFailure?.key === savedKey) { // the last check failed: check again
+      setCheckFailure(null);
+      setCheckAttempt((n) => n + 1);
+    }
+    setReviewAsked(true);
+  };
+  useEffect(() => {
+    if (!reviewAsked) return;
+    if (checked) {
+      setReviewAsked(false);
+      review();
+    } else if (!saving && checkFailure?.key === savedKey) {
+      setReviewAsked(false);
+      showToast('error', checkFailure.error);
+    }
+  }, [reviewAsked, checked, saving, checkFailure, savedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Clear all: every slot made so far leaves the schedule at once, in one call, and each seat is released.
   const confirmClear = async () => {
     setClearing(false);
+    setReviewAsked(false);
     changeCount.current += 1;
     setUnsaved(true);
     report(await clearSlots(courses.map((c) => c.courseCode)), 'Schedule cleared.');
@@ -486,10 +528,10 @@ export default function SlotsScreen({ builder }) {
           type="button"
           className="btn btn--primary btn--sm schedule-slots__review"
           onClick={sendForReview}
-          disabled={busy || checking}
-          title={checking ? 'Checking the schedule…' : 'Give the student the schedule to review'}
+          disabled={busy || reviewAsked}
+          title="Give the student the schedule to review"
         >
-          Send for review
+          {reviewAsked ? 'Checking…' : 'Send for review'}
         </button>
       </>
     );

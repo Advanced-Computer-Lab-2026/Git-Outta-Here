@@ -61,6 +61,12 @@ export const advisorService = {
     return Array.isArray(data?.data) ? data.data : (data || []);
   },
 
+  /** Every published course offering of every term, without slot conflicts (for the graduation plan builder). */
+  getPublishedOfferings: async () => {
+    const { data } = await api.get('/offerings', { params: { status: 'published', skipConflicts: 'true' } });
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+  },
+
   /** Courses with published offerings in the current or active term (for slot change request filter). */
   getSlotChangeCourses: async () => {
     try {
@@ -140,6 +146,16 @@ export const advisorService = {
   updateGraduationPlan: async (id, payload) => (await api.put(`/graduation/${id}`, payload)).data,
   deleteGraduationPlan: async (id) => (await api.delete(`/graduation/${id}`)).data,
   submitGraduationPlan: async (id) => (await api.post(`/graduation/${id}/submit`)).data,
+
+  /** Completed and current (in-progress) courses of a student, for the graduation plan builder. */
+  getStudentCourseHistory: async (studentId) => {
+    const { data } = await api.get(`/advisors/academic-history/${studentId}`);
+    const body = data?.data || {};
+    return {
+      completedCourses: Array.isArray(body.completedCourses) ? body.completedCourses : [],
+      currentCourses: Array.isArray(body.currentCourses) ? body.currentCourses : [],
+    };
+  },
 
   getStudentTranscript: async (studentId) => {
     const { data } = await api.get(`/advisors/academic-history/${studentId}`);

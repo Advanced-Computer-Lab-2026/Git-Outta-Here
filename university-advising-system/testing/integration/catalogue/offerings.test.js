@@ -215,11 +215,13 @@ describe('Req 24: duplicate offerings into another term', () => {
     const sourceOfferings = await model('CourseOffering').find({ term: source._id });
     const slotsBefore = await model('CourseSlot').find({ term: source._id });
     await model('CourseSlot').updateOne({ _id: slotsBefore[0]._id }, { assignedCount: 7 });
+    // Offerings already in the target (published ones included) are skipped, so only the new copies are checked.
+    const existing = (await model('CourseOffering').find({ term: target._id }).select('_id').lean()).map((o) => o._id);
 
     const res = await duplicate({ sourceTermId: String(source._id), targetTermId: String(target._id) });
     firstRun = res.body.data;
     expect(res.status).toBeLessThan(300);
-    const copies = await model('CourseOffering').find({ term: target._id, course: { $in: sourceOfferings.map((o) => o.course) } });
+    const copies = await model('CourseOffering').find({ term: target._id, _id: { $nin: existing }, course: { $in: sourceOfferings.map((o) => o.course) } });
     expect(copies.length).toBeGreaterThan(0);
     for (const c of copies) expect(c.publicationStatus).toBe('draft');
     const copiedSlots = await model('CourseSlot').find({ offering: { $in: copies.map((c) => c._id) } });

@@ -7,6 +7,8 @@ import StatusText from '../../components/common/StatusText/StatusText';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { PlusIcon, TrashIcon } from '../../components/common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import { sortByCourseCode } from '../../utils/courseOrder';
 import { useBackGuard } from '../../components/layout/PageTitleContext';
 import {
@@ -17,7 +19,7 @@ import {
   pluralize,
   sortTerms,
   termSeasonOf,
-  termsAfter,
+  termsFrom,
 } from '../../utils/graduationFormat';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
@@ -32,15 +34,17 @@ import './GraduationPlansPage.css';
 // the bank of remaining courses.
 //
 // Rules the page follows (the server enforces the same ones):
-// - Planned terms are the next Winter, Spring and Summer terms after the active term, in calendar order (Req. 103).
-// - A course goes only into a term of a season it is offered in, after its prerequisites, and within the term's credit
+// - Planned terms are the active term and the two terms after it, in calendar order: from Winter 2026 come Winter 2026,
+//   Spring 2027 and Summer 2027 (Req. 103).
+// - A course goes only into a term that has a published offering of it (a draft offering does not count), of a season
+//   it is offered in, after its prerequisites, and within the term's credit
 //   limit: the student's allowance plus approved extra hours (Req. 59, 103).
 // - Submitting needs every remaining core course of the student's major placed in a term, or covered by an approved
 //   exit exam; electives and humanities are optional (Req. 107).
 
 const TABS = [['details', 'Plan details'], ['roadmap', 'Graduation roadmap']];
 const TONES = { waiting: 'pending', accepted: 'active', rejected: 'danger', draft: 'muted' };
-const NEXT_TERMS = 3;
+const PLAN_TERMS = 3;
 const TYPE_LABELS = { core: 'Core', elective: 'Elective', huma: 'Humanities', exit: 'Exit exam (approved)' };
 
 const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
@@ -86,13 +90,16 @@ export default function AdvisorGraduationPlanPage() {
   const studentParam = searchParams.get('student');
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
+  const advisingDeadline = useAdvisingDeadline();
 
   const [students, setStudents] = useState([]);
   const [plan, setPlan] = useState(null);
   const [courses, setCourses] = useState([]);
   const [academicTerms, setAcademicTerms] = useState([]);
+  const [offerings, setOfferings] = useState([]);
   const [exitRequests, setExitRequests] = useState([]);
   const [records, setRecords] = useState([]);
+  const [currentCourses, setCurrentCourses] = useState([]);
   const [recordsLoaded, setRecordsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -102,18 +109,18 @@ export default function AdvisorGraduationPlanPage() {
   const [plannedTerms, setPlannedTerms] = useState([]);
   const [activeTermName, setActiveTermName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirm, setConfirm] = useState(null); // 'submit' | 'delete'
+  const [confirm, setConfirm] = useState(null); // 'submit'
   const [issues, setIssues] = useState([]);
   const [baseline, setBaseline] = useState('');
   const [leaveBack, setLeaveBack] = useState(null);
 
-  // The terms the advisor may plan: the next three after the active term, plus any term the saved plan already uses.
+  // The terms the advisor may plan: the active term and the two after it, plus any term the saved plan already uses.
   const activeTermLabel = useMemo(() => {
     const active = academicTerms.find((t) => t.status === 'ACTIVE') || academicTerms[0];
     return active?.name || null;
   }, [academicTerms]);
   const termOptions = useMemo(() => {
-    const names = new Set(activeTermLabel ? termsAfter(activeTermLabel, NEXT_TERMS) : []);
+    const names = new Set(activeTermLabel ? termsFrom(activeTermLabel, PLAN_TERMS) : []);
     plannedTerms.forEach((t) => names.add(t.termName));
     return sortTerms([...names].map((termName) => ({ termName }))).map((t) => t.termName);
   }, [activeTermLabel, plannedTerms]);
@@ -122,18 +129,20 @@ export default function AdvisorGraduationPlanPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const [studentList, courseList, termList, exitList, planData] = await Promise.all([
+      const [studentList, courseList, termList, exitList, planData, offeringList] = await Promise.all([
         advisorService.getAdvisorStudents(),
         advisorService.getCourses(),
         advisorService.getAcademicTerms(),
         advisorService.getExitExamRequests(),
         planId ? graduationService.getPlanById(planId) : Promise.resolve(null),
+        advisorService.getPublishedOfferings(),
       ]);
       const terms = asList(termList);
       const active = terms.find((t) => t.status === 'ACTIVE') || terms[0];
       setStudents(asList(studentList));
       setCourses(asList(courseList));
       setAcademicTerms(terms);
+      setOfferings(asList(offeringList));
       setExitRequests(asList(exitList));
       setPlan(planData);
 
@@ -149,8 +158,7 @@ export default function AdvisorGraduationPlanPage() {
           })),
         })));
       } else {
-        const first = active?.name ? termsAfter(active.name, 1)[0] : '';
-        initial = [{ termName: first || active?.name || '', courses: [] }];
+        initial = [{ termName: active?.name || '', courses: [] }];
       }
       setPlannedTerms(initial);
       setActiveTermName(initial[0]?.termName || '');
@@ -176,19 +184,21 @@ export default function AdvisorGraduationPlanPage() {
   const name = student?.user?.fullName || student?.fullName || 'Student';
 
   // The student's completed courses decide which prerequisites are already met and which courses are still remaining.
+  // Current courses (from the student's latest processed schedule) are in progress: shown, but never planned again.
   useEffect(() => {
     if (!studentId) return undefined;
     let current = true;
     setRecordsLoaded(false);
     advisorService
-      .getStudentTranscript(studentId)
-      .then((res) => { if (current) setRecords(asList(res)); })
-      .catch(() => { if (current) setRecords([]); })
+      .getStudentCourseHistory(studentId)
+      .then((res) => { if (current) { setRecords(res.completedCourses); setCurrentCourses(res.currentCourses); } })
+      .catch(() => { if (current) { setRecords([]); setCurrentCourses([]); } })
       .finally(() => { if (current) setRecordsLoaded(true); });
     return () => { current = false; };
   }, [studentId]);
 
-  const isReadOnly = Boolean(plan && plan.status !== 'DRAFT');
+  // Reqs. 16, 17: after the active term's advising deadline no plan can be created or changed (the server refuses too).
+  const isReadOnly = Boolean(plan && plan.status !== 'DRAFT') || advisingDeadline.passed;
   const tab = pickedTab || (isReadOnly ? 'details' : 'roadmap');
   const limit = creditAllowance(student);
   const activeIndex = Math.max(0, plannedTerms.findIndex((t) => t.termName === activeTermName));
@@ -202,6 +212,7 @@ export default function AdvisorGraduationPlanPage() {
       .map((r) => r.courseCode || (typeof r.course === 'object' ? r.course?.courseCode : null))
       .filter(Boolean)
   );
+  const currentCodes = new Set(currentCourses.map((c) => c.courseCode).filter(Boolean));
   const plannedCodes = new Set(plannedTerms.flatMap((t) => t.courses.map((c) => c.courseCode)).filter(Boolean));
   const studentExitRequests = exitRequests.filter((e) => String(e.student?._id || e.student) === String(studentId));
   const exitCourseIds = new Set(
@@ -213,13 +224,13 @@ export default function AdvisorGraduationPlanPage() {
   const remaining = useMemo(() => {
     if (!recordsLoaded) return [];
     return courses.filter((c) => {
-      if (!c.courseCode || passedCodes.has(c.courseCode)) return false;
+      if (!c.courseCode || passedCodes.has(c.courseCode) || currentCodes.has(c.courseCode)) return false;
       if (exitCourseIds.has(String(c._id))) return false;
       if (student && c.major && c.major !== 'BOTH' && c.major !== student.major) return false;
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courses, records, recordsLoaded, student, exitRequests]);
+  }, [courses, records, currentCourses, recordsLoaded, student, exitRequests]);
   // The core courses a plan must place before it can be submitted (Req. 107).
   const required = remaining.filter((c) => c.courseType === 'core' && c.status === 'ACTIVE');
   const missing = required.filter((c) => !plannedCodes.has(c.courseCode));
@@ -231,6 +242,13 @@ export default function AdvisorGraduationPlanPage() {
     const seasons = (course.offeringSeason || []).map((x) => x.toUpperCase());
     return seasons.length === 0 || seasons.includes(activeSeason);
   };
+  // Courses with a published offering in the selected term; only these can go into it.
+  const publishedInActiveTerm = useMemo(() => {
+    const name = String(activeTerm?.termName || '').trim().toLowerCase();
+    return new Set(offerings
+      .filter((o) => o.publicationStatus === 'published' && String(o.term?.name || '').trim().toLowerCase() === name)
+      .map((o) => String(o.course?._id || o.course)));
+  }, [offerings, activeTerm?.termName]);
   // An approved exit exam course goes into the one term it is taken in (Req. 103), so it is offered here until placed.
   const exitCourses = recordsLoaded
     ? courses.filter((c) => exitCourseIds.has(String(c._id)) && !passedCodes.has(c.courseCode)).map((c) => ({ ...c, courseType: 'exit' }))
@@ -238,10 +256,11 @@ export default function AdvisorGraduationPlanPage() {
   // A prerequisite counts when the student passed it or an earlier term of the plan holds it; the same term does not count.
   const prereqsMet = (course, termIndex, terms) =>
     (course.prerequisites || []).every((p) => passedCodes.has(p) || terms.slice(0, termIndex).some((t) => t.courses.some((c) => c.courseCode === p)));
-  // Only courses that can be added to the selected term are listed: offered in its season, prerequisites met in earlier
+  // Only courses that can be added to the selected term are listed: a published offering in that term, its season, prerequisites met in earlier
   // terms, and within the term's credit limit.
   const bank = sortByCourseCode([...exitCourses, ...remaining]).filter((c) =>
     !plannedCodes.has(c.courseCode)
+    && publishedInActiveTerm.has(String(c._id))
     && offeredIn(c)
     && prereqsMet(c, activeIndex, plannedTerms)
     && activeCredits + (c.creditHours || 0) <= limit);
@@ -261,7 +280,7 @@ export default function AdvisorGraduationPlanPage() {
     const used = new Set(plannedTerms.map((t) => t.termName));
     const next = termOptions.find((t) => !used.has(t));
     if (!next) {
-      showError('The next three terms are already part of this plan.', 'Limit reached');
+      showError('This term and the next two are already part of this plan.', 'Limit reached');
       return;
     }
     setPlannedTerms(sortTerms([...plannedTerms, { termName: next, courses: [] }]));
@@ -392,21 +411,6 @@ export default function AdvisorGraduationPlanPage() {
     }
   };
 
-  const deletePlan = async () => {
-    setSaving(true);
-    try {
-      await advisorService.deleteGraduationPlan(plan._id);
-      setBaseline(signatureOf(plannedTerms));
-      setConfirm(null);
-      showSuccess(`The draft plan of ${name} was deleted.`, 'Plan deleted');
-      navigate('/advisor/graduation-plans');
-    } catch (err) {
-      setConfirm(null);
-      failed(err, 'Delete failed', 'The plan could not be deleted.');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const saveAndLeave = async () => {
     setLeaveBack(null);
@@ -474,25 +478,34 @@ export default function AdvisorGraduationPlanPage() {
         }]),
   ];
 
-  const bankColumns = [
+  // One list of the student's current and remaining courses. Current courses (in progress this term) come first, read
+  // "(in progress)" after the name and have no add icon; remaining courses are the ones that can go into the selected
+  // term. A plan that is no longer a draft lists only the current courses.
+  const courseListRows = [
+    ...sortByCourseCode(currentCourses).map((c) => ({ ...c, _id: `current-${c.courseCode}`, isCurrent: true })),
+    ...(isReadOnly ? [] : bank),
+  ];
+  const courseListColumns = [
     { key: 'courseCode', title: 'Course', nowrap: true, width: share(COL.course) },
-    { key: 'courseName', title: 'Name', width: share(COL.name) },
+    { key: 'courseName', title: 'Name', width: share(COL.name), render: (value, row) => `${value || '—'}${row.isCurrent ? ' (in progress)' : ''}` },
     { key: 'courseType', title: 'Course Type', nowrap: true, width: share(COL.type), render: (value) => TYPE_LABELS[value] || value || '—' },
     { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: share(COL.hours), render: (value) => `${value || 0} hrs` },
-    {
-      key: 'actions',
-      title: 'Actions',
-      nowrap: true,
-      align: 'center',
-      width: share(COL.actions),
-      render: (_, course) => (
-        <div className="grad-plans__row-actions">
-          <button type="button" className="icon-btn" title={`Add to ${activeTerm.termName}`} aria-label={`Add ${course.courseCode} to ${activeTerm.termName}`} onClick={() => addCourse(course)}>
-            <PlusIcon />
-          </button>
-        </div>
-      ),
-    },
+    ...(isReadOnly
+      ? []
+      : [{
+          key: 'actions',
+          title: 'Actions',
+          nowrap: true,
+          align: 'center',
+          width: share(COL.actions),
+          render: (_, course) => (course.isCurrent ? null : (
+            <div className="grad-plans__row-actions">
+              <button type="button" className="icon-btn" title={`Add to ${activeTerm.termName}`} aria-label={`Add ${course.courseCode} to ${activeTerm.termName}`} onClick={() => addCourse(course)}>
+                <PlusIcon />
+              </button>
+            </div>
+          )),
+        }]),
   ];
 
   // Req. 108, 109: where each exit-exam request stands. The table appears only under the term that holds its course,
@@ -525,6 +538,11 @@ export default function AdvisorGraduationPlanPage() {
 
   return (
     <section className="acct-page">
+      {advisingDeadline.passed && (
+        <DeadlineNotice>
+          {`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. Graduation plans can no longer be created or changed.`}
+        </DeadlineNotice>
+      )}
       <article className="acct-card">
         <div className="acct-identity acct-identity--in-card">
           <div className="acct-identity__avatar" aria-hidden="true">{getInitials(name)}</div>
@@ -536,11 +554,6 @@ export default function AdvisorGraduationPlanPage() {
                 {isReadOnly && <StatusText tone={TONES[shown.tone] || 'muted'}>{shown.label}</StatusText>}
                 {!isReadOnly && (
                   <>
-                    {plan && (
-                      <button type="button" className="slot-request__btn grad-plan__delete" disabled={saving} onClick={() => setConfirm('delete')}>
-                        Delete Draft
-                      </button>
-                    )}
                     <button type="button" className="slot-request__btn slot-request__btn--outline" disabled={saving} onClick={saveDraft}>Save Draft</button>
                     <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving || !recordsLoaded} onClick={askToSubmit}>Submit Plan</button>
                   </>
@@ -627,7 +640,7 @@ export default function AdvisorGraduationPlanPage() {
                   columns={mappedColumns}
                   data={sortByCourseCode(activeTerm.courses)}
                   keyField="courseId"
-                  emptyMessage={isReadOnly ? 'No courses in this term.' : 'No courses in this term yet. Add them from the remaining courses below.'}
+                  emptyMessage={isReadOnly ? 'No courses in this term.' : 'No courses in this term yet. Add them from the list below.'}
                 />
               </div>
 
@@ -640,21 +653,26 @@ export default function AdvisorGraduationPlanPage() {
                 </div>
               )}
 
-              {!isReadOnly && (
-                <>
-                  <hr className="grad-plan__rule" />
-                  <div className="grad-plan__section">
-                    <div className="grad-plan__bank">
-                      <Table
-                        columns={bankColumns}
-                        data={bank}
-                        keyField="_id"
-                        emptyMessage={!recordsLoaded ? 'Loading remaining courses…' : 'No course can be added to this term: the rest are planned, not offered in this season, waiting for a prerequisite, or over the credit limit.'}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
+              <hr className="grad-plan__rule" />
+              <div className="grad-plan__section">
+                <div className="grad-plan__head">
+                  <h4>{isReadOnly ? 'Current courses' : 'Courses'}</h4>
+                </div>
+                <div className="grad-plan__bank">
+                  <Table
+                    columns={courseListColumns}
+                    data={courseListRows}
+                    keyField="_id"
+                    emptyMessage={
+                      !recordsLoaded
+                        ? 'Loading courses…'
+                        : isReadOnly
+                          ? 'This student has no courses in progress this term.'
+                          : 'No course is in progress, and none can be added to this term: the rest are planned, have no published offering in this term, are not offered in this season, waiting for a prerequisite, or over the credit limit.'
+                    }
+                  />
+                </div>
+              </div>
             </>
           )}
         </div>
@@ -703,19 +721,6 @@ export default function AdvisorGraduationPlanPage() {
           busy={saving}
           onCancel={() => setConfirm(null)}
           onConfirm={submitPlan}
-        />
-      )}
-      {confirm === 'delete' && (
-        <ConfirmDialog
-          idPrefix="plan-delete"
-          eyebrow="Graduation Plan"
-          title="Delete this draft plan?"
-          description={`The draft graduation plan of ${name} will be permanently removed. This cannot be undone.`}
-          tone="danger"
-          confirmLabel={saving ? 'Deleting…' : 'Delete Plan'}
-          busy={saving}
-          onCancel={() => setConfirm(null)}
-          onConfirm={deletePlan}
         />
       )}
     </section>

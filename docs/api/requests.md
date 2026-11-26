@@ -16,7 +16,8 @@ Statuses: `Pending`, `Approved`, `Rejected`, `Withdrawn`. A pending request is r
 
 ### `GET /advising-requests` (ADVISOR, COORDINATOR, Req. 43-45)
 Requests of **advising** students. An advisor sees only their assigned students; a coordinator sees all.
-- **Query** (all optional, combinable): `query` (student ID, student name or course code), `status`, `advisor` (an advisor id or `me`), `course` (course code, exact), `date` (submission day, `YYYY-MM-DD`).
+- **Query** (all optional, combinable): `query` (student ID, student name or course code), `status`, `advisor` (an advisor id or `me`), `course` (course code, exact), `date` (submission day, `YYYY-MM-DD`). Search text and course are matched literally (special characters have no pattern meaning); an invalid advisor id returns an empty list.
+- **Performance**: the rows come from one aggregation query (request, student, advisor and names). The advising-deadline check (expiring pending requests) does not delay the list: it is started in the background at most once a minute, besides the scheduler that runs it every 15 minutes, so a request may still show `Pending` for a few seconds right after a deadline. Opening or deciding a request runs the check first and waits for it.
 - **Returns**: `200` array of `{ _id, studentId, studentName, advisorName, courseCode, componentType, currentGroup, preferenceNote, status, advisorResponse, submittedAt }`, newest first.
 
 ### `GET /advising-requests/:id` (ADVISOR, COORDINATOR, Req. 46)
@@ -27,7 +28,7 @@ Details of one request with the student's current slot and the alternative slots
 ### `POST /advising-requests/:id/decision` (ADVISOR, COORDINATOR, Req. 47-48)
 - **Body**: `{ "decision": "approve" | "reject", "responseNote": "optional", "replacementSlotId": "required to approve" }`.
 - **Reject**: status `Rejected`, the note is stored, the schedule is unchanged. If it was the student's last pending request, the workflow status returns to `Ready for Student Review`.
-- **Approve**: the replacement slot must be of the same component type, belong to a published offering, have a free seat and not clash with the schedule. The seat of the new slot is reserved atomically, the seat of the slot being left is released, the schedule (draft or processed) is updated and the previous slot is recorded. The student is notified either way.
+- **Approve**: the replacement slot must be of the same component type, belong to a published offering, have a free seat and not clash with the schedule. The seat of the new slot is reserved atomically, the seat of the slot being left is released, the schedule (draft or processed) is updated and the previous slot is recorded. The student is notified either way. In the request details, `currentSlot` of an approved request is that previous slot: its group, day, time and room are the recorded ones, while `maxCapacity`, `assignedCount` and `remainingCapacity` are read from the slot as it is now (the recorded numbers are used only if the slot has since been deleted).
 - **Errors**: `400` invalid decision, missing replacement, wrong type, unpublished offering, clash, or the request is not pending; `403` advisor not assigned to the student; `404` request, schedule or slot not found; `409` the replacement slot is full.
 
 ### `GET /` (COORDINATOR)
@@ -37,7 +38,7 @@ Pending slot-change requests with the student's name (used by the coordinator's 
 
 ## Mandatory-course removal requests (`/api/mandatory-courses`)
 
-Statuses: `PENDING`, `APPROVED`, `REJECTED`. All routes are COORDINATOR only. An approved removal that was undone (`POST /api/advisors/students/:studentIdentifier/restore-mandatory-course`, see [advisors.md](advisors.md)) keeps `APPROVED` and has `restoredAt`/`restoredBy` set; it no longer removes the course. A coordinator can also remove a course directly with `POST /api/advisors/students/:studentIdentifier/remove-mandatory-course`; that removal is stored here as an approved request (`metadata.source: "COORDINATOR_DIRECT"` when no advisor request existed).
+Statuses: `PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`. All routes are COORDINATOR only. **Expiry (Req. 16, 17)**: a request does not name a term, so every `PENDING` request submitted before the latest advising deadline that has passed becomes `EXPIRED` (response note "Expired: advising deadline passed") and the student's workflow status is recalculated (`services/removalRequestExpiryService.js`; 15 seconds after start and every 15 minutes, and before the list, the details, a decision and the advisor's mandatory candidates are read). The course stays mandatory. An approved removal that was undone (`POST /api/advisors/students/:studentIdentifier/restore-mandatory-course`, see [advisors.md](advisors.md)) keeps `APPROVED` and has `restoredAt`/`restoredBy` set; it no longer removes the course. A coordinator can also remove a course directly with `POST /api/advisors/students/:studentIdentifier/remove-mandatory-course`; that removal is stored here as an approved request (`metadata.source: "COORDINATOR_DIRECT"` when no advisor request existed).
 
 ### `GET /requests` (Req. 65-67)
 List with search and filters.
@@ -49,6 +50,6 @@ One request with the student (`studentId`, `fullName`, `gucEmail`, `faculty`, `m
 
 ### `PATCH /requests/:id/respond` (Req. 69)
 - **Body**: `{ "status": "APPROVED" | "REJECTED", "note": "required" }`.
-- **Rules**: the note is required; only a `PENDING` request can be decided.
+- **Rules**: the note is required; only a `PENDING` request can be decided (an expired one answers `400`).
 - **Effect**: the decision, note, time and coordinator are stored and the student's workflow status is recalculated. On approval the course is removed from every draft of the student, the seats of its slots are released, and the course cannot be re-added to a schedule unless the removal is undone.
 - **Errors**: `400` invalid status, missing note or already decided; `404` request not found.

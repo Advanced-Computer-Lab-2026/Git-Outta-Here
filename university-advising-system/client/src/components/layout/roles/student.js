@@ -58,8 +58,7 @@ function getPageTitle(pathname) {
   if (pathname === '/student/preferences') return 'Scheduling Preferences';
   if (pathname === '/student/graduation') return 'Graduation Plan';
   if (pathname === '/student/extra-hours') return 'Extra Hours Financials';
-  if (pathname === '/student/schedule-history') return 'Schedule History';
-  if (/^\/student\/schedule-history\/[^/]+$/.test(pathname)) return 'Schedule History Details';
+  if (pathname === '/student/schedule-history') return 'Slot Change Requests';
   if (/^\/student\/slot-changes\/[^/]+$/.test(pathname)) return 'Slot Change Request Details';
   if (/^\/student\/registered-courses\/[^/]+/.test(pathname)) return 'Registered Course Details';
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';

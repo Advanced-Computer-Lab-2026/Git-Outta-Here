@@ -242,8 +242,9 @@ export default function CalendarSyncPage() {
       title: 'Course',
       render: (value, event) => (
         <>
-          <strong>{value || '—'}</strong>
-          {event.courseName ? ` — ${event.courseName}` : ''}
+          {/* The table already gives the first column its weight; a <strong> here made the code extra heavy. */}
+          {value || '—'}
+          {event.courseName ? <span className="calendar-sync__course-name"> — {event.courseName}</span> : null}
         </>
       ),
     },

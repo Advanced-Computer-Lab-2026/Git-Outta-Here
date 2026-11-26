@@ -10,6 +10,8 @@ import { CloseIcon, CreateIcon } from '../../components/common/Icons/Icons';
 import { FinancialRecordHistory, HistoryIcon } from '../../components/common/ExtraHours/ExtraHoursFinancialsView';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import AdvisorExtraHoursRequestPage from './ExtraHoursRequestPage';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
@@ -93,6 +95,8 @@ export default function AdvisorExtraHoursRequestsPage() {
   const isCreate = searchParams.get('view') === 'create';
   const isHistory = searchParams.get('view') === 'history';
   const { showSuccess, showError } = useToast();
+  // Reqs. 16, 17: after the active term's advising deadline no new petition can be created.
+  const advisingDeadline = useAdvisingDeadline();
 
   const [requests, setRequests] = useState([]);
   const [deadlineByTermId, setDeadlineByTermId] = useState(() => new Map());
@@ -426,6 +430,9 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   return (
     <div className="admin-users">
+      {advisingDeadline.passed && (
+        <DeadlineNotice>{`The advising deadline${advisingDeadline.termName ? ` for ${advisingDeadline.termName}` : ''} has passed. New extra hours requests can no longer be created.`}</DeadlineNotice>
+      )}
       <section className="slot-requests__filters filter-bar" aria-label="Extra credit hours request filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="extra-hours-requests-search">Search</label>
@@ -443,8 +450,9 @@ export default function AdvisorExtraHoursRequestsPage() {
           <button
             type="button"
             className="icon-btn filter-bar__icon-btn"
-            title="Request extra hours"
+            title={advisingDeadline.passed ? 'The advising deadline has passed' : 'Request extra hours'}
             aria-label="Request extra credit hours for a student"
+            disabled={advisingDeadline.passed}
             onClick={() => setSearchParams({ view: 'create' })}
           >
             <CreateIcon />

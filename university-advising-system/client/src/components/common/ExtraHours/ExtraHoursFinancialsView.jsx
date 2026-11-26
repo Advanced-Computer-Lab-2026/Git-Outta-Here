@@ -5,6 +5,7 @@ import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
+import DatePicker from '../DatePicker/DatePicker';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
 import { financialStatus, settlementOptionName } from '../../../utils/extraHoursFormat';
@@ -33,12 +34,13 @@ const STATUS_OPTIONS = [
   { value: 'Refunded', label: 'Refunded' },
 ];
 
-const DATE_OPTIONS = [
-  { value: 'all', label: 'All Time' },
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'Last 7 Days' },
-  { value: 'month', label: 'Last 30 Days' },
-];
+// The calendar day ('YYYY-MM-DD', local time) of a timestamp, to compare with the date picker.
+function localDay(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 // Paid is the only settled-in-full state (green). Waiting states are olive, Failed is danger red,
 // and records that were closed out (Cancelled, Refunded) are grey.
@@ -251,7 +253,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
   const [searchQuery, setSearchQuery] = useSessionState(`${pathname}:search`, '');
   const [settlementOption, setSettlementOption] = useSessionState(`${pathname}:settlementOption`, '');
   const [status, setStatus] = useSessionState(`${pathname}:status`, '');
-  const [dateRange, setDateRange] = useSessionState(`${pathname}:dateRange`, 'all');
+  const [date, setDate] = useSessionState(`${pathname}:date`, '');
 
   // Details page: flagged in the URL (?record=<id>) so the shell's Back
   // button (and the browser's) returns to the records list.
@@ -290,13 +292,13 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
     setDetailTab('record');
   }, [selectedRecordId]);
 
-  const hasFilters = Boolean(searchQuery.trim() || settlementOption || status || dateRange !== 'all');
+  const hasFilters = Boolean(searchQuery.trim() || settlementOption || status || date);
 
   const clearFilters = () => {
     setSearchQuery('');
     setSettlementOption('');
     setStatus('');
-    setDateRange('all');
+    setDate('');
   };
 
   const filteredRecords = useMemo(() => {
@@ -305,12 +307,8 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
       if (settlementOption && rec.settlementOption !== settlementOption) return false;
       if (status && financialStatus(rec) !== status) return false;
 
-      if (dateRange !== 'all') {
-        const diffDays = Math.ceil(Math.abs(new Date() - new Date(relevantDate(rec))) / (1000 * 60 * 60 * 24));
-        if (dateRange === 'today' && diffDays > 1) return false;
-        if (dateRange === 'week' && diffDays > 7) return false;
-        if (dateRange === 'month' && diffDays > 30) return false;
-      }
+      // Only the records of the chosen day.
+      if (date && localDay(relevantDate(rec)) !== date) return false;
 
       if (query) {
         // Req. 99: student ID, request ID, transaction reference or deferred-charge reference.
@@ -325,7 +323,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
 
       return true;
     });
-  }, [records, searchQuery, settlementOption, status, dateRange]);
+  }, [records, searchQuery, settlementOption, status, date]);
 
   const selectedRecord = selectedRecordId
     ? records.find((rec) => rec._id === selectedRecordId) || null
@@ -471,6 +469,15 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
       { label: 'Reference', value: settlementReference(selectedRecord) },
       { label: 'Date', value: formatDate(relevantDate(selectedRecord), true) },
     ];
+    // Req. 102: a cancelled deferred charge is kept, with when, by whom and why.
+    const deferralCancellation = (selectedRecord.refundHistory || []).find((entry) => entry.type === 'DEFERRED_CANCEL');
+    if (deferralCancellation) {
+      fields.push(
+        { label: 'Deferred charge cancelled on', value: formatDate(deferralCancellation.refundedAt, true) },
+        { label: 'Cancelled by', value: deferralCancellation.refundedBy?.fullName },
+        { label: 'Cancellation reason', value: selectedRecord.cancellationReason },
+      );
+    }
 
     return (
       <section className="acct-page">
@@ -645,13 +652,15 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
           selected={settlementOption}
           onChange={setSettlementOption}
         />
-        <Filter
-          className="filter-bar__field filter-bar__field--fixed"
-          label="Date"
-          options={DATE_OPTIONS}
-          selected={dateRange}
-          onChange={setDateRange}
-        />
+        <div className="filter-bar__field filter-bar__field--date">
+          <label htmlFor="extra-hours-financials-date">Date:</label>
+          <DatePicker
+            id="extra-hours-financials-date"
+            ariaLabel="Date"
+            value={date}
+            onChange={setDate}
+          />
+        </div>
         <div className="filter-bar__actions">
           <ExportIconButton
             className="filter-bar__icon-btn"
@@ -683,10 +692,10 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
               <button type="button" aria-label="Remove settlement filter" onClick={() => setSettlementOption('')}>×</button>
             </span>
           )}
-          {dateRange !== 'all' && (
+          {date && (
             <span className="active-filters__chip">
-              Date: {labelOf(DATE_OPTIONS, dateRange)}
-              <button type="button" aria-label="Remove date filter" onClick={() => setDateRange('all')}>×</button>
+              Date: {formatDate(`${date}T00:00:00`)}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
             </span>
           )}
           <button type="button" className="active-filters__clear" onClick={clearFilters}>

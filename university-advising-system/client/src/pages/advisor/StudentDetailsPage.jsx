@@ -4,6 +4,7 @@ import { advisorService } from '../../services/advisorService';
 import { studentService } from '../../services/studentService';
 import { scheduleService } from '../../services/scheduleService';
 import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
+import PendingScheduleCard, { staffPendingSchedule } from '../../components/schedule/PendingScheduleCard';
 import { workflowStatusTone } from '../../components/common/StatusText/StatusText';
 import { useActiveTermName } from '../../components/common/ProfileView/AccountProfileView';
 import '../../components/common/ProfileView/AccountProfileView.css';
@@ -74,6 +75,7 @@ export default function StudentDetailsPage() {
 
   const [student, setStudent] = useState(null);
   const [schedule, setSchedule] = useState(null);
+  const [scheduleError, setScheduleError] = useState(''); // why no schedule came back
   const [advisingStatus, setAdvisingStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -84,6 +86,7 @@ export default function StudentDetailsPage() {
     setLoading(true);
     setError('');
     setSchedule(null);
+    setScheduleError('');
     setAdvisingStatus(null);
     setActiveTab(0);
 
@@ -100,8 +103,11 @@ export default function StudentDetailsPage() {
         try {
           const response = await scheduleService.getWeeklySchedule(data.studentId || id);
           if (isCurrent) setSchedule(response.data || response);
-        } catch {
-          if (isCurrent) setSchedule(null);
+        } catch (err) {
+          if (isCurrent) {
+            setSchedule(null);
+            setScheduleError(err.response?.data?.message || err.message || '');
+          }
         }
       })
       .catch((err) => {
@@ -189,6 +195,18 @@ export default function StudentDetailsPage() {
   const currentSection = sections[currentTab];
   const scheduleTitle = scheduleCardTitle({ status: scheduleState, term: termName, studyGroup: schedule?.studyGroup });
 
+  const recordsButton = (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Open academic records"
+      title="Academic records"
+      onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
+    >
+      <RecordsIcon/>
+    </button>
+  );
+
   return (
     <section className="acct-page">
       <article className="acct-card">
@@ -236,32 +254,22 @@ export default function StudentDetailsPage() {
         </div>
       </article>
 
-      {/* Always shown, so the academic records stay one click away before a schedule exists. */}
-      {(
-        <div className="admin-schedule acct-schedule">
+      {/* Always shown, so the academic records icon stays while the schedule is a draft or not created. */}
+      <div className="admin-schedule acct-schedule">
+        {hasStartedSchedule ? (
           <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Weekly calendar">
             <div className="admin-student-details__schedule-head">
               <div className="admin-student-details__schedule-title">
-                <h3 className="admin-schedule__calendar-title">{hasStartedSchedule ? scheduleTitle : `${termName || 'Schedule'} · Not started`}</h3>
+                <h3 className="admin-schedule__calendar-title">{scheduleTitle}</h3>
               </div>
-              <div className="admin-student-details__schedule-actions">
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Open academic records"
-                  title="Academic records"
-                  onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentKey)}/academic-records`)}
-                >
-                  <RecordsIcon/>
-                </button>
-              </div>
+              <div className="admin-student-details__schedule-actions">{recordsButton}</div>
             </div>
-            {hasStartedSchedule
-              ? <ScheduleGrid slots={schedule?.slots || []} />
-              : <p className="admin-schedule__state">No schedule has been started for this student yet.</p>}
+            <ScheduleGrid slots={schedule?.slots || []} />
           </section>
-        </div>
-      )}
+        ) : (
+          <PendingScheduleCard {...staffPendingSchedule(student.workflowStatus, scheduleError)} actions={recordsButton} />
+        )}
+      </div>
     </section>
   );
 }

@@ -134,7 +134,7 @@ The central utility for sending transactional emails (Invitations, OTPs, etc.) v
 ### 5. Core Infrastructure
 - **`config/db.js`**: MongoDB connection logic. After connecting it runs `CourseSlot.syncIndexes()` to drop the old one-slot-per-group unique index from older databases.
 - **`config/env.js`**: Environment variable management (JWT secrets, port, Google OAuth client for Req. 116, university timezone, etc.).
-- **`middleware/authMiddleware.js`**: JWT verification, active-account check (401 when the user is deactivated or deleted) and user attachment to `req.user`. `middleware/assignedAdvisorMiddleware.js` limits an Advisor to the drafts of their own students on the draft write routes.
+- **`middleware/authMiddleware.js`**: JWT verification, active-account check (401 when the user is deactivated or deleted) and user attachment to `req.user`. `middleware/assignedAdvisorMiddleware.js` limits an Advisor to the drafts of their own students on the draft write routes. `middleware/advisingDeadlineMiddleware.js` refuses those routes (`400`) once the term's advising deadline has passed.
 - **`middleware/roleMiddleware.js`**: Role-based access control (RBAC) for specific endpoints.
 - **`middleware/errorMiddleware.js`**: Centralized error handling that formats `httpError` responses.
 - **`utils/response.js`**: Standardizes `successResponse` and `errorResponse` formats.

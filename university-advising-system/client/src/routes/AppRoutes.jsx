@@ -22,7 +22,6 @@ import ProfilePage from '../pages/student/ProfilePage';
 import CoursesPage from '../pages/student/CoursesPage';
 import TranscriptPage from '../pages/student/TranscriptPage';
 import GraduationPage from '../pages/student/GraduationPage';
-import StudentRequestsPage from '../pages/student/RequestsPage';
 import PreferencesPage from '../pages/student/PreferencesPage';
 import CalendarSyncPage from '../pages/student/CalendarSyncPage';
 import StudentFinancialHub from '../pages/student/StudentFinancialHub';
@@ -115,7 +114,8 @@ export default function AppRoutes() {
           <Route path="/student/academic-records" element={<StudentLayout><StudentAcademicRecordsView studentId="me" /></StudentLayout>} />
           <Route path="/student/schedule" element={<StudentLayout><WeeklySchedule /></StudentLayout>} />
           <Route path="/student/schedule-history" element={<StudentLayout><StudentScheduleHistoryPage /></StudentLayout>} />
-          <Route path="/student/schedule-history/:activityId" element={<StudentLayout><ScheduleActivityDetails studentView /></StudentLayout>} />
+          {/* Processing and reopening entries are for the Coordinator and Administrator only (Req. 123). */}
+          <Route path="/student/schedule-history/:activityId" element={<Navigate to="/student/schedule-history" replace />} />
           <Route path="/student/slot-changes/:requestId" element={<StudentLayout><StudentSlotChangeDetailsPage /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
           <Route path="/student/swaps/request" element={<StudentLayout><StudentRequestSwap /></StudentLayout>} />
@@ -124,7 +124,8 @@ export default function AppRoutes() {
           <Route path="/student/registered-courses/:courseCode/slots" element={<StudentLayout><StudentRegisteredCourseSlots /></StudentLayout>} />
           <Route path="/student/transcript" element={<StudentLayout><TranscriptPage /></StudentLayout>} />
           <Route path="/student/graduation" element={<StudentLayout><GraduationPage /></StudentLayout>} />
-          <Route path="/student/requests" element={<StudentLayout><StudentRequestsPage /></StudentLayout>} />
+          {/* The old Requests page was removed: slot change requests are on Schedule History, swaps on the Swaps page. */}
+          <Route path="/student/requests" element={<Navigate to="/student/schedule-history" replace />} />
           <Route path="/student/preferences" element={<StudentLayout><PreferencesPage /></StudentLayout>} />
           <Route path="/student/calendar" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />
           <Route path="/student/calendar/callback" element={<StudentLayout><CalendarSyncPage /></StudentLayout>} />

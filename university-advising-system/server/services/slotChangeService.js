@@ -176,6 +176,23 @@ async function expirePastDeadlineRequests(now = new Date()) {
   return result.modifiedCount ?? result.nModified ?? 0;
 }
 
+// The request list must not wait for the deadline check (it costs several database round trips), so the list only
+// starts it in the background, at most once a minute. The scheduler below also runs it, and opening or deciding a
+// request still awaits it, so an expired request can never be decided.
+const LIST_EXPIRATION_THROTTLE_MS = 60 * 1000;
+let lastListExpirationAt = 0;
+
+/** Returns the running check (a promise), or null when one was started less than a minute ago. */
+function expirePastDeadlineRequestsInBackground(now = Date.now()) {
+  if (now - lastListExpirationAt < LIST_EXPIRATION_THROTTLE_MS) return null;
+  lastListExpirationAt = now;
+  return expirePastDeadlineRequests().catch((error) => {
+    lastListExpirationAt = 0; // try again on the next list request
+    console.error('[slotChangeRequest] Expiration run failed:', error.message);
+    return 0;
+  });
+}
+
 function startExpirationScheduler() {
   if (process.env.NODE_ENV === 'test' || expirationIntervalHandle) return;
 
@@ -323,6 +340,21 @@ const getRequestDetails = async (requestId, actor) => {
   // All candidate slots of the same course+component in the term.
   const candidates = [];
   let currentSlotInfo = null;
+
+  // The saved previous slot keeps what the student left (group, day, time, room). Its seats are read from the slot as
+  // it is now: the saved count was taken before the student's seat was freed, and other students move after that.
+  // A slot deleted since then falls back to the saved numbers.
+  if (originalCourseSlot && request.previousSlot?.slotId) {
+    const liveSlot = sameOfferingSlots.find((slot) => String(slot._id) === String(originalCourseSlot._id))
+      || await CourseSlot.findById(originalCourseSlot._id).lean();
+    if (liveSlot) {
+      originalCourseSlot = {
+        ...originalCourseSlot,
+        maxCapacity: liveSlot.maxCapacity,
+        assignedCount: liveSlot.assignedCount,
+      };
+    }
+  }
 
   if (originalCourseSlot) {
     currentSlotInfo = {
@@ -646,4 +678,11 @@ const decideRequest = async (requestId, decision, responseNote, replacementSlotI
   };
 };
 
-module.exports = { getRequestDetails, decideRequest, expirePastDeadlineRequests, startExpirationScheduler, stopExpirationScheduler };
+module.exports = {
+  getRequestDetails,
+  decideRequest,
+  expirePastDeadlineRequests,
+  expirePastDeadlineRequestsInBackground,
+  startExpirationScheduler,
+  stopExpirationScheduler,
+};

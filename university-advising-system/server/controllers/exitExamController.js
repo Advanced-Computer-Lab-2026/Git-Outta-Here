@@ -6,6 +6,7 @@ const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const AcademicRecord = require('../models/AcademicRecord');
 const { successResponse, errorResponse } = require('../utils/response');
+const { AdvisorScopeError, requireAdvisor, assignedStudentIds, isAssigned } = require('../utils/advisorScope');
 // Req. 117 — exit-exam decision notification
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
@@ -15,9 +16,16 @@ const notificationTemplates = require('../services/notificationTemplates');
 exports.getAllExitExamRequests = async (req, res, next) => {
   try {
     const filter = {};
+    // An Advisor sees the requests of the advising students currently assigned to them; a Coordinator sees all.
     if (req.user.role === 'ADVISOR') {
-      const advisor = await Advisor.findOne({ user: req.user.id });
-      if (advisor) filter.advisor = advisor._id;
+      let advisor;
+      try {
+        advisor = await requireAdvisor(req.user);
+      } catch (err) {
+        if (err instanceof AdvisorScopeError) return errorResponse(res, err.message, err.statusCode);
+        throw err;
+      }
+      filter.student = { $in: await assignedStudentIds(advisor._id) };
     }
 
     const requests = await ExitExamRequest.find(filter)
@@ -55,6 +63,9 @@ exports.createExitExamRequest = async (req, res, next) => {
 
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
+    if (!(await isAssigned(advisor._id, student))) {
+      return errorResponse(res, 'You can only request an exit exam for students assigned to you', 403);
+    }
 
     const course = await Course.findById(courseId);
     if (!course) return errorResponse(res, 'Course not found', 404);

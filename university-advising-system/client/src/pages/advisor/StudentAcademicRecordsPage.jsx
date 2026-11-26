@@ -8,8 +8,36 @@ import DownloadIconButton from '../../components/common/DownloadIconButton/Downl
 import Table from '../../components/common/Table/Table';
 import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import '../administrator/adminUsers.css';
+import '../../components/common/ProfileView/AccountProfileView.css';
 import './StudentAcademicRecordsPage.css';
 import { showGpa } from '../../utils/formatUtils';
+
+const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
+
+// The student at a glance, in the same card and field style as the profile page.
+function StudentSummaryCard({ summary }) {
+  const fields = [
+    { label: 'Advisor', value: summary.advisor === 'Unassigned' ? 'Not assigned' : summary.advisor },
+    { label: 'Major', value: MAJOR_LABELS[summary.major] || summary.major },
+    { label: 'Cumulative GPA', value: showGpa(summary.cumulativeGPA ?? summary.gpa) },
+    { label: 'Completed hours', value: summary.completedHours != null ? `${summary.completedHours} hrs` : null },
+    { label: 'Current semester', value: summary.currentSemester != null ? `Semester ${summary.currentSemester}` : null },
+  ];
+  return (
+    <section className="acct-page" aria-label="Student summary">
+      <div className="acct-card">
+        <dl className="acct-panel acct-grid">
+          {fields.map((field) => (
+            <div key={field.label} className="acct-field">
+              <dt className="acct-label">{field.label}</dt>
+              <dd className="acct-value">{field.value ?? '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
 
 function toYearKey(y) {
   return String(y || '').replace(/\//g, '-');
@@ -228,6 +256,8 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
               />
             </div>
           </div>
+
+          {summary && <StudentSummaryCard summary={summary} />}
 
           {historyTab === 'completed' ? (
             <>
