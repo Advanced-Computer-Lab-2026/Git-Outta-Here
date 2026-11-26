@@ -65,22 +65,79 @@ describe('Req 71 / 72: add and remove non-mandatory courses', () => {
     await reset();
   });
 
-  test('TC-414: with approved extra hours the same course is accepted', async () => {
-    const list = await eligible();
-    const filler = (await model('Course').find({ status: 'ACTIVE' }).limit(3)).map((c) => ({ course: c._id, courseCode: c.courseCode, courseName: c.courseName, creditHours: 9 }));
-    await reset(filler);
+  // Extra hours count only once paid or deferred, and only for the courses of that request.
+  const extraHoursFor = async (course, settlementStatus) => {
     const student = await model('Student').findOne({ studentId: STUDENT });
     const advisor = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     const term = await model('AcademicTerm').findOne({ name: 'Winter 2026' });
-    const extra = await model('ExtraHoursRequest').create({
-      student: student._id, advisor: advisor._id, term: term._id, requestedCreditHours: 12, status: 'APPROVED',
-      courses: [{ course: filler[0].course, courseCode: filler[0].courseCode, courseName: filler[0].courseName, creditHours: 12, isRepeated: false }],
-      itemizedCost: { totalHours: 12, subtotals: [{ courseCode: filler[0].courseCode, creditHours: 12, pricePerHour: 800, subtotal: 9600 }], totalCost: 9600 },
+    const hours = course.creditHours || 4;
+    return model('ExtraHoursRequest').create({
+      student: student._id, advisor: advisor._id, term: term._id, requestedCreditHours: hours, status: 'APPROVED', settlementStatus,
+      courses: [{ course: course._id || course.course, courseCode: course.courseCode, courseName: course.courseName, creditHours: hours, isRepeated: false }],
+      itemizedCost: { totalHours: hours, subtotals: [{ courseCode: course.courseCode, creditHours: hours, pricePerHour: 800, subtotal: hours * 800 }], totalCost: hours * 800 },
     });
-    const res = await add(list[0].courseCode);
-    expect(res.status).toBe(201);
-    await model('ExtraHoursRequest').deleteOne({ _id: extra._id });
-    await reset();
+  };
+  const fullAllowance = async () => {
+    const filler = (await model('Course').find({ status: 'ACTIVE' }).limit(3)).map((c) => ({ course: c._id, courseCode: c.courseCode, courseName: c.courseName, creditHours: 9 }));
+    await reset(filler);
+  };
+
+  test('TC-414: with paid extra hours for that course, the course is accepted', async () => {
+    const list = await eligible();
+    await fullAllowance();
+    const course = await model('Course').findOne({ courseCode: list[0].courseCode });
+    const extra = await extraHoursFor(course, 'Paid');
+    try {
+      expect((await add(list[0].courseCode)).status).toBe(201);
+    } finally {
+      await model('ExtraHoursRequest').deleteOne({ _id: extra._id });
+      await reset();
+    }
+  });
+
+  test('approved extra hours that are not paid or deferred yet do not raise the limit', async () => {
+    const list = await eligible();
+    await fullAllowance();
+    const course = await model('Course').findOne({ courseCode: list[0].courseCode });
+    const extra = await extraHoursFor(course, 'Awaiting Payment Choice');
+    try {
+      expect((await add(list[0].courseCode)).status).toBe(400);
+    } finally {
+      await model('ExtraHoursRequest').deleteOne({ _id: extra._id });
+      await reset();
+    }
+  });
+
+  test('validation flags courses not paid for that only fit by using the extra hours', async () => {
+    const list = await eligible();
+    const paidFor = await model('Course').findOne({ courseCode: list[1].courseCode });
+    const extra = await extraHoursFor({ ...paidFor.toObject(), creditHours: 40 }, 'Paid');
+    const filler = (await model('Course').find({ status: 'ACTIVE', courseCode: { $ne: paidFor.courseCode } }).limit(4)).map((c) => ({ course: c._id, courseCode: c.courseCode, courseName: c.courseName, creditHours: 10 }));
+    await reset(filler);
+    try {
+      const res = await api.get(`/api/advisors/students/${STUDENT}/draft/validate?term=Winter 2026`, mina);
+      const issues = JSON.stringify(res.body);
+      expect(issues).toMatch(/EXTRA_HOURS_NOT_FOR_COURSE/);
+      expect(issues).not.toMatch(/CREDIT_HOURS_EXCEEDED/);
+    } finally {
+      await model('ExtraHoursRequest').deleteOne({ _id: extra._id });
+      await reset();
+    }
+  });
+
+  test('paid extra hours cannot be used for a course other than the one paid for', async () => {
+    const list = await eligible();
+    await fullAllowance();
+    const paidFor = await model('Course').findOne({ courseCode: list[1].courseCode });
+    const extra = await extraHoursFor({ ...paidFor.toObject(), creditHours: 12 }, 'Paid');
+    try {
+      const res = await add(list[0].courseCode);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/only for the courses paid for/);
+    } finally {
+      await model('ExtraHoursRequest').deleteOne({ _id: extra._id });
+      await reset();
+    }
   });
 
   test('TC-427: a course whose offering is unpublished cannot be added', async () => {

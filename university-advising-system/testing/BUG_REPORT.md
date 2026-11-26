@@ -8,7 +8,7 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
 | High | 13 | 13 |
-| Medium | 25 | 25 |
+| Medium | 26 | 26 |
 | Low | 7 | 7 |
 
 ## Bugs and fixes
@@ -67,6 +67,7 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-050 | Payments | 91 | TC-491, TC-492, TC-493 | The sandbox card payment never checked the expiry date or CVV: any value, or none, was accepted. | Medium | The server checks expiry (`MM/YY`, not past) and a 3-digit CVV before the sandbox charge (`400`, not stored, request not marked `Failed`); `Payment.jsx` applies the same rules with messages under the fields. |
 | BUG-051 | Extra-hours refunds | 102 | TC-180, TC-309 | `refundOrCancel` checked that a request was not yet refunded, then credited the wallet in separate saves. Two refunds sent at the same moment could both pass the check and credit the wallet twice, and a crash part-way could leave the money, schedules and hours out of step. | High | The reversal runs in one MongoDB transaction (like `payRequest`): the settlement change is conditional on the state read before (`Paid` or `Deferred to Next Installment`) and records `refundHistory` in the same update; the wallet is credited with `$inc`; the ledger entry, deferred-charge cancellation, schedule removals and hours revocation commit with it. The losing call answers 400. |
 | BUG-052 | Extra-hours refunds | 102 | - | A paid refund for a student with no wallet logged an error, credited nothing, and still marked the request `Refunded` and notified the student, so it could never be retried. | Medium | The wallet is checked before anything changes; without one the call answers 409 and the request stays `Paid`, so it can be retried once the wallet exists. |
+| BUG-053 | Extra-hours refunds | 102 | TC-178, TC-307 | The refund looked up the student's draft and processed schedule without a term, so with schedules in two terms it could remove the courses from the wrong one. It also left the courses in the draft's saved copy, which the administrator's read-only view shows. | Medium | The schedules are matched by the request's term (name or id), and the courses are removed from `savedCopy` too. |
 
 ## Access-control hardening done afterwards
 
@@ -82,6 +83,7 @@ While documenting every route, endpoints that were unused by the client and open
 - A card payment (`GATEWAY`) needs `expiry` (`MM/YY`) and a 3-digit `cvv` in the body (BUG-050).
 - Wallet payments use a MongoDB transaction, so the database must be a replica set (Atlas is; a local standalone `mongod` is not) (BUG-049).
 - Extra-hours refunds need a prior cancel (BUG-026); the client flow that cancels first is unchanged.
+- Extra hours raise the credit limit only once the request is paid or deferred (an approved request awaiting payment no longer does), and only for that request's courses: the other courses must fit in the normal allowance (`400` on add, `EXTRA_HOURS_NOT_FOR_COURSE` in validation). Paid or deferred courses are added to the term's draft automatically (`fromExtraHours`), the advisor is notified (asked to reopen a processed schedule), and they cannot be removed from the draft except through the refund. TC-414 was rewritten for this rule.
 - `scripts/migrateStatuses.js` (stored statuses -> requirement values) has still not been run against any real database.
 - A second removal request for a course that already has a `PENDING` request answers 409 (BUG-038).
 - Validation no longer reports mandatory courses left out of the draft (`MISSING_MANDATORY_COURSE` is gone): the advisor chooses how many credit hours the student takes, so they do not block Send for review (TC-480). Adding eligible courses still waits until every mandatory course is added or removed.

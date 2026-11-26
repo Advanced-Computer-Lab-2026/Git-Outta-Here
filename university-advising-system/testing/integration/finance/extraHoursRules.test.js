@@ -248,6 +248,28 @@ describe('Req 98-102: financial records and reversals', () => {
     expect((await model('ExtraHoursRequest').findById(request._id)).refundHistory).toHaveLength(1);
   });
 
+  test('TC-178, TC-307: the refund removes the paid course from the request term\'s draft, saved copy and processed schedule, and leaves other terms alone', async () => {
+    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const [{ course, courseCode }] = request.courses;
+    const student = (await F.studentDoc('64-10001'))._id;
+    const entry = { course, courseCode, creditHours: 1 };
+    const slot = { courseCode, componentType: 'lecture', day: 'Sunday', startTime: '08:30', endTime: '10:00' };
+    const push = { $push: { courses: entry, slots: slot } };
+    await model('DraftSchedule').updateOne({ student, term: 'Winter 2026' }, { ...push, $set: { 'savedCopy.courses': [entry], 'savedCopy.slots': [slot] } }, { upsert: true });
+    await model('DraftSchedule').updateOne({ student, term: 'Spring 2027' }, push, { upsert: true });
+    await model('ProcessedSchedule').updateOne({ student, term: 'Winter 2026' }, { $push: { slots: slot } }, { upsert: true });
+
+    expect((await api.post(`/api/extra-hours/${request._id}/refund`, coordinator, {})).status).toBe(200);
+
+    const draft = await model('DraftSchedule').findOne({ student, term: 'Winter 2026' }).lean();
+    const has = (list) => (list || []).some((x) => x.courseCode === courseCode);
+    expect(has(draft.courses) || has(draft.slots) || has(draft.savedCopy.courses) || has(draft.savedCopy.slots)).toBe(false);
+    expect(has((await model('ProcessedSchedule').findOne({ student, term: 'Winter 2026' }).lean()).slots)).toBe(false);
+    const otherTerm = await model('DraftSchedule').findOne({ student, term: 'Spring 2027' }).lean();
+    expect(has(otherTerm.courses) && has(otherTerm.slots)).toBe(true);
+    await model('DraftSchedule').deleteOne({ student, term: 'Spring 2027' });
+  });
+
   test('a paid refund with no student wallet changes nothing and can be retried once the wallet exists', async () => {
     const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
     const user = (await F.studentDoc('64-10001')).user;

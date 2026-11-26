@@ -10,7 +10,7 @@ Extra credit hours (Req. 83-102): an advisor requests them, the coordinator deci
 
 ## Request lifecycle
 `status`: `PENDING` -> `APPROVED` or `REJECTED`; a pending request can be `WITHDRAWN`, an approved one `CANCELLED`.
-`settlementStatus` (only after approval): `Awaiting Payment Choice` -> `Paid` or `Deferred to Next Installment`; a declined card sets `Failed` (the student may retry or defer); a cancelled unsettled request becomes `Cancelled`; a reversed one `Refunded`.
+`settlementStatus` (only after approval): `Awaiting Payment Choice` -> `Paid` or `Deferred to Next Installment`; a declined card sets `Failed` (the student may retry or defer); a cancelled unsettled request becomes `Cancelled`; a reversed one `Refunded`. Once a request is `Paid` or `Deferred to Next Installment`, its courses are added to the student's draft for the request's term (courses only, marked `fromExtraHours`; slots are still picked in the builder) and the student's advisor gets an `EXTRA_HOURS / PAID` notification to pick the slots. When the schedule is processed, the draft still gets the courses, the processed schedule is not changed, and the notification asks the advisor to reopen the schedule. Without a draft for that term, the courses are added when the draft is created. A failure here is logged and does not undo the payment.
 Price per credit hour: EGP 800 for a new course, EGP 1,000 for a repeated course. The hours become active (`student.approvedExtraHours`, `isApplied: true`) when the request is paid or deferred.
 
 ---
@@ -68,7 +68,7 @@ Withdraws a `PENDING` request (`WITHDRAWN`) or cancels an `APPROVED` one (`CANCE
 
 ### `POST /:id/refund` (COORDINATOR, ADMINISTRATOR, Req. 102)
 Reverses a settled request that was **cancelled**.
-- **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft and processed schedules, the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
+- **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft (including its saved copy, which the administrator's read-only view shows) and processed schedule of the request's term (matched by term name or id; other terms are not touched), the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
 - **Atomic**: the settlement change, the wallet credit and ledger entry (or the deferred-charge cancellation), the schedule removals, the hours and `refundHistory` commit in one MongoDB transaction. The settlement change only succeeds while the request is still `Paid` or `Deferred to Next Installment`, so of two refunds sent at the same moment one succeeds and the other answers `400`. The notification is sent after the commit.
 - **Errors**: `400` not cancelled, unpaid (`Awaiting Payment Choice` or `Failed`) or already reversed (including a refund that lost a race); `409` a paid request whose student has no wallet (nothing is changed, so it can be retried); `404`.
 

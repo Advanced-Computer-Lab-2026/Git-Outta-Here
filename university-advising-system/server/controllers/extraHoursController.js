@@ -442,6 +442,8 @@ exports.refundOrCancel = async (req, res, next) => {
     // refunds sent at the same moment cannot both credit the wallet.
     const reversedStatus = refundType === 'WALLET_REFUND' ? 'Refunded' : 'Cancelled';
     const requestedCourseCodes = request.courses.map(c => c.courseCode);
+    const requestTerm = request.term ? await AcademicTerm.findById(request.term).select('name').lean() : null;
+    const scheduleTermKeys = [request.term && String(request.term), requestTerm?.name].filter(Boolean);
     let reversed;
     const session = await mongoose.startSession();
     try {
@@ -486,16 +488,29 @@ exports.refundOrCancel = async (req, res, next) => {
           );
         }
 
-        // 5. REVOKE THE ACADEMICS (remove the courses from the schedules)
+        // 5. REVOKE THE ACADEMICS (remove the courses from the request term's schedules)
+        // Schedules store the term as its name or its id, so both are matched; a schedule of
+        // another term is never touched.
         if (requestedCourseCodes.length > 0) {
-          const draft = await DraftSchedule.findOne({ student: student._id }).session(session);
+          const scheduleQuery = { student: student._id, term: { $in: scheduleTermKeys } };
+          const draft = await DraftSchedule.findOne(scheduleQuery).session(session);
           if (draft) {
             draft.courses = draft.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
             draft.slots = draft.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+            // The saved copy (what the administrator's read-only view shows) loses the courses too.
+            if (draft.savedCopy?.courses || draft.savedCopy?.slots) {
+              if (draft.savedCopy.courses) {
+                draft.savedCopy.courses = draft.savedCopy.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
+              }
+              if (draft.savedCopy.slots) {
+                draft.savedCopy.slots = draft.savedCopy.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
+              }
+              draft.markModified('savedCopy');
+            }
             await draft.save({ session });
           }
 
-          const processed = await ProcessedSchedule.findOne({ student: student._id }).session(session);
+          const processed = await ProcessedSchedule.findOne(scheduleQuery).session(session);
           if (processed) {
             processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
             await processed.save({ session });
@@ -669,6 +684,7 @@ exports.chooseSettlement = async (req, res, next) => {
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
       await advisingService.refreshWorkflowStatus(student);
+      await addPaidCoursesToDraft(request, student);
 
       // Req. 117 — deferral is a student-facing financial event.
       await notificationService.notifyStudent(
@@ -719,6 +735,28 @@ const validateCardDetails = (expiry, cvv) => {
   }
   if (!/^\d{3}$/.test(String(cvv || '').trim())) return 'Enter the 3-digit CVV on the back of the card.';
   return null;
+};
+
+// Once a request is paid or deferred, its courses go into the student's draft for the request's term
+// (slots are still picked in the builder) and the advisor is told. A processed schedule stays as it is:
+// the advisor is asked to reopen it. A failure here is logged and never undoes the settlement.
+const addPaidCoursesToDraft = async (request, student) => {
+  try {
+    const { added, termName } = await advisingService.syncPurchasedCourses(student._id, request.term);
+    if (added.length === 0) return;
+    const fresh = await Student.findById(student._id).select('studentId workflowStatus').lean();
+    await notificationService.notifyStudentAdvisor(
+      student._id,
+      notificationTemplates.advisorPaidCoursesAdded({
+        studentId: fresh?.studentId,
+        courseCodes: added,
+        term: termName,
+        processed: fresh?.workflowStatus === 'Processed',
+      })
+    );
+  } catch (err) {
+    console.error('[extraHours] Adding paid courses to the draft failed:', err.message);
+  }
 };
 
 // Thrown inside the wallet transaction to abort it with a response for the student.
@@ -843,6 +881,7 @@ exports.payRequest = async (req, res, next) => {
       }
 
       await advisingService.refreshWorkflowStatus(student._id);
+      await addPaidCoursesToDraft(request, student);
 
       // Req. 117 — payment confirmation (wallet).
       await notificationService.notifyStudent(
@@ -935,6 +974,7 @@ exports.payRequest = async (req, res, next) => {
       student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
       await student.save();
       await advisingService.refreshWorkflowStatus(student);
+      await addPaidCoursesToDraft(request, student);
 
       // Req. 117 — payment confirmation (gateway). Only the last four digits are stored.
       await notificationService.notifyStudent(
