@@ -1,11 +1,10 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { requestRef, formatDate, courseLines } from '../../utils/extraHoursFormat';
+import { requestRef, formatDate, courseLines, settlementOptionName } from '../../utils/extraHoursFormat';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import extraHoursService from '../../services/extraHoursService';
-import Payment from '../../components/extraHours/Payment';
 import PaymentReceipt from '../../components/extraHours/PaymentReceipt';
 import ExtraHoursDecisionHistory from '../../components/extraHours/ExtraHoursDecisionHistory';
 import Table from '../../components/common/Table/Table';
@@ -69,7 +68,6 @@ export default function StudentFinancialHub({ mode }) {
   const [searchParams] = useSearchParams();
   const isExtraHours = mode === 'extra-hours' || location.pathname.includes('extra-hours');
   const { user, loading: authLoading } = useAuth();
-  const defaultCardholder = user?.name || user?.fullName || '';
   const studentId = user?.studentId;
 
   // Shared Data States
@@ -80,13 +78,6 @@ export default function StudentFinancialHub({ mode }) {
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState({ requests: false, wallet: false, settlements: false });
   const [walletLoaded, setWalletLoaded] = useState(false);
-  const [persistedCardData, setPersistedCardData] = useState({
-    cardholderName: defaultCardholder,
-    cardNumber: '',
-    expiry: '',
-    cvv: '',
-    selectedMethod: null
-  });
   const [downloadingDetailsPdf, setDownloadingDetailsPdf] = useState(false);
   const [detailsPdfError, setDetailsPdfError] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
@@ -182,19 +173,10 @@ export default function StudentFinancialHub({ mode }) {
     ? "Some of your financial records couldn't be loaded. Check your connection and try again."
     : null;
 
-  // The Pay or Defer page is a real history entry (?pay=<request id>), so the browser Back button
-  // and the top-bar Back button return to the list the student came from.
-  const payId = searchParams.get('pay');
-  const activeRequestToSettle = payId ? requests.find((r) => r._id === payId) || null : null;
-  const openPayment = (req) => navigate(`${location.pathname}?pay=${req._id}`, { state: { fromList: true } });
-  const closePayment = () => {
-    if (location.state?.fromList) navigate(-1);
-    else navigate(location.pathname, { replace: true });
-  };
   // The request details page is also a real history entry (?request=<request id>), so Back returns to the list.
   const detailsId = searchParams.get('request');
   const detailsRequest = detailsId ? requests.find((r) => r._id === detailsId) || null : null;
-  usePageTitleSuffix(detailsRequest ? requestRef(detailsRequest._id) : (activeRequestToSettle ? `Pay or Defer · ${requestRef(activeRequestToSettle._id)}` : ''));
+  usePageTitleSuffix(detailsRequest ? requestRef(detailsRequest._id) : '');
   const openDetails = (req) => {
     setDetailsPdfError(null);
     navigate(`${location.pathname}?request=${req._id}`);
@@ -234,7 +216,7 @@ export default function StudentFinancialHub({ mode }) {
       courses: r.courses || [],
       amount: r.itemizedCost?.totalCost || 0,
       settlementOption: r.settlementOption || (isPaid ? 'WALLET' : 'INSTALLMENT'),
-      settlementOptionLabel: r.settlementOption === 'GATEWAY' ? 'Payment Gateway (Card)' : (r.settlementOption === 'WALLET' ? 'Student Digital Wallet' : 'Next University Installment'),
+      settlementOptionLabel: r.settlementOption === 'GATEWAY' ? 'Card' : (r.settlementOption === 'WALLET' ? 'Student Digital Wallet' : 'Next University Installment'),
       settlementStatus: r.settlementStatus || (isPaid ? 'Paid' : 'Deferred to Next Installment'),
       settlementStatusLabel: isPaid ? 'Paid' : 'Deferred to Next Installment',
       settledAt: isPaid ? r.paymentDetails?.paidAt : r.deferredDetails?.confirmedAt,
@@ -271,8 +253,8 @@ export default function StudentFinancialHub({ mode }) {
       case 'Student Digital Wallet':
         return { color: '#171717', label: 'Student Digital Wallet' };
       case 'GATEWAY':
-      case 'Payment Gateway (Card)':
-        return { color: '#2563EB', label: 'Payment Gateway (Card)' };
+      case 'Card':
+        return { color: '#2563EB', label: 'Card' };
       case 'INSTALLMENT':
       case 'Next University Installment':
         return { color: '#B45309', label: 'Next University Installment' };
@@ -357,10 +339,10 @@ export default function StudentFinancialHub({ mode }) {
       : { title: 'No extra hours requests found.', body: 'When your advisor requests extra hours for you, they appear here.' };
 
   // =========================================================
-  // EXTRA HOURS REQUESTS: list + details (the Pay or Defer page
-  // below still renders through the shared layout).
+  // EXTRA HOURS REQUESTS: list + details (no payment action here).
   // =========================================================
-  if (isExtraHours && !activeRequestToSettle) {
+  // Paying and deferring happen only on Payments (Pay or Defer, /student/awaiting-payments/:id).
+  if (isExtraHours) {
     const receiptModal = activeDocumentModal && (
       <PaymentReceipt
         document={activeDocumentModal}
@@ -435,7 +417,7 @@ export default function StudentFinancialHub({ mode }) {
                   <DetailField label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
                   <DetailField label="Coordinator decision" value={<span className={`acct-status acct-status--${decision.tone}`}>{decision.label}</span>} />
                   <DetailField label="Settlement status" value={<span className={`acct-status acct-status--${SETTLEMENT_TONES[req.settlementStatus] || 'pending'}`}>{settlement}</span>} />
-                  <DetailField label="Settlement option" value={awaiting ? '-' : (titleCase(req.settlementOption) || '-')} />
+                  <DetailField label="Settlement option" value={awaiting ? '-' : (settlementOptionName(req.settlementOption) || '-')} />
                   <DetailField label="Submitted at" value={formatDate(req.createdAt, true)} />
                   {req.status !== 'PENDING' && req.coordinatorResponse && (
                     <>
@@ -490,16 +472,10 @@ export default function StudentFinancialHub({ mode }) {
               )}
             </div>
 
-            {(awaiting || detailsPdfError) && (
+            {/* Paying or deferring happens only on Payments (Awaiting payment tab), not here. */}
+            {detailsPdfError && (
               <div className="student-eh__card-footer">
-                {detailsPdfError && <p className="student-eh__error" role="alert">{detailsPdfError}</p>}
-                <div className="slot-request__actions">
-                  {awaiting && (
-                    <button type="button" className="slot-request__btn slot-request__btn--primary" onClick={() => openPayment(req)}>
-                      Pay / Defer
-                    </button>
-                  )}
-                </div>
+                <p className="student-eh__error" role="alert">{detailsPdfError}</p>
               </div>
             )}
           </article>
@@ -512,20 +488,17 @@ export default function StudentFinancialHub({ mode }) {
     const columns = [
       { key: 'ref', title: 'Request', nowrap: true, width: '14%' },
       { key: 'term', title: 'Term', nowrap: true, width: '16%' },
-      { key: 'courses', title: 'Courses' },
       { key: 'hours', title: 'Hours', nowrap: true, width: '9%' },
       { key: 'amount', title: 'Total Cost', nowrap: true, width: '14%' },
       { key: 'status', title: 'Status', nowrap: true, width: '18%', render: (value) => <StatusText tone={value.tone}>{value.label}</StatusText> },
       { key: 'date', title: 'Submitted', nowrap: true, width: '13%' },
     ];
     const rows = sortedExtraHoursRequests.map((req) => {
-      const lines = courseLines(req);
       const display = getRequestDisplay(req);
       return {
         id: req._id,
         ref: requestRef(req._id),
         term: req.term?.name || 'Current Term',
-        courses: lines.length ? lines.map((line) => line.code).join(', ') : '—',
         hours: Number(req.requestedCreditHours) || 0,
         amount: `EGP ${(req.itemizedCost?.totalCost || 0).toLocaleString()}`,
         status: { label: display.label, tone: LIST_TONES[display.tone] || 'muted' },
@@ -841,44 +814,6 @@ export default function StudentFinancialHub({ mode }) {
             </table>
           </div>
         </div>
-      </div>
-    )}
-
-    {/* ========================================================= */}
-    {/* VIEW 2: EXTRA-HOUR REQUESTS PAGE                          */}
-    {/* ========================================================= */}
-    {isExtraHours && (
-      <div>
-        {activeRequestToSettle ? (
-          <Payment
-            request={activeRequestToSettle}
-            walletBalance={walletBalance}
-            persistedCardData={persistedCardData}
-            onCardDataChange={setPersistedCardData}
-            onBack={() => {
-              closePayment();
-              setPersistedCardData({ cardholderName: defaultCardholder, cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
-              fetchData();
-            }}
-            onSettlementComplete={() => {
-              setPersistedCardData({ cardholderName: defaultCardholder, cardNumber: '', expiry: '', cvv: '', selectedMethod: null });
-              fetchData();
-            }}
-            onViewDocument={(type, ref, amount, term) => {
-              setActiveDocumentModal({
-                type,
-                reference: ref,
-                amount,
-                term,
-                courses: activeRequestToSettle?.courses || [],
-                itemizedCost: activeRequestToSettle?.itemizedCost,
-                requestId: activeRequestToSettle?._id,
-                date: new Date().toLocaleDateString()
-              });
-              setDocModalError(null);
-            }}
-          />
-        ) : null}
       </div>
     )}
 

@@ -82,6 +82,9 @@ describe('Extra Hours Seeded Workflow Tests (Requirements 83–88)', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.requestedCreditHours).toBe(testCourse.creditHours);
     expect(res.body.data.status).toBe('PENDING');
+    // Each requested course keeps its real name, not its code a second time.
+    expect(res.body.data.courses[0].courseCode).toBe(testCourse.courseCode);
+    expect(res.body.data.courses[0].courseName).toBe(testCourse.courseName);
   });
 
   test('TC-150: Req. 83: Advisor fails to request extra hours for a PROBATION student', async () => {
@@ -106,6 +109,24 @@ describe('Extra Hours Seeded Workflow Tests (Requirements 83–88)', () => {
     // Revert standing for subsequent tests
     preseededStudent.academicStanding = 'GOOD_ACADEMIC_STANDING';
     await preseededStudent.save();
+  });
+
+  test('TC-496: Req. 60, 83: The bachelor project (BACH801) cannot be requested as extra hours', async () => {
+    const bachelor = await Course.findOne({ courseCode: 'BACH801' })
+      || await Course.create({ courseCode: 'BACH801', courseName: 'Bachelor Project', creditHours: 8, courseType: 'core', faculty: 'MET', major: 'BOTH', recommendedSemester: [8], offeringSeason: ['Spring'], prerequisites: [], lectureHours: 0, tutorialHours: 0, labHours: 0 });
+
+    const res = await request(app)
+      .post('/api/extra-hours')
+      .set('Authorization', `Bearer ${advisorToken}`)
+      .send({
+        studentId: preseededStudent._id,
+        termId: activeTerm._id,
+        requestedCourses: [{ courseId: bachelor._id, isRepeated: false }],
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/bachelor project/i);
   });
 
   // ==========================================

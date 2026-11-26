@@ -76,7 +76,7 @@ describe('Req 96 and 97 logic, invariants and PDF generation', () => {
     // Box 3
     assert.strictEqual(paidTimeline[2].title, 'Overload Fee Paid & Settled');
     assert.strictEqual(paidTimeline[2].actor?.name, 'Ahmed Mohamed Ali');
-    assert.strictEqual(paidTimeline[2].note, 'Payment completed via Payment Gateway (Card). Reference: PAY-GW-SANDBOX-1794586407317.');
+    assert.strictEqual(paidTimeline[2].note, 'Payment completed via Card. Reference: PAY-GW-SANDBOX-1794586407317.');
     assert.strictEqual(paidTimeline[2].note.includes('3,200'), false, 'Box 3 must NOT repeat tuition amount');
 
     // Box 4

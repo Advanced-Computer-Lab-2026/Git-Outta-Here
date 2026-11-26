@@ -27,6 +27,7 @@ import { sortByCourseCode } from '../../../utils/courseOrder';
 const NO_DRAFT = 'Create the draft first';
 const PROCESSED = 'The schedule is processed. Reopen it first.';
 const UNRESOLVED = 'Add or remove every mandatory course first';
+const PAID = 'Paid with extra hours. Cancel and refund the request to remove it.';
 
 // Course.courseType values (server/models/Course.js).
 const COURSE_TYPE_LABELS = { core: 'Core', elective: 'Elective', huma: 'Humanities' };
@@ -58,6 +59,16 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
 
   const studentName = student?.fullName || student?.user?.fullName || student?.studentId || 'the student';
   const draftCodes = useMemo(() => new Set(draftCourses.map((c) => c.courseCode)), [draftCourses]);
+  // Courses the student paid for (or deferred) as extra hours: the server adds them to the draft, they use
+  // the extra hours, and they leave the draft only through the extra-hours cancel and refund.
+  const paidCodes = useMemo(
+    () => new Set(draftCourses.filter((c) => c.fromExtraHours).map((c) => c.courseCode)),
+    [draftCourses]
+  );
+  const paidHours = useMemo(
+    () => draftCourses.filter((c) => c.fromExtraHours).reduce((sum, c) => sum + (Number(c.creditHours) || 0), 0),
+    [draftCourses]
+  );
   // Req. 60: the project counts for this term only when it is planned for this term.
   const takeProject = Boolean(bachelorEligibility.eligible && bachelorDecision.takeProject && bachelorDecision.projectTerm === term);
 
@@ -125,6 +136,13 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
       return creditHours.bachelorPlanned
         ? `Needs ${hours} credit hours; ${creditHours.remainingHours} left. Request extra hours for it first.`
         : `Needs ${hours} credit hours; ${creditHours.remainingHours} left`;
+    }
+    // The extra hours are only for the paid courses, so any other course fits in the normal allowance.
+    if (!creditHours.bachelorPlanned) {
+      const normalLeft = Math.max(0, creditHours.allowedHours - (creditHours.selectedHours - paidHours));
+      if (hours > normalLeft) {
+        return `Needs ${hours} credit hours; ${normalLeft} left in the normal allowance. The extra hours are only for the courses paid for with them.`;
+      }
     }
     return '';
   };
@@ -200,9 +218,11 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     // An advisor cannot send a second request; a coordinator removing it approves the pending one.
     const blockedByPending = row.group !== 'ELIGIBLE' && pending && !isCoordinator;
     if (blockedByPending) minusTitle = 'A removal request is already pending';
+    const isPaid = paidCodes.has(course.courseCode);
+    if (isPaid) minusTitle = PAID;
     if (isProcessed) minusTitle = PROCESSED;
     if (!draftExists) minusTitle = NO_DRAFT;
-    const minusDisabled = busy || !draftExists || isProcessed || blockedByPending;
+    const minusDisabled = busy || !draftExists || isProcessed || blockedByPending || isPaid;
     const plusTitle = blocked || (row.group === 'REMOVED' ? `Make ${course.courseCode} mandatory again and add it` : `Add ${course.courseCode}`);
 
     return (

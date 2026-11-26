@@ -9,8 +9,9 @@ export const extraHoursService = {
   payRequest: async (id, paymentData) => (await api.post(`/extra-hours/${id}/pay`, paymentData)).data,
   getFinancialRecords: async () => (await api.get('/extra-hours/financials')).data,
   cancelRequest: async (id, reason) => (await api.patch(`/extra-hours/${id}/cancel`, { reason })).data,
-  refundOrCancelRecord: async (id) => {
-    return (await api.post(`/extra-hours/${id}/refund`)).data;
+  // Req. 102: reverses a paid or deferred request; an approved one is cancelled in the same call (reason optional).
+  refundOrCancelRecord: async (id, reason) => {
+    return (await api.post(`/extra-hours/${id}/refund`, reason ? { reason } : {})).data;
   },
   // Req. 94: View settlement document metadata (Paid Receipt or Deferral Confirmation)
   getSettlementDocument: async (id) => (await api.get(`/extra-hours/${id}/document`)).data,
@@ -20,10 +21,12 @@ export const extraHoursService = {
   withdrawRequest: async (id, reason) => (await api.put(`/extra-hours/${id}/withdraw`, { reason })).data,
   // Req. 97: Advising Student view extra-hours payment and deferred-charge history
   getMySettlements: async () => (await api.get('/extra-hours/my/settlements')).data,
-  // Req. 94: Download official PDF
-  downloadSettlementDocumentPDF: async (id, fallbackName) => {
+  // Req. 94: Download official PDF. For a refunded request, documentKind picks 'refund' (the refund record,
+  // the server's default) or 'receipt' (the receipt of the original payment).
+  downloadSettlementDocumentPDF: async (id, fallbackName, documentKind) => {
     const token = getAuthToken();
-    const res = await fetch(`/api/extra-hours/${id}/document/pdf`, {
+    const query = documentKind ? `?document=${encodeURIComponent(documentKind)}` : '';
+    const res = await fetch(`/api/extra-hours/${id}/document/pdf${query}`, {
       method: 'GET',
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {})

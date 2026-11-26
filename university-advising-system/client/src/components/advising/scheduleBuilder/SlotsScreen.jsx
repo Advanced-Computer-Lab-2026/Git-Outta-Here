@@ -504,10 +504,8 @@ export default function SlotsScreen({ builder }) {
             ariaLabel="Course"
             options={courses.map((c) => {
               const name = c.courseName || c.course?.courseName;
-              // "CSEN 701 · Name (Lec: 4 Tut: 0 Lab: 0)": the credit hours per component, once the course's slots have loaded.
-              const h = (slotsByCourse[c.courseCode] || lastPayloads.current[c.courseCode])?.course;
-              const hours = h ? ` (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : '';
-              return { value: c.courseCode, label: `${name ? `${c.courseCode} · ${name}` : c.courseCode}${hours}` };
+              // "CSEN 701 · Name": the code and name only, without the per-component hours.
+              return { value: c.courseCode, label: name ? `${c.courseCode} · ${name}` : c.courseCode };
             })}
             value={selected}
             placeholder="No courses yet"

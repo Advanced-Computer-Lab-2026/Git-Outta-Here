@@ -10,7 +10,7 @@ Extra credit hours (Req. 83-102): an advisor requests them, the coordinator deci
 
 ## Request lifecycle
 `status`: `PENDING` -> `APPROVED` or `REJECTED`; a pending request can be `WITHDRAWN`, an approved one `CANCELLED`.
-`settlementStatus` (only after approval): `Awaiting Payment Choice` -> `Paid` or `Deferred to Next Installment`; a declined card sets `Failed` (the student may retry or defer); a cancelled unsettled request becomes `Cancelled`; a reversed one `Refunded`.
+`settlementStatus` (only after approval): `Awaiting Payment Choice` -> `Paid` or `Deferred to Next Installment`; a declined card sets `Failed` (the student may retry or defer); a cancelled unsettled request becomes `Cancelled`; a reversed one `Refunded`. Once a request is `Paid` or `Deferred to Next Installment`, its courses are added to the student's draft for the request's term (courses only, marked `fromExtraHours`; slots are still picked in the builder) and the student's advisor gets an `EXTRA_HOURS / PAID` notification to pick the slots. When the schedule is processed, the draft still gets the courses, the processed schedule is not changed, and the notification asks the advisor to reopen the schedule. Without a draft for that term, the courses are added when the draft is created. A failure here is logged and does not undo the payment.
 Price per credit hour: EGP 800 for a new course, EGP 1,000 for a repeated course. The hours become active (`student.approvedExtraHours`, `isApplied: true`) when the request is paid or deferred.
 
 ---
@@ -19,9 +19,10 @@ Price per credit hour: EGP 800 for a new course, EGP 1,000 for a repeated course
 
 ### `POST /` (ADVISOR, Req. 83)
 - **Body**: `{ "studentId": "<student _id>", "termId": "<term _id>", "requestedCourses": [{ "courseId": "...", "isRepeated": false }] }`.
-- **Rules**: the caller must be the student's **assigned advisor**; probation students cannot receive extra hours; the requested hours may be at most 3 (students not graduating within one year) or up to a total of 34 including the semester allowance (semesters 9-10). Req. 60: when the student's draft for that term has the bachelor project planned for it, the 3-hour and 34-hour limits do not apply; instead the requested courses together with the draft's courses must stay within four courses, two core and two humanities (`400` with the limit otherwise).
+- **Rules**: the caller must be the student's **assigned advisor**; probation students cannot receive extra hours; the bachelor project (BACH801) cannot be requested (it is planned in the schedule builder, Req. 60); the requested hours may be at most 3 (students not graduating within one year) or up to a total of 34 including the semester allowance (semesters 9-10). Req. 60: when the student's draft for that term has the bachelor project planned for it, the 3-hour and 34-hour limits do not apply; instead the requested courses together with the draft's courses must stay within four courses, two core and two humanities (`400` with the limit otherwise).
 - **Returns**: `201` the request (`PENDING`) with `itemizedCost: { totalHours, subtotals: [{ courseCode, creditHours, pricePerHour, subtotal }], totalCost }`; coordinators are notified.
-- **Errors**: `400` missing fields, probation student, limit exceeded; `403` no advisor profile or not the assigned advisor; `404` student or course.
+- **Duplicates**: a course the student already holds through another request for the same term is refused (`400`, naming the codes). A request holds its courses while it is `PENDING`, `APPROVED` and not `Refunded` or `Cancelled` (awaiting payment, failed, paid, deferred), or `CANCELLED` with `Paid` or `Deferred to Next Installment` (waiting for the reversal). A refunded, cancelled-before-payment, withdrawn or rejected request frees its courses.
+- **Errors**: `400` missing fields, probation student, bachelor project requested, limit exceeded, course already held by another request of the term; `403` no advisor profile or not the assigned advisor; `404` student or course.
 
 ### `GET /` (STUDENT, ADVISOR, COORDINATOR, Req. 84-86)
 A student sees their own requests, an advisor the requests they submitted, a coordinator all. Coordinators may filter with `studentId` (partial match), `advisorId`, `decision` (status), `settlementOption`, `settlementStatus`. Each item has the student, advisor and term populated, newest first.
@@ -30,10 +31,10 @@ A student sees their own requests, an advisor the requests they submitted, a coo
 The student's requests with their settlement state. **Errors**: `404` no student profile.
 
 ### `GET /my/settlements` (STUDENT, Req. 97)
-The student's settlement history: one record per approved, cancelled, withdrawn, paid, deferred or refunded request, with its settlement option (`WALLET`, `GATEWAY`, `INSTALLMENT`, `PENDING`, with a readable label), settlement status, and the related payment or deferred charge.
+The student's settlement history: one record per approved, cancelled, withdrawn, paid, deferred or refunded request, with its settlement option (`WALLET`, `GATEWAY`, `INSTALLMENT`, `PENDING`, with a readable label; `GATEWAY` reads "Card"), settlement status, and the related payment or deferred charge.
 
 ### `GET /financials` (COORDINATOR, ADMINISTRATOR, Req. 101)
-All requests with student name and email, newest first (financial records).
+All requests with student name and email, newest first (financial records). Each record also has `reference`: the transaction reference of its Payment, else the installment reference of its DeferredCharge, else `null` (looked up in two batched queries). Paying or deferring stores the reference only on those records, not in `decisionHistory`.
 
 ### `GET /:id` (STUDENT, ADVISOR, COORDINATOR, Req. 84, 88)
 One request with itemized cost. A student can open only their own (`403` otherwise); `404` when unknown.
@@ -48,9 +49,9 @@ One request with itemized cost. A student can open only their own (`403` otherwi
 The requesting advisor withdraws a `PENDING` request.
 - **Errors**: `400` approved (use cancel), rejected, already withdrawn or cancelled, paid or deferred; `403` not the requesting advisor; `404`.
 
-### `PATCH /:id/cancel` (ADVISOR, STUDENT, COORDINATOR, Req. 98-101)
+### `PATCH /:id/cancel` (COORDINATOR, ADMINISTRATOR, Req. 96, 98-102)
 Withdraws a `PENDING` request (`WITHDRAWN`) or cancels an `APPROVED` one (`CANCELLED`).
-- **Auth**: an advisor only for requests they made, a student only for their own.
+- **Auth**: coordinator or administrator (`403` for an advisor or student). After the decision only they act on a request; the advisor withdraws a pending one with `PUT /:id/withdraw`.
 - **Body**: `{ "reason": "optional note" }`.
 - **Settled requests**: when `settlementStatus` is `Paid` or `Deferred to Next Installment`, the settlement is left intact and every active coordinator receives a `REFUND / REVERSAL_REQUESTED` notification; the coordinator completes the reversal with `POST /:id/refund`. An unsettled cancellation sets `settlementStatus` to `Cancelled`.
 - **Errors**: `400` already closed or reversed; `403`; `404`.
@@ -61,18 +62,19 @@ Withdraws a `PENDING` request (`WITHDRAWN`) or cancels an `APPROVED` one (`CANCE
 - **Errors**: `400` invalid choice, not approved, already paid or already deferred; `403` not the owner; `404`.
 
 ### `POST /:id/pay` (STUDENT, Req. 91, 93)
-- **Body**: `{ "paymentMethod": "WALLET" | "GATEWAY", "testCardNumber"?, "cardLast4"?, "cardBrand"? }`.
-- **WALLET**: needs a balance of at least the total cost; debits the wallet, writes a transaction, creates a `Payment`, sets `Paid`, activates the hours and notifies the student.
-- **GATEWAY** (sandbox, nothing is charged): the test cards `4000000000000002` (declined), `...0115` (insufficient funds), `...0069` (wrong CVC) and `...0010` (expired) answer `402` and set `settlementStatus` to `Failed` with a `PAYMENT_FAILED` history entry; `cancelled: true` in the body answers `400` with no change; any other card succeeds like the wallet payment. Card numbers and CVVs are never stored.
+- **Body**: `{ "paymentMethod": "WALLET" | "GATEWAY", "testCardNumber"?, "expiry"?, "cvv"?, "cardLast4"?, "cardBrand"? }`. `expiry` (`MM/YY`) and `cvv` are required for `GATEWAY`.
+- **WALLET**: needs a balance of at least the total cost (`400` otherwise). The debit, the `debit` transaction, the `Payment`, the `Paid` settlement and the activated hours are written in one MongoDB transaction, so they all commit or none do (`500` with nothing changed if a write fails). The debit only applies while the balance still covers the cost and the settlement only while the request is unpaid, so two payments sent at the same time charge once (the second answers `400`). The student is notified after the commit. Needs a replica set (MongoDB Atlas is one).
+- **GATEWAY** (sandbox, nothing is charged): `cancelled: true` is checked first. Then the card details: `expiry` must be `MM/YY` with a month of `01`-`12` and not before the current month, and `cvv` exactly 3 digits; otherwise `400` with a message, nothing charged and the request not marked `Failed`. Then the test cards `4000000000000002` (declined: "Your card was declined. Nothing was charged. Try another card or add the fee to your next installment."), `...0115` (insufficient funds), `...0069` (wrong CVC) and `...0010` (expired) answer `402` and set `settlementStatus` to `Failed` with a `PAYMENT_FAILED` history entry; `cancelled: true` in the body answers `400` with no change; any other card succeeds like the wallet payment, with a transaction reference of the form `PAY-GW-<timestamp>` (no "SANDBOX" in it, since the student sees it; payments made before this change keep `PAY-GW-SANDBOX-<timestamp>`). Card numbers and CVVs are never stored.
 - **Errors**: `400` invalid method, not approved, already paid or deferred, insufficient wallet balance; `402` declined card; `403` not the owner; `404`.
 
 ### `POST /:id/refund` (COORDINATOR, ADMINISTRATOR, Req. 102)
-Reverses a settled request that was **cancelled**.
-- **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft and processed schedules, the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
-- **Errors**: `400` not cancelled, unpaid (`Awaiting Payment Choice` or `Failed`) or already reversed; `404`.
+Reverses a paid or deferred request. A request that is still **approved** is cancelled by the same call (`status: CANCELLED`, `cancelledBy`, `cancelledAt`, and `cancellationReason` from the optional body `{ "reason" }`), inside the same transaction; one already **cancelled** is only reversed.
+- **Paid**: credits the total cost back to the wallet (`refund` transaction) and sets `Refunded`. **Deferred**: marks the deferred charge `CANCELLED` and sets `Cancelled`. In both cases the related courses are removed from the student's draft (including its saved copy, which the administrator's read-only view shows) and processed schedule of the request's term (matched by term name or id; other terms are not touched), the activated hours are taken back from `approvedExtraHours`, the reversal is recorded in `refundHistory` and the student is notified.
+- **Atomic**: the settlement change, the wallet credit and ledger entry (or the deferred-charge cancellation), the schedule removals, the hours and `refundHistory` commit in one MongoDB transaction. The settlement change only succeeds while the request is still `Paid` or `Deferred to Next Installment`, so of two refunds sent at the same moment one succeeds and the other answers `400`. The notification is sent after the commit.
+- **Errors**: `400` not approved or cancelled (pending, rejected, withdrawn), unpaid (`Awaiting Payment Choice` or `Failed`) or already reversed (including a refund that lost a race); `409` a paid request whose student has no wallet (nothing is changed, so it can be retried); `404`.
 
-### `GET /:id/document` and `GET /:id/document/pdf` (any logged-in user, Req. 94)
-The financial document of a **paid or deferred** request (JSON, or a PDF download). A student can open only their own (`403`); `400` for a request that is neither paid nor deferred; `404`.
+### `GET /:id/document` and `GET /:id/document/pdf` (any logged-in user, Reqs. 94, 102)
+The financial document of a **paid or deferred** request (JSON, or a PDF download). The PDF route also serves a **refunded** request (paid, then returned to the wallet), which has two documents: `?document=refund` (the default) is the refund record (`Refund_Record_<reference>.pdf`: reference, amount refunded, "Refunded to: Wallet", refund date, student, courses), and `?document=receipt` is the receipt of the original payment (`Payment_Receipt_<reference>.pdf`). `document` is accepted only for a refunded request (`400` otherwise, and for any other value). A student can open only their own (`403`); `400` for a request that is not paid, deferred or refunded (a cancelled deferral has no document); `404`.
 
 ### `GET /:id/history` (any logged-in user, Req. 95)
 The decision and settlement timeline of a request (submitted, approved or rejected, payment choice, paid, failed, deferred, hours activated, withdrawn, cancelled, refunded). A student can open only their own (`403`); `404`.

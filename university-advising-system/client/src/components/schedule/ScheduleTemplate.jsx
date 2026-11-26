@@ -235,11 +235,6 @@ export default function ScheduleTemplate() {
     form.slots.forEach((x) => codes.add(x.courseCode));
     return [...codes].filter(Boolean).sort((x, y) => String(x).localeCompare(String(y)));
   }, [offeringSlots, form.slots]);
-  // "DE 101 (Lec: 4 Tut: 0 Lab: 0)": the course code with its credit hours per component, when the offering is known.
-  const courseLabel = (code) => {
-    const h = courseHours[code];
-    return h ? `${code} (Lec: ${h.lectureHours ?? 0} Tut: ${h.tutorialHours ?? 0} Lab: ${h.labHours ?? 0})` : code;
-  };
   const matchesCourse = (slot) => !courseFilter || slot.courseCode === courseFilter;
   const shownAvailableSlots = useMemo(() => availableSlots.filter(matchesCourse), [availableSlots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownTemplateSlots = useMemo(() => form.slots.filter(matchesCourse), [form.slots, courseFilter]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -594,12 +589,12 @@ export default function ScheduleTemplate() {
                 onChange={(next) => changeFilter('studyGroup', next)}
               />
             </div>
-            <div className="filter-bar__field filter-bar__field--grow template-builder__course-field">
+            <div className="filter-bar__field filter-bar__field--grow">
               <label htmlFor="tpl-course">Course</label>
               <Dropdown
                 id="tpl-course"
                 ariaLabel="Course"
-                options={[{ value: '', label: 'All courses' }, ...courseOptions.map((code) => ({ value: code, label: courseLabel(code) }))]}
+                options={[{ value: '', label: 'All courses' }, ...courseOptions.map((code) => ({ value: code, label: code }))]}
                 value={courseFilter}
                 noun="courses"
                 disabled={courseOptions.length === 0}

@@ -44,7 +44,7 @@ const advisingNavigationGroups = [
     label: 'Financials & Fees',
     items: [
       { to: '/student/extra-hours', label: 'Extra Hours Financials' },
-      { to: '/student/wallet', label: 'Wallet & Receipts' },
+      { to: '/student/transactions', label: 'Payments' },
     ],
   },
 ];
@@ -65,6 +65,11 @@ function getPageTitle(pathname) {
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
   if (pathname === '/student/swaps') return 'Schedule Swap Requests';
   if (pathname === '/student/swaps/request') return 'Request Swap';
+  if (pathname.startsWith('/student/awaiting-payments/')) return 'Pay or Defer';
+  if (/^\/student\/transactions\/deferred\/[^/]+$/.test(pathname)) return 'Deferred Payment Details';
+  if (/^\/student\/transactions\/receipts\/[^/]+$/.test(pathname)) return 'Receipt Details';
+  if (/^\/student\/transactions\/refunds\/[^/]+$/.test(pathname)) return 'Refund Details';
+  if (pathname === '/student/transactions') return 'Payments';
   return 'Student Portal';
 }
 
@@ -87,7 +92,8 @@ const studentShellConfig = {
     // The schedule history (and a slot change request opened from it) is opened from the weekly schedule card, so Weekly Schedule stays highlighted.
     if (pathname.startsWith('/student/slot-changes') || pathname.startsWith('/student/schedule-history')) return item.to === '/student/schedule';
     if (item.to === '/student/dashboard') return pathname === '/student/dashboard';
-    if (item.to === '/student/wallet') return pathname === '/student/wallet' || pathname === '/student/finances';
+    // Pay or Defer is opened from Payments, so Payments stays highlighted there.
+    if (item.to === '/student/transactions' && pathname.startsWith('/student/awaiting-payments/')) return true;
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   },
   endPaths: ['/student/dashboard'],

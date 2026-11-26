@@ -939,13 +939,16 @@ async function seed() {
         walletsCreated++;
 
         if (Array.isArray(wItem.transactions) && wItem.transactions.length > 0) {
+          // A 24-character hex id links the transaction to its extra-hours request, as a real refund or payment does.
           const txPayloads = wItem.transactions.map((tx) => ({
             wallet: wallet._id,
             amount: tx.amount,
             type: tx.type,
-            relatedRequest: tx.relatedRequest,
+            relatedRequest: mongoose.Types.ObjectId.isValid(tx.relatedRequest) && String(tx.relatedRequest).length === 24
+              ? new mongoose.Types.ObjectId(tx.relatedRequest)
+              : tx.relatedRequest,
             resultingBalance: tx.resultingBalance,
-            createdAt: new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+            createdAt: tx.date ? new Date(tx.date) : new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
           }));
           await WalletTransaction.insertMany(txPayloads);
           walletTxCreated += txPayloads.length;
@@ -1007,6 +1010,10 @@ async function seed() {
 
           const reqId = reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : new mongoose.Types.ObjectId();
           const totalCost = reqItem.itemizedCost?.totalCost || 0;
+          // An older request carries explicit dates in `timeline`; recent ones are placed a few days back.
+          const at = (key, daysAgo) => (reqItem.timeline?.[key]
+            ? new Date(reqItem.timeline[key])
+            : new Date(Date.now() - 86400000 * daysAgo));
 
           // Build decision history (Req 95)
           const decisionHistory = [
@@ -1018,7 +1025,7 @@ async function seed() {
                 role: 'ADVISOR',
                 name: advisorUser.fullName || 'Academic Advisor'
               },
-              timestamp: new Date(Date.now() - 86400000 * 7),
+              timestamp: at('submittedAt', 7),
               note: `Advisor petitioned for extra credit hours across ${resolvedCourses.length} course(s).`,
               metadata: {
                 requestedCreditHours: reqItem.requestedCreditHours,
@@ -1169,49 +1176,73 @@ async function seed() {
               metadata: { decision: 'REJECTED' }
             });
           } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'Refunded') {
+            // Approved, paid, then cancelled and refunded to the wallet by the coordinator (Req. 102).
+            const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
+            const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
+            const coordinatorUser = await User.findOne({ role: 'COORDINATOR' });
+            const coordinatorName = coordinatorUser?.fullName || 'Minerva McGonagall';
+
             decisionHistory.push({
               action: 'COORDINATOR_APPROVED',
               title: 'Coordinator Decision',
               status: 'Approved',
-              actor: {
-                role: 'COORDINATOR',
-                name: 'Minerva McGonagall'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 5),
-              note: 'Approved overload for winter semester.',
+              actor: { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorName },
+              timestamp: at('approvedAt', 5),
+              note: reqItem.coordinatorResponse || 'Approved overload.',
               metadata: { decision: 'APPROVED' }
             });
 
             decisionHistory.push({
-              action: 'PAID_WALLET',
+              action: pMethod === 'GATEWAY' ? 'PAID_GATEWAY' : 'PAID_WALLET',
               title: 'Overload Fee Paid & Settled',
               status: 'Paid',
-              actor: {
-                user: studentUser._id,
-                role: 'STUDENT',
-                name: studentUser.fullName || 'Student'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 3),
-              note: `Payment completed via Student Digital Wallet. Reference: PAY-WALLET-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}.`,
-              metadata: {
-                paymentMethod: 'WALLET'
-              }
+              actor: { user: studentUser._id, role: 'STUDENT', name: studentUser.fullName || 'Student' },
+              timestamp: at('paidAt', 3),
+              note: `Payment completed via ${pMethod === 'GATEWAY' ? 'Payment Gateway (Card)' : 'Student Digital Wallet'}. Reference: ${pRef}.`,
+              metadata: { paymentMethod: pMethod, transactionReference: pRef }
+            });
+
+            decisionHistory.push({
+              action: 'CANCELLED',
+              title: 'Request Cancelled',
+              status: 'Cancelled',
+              actor: { user: advisorUser._id, role: 'ADVISOR', name: advisorUser.fullName || 'Academic Advisor' },
+              timestamp: at('cancelledAt', 2),
+              note: reqItem.cancellationReason || 'Extra-hours request cancelled.'
             });
 
             decisionHistory.push({
               action: 'REFUNDED',
-              title: 'Tuition Refunded & Overload Reversed',
+              title: 'Refunded to Wallet',
               status: 'Refunded',
-              actor: {
-                role: 'ADMINISTRATOR',
-                name: 'University Bursar'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 1),
-              note: 'Tuition refunded back to student wallet and overload schedule reversed.',
-              metadata: {
-                refundedAmount: totalCost
-              }
+              actor: { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorName },
+              timestamp: at('refundedAt', 1),
+              note: 'Amount refunded to the student wallet and the extra hours reversed.',
+              metadata: { refundedAmount: totalCost }
             });
+
+            // The original payment stays on record, marked refunded (Req 94).
+            paymentsToInsert.push({
+              student: studentDoc._id,
+              extraHoursRequest: reqId,
+              amount: totalCost,
+              currency: 'EGP',
+              paymentMethod: pMethod,
+              transactionReference: pRef,
+              status: 'REFUNDED',
+              paidAt: at('paidAt', 3),
+              gatewayMetadata: pMethod === 'GATEWAY'
+                ? { sandbox: true, cardLast4: '4242', cardBrand: 'Visa Sandbox', authorizedAt: at('paidAt', 3) }
+                : undefined
+            });
+
+            reqItem.refundHistory = reqItem.refundHistory || [{
+              refundedBy: coordinatorUser?._id,
+              refundedAt: at('refundedAt', 1),
+              type: 'WALLET_REFUND',
+              notes: 'Reversed WALLET_REFUND by COORDINATOR'
+            }];
+            reqItem.cancelledBy = advisorUser._id;
           }
 
           extraHoursPayloads.push({
@@ -1229,6 +1260,11 @@ async function seed() {
             isApplied: Boolean(reqItem.isApplied),
             appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
             refundHistory: reqItem.refundHistory || [],
+            cancellationReason: reqItem.cancellationReason || undefined,
+            cancelledBy: reqItem.cancelledBy || undefined,
+            cancelledAt: reqItem.timeline?.cancelledAt ? new Date(reqItem.timeline.cancelledAt) : undefined,
+            createdAt: at('submittedAt', 7),
+            updatedAt: reqItem.timeline ? at('refundedAt', 1) : undefined,
             decisionHistory
           });
         }

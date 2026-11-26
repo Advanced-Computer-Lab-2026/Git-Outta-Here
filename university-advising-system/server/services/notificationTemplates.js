@@ -146,6 +146,21 @@ const advisorSlotChangeWithdrawn = ({ studentId, courseCode, componentType, curr
     { studentId: studentId || null, courseCode, componentType, currentGroup }
   );
 
+// The student paid for (or deferred) extra hours, so their courses were added to the draft. A processed
+// schedule is locked: the advisor reopens it to pick the slots.
+const advisorPaidCoursesAdded = ({ studentId, courseCodes = [], term, processed }) => {
+  const added = `${courseCodes.join(', ')} ${courseCodes.length === 1 ? 'was' : 'were'} added to the ${term ? `${term} ` : ''}draft`;
+  return build(
+    TYPE.EXTRA_HOURS,
+    EVENT.PAID,
+    processed ? 'Reopen a processed schedule for paid extra hours' : 'Paid extra-hours courses added to a draft',
+    processed
+      ? `Student ${studentId || 'unknown'} paid for extra hours. ${added}, but the schedule is processed. Reopen it to pick the slots.`
+      : `Student ${studentId || 'unknown'} paid for extra hours. ${added}. Pick the slots in the schedule builder.`,
+    { studentId: studentId || null, courseCodes, term: term || null, processed: Boolean(processed) }
+  );
+};
+
 // ── Coordinator-facing action requests (Req. 120) ────────────────────────────
 
 const coordinatorGraduationPlanSubmitted = ({ studentId, advisorName, termCount }) =>
@@ -250,7 +265,8 @@ const extraHoursRejected = ({ hours, note }) =>
 const paymentCompleted = ({ amount, method, last4 }) => {
   const via = String(method).toUpperCase() === 'WALLET'
     ? 'your wallet'
-    : `card ending ${last4 || '****'}`;
+    // The card's last four digits appear only on the receipt PDF.
+    : 'your card';
   return build(
     TYPE.PAYMENT,
     EVENT.PAID,
@@ -363,6 +379,7 @@ module.exports = {
   advisorAssignedStudent,
   advisorSlotChangeSubmitted,
   advisorSlotChangeWithdrawn,
+  advisorPaidCoursesAdded,
   coordinatorGraduationPlanSubmitted,
   coordinatorExitExamSubmitted,
   coordinatorMandatoryRemovalSubmitted,

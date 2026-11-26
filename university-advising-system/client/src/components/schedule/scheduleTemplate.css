@@ -290,11 +290,6 @@
   cursor: default;
 }
 
-/* The Course dropdown carries the credit hours ("DE 101 (Lec: 4 Tut: 0 Lab: 0)"), so its field is wider than the others. */
-.template-builder__filters .filter-bar__field.template-builder__course-field {
-  flex: 2 1 220px;
-}
-
 /* Save Template with missing slots: the same short bullets as the advising schedule's "Fix before sending" dialog. */
 .template-builder__issues {
   display: flex;

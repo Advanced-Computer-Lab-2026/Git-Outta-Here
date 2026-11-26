@@ -21,6 +21,7 @@ export default function PaymentReceipt({
   onClose,
   isModal = true,
   onDownload,
+  downloadable = true, // false hides the PDF button
   mode = 'view', // 'view' | 'success'
   closeLabel = 'Close'
 }) {
@@ -51,9 +52,13 @@ export default function PaymentReceipt({
   const dateValue = document.date || document.confirmedAt || document.paidAt;
   const dateStr = dateValue ? formatDate(dateValue, true) : formatDate(new Date(), true);
 
-  const methodLabel = document.method || document.paymentMethod
-    ? (document.paymentMethod === 'WALLET' ? 'Student Digital Wallet' : document.paymentMethod === 'GATEWAY' ? 'Payment Gateway (Sandbox)' : document.method)
-    : (isDeferred ? 'Next University Installment' : 'Payment Gateway (Sandbox)');
+  // "Wallet" or "Card": the card's last four digits appear only on the receipt PDF.
+  const cardLabel = 'Card';
+  const methodLabel = document.paymentMethod === 'WALLET'
+    ? 'Wallet'
+    : document.paymentMethod === 'GATEWAY'
+    ? cardLabel
+    : document.method || (isDeferred ? 'Next University Installment' : cardLabel);
 
   const title = isRefunded
     ? 'Refund record'
@@ -68,27 +73,6 @@ export default function PaymentReceipt({
     : isDeferred
     ? 'Confirms the deferral of your extra-hours fee.'
     : 'Confirms settlement of your approved extra credit hours.';
-
-  const rows = isRefunded
-    ? [
-        ['Reference', reference],
-        ['Amount refunded', `EGP ${amount.toLocaleString()}`],
-        ['Refunded to', methodLabel],
-        ['Date', dateStr]
-      ]
-    : isDeferred
-    ? [
-        ['Installment reference', reference],
-        ['Amount due', `EGP ${amount.toLocaleString()}`],
-        ['Related installment', document.relatedInstallment || methodLabel || 'Next University Installment'],
-        ['Confirmation date', dateStr]
-      ]
-    : [
-        ['Transaction reference', reference],
-        ['Amount paid', `EGP ${amount.toLocaleString()}`],
-        ['Payment method', methodLabel],
-        ['Date', dateStr]
-      ];
 
   const lines = courseLines({ courses, itemizedCost: document.itemizedCost });
   const referenceLabel = isRefunded ? 'Reference' : isDeferred ? 'Installment reference' : 'Transaction reference';
@@ -108,10 +92,10 @@ export default function PaymentReceipt({
     setDownloadError(null);
     try {
       if (document.requestId) {
-        await extraHoursService.downloadSettlementDocumentPDF(
-          document.requestId,
-          isDeferred ? `Deferred_Confirmation_${reference}.pdf` : `Payment_Receipt_${reference}.pdf`
-        );
+        const prefix = isRefunded ? 'Refund_Record' : isDeferred ? 'Deferred_Confirmation' : 'Payment_Receipt';
+        // A refunded request has two PDFs: its refund record, and the receipt of the payment before the refund.
+        const kind = document.downloadKind || (isRefunded ? 'refund' : undefined);
+        await extraHoursService.downloadSettlementDocumentPDF(document.requestId, `${prefix}_${reference}.pdf`, kind);
       } else {
         throw new Error('This document has no saved record to download.');
       }
@@ -162,8 +146,8 @@ export default function PaymentReceipt({
         </dl>
       </div>
 
-      {/* The courses the fee covers, like the lines of a receipt */}
-      {!isRefunded && (
+      {/* The courses the fee covers, like the lines of a receipt (a refund record lists them too) */}
+      {(!isRefunded || lines.length > 0) && (
         <Table
           columns={[
             { key: 'no', title: 'No.', width: '8%', nowrap: true },
@@ -201,12 +185,10 @@ export default function PaymentReceipt({
             <span>{methodRowLabel}</span>
             <span>{methodRowValue}</span>
           </div>
-          {!isRefunded && (
-            <div className="payment-receipt__totals-row">
-              <span>Term</span>
-              <span>{termName}</span>
-            </div>
-          )}
+          <div className="payment-receipt__totals-row">
+            <span>Term</span>
+            <span>{termName}</span>
+          </div>
           <div className="payment-receipt__total">
             <span>{totalLabel}</span>
             <strong>EGP {amount.toLocaleString()}</strong>
@@ -214,7 +196,9 @@ export default function PaymentReceipt({
         </div>
       </div>
 
-      <p className="payment-receipt__thanks">{isDeferred ? 'Thank you for confirming your payment choice.' : 'Thank you for your payment.'}</p>
+      {!isRefunded && (
+        <p className="payment-receipt__thanks">{isDeferred ? 'Thank you for confirming your payment choice.' : 'Thank you for your payment.'}</p>
+      )}
 
       {downloadError && (
         <div className="payment-receipt__div-7">
@@ -228,9 +212,11 @@ export default function PaymentReceipt({
             {closeLabel}
           </button>
         )}
-        {!isRefunded && (
+        {downloadable && (
           <button type="button" onClick={handleDownload} disabled={downloading} className="slot-request__btn slot-request__btn--primary">
-            {downloading ? 'Generating PDF...' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
+            {downloading
+              ? 'Generating PDF...'
+              : isRefunded ? 'Download refund record (PDF)' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
           </button>
         )}
       </div>

@@ -37,9 +37,16 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
-| `/student/finances` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `ConfirmDialog`, `ExportIconButton`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `Filter`, `Payment`, `PaymentReceipt`, `SearchBar`, `StatusText`, `Table`, `TransferIcons` | `api`, `extraHoursService` |
-| `/student/wallet` | Student | `StudentFinancialHub` (`mode="wallet"`) | `StudentLayout` | `ConfirmDialog`, `ExportIconButton`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `Filter`, `Payment`, `PaymentReceipt`, `SearchBar`, `StatusText`, `Table`, `TransferIcons` | `api`, `extraHoursService` |
-| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `ConfirmDialog`, `ExportIconButton`, `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `Filter`, `Payment`, `PaymentReceipt`, `SearchBar`, `StatusText`, `Table`, `TransferIcons` | `api`, `extraHoursService` |
+| `/student/awaiting-payments` | Student | Redirects to `/student/transactions` (Awaiting payment tab) | – | – | – |
+| `/student/awaiting-payments/:id` | Student | `PayOrDeferPage` | `StudentLayout` | `ConfirmDialog`, `Payment`, `PaymentReceipt`, `TransferIcons` | `extraHoursService` |
+| `/student/transactions` | Student | `TransactionsPage` (Payments: Awaiting payment, Transactions, Deferred tabs) | `StudentLayout` | `DownloadIconButton`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `TransferIcons` | `extraHoursService` |
+| `/student/transactions/deferred/:id` | Student | `DeferredDetailsPage` (Deferred Payment Details) | `StudentLayout` | `FeeDetailsCard`, `DownloadIconButton`, `StatusText`, `Table` | `extraHoursService` |
+| `/student/transactions/receipts/:id` | Student | `ReceiptDetailsPage` (Receipt Details) | `StudentLayout` | `FeeDetailsCard`, `DownloadIconButton`, `Table` | `extraHoursService` |
+| `/student/transactions/refunds/:id` | Student | `ReceiptDetailsPage` with `refund` (Refund Details) | `StudentLayout` | `FeeDetailsCard`, `DownloadIconButton`, `Table` | `extraHoursService` |
+| `/student/finances` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |
+| `/student/wallet` | Student | Redirects to `/student/transactions` | – | – | – |
+| `/student/wallet/history` | Student | Redirects to `/student/transactions?tab=transactions` | – | – | – |
+| `/student/extra-hours` | Student | `StudentFinancialHub` (`mode="extra-hours"`) | `StudentLayout` | `ExtraHoursDecisionHistory`, `ExtraHoursFinancialsView`, `PaymentReceipt`, `StatusText`, `Table`, `TransferIcons` | `api`, `extraHoursService` |
 
 ### Notification delivery (Reqs 117 / 119 / 120 / 121)
 
@@ -177,7 +184,7 @@ Routes whose pages (or the components they render) use the filter bar:
 
 | Portal | Routes |
 | :--- | :--- |
-| Student | `/student/schedule-history`, `/student/registered-courses`, `/student/finances`, `/student/wallet`, `/student/extra-hours` |
+| Student | `/student/schedule-history`, `/student/registered-courses`, `/student/transactions` |
 | Advisor | `/advisor/students`, `/advisor/schedule-builder`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
 | Coordinator | `/coordinator/students`, `/coordinator/students/:id/advisor`, `/coordinator/students/:id/history`, `/coordinator/advisors`, `/coordinator/pending-work`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/slot-changes`, `/coordinator/graduation-plans`, `/coordinator/graduation-plans/:planId`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/schedule-builder`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
 | Administrator | `/admin/terms` (search by term name, Status dropdown, create icon at the end of the bar), `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/terms/new`, `/admin/terms/:id/edit`, `/admin/terms`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |

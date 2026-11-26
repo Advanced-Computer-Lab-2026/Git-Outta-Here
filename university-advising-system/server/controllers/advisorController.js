@@ -1245,8 +1245,11 @@ exports.createDraftSchedule = async (req, res, next) => {
       { upsert: true, new: true }
     );
 
+    // Courses the student already paid for (or deferred) as extra hours start in the new draft.
+    const synced = await advisingService.syncPurchasedCourses(student._id, term);
+
     const responseData = {
-      draft: draft,
+      draft: synced.draft || draft,
       studentDetails: {
         studentId: student.studentId,
         fullName: student.user ? student.user.fullName : 'N/A',

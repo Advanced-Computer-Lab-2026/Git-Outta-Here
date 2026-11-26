@@ -4,11 +4,12 @@ const crypto = require('crypto');
 const { MongoClient } = require('mongodb');
 
 const base = process.env.TEST_MONGO_BASE;
+const options = process.env.TEST_MONGO_OPTIONS || ''; // e.g. ?replicaSet=<name>, see globalSetup.js
 const testPath = expect.getState().testPath || 'unknown';
 const dbName = `t_${crypto.createHash('md5').update(testPath).digest('hex').slice(0, 12)}`;
 
 process.env.NODE_ENV = 'test';
-process.env.MONGO_URI = `${base}${dbName}`;
+process.env.MONGO_URI = `${base}${dbName}${options}`;
 process.env.JWT_SECRET = 'test-secret';
 process.env.GMAIL_USER = ''; // force the console fallback: tests never send mail
 process.env.GMAIL_APP_PASSWORD = '';
@@ -17,7 +18,7 @@ process.env.RESEND_API_KEY = '';
 let client;
 
 beforeAll(async () => {
-  client = new MongoClient(base);
+  client = new MongoClient(`${base}${options}`);
   await client.connect();
   const source = client.db('seed_template');
   const target = client.db(dbName);

@@ -126,7 +126,7 @@ university-advising-system/server/
 │   ├── password.js                       # Utility for password hashing/comparison
 │   ├── pendingRequests.js                # Utility for listing students with pending requests
 │   ├── pdfLogo.js                        # Draws the black / red / gold top stripe and the university logo (assets/guc.png) at the top right of a PDF page; the logo is skipped if the file is missing
-│   ├── receiptPdf.js                     # Utility for creating payment receipt and deferred-payment confirmation PDFs
+│   ├── receiptPdf.js                     # Utility for creating payment receipt, deferred-payment confirmation and refund record PDFs
 │   ├── response.js                       # Utility for standardized API responses
 │   ├── slotLinking.js                    # Seed helper linking template/schedule slots to course slots
 │   ├── tokenCrypto.js                    # AES-256-GCM encryption for stored OAuth tokens

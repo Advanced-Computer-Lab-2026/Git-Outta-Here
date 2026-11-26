@@ -7,7 +7,7 @@ import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import Filter from '../Filter/Filter';
 import { extraHoursService } from '../../../services/extraHoursService';
 import { exportExtraHoursFinancialCsv } from '../../../utils/extraHoursFinancialCsv';
-import { financialStatus } from '../../../utils/extraHoursFormat';
+import { financialStatus, settlementOptionName } from '../../../utils/extraHoursFormat';
 import ExportIconButton from '../ExportIconButton/ExportIconButton';
 import '../ProfileView/AccountProfileView.css';
 import './extraHoursFinancials.css';
@@ -18,7 +18,7 @@ const ALL = { label: 'All', value: '' };
 const SETTLEMENT_OPTIONS = [
   ALL,
   { value: 'WALLET', label: 'Wallet' },
-  { value: 'GATEWAY', label: 'Gateway' },
+  { value: 'GATEWAY', label: 'Card' },
   { value: 'INSTALLMENT', label: 'Installment' },
   { value: 'PENDING', label: 'Pending' },
 ];
@@ -53,12 +53,6 @@ const STATUS_TONES = {
 
 const labelOf = (options, value) => options.find((option) => option.value === value)?.label || value;
 
-function titleCase(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 /** Request shown as REQ-###### (last six characters of the id). */
 function requestRef(id) {
@@ -70,7 +64,9 @@ function requestRef(id) {
  * The record itself does not carry it, so it is read from the settlement event
  * in the request's history.
  */
+// The server sends the reference from the request's Payment or DeferredCharge; older history entries are the fallback.
 function settlementReference(record) {
+  if (record?.reference) return String(record.reference);
   const events = Array.isArray(record?.decisionHistory) ? record.decisionHistory : [];
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const meta = events[i]?.metadata || {};
@@ -103,7 +99,7 @@ const formatAmount = (record) => `EGP ${(record?.itemizedCost?.totalCost || 0).t
 /** There is no settlement option until the student chooses one. */
 function settlementOptionLabel(record) {
   const option = record?.settlementOption;
-  return !option || option === 'PENDING' ? '—' : titleCase(option);
+  return !option || option === 'PENDING' ? '—' : settlementOptionName(option);
 }
 
 function getInitials(name) {
@@ -265,6 +261,10 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
   // Refund / cancel-deferred-charge flow
   const [detailTab, setDetailTab] = useState('record'); // 'record' | 'cost'
   const [isConfirmingRefund, setIsConfirmingRefund] = useState(false);
+  // 'reverse': refund or cancel the deferred charge (cancelling an approved request too);
+  // 'cancel': cancel an approved request that is not paid yet.
+  const [actionKind, setActionKind] = useState('reverse');
+  const [actionReason, setActionReason] = useState('');
   const [refundStatus, setRefundStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
   const [refundError, setRefundError] = useState('');
 
@@ -336,7 +336,9 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
     setRefundStatus('loading');
     setRefundError('');
     try {
-      await extraHoursService.refundOrCancelRecord(selectedRecord._id);
+      const reason = actionReason.trim();
+      if (actionKind === 'cancel') await extraHoursService.cancelRequest(selectedRecord._id, reason);
+      else await extraHoursService.refundOrCancelRecord(selectedRecord._id, selectedRecord.status === 'APPROVED' ? reason : '');
       setRefundStatus('success');
       fetchRecords();
     } catch (err) {
@@ -353,6 +355,7 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
   const closeRefundFlow = () => {
     if (refundStatus === 'loading') return;
     setIsConfirmingRefund(false);
+    setActionReason('');
     setRefundStatus('idle');
     setRefundError('');
   };
@@ -428,10 +431,29 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
 
     const hours = Number(selectedRecord.requestedCreditHours) || 0;
     const subtotals = selectedRecord.itemizedCost?.subtotals || [];
-    const canReverse = ['Paid', 'Deferred to Next Installment'].includes(selectedRecord.settlementStatus);
+    // A paid or deferred request (approved, or cancelled and waiting) is reversed; reversing an approved one
+    // cancels it in the same step. An approved request that is not paid yet is only cancelled.
+    const canReverse = ['APPROVED', 'CANCELLED'].includes(selectedRecord.status)
+      && ['Paid', 'Deferred to Next Installment'].includes(selectedRecord.settlementStatus);
+    const canCancel = selectedRecord.status === 'APPROVED'
+      && (!selectedRecord.settlementStatus || ['Awaiting Payment Choice', 'Failed'].includes(selectedRecord.settlementStatus));
+    const cancelsNow = selectedRecord.status === 'APPROVED';
     const isPaid = selectedRecord.settlementStatus === 'Paid';
     const studentName = selectedRecord.student?.user?.fullName || 'Unknown student';
+    const isCancelAction = actionKind === 'cancel';
     const reverseLabel = isPaid ? 'Refund to Wallet' : 'Cancel Deferred Charge';
+    const actionLabel = isCancelAction ? 'Cancel Request' : reverseLabel;
+    const openAction = (kind) => {
+      setActionKind(kind);
+      setActionReason('');
+      setIsConfirmingRefund(true);
+    };
+    const confirmTitle = isCancelAction
+      ? 'Cancel this request?'
+      : isPaid ? 'Refund this charge to the wallet?' : 'Cancel this deferred charge?';
+    const confirmDescription = isCancelAction
+      ? `The approved extra hours request of ${studentName} will be cancelled before payment, so nothing is charged. This cannot be undone.`
+      : `${cancelsNow ? 'The request will be cancelled, and the' : 'The'} extra hours and the courses added to ${studentName}'s schedule will be revoked. This cannot be undone.`;
 
     const receiptColumns = [
       { title: 'Course', key: 'course', nowrap: true },
@@ -536,10 +558,10 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
               </>
             )}
 
-            {canReverse && (
+            {(canReverse || canCancel) && (
               <div className="eh-financials__card-actions">
-                <button type="button" className="eh-financials__reverse" onClick={() => setIsConfirmingRefund(true)}>
-                  {reverseLabel}
+                <button type="button" className="eh-financials__reverse" onClick={() => openAction(canReverse ? 'reverse' : 'cancel')}>
+                  {canReverse ? reverseLabel : 'Cancel Request'}
                 </button>
               </div>
             )}
@@ -550,8 +572,10 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
           <ConfirmDialog
             idPrefix="eh-reverse"
             eyebrow="Extra Hours Financials"
-            title="Charge reversed"
-            description="The record is updated and the student's schedule has been adjusted."
+            title={isCancelAction ? 'Request cancelled' : 'Charge reversed'}
+            description={isCancelAction
+              ? 'The request is cancelled and the student will not be charged.'
+              : "The record is updated and the student's schedule has been adjusted."}
             cancelLabel={null}
             confirmLabel="Done"
             onCancel={closeRefundFlow}
@@ -562,18 +586,29 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
             idPrefix="eh-reverse"
             eyebrow="Extra Hours Financials"
             title={refundStatus === 'error'
-              ? 'Could not reverse the charge'
-              : isPaid ? 'Refund this charge to the wallet?' : 'Cancel this deferred charge?'}
-            description={refundStatus === 'error'
-              ? refundError
-              : `The extra hours and the courses added to ${studentName}'s schedule will be revoked. This cannot be undone.`}
+              ? (isCancelAction ? 'Could not cancel the request' : 'Could not reverse the charge')
+              : confirmTitle}
+            description={refundStatus === 'error' ? refundError : confirmDescription}
             tone="danger"
             cancelLabel="Go Back"
-            confirmLabel={refundStatus === 'loading' ? 'Processing…' : refundStatus === 'error' ? 'Try Again' : reverseLabel}
+            confirmLabel={refundStatus === 'loading' ? 'Processing…' : refundStatus === 'error' ? 'Try Again' : actionLabel}
             busy={refundStatus === 'loading'}
             onCancel={closeRefundFlow}
             onConfirm={handleRefundSubmit}
-          />
+          >
+            {cancelsNow && refundStatus !== 'error' && (
+              <div className="confirm-dialog__field">
+                <label htmlFor="eh-reverse-reason">Reason for cancellation (optional)</label>
+                <textarea
+                  id="eh-reverse-reason"
+                  value={actionReason}
+                  onChange={(e) => setActionReason(e.target.value)}
+                  placeholder="For example, the student dropped the course"
+                  rows={3}
+                />
+              </div>
+            )}
+          </ConfirmDialog>
         ))}
       </section>
     );

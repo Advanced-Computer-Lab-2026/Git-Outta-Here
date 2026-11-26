@@ -1,6 +1,6 @@
 # Testing Guide
 
-All backend tests live in `university-advising-system/testing/` and run with Jest. They never touch a real database: each run starts an in-memory MongoDB, seeds it with `server/seed/seed.js`, and gives every test file its own copy.
+All backend tests live in `university-advising-system/testing/` and run with Jest. They never touch a real database: each run starts an in-memory MongoDB (a one-node replica set, because wallet payments use transactions), seeds it with `server/seed/seed.js`, and gives every test file its own copy.
 
 ## 1. Preparation
 
