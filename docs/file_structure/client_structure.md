@@ -63,6 +63,9 @@ university-advising-system/client/
 │   │   │   │   └── ConfirmDialog.jsx               # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
 │   │   │   ├── DatePicker/                       # The one date picker (calendar in the colour scheme)
 │   │   │   │   └── DatePicker.jsx                # Replaces the browser's date input: trigger, calendar, keyboard
+│   │   │   ├── DeadlineNotice/                     # The card that says a deadline has passed, at the top of every page a deadline closes (Req. 16, 17)
+│   │   │   │   ├── DeadlineNotice.css              # The card style (outline border, 8px corners, header-band fill)
+│   │   │   │   └── DeadlineNotice.jsx              # Renders the card; nothing without a message
 │   │   │   ├── DownloadIconButton/                 # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
 │   │   │   │   └── DownloadIconButton.jsx          # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
 │   │   │   ├── Dropdown/                           # Replaces the browser's select: trigger, menu, search, keyboard
@@ -126,9 +129,7 @@ university-advising-system/client/
 │   │   │   │   ├── slotChangeRequests.css          # Styles: slotChangeRequests
 │   │   │   │   ├── SlotChangeRequestsPage.jsx      # Slot-change request list shared by advisor and coordinator
 │   │   │   │   ├── slotChangeStatus.css            # Styles for slotChangeStatus.jsx
-│   │   │   │   ├── SlotChangeStatus.jsx            # Status badge for slot-change requests
-│   │   │   │   ├── SlotRequestDetailsModal.css     # Styles for SlotRequestDetailsModal.jsx
-│   │   │   │   └── SlotRequestDetailsModal.jsx     # Modal with the details of a student's slot-change request
+│   │   │   │   └── SlotChangeStatus.jsx            # Status badge for slot-change requests
 │   │   │   ├── StatusBadge/                        # Color-coded status indicators
 │   │   │   │   ├── StatusBadge.css                 # Styles for StatusBadge.jsx
 │   │   │   │   └── StatusBadge.jsx                 # Color-coded status indicators
@@ -176,6 +177,8 @@ university-advising-system/client/
 │   │   ├── schedule/                               # Scheduling and modification UI
 │   │   │   ├── adminSchedule.css                   # Styles: adminSchedule
 │   │   │   ├── DownloadScheduleButton.jsx          # Download-as-PDF icon for a schedule card (weekly schedule, profile)
+│   │   │   ├── PendingScheduleCard.css                 # Styles for PendingScheduleCard.jsx
+│   │   │   ├── PendingScheduleCard.jsx                 # Schedule card while there is no schedule to show (title, note, the card icons)
 │   │   │   ├── ScheduleGrid.jsx                    # The one read-only weekly schedule grid and card title (reference: administrator student details)
 │   │   │   ├── scheduleTemplate.css                # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx                # View and select schedule patterns
@@ -185,14 +188,16 @@ university-advising-system/client/
 │   │   │   └── WeeklySchedule.jsx                  # Calendar view of the weekly plan
 │   │   └── student/                                # Student-specific UI
 │   │       ├── StudentLayout.jsx                   # Student layout (wraps AppShell with the student config)
-│   │       └── SwapScheduleCarousel.jsx            # One-at-a-time schedule carousel used on the swap pages
+│   │       └── SwapScheduleCarousel.jsx            # One-at-a-time group schedule carousel and choose button (swap request, scheduling preferences)
 │   ├── context/                                    # State management (React Context)
 │   │   ├── AuthContext.jsx                         # Global user authentication state
 │   │   ├── NotificationContext.jsx                 # Global notification state; subscribes to Socket.IO (Reqs 117/119)
 │   │   └── ToastContext.jsx                        # Global toast notification state
 │   ├── hooks/                                      # Custom React hooks
+│   │   ├── useAdvisingDeadline.js                  # The active term's advising deadline, which closes the schedule builder (Req. 16, 17)
 │   │   ├── useAuth.js                              # Hook for accessing auth state/methods
 │   │   ├── useNotifications.js                     # Hook for managing notifications
+│   │   ├── useCourseNames.js                       # Course code -> name from the catalogue, shared by every schedule layout
 │   │   └── useSessionState.js                      # useState kept in sessionStorage (list filters survive opening a row)
 │   ├── pages/                                      # Route-level page components, each with its own stylesheet
 │   │   ├── administrator/                          # Administrator pages
@@ -305,8 +310,6 @@ university-advising-system/client/
 │   │       ├── PreferencesPage.jsx                 # Scheduling preferences settings
 │   │       ├── PreferencesPage.module.css          # Page styling
 │   │       ├── ProfilePage.jsx                     # Personal profile settings
-│   │       ├── RequestsPage.css                    # Styles for RequestsPage.jsx
-│   │       ├── RequestsPage.jsx                    # Student's personal request history
 │   │       ├── StudentDashboard.jsx                # General student overview
 │   │       ├── studentExtraHours.css               # Styles: studentExtraHours
 │   │       ├── StudentFinancialHub.jsx             # Wallet and extra hours hub (wallet or extra-hours mode)

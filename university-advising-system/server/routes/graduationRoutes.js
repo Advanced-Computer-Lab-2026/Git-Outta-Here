@@ -5,12 +5,14 @@ const router = express.Router();
 const controller = require('../controllers/graduationController');
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
+// Reqs. 16, 17 — plans can no longer be created or changed after the active term's advising deadline
+const { graduationPlanOpen } = require('../middleware/advisingDeadlineMiddleware');
 
 // Advisor endpoints for Graduation Plans (Req 103 - 107)
-router.post('/', auth, role(['ADVISOR']), controller.createDraftPlan);
-router.put('/:id', auth, role(['ADVISOR']), controller.updateDraftPlan);
-router.delete('/:id', auth, role(['ADVISOR']), controller.deleteDraftPlan);
-router.post('/:id/submit', auth, role(['ADVISOR']), controller.submitPlan);
+router.post('/', auth, role(['ADVISOR']), graduationPlanOpen, controller.createDraftPlan);
+router.put('/:id', auth, role(['ADVISOR']), graduationPlanOpen, controller.updateDraftPlan);
+router.delete('/:id', auth, role(['ADVISOR']), graduationPlanOpen, controller.deleteDraftPlan);
+router.post('/:id/submit', auth, role(['ADVISOR']), graduationPlanOpen, controller.submitPlan);
 
 // Req. 113 (+ Req. 117 notification): the Coordinator accepts or rejects a submitted plan with a response note.
 router.put('/:id/decision', auth, role(['COORDINATOR']), controller.decidePlan);

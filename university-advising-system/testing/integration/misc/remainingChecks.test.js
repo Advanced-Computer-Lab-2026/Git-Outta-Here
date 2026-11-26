@@ -55,10 +55,15 @@ describe('Req 16 / 17: deadlines follow the term dates', () => {
     await model('SlotChangeRequest').deleteMany({});
     await model('Student').updateOne({ _id: student._id }, { workflowStatus: 'Ready for Student Review' });
     const earlier = new Date(Date.now() - 3600 * 1000).toISOString();
-    expect((await api.put(`/api/terms/${term._id}`, admin, { name: 'Winter 2026', advisingDeadline: earlier })).status).toBe(200);
-    const blocked = await api.post('/api/schedules/slots/request', nour, body);
-    expect(blocked.status).toBe(400);
-    expect(blocked.body.message).toMatch(/deadline/i);
+    try {
+      expect((await api.put(`/api/terms/${term._id}`, admin, { name: 'Winter 2026', advisingDeadline: earlier })).status).toBe(200);
+      const blocked = await api.post('/api/schedules/slots/request', nour, body);
+      expect(blocked.status).toBe(400);
+      expect(blocked.body.message).toMatch(/deadline/i);
+    } finally {
+      // Later tests in this file (extra-hours decisions) need the term's advising deadline still ahead.
+      await model('AcademicTerm').updateOne({ _id: term._id }, { advisingDeadline: term.advisingDeadline });
+    }
   });
 });
 

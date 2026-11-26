@@ -10,9 +10,11 @@ import '../common/ProfileView/AccountProfileView.css';
 import './adminSchedule.css';
 
 import './WeeklySchedule.css';
+import PendingScheduleCard from './PendingScheduleCard';
 import ScheduleGrid, { scheduleCardTitle } from './ScheduleGrid';
 import DownloadScheduleButton from './DownloadScheduleButton';
 import Message from '../common/Message/Message';
+import DeadlineNotice from '../common/DeadlineNotice/DeadlineNotice';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 
 const UI = {
@@ -106,6 +108,19 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     return map;
   }, [schedule]);
 
+  // An advising student's slot change requests are on their own page, opened from the card.
+  const showHistory = isStudent && user?.studentType === 'ADVISING';
+  const historyIcon = showHistory ? (
+    <button type="button" className="icon-btn" title="My slot change requests" aria-label="Open my slot change requests" onClick={() => navigate('/student/schedule-history')}>
+      <HistoryIcon />
+    </button>
+  ) : null;
+
+  // While an advising student's schedule is not visible yet (still a draft, reopened, or not created), the page still shows the
+  // schedule card with the same history icon, so the student can follow their slot change requests.
+  // A draft is a normal state, so it is explained in the card instead of an error message.
+  const pendingScheduleCard = (title, text) => <PendingScheduleCard title={title} text={text} actions={historyIcon} />;
+
   if (loading) {
     return <div className="admin-schedule__state">{embedded ? 'Loading…' : 'Loading schedule…'}</div>;
   }
@@ -119,7 +134,15 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         </Message>
       );
     }
+    // Reqs. 16, 17: the schedule was not processed by the advising deadline, so the student has none for the term.
+    if (/advising deadline has passed/i.test(error)) return <DeadlineNotice>{error}</DeadlineNotice>;
     if (/no schedule/i.test(error)) {
+      if (showHistory && !embedded) {
+        return pendingScheduleCard(
+          'No schedule yet',
+          'Your schedule appears here once your advisor marks your draft ready for review. You will get a notification when that happens.'
+        );
+      }
       return (
         <Message variant="error" title="No schedule to show yet">
           {adminView
@@ -139,6 +162,17 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
         );
       }
       // A schedule that was reopened is a draft again, so it is hidden until it is marked ready for review once more.
+      if (showHistory && !embedded) {
+        return workflowStatus === 'Reopened'
+          ? pendingScheduleCard(
+            'Your schedule is a draft again',
+            'Your advisor reopened your schedule, so it is hidden while it is updated. It appears here once your advisor marks it ready for review again, and you will get a notification.'
+          )
+          : pendingScheduleCard(
+            'Your schedule is still a draft',
+            'Your advisor is still preparing your schedule. It appears here once they mark it ready for review, and you will get a notification.'
+          );
+      }
       return workflowStatus === 'Reopened' ? (
         <Message variant="error" title="Your schedule is a draft again">
           Your advisor reopened your schedule, so it is a draft again and hidden while it is updated. It appears here once your
@@ -175,14 +209,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
     return undefined;
   };
 
-  // An advising student's schedule history (processing, reopening and slot change requests) is on its own page, opened from the card.
-  const showHistory = isStudent && user?.studentType === 'ADVISING';
-  const historyIcon = showHistory ? (
-    <button type="button" className="icon-btn" title="Schedule history" aria-label="Open my schedule history" onClick={() => navigate('/student/schedule-history')}>
-      <HistoryIcon />
-    </button>
-  ) : null;
-
   const scheduleCard = (
     <section className={`admin-schedule__calendar-card weekly-schedule-print-target${studentView ? ' acct-schedule__card' : ''}`}>
       {studentView && cardAction && (
@@ -211,7 +237,8 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
             && (r.slotId && slot.slotId
               ? String(r.slotId) === String(slot.slotId)
               : !(r.slotDay && r.slotStartTime) || (r.slotDay === slot.day && r.slotStartTime === slot.startTime)));
-          const canRequest = isStudent && user?.studentType === 'ADVISING' && schedule?.scheduleStatus === 'Ready for Student Review' && !deadlinePassed;
+          // After the advising deadline the request icon stays in place but is disabled (Reqs. 16, 17, 40).
+          const canRequest = isStudent && user?.studentType === 'ADVISING' && schedule?.scheduleStatus === 'Ready for Student Review';
           if (!canRequest) return null;
           // A request waiting for the advisor turns the swap icon into the pending icon; once it is answered (approved, rejected
           // or withdrawn) the swap icon is back, and the slot has changed only when it was approved.
@@ -232,7 +259,8 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
               type="button"
               className="no-print icon-btn weekly-schedule__request-change-btn"
               aria-label={`Request a slot change for ${slot.courseCode || 'this course'}`}
-              title="Request a slot change"
+              title={deadlinePassed ? 'The advising deadline has passed' : 'Request a slot change'}
+              disabled={deadlinePassed}
               onClick={(e) => {
                 e.stopPropagation();
                 setSlotToChange(slot);
@@ -303,7 +331,7 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
                 preferenceNote,
               });
               setSlotToChange(null);
-              showToast('success', 'Your advisor will answer it. You can follow it in your schedule history.', 'Request sent');
+              showToast('success', 'Your advisor will answer it. You can follow it in your slot change requests.', 'Request sent');
               fetchAll(false);
             } catch (err) {
               setSlotToChange(null);

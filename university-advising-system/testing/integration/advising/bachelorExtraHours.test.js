@@ -126,7 +126,7 @@ describe('Req 60: the courses taken with the project are extra hours', () => {
     await resolveMandatory();
     const eligible = (await api.get(eligibleUrl, coordinator)).body.data;
     const taken = new Set([first.courseCode, second.courseCode]);
-    const extra = (eligible.eligibleCourses || []).find((c) => !taken.has(c.courseCode) && c.creditHours > 0 && c.courseType !== 'core' && c.courseType !== 'huma');
+    const extra = (eligible.eligibleCourses || []).find((c) => !taken.has(c.courseCode) && c.creditHours > 0 && c.courseType === 'huma');
     expect(eligible.canAddNonMandatory).toBe(true);
     expect(extra).toBeTruthy();
     const res = await api.post(`/api/advisors/students/${STUDENT}/draft/courses`, coordinator, { term: TERM, courseCode: extra.courseCode });
@@ -152,7 +152,7 @@ describe('Req 60: an advisor requests the extra hours; the limits hold on the se
     await resolveMandatory();
     const eligible = (await api.get(eligibleUrl, advisor)).body.data;
     const taken = new Set([first.courseCode, second.courseCode]);
-    const extra = (eligible.eligibleCourses || []).find((c) => !taken.has(c.courseCode) && c.creditHours > 0 && c.courseType !== 'core' && c.courseType !== 'huma');
+    const extra = (eligible.eligibleCourses || []).find((c) => !taken.has(c.courseCode) && c.creditHours > 0 && c.courseType === 'huma');
     expect(extra).toBeTruthy();
     const res = await api.post(`/api/advisors/students/${STUDENT}/draft/courses`, advisor, { term: TERM, courseCode: extra.courseCode });
     expect(res.status).toBe(400);
@@ -171,9 +171,15 @@ describe('Req 60: an advisor requests the extra hours; the limits hold on the se
     expect(thirdCore.body.message).toMatch(/two core/);
     expect((await saveCourses(huma.map(entry))).body.message).toMatch(/two humanities/);
     expect((await saveCourses([...core.slice(0, 2), ...huma.slice(0, 2)].map(entry))).status).toBe(200);
-    const fifth = await saveCourses([...core.slice(0, 2), ...huma.slice(0, 2), elective].map(entry));
+    // A fifth course that is neither core nor a counted humanities course (English) breaks the total.
+    const [english] = await byCode(['AS 102']);
+    const fifth = await saveCourses([...core.slice(0, 2), ...huma.slice(0, 2), english].map(entry));
     expect(fifth.status).toBe(400);
     expect(fifth.body.message).toMatch(/four courses/);
+    // Electives cannot be taken with the project at all.
+    const withElective = await saveCourses([entry(elective)]);
+    expect(withElective.status).toBe(400);
+    expect(withElective.body.message).toMatch(/Electives cannot be taken/);
 
     // A draft already above a limit (the project was planned afterwards) can still lose courses.
     const student = await studentDoc();

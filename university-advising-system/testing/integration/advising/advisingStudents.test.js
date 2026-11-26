@@ -18,10 +18,33 @@ const mongoId = async (studentId) => String((await model('Student').findOne({ st
 const details = async (studentId, token = mina) => (await api.get(`/api/students/advising-details/${await mongoId(studentId)}`, token)).body.data;
 
 describe('Req 50-53: advising student list, search, filter, open', () => {
+  test('a deactivated student is left out of the list, the filter, the search and the advisee lists, and returns when reactivated', async () => {
+    const student = await model('Student').findOne({ studentId: '64-10001' }).populate('user');
+    const setStatus = (status) => api.put('/api/users/status', admin, { id: String(student.user._id), status });
+    const ids = (res) => (res.body.data || []).map((r) => r.studentID || r.studentId);
+    const lists = async () => ({
+      list: ids(await api.get('/api/advisors/advising-students', mina)),
+      filter: ids(await api.get('/api/advisors/advising-students/filter?major=' + student.major, mina)),
+      search: ids(await api.get('/api/advisors/advising-students/search?query=64-10001', mina)),
+      advisorAdvisees: ids(await api.get('/api/advisors/advisees', mina)),
+      coordinatorAdvisees: ids(await api.get('/api/advisors/advisees', coordinator)),
+    });
+
+    expect((await setStatus('INACTIVE')).status).toBe(200);
+    try {
+      const hidden = await lists();
+      for (const key of Object.keys(hidden)) expect({ key, has: hidden[key].includes('64-10001') }).toEqual({ key, has: false });
+    } finally {
+      expect((await setStatus('ACTIVE')).status).toBe(200);
+    }
+    const shown = await lists();
+    for (const key of ['list', 'filter', 'search', 'coordinatorAdvisees']) expect({ key, has: shown[key].includes('64-10001') }).toEqual({ key, has: true });
+  });
+
   test('TC-100: every advising student is listed (including other advisors\' students) with advisor, status, blocking step and update time', async () => {
     const res = await api.get('/api/advisors/advising-students', mina);
     expect(res.status).toBe(200);
-    expect(res.body.data).toHaveLength(await model('Student').countDocuments({ studentType: 'ADVISING' }));
+    expect(res.body.data).toHaveLength(await model('Student').countDocuments({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' }));
     for (const row of res.body.data) {
       expect(row.studentID).toMatch(/^\d{2}-\d{4,5}$/);
       for (const key of ['studentName', 'gucEmail', 'advisor', 'workflow', 'blocking', 'lastUpdate']) expect(row).toHaveProperty(key);

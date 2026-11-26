@@ -304,7 +304,8 @@ const placeBachelorProjectInDraft = async (draft, include) => {
 const EXTRA_HOUR_PRICE = { NEW: 800, REPEATED: 1000 }; // EGP per credit hour (Req. 83)
 
 // Req. 60 limits with the project: at most four other courses, at most two core and two humanities.
-const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2 };
+// Only core and humanities courses can be taken with the project: no electives.
+const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2, electives: 0 };
 
 // Humanities: German courses, seminars, Introduction to Management and Project Management (same rule as
 // the builder's courseRules.isHumanitiesCourse).
@@ -315,8 +316,8 @@ const isHumanitiesCourse = (course) => {
     || ['seminar', 'introduction to management', 'project management', 'german'].some((word) => name.includes(word));
 };
 
-// Courses other than the project: total, core (mandatory or catalogue type core, never humanities) and
-// humanities. Each course is counted once.
+// Courses other than the project: total, core (mandatory or catalogue type core, never humanities), humanities
+// and electives (catalogue type elective, neither mandatory nor humanities). Each course is counted once.
 const countBachelorCourses = async (courses = []) => {
   const byCode = new Map();
   courses.forEach((c) => {
@@ -333,6 +334,7 @@ const countBachelorCourses = async (courses = []) => {
     total: named.length,
     core: named.filter((c) => !isHumanitiesCourse(c) && (c.isMandatory || info.get(c.courseCode)?.courseType === 'core')).length,
     humanities: named.filter(isHumanitiesCourse).length,
+    electives: named.filter((c) => !isHumanitiesCourse(c) && !c.isMandatory && info.get(c.courseCode)?.courseType === 'elective').length,
   };
 };
 
@@ -344,6 +346,7 @@ const countBachelorCourses = async (courses = []) => {
 const assertBachelorLimits = async (beforeCourses, afterCourses) => {
   const [before, after] = await Promise.all([countBachelorCourses(beforeCourses), countBachelorCourses(afterCourses)]);
   const checks = [
+    ['electives', 'Electives cannot be taken with the bachelor project: only core and humanities courses can'],
     ['total', 'At most four courses can be taken with the bachelor project'],
     ['core', 'At most two core courses can be taken with the bachelor project'],
     ['humanities', 'At most two humanities courses can be taken with the bachelor project'],

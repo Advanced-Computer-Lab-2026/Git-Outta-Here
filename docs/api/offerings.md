@@ -74,6 +74,7 @@ Deletes a specific slot.
 Toggles the publication status between `draft` and `published`.
 - **Request Body**: `{ "status": "published" }`
 - **Error Codes**: `409 Conflict` if trying to unpublish an offering that has assigned students, or whose slots are still listed in a draft schedule (Draft, Ready for Student Review, Ready to Process, Reopened) or a processed schedule (Req. 27). The `details` array names what blocks it. Unpublishing an offering that is already a draft is a no-op. The same check applies to `PUT /:id` with `publicationStatus: "draft"`.
+- **Publishing needs complete groups**: `400 Bad Request` when a draft offering is published while it has no slots, or while any group that has a slot is missing slots of a component the course has (each group needs one slot per 2 contact hours of every component, the same `slotsPerGroup` rule as `POST /:id/slots`). The message names each incomplete group, for example `Cannot publish CSEN 401: every group needs all its slots. Group 3: lecture 0 of 1.`, and `details` lists them. The same check applies to `PUT /:id` with `publicationStatus: "published"`. Offerings that are already published are not re-checked.
 
 ### 9. `PUT /:id`
 Updates offering details (instructors, eligible groups, status).

@@ -320,6 +320,61 @@ describe('Req 35-39: whole-schedule swaps', () => {
     await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { scheduleSwapDeadline: new Date(Date.now() + 7 * 86400000) });
   });
 
+  test('TC-497: Req 36, 38: after the swap deadline other students see no requests and the open one is Expired', async () => {
+    const student = await model('Student').findOne({ studentId: '64-20011' });
+    await model('SwapRequest').deleteMany({ requester: student._id });
+    const open = await model('SwapRequest').create({ requester: student._id, requesterGroup: '1', desiredGroups: ['2'], term: 'Winter 2026', status: 'Open' });
+    try {
+      await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { scheduleSwapDeadline: new Date(Date.now() - 1000) });
+      const seen = await api.get('/api/schedules/swaps/eligible', mona);
+      expect(seen.status).toBe(200);
+      expect(seen.body.data).toHaveLength(0);
+      // The requester did not open their own list: the request is still expired.
+      expect((await model('SwapRequest').findById(open._id)).status).toBe('Expired');
+    } finally {
+      await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { scheduleSwapDeadline: new Date(Date.now() + 7 * 86400000) });
+      await model('SwapRequest').deleteOne({ _id: open._id });
+    }
+  });
+
+  test('TC-498: Req 6, 38: the expiry job expires open requests and moves the requester to Swap Expired', async () => {
+    const { expirePastDeadlineSwaps } = require('../../../server/services/swapExpiryService');
+    const student = await model('Student').findOne({ studentId: '64-20011' });
+    const previous = { workflowStatus: student.workflowStatus, blockingStep: student.blockingStep };
+    await model('SwapRequest').deleteMany({ requester: student._id });
+    const open = await model('SwapRequest').create({ requester: student._id, requesterGroup: '1', desiredGroups: ['3'], term: 'Winter 2026', status: 'Open' });
+    await model('Student').updateOne({ _id: student._id }, { workflowStatus: 'Swap Request Open' });
+    try {
+      // Before the deadline nothing changes.
+      expect(await expirePastDeadlineSwaps()).toBe(0);
+      expect((await model('SwapRequest').findById(open._id)).status).toBe('Open');
+
+      await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { scheduleSwapDeadline: new Date(Date.now() - 1000) });
+      expect(await expirePastDeadlineSwaps()).toBe(1);
+      expect((await model('SwapRequest').findById(open._id)).status).toBe('Expired');
+      expect((await model('Student').findById(student._id)).workflowStatus).toBe('Swap Expired');
+    } finally {
+      await model('AcademicTerm').updateOne({ name: 'Winter 2026' }, { scheduleSwapDeadline: new Date(Date.now() + 7 * 86400000) });
+      await model('SwapRequest').deleteOne({ _id: open._id });
+      await model('Student').updateOne({ _id: student._id }, previous);
+    }
+  });
+
+  test('TC-499: Req 35: a swap request is refused when the schedule term cannot be found (no other term is used)', async () => {
+    const student = await model('Student').findOne({ studentId: '64-20013' });
+    await model('SwapRequest').updateMany({ requester: student._id, status: 'Open' }, { status: 'Withdrawn' });
+    const sched = await model('ProcessedSchedule').findOne({ student: student._id });
+    const originalTerm = sched.term;
+    await model('ProcessedSchedule').updateOne({ _id: sched._id }, { term: 'No Such Term' });
+    try {
+      const res = await api.post('/api/schedules/swaps', kareem, { desiredGroups: ['1'] });
+      expect(res.status).toBe(400);
+      expect(await model('SwapRequest').exists({ requester: student._id, status: 'Open' })).toBeFalsy();
+    } finally {
+      await model('ProcessedSchedule').updateOne({ _id: sched._id }, { term: originalTerm });
+    }
+  });
+
   test('TC-082, TC-083, TC-388: only an open request can be withdrawn, and only by its owner', async () => {
     const student = await model('Student').findOne({ studentId: '64-20012' });
     const fresh = await model('SwapRequest').create({ requester: student._id, requesterGroup: '1', desiredGroups: ['3'], term: 'Winter 2026', status: 'Open' });

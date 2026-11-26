@@ -31,5 +31,16 @@
     "teachingEnd": "2027-05-25T00:00:00.000Z",
     "advisingDeadline": "2027-03-15T23:59:59.000Z",
     "scheduleSwapDeadline": "2027-03-19T23:59:59.000Z"
+  },
+  {
+    "_id": "6abf8000c872370a0ea11703",
+    "name": "Summer 2027",
+    "status": "INACTIVE",
+    "termStart": "2027-06-26T00:00:00.000Z",
+    "termEnd": "2027-08-28T00:00:00.000Z",
+    "teachingStart": "2027-06-26T00:00:00.000Z",
+    "teachingEnd": "2027-08-21T00:00:00.000Z",
+    "advisingDeadline": "2027-07-03T23:59:59.000Z",
+    "scheduleSwapDeadline": "2027-07-07T23:59:59.000Z"
   }
 ]

@@ -15,11 +15,60 @@ const { successResponse, errorResponse } = require('../utils/response');
 const mongoose = require('mongoose');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const CourseSlot = require('../models/CourseSlot');
 // Req. 117 — extra-hours, payment, deferral and refund notifications
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const advisingService = require('../services/advisingService');
+const { HOLDING, findBachelorPlan, getExtraHoursLimit, overLimitMessage } = require('../services/extraHoursLimitService');
 const { SETTLEMENT_STATUSES } = require('../constants/statuses');
+const { AdvisorScopeError, requireAdvisor, assignedStudentIds, isAssigned } = require('../utils/advisorScope');
+
+// Req. 16, 17 — true when the term's advising deadline has passed. An unknown term or one without a deadline is
+// treated as still open, so this check never blocks a request on missing data.
+async function isPastAdvisingDeadline(termOrId, now = new Date()) {
+  // Accepts the term id or a populated term document.
+  const termId = termOrId && termOrId._id ? termOrId._id : termOrId;
+  if (!termId || !mongoose.Types.ObjectId.isValid(String(termId))) return false;
+  const term = await AcademicTerm.findById(termId).select('advisingDeadline').lean();
+  if (!term || !term.advisingDeadline) return false;
+  return new Date(term.advisingDeadline).getTime() <= new Date(now).getTime();
+}
+
+// An Advisor sees an extra-hours petition only while its student is assigned to them (a Coordinator sees all).
+// Returns an error response, or null when the viewer may see the request.
+async function denyAdvisorOutsideScope(req, res, request) {
+  if (req.user.role !== 'ADVISOR') return null;
+  try {
+    const advisor = await requireAdvisor(req.user);
+    const studentId = request.student?._id || request.student;
+    if (await isAssigned(advisor._id, studentId)) return null;
+    return errorResponse(res, 'Forbidden: this petition belongs to a student who is not assigned to you', 403);
+  } catch (err) {
+    if (err instanceof AdvisorScopeError) return errorResponse(res, err.message, err.statusCode);
+    throw err;
+  }
+}
+
+// Req. 83 — the extra-hours limit of a student for a term (assigned Advisor, Coordinator). With `requestId`, the limit
+// that applies to deciding that request.
+exports.getLimit = async (req, res, next) => {
+  try {
+    const { studentId, termId, requestId } = req.query;
+    if (![studentId, termId].every((id) => mongoose.Types.ObjectId.isValid(String(id || '')))
+      || (requestId && !mongoose.Types.ObjectId.isValid(String(requestId)))) {
+      return errorResponse(res, 'Valid studentId and termId are required', 400);
+    }
+    const student = await Student.findById(String(studentId));
+    if (!student) return errorResponse(res, 'Student not found', 404);
+    const denied = await denyAdvisorOutsideScope(req, res, { student: student._id });
+    if (denied) return denied;
+    const limit = await getExtraHoursLimit(student, String(termId), requestId ? { decidingRequestId: String(requestId) } : {});
+    return successResponse(res, limit, 'Extra-hours limit');
+  } catch (err) {
+    next(err);
+  }
+};
 
 // Req. 83 — Request extra credit hours (Advisor)
 exports.create = async (req, res, next) => {
@@ -42,6 +91,11 @@ exports.create = async (req, res, next) => {
       return errorResponse(res, 'You can only request extra hours for students assigned to you', 403);
     }
 
+    // Req. 16, 17 — after the term's advising deadline a new request could never be decided, so none is accepted.
+    if (await isPastAdvisingDeadline(termId)) {
+      return errorResponse(res, 'The advising deadline for this term has passed. Extra hours can no longer be requested.', 400);
+    }
+
     // Rule 1: Probation students cannot receive extra hours (Req. 83)
     if (student.academicStanding === 'PROBATION') {
       return errorResponse(res, 'Probation students are not eligible for extra credit hours.', 400);
@@ -56,11 +110,7 @@ exports.create = async (req, res, next) => {
         student: student._id,
         term: termId,
         'courses.course': { $in: requestedIds },
-        $or: [
-          { status: 'PENDING' },
-          { status: 'APPROVED', settlementStatus: { $nin: ['Refunded', 'Cancelled'] } },
-          { status: 'CANCELLED', settlementStatus: { $in: ['Paid', 'Deferred to Next Installment'] } },
-        ],
+        $or: HOLDING,
       }).select('courses').lean();
       if (holding) {
         const wanted = new Set(requestedIds.map(String));
@@ -105,20 +155,21 @@ exports.create = async (req, res, next) => {
     // Req. 60: with the bachelor project planned for this term, the allowance is the project and the courses
     // taken with it are extra hours. The request then follows the project's limits (four courses, two core,
     // two humanities, counted with the courses already in the draft) instead of the three-hour cap.
-    const termDoc = mongoose.Types.ObjectId.isValid(termId)
-      ? await AcademicTerm.findById(termId).select('name').lean()
-      : await AcademicTerm.findOne({ name: termId }).select('name').lean();
-    const bachelorDraft = termDoc && await DraftSchedule.findOne({
-      student: student._id,
-      term: { $in: [termDoc.name, String(termDoc._id)] },
-    }).lean();
-    const bachelorPlanned = advisingService.isBachelorPlannedFor(bachelorDraft, termDoc?.name);
-    if (bachelorPlanned) {
+    const bachelor = await findBachelorPlan(student._id, termId);
+    if (bachelor.planned) {
       const requestedDocs = await Course.find({ _id: { $in: requestedCourses.map((r) => r.courseId) } })
         .select('courseCode courseName').lean();
+      // The courses already taken with the project: the draft's, and those of the term's earlier requests that still
+      // hold their hours (they may not be in the draft yet). Each course is counted once.
+      const earlier = await ExtraHoursRequest.find({ student: student._id, term: termId, $or: HOLDING })
+        .select('courses.courseCode courses.courseName').lean();
+      const taken = [
+        ...(bachelor.draft.courses || []),
+        ...earlier.flatMap((r) => r.courses.map((c) => ({ courseCode: c.courseCode, courseName: c.courseName }))),
+      ];
       try {
-        await advisingService.assertBachelorLimits(bachelorDraft.courses || [], [
-          ...(bachelorDraft.courses || []),
+        await advisingService.assertBachelorLimits(taken, [
+          ...taken,
           ...requestedDocs.map((c) => ({ courseCode: c.courseCode, courseName: c.courseName, isMandatory: false })),
         ]);
       } catch (limitError) {
@@ -126,22 +177,11 @@ exports.create = async (req, res, next) => {
       }
     }
 
-    // Rule 2 (Req. 83): extra hours are added on top of the allowance of the student's semester
-    // (Req. 59). Students graduating within one year (semesters 9-10) may reach 34 hours in total;
-    // everyone else may add at most 3 hours.
-    const standardAllowance = advisingService.calculateCreditHourAllowance(student);
-    const isGraduatingWithinOneYear = (student.currentSemester || 0) >= 9;
-    const maxExtraHours = isGraduatingWithinOneYear ? Math.max(0, 34 - standardAllowance) : 3;
-
-    if (!bachelorPlanned && totalRequestedHours > maxExtraHours) {
-      return errorResponse(
-        res,
-        isGraduatingWithinOneYear
-          ? `Students graduating within one year cannot exceed 34 total credit hours: allowance ${standardAllowance} + at most ${maxExtraHours} extra (requested: ${totalRequestedHours}).`
-          : `Students not graduating within one year may add at most 3 hours above their standard allowance of ${standardAllowance} hours (requested: ${totalRequestedHours}).`,
-        400
-      );
-    }
+    // Rule 2 (Req. 83): at most 3 hours above the allowance unless graduating within one year, never past 34, counting
+    // the hours the student already holds this term (see extraHoursLimitService).
+    const limit = await getExtraHoursLimit(student, termId);
+    const overLimit = overLimitMessage(limit, totalRequestedHours);
+    if (overLimit) return errorResponse(res, overLimit, 400);
 
     const totalCost = itemizedSubtotals.reduce((sum, item) => sum + item.subtotal, 0);
 
@@ -196,11 +236,16 @@ exports.getAll = async (req, res, next) => {
       if (!student) return successResponse(res, [], 'Student profile not found');
       query.student = student._id;
     } 
-    // If logged in as an ADVISOR, automatically restrict query to requests submitted by this advisor
+    // An ADVISOR sees the petitions of the advising students currently assigned to them.
     else if (req.user.role === 'ADVISOR') {
-      const advisor = await Advisor.findOne({ user: req.user.id });
-      if (!advisor) return successResponse(res, [], 'Advisor profile not found');
-      query.advisor = advisor._id;
+      let advisor;
+      try {
+        advisor = await requireAdvisor(req.user);
+      } catch (err) {
+        if (err instanceof AdvisorScopeError) return errorResponse(res, err.message, err.statusCode);
+        throw err;
+      }
+      query.student = { $in: await assignedStudentIds(advisor._id) };
     } 
     else {
       // Coordinator / Administrator search & filters
@@ -265,6 +310,8 @@ exports.getById = async (req, res, next) => {
         return errorResponse(res, 'Forbidden', 403);
       }
     }
+    const denied = await denyAdvisorOutsideScope(req, res, request);
+    if (denied) return denied;
 
     return successResponse(res, request, 'Extra-hours request details fetched');
   } catch (err) {
@@ -287,6 +334,21 @@ exports.update = async (req, res, next) => {
     // Req. 87 — a request is decided once.
     if (request.status !== 'PENDING') {
       return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
+    }
+    // Req. 16, 17 — a request still pending at the term's advising deadline is Expired (the requests pages show it
+    // that way) and can no longer be approved or rejected.
+    if (await isPastAdvisingDeadline(request.term)) {
+      return errorResponse(res, 'The advising deadline for this term has passed. This request has expired and cannot be decided.', 400);
+    }
+
+    // Req. 83: an approval cannot take the student past the limit (two requests can be pending at the same time, or the
+    // student's standing may have changed). Rejecting is always allowed.
+    if (status.toUpperCase() === 'APPROVED') {
+      const student = await Student.findById(request.student);
+      if (!student) return errorResponse(res, 'Student not found', 404);
+      const limit = await getExtraHoursLimit(student, request.term, { decidingRequestId: request._id });
+      const overLimit = overLimitMessage(limit, request.requestedCreditHours);
+      if (overLimit) return errorResponse(res, `This request cannot be approved. ${overLimit}`, 400);
     }
 
     request.status = status.toUpperCase();
@@ -320,6 +382,7 @@ exports.getFinancialRecords = async (req, res, next) => {
         select: 'studentId user',
         populate: { path: 'user', select: 'fullName email' }
       })
+      .populate('refundHistory.refundedBy', 'fullName')
       .sort({ createdAt: -1 });
 
     // Each record's settlement reference, from its Payment (transaction reference) or DeferredCharge (installment
@@ -513,6 +576,26 @@ exports.refundOrCancel = async (req, res, next) => {
         if (requestedCourseCodes.length > 0) {
           const scheduleQuery = { student: student._id, term: { $in: scheduleTermKeys } };
           const draft = await DraftSchedule.findOne(scheduleQuery).session(session);
+          const processed = await ProcessedSchedule.findOne(scheduleQuery).session(session);
+
+          // Reqs. 76-78, 102: the removed slots give their seats back. A seat is held by the schedule that is current:
+          // the draft when it has slots (a processed copy repeats them, or is out of date after a reopening), otherwise
+          // the processed schedule (processed without a draft). Only a slot linked by slotId took a seat; each is
+          // released once, never below zero.
+          const seatHolder = draft?.slots?.length
+            ? draft
+            : processed && (processed.scheduleStatus === 'Processed' || !draft) ? processed : null;
+          const releasedSlotIds = [...new Set((seatHolder?.slots || [])
+            .filter((s) => requestedCourseCodes.includes(s.courseCode) && s.slotId && mongoose.Types.ObjectId.isValid(s.slotId))
+            .map((s) => String(s.slotId)))];
+          if (releasedSlotIds.length) {
+            await CourseSlot.updateMany(
+              { _id: { $in: releasedSlotIds }, assignedCount: { $gt: 0 } },
+              { $inc: { assignedCount: -1 } },
+              { session }
+            );
+          }
+
           if (draft) {
             draft.courses = draft.courses.filter(c => !requestedCourseCodes.includes(c.courseCode));
             draft.slots = draft.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
@@ -529,7 +612,6 @@ exports.refundOrCancel = async (req, res, next) => {
             await draft.save({ session });
           }
 
-          const processed = await ProcessedSchedule.findOne(scheduleQuery).session(session);
           if (processed) {
             processed.slots = processed.slots.filter(s => !requestedCourseCodes.includes(s.courseCode));
             await processed.save({ session });
@@ -1032,6 +1114,8 @@ exports.getSettlementDocument = async (req, res, next) => {
         return errorResponse(res, 'Forbidden: You do not have permission to view this financial document', 403);
       }
     }
+    const deniedDocument = await denyAdvisorOutsideScope(req, res, request);
+    if (deniedDocument) return deniedDocument;
 
     if (!['Paid', 'Deferred to Next Installment'].includes(request.settlementStatus)) {
       return errorResponse(res, 'Financial document is only available for paid or deferred requests', 400);
@@ -1144,6 +1228,8 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
         return errorResponse(res, 'Forbidden: You do not have permission to download this document', 403);
       }
     }
+    const deniedDownload = await denyAdvisorOutsideScope(req, res, request);
+    if (deniedDownload) return deniedDownload;
 
     if (!['Paid', 'Deferred to Next Installment', 'Refunded'].includes(request.settlementStatus)) {
       return errorResponse(res, 'Financial document is only available for paid, deferred or refunded requests', 400);
@@ -1268,8 +1354,15 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
 exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   let currentStatus = 'Pending Review';
 
-  if (request.settlementStatus === 'Refunded' || (request.refundHistory && request.refundHistory.length > 0)) {
+  // The reversal entry says what was reversed: a wallet refund, or a deferred charge that was cancelled (Req. 102).
+  const deferralCancellation = (request.refundHistory || []).find((entry) => entry.type === 'DEFERRED_CANCEL') || null;
+  const walletRefunded = request.settlementStatus === 'Refunded'
+    || (request.refundHistory || []).some((entry) => entry.type !== 'DEFERRED_CANCEL');
+
+  if (walletRefunded) {
     currentStatus = 'Refunded';
+  } else if (deferralCancellation) {
+    currentStatus = 'Cancelled';
   } else if (request.status === 'CANCELLED' || request.status === 'WITHDRAWN') {
     currentStatus = 'Cancelled';
   } else if (request.settlementStatus === 'Failed') {
@@ -1337,7 +1430,8 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   });
 
   // Milestone 2: Coordinator Review & Decision
-  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
+  // A reversed request was approved first, whatever happened to it afterwards.
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded' || deferralCancellation) {
     timeline.push({
       milestone: 'COORDINATOR_REVIEW',
       action: 'COORDINATOR_APPROVED',
@@ -1419,7 +1513,7 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
   }
 
   // Milestone 3 & 4: Student Settlement & Extra Hours Activation
-  if (request.status === 'APPROVED' || currentStatus === 'Refunded') {
+  if (request.status === 'APPROVED' || currentStatus === 'Refunded' || deferralCancellation) {
     const studentName = request.student?.user?.fullName || 'Ahmed Mohamed Ali';
 
     if (currentStatus === 'Paid' || currentStatus === 'Refunded') {
@@ -1464,7 +1558,7 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
           }
         });
       }
-    } else if (currentStatus === 'Deferred to Next Installment') {
+    } else if (currentStatus === 'Deferred to Next Installment' || deferralCancellation) {
       const defRef = deferredCharge?.installmentReference || `DEF-INST-${request._id.toString().slice(-6).toUpperCase()}`;
       const tDef = tSettlement || new Date(tDecision.getTime() + 180000);
 
@@ -1485,22 +1579,24 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
         }
       });
 
-      // Box 4: Extra Hours Activation
-      timeline.push({
-        milestone: 'ACTIVATION',
-        action: 'HOURS_ACTIVATED',
-        title: 'Hours Activated on Schedule',
-        status: 'Active',
-        timestamp: new Date(tDef.getTime() + 1000),
-        actor: {
-          name: 'Academic System',
-          role: 'SYSTEM'
-        },
-        note: 'The extra credit hours are active on student schedule.',
-        metadata: {
-          activatedCreditHours: request.requestedCreditHours
-        }
-      });
+      // Box 4: Extra Hours Activation (not for a deferral that was cancelled: its hours were revoked)
+      if (!deferralCancellation) {
+        timeline.push({
+          milestone: 'ACTIVATION',
+          action: 'HOURS_ACTIVATED',
+          title: 'Hours Activated on Schedule',
+          status: 'Active',
+          timestamp: new Date(tDef.getTime() + 1000),
+          actor: {
+            name: 'Academic System',
+            role: 'SYSTEM'
+          },
+          note: 'The extra credit hours are active on student schedule.',
+          metadata: {
+            activatedCreditHours: request.requestedCreditHours
+          }
+        });
+      }
     } else if (currentStatus === 'Awaiting Payment Choice') {
       timeline.push({
         milestone: 'SETTLEMENT',
@@ -1534,6 +1630,25 @@ exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
         }
       });
     }
+  }
+
+  // Milestone 4: the deferred charge was cancelled
+  if (currentStatus === 'Cancelled' && deferralCancellation) {
+    const by = deferralCancellation.refundedBy;
+    const reason = request.cancellationReason ? ` Reason: ${request.cancellationReason}` : '';
+    timeline.push({
+      milestone: 'ADJUSTMENT',
+      action: 'DEFERRAL_CANCELLED',
+      title: 'Deferred Charge Cancelled',
+      status: 'Cancelled',
+      timestamp: deferralCancellation.refundedAt || request.cancelledAt || request.updatedAt,
+      actor: {
+        name: by?.fullName || 'Coordinator or Administrator',
+        role: by?.role || 'COORDINATOR'
+      },
+      note: `The charge was removed from the next installment and the extra hours were revoked.${reason}`,
+      metadata: { refundType: 'DEFERRED_CANCEL' }
+    });
   }
 
   // Milestone 4: Refund (if applicable)
@@ -1586,7 +1701,8 @@ exports.getRequestHistory = async (req, res, next) => {
         path: 'advisor',
         populate: { path: 'user', select: 'fullName email' }
       })
-      .populate('term', 'name code');
+      .populate('term', 'name code')
+      .populate('refundHistory.refundedBy', 'fullName role');
 
     if (!request) {
       return errorResponse(res, 'Extra-hours request not found', 404);
@@ -1599,6 +1715,8 @@ exports.getRequestHistory = async (req, res, next) => {
         return errorResponse(res, 'Forbidden: You do not own this extra-hours request', 403);
       }
     }
+    const deniedHistory = await denyAdvisorOutsideScope(req, res, request);
+    if (deniedHistory) return deniedHistory;
 
     // Fetch related payment or deferred charge records if exist
     const [payment, deferredCharge] = await Promise.all([
@@ -1657,6 +1775,10 @@ exports.withdrawRequest = async (req, res, next) => {
     if (request.advisor.toString() !== advisor._id.toString()) {
       return errorResponse(res, 'Forbidden: You are not authorized to withdraw this extra-hours request', 403);
     }
+    // The advisor who created the petition can withdraw it only while the student is still assigned to them.
+    if (!(await isAssigned(advisor._id, request.student))) {
+      return errorResponse(res, 'Forbidden: this student is no longer assigned to you', 403);
+    }
 
     // Invariant checks:
     // Only PENDING petitions can be withdrawn.
@@ -1686,6 +1808,11 @@ exports.withdrawRequest = async (req, res, next) => {
 
     if (request.status !== 'PENDING') {
       return errorResponse(res, 'Only pending extra-hours requests can be withdrawn.', 400);
+    }
+
+    // Reqs. 16, 17 — a request still pending at the advising deadline is Expired and stays as it is.
+    if (await isPastAdvisingDeadline(request.term)) {
+      return errorResponse(res, 'The advising deadline for this term has passed. This request has expired and cannot be withdrawn.', 400);
     }
 
     // State change
@@ -1775,8 +1902,11 @@ exports.getMySettlementHistory = async (req, res, next) => {
       else if (settlementOption === 'INSTALLMENT') settlementOptionLabel = 'Next University Installment';
 
       let settlementStatus = reqItem.settlementStatus;
-      if (reqItem.refundHistory && reqItem.refundHistory.length > 0) {
+      const reversals = reqItem.refundHistory || [];
+      if (reversals.some((entry) => entry.type !== 'DEFERRED_CANCEL')) {
         settlementStatus = 'Refunded';
+      } else if (reversals.length) {
+        settlementStatus = 'Cancelled'; // a deferred charge that was cancelled (Req. 102)
       } else if (!settlementStatus) {
         if (payment && payment.status === 'COMPLETED') settlementStatus = 'Paid';
         else if (deferred) settlementStatus = 'Deferred to Next Installment';
@@ -1819,7 +1949,8 @@ exports.getMySettlementHistory = async (req, res, next) => {
           : null,
         canViewReceipt: settlementStatus === 'Paid',
         canViewVoucher: settlementStatus === 'Deferred to Next Installment',
-        refundHistory: reqItem.refundHistory || []
+        refundHistory: reqItem.refundHistory || [],
+        cancellationReason: reqItem.cancellationReason || null
       });
     }
 

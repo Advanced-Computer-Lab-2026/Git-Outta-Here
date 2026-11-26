@@ -9,6 +9,7 @@ import '../../components/schedule/adminSchedule.css';
 import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
 import './StudentRegisteredCourseSlots.css';
+import useCourseNames, { normalizeCourseCode } from '../../hooks/useCourseNames';
 
 const UI = {
   ink: '#171717',
@@ -23,12 +24,14 @@ const typeOf = (slot) => String(slot.componentType || slot.type || '').toLowerCa
 // room). Read-only: no seat counts, and the student's own slots are not singled out.
 function SlotCard({ slot }) {
   const type = typeOf(slot);
+  const courseNames = useCourseNames(!slot.courseName);
+  const name = slot.courseName || courseNames.get(normalizeCourseCode(slot.courseCode));
   return (
     <div className={`admin-slot-schedule__card is-${type}`}>
       <div className="admin-slot-schedule__card-header">
         <strong className="admin-slot-schedule__card-title">{slot.courseCode}</strong>
       </div>
-      {slot.courseName && <span className="admin-slot-schedule__meta">{slot.courseName}</span>}
+      {name && <span className="admin-slot-schedule__meta schedule-slots__slot-name">{name}</span>}
       <span className="admin-slot-schedule__meta">{TYPE_LABELS[type] || type} · Group {slot.groupNumber}</span>
       <span className="admin-slot-schedule__meta">{formatRoom(slot.room) || 'TBD'}</span>
     </div>

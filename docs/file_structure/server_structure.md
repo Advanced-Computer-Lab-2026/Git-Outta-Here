@@ -40,6 +40,8 @@ university-advising-system/server/
 │   ├── userController.js                 # General user account management
 │   └── walletController.js               # Manages virtual wallets and balances
 ├── middleware/                           # Request interceptors
+│   ├── advisingDeadlineMiddleware.js     # Refuses every advising schedule change after the term's advising deadline (Req. 16, 17)
+│   ├── swapDeadlineMiddleware.js         # Refuses group assignment changes after the term's swap deadline (Req. 16, 17, 30)
 │   ├── assignedAdvisorMiddleware.js      # An Advisor may only edit the draft of a student assigned to them (Req. 14, 62-82)
 │   ├── authMiddleware.js                 # Validates the JWT and that the user still exists and is ACTIVE
 │   ├── errorMiddleware.js                # Centralized error handling and formatting
@@ -108,12 +110,15 @@ university-advising-system/server/
 │   ├── authService.js                    # Logic for password hashing and token generation
 │   ├── calendarService.js                # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js                   # Sends transactional emails via SMTP
+│   ├── extraHoursLimitService.js         # The extra-hours limit of a student for a term (Req. 83)
 │   ├── graduationPlanQueryService.js     # Graduation plan list, filter and search queries (Req. 110-112)
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability
 │   ├── probationService.js               # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
+│   ├── removalRequestExpiryService.js    # Expires pending mandatory-course removal requests at the advising deadline (Req. 16, 17, 64-69)
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler
+│   ├── swapExpiryService.js              # Expires open whole-schedule swaps after the swap deadline, expiration scheduler (Req. 6, 38)
 │   ├── templateAssignmentService.js      # Assigns students to standard schedule templates (Req. 28-30)
 │   └── userProfileService.js             # Logic for managing and updating user profiles
 ├── assets/                               # Static files used by generated documents
@@ -128,6 +133,7 @@ university-advising-system/server/
 │   ├── pdfLogo.js                        # Draws the black / red / gold top stripe and the university logo (assets/guc.png) at the top right of a PDF page; the logo is skipped if the file is missing
 │   ├── receiptPdf.js                     # Utility for creating payment receipt, deferred-payment confirmation and refund record PDFs
 │   ├── response.js                       # Utility for standardized API responses
+│   ├── scheduleVisibility.js             # A schedule not processed by its term's advising deadline is hidden from the student (Req. 16, 17)
 │   ├── slotLinking.js                    # Seed helper linking template/schedule slots to course slots
 │   ├── tokenCrypto.js                    # AES-256-GCM encryption for stored OAuth tokens
 │   ├── transcriptData.js                 # Utility for building transcript data

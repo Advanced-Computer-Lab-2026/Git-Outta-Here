@@ -737,9 +737,23 @@ export default function useScheduleBuilder(studentId, userRole, userKey = '') {
     [run, studentId]
   );
 
+  // The student shows as Ready for Student Review at once; the server answers behind it, and a failure puts the
+  // previous status back.
   const markReady = useCallback(
-    () => run(() => advisorService.markScheduleReadyForReview(studentId, { term: termRef.current, academicTerm: termRef.current }), 'Could not mark the schedule ready.', { after: ['draft', 'student'] }),
-    [run, studentId]
+    () => run(
+      () => advisorService.markScheduleReadyForReview(studentId, { term: termRef.current, academicTerm: termRef.current }),
+      'Could not mark the schedule ready.',
+      {
+        background: true,
+        optimistic: () => {
+          const prev = student;
+          setStudent((st) => (st ? { ...st, workflowStatus: 'Ready for Student Review' } : st));
+          return () => setStudent(prev);
+        },
+        after: ['draft', 'student'],
+      }
+    ),
+    [run, studentId, student]
   );
 
   const processSchedule = useCallback(

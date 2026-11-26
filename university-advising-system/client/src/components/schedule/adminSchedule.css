@@ -420,3 +420,9 @@
 }
 
 /* Icon button: same look as the icon buttons on the coordinator Advisors page. */
+
+/* Course name under the code on slot cards (builders, templates, registered course slots). */
+.admin-slot-schedule__meta.schedule-slots__slot-name {
+  color: var(--color-body-warm);
+  font-weight: 500;
+}

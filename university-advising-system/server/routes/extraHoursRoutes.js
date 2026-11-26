@@ -13,6 +13,9 @@ router.post('/', auth, role(['ADVISOR']), controller.create);
 // Students can view their own requests; Coordinators can view all requests
 router.get('/', auth, role(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getAll);
 
+// Req. 83: how many extra hours may still be requested (declared before /:id)
+router.get('/limit', auth, role(['ADVISOR', 'COORDINATOR']), controller.getLimit);
+
 // Req. 88 / Req. 90: Advising Student view their own extra-hours requests
 router.get('/my', auth, role(['STUDENT']), controller.getMyRequests);
 

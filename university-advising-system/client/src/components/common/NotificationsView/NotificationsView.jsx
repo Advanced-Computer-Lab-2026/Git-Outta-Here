@@ -22,8 +22,10 @@ export function formatRelativeTime(dateStr) {
 
 // Req. 117 — notification types map to the page where the student can act on them.
 export const STUDENT_ROUTES = {
-  SWAP_REQUEST: '/student/requests',
-  SLOT_CHANGE: '/student/requests',
+  // Swap requests live on the Swaps page; an advising student's slot change requests are on the Schedule History
+  // page (each row opens the request). Slot change notifications carry no request id, so they open the list.
+  SWAP_REQUEST: '/student/swaps',
+  SLOT_CHANGE: '/student/schedule-history',
   SCHEDULE: '/student/schedule',
   EXTRA_HOURS: '/student/extra-hours',
   PAYMENT: '/student/finances',

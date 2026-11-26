@@ -71,7 +71,13 @@ const hasActiveServerFilters = (filterParams) =>
     Array.isArray(value) ? value.length > 0 : Boolean(value)
   );
 
+// Advisors and coordinators only work with active accounts: a deactivated student or advisor is not listed for
+// them. The administrator, who activates and deactivates accounts, still sees every student and can filter by
+// Account status.
+const isInactiveAccount = (status) => String(status || '').toUpperCase() === 'INACTIVE';
+
 export default function StudentManagement({ role }) {
+  const showsInactiveAccounts = role === 'administrator';
   const navigate = useNavigate();
 
   const [students, setStudents] = useState([]);
@@ -208,13 +214,16 @@ export default function StudentManagement({ role }) {
   ];
 
   const visibleStudents = useMemo(() => {
-    if (!searchQuery.trim()) return students;
+    const listed = showsInactiveAccounts
+      ? students
+      : students.filter((student) => !isInactiveAccount(student.accountStatus));
+    if (!searchQuery.trim()) return listed;
     const query = searchQuery.trim().toLowerCase();
-    return students.filter((student) =>
+    return listed.filter((student) =>
       [student.fullName, student.gucEmail, student.studentId]
         .some((value) => String(value || '').toLowerCase().includes(query))
     );
-  }, [searchQuery, students]);
+  }, [searchQuery, students, showsInactiveAccounts]);
   const displayedColumns = columns.slice(0, 4);
 
   const optionalFilterDefinitions = useMemo(() => {
@@ -229,7 +238,9 @@ export default function StudentManagement({ role }) {
       {
         key: 'assignedAdvisor',
         label: 'Advisor',
-        options: advisors.map((advisor) => ({
+        options: advisors
+          .filter((advisor) => showsInactiveAccounts || !isInactiveAccount(advisor.user?.status))
+          .map((advisor) => ({
           label: advisor.user?.fullName || 'Unknown Advisor',
           value: String(advisor._id),
         })),
@@ -260,16 +271,17 @@ export default function StudentManagement({ role }) {
         label: 'Blocking Step',
         options: blockingValues.map((step) => ({ label: step, value: step })),
       },
-      {
+      // Only the administrator sees deactivated students, so only they get the Account filter.
+      ...(showsInactiveAccounts ? [{
         key: 'accountStatus',
         label: 'Account',
         options: [
           { label: 'Active', value: 'ACTIVE' },
           { label: 'Inactive', value: 'INACTIVE' },
         ],
-      },
+      }] : []),
     ];
-  }, [advisors, observedOptions]);
+  }, [advisors, observedOptions, showsInactiveAccounts]);
 
   const activeModalFiltersCount = OPTIONAL_FILTER_KEYS.reduce(
     (sum, key) => sum + (filters[key]?.length || 0),

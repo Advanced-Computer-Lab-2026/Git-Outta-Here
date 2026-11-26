@@ -162,3 +162,8 @@
     width: 100%;
   }
 }
+
+/* Last synchronization table: the course code has the usual first-column weight, the course name is regular. */
+.data-table td:first-child > span.calendar-sync__course-name {
+  font-weight: 400;
+}

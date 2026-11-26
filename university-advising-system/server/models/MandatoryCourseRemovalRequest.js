@@ -24,7 +24,8 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['PENDING', 'APPROVED', 'REJECTED'],
+    // EXPIRED: still pending when an advising deadline passed (services/removalRequestExpiryService.js).
+    enum: ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'],
     default: 'PENDING',
   },
   advisor:  { 

@@ -4,22 +4,13 @@ import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
 import { Notice } from '../../components/administrator/ui';
-import SwapScheduleCarousel from '../../components/student/SwapScheduleCarousel';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
+import SwapScheduleCarousel, { ChooseGroupButton } from '../../components/student/SwapScheduleCarousel';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../../components/schedule/scheduleTemplate.css';
 import './studentSwaps.css';
 
 const unwrap = (res) => res?.data ?? res;
-
-// Same 16px round-stroke icons as the template pages' row actions.
-const iconProps = {
-  width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-  strokeWidth: 2.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
-};
-const PlusIcon = () => (
-  <svg {...iconProps}><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
-);
-const CheckIcon = () => <svg {...iconProps}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
 // Req. 35 — pick one or more eligible groups (Req. 34) and submit a whole-schedule swap request.
 export default function StudentRequestSwap() {
@@ -30,6 +21,7 @@ export default function StudentRequestSwap() {
 
   const [groups, setGroups] = useState([]);
   const [blockedReason, setBlockedReason] = useState('');
+  const [deadlinePassed, setDeadlinePassed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [index, setIndex] = useState(0);
@@ -48,6 +40,7 @@ export default function StudentRequestSwap() {
       const mySwaps = unwrap(mySwapsRes) || [];
       if (deadline && new Date() > new Date(deadline)) {
         setBlockedReason('The swap deadline has passed.');
+        setDeadlinePassed(true);
       } else if (mySwaps.some((s) => s.status === 'Open')) {
         setBlockedReason('You already have an open swap request. Withdraw it before making a new one.');
       }
@@ -93,7 +86,9 @@ export default function StudentRequestSwap() {
 
   return (
     <div className="coordinator-advisors swap-page">
-      {blockedReason && <Notice variant="warning">{blockedReason}</Notice>}
+      {deadlinePassed
+        ? <DeadlineNotice>{blockedReason}</DeadlineNotice>
+        : blockedReason && <Notice variant="warning">{blockedReason}</Notice>}
 
       {groups.length === 0 ? (
         <section className="swap-carousel swap-carousel__card swap-carousel__card--plain" aria-label="Groups to swap into">
@@ -111,17 +106,12 @@ export default function StudentRequestSwap() {
             const group = String(g.groupNumber);
             const isChosen = chosen.includes(group);
             return (
-              <button
-                type="button"
-                className={`icon-btn icon-btn--lg swap-request__toggle${isChosen ? ' is-chosen' : ''}`}
-                aria-pressed={isChosen}
-                aria-label={isChosen ? `Unchoose Group ${group}` : `Choose Group ${group}`}
-                data-tip={isChosen ? 'Remove group' : 'Choose group'}
+              <ChooseGroupButton
+                group={group}
+                chosen={isChosen}
                 disabled={busy || !!blockedReason}
                 onClick={() => toggle(group)}
-              >
-                {isChosen ? <CheckIcon /> : <PlusIcon />}
-              </button>
+              />
             );
           }}
           footer={actions}

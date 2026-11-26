@@ -1303,5 +1303,122 @@
   "steps": "Make the payment record fail during a wallet payment, then pay again",
   "expected": "The failed attempt returns 500 and changes nothing (balance, ledger, payment, request status and extra hours are unchanged); the retry succeeds",
   "priority": "High"
+ },
+ {
+  "id": "TC-497",
+  "req": "36, 38",
+  "type": "Negative",
+  "pre": "An Open swap request of 64-20011 for group 2 in Winter 2026; the Winter 2026 swap deadline moved into the past",
+  "steps": "Mona (group 2) opens GET /api/schedules/swaps/eligible",
+  "expected": "200 with an empty list; the request is stored as Expired although its requester never opened their own list",
+  "priority": "High"
+ },
+ {
+  "id": "TC-498",
+  "req": "6, 38",
+  "type": "Functional",
+  "pre": "An Open swap request of 64-20011; the student's workflow status is Swap Request Open",
+  "steps": "Run swapExpiryService.expirePastDeadlineSwaps before and after moving the Winter 2026 swap deadline into the past",
+  "expected": "Before the deadline nothing changes; after it the request is Expired and the student's workflow status is Swap Expired",
+  "priority": "High"
+ },
+ {
+  "id": "TC-499",
+  "req": "35",
+  "type": "Negative",
+  "pre": "Kareem's (64-20013) processed schedule names a term that does not exist",
+  "steps": "POST /api/schedules/swaps with desiredGroups ['1']",
+  "expected": "400; no swap request is created (the deadline of another term is never used)",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-500",
+  "req": "16, 17, 83, 87",
+  "type": "Negative",
+  "pre": "A PENDING extra-hours request of 64-10001 in Winter 2026; the Winter 2026 advising deadline moved into the past",
+  "steps": "The coordinator approves, then rejects it (PUT /api/extra-hours/:id); the advisor submits a new request for the same term (POST /api/extra-hours)",
+  "expected": "All three answer 400 and the pending request stays PENDING (it reads as Expired on the requests pages)",
+  "priority": "High"
+ },
+ {
+  "id": "TC-501",
+  "req": "16, 17, 62-82",
+  "type": "Negative",
+  "pre": "The active term's advising deadline moved into the past; 64-10001 has a processed schedule",
+  "steps": "As the coordinator: create draft, save draft, clear all slots, process; as advisor mina: reopen with a reason; then GET the draft",
+  "expected": "Every change answers 400 naming the advising deadline and the processed schedule is unchanged; reading the draft still works",
+  "priority": "High"
+ },
+ {
+  "id": "TC-502",
+  "req": "16, 17, 82",
+  "type": "Positive",
+  "pre": "The active term's advising deadline is still ahead",
+  "steps": "Reopen 64-10001's schedule without a reason",
+  "expected": "400 for the missing reason, not for the deadline: the builder is open before the deadline",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-503",
+  "req": "16, 17, 64-69",
+  "type": "Negative",
+  "pre": "A PENDING removal request for 64-10002 submitted an hour ago; the active term's advising deadline moved into the past",
+  "steps": "The coordinator lists requests with status EXPIRED, then approves it; advisor mariam requests another removal",
+  "expected": "The request is listed and stored as EXPIRED; approving answers 400 and it stays EXPIRED; the new removal request answers 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-504",
+  "req": "16, 17, 96",
+  "type": "Negative",
+  "pre": "A PENDING extra-hours request of 64-10001 by advisor mina in Winter 2026; the advising deadline moved into the past",
+  "steps": "Advisor mina withdraws it (PUT /api/extra-hours/:id/withdraw)",
+  "expected": "400; the request stays PENDING and reads as Expired",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-505",
+  "req": "16, 17, 30",
+  "type": "Negative",
+  "pre": "A Winter 2026 schedule template; the Winter 2026 swap deadline moved into the past",
+  "steps": "As the coordinator: assign, unassign, move and remove a student on the template, and POST /api/schedules/assign-group for Winter 2026; then read the roster",
+  "expected": "Every change answers 400 naming the swap deadline and no assignment changes; the roster still loads",
+  "priority": "High"
+ },
+ {
+  "id": "TC-506",
+  "req": "16, 17, 30",
+  "type": "Positive",
+  "pre": "The Winter 2026 swap deadline is still ahead",
+  "steps": "POST /api/templates/:id/unassign with count 0",
+  "expected": "400 for the invalid count, not for the deadline",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-507",
+  "req": "16, 17, 103-108",
+  "type": "Negative",
+  "pre": "A DRAFT graduation plan of 64-10001 by advisor mina; the active term's advising deadline moved into the past",
+  "steps": "As advisor mina: create a plan, update the draft, delete it, submit it, and create an exit exam request; then read the plan",
+  "expected": "Every change answers 400 naming the advising deadline; the draft still exists as DRAFT and can still be read",
+  "priority": "High"
+ },
+ {
+  "id": "TC-508",
+  "req": "16, 17, 31, 80",
+  "type": "Negative",
+  "pre": "Sara (64-10002) has a Ready for Student Review schedule in the active term",
+  "steps": "Sara opens her weekly schedule; move the advising deadline into the past; Sara opens it again and accepts it; the coordinator opens it",
+  "expected": "Before the deadline 200; after it 404 with the advising-deadline message, accepting answers 400 and the status is unchanged; the coordinator still gets 200",
+  "priority": "High"
+ },
+ {
+  "id": "TC-509",
+  "req": "16, 17, 31",
+  "type": "Positive",
+  "pre": "Ahmed (64-10001) has a Processed schedule; the advising deadline moved into the past",
+  "steps": "Ahmed opens his weekly schedule",
+  "expected": "200 with the Processed schedule",
+  "priority": "Medium"
  }
 ]

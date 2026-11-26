@@ -30,12 +30,13 @@ Trace for the decision side of slot-change requests, mandatory-course removal re
 - `PATCH /requests/:id/respond` -> `respondToRequest`
 
 ### Controller and service
-- `listRequests`: search (`q` over student, advisor, course), filters (`advisorId`, `status`, `date`, `from`, `to`) and paging.
+- `listRequests`: search (`q` over student, advisor, course), filters (`advisorId`, `status` including `EXPIRED`, `date`, `from`, `to`) and paging.
+- `listRequests`, `getRequestById` and `respondToRequest` first run `removalRequestExpiryService.expirePastDeadlineRemovalRequests` (Req. 16, 17): every `PENDING` request submitted before the latest advising deadline that has passed becomes `EXPIRED`, so an expired request can no longer be decided. The service also runs on a 15-minute scheduler started in `server.js`.
 - `getRequestById`: one request with student, course and advisor.
 - `respondToRequest`: validates status and the required note, then `advisingService.processRemovalRequest`, which answers `400` for a request that is not `PENDING`, stores the decision, recalculates the student's workflow status and, on approval, removes the course and releases the seats of its slots from every draft. Requests are created by `advisorController.requestMandatoryCourseRemoval` (see `advising_workflow.md`).
 
 ### Model
-`MandatoryCourseRemovalRequest.js` (`student`, `course`, `advisor`, `reason`, `status`, `responseNote`, `respondedAt`, `respondedBy`, `submittedAt`).
+`MandatoryCourseRemovalRequest.js` (`student`, `course`, `advisor`, `reason`, `status` (`PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`), `responseNote`, `respondedAt`, `respondedBy`, `submittedAt`).
 
 ## 3. Standard schedule templates
 
@@ -45,7 +46,7 @@ Every route is COORDINATOR only except `GET /` and `GET /:id`, which also allow 
 ### Controller
 - `create` / `update`: detect timetable clashes inside the template (`detectConflict`) refuse slots of unpublished offerings (`unpublishedSlotMessage`) and refuse a template that does not hold every course offered to its major and semester with all its slots (`slotCountMessage`, which reads the term's published offerings through `offeringService.listOfferings`; a course left out counts as 0 slots): every 2 contact hours of a component is one slot, rounded up, through `utils/slotRequirements.js`, the same rule as the advising schedule validation); `update` also refuses a template that has assigned students (`409`).
 - `getAll`, `getById`: add `assignedCount` (students whose `ProcessedSchedule` has the template's term and group and who match its major and semester).
-- `getStudents`, `assignStudents`, `unassignStudents`, `moveStudent`, `removeStudent`: delegate to `templateAssignmentService`.
+- `getStudents`, `assignStudents`, `unassignStudents`, `moveStudent`, `removeStudent`: delegate to `templateAssignmentService`. The four write routes first pass `middleware/swapDeadlineMiddleware.js` (`forTemplate`), which answers `400` once the swap deadline of the template's term has passed (Req. 16, 17).
 
 ### Service: `services/templateAssignmentService.js`
 - `seatsLeft`, `seatsLeftMany`: the tightest slot of a template (`maxCapacity - assignedCount`); `Infinity` when the template has no linked slots.

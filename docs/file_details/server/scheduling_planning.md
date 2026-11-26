@@ -30,7 +30,7 @@ Orchestrates the retrieval and assignment of schedules.
     2. Finds the `ScheduleTemplate` for the student's major, semester, requested group and term.
     3. With no existing schedule for the term it calls `templateAssignmentService.assignStudents` (reserves a seat in every slot atomically, writes the `Processed` schedule copy, sets the student's group and workflow status `Schedule Assigned`, records the `PROCESSED` audit entry). With a schedule in another group it calls `templateAssignmentService.move` (reserves the new seats first, then releases the old ones). The same group changes nothing.
     4. A group with no seats left answers `409`.
-- `acceptAdvisingSchedule(req, res, next)` (Req. 80, 81): the owner accepts a `Ready for Student Review` schedule (no pending slot-change request); it becomes `Ready to Process`.
+- `acceptAdvisingSchedule(req, res, next)` (Req. 80, 81): the owner accepts a `Ready for Student Review` schedule (no pending slot-change request, and its term's advising deadline not passed); it becomes `Ready to Process`.
 - `getAvailableGroups(req, res, next)` (Req. 30): lists templates filtered by term, major and semester.
 - `getWeeklySchedule(req, res, next)`
   - **Logic**: 
@@ -38,10 +38,11 @@ Orchestrates the retrieval and assignment of schedules.
     2. **Status Gating**: 
        - `NORMAL` students only see schedules with status `Processed`.
        - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
+       - Reqs. 16, 17: once its term's advising deadline has passed, an advising student's schedule that is not `Processed` is hidden from the student (`utils/scheduleVisibility.isHiddenFromStudent`; `404` with the deadline message). Staff still read it.
 - `getRegisteredCourses(req, res, next)`
   - **Which schedule counts as registered**: the Processed schedule of the active term. An advising student whose schedule is Ready for Student Review or Ready to Process and who has at least one slot change request of the active term (any status) also has their courses registered; with no request the schedule is not set yet, and a draft or reopened schedule gives none. The same lookup (`getRegisteredSchedule`) serves the course slot page.
   - **Logic**: 
-    1. `getRegisteredSchedule(student)` finds the student's `ProcessedSchedule` of the active term with `scheduleStatus: Processed` (normal and advising students alike); without one the list is empty.
+    1. `getRegisteredSchedule(student)` finds the student's `ProcessedSchedule` of the active term with `scheduleStatus: Processed` (normal and advising students alike); without one the list is empty. After the active term's advising deadline the review-stage exception no longer applies.
     2. Extracts course codes from that schedule.
     3. Normalizes course codes (removing spaces/case) to join with the `Course` catalog.
     4. Calculates the total sum of `creditHours`.
@@ -62,7 +63,7 @@ Orchestrates the advising-deadline reminder sweep.
 - **Returns**: `200` with the reminder evaluation summary; `400` for an invalid id; `404` when no term matches.
 
 #### `swapController.js` (swaps and slot-change requests, student side)
-All handlers run for `STUDENT` tokens. Whole-schedule swaps (Req. 35-39): `createSwapRequest`, `getMySwapRequests` (also expires open requests after the swap deadline), `getEligibleOpenSwaps`, `completeSwapRequest` (atomic claim, exchanges both schedules, rolls back on failure), `withdrawSwapRequest`. Slot-change requests (Req. 40-42): `submitSlotChange`, `getMySlotRequests`, `withdrawSlotRequest`.
+All handlers run for `STUDENT` tokens. Whole-schedule swaps (Req. 35-39): `createSwapRequest` (refused when the schedule's term is not found), `getMySwapRequests` (runs `swapExpiryService.expirePastDeadlineSwaps` first), `getEligibleOpenSwaps` (empty after the term's swap deadline), `completeSwapRequest` (atomic claim, exchanges both schedules, rolls back on failure), `withdrawSwapRequest`. Slot-change requests (Req. 40-42): `submitSlotChange`, `getMySlotRequests`, `withdrawSlotRequest`.
 - `submitSlotChange(req, res, next)`
   - **Inputs**: `courseCode`, `componentType` (`lecture` | `tutorial` | `lab`), `currentGroup`, optional `preferenceNote`.
   - **Logic**:

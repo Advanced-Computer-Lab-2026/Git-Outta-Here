@@ -40,8 +40,9 @@ function ReopenDialog({ studentName, busy, onCancel, onConfirm }) {
 /**
  * onReopened(): called as soon as Reopen is confirmed (the shell opens mandatory courses);
  * onReopenFailed(): called when the server refuses (the shell comes back here).
+ * canReopen: false after the advising deadline (Reqs. 16, 17), which removes the Reopen button.
  */
-export default function ProcessedScheduleScreen({ builder, studentId, onReopened, onReopenFailed }) {
+export default function ProcessedScheduleScreen({ builder, studentId, canReopen = true, onReopened, onReopenFailed }) {
   const { student, busy, reopenSchedule } = builder;
   const { showToast, showSuccess } = useToast();
   const [reopening, setReopening] = useState(false);
@@ -66,13 +67,13 @@ export default function ProcessedScheduleScreen({ builder, studentId, onReopened
       <WeeklySchedule
         studentId={studentId}
         accountLook
-        cardAction={(
+        cardAction={canReopen ? (
           <button type="button" className="btn btn--primary btn--sm schedule-builder__btn" onClick={() => setReopening(true)}>
             Reopen
           </button>
-        )}
+        ) : null}
       />
-      {reopening && (
+      {canReopen && reopening && (
         <ReopenDialog
           studentName={studentName}
           busy={busy}

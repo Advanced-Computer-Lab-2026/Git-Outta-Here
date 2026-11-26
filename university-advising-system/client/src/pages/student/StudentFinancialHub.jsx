@@ -29,7 +29,7 @@ const DECISION_DISPLAY = {
   APPROVED: { label: 'Accepted', tone: 'active' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
-  CANCELLED: { label: 'Withdrawn', tone: 'danger' },
+  CANCELLED: { label: 'Cancelled', tone: 'danger' },
 };
 
 const DETAIL_TABS = [['request', 'Request details'], ['courses', 'Requested courses']];
@@ -315,7 +315,8 @@ export default function StudentFinancialHub({ mode }) {
     if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', tone: 'pending' };
     if (req.status === 'PENDING') return { label: 'Under Review', tone: 'pending' };
     if (req.status === 'REJECTED') return { label: 'Rejected', tone: 'rejected' };
-    if (req.status === 'WITHDRAWN' || req.status === 'CANCELLED') return { label: 'Withdrawn', tone: 'withdrawn' };
+    if (req.status === 'WITHDRAWN') return { label: 'Withdrawn', tone: 'withdrawn' };
+    if (req.status === 'CANCELLED') return { label: 'Cancelled', tone: 'withdrawn' };
     return { label: titleCase(req.status) || 'Pending', tone: 'pending' };
   };
 

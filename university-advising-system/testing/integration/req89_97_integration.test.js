@@ -69,7 +69,9 @@ async function makeStudent(tag, balance = 0) {
     major: 'CS',
     currentSemester: 7,
     gpa: 3.0,
-    academicStanding: 'GOOD_ACADEMIC_STANDING'
+    academicStanding: 'GOOD_ACADEMIC_STANDING',
+    // The petitions in this suite are written by advisorDoc, so its students are assigned to that advisor.
+    advisor: advisorDoc._id
   });
   const wallet = await Wallet.create({ student: user._id, balance });
   createdUserIds.push(user._id);

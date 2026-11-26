@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { templateService } from '../../services/templateService';
+import { termService } from '../../services/termService';
 import { useToast } from '../../context/ToastContext';
 import Table from '../common/Table/Table';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import { Notice } from '../administrator/ui';
+import DeadlineNotice from '../common/DeadlineNotice/DeadlineNotice';
 import '../../pages/coordinator/coordinatorPages.css';
 import '../common/ProfileView/AccountProfileView.css';
 import '../../pages/administrator/adminOfferings.css';
@@ -121,6 +123,29 @@ export default function TemplateStudents() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Reqs. 16, 17: after the template term's swap deadline students can no longer be assigned, unassigned,
+  // moved or removed (the server refuses too). '' while open or unknown, otherwise the message to show.
+  const termName = data?.template?.term || '';
+  const [closedMessage, setClosedMessage] = useState('');
+  useEffect(() => {
+    if (!termName) return undefined;
+    let cancelled = false;
+    termService.getAll()
+      .then((res) => {
+        const terms = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        const term = terms.find((t) => t?.name === termName);
+        const deadline = term?.scheduleSwapDeadline ? new Date(term.scheduleSwapDeadline).getTime() : NaN;
+        const closed = !Number.isNaN(deadline) && deadline < Date.now();
+        if (!cancelled) {
+          setClosedMessage(closed
+            ? `The swap deadline for ${termName} has passed. Students can no longer be assigned to or removed from this group.`
+            : '');
+        }
+      })
+      .catch(() => { if (!cancelled) setClosedMessage(''); });
+    return () => { cancelled = true; };
+  }, [termName]);
 
   // Escape closes whichever popup is open (listening on the document, since focus usually
   // isn't inside the popup when the key is pressed).
@@ -241,7 +266,11 @@ export default function TemplateStudents() {
 
   const noSeats = seatsLeft !== null && seatsLeft <= 0;
 
-  const unassignedColumns = [
+  const closed = Boolean(closedMessage);
+  // After the deadline the lists are read-only: no Actions column and no bulk button.
+  const withActions = (columns) => (closed ? columns.filter((c) => c.key !== 'actions') : columns);
+
+  const unassignedColumns = withActions([
     { key: 'fullName', title: 'Name' },
     { key: 'studentId', title: 'Student ID' },
     {
@@ -267,9 +296,9 @@ export default function TemplateStudents() {
         </div>
       ),
     },
-  ];
+  ]);
 
-  const assignedColumns = [
+  const assignedColumns = withActions([
     { key: 'fullName', title: 'Name' },
     { key: 'studentId', title: 'Student ID' },
     {
@@ -305,10 +334,11 @@ export default function TemplateStudents() {
         </div>
       ),
     },
-  ];
+  ]);
 
   return (
     <section className="acct-page">
+      <DeadlineNotice>{closedMessage}</DeadlineNotice>
       {error && <Notice variant="error">{error}</Notice>}
 
       <article className="acct-card">
@@ -323,14 +353,16 @@ export default function TemplateStudents() {
                 : `Assigned ${assigned.length}/${capacity} · ${seatsLeft} seat${seatsLeft === 1 ? '' : 's'} left`}
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn--primary template-list__create template-students__bulk"
-            disabled={busy}
-            onClick={openBulk}
-          >
-            {bulk.button}
-          </button>
+          {!closed && (
+            <button
+              type="button"
+              className="btn btn--primary template-list__create template-students__bulk"
+              disabled={busy}
+              onClick={openBulk}
+            >
+              {bulk.button}
+            </button>
+          )}
         </div>
 
         <div className="acct-tabs" role="tablist" aria-label="Students">

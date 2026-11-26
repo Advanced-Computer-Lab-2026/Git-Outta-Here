@@ -22,3 +22,9 @@
   border: 0;
   border-top: 1px solid #cdc6b4;
 }
+
+/* Advisor assignment: the Action header and button sit at the right edge of the advisor table. */
+.coordinator-assignment__end {
+  display: block;
+  text-align: right;
+}

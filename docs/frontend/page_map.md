@@ -22,8 +22,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/courses` | Student | `CoursesPage` | `StudentLayout` | – | `authStorage` |
 | `/student/academic-records` | Student | `StudentAcademicRecordsView` (`studentId="me"`) | `StudentLayout` | `DownloadIconButton`, `Message`, `Table`, `ToastContainer`, `TransferIcons` | `authStorage` |
 | `/student/schedule` | Student | `WeeklySchedule` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `DownloadScheduleButton`, `Icons`, `Message`, `ScheduleGrid`, `ToastContainer`, `TransferIcons`, `WeeklySchedule` | `profileService`, `scheduleService` |
-| `/student/schedule-history` | Student | `StudentScheduleHistoryPage` | `StudentLayout` | `Filter`, `SlotChangeStatus`, `StatusText`, `Table` | `activitylogService`, `scheduleService` |
-| `/student/schedule-history/:activityId` | Student | `ScheduleActivityDetails` (`studentView`) | `StudentLayout` | `ScheduleActivityDetails`, `ScheduleGrid` | `activitylogService` |
+| `/student/schedule-history` | Student | `StudentScheduleHistoryPage` (the student's slot change requests) | `StudentLayout` | `SlotChangeStatus`, `Table` | `scheduleService` |
+| `/student/schedule-history/:activityId` | Student | redirect to `/student/schedule-history` (processing and reopening entries are for the Coordinator and Administrator) | – | – | – |
 | `/student/slot-changes/:requestId` | Student | `StudentSlotChangeDetailsPage` | `StudentLayout` | `AdminCard`, `ConfirmDialog`, `CourseSlotSchedule`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `scheduleService`, `studentService` |
 | `/student/swaps` | Student | `StudentSwaps` | `StudentLayout` | `AdminCard`, `ConfirmDialog`, `Message`, `MessageSlot`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `StatusText`, `Table`, `ToastContainer` | `scheduleService` |
 | `/student/swaps/request` | Student | `StudentRequestSwap` | `StudentLayout` | `AdminCard`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleGrid`, `StateBlock`, `SwapScheduleCarousel`, `ToastContainer` | `scheduleService` |
@@ -32,8 +32,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `TemplateGrid` | `scheduleService` |
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `TransferIcons` | `authStorage` |
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | `StatusText`, `Table` | `graduationService` |
-| `/student/requests` | Student | `StudentRequestsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `Modal`, `Payment`, `PaymentReceipt`, `SlotChangeStatus`, `SlotRequestDetailsModal`, `Table`, `ToastContainer` | `extraHoursService`, `scheduleService` |
-| `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `Icons`, `Message`, `ToastContainer` | `api`, `scheduleService` |
+| `/student/requests` | Student | redirect to `/student/schedule-history` (the old Requests page was removed) | – | – | – |
+| `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `Icons`, `Message`, `ToastContainer`, `ScheduleGrid`, `SwapScheduleCarousel` | `api`, `scheduleService` |
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
@@ -56,7 +56,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 - **Deep links:** clicking a notification marks it read and navigates by role and `type`:
   | Role | Type | Destination |
   | :--- | :--- | :--- |
-  | Student | `SWAP_REQUEST`, `SLOT_CHANGE` | `/student/requests` |
+  | Student | `SWAP_REQUEST` | `/student/swaps` (Schedule Swap Requests) |
+  | Student | `SLOT_CHANGE` | `/student/schedule-history` (the student's Slot Change Requests page, where each row opens its details; the notification has no request id, so it opens the list) |
   | Student | `SCHEDULE` | `/student/schedule` |
   | Student | `EXTRA_HOURS` | `/student/extra-hours` |
   | Student | `PAYMENT`, `DEFERRED_CHARGE`, `REFUND` | `/student/finances` |
@@ -86,7 +87,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/advisor/requests` | Advisor | `AdvisorRequestsPage` | `AdvisorLayout` | – | – |
 | `/advisor/requests/slot-changes` | Advisor | `AdvisorSlotChangeRequestsPage` | `AdvisorLayout` | `FilterDrawer`, `Icons`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `Table` | `advisorService` |
 | `/advisor/requests/slot-changes/:requestId` | Advisor | `AdvisorSlotChangeRequestDetailsPage` | `AdvisorLayout` | `AdminCard`, `CourseSlotSchedule`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService` |
-| `/advisor/graduation-plans` | Advisor | `AdvisorGraduationPlansPage` | `AdvisorLayout` | `Filter`, `StatusText`, `Table` | `advisorService`, `graduationService` |
+| `/advisor/graduation-plans` | Advisor | `AdvisorGraduationPlansPage` | `AdvisorLayout` | `ConfirmDialog`, `Filter`, `StatusText`, `Table` | `advisorService`, `graduationService` |
 | `/advisor/graduation-plans/new` | Advisor | `AdvisorGraduationPlanPage` | `AdvisorLayout` | `ConfirmDialog`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorService`, `graduationService` |
 | `/advisor/graduation-plans/:planId` | Advisor | `AdvisorGraduationPlanPage` | `AdvisorLayout` | `ConfirmDialog`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorService`, `graduationService` |
 | `/advisor/requests/exit-exams` | Advisor | `AdvisorExitExamRequestsPage` | `AdvisorLayout` | `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `advisorService` |
@@ -114,7 +115,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/requests/mandatory-removal/:requestId` | Coordinator | `MandatoryRemovalRequestDetailsPage` | `CoordinatorLayout` | `AdminCard`, `MandatoryRemovalStatus`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `mandatoryCourseService` |
 | `/coordinator/requests/slot-changes` | Coordinator | `CoordinatorSlotChangeRequestsPage` | – | `ConfirmDialog`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `Table`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/requests/slot-changes/:requestId` | Coordinator | `CoordinatorSlotChangeRequestDetailsPage` | – | `AdminCard`, `ConfirmDialog`, `CourseSlotSchedule`, `Message`, `MessageSlot`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `coordinatorService`, `studentService` |
-| `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
+| `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `DatePicker`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
 | `/coordinator/graduation-plans/:planId` | Coordinator | `CoordinatorGraduationPlanDetailsPage` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `ExportIconButton`, `ExtraHoursFinancialsView`, `Filter`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SearchBar`, `StateBlock`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `graduationService` |
 | `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
 | `/coordinator/activity/:activityId` | Coordinator | `ScheduleActivityDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ScheduleActivityDetails`, `ScheduleGrid` | `activitylogService` |
@@ -174,7 +175,7 @@ Every portal page is wrapped by one layout, `components/layout/AppShell.jsx`. `A
 List pages share one implementation, so search, filters and tables read the same everywhere.
 
 - **Filter bar**: a `section` or `div` with class `filter-bar` containing `filter-bar__field` children (`--grow` takes the free width, `--fixed` is a 130px dropdown, `--wide` a 200px dropdown) and a `filter-bar__actions` group. Labels sit above the controls. Styles: `styles/components/filter-bar.css`.
-- **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. Styles: `styles/components/filter-drawer.css`.
+- **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. A page passes its **draft** as `selected` (never the applied values, or a ticked box stays empty until Apply) and copies the applied filters into the draft when the drawer opens. Where a group applies one value (for example slot change, extra hours and mandatory removal requests), ticking another option replaces the first. Styles: `styles/components/filter-drawer.css`.
 - **Date field**: the shared `DatePicker` (`components/common/DatePicker/DatePicker.jsx`) inside a `filter-bar__field--date` (150px, same 40px control look); it replaces the browser's date input, whose calendar cannot follow the colour scheme. `/admin/activity`, `/coordinator/activity` and `/admin/students/:id/history` keep their From and To dates in the URL (`from`, `to`).
 - **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear all"), which resets the search and every filter.
 - **Table**: `components/common/Table/Table.jsx` renders `styles/components/table.css`. Columns are `{ key, title, render?, nowrap?, minWidth? }`; every cell is left-aligned. Add `data-table--card` to a table that must keep the roomier card look (used only on the student Weekly Schedule).
@@ -197,8 +198,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `GET /activity`
 - `GET /activity/:id`
-- `GET /activity/my-history`
-- `GET /activity/my-history/:id`
 - `GET /activity/student/:id`
 - `POST /activity`
 

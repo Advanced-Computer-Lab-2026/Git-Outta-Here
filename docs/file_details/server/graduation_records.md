@@ -28,8 +28,8 @@ Provides advisor-specific views of student data.
 
 #### `graduationRoutes.js`, `exitExamRoutes.js`, `mandatoryCourseRoutes.js`
 Handle the specialized requests associated with graduation.
-- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit, draft plans and `POST /:id/submit`; submitting a plan notifies every active coordinator).
-- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration; creating a request notifies every active coordinator).
+- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit, draft plans and `POST /:id/submit`; submitting a plan notifies every active coordinator). Create, update, delete and submit pass `graduationPlanOpen` (`400` after the `ACTIVE` term's advising deadline, Req. 16, 17).
+- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration; creating a request notifies every active coordinator). Creating passes `exitExamRequestOpen` (`400` after the `ACTIVE` term's advising deadline).
 - `mandatoryCourseRoutes.js` $\rightarrow$ `mandatoryCourseController` (Petitions to drop/replace mandatory courses). Creation is performed by `advisorController.requestMandatoryCourseRemoval`, which notifies every active coordinator.
 
 ### 2. Controllers
@@ -41,7 +41,7 @@ The primary handler for academic records and student management.
     2. Enforces authorization: Students only see their own history; Advisors/Coordinators see any `ADVISING` student.
     3. **Analysis**:
        - `completedCourses`: Fetches `AcademicRecord` where status is `COMPLETED` and grade is not `F/FF`.
-       - `currentCourses`: Fetches `AcademicRecord` where status is `CURRENT`.
+       - `currentCourses`: Fetches `AcademicRecord` where status is `CURRENT`, or the courses of the latest `ProcessedSchedule`. For a student viewer, a schedule not processed by its term's advising deadline gives no current courses (Req. 16, 17; same in `advisorController.getStudentAcademicHistory`).
        - `remainingCourses`: Finds all active courses for the student's major/faculty that are not in the `completedCourses` list.
 - `getStudentTranscriptByYear(req, res, next)`
   - **Logic**: Calls `buildTranscriptData` utility to aggregate seasonal data for the requested year.
@@ -71,8 +71,8 @@ The primary handler for academic records and student management.
 
 #### `graduationController.js` (Req. 103-107, 110-114, 120)
 Contract: [`docs/api/graduation.md`](../../api/graduation.md).
-- `createDraftPlan`, `updateDraftPlan` (Req. 103, 104): run `validatePlannedTerms` (valid and non-past Winter/Spring/Summer terms, offering season, prerequisites in an earlier planned term, per-term credits within `getCreditLimit` = semester allowance + approved extra hours, at most 34) and store the plan as a private `DRAFT`.
-- `deleteDraftPlan`, `updateDraftPlan`, `submitPlan` (Req. 104, 105, 107): only the creating advisor (`isCreatingAdvisor`; others get `404`) and only a draft. `submitPlan` always checks that every remaining core course is assigned or covered by an approved exit-exam request, sets `SUBMITTED` and sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+- `createDraftPlan`, `updateDraftPlan` (Req. 103, 104): run `validatePlannedTerms` (valid and non-past Winter/Spring/Summer terms, a published offering of each course in its term via `publishedCoursesByTerm`, offering season, prerequisites in an earlier planned term, per-term credits within `getCreditLimit` = semester allowance + approved extra hours, at most 34) and store the plan as a private `DRAFT`.
+- `deleteDraftPlan`, `updateDraftPlan`, `submitPlan` (Req. 104, 105, 107): only the creating advisor (`isCreatingAdvisor`; others get `404`) and only a draft. `submitPlan` always checks that every remaining core course (not passed, and not a current course of the student's latest processed schedule, read by `currentCourseCodes`) is assigned or covered by an approved exit-exam request, sets `SUBMITTED` and sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
 - `decidePlan` (Req. 113): coordinator decision with a required note (at most 1000 characters); `ACCEPTED` publishes the plan to the student, `REJECTED` returns it to its advisor as a private draft; the decision is kept in `decisionHistory`; the student is notified.
 - `getRejectedRecords` / `getRejectedRecord`: a rejection also saves a frozen `snapshot` of the submitted plan inside its `decisionHistory` entry; these Coordinator-only endpoints turn each `REJECTED` entry into a read-only record (`<planId>-r<index>`) shaped like a plan, so the Coordinator keeps a record of what was rejected while the plan itself stays the advisor's private draft.
 - `getAll`, `getSubmitted`, `getById`, `getMyPlan` (Req. 106, 110-112, 114): visibility, filters and search through `graduationPlanQueryService.js` (`buildListFilter`, `findPlans`, `countByStatus`, `denyPlanAccess`).

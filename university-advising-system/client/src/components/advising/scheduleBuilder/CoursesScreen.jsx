@@ -13,6 +13,7 @@ import { TrashIcon } from '../../common/Icons/Icons';
 import { useToast } from '../../../context/ToastContext';
 import {
   BACHELOR_LIMITS,
+  NO_ELECTIVES_MESSAGE,
   BACHELOR_PROJECT_CODE,
   bachelorCounts,
   nextTermName,
@@ -124,6 +125,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     if (isProcessed) return PROCESSED;
     if (row.group === 'ELIGIBLE' && !mandatoryResolved) return UNRESOLVED;
     if (takeProject) {
+      if (!row.isCore && !row.isHumanities && row.course.courseType === 'elective') return NO_ELECTIVES_MESSAGE;
       if (counts.total >= BACHELOR_LIMITS.total) return 'At most four courses with the bachelor project';
       if (row.isHumanities && counts.humanities >= BACHELOR_LIMITS.humanities) return 'At most two humanities courses with the bachelor project';
       if (row.isCore && !row.isHumanities && counts.core >= BACHELOR_LIMITS.core) return 'At most two core courses with the bachelor project';

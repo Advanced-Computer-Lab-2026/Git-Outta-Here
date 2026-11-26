@@ -31,7 +31,7 @@ export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
       <div className="confirm-dialog__group" role="radiogroup" aria-labelledby="removal-reason-label">
         <span id="removal-reason-label" className="confirm-dialog__label">Reason (required)</span>
         {REMOVAL_REASONS.map((r) => (
-          <label key={r.value} className={`confirm-dialog__option${reason === r.value ? ' is-selected' : ''}`}>
+          <label key={r.value} className="confirm-dialog__option">
             <input
               type="radio"
               name="removal-reason"
@@ -39,10 +39,7 @@ export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
               checked={reason === r.value}
               onChange={() => setReason(r.value)}
             />
-            <span>
-              <strong>{r.value}</strong>
-              <small>{r.hint}</small>
-            </span>
+            <strong>{r.value}</strong>
           </label>
         ))}
       </div>
@@ -50,7 +47,7 @@ export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
         <label htmlFor="removal-details">Details (optional)</label>
         <textarea
           id="removal-details"
-          rows={3}
+          rows={2}
           value={details}
           onChange={(e) => setDetails(e.target.value)}
           placeholder="For example, which restricted pair"

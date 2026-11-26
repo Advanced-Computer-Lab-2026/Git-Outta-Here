@@ -14,12 +14,22 @@ import { useSessionState } from '../../hooks/useSessionState';
 // Req. 14: assign or reassign the advisor of an advising student, and see the advisor history.
 // Reassigning keeps the student's schedule, requests, plans and advisor history.
 
-function displayDateTime(value) {
+// Assigned and removed show the date only (no time).
+function displayDate(value) {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+// Shared column grid for the two stacked tables: Name and Email (centred) have the same widths in
+// both, so the emails line up. In the history table Status takes the remaining width, so it starts
+// right after Email; Assigned and Removed have fixed widths. In the advisor table the Action column
+// takes the remaining width and its button sits at the right edge, in line with Removed below,
+// so there is no empty space beside the button.
+const NAME_WIDTH = '24%';
+const EMAIL_WIDTH = '32%';
+const DATE_WIDTH = 128;
 
 function isActiveAdvisor(advisor) {
   return advisor.status === 'ACTIVE' && advisor.user?.status === 'ACTIVE';
@@ -130,15 +140,14 @@ export default function AdvisorAssignmentPage() {
   }
 
   const advisorColumns = [
-    // The advisor table and the history table are stacked, so their first columns share widths.
-    { key: 'fullName', title: 'Name', width: '24%', render: (_, row) => <span className="admin-users__name">{row.user?.fullName || 'Name unavailable'}</span> },
-    { key: 'email', title: 'Email', width: '30%', render: (_, row) => row.user?.email || 'Email unavailable' },
+    { key: 'fullName', title: 'Name', width: NAME_WIDTH, render: (_, row) => <span className="admin-users__name">{row.user?.fullName || 'Name unavailable'}</span> },
+    { key: 'email', title: 'Email', width: EMAIL_WIDTH, align: 'center', render: (_, row) => row.user?.email || 'Email unavailable' },
     {
       key: 'actions',
-      title: 'Action',
+      title: <span className="coordinator-assignment__end">Action</span>,
       nowrap: true,
-      width: '46%',
       render: (_, row) => (
+        <span className="coordinator-assignment__end">
         <button
           type="button"
           className="btn btn--outline btn--sm"
@@ -148,23 +157,24 @@ export default function AdvisorAssignmentPage() {
         >
           {row.isCurrent ? 'Assigned' : current ? 'Reassign' : 'Assign'}
         </button>
+        </span>
       ),
     },
   ];
 
   const historyColumns = [
-    { key: 'name', title: 'Advisor', width: '24%', render: (_, row) => <span className="admin-users__name">{row.advisor?.name || 'Advisor unavailable'}</span> },
-    { key: 'email', title: 'Email', width: '30%', render: (_, row) => row.advisor?.email || '—' },
+    { key: 'name', title: 'Advisor', width: NAME_WIDTH, render: (_, row) => <span className="admin-users__name">{row.advisor?.name || 'Advisor unavailable'}</span> },
+    { key: 'email', title: 'Email', width: EMAIL_WIDTH, align: 'center', render: (_, row) => row.advisor?.email || '—' },
     {
       key: 'status',
       title: 'Status',
-      width: '16%',
+      nowrap: true,
       render: (_, row) => (
         <StatusText tone={row.isCurrent ? 'active' : 'muted'}>{row.isCurrent ? 'Current advisor' : 'Former advisor'}</StatusText>
       ),
     },
-    { key: 'assignedAt', title: 'Assigned', nowrap: true, width: '15%', render: (value) => displayDateTime(value) },
-    { key: 'removedAt', title: 'Removed', nowrap: true, width: '15%', render: (value) => displayDateTime(value) },
+    { key: 'assignedAt', title: 'Assigned', nowrap: true, width: DATE_WIDTH, render: (value) => displayDate(value) },
+    { key: 'removedAt', title: 'Removed', nowrap: true, width: DATE_WIDTH, render: (value) => displayDate(value) },
   ];
 
   return (

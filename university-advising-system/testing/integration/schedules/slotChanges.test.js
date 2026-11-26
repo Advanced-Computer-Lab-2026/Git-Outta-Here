@@ -139,6 +139,28 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
     expect((await api.get(`/api/slot-changes/advising-requests?course=${encodeURIComponent(code)}`, coordinator)).body.data).toHaveLength(1);
   });
 
+  test('list rows name the student and advisor and carry no other user fields; the advisor filter narrows the list', async () => {
+    const [row] = (await api.get('/api/slot-changes/advising-requests', coordinator)).body.data;
+    expect(Object.keys(row).sort()).toEqual(['_id', 'advisorName', 'advisorResponse', 'componentType', 'courseCode', 'currentGroup', 'preferenceNote', 'status', 'studentId', 'studentName', 'submittedAt'].sort());
+    expect(row.studentId).toBe('64-10002');
+    expect(row.studentName).toContain('Sara');
+    expect(row.advisorName).toBe('Mariam Fahmy');
+
+    const advisorId = String((await model('Student').findOne({ studentId: '64-10002' })).advisor);
+    const byAdvisor = async (id) => (await api.get(`/api/slot-changes/advising-requests?advisor=${id}`, coordinator)).body.data;
+    expect(await byAdvisor(advisorId)).toHaveLength(1);
+    expect(await byAdvisor(String(studentSara._id))).toHaveLength(0);
+    expect(await byAdvisor('not-an-id')).toHaveLength(0);
+  });
+
+  test('search and course filter treat special characters as plain text', async () => {
+    for (const params of [`query=${encodeURIComponent('(')}`, `query=${encodeURIComponent('.*')}`, `course=${encodeURIComponent('[')}`]) {
+      const res = await api.get(`/api/slot-changes/advising-requests?${params}`, coordinator);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(0);
+    }
+  });
+
   test('TC-094, TC-095: details show the current slot and alternatives with remaining seats and clash flags', async () => {
     const res = await api.get(`/api/slot-changes/advising-requests/${requestId}`, mariam);
     expect(res.status).toBe(200);
@@ -182,6 +204,22 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
 
   test('TC-096: approving also releases the seat of the slot the student leaves', async () => {
     expect((await model('CourseSlot').findById(oldSeats.slotId)).assignedCount).toBe(oldSeats.before - 1);
+  });
+
+  test('after approval the previous slot shows its current seats, not the count saved before the seat was freed', async () => {
+    const shown = async () => (await api.get(`/api/slot-changes/advising-requests/${requestId}`, coordinator)).body.data.currentSlot;
+    const live = await model('CourseSlot').findById(oldSeats.slotId);
+    const first = await shown();
+    expect(first.assignedCount).toBe(live.assignedCount);
+    expect(first.assignedCount).toBe(oldSeats.before - 1);
+    expect(first.remainingCapacity).toBe(live.maxCapacity - live.assignedCount);
+
+    // Later changes to that slot show too, while the group, day and room stay as the student left them.
+    await model('CourseSlot').updateOne({ _id: oldSeats.slotId }, { assignedCount: live.assignedCount + 1 });
+    const later = await shown();
+    expect(later.assignedCount).toBe(live.assignedCount + 1);
+    expect([later.groupNumber, later.day, later.room]).toEqual([first.groupNumber, first.day, first.room]);
+    await model('CourseSlot').updateOne({ _id: oldSeats.slotId }, { assignedCount: live.assignedCount });
   });
 
   test('TC-394: a request that was already decided cannot be decided again', async () => {

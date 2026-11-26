@@ -3,6 +3,9 @@ import { getAuthToken } from './authStorage';
 
 export const extraHoursService = {
   submitRequest: async (data) => (await api.post('/extra-hours', data)).data,
+  // Req. 83: how many extra hours may still be requested for a student in a term (the server's rule).
+  // With requestId, the limit that applies to deciding that request.
+  getLimit: async (params) => (await api.get('/extra-hours/limit', { params })).data?.data || null,
   getMyRequests: async () => (await api.get('/extra-hours/my')).data,
   getRequestById: async (id) => (await api.get(`/extra-hours/${id}`)).data,
   chooseSettlement: async (id, choice) => (await api.post(`/extra-hours/${id}/settlement-choice`, { choice })).data,
