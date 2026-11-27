@@ -5,6 +5,7 @@ import coordinatorService from '../../services/coordinatorService';
 import adminService from '../../services/adminService';
 import { AdminCard, PageHeading, Notice, StateBlock } from '../../components/administrator/ui';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
+import InteractiveLoadingScreen from '../../components/common/LoadingScreen/InteractiveLoadingScreen';
 import './coordinatorDashboard.css';
 
 const formatCount = (value) => (
@@ -66,6 +67,7 @@ export default function CoordinatorDashboard() {
   const [students, setStudents] = useState([]);
   const [term, setTerm] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showLoader, setShowLoader] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function CoordinatorDashboard() {
 
     const load = async () => {
       setLoading(true);
+      setShowLoader(true);
       setError(null);
       const results = await Promise.allSettled([
         coordinatorService.getStudents(),
@@ -100,6 +103,20 @@ export default function CoordinatorDashboard() {
   }, []);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Coordinator';
+
+  if (showLoader) {
+    return (
+      <CoordinatorLayout>
+        <div className="admin-dashboard">
+          <InteractiveLoadingScreen
+            isReady={!loading}
+            onSkip={() => setShowLoader(false)}
+            label="Loading dashboard…"
+          />
+        </div>
+      </CoordinatorLayout>
+    );
+  }
 
   return (
     <CoordinatorLayout>

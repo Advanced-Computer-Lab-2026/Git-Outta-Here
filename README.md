@@ -12,7 +12,7 @@ The backend builds and all **830 Jest tests in 40 suites pass** (`npm test`, in-
 - **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
 - **Pending Work dashboard** (`/coordinator/pending-work`) lists exit-exam, extra-hours and slot-change requests but always shows an empty list for mandatory-course removals (that list is on the Mandatory Removals page, `/coordinator/requests/mandatory-removal`).
 - **Stored statuses.** Status values were aligned with `requirements.xlsx`. `server/scripts/migrateStatuses.js` converts data created before that change; it has not been run on any existing database, so old data may still hold the previous values until it is (`--dry-run` first).
-- **Payments are simulated.** The gateway is a sandbox with Stripe-style test card numbers; no real payment provider is connected.
+- **Card payments use Stripe test mode.** Extra-hours card payments go through **Stripe Checkout** in test mode (`STRIPE_SECRET_KEY` in `server/.env`; calling checkout without a key returns `503`). The legacy simulated gateway endpoint (`POST /api/extra-hours/:id/pay`) remains in place for existing integration tests.
 - **Email needs credentials.** Invitations, password resets and reminders use Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`); without them those emails fail while the rest of the app works. Google Calendar sync needs a Google OAuth client.
 - **Audit entries.** `POST /api/activity` lets staff create audit entries by hand, although audit entries should only be created by the system.
 - **Styling debt.** `styles/legacy-aliases.css` and some `!important` declarations remain to be retired page by page.
@@ -43,7 +43,7 @@ Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.
 - **MERN stack**: MongoDB (Mongoose ODM), Express.js, React 18 and Node.js.
 - **Frontend**: Vite 5, React Router 6, Axios, Socket.IO Client, React Context API for state, plain CSS built on shared design tokens.
 - **Backend**: Socket.IO (live notifications), JWT authentication, bcryptjs (password hashing), Multer and csv-parser (CSV import), PDFKit (transcripts and receipts), Nodemailer (email).
-- **Integrations**: Google Calendar over OAuth 2.0 (with `.ics` export) and a sandbox payment gateway.
+- **Integrations**: Google Calendar over OAuth 2.0 (with `.ics` export) and **Stripe Checkout** (test mode via the `stripe` Node SDK).
 - **Testing**: Jest, Supertest and mongodb-memory-server.
 
 ## 🚀 Features
@@ -126,7 +126,7 @@ Run every `npm` command below from the `university-advising-system/` folder (the
 ### Prerequisites
 - Node.js 18 or newer and npm
 - A MongoDB instance (local or Atlas)
-- Optional: a Gmail app password (email), a Google OAuth web client (calendar sync)
+- Optional: a Gmail app password (email), a Google OAuth web client (calendar sync), a Stripe test secret key (card payments)
 
 ### Setup Steps
 1. **Clone the repository** and open its root folder.
@@ -141,7 +141,12 @@ Run every `npm` command below from the `university-advising-system/` folder (the
    MONGO_URI=your_mongodb_connection_string
    JWT_SECRET=your_secure_random_secret
    ```
-   Optional email: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_FROM`. Optional calendar sync:
+   Optional email: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_FROM`. Optional Stripe test mode (`server/.env`):
+   ```env
+   STRIPE_SECRET_KEY=sk_test_your_key_here
+   CLIENT_URL=http://localhost:5173
+   ```
+   Optional calendar sync:
    ```env
    GOOGLE_CLIENT_ID=your_google_oauth_client_id
    GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
@@ -175,7 +180,9 @@ All routes are under `/api`, use JSON and need `Authorization: Bearer <token>` e
 | POST | `/api/slot-changes/advising-requests/:id/decision` | Advisor, Coordinator | Approve or reject a slot-change request |
 | POST | `/api/extra-hours` | Advisor | Request extra credit hours for an assigned advising student |
 | PUT | `/api/extra-hours/:id` | Coordinator | Approve or reject an extra-hours request |
-| POST | `/api/extra-hours/:id/pay` | Student | Pay with the wallet or the sandbox gateway |
+| POST | `/api/extra-hours/:id/pay` | Student | Pay with the wallet or the simulated gateway |
+| POST | `/api/extra-hours/:id/checkout` | Student | Create a Stripe Checkout session (test mode) for an approved extra-hours request |
+| GET | `/api/extra-hours/checkout/:sessionId/confirm` | Student | Confirm a paid Stripe Checkout session and activate approved extra hours |
 | POST | `/api/graduation/:id/submit` | Advisor | Submit a graduation plan draft to the coordinator |
 
 Example:
@@ -189,7 +196,7 @@ All backend tests are in `university-advising-system/testing/` (Jest + Supertest
 ```bash
 npm test
 ```
-Result: 40 suites, 830 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Examples:
+Result: 40 suites, 830 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`). Examples:
 
 | Test | What it checks | File |
 | :--- | :--- | :--- |
@@ -212,12 +219,17 @@ Bug reports are welcome. Please include the steps, the role used and the expecte
 
 ## 🙏 Credits
 - Official documentation of React, Vite, React Router, Express, Mongoose, MongoDB, Socket.IO, Jest, Supertest, PDFKit, Nodemailer and the Google Calendar API.
+- [Stripe Checkout](https://docs.stripe.com/payments/checkout) and [Stripe Testing](https://docs.stripe.com/testing) documentation.
 - AI assistants helped with code review, test writing and documentation; the conversation logs are in `ai-chat-logs/`.
 - Course material and the project specification of DMET 706 (`ACL Project Information`, `requirements.xlsx`).
-- Add here any other tutorial, article or YouTube video you used.
 
 ## 📜 License
-Developed for educational purposes in the DMET 706 course. The project depends on open-source packages under their own licenses: React, Vite, Express, Mongoose, Socket.IO, Axios, Jest, Supertest, bcryptjs, jsonwebtoken, Multer and PDFKit are MIT licensed; Nodemailer is MIT-0; the Google Calendar API is used under Google's API terms of service; MongoDB Server is under the SSPL.
+Developed for educational purposes in the DMET 706 course. The project uses third-party services and open-source packages under their own licenses:
+- **Stripe**: Stripe Checkout integration (Apache 2.0 license; the `stripe` Node package is MIT licensed).
+- **MIT**: React, Vite, Express, Mongoose, Socket.IO, Axios, Jest, Supertest, bcryptjs, jsonwebtoken, Multer and PDFKit.
+- **MIT-0**: Nodemailer.
+- **Google API Terms of Service**: Google Calendar API.
+- **SSPL**: MongoDB Server.
 
 ## 🎨 Frontend Architecture
 The client (`university-advising-system/client/src`) is organized so that look and behavior live in one place each:

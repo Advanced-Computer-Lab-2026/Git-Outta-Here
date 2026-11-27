@@ -141,13 +141,12 @@ export default function AdvisorAssignmentPage() {
 
   const advisorColumns = [
     { key: 'fullName', title: 'Name', width: NAME_WIDTH, render: (_, row) => <span className="admin-users__name">{row.user?.fullName || 'Name unavailable'}</span> },
-    { key: 'email', title: 'Email', width: EMAIL_WIDTH, align: 'center', render: (_, row) => row.user?.email || 'Email unavailable' },
+    { key: 'email', title: 'Email', width: EMAIL_WIDTH, render: (_, row) => row.user?.email || 'Email unavailable' },
     {
       key: 'actions',
-      title: <span className="coordinator-assignment__end">Action</span>,
+      title: 'Action',
       nowrap: true,
       render: (_, row) => (
-        <span className="coordinator-assignment__end">
         <button
           type="button"
           className="btn btn--outline btn--sm"
@@ -157,14 +156,13 @@ export default function AdvisorAssignmentPage() {
         >
           {row.isCurrent ? 'Assigned' : current ? 'Reassign' : 'Assign'}
         </button>
-        </span>
       ),
     },
   ];
 
   const historyColumns = [
     { key: 'name', title: 'Advisor', width: NAME_WIDTH, render: (_, row) => <span className="admin-users__name">{row.advisor?.name || 'Advisor unavailable'}</span> },
-    { key: 'email', title: 'Email', width: EMAIL_WIDTH, align: 'center', render: (_, row) => row.advisor?.email || '—' },
+    { key: 'email', title: 'Email', width: EMAIL_WIDTH, render: (_, row) => row.advisor?.email || '—' },
     {
       key: 'status',
       title: 'Status',

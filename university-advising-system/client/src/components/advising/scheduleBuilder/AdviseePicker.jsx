@@ -12,6 +12,7 @@ import '../../../pages/administrator/adminStudents.css';
 import { useLocation } from 'react-router-dom';
 import { useSessionState } from '../../../hooks/useSessionState';
 import DeadlineNotice from '../../common/DeadlineNotice/DeadlineNotice';
+import InteractiveLoadingScreen from '../../common/LoadingScreen/InteractiveLoadingScreen';
 
 // Advising workflow statuses, copied from server/constants/statuses.js (ADVISING_WORKFLOW_STATUSES).
 const ADVISING_WORKFLOW_STATUSES = [
@@ -202,7 +203,8 @@ export default function AdviseePicker({ userRole, onOpen, closedMessage = '' }) 
       )}
 
       {loading ? (
-        <div className="admin-students__loading">Loading students...</div>
+        // <div className="admin-students__loading">Loading students...</div>
+        <InteractiveLoadingScreen/>
       ) : (
         <Table
           columns={columns}

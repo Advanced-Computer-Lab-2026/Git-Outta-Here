@@ -3,6 +3,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './context/ToastContext';
+import { LoadingProvider } from './context/LoadingContext';
 import AppRoutes from './routes/AppRoutes';
 
 export default function App() {
@@ -11,9 +12,11 @@ export default function App() {
       <AuthProvider>
         <NotificationProvider>
           <ToastProvider>
-            <div className="app-layout">
-              <AppRoutes />
-            </div>
+            <LoadingProvider>
+              <div className="app-layout">
+                <AppRoutes />
+              </div>
+            </LoadingProvider>
           </ToastProvider>
         </NotificationProvider>
       </AuthProvider>

@@ -15,7 +15,8 @@
     "test:graduation": "jest --config ../testing/jest.config.js integration/graduationAndExitExam.test.js",
     "test:req113-115": "jest --config ../testing/jest.config.js unit/graduationDecision.unit.test.js integration/graduationDecision_req113_115.test.js",
     "test:req110-112": "jest --config ../testing/jest.config.js unit/graduationPlanQuery.unit.test.js integration/graduationPlans_req110_112.test.js",
-    "test:req89-97": "jest --config ../testing/jest.config.js unit/req89_97_unit.test.js integration/req89_97_integration.test.js"
+    "test:req89-97": "jest --config ../testing/jest.config.js unit/req89_97_unit.test.js integration/req89_97_integration.test.js",
+    "test:stripe": "jest tests/stripeCheckout.unit.test.js --forceExit"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -24,11 +25,13 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
+    "jspdf": "^2.5.2",
     "mongoose": "^8.3.4",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.13",
     "pdfkit": "^0.15.0",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",

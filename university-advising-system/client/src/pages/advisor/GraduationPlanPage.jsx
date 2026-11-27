@@ -517,18 +517,17 @@ export default function AdvisorGraduationPlanPage() {
       width: share(COL.type),
       render: (_, row) => TYPE_LABELS[exitCourseIds.has(String(row.courseId)) ? 'exit' : courses.find((c) => String(c._id) === String(row.courseId))?.courseType] || '—',
     },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: share(COL.hours), render: (value) => `${value || 0} hrs` },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: share(COL.hours), render: (value) => `${value || 0} hrs` },
     ...(isReadOnly
       ? []
       : [{
           key: 'actions',
           title: 'Actions',
           nowrap: true,
-          align: 'center',
           width: share(COL.actions),
           render: (_, row) => (
             <div className="grad-plans__row-actions">
-              <button type="button" className="icon-btn is-danger" title="Remove course" aria-label={`Remove ${row.courseCode} from ${activeTerm.termName}`} onClick={() => removeCourse(row.courseId)}>
+              <button type="button" className="icon-btn icon-btn--lg is-danger" title="Remove course" aria-label={`Remove ${row.courseCode} from ${activeTerm.termName}`} onClick={() => removeCourse(row.courseId)}>
                 <TrashIcon />
               </button>
             </div>
@@ -547,19 +546,18 @@ export default function AdvisorGraduationPlanPage() {
     { key: 'courseCode', title: 'Course', nowrap: true, width: share(COL.course) },
     { key: 'courseName', title: 'Name', width: share(COL.name), render: (value, row) => `${value || '—'}${row.isCurrent ? ' (in progress)' : ''}` },
     { key: 'courseType', title: 'Course Type', nowrap: true, width: share(COL.type), render: (value) => TYPE_LABELS[value] || value || '—' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: share(COL.hours), render: (value) => `${value || 0} hrs` },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: share(COL.hours), render: (value) => `${value || 0} hrs` },
     ...(isReadOnly
       ? []
       : [{
           key: 'actions',
           title: 'Actions',
           nowrap: true,
-          align: 'center',
           width: share(COL.actions),
           render: (_, course) => (course.isCurrent ? null : (
             <div className="grad-plans__row-actions">
-              <button type="button" className="icon-btn" title={`Add to ${activeTerm.termName}`} aria-label={`Add ${course.courseCode} to ${activeTerm.termName}`} onClick={() => addCourse(course)}>
-                <PlusIcon />
+              <button type="button" className="icon-btn icon-btn--lg" title={`Add to ${activeTerm.termName}`} aria-label={`Add ${course.courseCode} to ${activeTerm.termName}`} onClick={() => addCourse(course)}>
+                +
               </button>
             </div>
           )),

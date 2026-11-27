@@ -6,7 +6,6 @@ import { getAuthToken } from '../../services/authStorage';
 import { useToast } from '../../context/ToastContext';
 import DownloadIconButton from '../../components/common/DownloadIconButton/DownloadIconButton';
 import Table from '../../components/common/Table/Table';
-import { usePageTitleSuffix } from '../../components/layout/PageTitleContext';
 import '../administrator/adminUsers.css';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import './StudentAcademicRecordsPage.css';
@@ -14,7 +13,13 @@ import { showGpa } from '../../utils/formatUtils';
 
 const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
 
-// The student at a glance, in the same card and field style as the profile page.
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.length === 1 ? parts[0].charAt(0).toUpperCase() : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+// The student at a glance, designed like the profile page: identity block, then one fixed tab, Academic details.
 function StudentSummaryCard({ summary }) {
   const fields = [
     { label: 'Advisor', value: summary.advisor === 'Unassigned' ? 'Not assigned' : summary.advisor },
@@ -25,7 +30,17 @@ function StudentSummaryCard({ summary }) {
   ];
   return (
     <section className="acct-page" aria-label="Student summary">
-      <div className="acct-card">
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__avatar" aria-hidden="true">{getInitials(summary.studentName)}</div>
+          <div className="acct-identity__copy">
+            <h3 className="acct-identity__name">{summary.studentName || 'Student'}</h3>
+            <p className="acct-identity__meta">{summary.gucEmail && summary.gucEmail !== 'N/A' ? summary.gucEmail : (summary.studentId || '')}</p>
+          </div>
+        </div>
+        <div className="acct-tabs" role="tablist" aria-label="Student sections">
+          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">Academic details</button>
+        </div>
         <dl className="acct-panel acct-grid">
           {fields.map((field) => (
             <div key={field.label} className="acct-field">
@@ -34,7 +49,7 @@ function StudentSummaryCard({ summary }) {
             </div>
           ))}
         </dl>
-      </div>
+      </article>
     </section>
   );
 }
@@ -212,11 +227,6 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
     remaining: remainingCourses.length,
   };
 
-  // The top bar reads "Academic Records · <student name> (Cumulative GPA: n)" for staff, and the GPA alone for a student.
-  const gpaLabel = summary ? `Cumulative GPA: ${showGpa(summary.cumulativeGPA ?? summary.gpa) ?? 'N/A'}` : '';
-  // A student's top bar reads "My Academic Records (Cumulative GPA: n)".
-  usePageTitleSuffix(isStudentViewer ? (gpaLabel ? { full: `My Academic Records (${gpaLabel})` } : '') : [summary?.studentName, gpaLabel && `(${gpaLabel})`].filter(Boolean).join(' '));
-
   return (
     <div className="student-academic-records-page">
       {error && <div className="admin-users__load-error" role="alert"><p>{error}</p></div>}
@@ -224,13 +234,18 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
 
       {!loading && !error && academicData && (
         <>
-          <div className="student-academic-records-page__toolbar">
-            <div className="student-academic-records-page__tabs" role="group" aria-label="Course category">
+          {summary && <StudentSummaryCard summary={summary} />}
+
+          <div className="student-academic-records-page__bar">
+            <div className="acct-tabs student-academic-records-page__tabs" role="tablist" aria-label="Course category">
               {['completed', 'current', 'remaining'].map((tab) => (
                 <button
                   key={tab}
                   type="button"
-                  className={`chip${historyTab === tab ? ' is-active' : ''}`}
+                  role="tab"
+                  aria-selected={historyTab === tab}
+                  tabIndex={historyTab === tab ? 0 : -1}
+                  className={`acct-tab${historyTab === tab ? ' is-active' : ''}`}
                   onClick={() => setHistoryTab(tab)}
                 >
                   {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
@@ -256,8 +271,6 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
               />
             </div>
           </div>
-
-          {summary && <StudentSummaryCard summary={summary} />}
 
           {historyTab === 'completed' ? (
             <>
