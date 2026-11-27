@@ -9,6 +9,7 @@ Top-level layout of the repository. The client and server trees are detailed in 
 ├── agents/                             # Files AGENTS.md points to
 │   └── UI_UX_DESIGN_GUIDELINES.md      # UI/UX design system and de-slop guidelines (mandatory for frontend work)
 ├── README.md                           # Project overview: motivation, tech stack, installation, features
+├── LICENSE                             # Apache License, Version 2.0
 ├── requirements.xlsx                   # Project requirements specification
 ├── ai-chat-logs/                       # Logs of AI-assisted work, one folder or file per contributor
 ├── docs/                               # Project documentation
