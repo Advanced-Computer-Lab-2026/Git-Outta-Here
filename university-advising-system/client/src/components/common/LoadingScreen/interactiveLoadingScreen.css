@@ -95,6 +95,38 @@
   gap: 8px;
 }
 
+.interactive-loader__skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: var(--admin-radius-sm, 10px);
+  border: 1px solid var(--admin-border, #e8e6e0);
+  background: var(--admin-surface, #fff);
+  color: var(--admin-ink, #171717);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.interactive-loader__skip-btn:hover:not(:disabled) {
+  background: #f8efd0;
+  border-color: var(--admin-ink, #171717);
+}
+
+.interactive-loader__skip-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.interactive-loader__skip-btn:focus-visible {
+  outline: 2px solid var(--color-primary, #6b6a2b);
+  outline-offset: 2px;
+}
+
 /* The x of the filter panel (same size, glyph and hover), disabled while the page is still preparing. */
 .interactive-loader__close {
   width: 32px;
@@ -250,4 +282,13 @@
 .interactive-loader__score {
   color: var(--admin-ink, #171717);
   font-weight: 600;
+}
+
+.app-topbar__game-btn,
+.app-topbar__game-btn:hover,
+.app-topbar__game-btn:focus-visible,
+.app-topbar__game-btn[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }

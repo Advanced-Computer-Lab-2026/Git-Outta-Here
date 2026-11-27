@@ -157,3 +157,12 @@ button.account-menu__trigger {
 button.account-menu__trigger:hover {
   background: #e6dfcc;
 }
+
+.app-topbar__game-btn,
+.app-topbar__game-btn:hover,
+.app-topbar__game-btn:focus-visible,
+.app-topbar__game-btn[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
