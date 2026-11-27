@@ -20,7 +20,11 @@ export default function PayOrDeferPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const { loading, error, wallet, requests, reload } = useWalletData({ studentId: user?.studentId, ready: !authLoading });
-  const [cardData, setCardData] = useState({ cardholderName: '', cardNumber: '', expiry: '', cvv: '', settleChoice: null, selectedMethod: null });
+  const stripeCancelled = searchParams.get('stripe_cancelled') === '1';
+  const [cardData, setCardData] = useState({
+    settleChoice: stripeCancelled ? 'NOW' : null,
+    selectedMethod: stripeCancelled ? 'GATEWAY' : null,
+  });
 
   const request = requests.find((item) => item._id === id);
 
@@ -67,6 +71,7 @@ export default function PayOrDeferPage() {
         onStepChange={changeStep}
         onBack={goBack}
         confirmDeferral
+        stripeCancelled={stripeCancelled}
         onSettlementComplete={() => navigate('/student/transactions?tab=transactions',{ replace: true, state: { settledId: request._id } })}
       />
     </section>
