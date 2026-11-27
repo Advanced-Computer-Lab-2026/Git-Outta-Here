@@ -3,7 +3,7 @@ import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import { advisorService } from '../../services/advisorService';
 import Table from '../../components/common/Table/Table';
-import { PlusIcon, CloseIcon } from '../../components/common/Icons/Icons';
+import { TrashIcon } from '../../components/common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
 import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
@@ -138,18 +138,18 @@ export default function AdvisorExitExamRequestPage() {
   }
 
   const failedColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    { key: 'courseCode', title: 'Course', nowrap: true, width: '18%' },
+    { key: 'courseName', title: 'Name', width: '46%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: '20%', render: (value) => `${value} hrs` },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
+      width: '16%',
       render: (_, course) => (
-        <div className="adv-request__row-actions">
-          <button type="button" className="icon-btn" title="Select course" aria-label={`Select ${course.courseCode}`} onClick={() => setSelectedCourse(course)}>
-            <PlusIcon />
+        <div className="adv-request__row-actions adv-request__row-actions--start">
+          <button type="button" className="icon-btn icon-btn--lg" title="Select course" aria-label={`Select ${course.courseCode}`} onClick={() => setSelectedCourse(course)}>
+            +
           </button>
         </div>
       ),
@@ -157,18 +157,18 @@ export default function AdvisorExitExamRequestPage() {
   ];
 
   const selectedColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
+    { key: 'courseCode', title: 'Course', nowrap: true, width: '18%' },
+    { key: 'courseName', title: 'Name', width: '46%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: '20%', render: (value) => `${value} hrs` },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
+      width: '16%',
       render: () => (
-        <div className="adv-request__row-actions">
-          <button type="button" className="icon-btn is-danger" title="Change course" aria-label="Choose a different course" onClick={() => setSelectedCourse(null)}>
-            <CloseIcon />
+        <div className="adv-request__row-actions adv-request__row-actions--start">
+          <button type="button" className="icon-btn icon-btn--lg is-danger" title="Remove course" aria-label="Remove the selected course and choose a different one" onClick={() => setSelectedCourse(null)}>
+            <TrashIcon />
           </button>
         </div>
       ),
@@ -218,12 +218,14 @@ export default function AdvisorExitExamRequestPage() {
             <div className="adv-request__head">
               <h4>Selected course</h4>
             </div>
+            <div className="adv-request__scroll adv-request__scroll--static">
             <Table
               columns={selectedColumns}
               data={selectedCourse ? [selectedCourse] : []}
               keyField="_id"
               emptyMessage="No course selected yet. Choose one of the failed courses below."
             />
+            </div>
           </div>
 
           <div className="adv-request__section">
@@ -234,9 +236,9 @@ export default function AdvisorExitExamRequestPage() {
             <div className="adv-request__scroll">
               <Table
                 columns={failedColumns}
-                data={failedCourses}
+                data={failedCourses.filter((course) => !selectedCourse || String(course._id) !== String(selectedCourse._id))}
                 keyField="_id"
-                emptyMessage={studentId ? 'No failed courses found.' : 'Choose a student first.'}
+                emptyMessage={studentId ? (selectedCourse ? 'No other failed courses.' : 'No failed courses found.') : 'Choose a student first.'}
               />
             </div>
           </div>

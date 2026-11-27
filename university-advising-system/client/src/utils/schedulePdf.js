@@ -17,7 +17,15 @@ const COLORS = {
   band: [247, 246, 241],
   booked: [252, 249, 236],
   free: [251, 245, 217],
+  freeText: [106, 96, 45],
+  head: [98, 97, 92],
+  slotMuted: [115, 115, 115],
+  gridLine: [240, 239, 235],
+  headLine: [232, 230, 224],
 };
+
+// The website shows a slot's type and room with the first letter of every word capital (CSS capitalize).
+const capitalizeWords = (text) => String(text || '').replace(/(^|\s)(\S)/g, (_, space, ch) => `${space}${ch.toUpperCase()}`);
 
 /** The university logo as a data URL for jsPDF; null if it cannot be loaded (the PDF is then made without it). */
 async function loadLogo() {
@@ -79,11 +87,12 @@ export async function downloadSchedulePdf({ title, slots = [], courseNames, file
       .filter((s) => s.day === day && s.startTime === period.start && s.endTime === period.end)
       .map((s) => {
         const name = s.courseName || lookup?.get(norm(s.courseCode)) || '';
-        const lines = [{ text: s.courseCode || '-', bold: true }];
-        if (name) doc.splitTextToSize(name, colW - pad * 2).forEach((t) => lines.push({ text: t }));
-        if (s.componentType) lines.push({ text: s.componentType });
+        // Same order and look as the website: bold code, course name, type, room (type and room capitalised, muted).
+        const lines = [{ text: s.courseCode || '—', bold: true, color: COLORS.ink }];
+        if (name) doc.splitTextToSize(name, colW - pad * 2).forEach((t) => lines.push({ text: t, color: COLORS.body }));
+        if (s.componentType) lines.push({ text: capitalizeWords(s.componentType), color: COLORS.slotMuted });
         const room = formatRoom(s.room);
-        if (room) lines.push({ text: room });
+        if (room) lines.push({ text: capitalizeWords(room), color: COLORS.slotMuted });
         return lines;
       });
 
@@ -98,57 +107,77 @@ export async function downloadSchedulePdf({ title, slots = [], courseNames, file
   const total = rows.reduce((n, r) => n + r.height, 0);
   const scale = total > avail ? avail / total : 1;
 
-  // Header band.
+  // Header band: small uppercase labels, the times centred, with the website's light grid lines.
+  const tableW = dayW + colW * GRID_SLOTS.length;
   doc.setFillColor(...COLORS.band);
-  doc.rect(margin, top, dayW + colW * GRID_SLOTS.length, headH, 'F');
+  doc.rect(margin, top, tableW, headH, 'F');
+  doc.setDrawColor(...COLORS.headLine);
+  doc.setLineWidth(0.2);
+  doc.line(margin, top + headH, margin + tableW, top + headH);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...COLORS.muted);
-  doc.text('DAY \\ SLOT', margin + pad, top + 5.7);
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLORS.head);
+  doc.text('DAY \\ SLOT', margin + pad + 1, top + 5.6, { charSpace: 0.2 });
   GRID_SLOTS.forEach((p, i) => {
-    doc.text(`${p.start} - ${p.end}`, margin + dayW + colW * i + pad, top + 5.7);
+    const x = margin + dayW + colW * i;
+    doc.line(x, top, x, top + headH);
+    doc.text(`${p.start} – ${p.end}`, x + colW / 2, top + 5.6, { align: 'center', charSpace: 0.2 });
   });
 
   let y = top + headH;
-  rows.forEach((row) => {
+  rows.forEach((row, rowIndex) => {
     const h = row.height * scale;
-    doc.setDrawColor(...COLORS.border);
+    const lastRow = rowIndex === rows.length - 1;
+    doc.setDrawColor(...COLORS.gridLine);
     doc.setLineWidth(0.2);
+
+    // The day name: uppercase, on the header band, in the middle of the row.
+    doc.setFillColor(...COLORS.band);
+    doc.rect(margin, y, dayW, h, 'F');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(...COLORS.ink);
-    doc.rect(margin, y, dayW, h);
-    doc.text(row.day, margin + pad, y + 5.5);
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.head);
+    doc.text(row.day.toUpperCase(), margin + pad + 1, y + h / 2 + 1, { charSpace: 0.2 });
+    doc.line(margin + dayW, y, margin + dayW, y + h);
 
     if (!row.cells) {
+      // A day without classes is one "Free" cell, centred.
       doc.setFillColor(...COLORS.free);
-      doc.rect(margin + dayW, y, colW * GRID_SLOTS.length, h, 'FD');
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...COLORS.muted);
-      doc.text('Free', margin + dayW + pad, y + 5.5);
+      doc.rect(margin + dayW, y, colW * GRID_SLOTS.length, h, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.freeText);
+      doc.text('Free', margin + dayW + (colW * GRID_SLOTS.length) / 2, y + h / 2 + 1.2, { align: 'center' });
     } else {
       row.cells.forEach((slotsInCell, i) => {
         const x = margin + dayW + colW * i;
         if (slotsInCell.length) {
           doc.setFillColor(...COLORS.booked);
-          doc.rect(x, y, colW, h, 'FD');
-        } else {
-          doc.rect(x, y, colW, h);
+          doc.rect(x, y, colW, h, 'F');
         }
-        let ty = y + pad + 2.4;
+        if (i < GRID_SLOTS.length - 1) doc.line(x + colW, y, x + colW, y + h);
+        // The content of the cell is centred vertically, left aligned like the website.
+        const lineCount = slotsInCell.reduce((n, lines) => n + lines.length, 0);
+        let ty = y + (h - lineCount * lineH * scale) / 2 + 2.6;
         slotsInCell.forEach((lines) => {
           lines.forEach((line) => {
             doc.setFont('helvetica', line.bold ? 'bold' : 'normal');
             doc.setFontSize(8);
-            doc.setTextColor(...(line.bold ? COLORS.ink : COLORS.body));
-            doc.text(line.text, x + pad, ty);
+            doc.setTextColor(...line.color);
+            doc.text(line.text, x + pad + 1, ty);
             ty += lineH * scale;
           });
         });
       });
     }
+    if (!lastRow) doc.line(margin, y + h, margin + tableW, y + h);
     y += h;
   });
+
+  // The rounded outline of the website's table.
+  doc.setDrawColor(...COLORS.headLine);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(margin, top, tableW, y - top, 1.5, 1.5, 'S');
 
   doc.save(fileName);
 }

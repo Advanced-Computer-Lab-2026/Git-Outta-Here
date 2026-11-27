@@ -54,7 +54,7 @@ function getPageTitle(pathname) {
   if (pathname === '/student/profile') return 'My Profile';
   if (pathname === '/student/notifications') return 'Notifications';
   if (pathname === '/student/schedule') return 'My Weekly Schedule';
-  if (pathname === '/student/academic-records') return 'My Academic Records';
+  if (pathname === '/student/academic-records') return 'Academic Records';
   if (pathname === '/student/preferences') return 'Scheduling Preferences';
   if (pathname === '/student/graduation') return 'Graduation Plan';
   if (pathname === '/student/extra-hours') return 'Extra Hours Financials';
