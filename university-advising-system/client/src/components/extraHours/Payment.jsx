@@ -8,7 +8,7 @@ import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './extraHoursShared.css';
 
 import './Payment.css';
-const FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const FONT = 'Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 // Req. 91: the same expiry and CVV rules the server applies, so the student sees the problem before paying.
 // Returns an error message, or null when the value is valid.

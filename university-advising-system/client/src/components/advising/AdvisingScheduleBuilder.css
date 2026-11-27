@@ -1,7 +1,7 @@
 /* ==========================================================================
    Requirements 70-82, 123: Advising Schedule Builder
    Design System: Strictly adhering to Coordinator & Administrator design tokens
-   (Inter typography, transparent page-level headings matching Notifications,
+   (Inter Tight typography, transparent page-level headings matching Notifications,
    clean #ffffff surface cards, #e8e6e0 borders, #f4e7a1 / #171717 pills,
    calm understated credit-hours metric strip, and vertical advisees list).
    ========================================================================== */
@@ -29,7 +29,7 @@
   --admin-warning: #92400e;
   --admin-warning-border: #f1d895;
   --admin-warning-bg: #fef3c7;
-  --admin-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --admin-font: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --admin-radius: 16px;
   --admin-radius-sm: 10px;
   --admin-radius-pill: 12px;
@@ -59,7 +59,7 @@
   --asb-warning-border: #f1d895;
   --asb-warning-bg: #fef3c7;
 
-  --asb-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --asb-font: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --asb-radius: 16px;
   --asb-radius-sm: 10px;
   --asb-radius-pill: 12px;

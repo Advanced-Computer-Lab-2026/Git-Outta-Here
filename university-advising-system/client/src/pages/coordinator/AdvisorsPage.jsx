@@ -185,12 +185,13 @@ export default function AdvisorsPage() {
     setBusyKey(entry._id);
     try {
       await coordinatorService.addAdvisor(entry.email);
-      showSuccess(
-        entry.advisor
-          ? `${entry.fullName || 'The advisor'} can sign in and be assigned students again.`
-          : `An invitation was sent to ${entry.email}. ${entry.fullName} appears as an active advisor after setting a password.`,
-        entry.advisor ? 'Advisor added' : 'Invitation sent'
-      );
+      // An advisor who is added again simply shows as active in the list, so only a new invitation is announced.
+      if (!entry.advisor) {
+        showSuccess(
+          `An invitation was sent to ${entry.email}. ${entry.fullName} appears as an active advisor after setting a password.`,
+          'Invitation sent'
+        );
+      }
       await loadDirectory();
     } catch (addError) {
       showError(

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DownloadIcon } from '../../components/common/TransferIcons/TransferIcons';
+import DownloadIconButton from '../../components/common/DownloadIconButton/DownloadIconButton';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Loading from '../../components/common/Loading/Loading';
 import Message from '../../components/common/Message/Message';
@@ -273,97 +273,79 @@ export default function CalendarSyncPage() {
         </section>
       ) : (
         <>
-          <div className="calendar-sync__options">
-            <section className="acct-card calendar-sync__card" aria-label="Google Calendar">
-              <div className="calendar-sync__head">
-                <h3 className="calendar-sync__title">Google Calendar</h3>
-                <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
-              </div>
-              <p className="calendar-sync__intro">
-                {!configured
-                  ? 'Syncing is not available yet because the university has not finished setting it up. Use the calendar file instead.'
-                  : connected
-                    ? 'Your classes are copied to this calendar as weekly events. Synchronize again after a schedule change.'
-                    : 'Copy your classes into your calendar as weekly events. The university never asks for or stores your calendar password.'}
-              </p>
+          <section className="acct-card calendar-sync__card" aria-label="Calendar">
+            <div className="calendar-sync__head">
+              <h3 className="calendar-sync__title">Google Calendar</h3>
+              <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
+            </div>
+            <p className="calendar-sync__intro">
+              Sync with Google Calendar or download your classes as a calendar file and import it into any calendar app.
+            </p>
 
-              {connected && (
-                <dl className="calendar-sync__facts">
-                  <div>
-                    <dt>Account</dt>
-                    <dd>{status?.providerAccountEmail || '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Last synchronized</dt>
-                    <dd>{lastSyncedAt || 'Not yet'}</dd>
-                  </div>
-                  <div>
-                    <dt>Events in calendar</dt>
-                    <dd>{status?.syncedEventCount || 0}</dd>
-                  </div>
-                </dl>
-              )}
+            {connected && (
+              <dl className="calendar-sync__facts">
+                <div>
+                  <dt>Account</dt>
+                  <dd>{status?.providerAccountEmail || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Last synchronized</dt>
+                  <dd>{lastSyncedAt || 'Not yet'}</dd>
+                </div>
+                <div>
+                  <dt>Events in calendar</dt>
+                  <dd>{status?.syncedEventCount || 0}</dd>
+                </div>
+              </dl>
+            )}
 
-              {status?.lastSyncStatus === 'FAILED' && (
-                <Message variant="error" title="The last synchronization failed">
-                  {status?.lastSyncError || 'Try again in a moment.'}
-                </Message>
-              )}
+            {status?.lastSyncStatus === 'FAILED' && (
+              <Message variant="error" title="The last synchronization failed">
+                {status?.lastSyncError || 'Try again in a moment.'}
+              </Message>
+            )}
 
-              <div className="calendar-sync__actions">
-                {connected ? (
-                  <>
-                    <button
-                      type="button"
-                      className="btn calendar-sync__danger"
-                      onClick={() => setConfirmingDisconnect(true)}
-                      disabled={busy !== null}
-                    >
-                      {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn calendar-sync__primary"
-                      onClick={handleSync}
-                      disabled={syncDisabled}
-                      title={preview?.readyToSync ? undefined : preview?.reason || undefined}
-                    >
-                      {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
-                    </button>
-                  </>
-                ) : (
+            <div className="calendar-sync__actions">
+              {connected ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn calendar-sync__danger"
+                    onClick={() => setConfirmingDisconnect(true)}
+                    disabled={busy !== null}
+                  >
+                    {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
+                  </button>
                   <button
                     type="button"
                     className="btn calendar-sync__primary"
-                    onClick={handleConnect}
-                    disabled={!configured || busy !== null}
+                    onClick={handleSync}
+                    disabled={syncDisabled}
+                    title={preview?.readyToSync ? undefined : preview?.reason || undefined}
                   >
-                    {busy === 'connect' ? 'Redirecting…' : needsReauth ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
+                    {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
                   </button>
-                )}
-              </div>
-            </section>
-
-            <section className="acct-card calendar-sync__card" aria-label="Calendar file">
-              <div className="calendar-sync__head">
-                <h3 className="calendar-sync__title">Calendar file</h3>
-              </div>
-              <p className="calendar-sync__intro">
-                Download your classes as a .ics file and import it into Google, Outlook, Apple Calendar or any other
-                calendar app. No account is needed.
-              </p>
-              <div className="calendar-sync__actions">
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="btn btn--outline calendar-sync__outline"
-                  onClick={handleExport}
-                  disabled={busy !== null || !preview?.readyToSync}
+                  className="btn calendar-sync__primary"
+                  onClick={handleConnect}
+                  disabled={!configured || busy !== null}
                 >
-                  <DownloadIcon />
+                  {busy === 'connect' ? 'Redirecting…' : needsReauth ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
                 </button>
-              </div>
-            </section>
-          </div>
+              )}
+              {/* The calendar file (.ics) needs no account, so it is always next to the main button. */}
+              <DownloadIconButton
+                onClick={handleExport}
+                disabled={busy !== null || !preview?.readyToSync}
+                title="Download calendar file (.ics)"
+                label="Download your schedule as a calendar file"
+                className="icon-btn--outlined calendar-sync__download"
+              />
+            </div>
+          </section>
 
           <div className="admin-schedule acct-schedule calendar-sync__schedule">
             <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule to add">

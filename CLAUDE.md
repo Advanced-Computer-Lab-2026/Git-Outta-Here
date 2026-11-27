@@ -26,7 +26,7 @@ Primary #6d5e0f. Primary container #f4eddf. Active status green #43664e.
 Error #ba1a1a. Danger text #93000a. Error container #ffdad6.
 Outline #cdc6b4 (borders on cards, tables, filter bars, controls). Hover tint #faf3e5.
 Table header band #f7f6f1. Booked-slot tint #fcf9ec. Free-day fill #fbf5d9.
-Font: Inter.
+Font: Inter Tight (plain Inter is not used). It is loaded from Google Fonts in client/src/index.css and every font stack starts with it.
 The material-theme folder (css/light.css and related) is the token reference.
 Do not use the guidelines’ brand blue #2556AE or the default purple. The user’s theme wins.
 

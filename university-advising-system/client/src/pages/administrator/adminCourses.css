@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 24px;
   color: #171717;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-courses__toolbar {
@@ -226,7 +226,7 @@
 .admin-courses__confirm-backdrop {
   padding: 20px;
   background: rgba(23, 23, 23, 0.48) !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-courses__modal .modal-dialog {
