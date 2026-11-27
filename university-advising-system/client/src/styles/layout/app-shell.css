@@ -48,7 +48,7 @@
 
 .app-sidebar__identity {
   border-top: 1px solid #e6dfcc;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .app-sidebar__avatar {
@@ -87,7 +87,7 @@
   background: #ffffff;
   box-shadow: none;
   color: #1e1b13;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .app-sidebar__brand {

@@ -150,21 +150,22 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
   };
 
   const report = (result, success) => {
-    if (result.ok) showSuccess(success);
-    else showToast('error', result.error);
+    // Adding and removing courses has no success message: the icon, the status and the counters change at once, so it
+    // is already clear. A message is only given for the steps that show no change by themselves (success is set).
+    if (result.ok) { if (success) showSuccess(success); } else showToast('error', result.error);
     return result.ok;
   };
 
   const handleAdd = async (row) => {
     const { course } = row;
-    if (row.group === 'MANDATORY') report(await builder.addMandatoryCourse(course), `${course.courseCode} added.`);
-    else if (row.group === 'REMOVED') report(await builder.restoreMandatory(course), `${course.courseCode} is mandatory again and was added.`);
-    else report(await builder.addEligibleCourse(course), `${course.courseCode} added.`);
+    if (row.group === 'MANDATORY') report(await builder.addMandatoryCourse(course));
+    else if (row.group === 'REMOVED') report(await builder.restoreMandatory(course));
+    else report(await builder.addEligibleCourse(course));
   };
 
   const handleMinus = async (row) => {
     if (row.group === 'ELIGIBLE') {
-      report(await builder.removeCourse(row.course.courseCode), `${row.course.courseCode} removed from the draft.`);
+      report(await builder.removeCourse(row.course.courseCode));
       return;
     }
     setRemoving(row.course);
@@ -180,7 +181,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
   const confirmDirectRemoval = async () => {
     const course = removing;
     setRemoving(null);
-    report(await builder.removeMandatoryDirectly(course.courseId), `${course.courseCode} removed.`);
+    report(await builder.removeMandatoryDirectly(course.courseId));
   };
 
   // Req. 60: on takes the project in the active term, off leaves it for the next term; the server adds or

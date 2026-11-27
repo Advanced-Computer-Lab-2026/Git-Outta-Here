@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 16px;
   color: #1e1b13;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .activity-history__state {

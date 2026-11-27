@@ -17,7 +17,7 @@
     radial-gradient(ellipse at 10% 100%, rgba(244, 231, 161, 0.34), transparent 42%),
     var(--canvas);
   color: var(--ink);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .hero {

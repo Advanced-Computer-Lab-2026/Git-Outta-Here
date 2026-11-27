@@ -15,7 +15,7 @@
   --adv-hover: #faf3e5;
   --adv-primary: #6d5e0f;
   --adv-danger: #93000a;
-  --adv-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --adv-font: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   box-sizing: border-box;
   width: 100%;

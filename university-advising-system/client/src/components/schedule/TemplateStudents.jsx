@@ -186,7 +186,9 @@ export default function TemplateStudents() {
     setBusy(true);
     try {
       await action();
-      showSuccess(successMessage);
+      // A single assign, remove or move has no message: the row moves between the tabs and the counts and seats change at
+      // once. Only the bulk actions say how many students were changed.
+      if (successMessage) showSuccess(successMessage);
       load();
     } catch (err) {
       version.current += 1;
@@ -214,8 +216,7 @@ export default function TemplateStudents() {
     closeMove();
     mutate(
       (d) => moveLocally(d, row, target._id),
-      () => templateService.moveStudent(id, row._id, target._id),
-      `${row.fullName} moved to Group ${target.studyGroup}.`
+      () => templateService.moveStudent(id, row._id, target._id)
     );
   };
 
@@ -287,8 +288,7 @@ export default function TemplateStudents() {
             aria-label={`Assign ${row.fullName} to this group`}
             onClick={() => mutate(
               (d) => assignLocally(d, [row]),
-              () => templateService.assignStudent(id, row._id),
-              `${row.fullName} assigned.`
+              () => templateService.assignStudent(id, row._id)
             )}
           >
             <PlusIcon />
@@ -497,8 +497,7 @@ export default function TemplateStudents() {
             setToRemove(null);
             mutate(
               (d) => unassignLocally(d, [row]),
-              () => templateService.removeStudent(id, row._id),
-              `${row.fullName} removed.`
+              () => templateService.removeStudent(id, row._id)
             );
           }}
         />
