@@ -204,7 +204,7 @@ export default function GraduationPlanDetailsPage() {
     // One table per term, stacked: the same widths keep their columns lined up.
     { key: 'courseCode', title: 'Course', nowrap: true, width: '20%' },
     { key: 'courseName', title: 'Name', width: '60%' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, align: 'center', width: '20%', render: (value) => `${value} hrs` },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: '20%', render: (value) => `${value} hrs` },
   ];
 
   return (

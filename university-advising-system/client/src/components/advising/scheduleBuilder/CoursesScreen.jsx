@@ -267,7 +267,7 @@ export default function CoursesScreen({ builder, view, onNavigate }) {
     { key: 'hours', title: 'Credit Hours', render: (_, row) => row.course.creditHours ?? '—' },
     { key: 'type', title: 'Type', minWidth: 110, render: (_, row) => row.type },
     { key: 'status', title: 'Status', minWidth: 110, render: (_, row) => statusOf(row) },
-    { key: 'actions', title: 'Actions', nowrap: true, align: 'center', render: (_, row) => actionsOf(row) },
+    { key: 'actions', title: 'Actions', nowrap: true, render: (_, row) => actionsOf(row) },
   ];
 
   const tableRows = view === 'MANDATORY' ? mandatoryRows : eligibleRows;

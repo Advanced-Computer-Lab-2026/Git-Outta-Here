@@ -108,15 +108,27 @@ textarea.adv-request__control {
 .adv-request__row-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
+}
+
+/* Row icons that start at the left edge of the Actions column, under its left aligned header. */
+.adv-request__row-actions.adv-request__row-actions--start {
+  justify-content: flex-start;
 }
 
 /* A long list of courses scrolls inside its own box. */
 .adv-request__scroll {
   max-height: 360px;
   overflow: auto;
+  scrollbar-gutter: stable;
   border-radius: 8px;
+}
+
+/* The table above a scrolling list reserves the same scrollbar space, so the columns of the two tables line up. */
+.adv-request__scroll.adv-request__scroll--static {
+  max-height: none;
+  overflow-y: hidden;
 }
 
 @media (max-width: 700px) {

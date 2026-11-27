@@ -6,7 +6,7 @@ import MessageSlot from '../../components/common/Toast/MessageSlot';
 import StatusText from '../../components/common/StatusText/StatusText';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
-import { CloseIcon, CreateIcon } from '../../components/common/Icons/Icons';
+import { TrashIcon, CreateIcon } from '../../components/common/Icons/Icons';
 import { FinancialRecordHistory, HistoryIcon } from '../../components/common/ExtraHours/ExtraHoursFinancialsView';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
@@ -409,7 +409,6 @@ export default function AdvisorExtraHoursRequestsPage() {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
       render: (_, req) => (
         <div className="adv-request__row-actions">
           {req.displayStatus === 'PENDING' && (
@@ -420,7 +419,7 @@ export default function AdvisorExtraHoursRequestsPage() {
               aria-label={`Withdraw the petition of ${req.student?.user?.fullName || 'the student'}`}
               onClick={() => askToWithdraw(req)}
             >
-              <CloseIcon />
+              <TrashIcon />
             </button>
           )}
         </div>
