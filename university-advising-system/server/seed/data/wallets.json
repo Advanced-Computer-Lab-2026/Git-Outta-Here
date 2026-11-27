@@ -68,14 +68,37 @@
     "studentEmail": "hesham.sameh@student.guc.edu.eg",
     "balance": 0,
     "status": "ACTIVE",
-    "transactions": []
+    "transactions": [
+      {
+        "amount": 1600,
+        "type": "refund",
+        "relatedRequest": "673c00000000000000000501",
+        "daysAgo": 11,
+        "resultingBalance": 1600
+      },
+      {
+        "amount": 1600,
+        "type": "debit",
+        "relatedRequest": "Extra Hours Payment: Request #673c00000000000000000502",
+        "daysAgo": 7,
+        "resultingBalance": 0
+      }
+    ]
   },
   {
     "studentId": "64-10010",
     "studentEmail": "dina.hatem@student.guc.edu.eg",
-    "balance": 0,
+    "balance": 3200,
     "status": "ACTIVE",
-    "transactions": []
+    "transactions": [
+      {
+        "amount": 3200,
+        "type": "refund",
+        "relatedRequest": "673c00000000000000000503",
+        "daysAgo": 10,
+        "resultingBalance": 3200
+      }
+    ]
   },
   {
     "studentId": "64-10011",

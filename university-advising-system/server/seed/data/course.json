@@ -1077,8 +1077,7 @@
     "courseType": "huma",
     "major": "BOTH",
     "recommendedSemester": [
-      2,
-      4
+      10
     ],
     "offeringSeason": [
       "Spring",
@@ -1088,7 +1087,7 @@
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
-    "status": "INACTIVE"
+    "status": "ACTIVE"
   },
   {
     "courseCode": "SEM 1000",
@@ -1097,8 +1096,7 @@
     "courseType": "huma",
     "major": "BOTH",
     "recommendedSemester": [
-      2,
-      4
+      10
     ],
     "offeringSeason": [
       "Spring",
@@ -1108,7 +1106,7 @@
     "lectureHours": 2,
     "tutorialHours": 0,
     "labHours": 0,
-    "status": "INACTIVE"
+    "status": "ACTIVE"
   },
   {
     "courseCode": "CSEN 1001",
@@ -1127,7 +1125,7 @@
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
-    "status": "INACTIVE"
+    "status": "ACTIVE"
   },
   {
     "courseCode": "CSEN 1002",
@@ -1146,7 +1144,7 @@
     "lectureHours": 0,
     "tutorialHours": 0,
     "labHours": 4,
-    "status": "INACTIVE"
+    "status": "ACTIVE"
   },
   {
     "courseCode": "CSEN 1003",
@@ -1167,7 +1165,7 @@
     "lectureHours": 2,
     "tutorialHours": 2,
     "labHours": 0,
-    "status": "INACTIVE"
+    "status": "ACTIVE"
   },
   {
     "courseCode": "DMET 1001",
@@ -1241,7 +1239,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 602"
@@ -1461,7 +1460,8 @@
     ],
     "offeringSeason": [
       "Winter",
-      "Spring"
+      "Spring",
+      "Summer"
     ],
     "prerequisites": [
       "CSEN 301",

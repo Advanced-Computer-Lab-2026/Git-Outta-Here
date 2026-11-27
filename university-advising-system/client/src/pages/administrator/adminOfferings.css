@@ -462,6 +462,17 @@
   min-height: 0;
 }
 
+/* The source term list opens over the dialog edge, so opening it never makes the dialog scroll. */
+.admin-offerings__duplicate-modal.is-form .modal-dialog,
+.admin-offerings__duplicate-modal.is-form .modal-body {
+  overflow: visible;
+}
+
+/* Keeps the open list inside the window on short screens; long term lists scroll within the list itself. */
+.admin-offerings__duplicate-modal.is-form .dropdown__menu {
+  max-height: min(320px, calc(50vh - 72px));
+}
+
 .admin-offerings__dup-form {
   display: flex;
   flex-direction: column;
@@ -545,53 +556,6 @@
   flex-direction: column;
   gap: 16px;
   padding: 4px 0;
-}
-
-.admin-offerings__dup-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.admin-offerings__dup-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 8px;
-  border-radius: 8px;
-  border: 1px solid #e8e6e0;
-  background: #fafaf9;
-}
-
-.admin-offerings__dup-stat strong {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: #171717;
-}
-
-.admin-offerings__dup-stat span {
-  font-size: 12px;
-  font-weight: 500;
-  color: #62615c;
-}
-
-.admin-offerings__dup-stat.is-success {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-}
-
-.admin-offerings__dup-stat.is-success strong {
-  color: #15803d;
-}
-
-.admin-offerings__dup-stat.is-danger {
-  background: #fef2f2;
-  border-color: #fecaca;
-}
-
-.admin-offerings__dup-stat.is-danger strong {
-  color: #b91c1c;
 }
 
 .admin-offerings__dup-section h4 {

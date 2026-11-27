@@ -1091,7 +1091,8 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       if (!record.course) return;
 
       const courseIdStr = record.course._id.toString();
-      attemptedOrCurrentCourseIds.add(courseIdStr);
+      // Req. 61: a course recorded as UNATTENDED was not attended, so it stays a mandatory candidate.
+      if (record.status !== 'UNATTENDED') attemptedOrCurrentCourseIds.add(courseIdStr);
 
       const isFailed =
         record.status === 'FAILED' || record.grade === 'F' || record.grade === 'FF';

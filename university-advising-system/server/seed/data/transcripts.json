@@ -1466,6 +1466,14 @@
         "termSeason": "WINTER"
       },
       {
+        "courseCode": "DE 101",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 1,
+        "academicYear": "2023-2024",
+        "termSeason": "WINTER"
+      },
+      {
         "courseCode": "MATH 203",
         "grade": "A",
         "status": "COMPLETED",
@@ -1508,6 +1516,14 @@
       {
         "courseCode": "SM 101",
         "grade": "A",
+        "status": "COMPLETED",
+        "semester": 2,
+        "academicYear": "2023-2024",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "DE 202",
+        "grade": "B",
         "status": "COMPLETED",
         "semester": 2,
         "academicYear": "2023-2024",
@@ -1562,6 +1578,14 @@
         "termSeason": "WINTER"
       },
       {
+        "courseCode": "DE 303",
+        "grade": "B+",
+        "status": "COMPLETED",
+        "semester": 3,
+        "academicYear": "2024-2025",
+        "termSeason": "WINTER"
+      },
+      {
         "courseCode": "MATH 401",
         "grade": "A",
         "status": "COMPLETED",
@@ -1604,6 +1628,14 @@
       {
         "courseCode": "COMM 401",
         "grade": "A",
+        "status": "COMPLETED",
+        "semester": 4,
+        "academicYear": "2024-2025",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "DE 404",
+        "grade": "B",
         "status": "COMPLETED",
         "semester": 4,
         "academicYear": "2024-2025",
@@ -1696,6 +1728,30 @@
         "semester": 6,
         "academicYear": "2025-2026",
         "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "CSEN 1001",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 6,
+        "academicYear": "2025-2026",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "CSEN 1002",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 6,
+        "academicYear": "2025-2026",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "CSEN 1003",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 6,
+        "academicYear": "2025-2026",
+        "termSeason": "SPRING"
       }
     ]
   },
@@ -1759,6 +1815,14 @@
         "termSeason": "WINTER"
       },
       {
+        "courseCode": "DE 101",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 1,
+        "academicYear": "2022-2023",
+        "termSeason": "WINTER"
+      },
+      {
         "courseCode": "MATH 203",
         "grade": "A",
         "status": "COMPLETED",
@@ -1807,6 +1871,14 @@
         "termSeason": "SPRING"
       },
       {
+        "courseCode": "DE 202",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 2,
+        "academicYear": "2022-2023",
+        "termSeason": "SPRING"
+      },
+      {
         "courseCode": "MATH 301",
         "grade": "A",
         "status": "COMPLETED",
@@ -1832,8 +1904,8 @@
       },
       {
         "courseCode": "ELCT 301",
-        "grade": "A",
-        "status": "COMPLETED",
+        "grade": "F",
+        "status": "FAILED",
         "semester": 3,
         "academicYear": "2023-2024",
         "termSeason": "WINTER"
@@ -1849,6 +1921,14 @@
       {
         "courseCode": "CPS 402",
         "grade": "A",
+        "status": "COMPLETED",
+        "semester": 3,
+        "academicYear": "2023-2024",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DE 303",
+        "grade": "B+",
         "status": "COMPLETED",
         "semester": 3,
         "academicYear": "2023-2024",
@@ -1905,6 +1985,14 @@
       {
         "courseCode": "RPW 401",
         "grade": "A",
+        "status": "COMPLETED",
+        "semester": 4,
+        "academicYear": "2023-2024",
+        "termSeason": "SPRING"
+      },
+      {
+        "courseCode": "DE 404",
+        "grade": "B",
         "status": "COMPLETED",
         "semester": 4,
         "academicYear": "2023-2024",
@@ -2033,6 +2121,30 @@
       {
         "courseCode": "DMET 706",
         "grade": "A",
+        "status": "COMPLETED",
+        "semester": 7,
+        "academicYear": "2025-2026",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DMET 1001",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 7,
+        "academicYear": "2025-2026",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DMET 1002",
+        "grade": "B",
+        "status": "COMPLETED",
+        "semester": 7,
+        "academicYear": "2025-2026",
+        "termSeason": "WINTER"
+      },
+      {
+        "courseCode": "DMET 1003",
+        "grade": "B",
         "status": "COMPLETED",
         "semester": 7,
         "academicYear": "2025-2026",
@@ -2189,8 +2301,8 @@
       },
       {
         "courseCode": "ELCT 301",
-        "grade": "A",
-        "status": "COMPLETED",
+        "grade": "F",
+        "status": "FAILED",
         "semester": 3,
         "academicYear": "2023-2024",
         "termSeason": "WINTER"
@@ -2538,8 +2650,8 @@
       },
       {
         "courseCode": "ELCT 301",
-        "grade": "A",
-        "status": "COMPLETED",
+        "grade": "F",
+        "status": "FAILED",
         "semester": 3,
         "academicYear": "2024-2025",
         "termSeason": "WINTER"

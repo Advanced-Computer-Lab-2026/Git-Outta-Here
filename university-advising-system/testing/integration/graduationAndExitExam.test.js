@@ -6,6 +6,7 @@ const Student = require('../../server/models/Student');
 const Course = require('../../server/models/Course');
 const ExitExamRequest = require('../../server/models/ExitExamRequest');
 const AcademicRecord = require('../../server/models/AcademicRecord');
+const { passElectives } = require('../helpers/factories');
 
 describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
   let advisorToken;
@@ -44,7 +45,7 @@ describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
     coordinatorToken = coordinatorLoginRes.body.data.token || coordinatorLoginRes.body.data.accessToken;
 
     // 3. Fetch student (Ahmed Ali) and active course (MATH 301) IDs from seed
-    const student = await Student.findOne({ studentId: '64-10001' });
+    const student = await Student.findOne({ studentId: '67-10001' });
     const course = await Course.findOne({ courseCode: 'MATH 301' });
 
     expect(student).not.toBeNull();
@@ -62,6 +63,8 @@ describe('Graduation Plans and Exit Exams (Requirements 103–109)', () => {
       await AcademicRecord.create({ student: student._id, course: c._id, courseCode: c.courseCode, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
     }
     await AcademicRecord.create({ student: student._id, course: course._id, courseCode: course.courseCode, grade: 'F', status: 'FAILED', semester: 8, academicYear: '2025-2026', termSeason: 'SPRING' });
+    // A submitted plan accounts for exactly four electives.
+    await passElectives('67-10001');
   }, 20000); // Increased timeout to 20 seconds for setup hook
 
   afterAll(async () => {

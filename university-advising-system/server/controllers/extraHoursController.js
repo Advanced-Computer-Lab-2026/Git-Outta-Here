@@ -177,6 +177,14 @@ exports.create = async (req, res, next) => {
       }
     }
 
+    // A student takes a fixed number of electives, so a request cannot add one beyond it.
+    try {
+      await advisingService.assertRequestedElectives(student, termId, itemizedSubtotals.map((item) => item.courseCode));
+    } catch (electiveError) {
+      if (electiveError.statusCode !== 400) throw electiveError;
+      return errorResponse(res, electiveError.message, 400);
+    }
+
     // Rule 2 (Req. 83): at most 3 hours above the allowance unless graduating within one year, never past 34, counting
     // the hours the student already holds this term (see extraHoursLimitService).
     const limit = await getExtraHoursLimit(student, termId);
@@ -349,6 +357,12 @@ exports.update = async (req, res, next) => {
       const limit = await getExtraHoursLimit(student, request.term, { decidingRequestId: request._id });
       const overLimit = overLimitMessage(limit, request.requestedCreditHours);
       if (overLimit) return errorResponse(res, `This request cannot be approved. ${overLimit}`, 400);
+      try {
+        await advisingService.assertRequestedElectives(student, request.term, request.courses.map((c) => c.courseCode), request._id);
+      } catch (electiveError) {
+        if (electiveError.statusCode !== 400) throw electiveError;
+        return errorResponse(res, `This request cannot be approved. ${electiveError.message}`, 400);
+      }
     }
 
     request.status = status.toUpperCase();

@@ -12,7 +12,7 @@ afterAll(disconnect);
 
 // A draft with one lecture entry that has no slotId, and the CourseSlots of that course.
 const setup = async () => {
-  const student = await model('Student').findOne({ studentId: '64-10002' });
+  const student = await model('Student').findOne({ studentId: '67-10002' });
   const slot = await model('CourseSlot').findOne({ term: term._id, type: 'lecture' }).populate({ path: 'offering', populate: { path: 'course' } });
   const course = slot.offering.course;
   const other = await model('CourseSlot').findOne({ offering: slot.offering._id, type: 'lecture', _id: { $ne: slot._id } });
@@ -33,7 +33,7 @@ const setup = async () => {
 describe('Req 77, 78: draft slots saved without a slotId', () => {
   test('TC-479: removing by the CourseSlot id finds the entry by course, component and group', async () => {
     const { student, slot } = await setup();
-    const res = await api.del(`/api/advisors/students/64-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
+    const res = await api.del(`/api/advisors/students/67-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
     expect(res.status).toBe(200);
     const draft = await model('DraftSchedule').findOne({ student: student._id, term: term.name });
     expect(draft.slots).toHaveLength(0);
@@ -42,7 +42,7 @@ describe('Req 77, 78: draft slots saved without a slotId', () => {
   test('TC-479: changing to another group works the same way', async () => {
     const { student, slot, other } = await setup();
     if (!other) return; // the seed always has more than one lecture group; guard against a smaller seed
-    const res = await api.put('/api/advisors/students/64-10002/draft/slots', coordinator, {
+    const res = await api.put('/api/advisors/students/67-10002/draft/slots', coordinator, {
       term: term.name, oldSlotId: String(slot._id), newSlotId: String(other._id),
     });
     expect(res.status).toBe(200);
@@ -59,7 +59,7 @@ describe('Reqs 76-78: only a seat that was taken is given back, and never below 
   test('TC-482: removing an entry saved without a slotId leaves the seat count unchanged', async () => {
     const { slot } = await setup();
     const before = await countOf(slot._id);
-    const res = await api.del(`/api/advisors/students/64-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
+    const res = await api.del(`/api/advisors/students/67-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
     expect(res.status).toBe(200);
     expect(await countOf(slot._id)).toBe(before);
   });
@@ -68,7 +68,7 @@ describe('Reqs 76-78: only a seat that was taken is given back, and never below 
     const { slot, other } = await setup();
     if (!other) return; // the seed always has more than one lecture group; guard against a smaller seed
     const [oldBefore, newBefore] = [await countOf(slot._id), await countOf(other._id)];
-    const res = await api.put('/api/advisors/students/64-10002/draft/slots', coordinator, {
+    const res = await api.put('/api/advisors/students/67-10002/draft/slots', coordinator, {
       term: term.name, oldSlotId: String(slot._id), newSlotId: String(other._id),
     });
     expect(res.status).toBe(200);
@@ -83,7 +83,7 @@ describe('Reqs 76-78: only a seat that was taken is given back, and never below 
       { $set: { 'slots.0.slotId': slot._id } }
     );
     await model('CourseSlot').updateOne({ _id: slot._id }, { $set: { assignedCount: 0 } });
-    const res = await api.del(`/api/advisors/students/64-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
+    const res = await api.del(`/api/advisors/students/67-10002/draft/slots/${slot._id}?term=${encodeURIComponent(term.name)}`, coordinator);
     expect(res.status).toBe(200);
     expect(await countOf(slot._id)).toBe(0);
   });

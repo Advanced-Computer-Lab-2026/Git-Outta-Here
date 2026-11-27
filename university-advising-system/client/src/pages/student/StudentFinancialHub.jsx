@@ -28,7 +28,7 @@ const DECISION_DISPLAY = {
   PENDING: { label: 'Pending', tone: 'pending' },
   APPROVED: { label: 'Accepted', tone: 'active' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
-  WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
+  WITHDRAWN: { label: 'Withdrawn before decision', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'danger' },
 };
 

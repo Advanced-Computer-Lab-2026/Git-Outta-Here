@@ -166,7 +166,7 @@ Downloads the same recurring events as an iCalendar file (no Google account requ
 - **Query Parameters**: `termId` (optional; defaults to the latest processed schedule).
 - **Response**: `200 OK`
   - `Content-Type: text/calendar; charset=utf-8`
-  - `Content-Disposition: attachment; filename="schedule-winter-2026-64-20001.ics"`
+  - `Content-Disposition: attachment; filename="schedule-winter-2026-70-20001.ics"`
   - `X-Calendar-Timezone: Africa/Cairo`
   - `X-Calendar-Event-Count: 6`
   - Body: `VCALENDAR` with one `VEVENT` per weekly slot.

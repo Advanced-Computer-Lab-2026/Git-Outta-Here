@@ -13,13 +13,13 @@ const ACCOUNTS = {
   advisorMariam: { email: 'mariam.fahmy@guc.edu.eg', password: 'Advisor@123' },
   advisorKirollos: { email: 'kirollos.emad@guc.edu.eg', password: 'Advisor@123' },
   advisorInactive: { email: 'filius.flitwick@guc.edu.eg', password: 'Advisor@123' },
-  ahmed: { email: 'ahmed.ali@student.guc.edu.eg', password: 'Password123!', studentId: '64-10001' },
-  sara: { email: 'sara.hassan@student.guc.edu.eg', password: 'Password123!', studentId: '64-10002' },
+  ahmed: { email: 'ahmed.ali@student.guc.edu.eg', password: 'Password123!', studentId: '67-10001' },
+  sara: { email: 'sara.hassan@student.guc.edu.eg', password: 'Password123!', studentId: '67-10002' },
   salma: { email: 'salma.elghroury@student.guc.edu.eg', password: 'Password123!', studentId: '64-10003' },
-  nour: { email: 'nour.essam@student.guc.edu.eg', password: 'Password123!', studentId: '64-10004' },
-  youssef: { email: 'youssef.ayman@student.guc.edu.eg', password: 'Password123!', studentId: '64-10005' },
-  nadia: { email: 'nadia.hassan@student.guc.edu.eg', password: 'Password123!', studentId: '64-20001' },
-  inactiveStudent: { email: 'hossam.medhat@student.guc.edu.eg', password: 'Password123!', studentId: '64-20014' },
+  nour: { email: 'nour.essam@student.guc.edu.eg', password: 'Password123!', studentId: '61-10004' },
+  youssef: { email: 'youssef.ayman@student.guc.edu.eg', password: 'Password123!', studentId: '58-10005' },
+  nadia: { email: 'nadia.hassan@student.guc.edu.eg', password: 'Password123!', studentId: '70-20001' },
+  inactiveStudent: { email: 'hossam.medhat@student.guc.edu.eg', password: 'Password123!', studentId: '67-20014' },
 };
 
 const model = (name) => require(path.join(SERVER, 'models', name));

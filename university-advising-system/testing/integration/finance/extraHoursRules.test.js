@@ -7,18 +7,18 @@ beforeAll(async () => {
   await connect();
   mina = await tokenFor(A.advisorMina.email);
   kirollos = await tokenFor(A.advisorKirollos.email);
-  nourhan = await tokenFor('nourhan.ahmed@guc.edu.eg'); // advisor of 64-10010 (semester 9)
+  nourhan = await tokenFor('nourhan.ahmed@guc.edu.eg'); // advisor of 58-10010 (semester 9)
   coordinator = await tokenFor(A.coordinator.email);
   admin = await tokenFor(A.admin.email);
   ahmed = await tokenFor(A.ahmed.email);
   sara = await tokenFor(A.sara.email);
   layla = await tokenFor('layla.fouad@student.guc.edu.eg');
   dina = await tokenFor('dina.hatem@student.guc.edu.eg');
-  // Semester 5 (allowance 30), so 64-10001 has room for 3 extra hours; a semester 3 student on the full
+  // Semester 5 (allowance 30), so 67-10001 has room for 3 extra hours; a semester 3 student on the full
   // 34-hour allowance can receive none (Req. 83: never past 34).
-  await model('Student').updateOne({ studentId: '64-10001' }, { currentSemester: 5 });
-  // The seeded 4 approved hours of 64-10001 would use up the limit.
-  await model('ExtraHoursRequest').deleteMany({ student: (await F.studentDoc('64-10001'))._id });
+  await model('Student').updateOne({ studentId: '67-10001' }, { currentSemester: 5 });
+  // The seeded 4 approved hours of 67-10001 would use up the limit.
+  await model('ExtraHoursRequest').deleteMany({ student: (await F.studentDoc('67-10001'))._id });
 });
 afterAll(disconnect);
 
@@ -30,9 +30,9 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
   test('TC-154, TC-285: repeated courses cost EGP 1,000 per hour and new courses EGP 800; the cost is itemized per course', async () => {
     const repeated = await F.course({ creditHours: 2 });
     const fresh = await F.course({ creditHours: 1 });
-    const res = await api.post('/api/extra-hours', mina, { studentId: await idOf('64-10001'), termId: await termId(), requestedCourses: [{ courseId: String(repeated._id), isRepeated: true }, { courseId: String(fresh._id), isRepeated: false }] });
+    const res = await api.post('/api/extra-hours', mina, { studentId: await idOf('67-10001'), termId: await termId(), requestedCourses: [{ courseId: String(repeated._id), isRepeated: true }, { courseId: String(fresh._id), isRepeated: false }] });
     expect(res.status).toBeLessThan(300);
-    const saved = await model('ExtraHoursRequest').findOne({ student: (await F.studentDoc('64-10001'))._id, status: 'PENDING' });
+    const saved = await model('ExtraHoursRequest').findOne({ student: (await F.studentDoc('67-10001'))._id, status: 'PENDING' });
     expect(saved.itemizedCost.subtotals.map((s) => s.subtotal)).toEqual([2000, 800]);
     expect(saved.itemizedCost.totalCost).toBe(2800);
     expect(saved.requestedCreditHours).toBe(3);
@@ -46,8 +46,8 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
   });
 
   test('TC-434: an empty or unknown course list is refused', async () => {
-    expect((await create(mina, '64-10001', [])).status).toBe(400);
-    const res = await api.post('/api/extra-hours', mina, { studentId: await idOf('64-10001'), termId: await termId(), requestedCourses: [{ courseId: '000000000000000000000001' }] });
+    expect((await create(mina, '67-10001', [])).status).toBe(400);
+    const res = await api.post('/api/extra-hours', mina, { studentId: await idOf('67-10001'), termId: await termId(), requestedCourses: [{ courseId: '000000000000000000000001' }] });
     expect(res.status).toBe(404);
   });
 
@@ -65,9 +65,9 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
   test('TC-152, TC-153, TC-281, TC-284: a student graduating within one year may reach the 34-hour maximum but never exceed it (allowance 24: 10 extra allowed, 11 refused)', async () => {
     const ten = [await F.course({ creditHours: 5 }), await F.course({ creditHours: 5 })];
     const eleven = [await F.course({ creditHours: 5 }), await F.course({ creditHours: 6 })];
-    const ok = await create(nourhan, '64-10010', ten);
+    const ok = await create(nourhan, '58-10010', ten);
     await model('ExtraHoursRequest').deleteMany({});
-    const blocked = await create(nourhan, '64-10010', eleven);
+    const blocked = await create(nourhan, '58-10010', eleven);
     await model('ExtraHoursRequest').deleteMany({});
     expect(ok.status).toBeLessThan(300);
     expect(blocked.status).toBe(400);
@@ -90,15 +90,15 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
     ];
     try {
       for (const state of holding) {
-        const existing = await F.extraHoursRequest({ studentId: '64-10001', hours: 1, ...state });
-        const res = await create(mina, '64-10001', [{ _id: existing.courses[0].course }]);
+        const existing = await F.extraHoursRequest({ studentId: '67-10001', hours: 1, ...state });
+        const res = await create(mina, '67-10001', [{ _id: existing.courses[0].course }]);
         expect(res.status).toBe(400);
         expect(res.body.message).toContain(existing.courses[0].courseCode);
         await model('ExtraHoursRequest').deleteMany({}); // each state is checked on its own (held hours add up)
       }
       for (const state of freed) {
-        const existing = await F.extraHoursRequest({ studentId: '64-10001', hours: 1, ...state });
-        expect((await create(mina, '64-10001', [{ _id: existing.courses[0].course }])).status).toBeLessThan(300);
+        const existing = await F.extraHoursRequest({ studentId: '67-10001', hours: 1, ...state });
+        expect((await create(mina, '67-10001', [{ _id: existing.courses[0].course }])).status).toBeLessThan(300);
         await model('ExtraHoursRequest').deleteMany({});
       }
     } finally {
@@ -108,7 +108,7 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
 
   test('TC-433: an advisor who is not assigned to the student cannot request extra hours for them', async () => {
     const c = await F.course({ creditHours: 2 });
-    const res = await create(kirollos, '64-10001', [c]);
+    const res = await create(kirollos, '67-10001', [c]);
     await model('ExtraHoursRequest').deleteMany({});
     expect([400, 403]).toContain(res.status);
   });
@@ -117,8 +117,8 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
 describe('Req 84-87: coordinator list, search, filter, decision', () => {
   let pending; let other;
   beforeAll(async () => {
-    pending = await F.extraHoursRequest({ studentId: '64-10001', hours: 3 });
-    other = await F.extraHoursRequest({ studentId: '64-10002', advisorEmail: A.advisorMariam.email, hours: 2, repeated: true });
+    pending = await F.extraHoursRequest({ studentId: '67-10001', hours: 3 });
+    other = await F.extraHoursRequest({ studentId: '67-10002', advisorEmail: A.advisorMariam.email, hours: 2, repeated: true });
   });
 
   test('TC-285: the list shows student, advisor, courses and hours, itemized cost with the per-type price, decision, settlement status and date', async () => {
@@ -131,7 +131,7 @@ describe('Req 84-87: coordinator list, search, filter, decision', () => {
   });
 
   test('TC-286, TC-287: a search that matches nothing returns an empty list, not an error', async () => {
-    const bad = await api.get('/api/extra-hours?studentId=6410001', coordinator);
+    const bad = await api.get('/api/extra-hours?studentId=6710001', coordinator);
     expect(bad.status).toBe(200);
     expect(bad.body.data).toEqual([]);
     const none = await api.get('/api/extra-hours?decision=REJECTED&settlementOption=WALLET', coordinator);
@@ -159,7 +159,7 @@ describe('Req 84-87: coordinator list, search, filter, decision', () => {
 
 describe('Req 96: withdraw before approval', () => {
   test('TC-300, TC-172: an approved request cannot be withdrawn or cancelled by the advisor or student - a coordinator or administrator cancels it', async () => {
-    const approved = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
+    const approved = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
     expect((await api.put(`/api/extra-hours/${approved._id}/withdraw`, mina, { reason: 'x' })).status).toBe(400);
     expect((await api.patch(`/api/extra-hours/${approved._id}/cancel`, mina, { reason: 'x' })).status).toBe(403);
     expect((await api.patch(`/api/extra-hours/${approved._id}/cancel`, ahmed, { reason: 'x' })).status).toBe(403);
@@ -170,8 +170,8 @@ describe('Req 96: withdraw before approval', () => {
   });
 
   test('TC-301: cancelling an approved but unpaid request revokes nothing financial and credits no wallet', async () => {
-    const wallet = await F.wallet('64-10001', 1000);
-    const approved = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
+    const wallet = await F.wallet('67-10001', 1000);
+    const approved = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
     expect((await api.patch(`/api/extra-hours/${approved._id}/cancel`, coordinator, { reason: 'cancelled' })).status).toBe(200);
     const saved = await model('ExtraHoursRequest').findById(approved._id);
     expect(saved.status).toBe('CANCELLED');
@@ -183,10 +183,10 @@ describe('Req 96: withdraw before approval', () => {
 describe('Req 98-102: financial records and reversals', () => {
   let paid; let deferred; let hoursBeforeRefund;
   beforeAll(async () => {
-    await F.wallet('64-10001', 5000);
-    paid = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 4 });
+    await F.wallet('67-10001', 5000);
+    paid = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 4 });
     expect((await api.post(`/api/extra-hours/${paid._id}/pay`, ahmed, { paymentMethod: 'WALLET' })).status).toBe(200);
-    deferred = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 2 });
+    deferred = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 2 });
     expect((await api.post(`/api/extra-hours/${deferred._id}/settlement-choice`, ahmed, { choice: 'INSTALLMENT' })).status).toBe(200);
   });
 
@@ -215,15 +215,15 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('TC-304, TC-305: records are searchable by student and filterable by settlement through the list endpoint', async () => {
-    const byStudent = await api.get('/api/extra-hours?studentId=64-10001&settlementStatus=Paid', coordinator);
+    const byStudent = await api.get('/api/extra-hours?studentId=67-10001&settlementStatus=Paid', coordinator);
     expect(byStudent.body.data.map((r) => String(r._id))).toEqual([String(paid._id)]);
     expect((await api.get('/api/extra-hours?settlementStatus=Refunded', coordinator)).body.data).toEqual([]);
   });
 
   test('TC-102: refunding a paid request that is still approved cancels it and refunds it in one step', async () => {
-    const another = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 1 });
+    const another = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 1 });
     expect((await api.post(`/api/extra-hours/${another._id}/pay`, ahmed, { paymentMethod: 'WALLET' })).status).toBe(200);
-    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('67-10001')).user });
     const res = await api.post(`/api/extra-hours/${another._id}/refund`, admin, { reason: 'Course dropped' });
     expect(res.status).toBe(200);
     const saved = await model('ExtraHoursRequest').findById(another._id);
@@ -235,14 +235,14 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('a pending, rejected or withdrawn request cannot be refunded', async () => {
-    const pending = await F.extraHoursRequest({ studentId: '64-10001', status: 'PENDING', hours: 1 });
+    const pending = await F.extraHoursRequest({ studentId: '67-10001', status: 'PENDING', hours: 1 });
     expect((await api.post(`/api/extra-hours/${pending._id}/refund`, coordinator, {})).status).toBe(400);
   });
 
   test('TC-178, TC-307, TC-443: a cancelled paid request is refunded to the wallet once, the hours are revoked and the reversal is recorded', async () => {
-    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('67-10001')).user });
     const before = wallet.balance;
-    hoursBeforeRefund = (await F.studentDoc('64-10001')).approvedExtraHours;
+    hoursBeforeRefund = (await F.studentDoc('67-10001')).approvedExtraHours;
     expect((await api.patch(`/api/extra-hours/${paid._id}/cancel`, coordinator, { reason: 'No longer needed' })).status).toBe(200);
     const res = await api.post(`/api/extra-hours/${paid._id}/refund`, coordinator, {});
     expect(res.status).toBe(200);
@@ -255,11 +255,11 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('TC-178, TC-307: the refund also revokes the extra hours the payment had activated', async () => {
-    expect((await F.studentDoc('64-10001')).approvedExtraHours).toBe(hoursBeforeRefund - 4);
+    expect((await F.studentDoc('67-10001')).approvedExtraHours).toBe(hoursBeforeRefund - 4);
   });
 
   test('TC-180, TC-309: a second refund (or a double click) is blocked and credits nothing more', async () => {
-    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('67-10001')).user });
     const before = wallet.balance;
     const results = await Promise.all([
       api.post(`/api/extra-hours/${paid._id}/refund`, coordinator, {}),
@@ -270,7 +270,7 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('TC-179, TC-308: an unpaid deferred charge is cancelled without crediting the wallet', async () => {
-    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('67-10001')).user });
     const before = wallet.balance;
     expect((await api.patch(`/api/extra-hours/${deferred._id}/cancel`, admin, { reason: 'cancel' })).status).toBe(200);
     const res = await api.post(`/api/extra-hours/${deferred._id}/refund`, coordinator, {});
@@ -281,15 +281,15 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('TC-290, TC-443: the wallet history lists the refund as a credit with its related request and resulting balance', async () => {
-    const res = await api.get('/api/wallet/history/64-10001', coordinator);
+    const res = await api.get('/api/wallet/history/67-10001', coordinator);
     expect(res.status).toBe(200);
     const text = JSON.stringify(res.body);
     expect(text).toMatch(/refund/i);
   });
 
   test('TC-180, TC-309: two refunds sent at the same moment credit the wallet only once', async () => {
-    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
-    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('64-10001')).user });
+    const request = await F.extraHoursRequest({ studentId: '67-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const wallet = await model('Wallet').findOne({ student: (await F.studentDoc('67-10001')).user });
     const before = wallet.balance;
     const results = await Promise.all([
       api.post(`/api/extra-hours/${request._id}/refund`, coordinator, {}),
@@ -302,9 +302,9 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('TC-178, TC-307: the refund removes the paid course from the request term\'s draft, saved copy and processed schedule, and leaves other terms alone', async () => {
-    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const request = await F.extraHoursRequest({ studentId: '67-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
     const [{ course, courseCode }] = request.courses;
-    const student = (await F.studentDoc('64-10001'))._id;
+    const student = (await F.studentDoc('67-10001'))._id;
     const entry = { course, courseCode, creditHours: 1 };
     const slot = { courseCode, componentType: 'lecture', day: 'Sunday', startTime: '08:30', endTime: '10:00' };
     const push = { $push: { courses: entry, slots: slot } };
@@ -324,8 +324,8 @@ describe('Req 98-102: financial records and reversals', () => {
   });
 
   test('a paid refund with no student wallet changes nothing and can be retried once the wallet exists', async () => {
-    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
-    const user = (await F.studentDoc('64-10001')).user;
+    const request = await F.extraHoursRequest({ studentId: '67-10001', status: 'CANCELLED', settlementStatus: 'Paid', hours: 1 });
+    const user = (await F.studentDoc('67-10001')).user;
     const wallet = await model('Wallet').findOne({ student: user }).lean();
     await model('Wallet').deleteOne({ _id: wallet._id });
     try {
@@ -353,48 +353,48 @@ describe('Req 83: the limit counts every request of the term', () => {
     const two = await F.course({ creditHours: 2 });
     const another = await F.course({ creditHours: 2 });
     const one = await F.course({ creditHours: 1 });
-    expect((await create(mina, '64-10001', [two])).status).toBeLessThan(300);
-    const blocked = await create(mina, '64-10001', [another]);
+    expect((await create(mina, '67-10001', [two])).status).toBeLessThan(300);
+    const blocked = await create(mina, '67-10001', [another]);
     expect(blocked.status).toBe(400);
     expect(blocked.body.message).toContain('still allowed 1 (requested: 2)');
-    expect((await create(mina, '64-10001', [one])).status).toBeLessThan(300);
-    expect((await limitOf(mina, '64-10001')).body.data).toMatchObject({ standardAllowance: 30, heldHours: 3, maxNewHours: 0, graduatingWithinOneYear: false });
+    expect((await create(mina, '67-10001', [one])).status).toBeLessThan(300);
+    expect((await limitOf(mina, '67-10001')).body.data).toMatchObject({ standardAllowance: 30, heldHours: 3, maxNewHours: 0, graduatingWithinOneYear: false });
     await model('ExtraHoursRequest').updateMany({}, { status: 'WITHDRAWN' });
-    expect((await limitOf(mina, '64-10001')).body.data).toMatchObject({ heldHours: 0, maxNewHours: 3 });
+    expect((await limitOf(mina, '67-10001')).body.data).toMatchObject({ heldHours: 0, maxNewHours: 3 });
   });
 
   test('a student on the full 34-hour allowance can receive no extra hours', async () => {
-    await model('Student').updateOne({ studentId: '64-10001' }, { currentSemester: 3 });
+    await model('Student').updateOne({ studentId: '67-10001' }, { currentSemester: 3 });
     try {
-      expect((await limitOf(mina, '64-10001')).body.data).toMatchObject({ standardAllowance: 34, maxNewHours: 0 });
-      expect((await create(mina, '64-10001', [await F.course({ creditHours: 1 })])).status).toBe(400);
+      expect((await limitOf(mina, '67-10001')).body.data).toMatchObject({ standardAllowance: 34, maxNewHours: 0 });
+      expect((await create(mina, '67-10001', [await F.course({ creditHours: 1 })])).status).toBe(400);
     } finally {
-      await model('Student').updateOne({ studentId: '64-10001' }, { currentSemester: 5 });
+      await model('Student').updateOne({ studentId: '67-10001' }, { currentSemester: 5 });
     }
   });
 
   test('a graduating student counts held hours up to 34', async () => {
-    await F.extraHoursRequest({ studentId: '64-10010', advisorEmail: 'nourhan.ahmed@guc.edu.eg', hours: 6, status: 'APPROVED', settlementStatus: 'Paid' });
-    expect((await limitOf(nourhan, '64-10010')).body.data).toMatchObject({ standardAllowance: 24, heldHours: 6, maxNewHours: 4, graduatingWithinOneYear: true });
-    expect((await create(nourhan, '64-10010', [await F.course({ creditHours: 5 })])).status).toBe(400);
-    expect((await create(nourhan, '64-10010', [await F.course({ creditHours: 4 })])).status).toBeLessThan(300);
+    await F.extraHoursRequest({ studentId: '58-10010', advisorEmail: 'nourhan.ahmed@guc.edu.eg', hours: 6, status: 'APPROVED', settlementStatus: 'Paid' });
+    expect((await limitOf(nourhan, '58-10010')).body.data).toMatchObject({ standardAllowance: 24, heldHours: 6, maxNewHours: 4, graduatingWithinOneYear: true });
+    expect((await create(nourhan, '58-10010', [await F.course({ creditHours: 5 })])).status).toBe(400);
+    expect((await create(nourhan, '58-10010', [await F.course({ creditHours: 4 })])).status).toBeLessThan(300);
   });
 
   test('an accepted graduation plan counts as graduating within one year', async () => {
-    const student = await F.studentDoc('64-10001');
+    const student = await F.studentDoc('67-10001');
     const advisor = await model('Advisor').findById(student.advisor);
     const plan = await model('GraduationPlan').create({ student: student._id, advisor: advisor._id, status: 'ACCEPTED', plannedTerms: [], totalRemainingCredits: 0 });
     try {
-      expect((await limitOf(mina, '64-10001')).body.data).toMatchObject({ graduatingWithinOneYear: true, maxNewHours: 4 });
+      expect((await limitOf(mina, '67-10001')).body.data).toMatchObject({ graduatingWithinOneYear: true, maxNewHours: 4 });
     } finally {
       await plan.deleteOne();
     }
   });
 
   test('a pending request that no longer fits cannot be approved, but it can be rejected', async () => {
-    const first = await F.extraHoursRequest({ studentId: '64-10001', hours: 2 });
-    const second = await F.extraHoursRequest({ studentId: '64-10001', hours: 2 });
-    expect((await limitOf(coordinator, '64-10001', `&requestId=${first._id}`)).body.data).toMatchObject({ heldHours: 0, maxNewHours: 3 });
+    const first = await F.extraHoursRequest({ studentId: '67-10001', hours: 2 });
+    const second = await F.extraHoursRequest({ studentId: '67-10001', hours: 2 });
+    expect((await limitOf(coordinator, '67-10001', `&requestId=${first._id}`)).body.data).toMatchObject({ heldHours: 0, maxNewHours: 3 });
     expect((await api.put(`/api/extra-hours/${first._id}`, coordinator, { status: 'APPROVED' })).status).toBe(200);
     const refused = await api.put(`/api/extra-hours/${second._id}`, coordinator, { status: 'APPROVED' });
     expect(refused.status).toBe(400);
@@ -404,19 +404,19 @@ describe('Req 83: the limit counts every request of the term', () => {
   });
 
   test('only the assigned advisor and the coordinator can read a limit', async () => {
-    expect((await limitOf(kirollos, '64-10001')).status).toBe(403);
-    expect((await limitOf(ahmed, '64-10001')).status).toBe(403);
-    expect((await limitOf(coordinator, '64-10001')).status).toBe(200);
+    expect((await limitOf(kirollos, '67-10001')).status).toBe(403);
+    expect((await limitOf(ahmed, '67-10001')).status).toBe(403);
+    expect((await limitOf(coordinator, '67-10001')).status).toBe(200);
     expect((await api.get('/api/extra-hours/limit?studentId=x&termId=y', coordinator)).status).toBe(400);
   });
 });
 
 describe('Req 60: bachelor course limits count the earlier requests of the term', () => {
-  // 64-10010 with the project planned for Winter 2026: the course limits apply instead of the hour limits.
+  // 58-10010 with the project planned for Winter 2026: the course limits apply instead of the hour limits.
   let draft;
   beforeAll(async () => {
     await model('ExtraHoursRequest').deleteMany({});
-    const student = await F.studentDoc('64-10010');
+    const student = await F.studentDoc('58-10010');
     await model('DraftSchedule').deleteMany({ student: student._id });
     draft = await model('DraftSchedule').create({
       student: student._id, advisor: student.advisor, term: 'Winter 2026', courses: [], slots: [],
@@ -430,7 +430,7 @@ describe('Req 60: bachelor course limits count the earlier requests of the term'
 
   test('an elective cannot be requested with the project, even when no course has been chosen yet', async () => {
     await model('ExtraHoursRequest').deleteMany({});
-    const res = await create(nourhan, '64-10010', [await F.course({ creditHours: 2, courseType: 'elective' })]);
+    const res = await create(nourhan, '58-10010', [await F.course({ creditHours: 2, courseType: 'elective' })]);
     expect(res.status).toBe(400);
     expect(res.body.message).toContain('Electives cannot be taken with the bachelor project');
     expect(await model('ExtraHoursRequest').countDocuments({})).toBe(0);
@@ -438,33 +438,33 @@ describe('Req 60: bachelor course limits count the earlier requests of the term'
 
   test('a third core course in a separate request is refused; a humanities course still fits; rejected requests do not count', async () => {
     const core = (n) => F.course({ creditHours: n, courseType: 'core' });
-    const first = await create(nourhan, '64-10010', [await core(2), await core(2)]);
+    const first = await create(nourhan, '58-10010', [await core(2), await core(2)]);
     expect(first.status).toBeLessThan(300);
     const third = await core(2);
-    const refused = await create(nourhan, '64-10010', [third]);
+    const refused = await create(nourhan, '58-10010', [third]);
     expect(refused.status).toBe(400);
     expect(refused.body.message).toContain('At most two core courses');
     const german = await F.course({ creditHours: 2, courseName: 'German Factory Course' });
-    expect((await create(nourhan, '64-10010', [german])).status).toBeLessThan(300);
+    expect((await create(nourhan, '58-10010', [german])).status).toBeLessThan(300);
     await model('ExtraHoursRequest').updateMany({}, { status: 'REJECTED' });
-    expect((await create(nourhan, '64-10010', [third])).status).toBeLessThan(300);
+    expect((await create(nourhan, '58-10010', [third])).status).toBeLessThan(300);
   });
 });
 
 describe('Req 102, Reqs 76-78: a reversal frees the seats of the removed courses and a cancelled deferral stays traceable', () => {
-  const draftKey = async () => ({ student: (await F.studentDoc('64-10001'))._id, term: 'Winter 2026' });
+  const draftKey = async () => ({ student: (await F.studentDoc('67-10001'))._id, term: 'Winter 2026' });
   const seat = async (assignedCount) => model('CourseSlot').create({
     offering: F.oid(), term: await termId(), type: 'lecture', groupNumber: 1, day: 'Sunday', startTime: '08:15', endTime: '09:45', room: 'H1', maxCapacity: 10, assignedCount,
   });
   const seats = async (slot) => (await model('CourseSlot').findById(slot._id)).assignedCount;
   const entryFor = (code, slot) => ({ slotId: slot._id, courseCode: code, componentType: 'lecture', groupNumber: 1, day: 'Sunday', startTime: '08:15', endTime: '09:45' });
-  const settled = (settlementStatus) => F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus, hours: 1 });
+  const settled = (settlementStatus) => F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus, hours: 1 });
   const refund = (id, body = {}) => api.post(`/api/extra-hours/${id}/refund`, coordinator, body);
 
   beforeEach(async () => {
     await model('DraftSchedule').deleteMany(await draftKey());
     await model('ProcessedSchedule').deleteMany(await draftKey());
-    await F.wallet('64-10001', 0);
+    await F.wallet('67-10001', 0);
   });
 
   test('a refund frees one seat per removed slot, once, although the processed copy repeats the draft; other courses keep theirs', async () => {
@@ -508,7 +508,7 @@ describe('Req 102, Reqs 76-78: a reversal frees the seats of the removed courses
 
   test('a cancelled deferred charge reads as Cancelled, not Refunded, with who cancelled it, when and why', async () => {
     const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-    const request = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 1, createdAt: anHourAgo });
+    const request = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice', hours: 1, createdAt: anHourAgo });
     expect((await api.post(`/api/extra-hours/${request._id}/settlement-choice`, ahmed, { choice: 'INSTALLMENT' })).status).toBe(200);
     expect((await refund(request._id, { reason: 'Course dropped' })).status).toBe(200);
 

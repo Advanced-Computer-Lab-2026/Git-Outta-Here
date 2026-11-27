@@ -219,7 +219,7 @@ warning immediately, without waiting for a real semester end.
 
 1. Log in as a coordinator/admin.
 2. `POST /api/probation/evaluate { "term": "Winter 2026", "dryRun": true }` —
-   `warningsDue: 1` for `64-10002` (Sara).
+   `warningsDue: 1` for `67-10002` (Sara).
 3. `POST /api/probation/evaluate { "term": "Winter 2026" }` — `warningsSent: 1`,
    `notificationsCreated: 1`, term stamped.
 4. Log in as `sara.hassan@student.guc.edu.eg` and open the bell: one

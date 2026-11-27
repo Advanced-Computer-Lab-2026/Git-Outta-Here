@@ -73,15 +73,15 @@ describe('Seeding checks (DB-01 .. DB-07)', () => {
 describe('X-01: changing the student ID in a URL never exposes another student', () => {
   test('X-01: a student gets 403/404 on every student-scoped endpoint for another student', async () => {
     const sara = await tokenFor(A.sara.email);
-    const other = await model('Student').findOne({ studentId: '64-10001' });
+    const other = await model('Student').findOne({ studentId: '67-10001' });
     const urls = [
-      '/api/schedules/64-10001/weekly',
-      '/api/schedules/64-10001/courses',
-      '/api/schedules/64-10001/swap-eligible-groups',
-      '/api/advisors/academic-history/64-10001',
-      '/api/advisors/transcript/64-10001/2025-2026',
-      '/api/advisors/transcript/64-10001/2025-2026/pdf',
-      '/api/wallet/history/64-10001',
+      '/api/schedules/67-10001/weekly',
+      '/api/schedules/67-10001/courses',
+      '/api/schedules/67-10001/swap-eligible-groups',
+      '/api/advisors/academic-history/67-10001',
+      '/api/advisors/transcript/67-10001/2025-2026',
+      '/api/advisors/transcript/67-10001/2025-2026/pdf',
+      '/api/wallet/history/67-10001',
       `/api/students/advising-details/${other._id}`,
     ];
     for (const url of urls) {
@@ -92,7 +92,7 @@ describe('X-01: changing the student ID in a URL never exposes another student',
 
   test('X-01: another student\'s extra-hours request and graduation plan are not readable', async () => {
     const F = require('../../helpers/factories');
-    const request1 = await F.extraHoursRequest({ studentId: '64-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
+    const request1 = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
     expect([401, 403, 404]).toContain((await api.get(`/api/extra-hours/${request1._id}`, await tokenFor(A.sara.email))).status);
     expect([401, 403, 404]).toContain((await api.get(`/api/extra-hours/${request1._id}/history`, await tokenFor(A.sara.email))).status);
   });

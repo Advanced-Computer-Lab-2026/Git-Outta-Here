@@ -36,7 +36,7 @@ beforeEach(() => {
 // ===========================================================================
 describe('escapeRegex', () => {
   test('makes search text literal so it cannot act as a pattern', () => {
-    expect(svc.escapeRegex('64-10001')).toBe('64-10001');
+    expect(svc.escapeRegex('67-10001')).toBe('67-10001');
     expect(svc.escapeRegex('a.b*c(d)')).toBe('a\\.b\\*c\\(d\\)');
     const rx = new RegExp(svc.escapeRegex('.*'), 'i');
     expect(rx.test('anything at all')).toBe(false);

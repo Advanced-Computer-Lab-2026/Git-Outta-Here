@@ -5,13 +5,14 @@ let sara; let nour; let coordinator; let mariam; let mina;
 let sourceSlots; let studentSara; let schedule;
 beforeAll(async () => {
   await connect();
-  sara = await tokenFor(A.sara.email); // advising student 64-10002, advisor Mariam Fahmy
+  sara = await tokenFor(A.sara.email); // advising student 67-10002, advisor Mariam Fahmy
   nour = await tokenFor(A.nour.email);
   coordinator = await tokenFor(A.coordinator.email);
   mariam = await tokenFor(A.advisorMariam.email);
   mina = await tokenFor(A.advisorMina.email);
-  studentSara = await model('Student').findOne({ studentId: '64-10002' });
-  const source = await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '64-10001' }))._id });
+  await model('SlotChangeRequest').deleteMany({}); // these tests build their own requests
+  studentSara = await model('Student').findOne({ studentId: '67-10002' });
+  const source = await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '67-10001' }))._id });
   sourceSlots = source.slots;
   schedule = await model('ProcessedSchedule').create({
     student: studentSara._id, term: 'Winter 2026', studyGroup: '1', slots: sourceSlots, scheduleStatus: 'Ready for Student Review',
@@ -130,7 +131,7 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
 
   test('TC-092, TC-093: search by student ID, name or course code and filter by status, course and date', async () => {
     const code = lecture().courseCode;
-    for (const query of ['64-10002', 'Sara', code]) {
+    for (const query of ['67-10002', 'Sara', code]) {
       expect((await api.get(`/api/slot-changes/advising-requests?query=${encodeURIComponent(query)}`, coordinator)).body.data).toHaveLength(1);
     }
     expect((await api.get('/api/slot-changes/advising-requests?query=zzzz', coordinator)).body.data).toHaveLength(0);
@@ -142,11 +143,11 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
   test('list rows name the student and advisor and carry no other user fields; the advisor filter narrows the list', async () => {
     const [row] = (await api.get('/api/slot-changes/advising-requests', coordinator)).body.data;
     expect(Object.keys(row).sort()).toEqual(['_id', 'advisorName', 'advisorResponse', 'componentType', 'courseCode', 'currentGroup', 'preferenceNote', 'status', 'studentId', 'studentName', 'submittedAt'].sort());
-    expect(row.studentId).toBe('64-10002');
+    expect(row.studentId).toBe('67-10002');
     expect(row.studentName).toContain('Sara');
     expect(row.advisorName).toBe('Mariam Fahmy');
 
-    const advisorId = String((await model('Student').findOne({ studentId: '64-10002' })).advisor);
+    const advisorId = String((await model('Student').findOne({ studentId: '67-10002' })).advisor);
     const byAdvisor = async (id) => (await api.get(`/api/slot-changes/advising-requests?advisor=${id}`, coordinator)).body.data;
     expect(await byAdvisor(advisorId)).toHaveLength(1);
     expect(await byAdvisor(String(studentSara._id))).toHaveLength(0);
@@ -252,7 +253,7 @@ describe('Req 43-48: Advisor / Coordinator side', () => {
 
   test('TC-097, X-03: two approvals that target the last seat - only one succeeds', async () => {
     await model('SlotChangeRequest').deleteMany({ status: 'Pending' });
-    const nourStudent = await model('Student').findOne({ studentId: '64-10004' });
+    const nourStudent = await model('Student').findOne({ studentId: '61-10004' });
     const sched2 = await model('ProcessedSchedule').create({ student: nourStudent._id, term: 'Winter 2026', studyGroup: '1', slots: sourceSlots, scheduleStatus: 'Ready for Student Review' });
     await model('Student').updateOne({ _id: nourStudent._id }, { advisor: studentSara.advisor });
     const details = async (id) => (await api.get(`/api/slot-changes/advising-requests/${id}`, coordinator)).body.data.alternatives.find((a) => a.isAvailable && !a.hasClash && !a.isCurrent);

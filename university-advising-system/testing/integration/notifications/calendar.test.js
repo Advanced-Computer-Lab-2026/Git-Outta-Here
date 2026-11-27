@@ -138,7 +138,7 @@ describe('connected calendar', () => {
   test('TC-455: syncing twice does not leave duplicate events', async () => {
     await api.post('/api/calendar/sync', nadia, {});
     const integration = await model('CalendarIntegration').findOne({ user: (await model('User').findOne({ email: A.nadia.email }))._id });
-    const slots = (await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '64-20001' }))._id })).slots.length;
+    const slots = (await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '70-20001' }))._id })).slots.length;
     expect(integration.syncedEvents.length).toBeLessThanOrEqual(slots);
   });
 

@@ -34,6 +34,7 @@ import ReceiptDetailsPage from '../pages/student/wallet/ReceiptDetailsPage';
 import StudentLayout from '../components/student/StudentLayout';
 import StudentSwaps from '../pages/student/StudentSwaps';
 import StudentRequestSwap from '../pages/student/StudentRequestSwap';
+import StudentSwapRequestSchedule from '../pages/student/StudentSwapRequestSchedule';
 import StudentRegisteredCourses from '../pages/student/StudentRegisteredCourses';
 import StudentRegisteredCourseSlots from '../pages/student/StudentRegisteredCourseSlots';
 
@@ -122,11 +123,13 @@ export default function AppRoutes() {
           <Route path="/student/slot-changes/:requestId" element={<StudentLayout>{gate(<StudentSlotChangeDetailsPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout>{gate(<StudentSwaps />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/swaps/request" element={<StudentLayout>{gate(<StudentRequestSwap />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/swaps/eligible/:requestId" element={<StudentLayout>{gate(<StudentSwapRequestSchedule />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/registered-courses" element={<StudentLayout>{gate(<StudentRegisteredCourses />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode" element={<StudentLayout>{gate(<StudentRegisteredCourseSlots />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode/slots" element={<StudentLayout>{gate(<StudentRegisteredCourseSlots />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/transcript" element={<StudentLayout>{gate(<TranscriptPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/graduation" element={<StudentLayout>{gate(<GraduationPage />, 'acct-page')}</StudentLayout>} />
+          {/* The old Requests page was removed: slot change requests are on Schedule History, swaps on the Swaps page. */}
           <Route path="/student/requests" element={<Navigate to="/student/schedule-history" replace />} />
           <Route path="/student/preferences" element={<StudentLayout>{gate(<PreferencesPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/calendar" element={<StudentLayout>{gate(<CalendarSyncPage />, 'acct-page')}</StudentLayout>} />
