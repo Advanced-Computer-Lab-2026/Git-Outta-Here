@@ -1,0 +1,48 @@
+[
+  {
+    "studentEmail": "hazem.magdy@student.guc.edu.eg",
+    "courseCode": "CPS 402",
+    "reason": "First makeup eligibility: this course should not be mandatory this term.",
+    "status": "PENDING",
+    "daysAgo": 1
+  },
+  {
+    "studentEmail": "layla.fouad@student.guc.edu.eg",
+    "courseCode": "DE 101",
+    "reason": "First makeup eligibility for German this term.",
+    "status": "REJECTED",
+    "responseNote": "Rejected. The course remains mandatory.",
+    "daysAgo": 5
+  },
+  {
+    "studentEmail": "fares.medhat@student.guc.edu.eg",
+    "courseCode": "CSEN 501",
+    "reason": "Deferral: the student has completed more than 157 credit hours.",
+    "status": "APPROVED",
+    "responseNote": "Approved. The course is removed from the mandatory list for this term.",
+    "daysAgo": 7
+  },
+  {
+    "studentEmail": "fares.medhat@student.guc.edu.eg",
+    "courseCode": "CSEN 502",
+    "reason": "Deferral: the student has completed more than 157 credit hours.",
+    "status": "APPROVED",
+    "responseNote": "Approved. The course is removed from the mandatory list for this term.",
+    "daysAgo": 6
+  },
+  {
+    "studentEmail": "fares.medhat@student.guc.edu.eg",
+    "courseCode": "CSEN 903",
+    "reason": "Deferral: the student has completed more than 157 credit hours.",
+    "status": "APPROVED",
+    "responseNote": "Approved. The course is removed from the mandatory list for this term.",
+    "daysAgo": 5
+  },
+  {
+    "studentEmail": "fares.medhat@student.guc.edu.eg",
+    "courseCode": "MNGT 601",
+    "reason": "Deferral: the student has completed more than 157 credit hours.",
+    "status": "PENDING",
+    "daysAgo": 2
+  }
+]

@@ -1,37 +1,5 @@
 [
   {
-    "_id": "673c00000000000000000312",
-    "studentEmail": "ahmed.ali@student.guc.edu.eg",
-    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
-    "termName": "Winter 2026",
-    "requestedCreditHours": 4,
-    "courses": [
-      {
-        "courseCode": "DMET 501",
-        "courseName": "Introduction to Media Engineering",
-        "creditHours": 4,
-        "isRepeated": false
-      }
-    ],
-    "itemizedCost": {
-      "totalHours": 4,
-      "subtotals": [
-        {
-          "courseCode": "DMET 501",
-          "creditHours": 4,
-          "pricePerHour": 800,
-          "subtotal": 3200
-        }
-      ],
-      "totalCost": 3200
-    },
-    "status": "APPROVED",
-    "coordinatorResponse": "Approved extra hours with deferred billing to next installment.",
-    "settlementOption": "INSTALLMENT",
-    "settlementStatus": "Deferred to Next Installment",
-    "isApplied": true
-  },
-  {
     "_id": "673c00000000000000000313",
     "studentEmail": "sara.hassan@student.guc.edu.eg",
     "advisorEmail": "mariam.fahmy@guc.edu.eg",
@@ -69,6 +37,513 @@
       "paidAt": "2026-02-11T09:30:00.000Z",
       "cancelledAt": "2026-03-12T11:00:00.000Z",
       "refundedAt": "2026-03-12T14:00:00.000Z"
+    }
+  },
+  {
+    "_id": "673c00000000000000000504",
+    "studentEmail": "marwan.tamer@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 1005",
+        "courseName": "Neural Networks",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 1005",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "GATEWAY",
+    "settlementStatus": "Paid",
+    "daysAgo": {
+      "submittedAt": 9,
+      "approvedAt": 8,
+      "paidAt": 7
+    },
+    "isApplied": true
+  },
+  {
+    "_id": "673c00000000000000000505",
+    "studentEmail": "marwan.tamer@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 1016",
+        "courseName": "Pattern Recognition & Data Mining",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 1016",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "INSTALLMENT",
+    "settlementStatus": "Deferred to Next Installment",
+    "daysAgo": {
+      "submittedAt": 8,
+      "approvedAt": 7,
+      "deferredAt": 6
+    },
+    "isApplied": true
+  },
+  {
+    "_id": "673c00000000000000000501",
+    "studentEmail": "hesham.sameh@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 2,
+    "courses": [
+      {
+        "courseCode": "RPW 401",
+        "courseName": "Research Paper Writing",
+        "creditHours": 2,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 2,
+      "subtotals": [
+        {
+          "courseCode": "RPW 401",
+          "creditHours": 2,
+          "pricePerHour": 800,
+          "subtotal": 1600
+        }
+      ],
+      "totalCost": 1600
+    },
+    "status": "CANCELLED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "GATEWAY",
+    "settlementStatus": "Refunded",
+    "isApplied": false,
+    "cancelledByRole": "COORDINATOR",
+    "cancellationReason": "The student will take this course in a later term.",
+    "daysAgo": {
+      "submittedAt": 14,
+      "approvedAt": 13,
+      "paidAt": 12,
+      "cancelledAt": 11,
+      "refundedAt": 11
+    }
+  },
+  {
+    "_id": "673c00000000000000000502",
+    "studentEmail": "hesham.sameh@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 2,
+    "courses": [
+      {
+        "courseCode": "RPW 401",
+        "courseName": "Research Paper Writing",
+        "creditHours": 2,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 2,
+      "subtotals": [
+        {
+          "courseCode": "RPW 401",
+          "creditHours": 2,
+          "pricePerHour": 800,
+          "subtotal": 1600
+        }
+      ],
+      "totalCost": 1600
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "WALLET",
+    "settlementStatus": "Paid",
+    "daysAgo": {
+      "submittedAt": 9,
+      "approvedAt": 8,
+      "paidAt": 7
+    },
+    "isApplied": true
+  },
+  {
+    "_id": "673c00000000000000000503",
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 1016",
+        "courseName": "Pattern Recognition & Data Mining",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 1016",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "CANCELLED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "GATEWAY",
+    "settlementStatus": "Refunded",
+    "isApplied": false,
+    "cancelledByRole": "COORDINATOR",
+    "cancellationReason": "The student will take this course in a later term.",
+    "daysAgo": {
+      "submittedAt": 13,
+      "approvedAt": 12,
+      "paidAt": 11,
+      "cancelledAt": 10,
+      "refundedAt": 10
+    }
+  },
+  {
+    "_id": "673c00000000000000000506",
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 907",
+        "courseName": "Knowledge Representation and Reasoning",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 907",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "PENDING",
+    "settlementStatus": "Awaiting Payment Choice",
+    "daysAgo": {
+      "submittedAt": 6,
+      "approvedAt": 5
+    }
+  },
+  {
+    "_id": "673c00000000000000000507",
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "HUMA 1001",
+        "courseName": "Project Management",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "HUMA 1001",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "PENDING",
+    "settlementOption": "PENDING",
+    "settlementStatus": null,
+    "daysAgo": {
+      "submittedAt": 2
+    }
+  },
+  {
+    "_id": "673c00000000000000000508",
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 2,
+    "courses": [
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "creditHours": 2,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 2,
+      "subtotals": [
+        {
+          "courseCode": "MNGT 601",
+          "creditHours": 2,
+          "pricePerHour": 800,
+          "subtotal": 1600
+        }
+      ],
+      "totalCost": 1600
+    },
+    "status": "PENDING",
+    "settlementOption": "PENDING",
+    "settlementStatus": null,
+    "daysAgo": {
+      "submittedAt": 1
+    }
+  },
+  {
+    "_id": "673c00000000000000000509",
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 1005",
+        "courseName": "Neural Networks",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 1005",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "REJECTED",
+    "settlementOption": "PENDING",
+    "settlementStatus": null,
+    "daysAgo": {
+      "submittedAt": 8,
+      "rejectedAt": 7
+    },
+    "coordinatorResponse": "Rejected. Complete the current courses first."
+  },
+  {
+    "_id": "673c00000000000000000510",
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "MATH 501",
+        "courseName": "Mathematics V (Discrete Math)",
+        "creditHours": 4,
+        "isRepeated": true
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "MATH 501",
+          "creditHours": 4,
+          "pricePerHour": 1000,
+          "subtotal": 4000
+        }
+      ],
+      "totalCost": 4000
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "PENDING",
+    "settlementStatus": "Awaiting Payment Choice",
+    "daysAgo": {
+      "submittedAt": 5,
+      "approvedAt": 4
+    }
+  },
+  {
+    "_id": "673c00000000000000000511",
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 905",
+        "courseName": "Mobile and Pervasive Computing",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 905",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "PENDING",
+    "settlementStatus": "Failed",
+    "daysAgo": {
+      "submittedAt": 6,
+      "approvedAt": 5,
+      "failedAt": 4
+    }
+  },
+  {
+    "_id": "673c00000000000000000512",
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 2,
+    "courses": [
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "creditHours": 2,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 2,
+      "subtotals": [
+        {
+          "courseCode": "MNGT 601",
+          "creditHours": 2,
+          "pricePerHour": 800,
+          "subtotal": 1600
+        }
+      ],
+      "totalCost": 1600
+    },
+    "status": "PENDING",
+    "settlementOption": "PENDING",
+    "settlementStatus": null,
+    "daysAgo": {
+      "submittedAt": 3
+    }
+  },
+  {
+    "_id": "673c00000000000000000513",
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 1005",
+        "courseName": "Neural Networks",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 1005",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "WITHDRAWN",
+    "settlementOption": "PENDING",
+    "settlementStatus": null,
+    "daysAgo": {
+      "submittedAt": 12,
+      "withdrawnAt": 11
+    }
+  },
+  {
+    "_id": "673c00000000000000000514",
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "advisorEmail": "hadwa.hassan@guc.edu.eg",
+    "termName": "Winter 2026",
+    "requestedCreditHours": 4,
+    "courses": [
+      {
+        "courseCode": "CSEN 907",
+        "courseName": "Knowledge Representation and Reasoning",
+        "creditHours": 4,
+        "isRepeated": false
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 4,
+      "subtotals": [
+        {
+          "courseCode": "CSEN 907",
+          "creditHours": 4,
+          "pricePerHour": 800,
+          "subtotal": 3200
+        }
+      ],
+      "totalCost": 3200
+    },
+    "status": "CANCELLED",
+    "coordinatorResponse": "Approved overload for winter semester.",
+    "settlementOption": "INSTALLMENT",
+    "settlementStatus": "Cancelled",
+    "isApplied": false,
+    "cancelledByRole": "COORDINATOR",
+    "cancellationReason": "The student will take this course in a later term.",
+    "daysAgo": {
+      "submittedAt": 10,
+      "approvedAt": 9,
+      "deferredAt": 8,
+      "cancelledAt": 7
     }
   }
 ]

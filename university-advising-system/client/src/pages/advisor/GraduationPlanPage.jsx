@@ -10,6 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
 import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import { sortByCourseCode } from '../../utils/courseOrder';
+import { BACHELOR_LIMITS, BACHELOR_PROJECT_CODE, ELECTIVE_LIMIT_MESSAGE, NO_ELECTIVES_MESSAGE, REQUIRED_ELECTIVES, isHumanitiesCourse } from '../../components/advising/scheduleBuilder/courseRules';
 import { useBackGuard } from '../../components/layout/PageTitleContext';
 import {
   EXIT_EXAM_META,
@@ -39,6 +40,10 @@ import './GraduationPlansPage.css';
 // - A course goes only into a term that has a published offering of it (a draft offering does not count), of a season
 //   it is offered in, after its prerequisites, and within the term's credit
 //   limit: the student's allowance plus approved extra hours (Req. 59, 103).
+// - The bachelor project needs no offering: it goes once into a Winter or Spring term. That term does not use the
+//   credit limit; beside the project it holds at most two core and two humanities courses and no electives (they are
+//   extra hours), and none for a student on probation (Reqs. 60, 83).
+// - A student takes exactly four electives, counting passed ones, those in progress and those in the plan.
 // - Submitting needs every remaining core course of the student's major placed in a term, or covered by an approved
 //   exit exam; electives and humanities are optional (Req. 107).
 
@@ -78,6 +83,28 @@ const creditAllowance = (student) => {
   else if (sem >= 8) allowance = 24;
   if (student.academicStanding === 'PROBATION' || (student.gpa && student.gpa >= 3.7)) allowance = Math.ceil(allowance * 0.75);
   return Math.min(34, allowance + (student.approvedExtraHours || 0));
+};
+
+const holdsProject = (term) => Boolean(term?.courses.some((c) => c.courseCode === BACHELOR_PROJECT_CODE));
+
+// How many of the courses beside the project are core and how many humanities.
+const countWithProject = (others) => ({
+  core: others.filter((c) => !isHumanitiesCourse(c) && c.courseType === 'core').length,
+  humanities: others.filter(isHumanitiesCourse).length,
+});
+
+// Why these courses cannot be taken beside the bachelor project, or null when they can (the server's rule).
+const projectTermProblem = (student, others) => {
+  if (others.length === 0) return null;
+  if (student?.academicStanding === 'PROBATION') {
+    return 'A student on probation cannot take courses with the bachelor project, because they would be extra hours.';
+  }
+  const { core, humanities } = countWithProject(others);
+  if (others.some((c) => !isHumanitiesCourse(c) && c.courseType === 'elective')) return `${NO_ELECTIVES_MESSAGE}.`;
+  if (others.length > BACHELOR_LIMITS.total) return 'At most four courses can be taken with the bachelor project.';
+  if (core > BACHELOR_LIMITS.core) return 'At most two core courses can be taken with the bachelor project.';
+  if (humanities > BACHELOR_LIMITS.humanities) return 'At most two humanities courses can be taken with the bachelor project.';
+  return null;
 };
 
 // What identifies the plan's contents, to tell unsaved changes from a saved plan.
@@ -242,7 +269,29 @@ export default function AdvisorGraduationPlanPage() {
     const seasons = (course.offeringSeason || []).map((x) => x.toUpperCase());
     return seasons.length === 0 || seasons.includes(activeSeason);
   };
-  // Courses with a published offering in the selected term; only these can go into it.
+  // Electives the student has with this plan: passed, in progress or placed in a term, each once.
+  const electiveCount = courses.filter((c) => c.courseType === 'elective'
+    && (passedCodes.has(c.courseCode) || currentCodes.has(c.courseCode) || plannedCodes.has(c.courseCode))).length;
+  // The courses of a term that are taken beside the project (an exit exam is not a course taken).
+  const coursesBesideProject = (term) => (term?.courses || [])
+    .filter((c) => c.courseCode !== BACHELOR_PROJECT_CODE && !exitCourseIds.has(String(c.courseId)))
+    .map((c) => courses.find((x) => String(x._id) === String(c.courseId)) || c);
+  // Why a course does not fit the selected term: the bachelor project limits when the project is in it (or is the
+  // course being added), the credit limit otherwise.
+  const termLimitProblem = (course) => {
+    const isProject = course.courseCode === BACHELOR_PROJECT_CODE;
+    if (isProject && !['WINTER', 'SPRING'].includes(activeSeason)) return 'The bachelor project can only be planned in a Winter or Spring term.';
+    if (isProject || holdsProject(activeTerm)) {
+      const added = isProject || course.courseType === 'exit' ? [] : [course];
+      return projectTermProblem(student, [...coursesBesideProject(activeTerm), ...added]);
+    }
+    if (course.courseType === 'elective' && electiveCount >= REQUIRED_ELECTIVES) return ELECTIVE_LIMIT_MESSAGE;
+    if (activeCredits + (course.creditHours || 0) > limit) {
+      return `Adding ${course.courseCode} exceeds this student's allowance of ${limit} hours for the term.`;
+    }
+    return null;
+  };
+  // Courses with a published offering in the selected term; only these (and the bachelor project) can go into it.
   const publishedInActiveTerm = useMemo(() => {
     const name = String(activeTerm?.termName || '').trim().toLowerCase();
     return new Set(offerings
@@ -257,13 +306,16 @@ export default function AdvisorGraduationPlanPage() {
   const prereqsMet = (course, termIndex, terms) =>
     (course.prerequisites || []).every((p) => passedCodes.has(p) || terms.slice(0, termIndex).some((t) => t.courses.some((c) => c.courseCode === p)));
   // Only courses that can be added to the selected term are listed: a published offering in that term, its season, prerequisites met in earlier
-  // terms, and within the term's credit limit.
-  const bank = sortByCourseCode([...exitCourses, ...remaining]).filter((c) =>
-    !plannedCodes.has(c.courseCode)
-    && publishedInActiveTerm.has(String(c._id))
-    && offeredIn(c)
-    && prereqsMet(c, activeIndex, plannedTerms)
-    && activeCredits + (c.creditHours || 0) <= limit);
+  // terms, and within the term's limits. The bachelor project is listed in every term of its seasons, and adding it
+  // says why when the courses already in the term do not allow it.
+  const bank = sortByCourseCode([...exitCourses, ...remaining]).filter((c) => {
+    const isProject = c.courseCode === BACHELOR_PROJECT_CODE;
+    return !plannedCodes.has(c.courseCode)
+      && (isProject || publishedInActiveTerm.has(String(c._id)))
+      && offeredIn(c)
+      && prereqsMet(c, activeIndex, plannedTerms)
+      && (isProject || !termLimitProblem(c));
+  });
 
   const dirty = !isReadOnly && baseline !== '' && signatureOf(plannedTerms) !== baseline;
   const guardBack = useCallback((proceed) => {
@@ -337,8 +389,10 @@ export default function AdvisorGraduationPlanPage() {
       }
     }
     const credits = course.creditHours || 0;
-    if (activeCredits + credits > limit) {
-      showError(`Adding ${course.courseCode} exceeds this student's allowance of ${limit} hours for the term.`, 'Credit limit exceeded');
+    const problem = termLimitProblem(course);
+    if (problem) {
+      const aboutProject = course.courseCode === BACHELOR_PROJECT_CODE || holdsProject(activeTerm);
+      showError(problem, problem === ELECTIVE_LIMIT_MESSAGE ? 'Elective limit' : aboutProject ? 'Bachelor project' : 'Credit limit exceeded');
       return;
     }
     updateTerm(activeTerm.termName, {
@@ -381,8 +435,12 @@ export default function AdvisorGraduationPlanPage() {
 
   // Req. 107: the plan can be submitted only when every required course is placed (or covered by an approved exit exam).
   const askToSubmit = () => {
-    if (missing.length > 0) {
-      setIssues(missing.map((c) => `${c.courseCode} · ${c.courseName} is not placed in a term (${c.creditHours} hrs, offered ${(c.offeringSeason || []).join(', ') || 'any season'}).`));
+    const problems = missing.map((c) => `${c.courseCode} · ${c.courseName} is not placed in a term (${c.creditHours} hrs, offered ${(c.offeringSeason || []).join(', ') || 'any season'}).`);
+    if (electiveCount !== REQUIRED_ELECTIVES) {
+      problems.push(`The student takes exactly ${REQUIRED_ELECTIVES} electives; this plan gives ${electiveCount} (passed, in progress and planned).`);
+    }
+    if (problems.length > 0) {
+      setIssues(problems);
       return;
     }
     setConfirm('submit');
@@ -634,7 +692,16 @@ export default function AdvisorGraduationPlanPage() {
               <div className="grad-plan__section">
                 <div className="grad-plan__head">
                   <h4>Courses</h4>
-                  <span className={activeCredits >= limit ? 'is-full' : undefined}>{activeCredits}/{limit} credit hours</span>
+                  <span className={electiveCount >= REQUIRED_ELECTIVES ? 'is-full' : undefined}>Electives {electiveCount}/{REQUIRED_ELECTIVES}</span>
+                  {holdsProject(activeTerm) ? (
+                    <span>
+                      {activeCredits} credit hours · {student.academicStanding === 'PROBATION'
+                        ? 'bachelor project only (probation)'
+                        : `with the bachelor project: ${countWithProject(coursesBesideProject(activeTerm)).core}/${BACHELOR_LIMITS.core} core, ${countWithProject(coursesBesideProject(activeTerm)).humanities}/${BACHELOR_LIMITS.humanities} humanities`}
+                    </span>
+                  ) : (
+                    <span className={activeCredits >= limit ? 'is-full' : undefined}>{activeCredits}/{limit} credit hours</span>
+                  )}
                 </div>
                 <Table
                   columns={mappedColumns}
@@ -668,7 +735,7 @@ export default function AdvisorGraduationPlanPage() {
                         ? 'Loading courses…'
                         : isReadOnly
                           ? 'This student has no courses in progress this term.'
-                          : 'No course is in progress, and none can be added to this term: the rest are planned, have no published offering in this term, are not offered in this season, waiting for a prerequisite, or over the credit limit.'
+                          : 'No course is in progress, and none can be added to this term: the rest are planned, have no published offering in this term, are not offered in this season, waiting for a prerequisite, or over the term\'s limits.'
                     }
                   />
                 </div>
@@ -705,7 +772,7 @@ export default function AdvisorGraduationPlanPage() {
           showClose
           onCancel={() => setIssues([])}
         >
-          <ul className="template-builder__issues" aria-label="Required courses not placed">
+          <ul className="template-builder__issues" aria-label="What the plan still needs">
             {issues.map((line) => <li key={line} className="template-builder__issue">{line}</li>)}
           </ul>
         </ConfirmDialog>

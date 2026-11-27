@@ -26,6 +26,8 @@ const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const Payment = require('../models/Payment');
 const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
+const SlotChangeRequest = require('../models/SlotChangeRequest');
+const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
 const Notification = require('../models/Notification');
@@ -54,6 +56,10 @@ const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
 const notificationsData = require('./data/notifications.json');
 const swapRequestsData = require('./data/swapRequests.json');
+const advisingSchedulesData = require('./data/advisingSchedules.json');
+const slotChangeRequestsData = require('./data/slotChangeRequests.json');
+const removalRequestsData = require('./data/removalRequests.json');
+const { refreshWorkflowStatus } = require('../services/advisingService');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -677,6 +683,145 @@ async function seedCourseSlots(termMap, offeringMap) {
   }
 }
 
+const daysBefore = (days) => new Date(Date.now() - 86400000 * days);
+
+async function findStudentByEmail(email) {
+  const user = await User.findOne({ email: email.toLowerCase() });
+  return user ? Student.findOne({ user: user._id }) : null;
+}
+
+/**
+ * Advising schedules (Req 71-81): each one is a draft holding its seats (courseSlot.json counts them). A schedule that
+ * is ready for student review or processed also has the copy the student sees, as the app creates it. A processed one
+ * has its history entry (Req 123).
+ */
+async function seedAdvisingSchedules(slotIndex) {
+  const term = 'Winter 2026';
+  for (const item of advisingSchedulesData) {
+    const student = await findStudentByEmail(item.studentEmail);
+    if (!student) throw new Error(`Advising schedule of ${item.studentEmail} has no student`);
+    const advisor = student.advisor ? await Advisor.findById(student.advisor).lean() : null;
+    const courses = [];
+    for (const courseCode of item.courses) {
+      const course = await Course.findOne({ courseCode });
+      const fromExtraHours = (item.extraHoursCourses || []).includes(courseCode);
+      const isMandatory = !fromExtraHours && ![...(item.electiveCourses || []), ...(item.optionalCourses || [])].includes(courseCode);
+      courses.push({ course: course._id, courseCode, courseName: course.courseName, creditHours: course.creditHours, isMandatory, fromExtraHours });
+    }
+    const linked = linkSlots(item.slots, term, slotIndex);
+    if (linked.unmatched) throw new Error(`${linked.unmatched} slot(s) of ${item.studentEmail} match no course slot`);
+    const ready = item.status === 'Ready for Student Review';
+    const processed = item.status === 'Processed';
+    const studyGroup = student.studyGroup != null ? String(student.studyGroup) : null;
+    await DraftSchedule.create({
+      student: student._id,
+      term,
+      courses,
+      slots: linked.slots,
+      status: item.status,
+      version: 1,
+      savedCopy: { courses, slots: linked.slots, savedAt: daysBefore(3), savedBy: advisor?.user || null },
+    });
+    if (ready || processed) {
+      await ProcessedSchedule.create({
+        student: student._id,
+        term,
+        studyGroup,
+        slots: item.slots,
+        scheduleStatus: item.status,
+        status: 'ACTIVE',
+        version: 1,
+      });
+    }
+    if (processed) {
+      await ActivityLog.create({
+        studentId: student._id,
+        action: 'PROCESSED',
+        scheduleVersion: 1,
+        userId: advisor.user,
+        actionDate: daysBefore(2),
+        scheduleSnapshot: { term, studyGroup, slots: item.slots },
+      });
+    }
+    student.workflowStatus = ready || processed ? item.status : 'Draft';
+    student.blockingStep = processed ? 'None' : ready ? 'Waiting on student review' : 'Draft under revision by advisor';
+    await student.save();
+  }
+  console.log(`Inserted ${advisingSchedulesData.length} advising schedules`);
+}
+
+/** Slot-change requests (Req 40-48) on schedules that are ready for student review. */
+async function seedSlotChangeRequests() {
+  for (const item of slotChangeRequestsData) {
+    const student = await findStudentByEmail(item.studentEmail);
+    const draft = student ? await DraftSchedule.findOne({ student: student._id, term: 'Winter 2026' }).lean() : null;
+    const held = draft?.slots.find((x) => x.courseCode === item.courseCode && x.componentType === item.componentType
+      && x.day === item.slot.day && x.startTime === item.slot.startTime);
+    if (!held) throw new Error(`Slot-change request of ${item.studentEmail} names a slot that is not in the schedule`);
+    const heldSlot = await CourseSlot.findById(held.slotId).lean();
+    // An approved request already moved the student: the schedule holds the new slot, previousSlot the one left.
+    let previous = null;
+    if (item.previousSlot) {
+      previous = await CourseSlot.findOne({ offering: heldSlot.offering, type: item.componentType, day: item.previousSlot.day, startTime: item.previousSlot.startTime }).lean();
+      if (!previous) throw new Error(`Slot-change request of ${item.studentEmail} names an unknown previous slot`);
+    }
+    const asked = previous || heldSlot;
+    await SlotChangeRequest.create({
+      student: student._id,
+      courseCode: item.courseCode,
+      componentType: item.componentType,
+      currentGroup: String(asked.groupNumber),
+      slotId: String(asked._id),
+      slotDay: asked.day,
+      slotStartTime: asked.startTime,
+      term: 'Winter 2026',
+      preferenceNote: item.preferenceNote,
+      status: item.status,
+      advisorResponse: item.advisorResponse,
+      replacementSlot: previous ? heldSlot._id : undefined,
+      previousSlot: previous ? {
+        slotId: previous._id,
+        offering: previous.offering,
+        groupNumber: previous.groupNumber,
+        day: previous.day,
+        startTime: previous.startTime,
+        endTime: previous.endTime,
+        room: previous.room,
+        maxCapacity: previous.maxCapacity,
+        assignedCount: previous.assignedCount,
+      } : undefined,
+      createdAt: daysBefore(item.daysAgo),
+    });
+    await refreshWorkflowStatus(student._id);
+  }
+  console.log(`Inserted ${slotChangeRequestsData.length} slot-change requests`);
+}
+
+/** Mandatory-course removal requests (Req 64-69) for students with draft schedules. */
+async function seedRemovalRequests() {
+  const coordinator = await User.findOne({ role: 'COORDINATOR' });
+  for (const item of removalRequestsData) {
+    const student = await findStudentByEmail(item.studentEmail);
+    const course = await Course.findOne({ courseCode: item.courseCode });
+    if (!student?.advisor || !course) throw new Error(`Removal request of ${item.studentEmail} has no student, advisor or course`);
+    const decided = item.status !== 'PENDING';
+    await MandatoryCourseRemovalRequest.create({
+      student: student._id,
+      course: course._id,
+      advisor: student.advisor,
+      reason: item.reason,
+      status: item.status,
+      responseNote: item.responseNote,
+      submittedAt: daysBefore(item.daysAgo),
+      respondedAt: decided ? daysBefore(item.daysAgo - 1) : undefined,
+      respondedBy: decided ? coordinator?._id : undefined,
+      createdAt: daysBefore(item.daysAgo),
+    });
+    await refreshWorkflowStatus(student._id);
+  }
+  console.log(`Inserted ${removalRequestsData.length} mandatory-course removal requests`);
+}
+
 async function seed() {
   try {
     console.log('Using:', String(config.MONGO_URI).replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@'));
@@ -836,8 +981,8 @@ async function seed() {
               term: 'Winter 2026',
               courses: [
                 { course: edpt201Course._id, courseCode: 'EDPT 201', courseName: edpt201Course.courseName, creditHours: 3, isMandatory: true },
-                { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
-                { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
+                { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 4, isMandatory: true },
+                { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: true }
               ],
               // A draft holds its seats: each entry is linked to its CourseSlot (slotId) and courseSlot.json counts it,
               // so removing or changing an entry gives the seat back.
@@ -845,11 +990,10 @@ async function seed() {
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Mariam Nabil' },
-                // MATH 301 has 4 lecture and 4 tutorial hours: 2 lectures and 2 tutorials of group 2.
+                // MATH 301 needs 2 lectures and 2 tutorials; one tutorial is still missing, so this draft is incomplete.
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Saturday', startTime: '13:45', endTime: '15:15', room: 'H1', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
-                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Saturday', startTime: '15:45', endTime: '17:15', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
               ], 'Winter 2026', slotIndex).slots,
               status: 'Draft',
@@ -873,6 +1017,11 @@ async function seed() {
         console.log('Inserted draft schedule for Sara Hassan');
       }
     }
+
+    // Advising drafts and schedules ready for student review, then their requests.
+    await seedAdvisingSchedules(slotIndex);
+    await seedSlotChangeRequests();
+    await seedRemovalRequests();
 
     // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
     const templatesToSeed = [
@@ -982,7 +1131,7 @@ async function seed() {
               ? new mongoose.Types.ObjectId(tx.relatedRequest)
               : tx.relatedRequest,
             resultingBalance: tx.resultingBalance,
-            createdAt: tx.date ? new Date(tx.date) : new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+            createdAt: tx.date ? new Date(tx.date) : daysBefore(tx.daysAgo ?? 1)
           }));
           await WalletTransaction.insertMany(txPayloads);
           walletTxCreated += txPayloads.length;
@@ -1047,7 +1196,7 @@ async function seed() {
           // An older request carries explicit dates in `timeline`; recent ones are placed a few days back.
           const at = (key, daysAgo) => (reqItem.timeline?.[key]
             ? new Date(reqItem.timeline[key])
-            : new Date(Date.now() - 86400000 * daysAgo));
+            : daysBefore(reqItem.daysAgo?.[key] ?? daysAgo));
 
           // Build decision history (Req 95)
           const decisionHistory = [
@@ -1077,7 +1226,7 @@ async function seed() {
                 role: 'COORDINATOR',
                 name: 'Minerva McGonagall'
               },
-              timestamp: new Date(Date.now() - 86400000 * 5),
+              timestamp: at('approvedAt', 5),
               note: 'Approved overload for winter semester.',
               metadata: { decision: 'APPROVED' }
             });
@@ -1094,7 +1243,7 @@ async function seed() {
                   role: 'STUDENT',
                   name: studentUser.fullName || 'Student'
                 },
-                timestamp: new Date(Date.now() - 86400000 * 2),
+                timestamp: at('paidAt', 2),
                 note: `Payment completed via ${pMethod === 'GATEWAY' ? 'Payment Gateway (Card)' : 'Student Digital Wallet'}. Reference: ${pRef}.`,
                 metadata: {
                   paymentMethod: pMethod,
@@ -1110,7 +1259,7 @@ async function seed() {
                   role: 'SYSTEM',
                   name: 'Academic System'
                 },
-                timestamp: new Date(Date.now() - 86400000 * 2 + 1000),
+                timestamp: new Date(at('paidAt', 2).getTime() + 1000),
                 note: 'The extra credit hours are active on student schedule.',
                 metadata: {
                   activatedCreditHours: reqItem.requestedCreditHours
@@ -1126,12 +1275,12 @@ async function seed() {
                 paymentMethod: pMethod,
                 transactionReference: pRef,
                 status: 'COMPLETED',
-                paidAt: new Date(Date.now() - 86400000 * 2),
+                paidAt: at('paidAt', 2),
                 gatewayMetadata: pMethod === 'GATEWAY' ? {
                   sandbox: true,
                   cardLast4: '4242',
                   cardBrand: 'Visa Sandbox',
-                  authorizedAt: new Date(Date.now() - 86400000 * 2)
+                  authorizedAt: at('paidAt', 2)
                 } : undefined
               });
             } else if (reqItem.settlementStatus === 'Deferred to Next Installment') {
@@ -1145,7 +1294,7 @@ async function seed() {
                   role: 'STUDENT',
                   name: studentUser.fullName || 'Student'
                 },
-                timestamp: new Date(Date.now() - 86400000 * 1),
+                timestamp: at('deferredAt', 1),
                 note: `Settlement deferred to upcoming university installment. Deferral Reference: ${defRef}.`,
                 metadata: {
                   installmentReference: defRef
@@ -1160,7 +1309,7 @@ async function seed() {
                   role: 'SYSTEM',
                   name: 'Academic System'
                 },
-                timestamp: new Date(Date.now() - 86400000 * 1 + 1000),
+                timestamp: new Date(at('deferredAt', 1).getTime() + 1000),
                 note: 'The extra credit hours are active on student schedule.',
                 metadata: {
                   activatedCreditHours: reqItem.requestedCreditHours
@@ -1177,7 +1326,7 @@ async function seed() {
                 currency: 'EGP',
                 installmentReference: defRef,
                 status: 'OUTSTANDING',
-                confirmedAt: new Date(Date.now() - 86400000 * 1)
+                confirmedAt: at('deferredAt', 1)
               });
             } else if (reqItem.settlementStatus === 'Awaiting Payment Choice') {
               decisionHistory.push({
@@ -1189,12 +1338,21 @@ async function seed() {
                   role: 'STUDENT',
                   name: studentUser.fullName || 'Student'
                 },
-                timestamp: new Date(Date.now() - 86400000 * 4),
+                timestamp: at('approvedAt', 4),
                 note: 'Student must choose to Pay Now (Wallet/Card) or Defer to Next Installment.',
                 metadata: {
                   totalCost,
                   availableOptions: ['WALLET', 'GATEWAY', 'INSTALLMENT']
                 }
+              });
+            } else if (reqItem.settlementStatus === 'Failed') {
+              // A declined card payment (Req 93): nothing is charged and the student may retry or defer.
+              decisionHistory.push({
+                action: 'PAYMENT_FAILED',
+                status: 'Failed',
+                actor: { user: studentUser._id, role: 'STUDENT', name: studentUser.fullName || 'Student' },
+                timestamp: at('failedAt', 1),
+                note: 'Your card was declined. Nothing was charged. Try another card or add the fee to your next installment.'
               });
             }
           } else if (reqItem.status === 'REJECTED') {
@@ -1205,10 +1363,41 @@ async function seed() {
                 role: 'COORDINATOR',
                 name: 'Minerva McGonagall'
               },
-              timestamp: new Date(Date.now() - 86400000 * 5),
+              timestamp: at('rejectedAt', 5),
               note: reqItem.coordinatorResponse || 'Overload petition rejected by coordinator.',
               metadata: { decision: 'REJECTED' }
             });
+          } else if (reqItem.status === 'WITHDRAWN') {
+            decisionHistory.push({
+              action: 'WITHDRAWN',
+              status: 'Withdrawn',
+              actor: { user: advisorUser._id, role: 'ADVISOR', name: advisorUser.fullName || 'Academic Advisor' },
+              timestamp: at('withdrawnAt', 1),
+              note: 'Extra-hours request withdrawn by the advisor before the decision.'
+            });
+          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'Cancelled') {
+            // Approved and deferred, then cancelled: the deferred charge is kept as cancelled (Req. 102).
+            const coordinatorUser = await User.findOne({ role: 'COORDINATOR' });
+            const coordinator = { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorUser?.fullName };
+            const defRef = `DEF-INST-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-5).toUpperCase()}`;
+            decisionHistory.push(
+              { action: 'COORDINATOR_APPROVED', title: 'Coordinator Decision', status: 'Approved', actor: coordinator, timestamp: at('approvedAt', 5), note: reqItem.coordinatorResponse, metadata: { decision: 'APPROVED' } },
+              { action: 'DEFERRED_TO_INSTALLMENT', title: 'Fee Deferred to Next Installment', status: 'Deferred to Next Installment', actor: { user: studentUser._id, role: 'STUDENT', name: studentUser.fullName }, timestamp: at('deferredAt', 3), note: `Settlement deferred to upcoming university installment. Deferral Reference: ${defRef}.`, metadata: { installmentReference: defRef } },
+              { action: 'CANCELLED', title: 'Request Cancelled', status: 'Cancelled', actor: coordinator, timestamp: at('cancelledAt', 2), note: reqItem.cancellationReason }
+            );
+            deferredChargesToInsert.push({
+              student: studentDoc._id,
+              extraHoursRequest: reqId,
+              request: reqId,
+              term: termDoc._id,
+              amount: totalCost,
+              currency: 'EGP',
+              installmentReference: defRef,
+              status: 'CANCELLED',
+              confirmedAt: at('deferredAt', 3)
+            });
+            reqItem.refundHistory = [{ refundedBy: coordinatorUser?._id, refundedAt: at('cancelledAt', 2), type: 'DEFERRED_CANCEL', notes: 'Reversed DEFERRED_CANCEL by COORDINATOR' }];
+            reqItem.cancelledBy = coordinatorUser?._id;
           } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'Refunded') {
             // Approved, paid, then cancelled and refunded to the wallet by the coordinator (Req. 102).
             const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
@@ -1240,7 +1429,9 @@ async function seed() {
               action: 'CANCELLED',
               title: 'Request Cancelled',
               status: 'Cancelled',
-              actor: { user: advisorUser._id, role: 'ADVISOR', name: advisorUser.fullName || 'Academic Advisor' },
+              actor: reqItem.cancelledByRole === 'COORDINATOR'
+                ? { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorName }
+                : { user: advisorUser._id, role: 'ADVISOR', name: advisorUser.fullName || 'Academic Advisor' },
               timestamp: at('cancelledAt', 2),
               note: reqItem.cancellationReason || 'Extra-hours request cancelled.'
             });
@@ -1276,7 +1467,7 @@ async function seed() {
               type: 'WALLET_REFUND',
               notes: 'Reversed WALLET_REFUND by COORDINATOR'
             }];
-            reqItem.cancelledBy = advisorUser._id;
+            reqItem.cancelledBy = reqItem.cancelledByRole === 'COORDINATOR' ? coordinatorUser?._id : advisorUser._id;
           }
 
           extraHoursPayloads.push({
@@ -1292,13 +1483,13 @@ async function seed() {
             settlementOption: reqItem.settlementOption || 'PENDING',
             settlementStatus: reqItem.settlementStatus || null,
             isApplied: Boolean(reqItem.isApplied),
-            appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
+            appliedAt: reqItem.isApplied ? at(reqItem.settlementStatus === 'Paid' ? 'paidAt' : 'deferredAt', 2) : undefined,
             refundHistory: reqItem.refundHistory || [],
             cancellationReason: reqItem.cancellationReason || undefined,
             cancelledBy: reqItem.cancelledBy || undefined,
-            cancelledAt: reqItem.timeline?.cancelledAt ? new Date(reqItem.timeline.cancelledAt) : undefined,
+            cancelledAt: reqItem.status === 'CANCELLED' ? at('cancelledAt', 2) : undefined,
             createdAt: at('submittedAt', 7),
-            updatedAt: reqItem.timeline ? at('refundedAt', 1) : undefined,
+            updatedAt: decisionHistory[decisionHistory.length - 1].timestamp,
             decisionHistory
           });
         }
@@ -1322,21 +1513,14 @@ async function seed() {
       console.log(`Inserted ${deferredChargesToInsert.length} official deferred charges (Req 94)`);
     }
 
-    // Update Ahmed Ali's student record: settled extra hours, and a schedule status that matches his processed schedule.
-    // The deferred fee lives on the extra-hours request and deferred charge, not on the schedule status.
-    const ahmedUserDoc = await User.findOne({ email: 'ahmed.ali@student.guc.edu.eg' });
-    if (ahmedUserDoc) {
-      await Student.findOneAndUpdate(
-        { user: ahmedUserDoc._id },
-        {
-          $set: {
-            approvedExtraHours: 4, // 4 credits (Deferred)
-            workflowStatus: 'Processed',
-            blockingStep: 'None'
-          }
-        }
-      );
-      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Processed');
+    // Paid and deferred requests have activated their hours; every student's schedule status follows their requests.
+    for (const request of extraHoursPayloads) {
+      if (request.isApplied) {
+        await Student.updateOne({ _id: request.student }, { $inc: { approvedExtraHours: request.requestedCreditHours } });
+      }
+    }
+    for (const studentId of new Set(extraHoursPayloads.map((r) => String(r.student)))) {
+      await refreshWorkflowStatus(studentId);
     }
 
     // 14. Graduation Plans (Req 103-107)

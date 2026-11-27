@@ -98,6 +98,54 @@ const PASSING_GRADES = new Set([
 const FAILING_GRADES = new Set(['F', 'FF', 'FAIL']);
 
 // Req. 59 — returns { eligible, reasons } so the builder can say why a student is not eligible.
+// Curriculum (Elective I and II in semester 9 and again in semester 10): a student takes exactly four electives. A
+// passed elective counts together with the ones chosen now, and each course counts once.
+const REQUIRED_ELECTIVES = 4;
+
+const passedCourseCodesOf = (records) => (records || [])
+  .filter((r) => r.course && (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade)))
+  .map((r) => r.course.courseCode);
+
+/** The elective codes among the given course codes. */
+const electivesAmong = async (courseCodes) => {
+  const codes = [...new Set(courseCodes.filter(Boolean))];
+  if (codes.length === 0) return [];
+  return (await Course.find({ courseCode: { $in: codes }, courseType: 'elective' }).select('courseCode').lean()).map((c) => c.courseCode);
+};
+
+/** The courses the term's extra-hours requests hold for a student: pending, or approved and not reversed. */
+const requestedCourseCodes = async (studentId, termDoc, excludeRequestId) => {
+  if (!termDoc) return [];
+  // Required here: extraHoursLimitService itself requires this service.
+  const { HOLDING } = require('./extraHoursLimitService');
+  const filter = { student: studentId, term: termDoc._id, $or: HOLDING };
+  if (excludeRequestId) filter._id = { $ne: excludeRequestId };
+  const requests = await ExtraHoursRequest.find(filter).select('courses.courseCode').lean();
+  return requests.flatMap((r) => r.courses.map((c) => c.courseCode));
+};
+
+/** The electives a student already has besides the draft: passed ones and those held by extra-hours requests. */
+const electivesBesideDraft = async (studentId, records, termDoc, excludeRequestId) => electivesAmong([
+  ...passedCourseCodesOf(records),
+  ...await requestedCourseCodes(studentId, termDoc, excludeRequestId),
+]);
+
+/**
+ * Refuses a change that takes a student above the required electives: passed ones, those held by the term's
+ * extra-hours requests and those in the draft, each counted once.
+ */
+const assertElectiveLimit = async (student, beforeCodes, afterCodes, termDoc, excludeRequestId) => {
+  const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean();
+  const held = await electivesBesideDraft(student._id, records, termDoc, excludeRequestId);
+  const [before, after] = await Promise.all([electivesAmong([...held, ...beforeCodes]), electivesAmong([...held, ...afterCodes])]);
+  if (after.length > REQUIRED_ELECTIVES && after.length > before.length) {
+    throw Object.assign(
+      new Error(`A student takes exactly ${REQUIRED_ELECTIVES} electives. This would make ${after.length}: ${after.join(', ')}.`),
+      { statusCode: 400 }
+    );
+  }
+};
+
 const getBachelorProjectEligibility = async (student) => {
   const reasons = [];
   // 1. Fetch the student's full academic record once, with course populated.
@@ -826,7 +874,8 @@ const getUnresolvedMandatoryCourses = async (student, termIdentifier, preloaded 
   records.forEach((r) => {
     if (!r.course) return;
     const idStr = r.course._id.toString();
-    attemptedCourseIds.add(idStr);
+    // Req. 61: a course recorded as UNATTENDED was not attended, so it stays a mandatory candidate.
+    if (r.status !== 'UNATTENDED') attemptedCourseIds.add(idStr);
 
     const isFailed = r.status === 'FAILED' || ['F', 'FF', 'FAIL'].includes(r.grade);
     if (isFailed) {
@@ -964,7 +1013,8 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     if (!r.course) return;
     const code = r.course.courseCode;
     const idStr = r.course._id.toString();
-    attemptedCourseIds.add(idStr);
+    // Req. 61: an UNATTENDED course is mandatory, so it is not offered as an "other" course.
+    if (r.status !== 'UNATTENDED') attemptedCourseIds.add(idStr);
 
     const isCompleted =
       r.status === 'COMPLETED' ||
@@ -1066,9 +1116,14 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
 
   const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier);
 
+  // Counted besides the draft: passed electives and those the term's extra-hours requests hold.
+  const passedElectives = await electivesBesideDraft(student._id, records, termDoc);
+
   return {
     term: termName,
     season,
+    requiredElectives: REQUIRED_ELECTIVES,
+    passedElectives,
     totalEligibleCourses: eligibleCourses.length,
     eligibleCourses,
     unresolvedMandatoryCourses: unresolvedMandatory,
@@ -1361,6 +1416,11 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier, 
     const error = new Error(`Course ${course.courseCode} is not eligible for this student in term ${termName}`);
     error.statusCode = 400;
     throw error;
+  }
+
+  if (course.courseType === 'elective') {
+    const held = (draft.courses || []).map((c) => c.courseCode);
+    await assertElectiveLimit(student, held, [...held, course.courseCode], termDoc);
   }
 
   // 5. Enforce mandatory courses completion first (Requirements 69 & 71)
@@ -1738,6 +1798,9 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}, { acto
           throw error;
         }
       }
+    }
+    if (added.length > 0) {
+      await assertElectiveLimit(student, (draft.courses || []).map((c) => c.courseCode), draftData.courses.map((c) => c?.courseCode), termDoc);
     }
     // Req. 60: with the project planned for this term, the courses with it stay within the limits.
     if (isBachelorPlannedFor(draft, termName)) {
@@ -2656,6 +2719,18 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
     }
   }
 
+  const electivesHeld = await electivesAmong([
+    ...passedCourseCodesOf(allStudentRecords),
+    ...(draft.courses || []).map((c) => c.courseCode),
+    ...(draft.slots || []).map((x) => x.courseCode),
+  ]);
+  if (electivesHeld.length > REQUIRED_ELECTIVES) {
+    blockingIssues.push({
+      type: 'ELECTIVE_LIMIT',
+      message: `A student takes exactly ${REQUIRED_ELECTIVES} electives; this schedule makes ${electivesHeld.length}: ${electivesHeld.join(', ')}.`,
+    });
+  }
+
   // Check 7: Credit Hour Ceilings (Reqs 73, 79)
   if (creditSummary.selectedCreditHours > creditSummary.totalAllowedHours) {
     blockingIssues.push({
@@ -3071,7 +3146,21 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
   };
 };
 
+/** Refuses extra-hours courses that would take a student above the required electives. */
+const assertRequestedElectives = async (student, termId, courseCodes, excludeRequestId) => {
+  const termDoc = await resolveAcademicTerm(String(termId));
+  if (!termDoc) return;
+  const draft = await DraftSchedule.findOne({ student: student._id, term: { $in: [termDoc.name, String(termDoc._id)] } })
+    .select('courses.courseCode').lean();
+  const held = (draft?.courses || []).map((c) => c.courseCode);
+  await assertElectiveLimit(student, held, [...held, ...courseCodes], termDoc, excludeRequestId);
+};
+
 module.exports = {
+  REQUIRED_ELECTIVES,
+  assertRequestedElectives,
+  electivesAmong,
+  passedCourseCodesOf,
   calculateCreditHourAllowance,
   getPurchasedExtraHours,
   syncPurchasedCourses,

@@ -1,0 +1,1571 @@
+[
+  {
+    "studentEmail": "mariam.alaa@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "AS 102",
+      "DE 101",
+      "CSEN 102",
+      "MATH 103",
+      "CHEMp 102",
+      "CHEMt 102",
+      "PHYS 101",
+      "EDPT 201"
+    ],
+    "slots": [
+      {
+        "courseCode": "AS 102",
+        "courseName": "English for Academic Purposes",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H16",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      },
+      {
+        "courseCode": "CSEN 102",
+        "courseName": "Introduction to Computer Science",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H13",
+        "instructor": "Dr. Karim Zaki"
+      },
+      {
+        "courseCode": "CSEN 102",
+        "courseName": "Introduction to Computer Science",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C4.101",
+        "instructor": "Eng. Nourhan Saleh"
+      },
+      {
+        "courseCode": "CSEN 102",
+        "courseName": "Introduction to Computer Science",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.101 LAB",
+        "instructor": "Eng. Nourhan Saleh"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C4.101",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C4.101",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "CHEMp 102",
+        "courseName": "Chemistry",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.401 LAB",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C4.101",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C4.201",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
+        "courseCode": "EDPT 201",
+        "courseName": "Production Technology",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "EDPT 201",
+        "courseName": "Production Technology",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C4.201",
+        "instructor": "Eng. Mariam Nabil"
+      }
+    ]
+  },
+  {
+    "studentEmail": "hazem.magdy@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "EDPT 201",
+      "MATH 301",
+      "CSEN 301",
+      "PHYSt 301"
+    ],
+    "slots": [
+      {
+        "courseCode": "EDPT 201",
+        "courseName": "Production Technology",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "EDPT 201",
+        "courseName": "Production Technology",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C4.201",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.203",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.203",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Nada El-Fishawy"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.301",
+        "instructor": "Eng. Salma El-Masry"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C7.101 LAB",
+        "instructor": "Eng. Salma El-Masry"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      }
+    ]
+  },
+  {
+    "studentEmail": "layla.fouad@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "PHYSt 301",
+      "PHYSp 301",
+      "MATH 501",
+      "DMET 501",
+      "CSEN 501",
+      "CSEN 503",
+      "CSEN 605"
+    ],
+    "slots": [
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.205",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
+        "courseCode": "PHYSp 301",
+        "courseName": "Physics III (p)",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "B3.101 LAB",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
+        "courseCode": "MATH 501",
+        "courseName": "Mathematics V (Discrete Math)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H16",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 501",
+        "courseName": "Mathematics V (Discrete Math)",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C6.301",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "DMET 501",
+        "courseName": "Introduction to Media Engineering",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H15",
+        "instructor": "Dr. Hossam El-Din Ahmed"
+      },
+      {
+        "courseCode": "DMET 501",
+        "courseName": "Introduction to Media Engineering",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C6.101",
+        "instructor": "Eng. Mostafa Kamel"
+      },
+      {
+        "courseCode": "CSEN 501",
+        "courseName": "Data Base I",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H15",
+        "instructor": "Dr. Nada El-Fishawy"
+      },
+      {
+        "courseCode": "CSEN 501",
+        "courseName": "Data Base I",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.301 LAB",
+        "instructor": "Eng. Salma El-Masry"
+      },
+      {
+        "courseCode": "CSEN 503",
+        "courseName": "Introduction to Communication Networks",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H15",
+        "instructor": "Dr. Sherif El-Kassas"
+      },
+      {
+        "courseCode": "CSEN 503",
+        "courseName": "Introduction to Communication Networks",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C6.201",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "CSEN 605",
+        "courseName": "Digital System Design",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H3",
+        "instructor": "Dr. Omar Khalil"
+      },
+      {
+        "courseCode": "CSEN 605",
+        "courseName": "Digital System Design",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C5.201",
+        "instructor": "Eng. Hassan Ibrahim"
+      }
+    ]
+  },
+  {
+    "studentEmail": "fares.medhat@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "MATH 301",
+      "DE 101",
+      "CSEN 901"
+    ],
+    "slots": [
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.201",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.202",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      },
+      {
+        "courseCode": "CSEN 901",
+        "courseName": "Artificial Intelligence",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C6.201",
+        "instructor": "Dr. Hossam El-Din Ahmed"
+      }
+    ]
+  },
+  {
+    "studentEmail": "adham.ehab@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "CSEN 503",
+      "CSEN 901",
+      "CSEN 903",
+      "DE 101"
+    ],
+    "slots": [
+      {
+        "courseCode": "CSEN 503",
+        "courseName": "Introduction to Communication Networks",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H15",
+        "instructor": "Dr. Sherif El-Kassas"
+      },
+      {
+        "courseCode": "CSEN 503",
+        "courseName": "Introduction to Communication Networks",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C6.201",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "CSEN 901",
+        "courseName": "Artificial Intelligence",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C6.201",
+        "instructor": "Dr. Hossam El-Din Ahmed"
+      },
+      {
+        "courseCode": "CSEN 901",
+        "courseName": "Artificial Intelligence",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C6.202",
+        "instructor": "Eng. Mostafa Kamel"
+      },
+      {
+        "courseCode": "CSEN 903",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.201 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "CSEN 903",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C7.201 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      }
+    ]
+  },
+  {
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "status": "Draft",
+    "courses": [
+      "DMET 901",
+      "DMET 902",
+      "DMET 904"
+    ],
+    "slots": [
+      {
+        "courseCode": "DMET 901",
+        "courseName": "Computer Vision",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C6.101",
+        "instructor": "Dr. Amr Goneid"
+      },
+      {
+        "courseCode": "DMET 901",
+        "courseName": "Computer Vision",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C6.102",
+        "instructor": "Eng. Sara Mahmoud"
+      },
+      {
+        "courseCode": "DMET 902",
+        "courseName": "Advanced Video Processing",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C6.301",
+        "instructor": "Dr. Omar Khalil"
+      },
+      {
+        "courseCode": "DMET 902",
+        "courseName": "Advanced Video Processing",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C6.302",
+        "instructor": "Eng. Hassan Ibrahim"
+      },
+      {
+        "courseCode": "DMET 904",
+        "courseName": "Advanced Media Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C7.301 LAB",
+        "instructor": "Eng. Hassan Ibrahim"
+      },
+      {
+        "courseCode": "DMET 904",
+        "courseName": "Advanced Media Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.301 LAB",
+        "instructor": "Eng. Hassan Ibrahim"
+      }
+    ]
+  },
+  {
+    "studentEmail": "marwan.tamer@student.guc.edu.eg",
+    "status": "Processed",
+    "courses": [
+      "MNGT 601",
+      "CSEN 901",
+      "CSEN 903",
+      "HUMA 1001",
+      "CSEN 1002",
+      "SEM 1000",
+      "CSEN 1005",
+      "CSEN 1016"
+    ],
+    "extraHoursCourses": [
+      "CSEN 1005",
+      "CSEN 1016"
+    ],
+    "slots": [
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H58",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CSEN 901",
+        "courseName": "Artificial Intelligence",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C6.201",
+        "instructor": "Dr. Hossam El-Din Ahmed"
+      },
+      {
+        "courseCode": "CSEN 901",
+        "courseName": "Artificial Intelligence",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C6.202",
+        "instructor": "Eng. Mostafa Kamel"
+      },
+      {
+        "courseCode": "CSEN 903",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.201 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "CSEN 903",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C7.201 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "HUMA 1001",
+        "courseName": "Project Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H57",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "HUMA 1001",
+        "courseName": "Project Management",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C8.607",
+        "instructor": "Ms. Rania Shawky"
+      },
+      {
+        "courseCode": "CSEN 1002",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C8.702 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "CSEN 1002",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C8.702 LAB",
+        "instructor": "Eng. Dina Farouk"
+      },
+      {
+        "courseCode": "SEM 1000",
+        "courseName": "Seminar",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H59",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CSEN 1005",
+        "courseName": "Neural Networks",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H1",
+        "instructor": "Dr. Amr Goneid"
+      },
+      {
+        "courseCode": "CSEN 1005",
+        "courseName": "Neural Networks",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C5.203",
+        "instructor": "Eng. Sara Mahmoud"
+      },
+      {
+        "courseCode": "CSEN 1016",
+        "courseName": "Pattern Recognition & Data Mining",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1",
+        "instructor": "Dr. Karim Zaki"
+      },
+      {
+        "courseCode": "CSEN 1016",
+        "courseName": "Pattern Recognition & Data Mining",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.303",
+        "instructor": "Eng. Nourhan Saleh"
+      }
+    ],
+    "optionalCourses": [
+      "HUMA 1001",
+      "CSEN 1002",
+      "SEM 1000"
+    ]
+  },
+  {
+    "studentEmail": "omar.samy@student.guc.edu.eg",
+    "status": "Ready for Student Review",
+    "courses": [
+      "MATH 301",
+      "PHYSp 301",
+      "PHYSt 301",
+      "CSEN 301",
+      "CPS 402",
+      "DE 101",
+      "MNGT 601"
+    ],
+    "slots": [
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Saturday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.201",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.202",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "PHYSp 301",
+        "courseName": "Physics III (p)",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "B3.101 LAB",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.205",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Nada El-Fishawy"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.301",
+        "instructor": "Eng. Salma El-Masry"
+      },
+      {
+        "courseCode": "CSEN 301",
+        "courseName": "Data Structures and Algorithms",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C7.101 LAB",
+        "instructor": "Eng. Salma El-Masry"
+      },
+      {
+        "courseCode": "CPS 402",
+        "courseName": "Communication and Presentation Skills",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H15",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      },
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H58",
+        "instructor": "Dr. Nadia Soliman"
+      }
+    ]
+  },
+  {
+    "studentEmail": "nadine.karim@student.guc.edu.eg",
+    "status": "Ready for Student Review",
+    "courses": [
+      "DMET 502",
+      "CSEN 701",
+      "RPW 401",
+      "DE 101",
+      "MNGT 601"
+    ],
+    "slots": [
+      {
+        "courseCode": "DMET 502",
+        "courseName": "Computer Graphics",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H15",
+        "instructor": "Dr. Amr Goneid"
+      },
+      {
+        "courseCode": "DMET 502",
+        "courseName": "Computer Graphics",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C6.101",
+        "instructor": "Eng. Sara Mahmoud"
+      },
+      {
+        "courseCode": "DMET 502",
+        "courseName": "Computer Graphics",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C7.101 LAB",
+        "instructor": "Eng. Sara Mahmoud"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.201",
+        "instructor": "Eng. Ahmed Zaki"
+      },
+      {
+        "courseCode": "RPW 401",
+        "courseName": "Research Paper Writing",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H14",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C5.208",
+        "instructor": "Frau Heba Hassan"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      },
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H58",
+        "instructor": "Dr. Nadia Soliman"
+      }
+    ]
+  },
+  {
+    "studentEmail": "seif.amr@student.guc.edu.eg",
+    "status": "Ready for Student Review",
+    "courses": [
+      "CSEN 701",
+      "CSEN 702",
+      "CSEN 703",
+      "CSEN 704",
+      "DE 101",
+      "MNGT 601"
+    ],
+    "slots": [
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.201",
+        "instructor": "Eng. Ahmed Zaki"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H14",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.201",
+        "instructor": "Eng. Amr Khaled"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Mahmoud Khalil"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.201",
+        "instructor": "Eng. Omar Fathy"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
+      },
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H58",
+        "instructor": "Dr. Nadia Soliman"
+      }
+    ]
+  },
+  {
+    "studentEmail": "hesham.sameh@student.guc.edu.eg",
+    "status": "Processed",
+    "courses": [
+      "MNGT 601",
+      "CSEN 701",
+      "CSEN 702",
+      "CSEN 703",
+      "CSEN 704",
+      "RPW 401"
+    ],
+    "extraHoursCourses": [
+      "RPW 401"
+    ],
+    "slots": [
+      {
+        "courseCode": "MNGT 601",
+        "courseName": "Introduction to Management",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H58",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.201",
+        "instructor": "Eng. Ahmed Zaki"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H14",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.201",
+        "instructor": "Eng. Amr Khaled"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Mahmoud Khalil"
+      },
+      {
+        "courseCode": "CSEN 703",
+        "courseName": "Analysis and Design of Algorithms",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.201",
+        "instructor": "Eng. Omar Fathy"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "RPW 401",
+        "courseName": "Research Paper Writing",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H14",
+        "instructor": "Dr. Nadia Soliman"
+      }
+    ]
+  }
+]

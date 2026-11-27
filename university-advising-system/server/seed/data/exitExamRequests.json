@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "studentEmail": "marwan.tamer@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "courseCode": "ELCT 301",
+    "reason": "ELCT 301 has no offering in Winter 2026, Spring 2027 or Summer 2027, so it cannot be repeated before graduation.",
+    "status": "APPROVED",
+    "coordinatorResponse": "Approved. The course is not offered before graduation.",
+    "createdAt": "2026-11-08T09:00:00.000Z"
+  },
+  {
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "courseCode": "ELCT 301",
+    "reason": "The student cannot repeat ELCT 301.",
+    "status": "REJECTED",
+    "coordinatorResponse": "Rejected. Explain why the course cannot be placed in a term.",
+    "createdAt": "2026-11-06T09:00:00.000Z"
+  },
+  {
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "courseCode": "ELCT 301",
+    "reason": "ELCT 301 has no offering in Winter 2026, Spring 2027 or Summer 2027, so it cannot be repeated before graduation.",
+    "status": "PENDING",
+    "coordinatorResponse": "",
+    "createdAt": "2026-11-21T09:00:00.000Z"
+  },
+  {
+    "studentEmail": "seif.amr@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "courseCode": "ELCT 301",
+    "reason": "ELCT 301 has no offering in Winter 2026, Spring 2027 or Summer 2027, so it cannot be repeated before graduation.",
+    "status": "PENDING",
+    "coordinatorResponse": "",
+    "createdAt": "2026-11-23T09:00:00.000Z"
+  }
+]

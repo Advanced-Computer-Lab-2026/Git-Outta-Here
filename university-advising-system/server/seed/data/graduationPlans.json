@@ -1,1 +1,218 @@
-[]
+[
+  {
+    "studentEmail": "marwan.tamer@student.guc.edu.eg",
+    "advisorEmail": "mina.abdelmassih@guc.edu.eg",
+    "status": "ACCEPTED",
+    "totalRemainingCredits": 24,
+    "plannedTerms": [
+      {
+        "termName": "Spring 2027",
+        "termSeason": "SPRING",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "BACH801",
+            "creditHours": 8,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 1001",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 1003",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 16
+      },
+      {
+        "termName": "Summer 2027",
+        "termSeason": "SUMMER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 907",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 911",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 8
+      }
+    ],
+    "submittedAt": "2026-11-12T09:00:00.000Z",
+    "coordinatorResponse": "Accepted. The remaining requirements can be completed within one year.",
+    "decidedAt": "2026-11-15T11:00:00.000Z",
+    "decisionHistory": [
+      {
+        "decision": "ACCEPTED",
+        "note": "Accepted. The remaining requirements can be completed within one year.",
+        "decidedAt": "2026-11-15T11:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "studentEmail": "hesham.sameh@student.guc.edu.eg",
+    "advisorEmail": "youssef.elsherbiny@guc.edu.eg",
+    "status": "SUBMITTED",
+    "totalRemainingCredits": 38,
+    "plannedTerms": [
+      {
+        "termName": "Spring 2027",
+        "termSeason": "SPRING",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "BACH801",
+            "creditHours": 8,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 901",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 903",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "HUMA 1001",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "SEM 1000",
+            "creditHours": 2,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 22
+      },
+      {
+        "termName": "Summer 2027",
+        "termSeason": "SUMMER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 905",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 907",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 911",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 1005",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 16
+      }
+    ],
+    "submittedAt": "2026-11-22T10:30:00.000Z"
+  },
+  {
+    "studentEmail": "dina.hatem@student.guc.edu.eg",
+    "advisorEmail": "nourhan.ahmed@guc.edu.eg",
+    "status": "DRAFT",
+    "totalRemainingCredits": 44,
+    "plannedTerms": [
+      {
+        "termName": "Winter 2026",
+        "termSeason": "WINTER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "DMET 901",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "DMET 902",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "DMET 904",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "MNGT 601",
+            "creditHours": 2,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 907",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 909",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 22
+      },
+      {
+        "termName": "Spring 2027",
+        "termSeason": "SPRING",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "BACH801",
+            "creditHours": 8,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "SEM 1000",
+            "creditHours": 2,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "HUMA 1001",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 14
+      },
+      {
+        "termName": "Summer 2027",
+        "termSeason": "SUMMER",
+        "academicYear": "2026-2027",
+        "courses": [
+          {
+            "courseCode": "CSEN 905",
+            "creditHours": 4,
+            "isExitExam": false
+          },
+          {
+            "courseCode": "CSEN 1005",
+            "creditHours": 4,
+            "isExitExam": false
+          }
+        ],
+        "totalCredits": 8
+      }
+    ]
+  }
+]

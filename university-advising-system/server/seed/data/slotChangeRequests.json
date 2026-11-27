@@ -1,0 +1,80 @@
+[
+  {
+    "studentEmail": "omar.samy@student.guc.edu.eg",
+    "courseCode": "MATH 301",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Sunday",
+      "startTime": "10:00"
+    },
+    "status": "Pending",
+    "preferenceNote": "I would prefer a tutorial later in the week.",
+    "daysAgo": 2
+  },
+  {
+    "studentEmail": "omar.samy@student.guc.edu.eg",
+    "courseCode": "CSEN 301",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Sunday",
+      "startTime": "08:15"
+    },
+    "status": "Pending",
+    "preferenceNote": "The 08:15 tutorial is difficult for me to reach on time.",
+    "daysAgo": 1
+  },
+  {
+    "studentEmail": "nadine.karim@student.guc.edu.eg",
+    "courseCode": "DE 101",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Sunday",
+      "startTime": "13:45"
+    },
+    "status": "Pending",
+    "preferenceNote": "I would like a German tutorial on a different day.",
+    "daysAgo": 1
+  },
+  {
+    "studentEmail": "seif.amr@student.guc.edu.eg",
+    "courseCode": "CSEN 703",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Tuesday",
+      "startTime": "08:15"
+    },
+    "status": "Approved",
+    "preferenceNote": "The earlier Tuesday tutorial suits me better.",
+    "advisorResponse": "Approved. There is a free seat and no clash.",
+    "previousSlot": {
+      "day": "Tuesday",
+      "startTime": "10:00"
+    },
+    "daysAgo": 6
+  },
+  {
+    "studentEmail": "seif.amr@student.guc.edu.eg",
+    "courseCode": "CSEN 701",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Monday",
+      "startTime": "10:00"
+    },
+    "status": "Rejected",
+    "preferenceNote": "Can I move this tutorial to another time?",
+    "advisorResponse": "Rejected. Please keep your current tutorial group.",
+    "daysAgo": 5
+  },
+  {
+    "studentEmail": "seif.amr@student.guc.edu.eg",
+    "courseCode": "DE 101",
+    "componentType": "tutorial",
+    "slot": {
+      "day": "Saturday",
+      "startTime": "08:15"
+    },
+    "status": "Withdrawn",
+    "preferenceNote": "I would like to avoid Saturday mornings.",
+    "daysAgo": 4
+  }
+]
