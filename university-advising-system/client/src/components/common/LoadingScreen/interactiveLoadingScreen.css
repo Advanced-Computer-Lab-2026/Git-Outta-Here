@@ -109,7 +109,7 @@
 }
 
 .interactive-loader__skip-btn:hover:not(:disabled) {
-  background: #f8efd0;
+  background: #f4eddf;
 }
 
 .interactive-loader__skip-btn:disabled {
