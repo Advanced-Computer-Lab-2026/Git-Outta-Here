@@ -6,14 +6,14 @@ import { extraHoursService } from '../../services/extraHoursService';
 import { graduationService } from '../../services/graduationService';
 import { scheduleService } from '../../services/scheduleService';
 import { NotificationContext } from '../../context/NotificationContext';
-import DashboardHero, { NextClass, Row, componentName, upcomingClasses, useFitRows, useNow } from '../administrator/DashboardHero';
+import DashboardHero, { NextClass, Row, componentName, upcomingClasses, useFitRows, useNow, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
 // Advising student home, same design as the Coordinator dashboard (1366x768, no scrolling):
 //  1. welcome band with one sentence on where my schedule stands
 //  2. left: my classes — the one happening now or next, then what comes after
 //     (only once the schedule is Ready for Student Review or later; a draft is never shown, req 31)
-//  3. right: deadlines on one line under the title, then my term, my latest update and my requests waiting
+//  3. right: deadlines on one line under the title, then my term and my requests waiting
 // Details the Profile page already shows (advisor, semester, standing, status) are left out.
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -59,8 +59,10 @@ function scheduleSentence(status) {
 
 export default function AdvisingStudentDashboard({ profile }) {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `advising-student:${user?._id || user?.id || ''}`;
+  const [data, setData] = useState(() => recallDashboard(cacheKey));
+  const [loading, setLoading] = useState(() => !recallDashboard(cacheKey));
+  useRememberDashboard(cacheKey, data);
   const [attempt, setAttempt] = useState(0);
   const studentId = user?.studentId;
   const listBox = useRef(null);
@@ -68,7 +70,7 @@ export default function AdvisingStudentDashboard({ profile }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    if (!recallDashboard(cacheKey) || attempt > 0) setLoading(true);
     const needsId = (run) => (studentId ? run() : Promise.resolve(null));
     (async () => {
       const results = await Promise.allSettled([
@@ -118,7 +120,6 @@ export default function AdvisingStudentDashboard({ profile }) {
   const prefDate = preferences?.updatedAt || preferences?.submittedAt || preferences?.createdAt;
   // the newest notification, from the app's notification list (bell in the top bar)
   const notes = useContext(NotificationContext)?.notifications || [];
-  const latest = [...notes].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
   // classes per week and how many different courses they belong to
   const weekly = schedule?.slots?.length
     ? { classes: schedule.slots.length, courses: new Set(schedule.slots.map((x) => x.courseCode)).size }
@@ -202,24 +203,13 @@ export default function AdvisingStudentDashboard({ profile }) {
             </div>
           </header>
           {loading ? skeleton : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain">
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy">
               <div className="cd2-track">
                 <h3 className="cd2-track__title">My term</h3>
                 <ul className="cd2-zero cd2-zero--one">
                   <Row to="/student/registered-courses" label="Registered courses" value={registered ? `${registered.courses?.length || 0} courses, ${registered.totalCreditHours || 0} credit hours` : '—'} />
                   <Row to="/student/preferences" label="Scheduling preferences" value={preferences === undefined ? '—' : preferences ? (prefDate ? `Sent on ${shortDate(prefDate)}` : 'Sent') : 'Not sent yet'} />
                   <Row to="/student/graduation" label="Graduation plan" value={plan === undefined ? '—' : plan ? 'Accepted' : 'Not available yet'} />
-                  <Row to="/student/wallet" label="Wallet balance" value={typeof balance === 'number' ? `${balance.toLocaleString('en-US')} EGP` : '—'} />
-                  {/* a schedule can be downloaded only once it is Processed (visibility rule) */}
-                  <Row to="/student/schedule" label="Schedule file" value={norm(status) === 'processed' ? 'Ready to download' : 'After processing'} />
-                </ul>
-              </div>
-              <div className="cd2-track">
-                <h3 className="cd2-track__title">Latest update</h3>
-                <ul className="cd2-zero cd2-zero--one">
-                  {latest
-                    ? <Row to="/student/notifications" label={latest.title} value={shortDate(latest.createdAt)} />
-                    : <Row to="/student/notifications" label="New updates" count={0} />}
                 </ul>
               </div>
               <div className="cd2-track">

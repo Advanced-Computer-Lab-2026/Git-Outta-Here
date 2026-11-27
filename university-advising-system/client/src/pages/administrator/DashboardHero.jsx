@@ -43,7 +43,7 @@ export default function DashboardHero({ name, line, loading }) {
 }
 
 // One dashed row: a label on the left and a count badge or short text on the right; a link when `to` is given
-export function Row({ to, label, count, value, muted }) {
+export function Row({ to, label, count, value, muted, onClick }) {
   const zero = typeof count === 'number' && count === 0;
   const inner = (
     <>
@@ -54,7 +54,7 @@ export function Row({ to, label, count, value, muted }) {
     </>
   );
   const cls = `cd2-status${zero || muted ? ' is-zero' : ''}`;
-  return <li>{to ? <Link to={to} className={cls}>{inner}</Link> : <span className={cls}>{inner}</span>}</li>;
+  return <li>{to ? <Link to={to} className={cls} onClick={onClick}>{inner}</Link> : <span className={cls}>{inner}</span>}</li>;
 }
 
 // How many list rows fit under everything else in a panel without scrolling (follows the screen height).
@@ -160,5 +160,29 @@ export function NextClass({ item, now, to = '/student/schedule' }) {
       </span>
       {live && <span className="cd2-next__bar" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>}
     </Link>
+  );
+}
+
+// ---- Remembered dashboard data ----
+// Every dashboard call takes one to two seconds (the database is far away), so each dashboard keeps its last
+// loaded data in memory for this tab: coming back shows it at once and fresh data replaces it when it arrives.
+// Kept per signed-in user; failed loads are not kept. A page reload starts empty again.
+const remembered = new Map();
+export const recallDashboard = (key) => (key ? remembered.get(key) ?? null : null);
+export function useRememberDashboard(key, data) {
+  useEffect(() => {
+    if (key && data && !data.failed) remembered.set(key, data);
+  }, [key, data]);
+}
+
+// The arrow at the end of a list row that opens a page (decorative: the whole row is the link)
+export function GoArrow() {
+  return (
+    <span className="cd2-go" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        <path d="M5 12h14" />
+        <path d="M13 6l6 6-6 6" />
+      </svg>
+    </span>
   );
 }

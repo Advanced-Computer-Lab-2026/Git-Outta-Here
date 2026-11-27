@@ -10,6 +10,9 @@ export const extraHoursService = {
   getRequestById: async (id) => (await api.get(`/extra-hours/${id}`)).data,
   chooseSettlement: async (id, choice) => (await api.post(`/extra-hours/${id}/settlement-choice`, { choice })).data,
   payRequest: async (id, paymentData) => (await api.post(`/extra-hours/${id}/pay`, paymentData)).data,
+  // Req. 91 / 93: Stripe Checkout (test mode). createCheckout returns the Stripe page link; a new call retries.
+  createCheckout: async (id) => (await api.post(`/extra-hours/${id}/checkout`)).data,
+  confirmCheckout: async (sessionId) => (await api.get(`/extra-hours/checkout/${encodeURIComponent(sessionId)}/confirm`)).data,
   getFinancialRecords: async () => (await api.get('/extra-hours/financials')).data,
   cancelRequest: async (id, reason) => (await api.patch(`/extra-hours/${id}/cancel`, { reason })).data,
   // Req. 102: reverses a paid or deferred request; an approved one is cancelled in the same call (reason optional).

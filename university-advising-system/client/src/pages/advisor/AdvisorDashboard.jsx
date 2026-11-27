@@ -5,7 +5,7 @@ import { advisorService } from '../../services/advisorService';
 import adminService from '../../services/adminService';
 import { graduationService } from '../../services/graduationService';
 import { isReturned } from '../../utils/graduationFormat';
-import DashboardHero, { dayLine, Row, useFitRows } from '../administrator/DashboardHero';
+import DashboardHero, { GoArrow, dayLine, Row, useFitRows, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
 // Advisor home, same design as the Coordinator dashboard (1366x768, no scrolling):
@@ -39,14 +39,16 @@ function due(value, pastVerb = 'passed', futureVerb = 'on') {
 }
 export default function AdvisorDashboard() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `advisor:${user?._id || user?.id || ''}`;
+  const [data, setData] = useState(() => recallDashboard(cacheKey));
+  const [loading, setLoading] = useState(() => !recallDashboard(cacheKey));
+  useRememberDashboard(cacheKey, data);
   const [attempt, setAttempt] = useState(0);
   const listBox = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    if (!recallDashboard(cacheKey) || attempt > 0) setLoading(true);
     (async () => {
       const results = await Promise.allSettled([
         advisorService.getAdvisorStudents(),
@@ -132,7 +134,7 @@ export default function AdvisorDashboard() {
         <section className="ad-card cd2-panel" aria-labelledby="av2-status">
           <header className="cd2-panel__head cd2-panel__head--sub">
             <div>
-              <h2 id="av2-status" className="cd2-panel__title">My students by workflow status</h2>
+              <h2 id="av2-status" className="cd2-panel__title">My students</h2>
               {/* the deadlines on one quiet line under the title, as on the Coordinator dashboard */}
               {!loading && term && (
                 <p className="cd2-panel__sub">
@@ -144,7 +146,7 @@ export default function AdvisorDashboard() {
           {loading ? skeleton : !students ? (
             <p className="ad-empty">Could not load your students.</p>
           ) : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy">
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--oneline">
               <div className="cd2-track">
                 <h3 className="cd2-track__title">Advising students ({students.length})</h3>
                 <ul className="cd2-zero">
@@ -197,11 +199,12 @@ export default function AdvisorDashboard() {
                     {/* each row is the link, like the lists on the other dashboards */}
                     {waiting.slice(0, fit).map((s) => (
                       <li key={s._id}>
-                        <Link to={`/advisor/students/${s._id}`} className="cd2-req cd2-req--link">
+                        <Link to={`/advisor/students/${s._id}`} className="cd2-req cd2-req--link cd2-req--go">
                           <span className="cd2-req__main">
                             <span className="cd2-req__who">{s.user?.fullName || s.fullName || 'Student'}</span>
                             <span className="cd2-muted">{[statusOf(s), s.studentId, s.blockingStep && s.blockingStep !== 'None' ? s.blockingStep : null].filter(Boolean).join(', ')}</span>
                           </span>
+                          <GoArrow />
                         </Link>
                       </li>
                     ))}

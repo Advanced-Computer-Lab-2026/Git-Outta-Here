@@ -918,6 +918,40 @@ a.cd2-update:focus-visible { outline: 2px solid var(--ad-primary); outline-offse
 .cd2-scroll--roomy .cd2-track + .cd2-track,
 .cd2-scroll--roomy .cd2-oldest-wrap { margin-top: clamp(10px, 3.4vh, 30px); }
 .cd2-scroll--roomy .cd2-zero .cd2-status { min-height: clamp(26px, 5.8vh, 50px); }
+/* admin term card: three sections fit without a scrollbar; rows and gaps shrink with the screen height */
+.cd2-scroll--fit { overflow: hidden; }
+.cd2-scroll--fit .cd2-zero .cd2-status { min-height: clamp(24px, 5.2vh, 50px); }
+.cd2-scroll--fit .cd2-track__title { margin-bottom: clamp(2px, 0.8vh, 8px); }
+.cd2-scroll--fit .cd2-track + .cd2-track { margin-top: clamp(6px, 2.8vh, 26px); }
+/* coordinator status card: every status fits without a scrollbar; labels stay on one line and rows shrink with the screen height */
+.cd2-scroll--status { overflow: hidden; }
+.cd2-scroll--status .cd2-zero { column-gap: 24px; }
+.cd2-scroll--status .cd2-status { gap: 8px; }
+.cd2-scroll--status .cd2-status > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd2-scroll--status .cd2-zero--roomy .cd2-status { padding: 0; min-height: clamp(24px, 4.4vh, 42px); align-items: center; }
+.cd2-scroll--status .cd2-track + .cd2-track { margin-top: clamp(6px, 2vh, 20px); padding-top: clamp(6px, 1.6vh, 16px); }
+/* advisor status card: long status names stay on one line instead of wrapping into taller rows */
+.cd2-scroll--oneline .cd2-zero { column-gap: 24px; }
+.cd2-scroll--oneline .cd2-status { gap: 8px; }
+.cd2-scroll--oneline .cd2-status > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* admin double-booked list: the clash count sits in a badge on the right, like the count rows above it */
+.cd2-reqlist > li > .cd2-req--count { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+/* admin "Needs your attention": taller rows and a wider gap before Double-booked, shrinking on short screens */
+.cd2-scroll--spread .cd2-zero .cd2-status { min-height: clamp(28px, 6.6vh, 58px); }
+.cd2-scroll--spread > .cd2-zero + .cd2-oldest-wrap { margin-top: clamp(10px, 4vh, 36px); }
+/* "View all" beside a section title: the olive text link used for Clear All, underlined on hover */
+.cd2-viewall { color: var(--ad-primary, #6d5e0f); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.cd2-viewall:hover { text-decoration: underline; }
+.cd2-viewall:focus-visible { outline: 2px solid var(--ad-primary, #6d5e0f); outline-offset: 2px; border-radius: 6px; }
+/* admin "Needs your attention": two sections with roomy rows and a wide gap between them */
+.cd2-scroll--spread .cd2-track + .cd2-track { margin-top: clamp(12px, 5vh, 48px); }
+.cd2-scroll--spread .cd2-track__title { margin-bottom: clamp(4px, 1.6vh, 14px); }
+/* list rows that open a page: an arrow on the right instead of a button (grey 32px icon, beige and outlined on hover) */
+.cd2-reqlist > li > .cd2-req--go { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+.cd2-go { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid transparent; color: #7c7767; transition: background 120ms ease, border-color 120ms ease, color 120ms ease; }
+.cd2-req--go:hover .cd2-go { background: #faf3e5; border-color: #cdc6b4; color: #1e1b13; }
+/* the arrow lines up with the grey detail line (the second line of the row), not the middle of the row */
+.cd2-req--go .cd2-go { align-self: end; height: 20px; }
 @media (max-width: 1100px) {
   .cd2-panel__head--sub .cd2-panel__sub,
   .cd2-panel__title { white-space: normal; }

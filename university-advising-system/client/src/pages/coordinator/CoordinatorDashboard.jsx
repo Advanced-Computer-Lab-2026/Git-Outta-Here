@@ -6,7 +6,7 @@ import adminService from '../../services/adminService';
 import { graduationService } from '../../services/graduationService';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
-import DashboardHero from '../administrator/DashboardHero';
+import DashboardHero, { GoArrow, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
 // Coordinator dashboard (requirement 122):
@@ -60,8 +60,10 @@ const toRequest = (type) => (r) => ({
 
 export default function CoordinatorDashboard() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `coordinator:${user?._id || user?.id || ''}`;
+  const [data, setData] = useState(() => recallDashboard(cacheKey));
+  const [loading, setLoading] = useState(() => !recallDashboard(cacheKey));
+  useRememberDashboard(cacheKey, data);
   const [attempt, setAttempt] = useState(0);
 
   // how many "Waiting longest" rows fit in the requests panel without scrolling (follows the screen height)
@@ -91,7 +93,7 @@ export default function CoordinatorDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    if (!recallDashboard(cacheKey) || attempt > 0) setLoading(true);
     (async () => {
       const results = await Promise.allSettled([
         coordinatorService.getStudents(),
@@ -197,7 +199,7 @@ export default function CoordinatorDashboard() {
           <section className="ad-card cd2-panel" aria-labelledby="cd2-status">
             <header className="cd2-panel__head cd2-panel__head--sub">
               <div>
-                <h2 id="cd2-status" className="cd2-panel__title">Students by workflow status</h2>
+                <h2 id="cd2-status" className="cd2-panel__title">Students</h2>
                 {/* both deadlines on one quiet line under the title; they decide whether these students can still move */}
                 {!loading && term && (
                   <p className="cd2-panel__sub">
@@ -221,7 +223,7 @@ export default function CoordinatorDashboard() {
             {loading ? skeleton : !students ? (
               <p className="ad-empty">Could not load the students.</p>
             ) : (
-              <div className="cd2-scroll cd2-scroll--line">
+              <div className="cd2-scroll cd2-scroll--line cd2-scroll--status">
                 {tracks.map((track) => {
                   return (
                     <div key={track.type} className="cd2-track">
@@ -279,14 +281,17 @@ export default function CoordinatorDashboard() {
                       {oldest.map((r) => {
                         const days = Math.max(0, Math.floor((Date.now() - new Date(r.date)) / DAY));
                         return (
-                          <li key={r.id} className="cd2-req">
-                            <div className="cd2-req__main">
-                              <span className="cd2-req__who">{r.student}</span>
-                              <span className="cd2-muted">
-                                {[REQUEST_TYPES[r.type].one, r.studentId, `waiting ${days} ${days === 1 ? 'day' : 'days'}`].filter(Boolean).join(' · ')}
+                          <li key={r.id}>
+                            {/* the whole row opens the request's page; the arrow shows it goes somewhere */}
+                            <Link to={REQUEST_TYPES[r.type].to} className="cd2-req cd2-req--link cd2-req--go">
+                              <span className="cd2-req__main">
+                                <span className="cd2-req__who">{r.student}</span>
+                                <span className="cd2-muted">
+                                  {[REQUEST_TYPES[r.type].one, r.studentId, `waiting ${days} ${days === 1 ? 'day' : 'days'}`].filter(Boolean).join(' · ')}
+                                </span>
                               </span>
-                            </div>
-                            <Link to={REQUEST_TYPES[r.type].to} className="ad-btn ad-btn--small">Review</Link>
+                              <GoArrow />
+                            </Link>
                           </li>
                         );
                       })}

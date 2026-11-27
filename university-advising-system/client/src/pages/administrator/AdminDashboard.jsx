@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
 import { userService } from '../../services/userService';
 import { extraHoursService } from '../../services/extraHoursService';
 import { activitylogService } from '../../services/activitylogService';
-import DashboardHero, { dayLine, Row, useFitRows } from './DashboardHero';
+import DashboardHero, { dayLine, Row } from './DashboardHero';
 import './adminOverview.css';
 
 // Administrator home, same design as the Coordinator dashboard (1366x768, no scrolling):
@@ -30,41 +30,6 @@ function due(value, pastVerb = 'passed', futureVerb = 'on') {
   if (d.getTime() < Date.now() - DAY / 2) return <><span className="cd2-passed">{pastVerb}</span> {shortDate(value)}</>;
   return `${futureVerb} ${shortDate(value)}`;
 }
-// One row per instructor or room. A single clash shows its courses and time
-// ("CSEN 1005 & CSEN 605, Sun 15:45–17:15"); several show how many and which courses
-// ("4 clashes across CSEN 102, CSEN 301 and CSEN 1016", or "18 clashes in 5 courses" when there are more
-// than three courses, so the line stays on one row). The busiest come first.
-const listWords = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] || '');
-function groupConflicts(list) {
-  const groups = new Map();
-  list.forEach((c) => {
-    const p = parseConflict(c);
-    if (!groups.has(p.who)) groups.set(p.who, { title: p.who, clashes: [], courses: new Set() });
-    const g = groups.get(p.who);
-    g.clashes.push(p);
-    String(p.courses).split(/\s*&\s*/).filter(Boolean).forEach((code) => g.courses.add(code));
-  });
-  return [...groups.values()]
-    .sort((a, b) => b.clashes.length - a.clashes.length)
-    .map((g) => ({
-      key: g.title,
-      title: g.title,
-      detail: g.clashes.length === 1
-        ? [g.clashes[0].courses, g.clashes[0].time].filter(Boolean).join(', ')
-        : g.courses.size <= 3
-          ? `${g.clashes.length} clashes across ${listWords([...g.courses])}`
-          : `${g.clashes.length} clashes in ${g.courses.size} courses`
-    }));
-}
-
-// "Instructor Conflict: Dr. X double-booked between A & B (Monday 11:45–13:15)" -> parts
-const parseConflict = (text) => {
-  const m = String(text).match(/^\s*(\w+)\s+conflict:\s*(.+?)\s+double-booked\s+(?:between\s+(.+?)|in\s+(.+?))\s*\(([^)]*)\)\s*$/i);
-  if (!m) return { type: 'Conflict', who: text, courses: '', time: '' };
-  // "Saturday 11:45–13:15" -> "Sat 11:45–13:15" so the line fits on one row
-  const time = m[5].replace(/^(\w{3})\w*/, '$1');
-  return { type: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}`, who: m[2], courses: m[3] || m[4], time };
-};
 
 // ---- loading ----
 // the active term, or the first one when none is marked active (same rule as getCurrentTerm)
@@ -109,6 +74,17 @@ function writeCache(value) {
   }
 }
 
+// Opens Course Offerings filtered to one status. Sets the filter that page already remembers for the tab,
+// so the Offerings page itself needs no change.
+function openOfferings(status) {
+  try {
+    sessionStorage.setItem('listState:admin:offerings:publication', JSON.stringify(status));
+    sessionStorage.setItem('listState:admin:offerings:search', JSON.stringify(''));
+  } catch {
+    // storage blocked: the Offerings page opens with its usual filters
+  }
+}
+
 export default function AdminDashboard() {
   const { user } = useAuth();
   // Show the last numbers straight away (if this browser tab has seen them) while fresh ones load
@@ -116,7 +92,6 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(() => !readCache());
   const [offersLoading, setOffersLoading] = useState(() => !readCache());
   const [attempt, setAttempt] = useState(0);
-  const listBox = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,17 +133,12 @@ export default function AdminDashboard() {
   const conflicts = offerings ? [...new Set(offerings.flatMap((o) => (Array.isArray(o.conflicts) ? o.conflicts : [])))] : undefined;
   const drafts = offerings?.filter((o) => norm(o.publicationStatus || o.status) !== 'published');
   const payments = finance?.filter((r) => ['PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'].includes(r.settlementStatus));
-  const fit = useFitRows(listBox, [offersLoading, data], 6);
 
-  // the first few items to act on: conflicts first, otherwise the draft offerings
-  const showConflicts = (conflicts?.length || 0) > 0;
-  const items = showConflicts
-    ? groupConflicts(conflicts)
-    : (drafts || []).map((o) => ({
-        key: o._id,
-        title: `${o.course?.courseCode || 'Course'} ${o.course?.courseName || ''}`.trim(),
-        detail: [`${(o.slots || []).length} slots`, (o.instructors || []).join(', ')].filter(Boolean).join(' · ')
-      }));
+  // the offerings with the most clashes, each opening its own page
+  const worst = (offerings || [])
+    .filter((o) => Array.isArray(o.conflicts) && o.conflicts.length > 0)
+    .sort((x, y) => y.conflicts.length - x.conflicts.length)
+    .slice(0, 3);
 
   const skeleton = <div className="ad-skeletons">{[0, 1, 2, 3].map((i) => <span key={i} className="ad-skeleton" />)}</div>;
   const n = (arr) => (Array.isArray(arr) ? arr.length : undefined);
@@ -205,33 +175,30 @@ export default function AdminDashboard() {
           {offersLoading ? skeleton : !offerings ? (
             <p className="ad-empty">Could not load the offerings.</p>
           ) : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy" ref={listBox}>
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy cd2-scroll--oneline cd2-scroll--spread cd2-scroll--fit">
               {/* plain rows, two per row, under a heading, so both cards line up row for row */}
+              <div className="cd2-track">
               <h3 className="cd2-track__title">This term's offerings</h3>
+              {/* each row opens Course Offerings already filtered to the matching status */}
               <ul className="cd2-zero">
-                <Row to="/admin/offerings" label="Schedule conflicts" count={n(conflicts)} />
-                <Row to="/admin/offerings" label="Draft offerings" count={n(drafts)} />
+                <Row to="/admin/offerings" label="Schedule conflicts" count={n(conflicts)} onClick={() => openOfferings('conflict')} />
+                <Row to="/admin/offerings" label="Draft offerings" count={n(drafts)} onClick={() => openOfferings('draft')} />
               </ul>
-              {items.length > 0 && (
-                <div className={`cd2-oldest cd2-oldest-wrap${fit ? '' : ' is-hidden'}`}>
-                  <h3 className="cd2-track__title">{showConflicts ? 'Double-booked' : 'Not published yet'}</h3>
-                  {/* each row is the link, like the lists on the other dashboards */}
-                  <ul className="cd2-reqlist">
-                    {items.slice(0, fit).map((it) => (
-                      <li key={it.key}>
-                        <Link to="/admin/offerings" className="cd2-req cd2-req--link">
-                          <span className="cd2-req__main">
-                            <span className="cd2-req__who">{it.title}</span>
-                            <span className="cd2-muted">{it.detail}</span>
-                          </span>
-                        </Link>
-                      </li>
+              </div>
+              {worst.length > 0 && (
+                <div className="cd2-track">
+                  <h3 className="cd2-track__title">Most conflicts</h3>
+                  <ul className="cd2-zero cd2-zero--one">
+                    {worst.map((o) => (
+                      <Row
+                        key={o._id}
+                        to={`/admin/offerings/${o._id}`}
+                        label={`${o.course?.courseCode || 'Course'} ${o.course?.courseName || ''}`.trim()}
+                        count={o.conflicts.length}
+                      />
                     ))}
                   </ul>
                 </div>
-              )}
-              {items.length === 0 && (
-                <p className="cd2-muted cd2-allclear">Every offering is published and nothing is double-booked.</p>
               )}
             </div>
           )}
@@ -253,7 +220,7 @@ export default function AdminDashboard() {
             </div>
           </header>
           {loading ? skeleton : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy">
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy cd2-scroll--fit">
               {/* only the counts the admin acts on; totals that add up from others, inactive items
                   and the term dates (on the Academic Terms page) are left out */}
               <div className="cd2-track">

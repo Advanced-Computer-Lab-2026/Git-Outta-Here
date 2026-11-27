@@ -4,7 +4,7 @@ import adminService from '../../services/adminService';
 import { scheduleService } from '../../services/scheduleService';
 import { calendarService } from '../../services/calendarService';
 import { NotificationContext } from '../../context/NotificationContext';
-import DashboardHero, { NextClass, Row, componentName, dayLine, upcomingClasses, useFitRows, useNow } from '../administrator/DashboardHero';
+import DashboardHero, { NextClass, Row, componentName, dayLine, upcomingClasses, useFitRows, useNow, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
 // Normal student home, same design as the Coordinator dashboard (1366x768, no scrolling):
@@ -29,15 +29,17 @@ function due(value, pastVerb = 'passed', futureVerb = 'on') {
 
 export default function NormalStudentDashboard({ profile }) {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `normal-student:${user?._id || user?.id || ''}`;
+  const [data, setData] = useState(() => recallDashboard(cacheKey));
+  const [loading, setLoading] = useState(() => !recallDashboard(cacheKey));
+  useRememberDashboard(cacheKey, data);
   const [attempt, setAttempt] = useState(0);
   const studentId = user?.studentId;
   const listBox = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    if (!recallDashboard(cacheKey) || attempt > 0) setLoading(true);
     const needsId = (run) => (studentId ? run() : Promise.resolve(null));
     (async () => {
       const results = await Promise.allSettled([
@@ -78,7 +80,6 @@ export default function NormalStudentDashboard({ profile }) {
   const swapsOpen = Boolean(term?.scheduleSwapDeadline) && new Date(term.scheduleSwapDeadline).getTime() >= Date.now();
   // the newest notification, from the app's notification list (bell in the top bar)
   const notes = useContext(NotificationContext)?.notifications || [];
-  const latest = [...notes].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
   const group = schedule?.studyGroup ?? profile.studyGroup;
   const hasGroup = group != null && group !== '';
   const now = useNow();
@@ -173,24 +174,14 @@ export default function NormalStudentDashboard({ profile }) {
             </div>
           </header>
           {loading ? skeleton : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain">
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy">
               {/* a fixed set of rows (nothing grows with the data), same order as the advising student dashboard */}
               <div className="cd2-track">
                 <h3 className="cd2-track__title">My term</h3>
                 <ul className="cd2-zero cd2-zero--one">
                   <Row to="/student/registered-courses" label="Registered courses" value={registered ? `${registered.courses?.length || 0} courses, ${registered.totalCreditHours || 0} credit hours` : '—'} />
                   <Row to="/student/schedule" label="Days with no classes" value={freeDays} />
-                  {/* a normal student sees only a processed schedule, which can be downloaded */}
-                  <Row to="/student/schedule" label="Schedule file" value={schedule ? 'Ready to download' : 'After your group is assigned'} />
                   <Row to="/student/calendar" label="Calendar sync" value={calendar === undefined ? '—' : calendar?.connected ? 'Connected' : 'Not connected'} />
-                </ul>
-              </div>
-              <div className="cd2-track">
-                <h3 className="cd2-track__title">Latest update</h3>
-                <ul className="cd2-zero cd2-zero--one">
-                  {latest
-                    ? <Row to="/student/notifications" label={latest.title} value={shortDate(latest.createdAt)} />
-                    : <Row to="/student/notifications" label="New updates" count={0} />}
                 </ul>
               </div>
               <div className="cd2-track">

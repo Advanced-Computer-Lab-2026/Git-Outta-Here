@@ -1961,3 +1961,143 @@ exports.getMySettlementHistory = async (req, res, next) => {
     next(err);
   }
 };
+
+// ==========================================
+// Req. 91 / 93 — Pay with a real third-party gateway: Stripe Checkout in test mode (sandbox).
+// The student pays on Stripe's own hosted page, so this server never sees a card number or CVC.
+// Only the last four digits and the card brand come back from Stripe and are stored.
+// The secret key lives in server/.env as STRIPE_SECRET_KEY (never committed).
+// ==========================================
+const getStripe = () => {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return null;
+  // eslint-disable-next-line global-require
+  return require('stripe')(key);
+};
+
+// Shared checks before taking a payment: the student owns the request, it is approved, and it is not settled yet
+async function loadPayableRequest(req, id) {
+  const student = await Student.findOne({ user: req.user.id });
+  if (!student) return { error: ['Student profile not found', 404] };
+  const request = await ExtraHoursRequest.findById(id);
+  if (!request) return { error: ['Extra-hours request not found', 404] };
+  if (request.student.toString() !== student._id.toString()) return { error: ['Forbidden: You do not own this request', 403] };
+  if (request.status !== 'APPROVED') return { error: ['Request is not approved for payment', 400] };
+  if (request.settlementStatus === 'Paid') return { error: ['This request has already been paid and settled', 400] };
+  if (request.settlementStatus === 'Deferred to Next Installment') {
+    return { error: ['This request was deferred to your next installment, so it cannot also be paid now', 400] };
+  }
+  return { student, request };
+}
+
+// POST /api/extra-hours/:id/checkout — create a Stripe Checkout page for the approved amount (Req. 91)
+// Calling it again after a failed or cancelled attempt simply opens a new page (Req. 93 retry).
+exports.createCheckoutSession = async (req, res, next) => {
+  try {
+    const stripe = getStripe();
+    if (!stripe) return errorResponse(res, 'The payment gateway is not configured on the server.', 503);
+
+    const { error, request } = await loadPayableRequest(req, req.params.id);
+    if (error) return errorResponse(res, error[0], error[1]);
+
+    const totalCost = request.itemizedCost.totalCost;
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: 'egp',
+          unit_amount: Math.round(totalCost * 100),
+          product_data: { name: `Extra credit hours (${request.requestedCreditHours} hours)` }
+        }
+      }],
+      metadata: { requestId: String(request._id) },
+      success_url: `${clientUrl}/student/transactions?stripe_session={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${clientUrl}/student/awaiting-payments/${request._id}?step=pay&stripe_cancelled=1`
+    });
+
+    return successResponse(res, { url: session.url, sessionId: session.id }, 'Stripe checkout page created.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/extra-hours/checkout/:sessionId/confirm — called when Stripe sends the student back.
+// Asks Stripe whether the payment went through; only then records it and activates the hours.
+// Safe to call twice: a session that was already recorded returns the same payment.
+exports.confirmCheckoutSession = async (req, res, next) => {
+  try {
+    const stripe = getStripe();
+    if (!stripe) return errorResponse(res, 'The payment gateway is not configured on the server.', 503);
+
+    const session = await stripe.checkout.sessions.retrieve(req.params.sessionId, {
+      expand: ['payment_intent.latest_charge']
+    });
+    const requestId = session?.metadata?.requestId;
+    if (!requestId) return errorResponse(res, 'This payment session is not linked to an extra-hours request.', 400);
+
+    // already recorded (page refreshed): return it instead of paying twice
+    const existing = await Payment.findOne({ 'gatewayMetadata.checkoutSessionId': session.id });
+    if (existing) {
+      const request = await ExtraHoursRequest.findById(requestId);
+      return successResponse(res, { payment: existing, request }, 'Payment already confirmed.');
+    }
+
+    const { error, student, request } = await loadPayableRequest(req, requestId);
+    if (error) return errorResponse(res, error[0], error[1]);
+
+    if (session.payment_status !== 'paid') {
+      return errorResponse(res, 'The payment was not completed. No charge was made. You can try again.', 402);
+    }
+
+    const charge = session.payment_intent && session.payment_intent.latest_charge;
+    const card = charge && charge.payment_method_details && charge.payment_method_details.card;
+    const last4 = card ? card.last4 : undefined;
+    const brand = card ? `${card.brand.charAt(0).toUpperCase()}${card.brand.slice(1)} (Stripe test)` : 'Card (Stripe test)';
+    const totalCost = request.itemizedCost.totalCost;
+    const paidAt = new Date();
+
+    const payment = await Payment.create({
+      student: student._id,
+      extraHoursRequest: request._id,
+      amount: totalCost,
+      currency: 'EGP',
+      paymentMethod: 'GATEWAY',
+      transactionReference: (session.payment_intent && session.payment_intent.id) || session.id,
+      status: 'COMPLETED',
+      gatewayMetadata: {
+        sandbox: !session.livemode,
+        provider: 'Stripe (test mode)',
+        checkoutSessionId: session.id,
+        cardLast4: last4,
+        cardBrand: brand,
+        authorizedAt: paidAt
+      },
+      paidAt
+    });
+
+    request.settlementOption = 'GATEWAY';
+    request.settlementStatus = 'Paid';
+    request.isApplied = true;
+    request.appliedAt = paidAt;
+    await request.save();
+
+    // Apply approved hours and courses upon successful payment (schedule status is not changed here)
+    student.blockingStep = 'None';
+    student.approvedExtraHours = (student.approvedExtraHours || 0) + request.requestedCreditHours;
+    await student.save();
+    await advisingService.refreshWorkflowStatus(student);
+    await addPaidCoursesToDraft(request, student);
+
+    // Req. 117 — payment confirmation (gateway). Only the last four digits are stored.
+    await notificationService.notifyStudent(
+      student,
+      notificationTemplates.paymentCompleted({ amount: totalCost, method: 'GATEWAY', last4 })
+    );
+
+    return successResponse(res, { payment, request }, 'Payment received through Stripe. Approved hours are now active.');
+  } catch (err) {
+    next(err);
+  }
+};
