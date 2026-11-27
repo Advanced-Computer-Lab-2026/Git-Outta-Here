@@ -75,6 +75,37 @@ export default function TransactionsPage() {
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [downloadError, setDownloadError] = useState('');
+  const stripeSession = searchParams.get('stripe_session');
+  const [confirmingStripe, setConfirmingStripe] = useState(Boolean(stripeSession));
+  const [stripeError, setStripeError] = useState('');
+
+  // Back from Stripe after a successful card payment (Req. 91): confirm with Stripe, reload data, then open Receipt Details.
+  useEffect(() => {
+    if (authLoading || !stripeSession) return;
+    let cancelled = false;
+    setConfirmingStripe(true);
+    setStripeError('');
+    (async () => {
+      try {
+        const res = await extraHoursService.confirmCheckout(stripeSession);
+        if (cancelled) return;
+        const settledReqId = res.data?.request?._id;
+        await reload();
+        if (cancelled) return;
+        navigate(`${location.pathname}?tab=transactions`, { replace: true, state: null });
+        if (settledReqId) navigate(`/student/transactions/receipts/${settledReqId}`);
+      } catch (err) {
+        if (!cancelled) {
+          setStripeError(err.response?.data?.message || 'Could not confirm the card payment with Stripe.');
+          navigate(`${location.pathname}?tab=awaiting`, { replace: true, state: null });
+        }
+      } finally {
+        if (!cancelled) setConfirmingStripe(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stripeSession, authLoading]);
 
   // Coming back from a successful settlement: once the records are loaded, switch to the tab that holds the new
   // document (Deferred for a deferral, Transactions for a payment) and open it.
@@ -330,15 +361,17 @@ export default function TransactionsPage() {
     { key: 'actions', title: 'Actions', nowrap: true, width: '16%', render: (_, row) => renderActions(row) },
   ];
 
-  const emptyMessage = loading
-    ? 'Loading…'
-    : hasFilters
-      ? 'No records match the current filters.'
-      : tab === 'awaiting'
-        ? 'No extra-hours fees to pay or defer.'
-        : tab === 'transactions'
-          ? 'No payments or refunds yet. Wallet payments, card payments and refunds appear here.'
-          : 'No deferred fees. A fee you defer to your next installment appears here with its confirmation.';
+  const emptyMessage = confirmingStripe
+    ? 'Confirming your Stripe payment…'
+    : loading
+      ? 'Loading…'
+      : hasFilters
+        ? 'No records match the current filters.'
+        : tab === 'awaiting'
+          ? 'No extra-hours fees to pay or defer.'
+          : tab === 'transactions'
+            ? 'No payments or refunds yet. Wallet payments, card payments and refunds appear here.'
+            : 'No deferred fees. A fee you defer to your next installment appears here with its confirmation.';
 
   const searchPlaceholder = {
     awaiting: 'Search by request ID, e.g. REQ-000313',
@@ -348,9 +381,9 @@ export default function TransactionsPage() {
 
   return (
     <section className="acct-page wallet-page">
-      {(error || downloadError) && (
+      {(error || downloadError || stripeError) && (
         <div className="wallet-error" role="alert">
-          <span>{error || downloadError}</span>
+          <span>{error || downloadError || stripeError}</span>
           {error && (
             <button type="button" className="wallet-btn wallet-btn--outline wallet-btn--sm" onClick={reload}>Try again</button>
           )}

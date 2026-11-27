@@ -512,3 +512,10 @@
 .payment__line--total {
   margin-top: auto;
 }
+
+.payment__gateway-note {
+  margin: 0 4px 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #7c7767;
+}

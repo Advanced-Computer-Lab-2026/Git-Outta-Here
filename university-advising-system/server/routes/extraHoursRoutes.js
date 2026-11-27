@@ -43,6 +43,10 @@ router.post('/:id/settlement-choice', auth, role(['STUDENT']), controller.choose
 // Req. 91: Pay approved extra-hours amount now (Advising Student: Wallet or Sandbox Gateway)
 router.post('/:id/pay', auth, role(['STUDENT']), controller.payRequest);
 
+// Req. 91 / 93: Pay through Stripe Checkout (third-party gateway, test mode); retry = create a new session
+router.post('/:id/checkout', auth, role(['STUDENT']), controller.createCheckoutSession);
+router.get('/checkout/:sessionId/confirm', auth, role(['STUDENT']), controller.confirmCheckoutSession);
+
 // Req. 94: View & download payment receipt or deferred-payment confirmation (Advising Student, Advisor, Coordinator, Admin)
 router.get('/:id/document', auth, controller.getSettlementDocument);
 router.get('/:id/document/pdf', auth, controller.downloadSettlementDocumentPDF);

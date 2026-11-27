@@ -10,31 +10,6 @@ import './extraHoursShared.css';
 import './Payment.css';
 const FONT = 'Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
-// Req. 91: the same expiry and CVV rules the server applies, so the student sees the problem before paying.
-// Returns an error message, or null when the value is valid.
-function expiryError(value) {
-  const match = /^(\d{2})\/(\d{2})$/.exec(value.trim());
-  if (!match) return 'Enter the expiry date as MM/YY.';
-  const month = Number(match[1]);
-  const year = 2000 + Number(match[2]);
-  if (month < 1 || month > 12) return 'The month must be between 01 and 12.';
-  const now = new Date();
-  if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
-    return 'This card has expired.';
-  }
-  return null;
-}
-
-function cvvError(value) {
-  return /^\d{3}$/.test(value.trim()) ? null : 'Enter the 3-digit CVV.';
-}
-
-// Keeps digits only and adds the slash after the month as the student types (e.g. "1228" becomes "12/28").
-function formatExpiry(raw) {
-  const digits = raw.replace(/\D/g, '').slice(0, 4);
-  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-}
-
 export default function Payment({
   request,
   walletBalance = 0,
@@ -48,16 +23,21 @@ export default function Payment({
   // without a parent handler the step is kept here.
   step: stepProp,
   onStepChange,
+  stripeCancelled = false,
 }) {
   const totalCost = request?.itemizedCost?.totalCost || 0;
   const isWalletSufficient = walletBalance >= totalCost;
   const shortfall = totalCost - walletBalance;
   const lines = courseLines(request);
 
-  // Nothing is chosen when the page opens. settleChoice is 'INSTALLMENT' or 'NOW'; selectedMethod is the method
-  // sent to the server ('INSTALLMENT', 'WALLET' or 'GATEWAY'), picked on the second screen for a payment.
-  const [settleChoice, setSettleChoice] = useState(persistedCardData?.settleChoice || null);
-  const [selectedMethod, setSelectedMethod] = useState(persistedCardData?.selectedMethod || null);
+  // Nothing is chosen when the page opens (unless returning from a cancelled Stripe Checkout).
+  // settleChoice is 'INSTALLMENT' or 'NOW'; selectedMethod is 'INSTALLMENT', 'WALLET' or 'GATEWAY'.
+  const [settleChoice, setSettleChoice] = useState(
+    stripeCancelled ? 'NOW' : (persistedCardData?.settleChoice || null)
+  );
+  const [selectedMethod, setSelectedMethod] = useState(
+    stripeCancelled ? 'GATEWAY' : (persistedCardData?.selectedMethod || null)
+  );
   const [localStep, setLocalStep] = useState('settle');
   // The payment screen needs "Pay now" chosen first, so a reload or a direct link lands on the first screen.
   const step = (stepProp || localStep) === 'pay' && settleChoice === 'NOW' ? 'pay' : 'settle';
@@ -65,15 +45,11 @@ export default function Payment({
     if (onStepChange) onStepChange(next);
     else setLocalStep(next);
   };
-  const [cardholderName, setCardholderName] = useState(persistedCardData?.cardholderName || '');
-  const [cardNumber, setCardNumber] = useState(persistedCardData?.cardNumber || '');
-  const [expiry, setExpiry] = useState(persistedCardData?.expiry || '');
-  const [cvv, setCvv] = useState(persistedCardData?.cvv || '');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(
+    stripeCancelled ? 'You cancelled the card payment on Stripe.' : null
+  );
   const [successData, setSuccessData] = useState(null);
-  // Field errors show once the student leaves the field (or presses Pay now), not on every keystroke
-  const [touched, setTouched] = useState({ expiry: false, cvv: false });
   const [askDeferral, setAskDeferral] = useState(false);
 
   const termName = request?.term?.name || 'Winter 2026';
@@ -89,16 +65,6 @@ export default function Payment({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-
-  const updateCardField = (field, val) => {
-    if (field === 'cardNumber') setCardNumber(val);
-    if (field === 'cardholderName') setCardholderName(val);
-    if (field === 'expiry') setExpiry(val);
-    if (field === 'cvv') setCvv(val);
-    if (onCardDataChange) {
-      onCardDataChange((prev) => ({ ...prev, [field]: val }));
-    }
-  };
 
   const handleSelectMethod = (method) => {
     setSelectedMethod(method);
@@ -132,32 +98,20 @@ export default function Payment({
           method: 'Next University Installment'
         });
         if (onSettlementComplete) onSettlementComplete(res.data);
+      } else if (selectedMethod === 'GATEWAY') {
+        // Req. 91 / 93: card payments happen on Stripe's hosted Checkout page (test mode); Stripe redirects back.
+        const res = await extraHoursService.createCheckout(request._id);
+        const url = res.data?.url;
+        if (!url) throw new Error('Could not open the Stripe payment page.');
+        window.location.assign(url);
+        return;
       } else {
-        const payload = { paymentMethod: selectedMethod };
-        if (selectedMethod === 'GATEWAY') {
-          const cleanCard = cardNumber.replace(/\s+/g, '');
-          if (!cleanCard) {
-            setError('Please enter a card number to proceed with payment.');
-            setLoading(false);
-            return;
-          }
-          if (expiryError(expiry) || cvvError(cvv)) {
-            setTouched({ expiry: true, cvv: true });
-            setLoading(false);
-            return;
-          }
-          payload.testCardNumber = cleanCard;
-          payload.expiry = expiry.trim();
-          payload.cvv = cvv.trim();
-          payload.cardLast4 = cleanCard.slice(-4) || '4242';
-          payload.cardBrand = cleanCard.startsWith('4') ? 'Visa (Stripe Test)' : 'Mastercard (Stripe Test)';
-        }
-        const res = await extraHoursService.payRequest(request._id, payload);
+        const res = await extraHoursService.payRequest(request._id, { paymentMethod: selectedMethod });
         setSuccessData({
           type: 'PAID',
           reference: res.data?.payment?.transactionReference || 'PAY-CONFIRMED',
           // The last four digits appear only on the receipt PDF.
-          method: selectedMethod === 'WALLET' ? 'Wallet' : 'Card'
+          method: 'Wallet'
         });
         if (onSettlementComplete) onSettlementComplete(res.data);
       }
@@ -194,10 +148,7 @@ export default function Payment({
 
   const cannotPay =
     !selectedMethod ||
-    (selectedMethod === 'WALLET' && !isWalletSufficient) ||
-    (selectedMethod === 'GATEWAY' && (!cardNumber.trim() || !!expiryError(expiry) || !!cvvError(cvv)));
-  const expiryMessage = touched.expiry ? expiryError(expiry) : null;
-  const cvvMessage = touched.cvv ? cvvError(cvv) : null;
+    (selectedMethod === 'WALLET' && !isWalletSufficient);
 
   const radioOption = ({ name, checked, onSelect, title, hint, side }) => (
     <div onClick={onSelect} className={`payment__option${checked ? ' is-selected' : ''}`}>
@@ -248,7 +199,7 @@ export default function Payment({
         onClick={handleConfirm}
         disabled={loading || cannotPay}
         className="slot-request__btn slot-request__btn--primary">
-        {loading ? 'Processing...' : 'Pay'}
+        {loading ? 'Processing...' : selectedMethod === 'GATEWAY' ? 'Continue to Stripe' : 'Pay'}
       </button>
     </div>
   );
@@ -305,45 +256,9 @@ export default function Payment({
               })}
 
               {selectedMethod === 'GATEWAY' && (
-                <div className="payment__div-14">
-                  {/* Two rows of two: name and number, then expiry and CVV (one column on a phone). */}
-                  <div className="payment__div-15">
-                  <div>
-                    <label className="payment__field-label" htmlFor="eh-cardholder">Cardholder name</label>
-                    <input id="eh-cardholder" type="text" autoComplete="off" value={cardholderName} onChange={(e) => updateCardField('cardholderName', e.target.value)} placeholder="e.g., Lina Hassan" className="payment__field-input"/>
-                  </div>
-                  <div>
-                    <label className="payment__field-label" htmlFor="eh-cardnumber">Card number</label>
-                    <input id="eh-cardnumber" type="text" inputMode="numeric" autoComplete="off" value={cardNumber} onChange={(e) => { updateCardField('cardNumber', e.target.value); setError(null); }} placeholder="e.g., 4242 4242 4242 4242" className="payment__field-input" />
-                  </div>
-                  </div>
-                  <div className="payment__div-15">
-                    <div>
-                      <label className="payment__field-label" htmlFor="eh-expiry">Expiry</label>
-                      <input
-                        id="eh-expiry" type="text" inputMode="numeric" autoComplete="off" value={expiry}
-                        onChange={(e) => { updateCardField('expiry', formatExpiry(e.target.value)); setError(null); }}
-                        onBlur={() => setTouched((t) => ({ ...t, expiry: true }))}
-                        placeholder="e.g., 08/28" maxLength={5}
-                        aria-invalid={!!expiryMessage} aria-describedby={expiryMessage ? 'eh-expiry-error' : undefined}
-                        className={`payment__field-input${expiryMessage ? ' is-invalid' : ''}`}
-                      />
-                      {expiryMessage && <p id="eh-expiry-error" className="payment__field-error">{expiryMessage}</p>}
-                    </div>
-                    <div>
-                      <label className="payment__field-label" htmlFor="eh-cvv">CVV</label>
-                      <input
-                        id="eh-cvv" type="password" inputMode="numeric" autoComplete="off" value={cvv}
-                        onChange={(e) => { updateCardField('cvv', e.target.value.replace(/\D/g, '').slice(0, 3)); setError(null); }}
-                        onBlur={() => setTouched((t) => ({ ...t, cvv: true }))}
-                        placeholder="e.g., 123" maxLength={3}
-                        aria-invalid={!!cvvMessage} aria-describedby={cvvMessage ? 'eh-cvv-error' : undefined}
-                        className={`payment__field-input${cvvMessage ? ' is-invalid' : ''}`}
-                      />
-                      {cvvMessage && <p id="eh-cvv-error" className="payment__field-error">{cvvMessage}</p>}
-                    </div>
-                  </div>
-                </div>
+                <p className="payment__gateway-note">
+                  Card numbers and CVCs are entered on Stripe, never on this site, and are never stored.
+                </p>
               )}
             </div>
 
