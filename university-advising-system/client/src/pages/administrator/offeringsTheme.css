@@ -413,27 +413,6 @@
   gap: 12px;
 }
 
-.admin-offerings__duplicate-modal .admin-offerings__dup-stat {
-  border-color: #cdc6b4;
-  background: #ffffff;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-stat strong {
-  color: #1e1b13;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-stat span {
-  color: #7c7767;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-stat.is-success strong {
-  color: var(--color-status-active);
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-stat.is-danger strong {
-  color: #93000a;
-}
-
 .admin-offerings__duplicate-modal .admin-offerings__dup-section h4 {
   color: #7c7767;
 }

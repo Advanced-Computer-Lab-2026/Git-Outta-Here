@@ -802,7 +802,7 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Amr Goneid"
   },
   {
@@ -815,7 +815,7 @@
     "endTime": "13:15",
     "room": "H15",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Amr Goneid"
   },
   {
@@ -828,7 +828,7 @@
     "endTime": "09:45",
     "room": "C6.101",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Sara Mahmoud"
   },
   {
@@ -841,7 +841,7 @@
     "endTime": "09:45",
     "room": "C6.102",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Eng. Sara Mahmoud"
   },
   {
@@ -854,7 +854,7 @@
     "endTime": "09:45",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Sara Mahmoud"
   },
   {
@@ -867,7 +867,7 @@
     "endTime": "11:30",
     "room": "C7.101 LAB",
     "maxCapacity": 20,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Eng. Sara Mahmoud"
   },
   {
@@ -2755,7 +2755,7 @@
     "endTime": "11:30",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -2768,7 +2768,7 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -2782,7 +2782,7 @@
     "endTime": "11:30",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Ahmed Zaki"
   },
   {
@@ -2795,7 +2795,7 @@
     "endTime": "13:15",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -2808,7 +2808,7 @@
     "endTime": "09:45",
     "room": "H2",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -2821,7 +2821,7 @@
     "endTime": "09:45",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -2835,7 +2835,7 @@
     "endTime": "09:45",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Mahmoud Khalil"
   },
   {
@@ -2849,7 +2849,7 @@
     "endTime": "09:45",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Omar Fathy"
   },
   {
@@ -2862,7 +2862,7 @@
     "endTime": "11:30",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Mahmoud Khalil"
   },
   {
@@ -2875,7 +2875,7 @@
     "endTime": "11:30",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Mahmoud Khalil"
   },
   {
@@ -2889,7 +2889,7 @@
     "endTime": "13:15",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Hany Mostafa"
   },
   {
@@ -2902,7 +2902,7 @@
     "endTime": "09:45",
     "room": "H2",
     "maxCapacity": 250,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Dr. Hany Mostafa"
   },
   {
@@ -2916,7 +2916,7 @@
     "endTime": "13:15",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Amr Khaled"
   },
   {
@@ -2929,7 +2929,7 @@
     "endTime": "17:15",
     "room": "H14",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Hany Mostafa"
   },
   {
@@ -2942,7 +2942,7 @@
     "endTime": "09:45",
     "room": "H2",
     "maxCapacity": 250,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Hany Mostafa"
   },
   {
@@ -2955,7 +2955,7 @@
     "endTime": "11:30",
     "room": "C5.201",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Hany Mostafa"
   },
   {
@@ -2969,7 +2969,7 @@
     "endTime": "11:30",
     "room": "C7.202 LAB",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Mohamed Nour"
   },
   {
@@ -2982,7 +2982,7 @@
     "endTime": "11:30",
     "room": "C7.202 LAB",
     "maxCapacity": 30,
-    "assignedCount": 2,
+    "assignedCount": 1,
     "instructor": "Eng. Mohamed Nour"
   },
   {
@@ -2995,7 +2995,7 @@
     "endTime": "09:45",
     "room": "C7.202 LAB",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {
@@ -3008,7 +3008,7 @@
     "endTime": "09:45",
     "room": "C7.202 LAB",
     "maxCapacity": 30,
-    "assignedCount": 0,
+    "assignedCount": 1,
     "instructor": "Dr. Sherif Abdelhamid"
   },
   {

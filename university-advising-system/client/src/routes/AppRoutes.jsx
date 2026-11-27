@@ -32,6 +32,7 @@ import ReceiptDetailsPage from '../pages/student/wallet/ReceiptDetailsPage';
 import StudentLayout from '../components/student/StudentLayout';
 import StudentSwaps from '../pages/student/StudentSwaps';
 import StudentRequestSwap from '../pages/student/StudentRequestSwap';
+import StudentSwapRequestSchedule from '../pages/student/StudentSwapRequestSchedule';
 import StudentRegisteredCourses from '../pages/student/StudentRegisteredCourses';
 import StudentRegisteredCourseSlots from '../pages/student/StudentRegisteredCourseSlots';
 
@@ -119,6 +120,7 @@ export default function AppRoutes() {
           <Route path="/student/slot-changes/:requestId" element={<StudentLayout><StudentSlotChangeDetailsPage /></StudentLayout>} />
           <Route path="/student/swaps" element={<StudentLayout><StudentSwaps /></StudentLayout>} />
           <Route path="/student/swaps/request" element={<StudentLayout><StudentRequestSwap /></StudentLayout>} />
+          <Route path="/student/swaps/eligible/:requestId" element={<StudentLayout><StudentSwapRequestSchedule /></StudentLayout>} />
           <Route path="/student/registered-courses" element={<StudentLayout><StudentRegisteredCourses /></StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode" element={<StudentLayout><StudentRegisteredCourseSlots /></StudentLayout>} />
           <Route path="/student/registered-courses/:courseCode/slots" element={<StudentLayout><StudentRegisteredCourseSlots /></StudentLayout>} />

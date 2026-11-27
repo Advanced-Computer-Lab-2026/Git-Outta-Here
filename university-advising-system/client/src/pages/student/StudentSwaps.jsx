@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
@@ -48,7 +48,10 @@ export default function StudentSwaps() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const [tab, setTab] = useState('mine');
+  // The tab is kept in the URL (?tab=eligible), so Back from a request's schedule page returns to Eligible Requests.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'eligible' ? 'eligible' : 'mine';
+  const setTab = (key) => setSearchParams(key === 'eligible' ? { tab: 'eligible' } : {}, { replace: true });
   const [toWithdraw, setToWithdraw] = useState(null);
   const [toComplete, setToComplete] = useState(null);
 
@@ -248,6 +251,8 @@ export default function StudentSwaps() {
             columns={eligibleColumns}
             data={eligibleRows}
             keyField="_id"
+            onRowClick={(row) => navigate(`/student/swaps/eligible/${row._id}`)}
+            rowTitle="View this request's schedule"
             className="coordinator-advisors__table template-list__table"
             emptyMessage="No student is waiting to swap into your group. Requests for your group appear here as they are made."
           />

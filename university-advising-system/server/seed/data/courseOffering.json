@@ -1010,21 +1010,13 @@
   },
   {
     "_id": "6abfc003c872370a0ea10004",
-    "courseCode": "CSEN 906",
+    "courseCode": "CSEN 909",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
       "Dr. Karim Zaki",
       "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
-      {
-        "major": "CS",
-        "semester": 9
-      },
-      {
-        "major": "CS",
-        "semester": 10
-      },
       {
         "major": "DMET",
         "semester": 9

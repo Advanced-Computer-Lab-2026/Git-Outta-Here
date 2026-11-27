@@ -538,8 +538,8 @@ export default function OfferingsPage() {
   const openDuplicate = () => {
     setDuplicateError('');
     setDuplicateResults(null);
-    setSourceTermId(currentTerm?._id || ''); // copy from the term on screen by default
-    setTargetTermId(''); // the target is always chosen
+    setSourceTermId(''); // the source is always chosen
+    setTargetTermId(currentTerm?._id || ''); // the target is the term selected in the filter
     setIsDuplicateModalOpen(true);
   };
   const termOptions = terms.map((t) => ({ label: `${t.name}${t.status === 'ACTIVE' ? ' (Active)' : ''}`, value: t._id }));
@@ -713,28 +713,13 @@ export default function OfferingsPage() {
               ? 'Duplication Results'
               : (terms.find((t) => t._id === targetTermId) ? `Duplicate Offerings into ${terms.find((t) => t._id === targetTermId).name}` : 'Duplicate Offerings')
           }
-          className="admin-offerings__duplicate-modal"
+          className={`admin-offerings__duplicate-modal${duplicateResults ? '' : ' is-form'}`}
         >
           {duplicateResults ? (
             <div className="admin-offerings__dup-results">
-              <div className="admin-offerings__dup-summary">
-                <div className="admin-offerings__dup-stat is-success">
-                  <strong>{duplicateResults.created?.length || 0}</strong>
-                  <span>Created</span>
-                </div>
-                <div className="admin-offerings__dup-stat is-neutral">
-                  <strong>{duplicateResults.skipped?.length || 0}</strong>
-                  <span>Skipped</span>
-                </div>
-                <div className={`admin-offerings__dup-stat ${duplicateResults.conflicts?.length > 0 ? 'is-danger' : 'is-neutral'}`}>
-                  <strong>{Array.from(new Set(duplicateResults.conflicts || [])).length}</strong>
-                  <span>Warnings</span>
-                </div>
-              </div>
-
               {duplicateResults.created?.length > 0 && (
                 <div className="admin-offerings__dup-section">
-                  <h4 className="admin-offerings__dup-title">Created Drafts</h4>
+                  <h4 className="admin-offerings__dup-title">Created Drafts ({duplicateResults.created.length})</h4>
                   <div className="admin-offerings__dup-table">
                     {duplicateResults.created.map((code) => {
                       const info = courses.find((c) => (c.courseCode || c.code) === code);
@@ -751,7 +736,7 @@ export default function OfferingsPage() {
 
               {duplicateResults.skipped?.length > 0 && (
                 <div className="admin-offerings__dup-section">
-                  <h4 className="admin-offerings__dup-title">Skipped</h4>
+                  <h4 className="admin-offerings__dup-title">Skipped ({duplicateResults.skipped.length})</h4>
                   <div className="admin-offerings__dup-table">
                     {duplicateResults.skipped.map((code) => {
                       const info = courses.find((c) => (c.courseCode || c.code) === code);
@@ -807,34 +792,19 @@ export default function OfferingsPage() {
           ) : (
             <form onSubmit={handleDuplicateSubmit} className="admin-offerings__dup-form offering-dup-form">
               <p className="admin-offerings__dup-desc">
-                Copy course offerings and slot structures from another term into this term as unpublished drafts.
-                Enrolled students and assigned counts are reset, and existing offerings are skipped.
+                Copies offerings and slots as drafts. Enrollments are reset and existing offerings are skipped.
               </p>
 
               <div className="admin-offerings__filter-field">
-                <label htmlFor="dup-source-term">Copy From Term (Source)</label>
+                <label htmlFor="dup-source-term">Copy From Term</label>
                 <Dropdown
                   id="dup-source-term"
-                  ariaLabel="Copy From Term (Source)"
+                  ariaLabel="Copy From Term"
                   options={terms.filter((t) => t._id !== targetTermId).map((t) => ({ value: String(t._id), label: t.name }))}
                   value={String(sourceTermId || '')}
-                  placeholder="Select source term..."
+                  placeholder="Select source term"
                   noun="terms"
                   onChange={setSourceTermId}
-                  disabled={duplicating}
-                />
-              </div>
-
-              <div className="admin-offerings__filter-field">
-                <label htmlFor="dup-target-term">Target Term (Destination)</label>
-                <Dropdown
-                  id="dup-target-term"
-                  ariaLabel="Target Term (Destination)"
-                  options={terms.filter((t) => t._id !== sourceTermId).map((t) => ({ value: String(t._id), label: t.name }))}
-                  value={String(targetTermId || '')}
-                  placeholder="Select target term"
-                  noun="terms"
-                  onChange={setTargetTermId}
                   disabled={duplicating}
                 />
               </div>

@@ -64,6 +64,7 @@ function getPageTitle(pathname) {
   if (pathname.startsWith('/student/registered-courses')) return 'Registered Courses';
   if (pathname === '/student/swaps') return 'Schedule Swap Requests';
   if (pathname === '/student/swaps/request') return 'Request Swap';
+  if (/^\/student\/swaps\/eligible\/[^/]+$/.test(pathname)) return 'Swap Request Schedule';
   if (pathname.startsWith('/student/awaiting-payments/')) return 'Pay or Defer';
   if (/^\/student\/transactions\/deferred\/[^/]+$/.test(pathname)) return 'Deferred Payment Details';
   if (/^\/student\/transactions\/receipts\/[^/]+$/.test(pathname)) return 'Receipt Details';

@@ -9,7 +9,7 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | Critical | 1 | 1 |
 | High | 13 | 13 |
 | Medium | 30 | 30 |
-| Low | 7 | 7 |
+| Low | 8 | 8 |
 
 ## Bugs and fixes
 
@@ -72,6 +72,7 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-055 | Whole-schedule swaps | 6, 36, 38 | TC-497, TC-498 | An Open swap request became `Expired` only when its requester opened their own swap list. Until then it stayed `Open`: other students still saw it under eligible swaps after the deadline, and the coordinator's lists kept showing `Swap Request Open`. | Medium | `services/swapExpiryService.js` expires every past-deadline Open request (and sets the requester's `Swap Expired` status) every 15 minutes from server start, and before the requester's list is read. `GET /swaps/eligible` returns an empty list once the term's swap deadline has passed. |
 | BUG-056 | Whole-schedule swaps | 35 | TC-499 | When the schedule's term name matched no term, `createSwapRequest` checked the deadline of whichever term the database returned first, so a request could pass or fail on another term's swap deadline. | Medium | The request is refused (`400`) when the schedule's term cannot be found. |
 | BUG-057 | Extra-hours requests | 16, 17, 83, 87 | TC-500 | The requests pages show a request still pending at the term's advising deadline as `Expired`, but the server still let the coordinator approve or reject it and let the advisor submit new requests for that term. | Medium | `PUT /api/extra-hours/:id` and `POST /api/extra-hours` answer `400` once the term's advising deadline has passed. |
+| BUG-058 | Seed data / offering duplication | 24 | TC-051 | The Spring 2026 demo offering meant to show an instructor conflict (`CSEN 906`) already existed in Spring 2027, so duplication skipped it and only the room conflict appeared. TC-051 passed because it asks for at least one conflict of either kind. | Low | The Spring 2026 offering is now `CSEN 909` (DMET semesters 9 and 10) with the same instructors and slots, so the copy clashes with `CSEN 1016` (`Dr. Karim Zaki`, Thursday 08:15). |
 
 ## Access-control hardening done afterwards
 

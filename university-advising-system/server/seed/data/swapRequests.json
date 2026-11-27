@@ -1,0 +1,26 @@
+[
+  {
+    "studentEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  },
+  {
+    "studentEmail": "nadia.hassan@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  },
+  {
+    "studentEmail": "kareem.hany@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  }
+]

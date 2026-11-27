@@ -53,6 +53,7 @@ const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
 const notificationsData = require('./data/notifications.json');
+const swapRequestsData = require('./data/swapRequests.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -901,6 +902,13 @@ async function seed() {
         semester: 7,
         studyGroup: '1',
         term: 'Winter 2026',
+        slots: studentSchedulesData.find((s) => s.studentEmail === 'rana.abdelrazek@student.guc.edu.eg')?.slots || []
+      },
+      {
+        major: 'CS',
+        semester: 7,
+        studyGroup: '2',
+        term: 'Winter 2026',
         slots: studentSchedulesData.find((s) => s.studentEmail === 'omar.reda@student.guc.edu.eg')?.slots || []
       },
       {
@@ -924,6 +932,32 @@ async function seed() {
       }
     }
     console.log('Inserted standard schedule templates');
+
+    // Whole-schedule swap requests of normal students (Req 35-39). The requester's group comes from
+    // their student record, and an open request sets the same status as submitting it in the app.
+    let swapRequestsCreated = 0;
+    for (const item of swapRequestsData) {
+      const requesterUser = await User.findOne({ email: item.studentEmail.toLowerCase() });
+      const requester = requesterUser ? await Student.findOne({ user: requesterUser._id }) : null;
+      if (!requester || requester.studyGroup == null) {
+        console.warn(`Skipping swap request for "${item.studentEmail}" (no student or study group)`);
+        continue;
+      }
+      await SwapRequest.create({
+        requester: requester._id,
+        requesterGroup: String(requester.studyGroup),
+        desiredGroups: item.desiredGroups,
+        term: item.term,
+        status: item.status
+      });
+      if (item.status === 'Open') {
+        requester.workflowStatus = 'Swap Request Open';
+        requester.blockingStep = 'Awaiting swap partner or approval';
+        await requester.save();
+      }
+      swapRequestsCreated++;
+    }
+    console.log(`Inserted ${swapRequestsCreated} swap requests`);
 
     // 12. Student Wallets & Transactions (Req 89, 91, 94, 102)
     let walletsCreated = 0;
