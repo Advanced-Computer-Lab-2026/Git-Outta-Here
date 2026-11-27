@@ -229,7 +229,7 @@
   font-size: 14px;
   background: #FFFFFF;
   box-sizing: border-box;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* Expiry or CVV that fails validation (Req. 91): error border and a short message under the field. */

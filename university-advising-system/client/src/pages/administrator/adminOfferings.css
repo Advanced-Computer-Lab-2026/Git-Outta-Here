@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 24px;
   color: #171717;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offerings__heading {
@@ -228,7 +228,7 @@
 .admin-offerings__form-modal {
   padding: 20px !important;
   background: rgba(23, 23, 23, 0.48) !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offerings__form-modal .modal-dialog {
@@ -279,7 +279,7 @@
   flex-direction: column;
   gap: 24px;
   color: #171717;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offering-details__slots,
@@ -445,7 +445,7 @@
 .admin-offerings__duplicate-modal {
   padding: 20px !important;
   background: rgba(23, 23, 23, 0.48) !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offerings__duplicate-modal .modal-dialog {
@@ -792,7 +792,7 @@
   justify-content: center;
   gap: 16px;
   color: #737373;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offering-details__fallback-card {
@@ -854,7 +854,7 @@
   background: #fff;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
   color: #171717;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offering-confirm__icon {
@@ -910,7 +910,7 @@
 .admin-offerings__slot-modal {
   padding: 20px !important;
   background: rgba(23, 23, 23, 0.48) !important;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .admin-offerings__slot-modal .modal-dialog {

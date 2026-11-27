@@ -8,7 +8,7 @@ import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './extraHoursShared.css';
 
 import './Payment.css';
-const FONT = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const FONT = 'Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 export default function Payment({
   request,

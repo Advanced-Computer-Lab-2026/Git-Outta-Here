@@ -679,6 +679,37 @@ import './interactiveLoadingScreen.css';
 const GAME_MODES = ['bubbles', 'snake', 'target'];
 const pickRandomMode = () => GAME_MODES[Math.floor(Math.random() * GAME_MODES.length)];
 
+/**
+ * A short, soft two-note chime (no sound file) for the moment the content is ready. It uses the Web Audio API and
+ * does nothing if the browser has no audio or has not allowed sound yet (a page opened straight from the address
+ * bar has had no click or key press, so the browser keeps it silent until the visitor interacts).
+ */
+function playReadyChime() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    if (context.state === 'suspended') context.resume().catch(() => {});
+    const start = context.currentTime + 0.02;
+    [[659.25, 0], [880, 0.14]].forEach(([frequency, offset]) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, start + offset);
+      gain.gain.exponentialRampToValueAtTime(0.08, start + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.32);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start + offset);
+      oscillator.stop(start + offset + 0.34);
+    });
+    window.setTimeout(() => context.close().catch(() => {}), 900);
+  } catch (error) {
+    /* sound is only a nicety: ignore any audio error */
+  }
+}
+
 const GRID_COLS = 22;
 const GRID_ROWS = 12;
 
@@ -718,6 +749,17 @@ export default function InteractiveLoadingScreen({
       });
     }, 220);
     return () => window.clearInterval(timer);
+  }, [isReady]);
+
+  // One chime per loading screen, when the content turns ready (not when the loader is already ready as it appears).
+  const wasReady = useRef(isReady);
+  const chimed = useRef(false);
+  useEffect(() => {
+    if (isReady && !wasReady.current && !chimed.current) {
+      chimed.current = true;
+      playReadyChime();
+    }
+    wasReady.current = isReady;
   }, [isReady]);
 
   // Bubble Pop state
@@ -903,13 +945,16 @@ export default function InteractiveLoadingScreen({
 
         {onSkip && (
           <div className="interactive-loader__controls">
+            {/* The x of the filter panel: closes the game and shows the page once it is ready. */}
             <button
               type="button"
-              className="interactive-loader__skip-btn"
+              className="interactive-loader__close"
               disabled={!isReady}
               onClick={onSkip}
+              aria-label={isReady ? 'Close the game and show the page' : 'The page is still preparing'}
+              title={isReady ? 'Close' : 'Preparing…'}
             >
-              {isReady ? 'Skip to Page' : 'Preparing…'}
+              ×
             </button>
           </div>
         )}

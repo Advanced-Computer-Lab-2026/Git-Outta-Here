@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { studentService } from '../../../services/studentService';
 import Table from '../Table/Table';
 import SearchBar from '../SearchBar/SearchBar';
@@ -80,13 +80,31 @@ export default function StudentManagement({ role }) {
   const showsInactiveAccounts = role === 'administrator';
   const navigate = useNavigate();
 
+  // A link can open the list already filtered, e.g. ?studentType=ADVISING&workflowStatus=Not%20Started
+  // (used by the coordinator dashboard's status rows)
+  const [searchParams] = useSearchParams();
+  const [linkFilters] = useState(() => {
+    const type = searchParams.get('studentType');
+    const statuses = searchParams.getAll('workflowStatus').filter(Boolean);
+    return {
+      ...INITIAL_FILTERS,
+      studentType: type === 'NORMAL' || type === 'ADVISING' ? type : '',
+      workflowStatus: statuses,
+    };
+  });
+
   const [students, setStudents] = useState([]);
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   // Search and applied filters are kept for this tab, so opening a student and coming back shows the same list.
+  // A link with ?studentType= / ?workflowStatus= overrides the saved filters.
   const [searchQuery, setSearchQuery] = useSessionState(`students:${role}:search`, '');
-  const [filters, setFilters] = useSessionState(`students:${role}:filters`, INITIAL_FILTERS);
+  const [filters, setFilters] = useSessionState(
+    `students:${role}:filters`,
+    INITIAL_FILTERS,
+    hasActiveServerFilters(linkFilters) ? linkFilters : undefined
+  );
   const [modalFilters, setModalFilters] = useState(() =>
     OPTIONAL_FILTER_KEYS.reduce((acc, key) => ({ ...acc, [key]: [...(filters[key] || [])] }), {})
   );
