@@ -1,6 +1,6 @@
 # University Advising System
 
-An academic advising and course-scheduling platform that connects students, advisors, coordinators and administrators. Built for the DMET 706 course (University Scheduling Management System).
+An academic advising and course-scheduling platform that connects students, advisors, coordinators and administrators. Built for the CSEN704/DMET706 course (University Scheduling Management System).
 
 ## 🎯 Motivation
 Managing academic schedules and degree audits by hand is error-prone and slow. This project automates the scheduling of "Normal" students through study-group templates and gives "Advising" students a structured pipeline: the advisor builds a draft, the student reviews it, the coordinator approves extra hours and graduation plans, and the schedule is processed. A virtual wallet for extra-hours payments, live notifications and an audit trail keep every decision visible.
@@ -10,23 +10,29 @@ The backend builds and all **949 Jest tests in 51 suites pass** (`npm test`, in-
 
 - **Client has no automated tests.** The UI was checked by hand and with screenshot comparisons during the style refactor; the payment receipt screen (`PaymentReceipt.jsx`) was not covered by those comparisons.
 - **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
-- **Pending Work dashboard** (`/coordinator/pending-work`) lists exit-exam, extra-hours and slot-change requests but always shows an empty list for mandatory-course removals (that list is on the Mandatory Removals page, `/coordinator/requests/mandatory-removal`).
 - **Stored statuses.** Status values were aligned with `requirements.xlsx`. `server/scripts/migrateStatuses.js` converts data created before that change; it has not been run on any existing database, so old data may still hold the previous values until it is (`--dry-run` first).
 - **Card payments use Stripe test mode.** Extra-hours card payments go through **Stripe Checkout** in test mode (`STRIPE_SECRET_KEY` in `server/.env`; calling checkout without a key returns `503`). The legacy simulated gateway endpoint (`POST /api/extra-hours/:id/pay`) remains in place for existing integration tests.
 - **Email needs credentials.** Invitations, password resets and reminders use Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`); without them those emails fail while the rest of the app works. Google Calendar sync needs a Google OAuth client.
 - **Audit entries.** `POST /api/activity` lets staff create audit entries by hand, although audit entries should only be created by the system.
-- **Styling debt.** `styles/legacy-aliases.css` and some `!important` declarations remain to be retired page by page.
+- **No Stripe webhook.** A card payment is confirmed when the student returns to the application from Stripe Checkout.
+- **Large client bundle.** The main JavaScript file is about 1 MB and the build warns about its size; it is not code-split.
+- **Unused broken call.** `courseService.importBatch` calls `/courses/import`, which does not exist. The import page does not use it and calls `/courses/import-csv`.
+- **Test warnings.** Jest passes but force-exits a worker and prints "Cannot log after tests are done" warnings.
+- **Styling debt.** `styles/legacy-aliases.css`, a number of `!important` declarations and a few inline styles remain to be retired page by page.
+- **No linter or formatter** is configured, and a few files do not follow the conventions in Code Style.
 - **First test run is slow**: `mongodb-memory-server` downloads a MongoDB binary once.
 
-All 37 backend bugs found while writing the tests are fixed; see `university-advising-system/testing/BUG_REPORT.md`.
+The bugs recorded in `university-advising-system/testing/BUG_REPORT.md` have been fixed.
 
 ## 🎨 Code Style
 - **Language**: JavaScript (ES2022). Backend uses CommonJS (`require` / `module.exports`); the client uses ES modules and function components with hooks.
+- **Formatting**: 2-space indentation, semicolons and single-quoted strings.
+- **Naming**: variables and functions are camelCase (`reserveSeats`), constants are UPPER_SNAKE_CASE (`MIN_PASSWORD_LENGTH`) and CSS classes follow a block, element, modifier pattern (`filter-bar__field--grow`).
 - **Backend files** are camelCase with a layer suffix: `<feature>Controller.js`, `<feature>Routes.js`, `<feature>Service.js`, `<name>Middleware.js`, `<feature>Validator.js`. Models are PascalCase (`models/ExtraHoursRequest.js`); utilities are named for what they do (`utils/otp.js`, `utils/password.js`).
 - **Layering**: route -> controller -> service -> model. Controllers handle HTTP only; business rules live in services; shared status values live in `server/constants/statuses.js` and are written only through `setWorkflowStatus`.
-- **Comments**: every file starts with `// Requirements: <numbers> - <topic>` and controller handlers carry `// Req. <numbers>`, so each piece of code traces back to `requirements.xlsx`.
+- **Comments**: backend files start with `// Requirements: <numbers> - <topic>` and controller handlers carry `// Req. <numbers>`, so each piece of code traces back to `requirements.xlsx`.
 - **Responses** always use `{ success, message, data }` through `server/utils/response.js`.
-- **Client**: components and pages are PascalCase (`StudentsPage.jsx`) with a `<Name>.css` next to them; shared colors, spacing and type are CSS tokens in `styles/tokens.css`; no inline styles.
+- **Client**: components and pages are PascalCase (`StudentsPage.jsx`) with a `<Name>.css` next to them; shared colors, spacing and type are CSS tokens in `styles/tokens.css`; inline styles are avoided.
 - **Tests**: named after the test-case IDs of the test workbook (`TC-123: ...`).
 
 ## 📸 Screenshots
@@ -35,34 +41,56 @@ Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.
 | | |
 | :---: | :---: |
 | ![Login](docs/screenshots/login.png)<br>Login | ![Coordinator dashboard](docs/screenshots/coordinator-dashboard.png)<br>Coordinator dashboard |
-| ![Academic terms](docs/screenshots/admin-academic-terms.png)<br>Administrator: academic terms | ![Group schedules](docs/screenshots/coordinator-schedule-templates.png)<br>Coordinator: group schedule templates |
-| ![Advisor schedule builder](docs/screenshots/advisor-schedule-builder.png)<br>Advisor: schedule builder | ![Weekly schedule](docs/screenshots/student-weekly-schedule.png)<br>Student: weekly schedule |
-| ![Schedule swaps](docs/screenshots/student-schedule-swaps.png)<br>Student: schedule swaps | |
+| ![Course offering details](docs/screenshots/admin-offering-details.png)<br>Administrator: course offering details | ![Academic records](docs/screenshots/coordinator-academic-records.png)<br>Coordinator: student academic records |
+| ![Mandatory courses](docs/screenshots/advisor-mandatory-courses.png)<br>Advisor: choosing mandatory courses | ![Weekly schedule](docs/screenshots/student-weekly-schedule.png)<br>Student: weekly schedule |
+| ![Pending work](docs/screenshots/coordinator-pending-work.png)<br>Coordinator: pending work | |
 
 ## 🛠 Tech Stack
 - **MERN stack**: MongoDB (Mongoose ODM), Express.js, React 18 and Node.js.
-- **Frontend**: Vite 5, React Router 6, Axios, Socket.IO Client, React Context API for state, plain CSS built on shared design tokens.
-- **Backend**: Socket.IO (live notifications), JWT authentication, bcryptjs (password hashing), Multer and csv-parser (CSV import), PDFKit (transcripts and receipts), Nodemailer (email).
+- **Frontend**: Vite 5, React Router 6, Axios, Socket.IO Client, React Context API for state, jsPDF (schedule PDF download), plain CSS built on shared design tokens and the Inter Tight font from Google Fonts.
+- **Backend**: Socket.IO (live notifications), JWT authentication, bcryptjs (password hashing), CORS, dotenv, Multer and csv-parser (CSV import), PDFKit (transcripts and receipts), Nodemailer (email).
 - **Integrations**: Google Calendar over OAuth 2.0 (with `.ics` export) and **Stripe Checkout** (test mode via the `stripe` Node SDK).
 - **Testing**: Jest, Supertest and mongodb-memory-server.
+- **Development tools**: Nodemon and concurrently.
 
 ## 🚀 Features
-- **Student**: weekly schedule and registered courses; whole-schedule swaps and single-slot change requests; advising schedule review; graduation plan and exit-exam status; transcripts (JSON and PDF); wallet, extra-hours payment (wallet, card or installment deferral) and refund history; Google Calendar sync and `.ics` export; live notifications.
-- **Advisor**: advisee roster with workflow status; schedule builder with clash, capacity, prerequisite and credit-limit checks; mandatory-course removal requests (one open request per course; a removed course can be put back); extra-hours requests; bachelor project with eligibility reasons and a saved Winter/Spring decision; scheduling preferences; graduation plans and exit-exam requests; advising-deadline reminders.
-- **Coordinator**: student list, search and filters; advisor management and student-advisor assignment; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals (or removing a mandatory course directly), slot changes, graduation plans and exit exams; financial reversals; activity history.
-- **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings; user accounts.
+- **All users**: log in with a GUC email, log out, password setup and reset; role dashboard, account details and live notifications.
+- **Student**: weekly schedule (with PDF download) and registered courses; whole-schedule swaps (normal students) and single-slot change requests (advising students); advising schedule review and scheduling preferences; graduation plan and exit-exam status; academic records and transcripts (JSON and PDF); wallet, extra-hours payment (wallet, card or installment deferral), receipts and refund history; Google Calendar sync and `.ics` export.
+- **Advisor**: advisee roster with workflow status and academic records; schedule builder with clash, capacity, prerequisite and credit-limit checks, including processing and reopening schedules; mandatory-course removal requests (one open request per course; a removed course can be put back); slot-change decisions; extra-hours requests; bachelor project with eligibility reasons and a saved Winter/Spring decision; graduation plans and exit-exam requests; advising-deadline reminders.
+- **Coordinator**: pending work overview; student list, search and filters; advisor management and student-advisor assignment; advising schedules; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals (or removing a mandatory course directly), slot changes, graduation plans and exit exams; extra-hours financial records and reversals; activity history.
+- **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings and their slots (publishing and duplication); user account activation and deactivation; student list and schedules; activity history and extra-hours financials.
 - **System**: role-based access control, immediate loss of access when an account is deactivated, requirement-driven status values, audit trail, probation evaluation and warnings, email and in-app notifications.
 
 ## 💻 Code Examples
 
 **1. JWT authentication that also rejects deactivated accounts** (`server/middleware/authMiddleware.js`)
 ```js
-const user = await User.findById(decoded.id).select('status').lean();
-if (!user || user.status !== 'ACTIVE') {
-  return res.status(401).json({ success: false, message: 'Account is deactivated or no longer exists' });
-}
-req.user = decoded;
-next();
+const authMiddleware = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'Authorization token missing or invalid' });
+  }
+
+  const token = authHeader.split(' ')[1];
+  let decoded;
+  try {
+    decoded = jwt.verify(token, JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Session expired or token invalid' });
+  }
+
+  try {
+    const user = await User.findById(decoded.id).select('status').lean();
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(401).json({ success: false, message: 'Account is deactivated or no longer exists' });
+    }
+  } catch (err) {
+    return next(err);
+  }
+
+  req.user = decoded;
+  next();
+};
 ```
 
 **2. Role-based access control** (`server/middleware/roleMiddleware.js`)
@@ -97,7 +125,14 @@ const setWorkflowStatus = (student, status) => {
   let allowed = ALL_WORKFLOW_STATUSES;
   if (student.studentType === 'NORMAL') allowed = NORMAL_WORKFLOW_STATUSES;
   if (student.studentType === 'ADVISING') allowed = ADVISING_WORKFLOW_STATUSES;
-  if (!allowed.includes(status)) throw new Error(`Invalid workflow status "${status}" for a ${student.studentType} student`);
+
+  if (status === null && student.studentType !== 'ADVISING') {
+    student.workflowStatus = null;
+    return student;
+  }
+  if (!allowed.includes(status)) {
+    throw new Error(`Invalid workflow status "${status}" for a ${student.studentType} student`);
+  }
   student.workflowStatus = status;
   return student;
 };
@@ -105,46 +140,87 @@ const setWorkflowStatus = (student, status) => {
 
 **5. Academic term date validation** (`server/controllers/termController.js`)
 ```js
-if (d.termEnd <= d.termStart) return 'The term must end after it starts';
-if (d.teachingStart < d.termStart || d.teachingEnd > d.termEnd) return 'Teaching dates must fall inside the term';
-if (d.advisingDeadline < d.termStart || d.advisingDeadline > d.termEnd) return 'The advising deadline must fall inside the term';
+function validateTermDates(t) {
+  const d = {};
+  for (const key of ['termStart', 'termEnd', 'teachingStart', 'teachingEnd', 'advisingDeadline', 'scheduleSwapDeadline']) {
+    if (t[key] === undefined || t[key] === null || t[key] === '') return null; // missing dates are reported by the schema
+    d[key] = new Date(t[key]);
+    if (Number.isNaN(d[key].getTime())) return `${key} is not a valid date`;
+  }
+  if (d.termEnd <= d.termStart) return 'The term must end after it starts';
+  if (d.teachingEnd <= d.teachingStart) return 'Teaching must end after it starts';
+  if (d.teachingStart < d.termStart || d.teachingEnd > d.termEnd) return 'Teaching dates must fall inside the term';
+  if (d.advisingDeadline < d.termStart || d.advisingDeadline > d.termEnd) return 'The advising deadline must fall inside the term';
+  if (d.scheduleSwapDeadline < d.termStart || d.scheduleSwapDeadline > d.termEnd) return 'The schedule swap deadline must fall inside the term';
+  return null;
+}
 ```
 
 **6. Mandatory-course removal reasons** (`server/services/advisingService.js`)
 ```js
-if (/first\s+makeup/.test(text)) return { valid: true };
-if (/second\s+makeup/.test(text)) {
-  const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
-  if (failed.size < 1 || failed.size > 2) return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
-  return { valid: true };
-}
+const validateRemovalReason = async (student, reason) => {
+  const text = String(reason || '').toLowerCase();
+  if (/first\s+makeup/.test(text)) return { valid: true };
+
+  const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode creditHours').lean();
+
+  if (/second\s+makeup/.test(text)) {
+    const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
+    if (failed.size < 1 || failed.size > 2) {
+      return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
+    }
+    return { valid: true };
+  }
+
+  if (/restricted\s+pair/.test(text)) return { valid: true };
+
+  if (/deferral|157/.test(text)) {
+    const done = new Map();
+    records.forEach((r) => {
+      if (r.status === 'COMPLETED' && r.course) done.set(r.course.courseCode, r.course.creditHours || 0);
+    });
+    const hours = [...done.values()].reduce((a, b) => a + b, 0);
+    if (hours <= DEFERRAL_HOURS_THRESHOLD) {
+      return { valid: false, message: `A deferral needs more than ${DEFERRAL_HOURS_THRESHOLD} completed credit hours (student has ${hours})` };
+    }
+    return { valid: true };
+  }
+
+  return { valid: false, message: 'The reason must be first makeup, second makeup, or a deferral (more than 157 completed hours or a restricted pair)' };
+};
 ```
 
 ## ⚙️ Installation & Setup
 Run every `npm` command below from the `university-advising-system/` folder (the npm workspace root).
 
 ### Prerequisites
-- Node.js 18 or newer and npm
+- Node.js 20.19 or newer and npm
+- Git
 - A MongoDB instance (local or Atlas)
 - Optional: a Gmail app password (email), a Google OAuth web client (calendar sync), a Stripe test secret key (card payments)
 
 ### Setup Steps
-1. **Clone the repository** and open its root folder.
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Advanced-Computer-Lab-2026/Git-Outta-Here.git
+   ```
 2. **Install dependencies** (installs the root, client and server workspaces):
    ```bash
-   cd university-advising-system
+   cd Git-Outta-Here/university-advising-system
    npm install
    ```
 3. **Configure the environment.** Copy `university-advising-system/server/.env.example` to `server/.env` and fill in at least:
    ```env
+   NODE_ENV=development
    PORT=5000
+   CLIENT_URL=http://localhost:5173
    MONGO_URI=your_mongodb_connection_string
    JWT_SECRET=your_secure_random_secret
+   JWT_EXPIRES_IN=7d
    ```
    Optional email: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_FROM`. Optional Stripe test mode (`server/.env`):
    ```env
    STRIPE_SECRET_KEY=sk_test_your_key_here
-   CLIENT_URL=http://localhost:5173
    ```
    Optional calendar sync:
    ```env
@@ -153,19 +229,22 @@ Run every `npm` command below from the `university-advising-system/` folder (the
    GOOGLE_REDIRECT_URI=http://localhost:5173/student/calendar/callback
    UNIVERSITY_TIMEZONE=Africa/Cairo
    ```
-   The client reads `VITE_API_URL` from `client/.env` (the API base URL, for example `http://localhost:5000/api`).
-4. **Seed demo data** (optional; it empties the collections it seeds first, so never run it against data you want to keep; accounts are listed in `docs/testing/SEED_DATA_SUMMARY.md`):
+4. **Configure the client.** Create `university-advising-system/client/.env` with the API base URL:
+   ```env
+   VITE_API_URL=http://localhost:5000/api
+   ```
+5. **Seed demo data** (optional). **Warning:** this deletes every document in every collection of the database in `MONGO_URI`, so never run it against data you want to keep. Accounts are listed in `docs/testing/SEED_DATA_SUMMARY.md`.
    ```bash
    npm run seed
    ```
-5. **Run the application** (API on port 5000, client on port 5173):
+6. **Run the application** (API on port 5000, client on port 5173):
    ```bash
    npm run dev
    ```
    Build the client for production with `npm run build`.
 
 ## 📖 API Reference
-All routes are under `/api`, use JSON and need `Authorization: Bearer <token>` except login. Responses are `{ success, message, data }`. The complete contract is in `docs/api/`.
+All routes are under `/api`. Login, password reset, password setup and the health check are public; other routes need `Authorization: Bearer <token>`. Requests use JSON (CSV import uses multipart form data). Responses are `{ success, message, data }`. The complete contract is in `docs/api/`.
 
 | Method | Route | Role | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -190,13 +269,38 @@ Example:
 POST /api/auth/login
 { "email": "mina.abdelmassih@guc.edu.eg", "password": "<seed password>" }
 ```
+Successful response (`200`, user profile shortened):
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": { "token": "<jwt>", "user": { "...": "..." } }
+}
+```
+Wrong credentials answer `401`; a deactivated account answers `403`.
 
 ## 🧪 Tests
 All backend tests are in `university-advising-system/testing/` (Jest + Supertest). They run against an in-memory MongoDB seeded with `server/seed/seed.js`, so no real data is touched and no `.env` values are needed.
 ```bash
 npm test
 ```
-Result: 51 suites, 949 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`). Examples:
+Result: 51 suites, 949 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`).
+
+Latest `npm test` run:
+```text
+Test Suites: 51 passed, 51 total
+Tests:       949 passed, 949 total
+```
+Example test (`testing/integration/auth/authentication.test.js`):
+```js
+test('TC-003: a wrong password is rejected and no token is issued', async () => {
+  const res = await login(A.ahmed.email, 'wrong-password');
+  expect(res.status).toBe(401);
+  expect(res.body.message).toMatch(/invalid/i);
+  expect(JSON.stringify(res.body)).not.toMatch(/token":"/);
+});
+```
+More examples:
 
 | Test | What it checks | File |
 | :--- | :--- | :--- |
@@ -218,16 +322,20 @@ Result: 51 suites, 949 tests. `testing/TEST_MASTER.xlsx` lists every test case w
 Bug reports are welcome. Please include the steps, the role used and the expected result.
 
 ## 🙏 Credits
-- Official documentation of React, Vite, React Router, Express, Mongoose, MongoDB, Socket.IO, Jest, Supertest, PDFKit, Nodemailer and the Google Calendar API.
+- Official documentation of [React](https://react.dev), [Vite](https://vite.dev), [React Router](https://reactrouter.com), [Express](https://expressjs.com), [Mongoose](https://mongoosejs.com), [MongoDB](https://www.mongodb.com/docs/), [Socket.IO](https://socket.io/docs/), [Jest](https://jestjs.io), [Supertest](https://github.com/ladjs/supertest), [PDFKit](https://pdfkit.org), [Nodemailer](https://nodemailer.com) and the [Google Calendar API](https://developers.google.com/calendar).
+- [Inter Tight](https://fonts.google.com/specimen/Inter+Tight) font from Google Fonts.
+- Article used for the UI design: [How to de-slopify your designs](https://uxdesign.cc/how-to-de-slopify-your-designs-4c40c57c1dc9) (UX Collective).
 - [Stripe Checkout](https://docs.stripe.com/payments/checkout) and [Stripe Testing](https://docs.stripe.com/testing) documentation.
 - AI assistants helped with code review, test writing and documentation; the conversation logs are in `ai-chat-logs/`.
-- Course material and the project specification of DMET 706 (`ACL Project Information`, `requirements.xlsx`).
+- Course material and the project specification of CSEN704/DMET706 (`ACL Project Information`, `requirements.xlsx`).
 
 ## 📜 License
-Developed for educational purposes in the DMET 706 course. The project uses third-party services and open-source packages under their own licenses:
-- **Stripe**: Stripe Checkout integration (Apache 2.0 license; the `stripe` Node package is MIT licensed).
-- **MIT**: React, Vite, Express, Mongoose, Socket.IO, Axios, Jest, Supertest, bcryptjs, jsonwebtoken, Multer and PDFKit.
+This project is licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in the [LICENSE](LICENSE) file. It was developed for educational purposes in the CSEN704/DMET706 course. Third-party services and open-source packages keep their own licenses:
+- **Stripe**: the Stripe Checkout integration in this project is covered by the Apache 2.0 license; the `stripe` Node package is MIT licensed.
+- **MIT**: React, React Router, Vite, Express, Mongoose, Socket.IO, Axios, jsPDF, PDFKit, Jest, Supertest, mongodb-memory-server, bcryptjs, jsonwebtoken, Multer, csv-parser, CORS, Nodemon and concurrently.
 - **MIT-0**: Nodemailer.
+- **BSD-2-Clause**: dotenv.
+- **SIL Open Font License**: Inter Tight.
 - **Google API Terms of Service**: Google Calendar API.
 - **SSPL**: MongoDB Server.
 
@@ -236,7 +344,7 @@ The client (`university-advising-system/client/src`) is organized so that look a
 
 - **One layout for every role**: `components/layout/AppShell.jsx` renders the sidebar, top bar, account menu and logout dialog. A small config per role (`components/layout/roles/`) supplies the navigation, page titles and back behavior.
 - **Centralized styles**: `styles/tokens.css` defines colors, type, radius, shadow and spacing; `styles/components/` holds the shared buttons, tables, filter bar, filter drawer and dialogs. Each page or component keeps only its layout in a `<Name>.css` next to it.
-- **No inline styles**: values that come from data are passed as CSS custom properties.
+- **Data-driven styles**: values that come from data are passed as CSS custom properties where possible.
 - **Shared building blocks**: `Table`, `SearchBar`, `Filter`, `FilterDrawer` and `Modal` in `components/common/`.
 
 See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [docs/frontend/page_map.md](docs/frontend/page_map.md) for every route with its components and services, and `agents/UI_UX_DESIGN_GUIDELINES.md` for the design rules.
@@ -245,6 +353,7 @@ See [docs/frontend/styling.md](docs/frontend/styling.md) for the conventions, [d
 ```text
 .
 ├── AGENTS.md                   # Instructions for AI agents (no git commands, keep docs updated)
+├── LICENSE                     # Apache License, Version 2.0
 ├── agents/                     # UI/UX design guidelines referenced by AGENTS.md
 ├── docs/                       # Comprehensive Technical Documentation
 │   ├── api/                    # Detailed REST API specifications
