@@ -6,7 +6,7 @@ An academic advising and course-scheduling platform that connects students, advi
 Managing academic schedules and degree audits by hand is error-prone and slow. This project automates the scheduling of "Normal" students through study-group templates and gives "Advising" students a structured pipeline: the advisor builds a draft, the student reviews it, the coordinator approves extra hours and graduation plans, and the schedule is processed. A virtual wallet for extra-hours payments, live notifications and an audit trail keep every decision visible.
 
 ## 🚧 Build Status
-The backend builds and all **830 Jest tests in 40 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
+The backend builds and all **949 Jest tests in 51 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
 
 - **Client has no automated tests.** The UI was checked by hand and with screenshot comparisons during the style refactor; the payment receipt screen (`PaymentReceipt.jsx`) was not covered by those comparisons.
 - **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
@@ -196,7 +196,7 @@ All backend tests are in `university-advising-system/testing/` (Jest + Supertest
 ```bash
 npm test
 ```
-Result: 40 suites, 830 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`). Examples:
+Result: 51 suites, 949 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`). Examples:
 
 | Test | What it checks | File |
 | :--- | :--- | :--- |

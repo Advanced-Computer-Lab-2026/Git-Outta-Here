@@ -56,6 +56,7 @@ const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
 const notificationsData = require('./data/notifications.json');
 const swapRequestsData = require('./data/swapRequests.json');
+const activityHistoryData = require('./data/activityHistory.json');
 const advisingSchedulesData = require('./data/advisingSchedules.json');
 const slotChangeRequestsData = require('./data/slotChangeRequests.json');
 const removalRequestsData = require('./data/removalRequests.json');
@@ -750,6 +751,34 @@ async function seedAdvisingSchedules(slotIndex) {
   console.log(`Inserted ${advisingSchedulesData.length} advising schedules`);
 }
 
+/**
+ * Schedule activity history beyond the first processing: each entry keeps the schedule as it was, and the processed
+ * schedule ends at the latest version, as reopening and processing again leave it.
+ */
+async function seedActivityHistory() {
+  for (const item of activityHistoryData) {
+    const student = await findStudentByEmail(item.studentEmail);
+    const staff = await User.findOne({ email: item.staffEmail.toLowerCase() });
+    const schedule = student ? await ProcessedSchedule.findOne({ student: student._id }) : null;
+    if (!schedule || !staff) throw new Error(`History entry of ${item.studentEmail} has no processed schedule or staff member`);
+    const { term, studyGroup, slots } = schedule.toObject();
+    await ActivityLog.create({
+      studentId: student._id,
+      action: item.action,
+      scheduleVersion: item.scheduleVersion,
+      userId: staff._id,
+      actionDate: new Date(item.actionDate),
+      reopeningReason: item.reopeningReason,
+      scheduleSnapshot: { term, studyGroup, slots },
+    });
+    if (item.scheduleVersion > (schedule.version || 1)) {
+      schedule.version = item.scheduleVersion;
+      await schedule.save();
+    }
+  }
+  console.log(`Inserted ${activityHistoryData.length} later schedule history entries`);
+}
+
 /** Slot-change requests (Req 40-48) on schedules that are ready for student review. */
 async function seedSlotChangeRequests() {
   for (const item of slotChangeRequestsData) {
@@ -964,6 +993,9 @@ async function seed() {
     }
     console.log(`Inserted ${studentSchedulesData.length} processed student schedules`);
 
+    // Later reopenings and processings of schedules that are processed above (Req 82, 123).
+    await seedActivityHistory();
+
     // Seed draft schedule for Sara Hassan (Req 71, 74)
     const saraUser = await User.findOne({ email: 'sara.hassan@student.guc.edu.eg' });
     if (saraUser) {
@@ -1094,10 +1126,11 @@ async function seed() {
       }
       await SwapRequest.create({
         requester: requester._id,
-        requesterGroup: String(requester.studyGroup),
+        requesterGroup: String(item.requesterGroup ?? requester.studyGroup),
         desiredGroups: item.desiredGroups,
         term: item.term,
-        status: item.status
+        status: item.status,
+        createdAt: item.createdAt ? new Date(item.createdAt) : undefined
       });
       if (item.status === 'Open') {
         requester.workflowStatus = 'Swap Request Open';

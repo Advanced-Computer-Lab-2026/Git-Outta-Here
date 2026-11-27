@@ -6,7 +6,7 @@ Advisor management (Req. 11-14), the advisor's view of advising students (Req. 5
 - **Base URL**: `/api/advisors`
 - **Auth Header**: Required (JWT).
 - **Controller**: `advisorController.js` (HTTP handling); **Service**: `advisingService.js` (rules); **Models**: `Advisor`, `Student`, `DraftSchedule`, `ProcessedSchedule`, `CourseSlot`, `ExtraHoursRequest`, `MandatoryCourseRemovalRequest`, `ActivityLog`.
-- `:studentIdentifier` accepts the student's Mongo `_id` or the student ID (for example `64-10001`). An unknown student is `404 Student not found`.
+- `:studentIdentifier` accepts the student's Mongo `_id` or the student ID (for example `67-10001`). An unknown student is `404 Student not found`.
 - `term` is a term name (`Winter 2026`) or a term `_id`; it comes from the body or the query string, as stated per route.
 - **Draft write routes** (add/remove course, save, slot changes, ready, process, reopen) pass `assignedAdvisorMiddleware`: an ADVISOR may only edit students **assigned to them** (`403` otherwise); COORDINATORs may edit any advising student.
 - **Advising deadline (Req. 16, 17)**: every schedule write route (create draft, add mandatory courses, add bachelor project, request / direct removal and restore of a mandatory course, bachelor decision, add/remove course, save, slot assign/change/remove/clear, ready for review, process, reopen) passes `advisingDeadlineMiddleware`. Once the advising deadline of the term has passed it answers `400` ("The advising deadline for <term> has passed. Advising schedules can no longer be changed."). The term is the request's body or query `term`, otherwise the `ACTIVE` term. Read routes (draft, validation, slots, candidates) stay open.

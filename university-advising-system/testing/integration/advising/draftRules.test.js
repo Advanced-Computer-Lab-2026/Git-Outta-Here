@@ -1,13 +1,15 @@
 // Requirements 63, 71-72, 74, 76, 80-82: rules enforced while building and processing a draft
 const { ACCOUNTS: A, model, service, api, connect, disconnect, tokenFor } = require('../../helpers');
+const { clearSchedules } = require('../../helpers/factories');
 
 let mina; let nadia; let coordinator;
-const STUDENT = '64-10100'; // Seif: semester 7, advisor Mina, no failed or unattended courses (no mandatory courses)
+const STUDENT = '61-10100'; // Seif: semester 7, advisor Mina, no failed or unattended courses (no mandatory courses)
 beforeAll(async () => {
   await connect();
   mina = await tokenFor(A.advisorMina.email);
   nadia = await tokenFor(A.nadia.email);
   coordinator = await tokenFor(A.coordinator.email);
+  await clearSchedules(STUDENT); // Seif has a seeded schedule; these tests start from an empty draft
   await api.post(`/api/advisors/students/${STUDENT}/create-draft-schedule`, mina, { term: 'Winter 2026' });
   // Resolve the student's mandatory courses (approved removals) so non-mandatory courses can be added.
   const student = await model('Student').findOne({ studentId: STUDENT });
@@ -159,12 +161,12 @@ describe('Req 71 / 72: add and remove non-mandatory courses', () => {
   });
 
   test('TC-428: a mandatory course cannot be removed with the non-mandatory removal action', async () => {
-    const sara = await api.get('/api/advisors/mandatory-candidates/64-10002', await tokenFor(A.advisorMariam.email));
+    const sara = await api.get('/api/advisors/mandatory-candidates/67-10002', await tokenFor(A.advisorMariam.email));
     const mandatory = sara.body.data.mandatoryCandidates.failedCourses[0];
     const mariam = await tokenFor(A.advisorMariam.email);
-    const res = await api.del(`/api/advisors/students/64-10002/draft/courses/${mandatory.courseCode}?term=Winter 2026`, mariam);
+    const res = await api.del(`/api/advisors/students/67-10002/draft/courses/${mandatory.courseCode}?term=Winter 2026`, mariam);
     expect(res.status).toBeGreaterThanOrEqual(400);
-    expect((await model('DraftSchedule').findOne({ student: (await model('Student').findOne({ studentId: '64-10002' }))._id })).courses.some((c) => c.courseCode === mandatory.courseCode)).toBe(true);
+    expect((await model('DraftSchedule').findOne({ student: (await model('Student').findOne({ studentId: '67-10002' }))._id })).courses.some((c) => c.courseCode === mandatory.courseCode)).toBe(true);
   });
 });
 
@@ -198,10 +200,10 @@ describe('Req 81 / 82: process and reopen', () => {
   });
 
   test('TC-431: processing twice does not create a second history entry', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10001' });
+    const student = await model('Student').findOne({ studentId: '67-10001' });
     const before = await model('ActivityLog').countDocuments({ studentId: student._id, action: 'PROCESSED' });
-    const first = await api.post('/api/advisors/students/64-10001/draft/process', mina, { term: 'Winter 2026' });
-    const second = await api.post('/api/advisors/students/64-10001/draft/process', mina, { term: 'Winter 2026' });
+    const first = await api.post('/api/advisors/students/67-10001/draft/process', mina, { term: 'Winter 2026' });
+    const second = await api.post('/api/advisors/students/67-10001/draft/process', mina, { term: 'Winter 2026' });
     const after = await model('ActivityLog').countDocuments({ studentId: student._id, action: 'PROCESSED' });
     expect(after - before).toBeLessThanOrEqual(1);
     expect([first.status, second.status].some((s) => s >= 400)).toBe(true);

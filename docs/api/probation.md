@@ -94,7 +94,7 @@ With neither `termId` nor `term`, the currently `ACTIVE` term is used.
     "failures": 0,
     "students": [
       {
-        "studentId": "64-10002",
+        "studentId": "67-10002",
         "email": "sara.hassan@student.guc.edu.eg",
         "fullName": "Sara Hassan Ibrahim",
         "standing": "PROBATION",
@@ -159,7 +159,7 @@ advising student.
     "pendingTerms": [],
     "probationStudents": [
       {
-        "studentId": "64-10002",
+        "studentId": "67-10002",
         "fullName": "Sara Hassan Ibrahim",
         "email": "sara.hassan@student.guc.edu.eg",
         "advisor": "Mariam Fahmy",

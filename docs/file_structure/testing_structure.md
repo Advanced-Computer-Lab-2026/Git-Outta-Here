@@ -11,7 +11,7 @@ university-advising-system/testing/
 │   └── perFile.js                  # Gives each test file a private copy of the seeded database; sets test env values
 ├── helpers/
 │   ├── index.js                    # ACCOUNTS, tokenFor, api.get/post/put/patch/del, model(), connect()
-│   └── factories.js                # Builders for states the seed does not contain (courses, extra-hours requests, wallets)
+│   └── factories.js                # Builders for test states (courses, extra-hours requests, wallets, passed electives) and clean-up of seeded schedules and swaps
 ├── integration/                    # Express app through supertest + in-memory database, one folder per feature group
 │   ├── auth/  users/  catalogue/  schedules/  advising/  finance/  graduation/  notifications/  history/
 │   ├── security/                   # rbac.test.js (route x role matrix) and knownGaps.json (empty: no route lets a denied role through)

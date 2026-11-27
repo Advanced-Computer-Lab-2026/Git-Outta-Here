@@ -25,7 +25,7 @@ describe('Reqs 16, 17, 30: group assignment after the swap deadline', () => {
         await api.post(`/api/templates/${template._id}/unassign`, coordinator, { count: 1 }),
         await api.post(`/api/templates/${template._id}/move`, coordinator, { studentId: String(oid()), toTemplateId: String(oid()) }),
         await api.del(`/api/templates/${template._id}/students/${oid()}`, coordinator),
-        await api.post('/api/schedules/assign-group', coordinator, { studentId: '64-20003', studyGroup: String(template.studyGroup), term: 'Winter 2026' }),
+        await api.post('/api/schedules/assign-group', coordinator, { studentId: '67-20003', studyGroup: String(template.studyGroup), term: 'Winter 2026' }),
       ];
       for (const res of responses) {
         expect(res.status).toBe(400);

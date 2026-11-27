@@ -1,0 +1,17 @@
+[
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "staffEmail": "mina.abdelmassih@guc.edu.eg",
+    "action": "REOPENED",
+    "scheduleVersion": 2,
+    "actionDate": "2026-09-20T09:15:00.000Z",
+    "reopeningReason": "The student asked to check the tutorial times before the term load was confirmed."
+  },
+  {
+    "studentEmail": "ahmed.ali@student.guc.edu.eg",
+    "staffEmail": "mina.abdelmassih@guc.edu.eg",
+    "action": "PROCESSED",
+    "scheduleVersion": 2,
+    "actionDate": "2026-09-22T12:40:00.000Z"
+  }
+]

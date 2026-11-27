@@ -25,7 +25,7 @@ describe('Req 122: pending-work data (the dashboard is built from the student an
   });
 
   test('TC-336: an advisor cannot overwrite a workflow status by hand', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10002' });
+    const student = await model('Student').findOne({ studentId: '67-10002' });
     const before = student.workflowStatus;
     await api.put(`/api/students/${student._id}`, mina, { workflowStatus: 'Processed' });
     await api.put(`/api/advisors/${student._id}`, mina, { workflowStatus: 'Processed' });
@@ -40,10 +40,10 @@ describe('Req 122: pending-work data (the dashboard is built from the student an
 describe('Req 123-125: schedule activity history', () => {
   let studentOne;
   beforeAll(async () => {
-    studentOne = await model('Student').findOne({ studentId: '64-10001' });
+    studentOne = await model('Student').findOne({ studentId: '67-10001' });
     const processed = await model('ProcessedSchedule').findOne({ student: studentOne._id });
     await model('DraftSchedule').create({ student: studentOne._id, term: 'Winter 2026', courses: [], slots: processed.slots, status: 'Processed', version: 1 });
-    const reopen = await api.post('/api/advisors/students/64-10001/draft/reopen', mina, { term: 'Winter 2026', reason: 'Wrong group assigned' });
+    const reopen = await api.post('/api/advisors/students/67-10001/draft/reopen', mina, { term: 'Winter 2026', reason: 'Wrong group assigned' });
     expect(reopen.status).toBe(200);
   });
 
@@ -52,7 +52,7 @@ describe('Req 123-125: schedule activity history', () => {
     expect(res.status).toBe(200);
     const entry = res.body.data.find((e) => e.reopeningReason === 'Wrong group assigned');
     expect(entry).toBeTruthy();
-    expect(entry.studentId.studentId).toBe('64-10001');
+    expect(entry.studentId.studentId).toBe('67-10001');
     expect(entry.action).toBe('REOPENED');
     expect(entry.scheduleVersion).toBeGreaterThan(1);
     expect(entry.userId).toMatchObject({ fullName: 'Mina Abdelmassih', email: A.advisorMina.email, role: 'ADVISOR' });
@@ -60,10 +60,10 @@ describe('Req 123-125: schedule activity history', () => {
   });
 
   test('TC-338: from a student\'s advising details only that student\'s history is shown', async () => {
-    const res = await api.get('/api/activity/student/64-10001', coordinator);
+    const res = await api.get('/api/activity/student/67-10001', coordinator);
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThan(0);
-    for (const e of res.body.data) expect(e.studentId.studentId).toBe('64-10001');
+    for (const e of res.body.data) expect(e.studentId.studentId).toBe('67-10001');
   });
 
   test('the processing and reopening history is closed to advisors and students on every route', async () => {
@@ -71,8 +71,8 @@ describe('Req 123-125: schedule activity history', () => {
     const student = await tokenFor(A.ahmed.email);
     const entry = await model('ActivityLog').findOne({});
     const routes = [
-      '/api/activity', `/api/activity/${entry._id}`, '/api/activity/student/64-10001',
-      '/api/advisors/students/64-10001/activity', '/api/advisors/students/64-10001/history',
+      '/api/activity', `/api/activity/${entry._id}`, '/api/activity/student/67-10001',
+      '/api/advisors/students/67-10001/activity', '/api/advisors/students/67-10001/history',
     ];
     for (const token of [advisor, student]) {
       for (const route of routes) expect({ route, status: (await api.get(route, token)).status }).toEqual({ route, status: 403 });
@@ -104,7 +104,7 @@ describe('Req 123-125: schedule activity history', () => {
   });
 
   test('TC-125: search by student ID and by staff name', async () => {
-    expect((await api.get('/api/activity?search=64-10001', coordinator)).body.data.length).toBeGreaterThan(0);
+    expect((await api.get('/api/activity?search=67-10001', coordinator)).body.data.length).toBeGreaterThan(0);
     expect((await api.get('/api/activity?search=Mina', coordinator)).body.data.length).toBeGreaterThan(0);
   });
 

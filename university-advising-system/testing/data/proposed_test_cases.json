@@ -1128,7 +1128,7 @@
   "id": "TC-475",
   "req": "59",
   "type": "Functional",
-  "pre": "Eligible (64-10010) and ineligible (64-10001, 64-10101) students",
+  "pre": "Eligible (58-10010) and ineligible (67-10001, 58-10101) students",
   "steps": "GET /api/advisors/students/:id/bachelor-eligibility",
   "expected": "{ eligible: true, reasons: [] } for the eligible student; eligible false with at least one reason for the others; 404 unknown student; 403 student token",
   "priority": "Medium"
@@ -1146,8 +1146,8 @@
   "id": "TC-477",
   "req": "61, 63",
   "type": "Rule",
-  "pre": "An active humanities course for semester 1, offered and published this term, never taken by 64-10002",
-  "steps": "GET mandatory-candidates and eligible-courses for 64-10002",
+  "pre": "An active humanities course for semester 1, offered and published this term, never taken by 67-10002",
+  "steps": "GET mandatory-candidates and eligible-courses for 67-10002",
   "expected": "The course is an unattended mandatory candidate and is not in the eligible list",
   "priority": "High"
  },
@@ -1155,8 +1155,8 @@
   "id": "TC-478",
   "req": "82",
   "type": "Rule",
-  "pre": "Student 64-10001 has a processed schedule for the active term and no draft document",
-  "steps": "POST /api/advisors/students/64-10001/draft/reopen with a reason",
+  "pre": "Student 67-10001 has a processed schedule for the active term and no draft document",
+  "steps": "POST /api/advisors/students/67-10001/draft/reopen with a reason",
   "expected": "200; a draft is rebuilt from the processed slots and reopened (status Draft, student Reopened, processed schedule hidden); with neither a draft nor a processed schedule the answer stays 404",
   "priority": "Medium"
  },
@@ -1173,8 +1173,8 @@
   "id": "TC-480",
   "req": "63, 79",
   "type": "Rule",
-  "pre": "Student 64-10002 has mandatory courses that are not in the draft",
-  "steps": "GET /api/advisors/students/64-10002/draft/validate",
+  "pre": "Student 67-10002 has mandatory courses that are not in the draft",
+  "steps": "GET /api/advisors/students/67-10002/draft/validate",
   "expected": "No MISSING_MANDATORY_COURSE issue: leaving mandatory courses out is the advisor's choice of credit hours",
   "priority": "Medium"
  },
@@ -1182,7 +1182,7 @@
   "id": "TC-482",
   "req": "76, 77, 78",
   "type": "Rule",
-  "pre": "A draft of 64-10002 whose lecture entry was saved without a slotId (it never took a seat)",
+  "pre": "A draft of 67-10002 whose lecture entry was saved without a slotId (it never took a seat)",
   "steps": "DELETE /draft/slots/:slotId and PUT /draft/slots for that entry; then DELETE a linked entry whose CourseSlot count is 0",
   "expected": "Removing the unlinked entry leaves the seat count unchanged; changing it adds one seat to the new group and leaves the old count unchanged; the linked removal keeps the count at 0",
   "priority": "High"
@@ -1191,7 +1191,7 @@
   "id": "TC-483",
   "req": "60",
   "type": "Rule",
-  "pre": "Winter 2026 draft of eligible student 64-10010",
+  "pre": "Winter 2026 draft of eligible student 58-10010",
   "steps": "PUT /draft/bachelor-decision with projectTerm Winter 2026, Spring 2027, Spring 2026 and Winter 2027",
   "expected": "Winter 2026 (the active term) and Spring 2027 (the next term) are saved; Spring 2026 and Winter 2027 are refused with 400",
   "priority": "High"
@@ -1200,7 +1200,7 @@
   "id": "TC-484",
   "req": "60, 73",
   "type": "Rule",
-  "pre": "Winter 2026 draft of 64-10010; BACH801 has 8 credit hours",
+  "pre": "Winter 2026 draft of 58-10010; BACH801 has 8 credit hours",
   "steps": "GET /credit-hours with no project, with the project planned for Spring 2027, then for Winter 2026",
   "expected": "The normal allowance applies unless the project is planned for the draft's term, where allowedCreditHours is 8, bachelorPlanned is true, BACH801 (8 hours) is already in the draft and counted once (selected 8, remaining 0); no extra-hours request is raised for it",
   "priority": "High"
@@ -1209,7 +1209,7 @@
   "id": "TC-485",
   "req": "60, 83",
   "type": "Functional",
-  "pre": "Winter 2026 draft of 64-10010 with the project planned for Winter 2026; changes made by a coordinator",
+  "pre": "Winter 2026 draft of 58-10010 with the project planned for Winter 2026; changes made by a coordinator",
   "steps": "Save the draft with one course, then two, then one; then turn the project off",
   "expected": "One PENDING extra-hours request marked bachelorCourses lists exactly the draft's courses (EGP 800 per hour for a new course) and the student shows Pending Approval; turning the project off withdraws it",
   "priority": "High"
@@ -1227,7 +1227,7 @@
   "id": "TC-487",
   "req": "60, 71, 83",
   "type": "Rule",
-  "pre": "Project planned for Winter 2026 by the assigned advisor of 64-10010",
+  "pre": "Project planned for Winter 2026 by the assigned advisor of 58-10010",
   "steps": "The advisor saves the draft with one course, then POST /draft/courses with an eligible course above the 8-hour allowance",
   "expected": "No automatic extra-hours request is raised for an advisor's change; the course above the allowance is refused with 'Credit hour limit exceeded'",
   "priority": "High"
@@ -1254,7 +1254,7 @@
   "id": "TC-490",
   "req": "60",
   "type": "Functional",
-  "pre": "Winter 2026 draft of eligible student 64-10010",
+  "pre": "Winter 2026 draft of eligible student 58-10010",
   "steps": "PUT /draft/bachelor-decision on for Winter 2026, then for Spring 2027, then on for Winter 2026 and off",
   "expected": "Switching on for the draft's term puts BACH801 in the draft (course and slot); moving it to the next term or switching off takes it out",
   "priority": "High"
@@ -1308,7 +1308,7 @@
   "id": "TC-497",
   "req": "36, 38",
   "type": "Negative",
-  "pre": "An Open swap request of 64-20011 for group 2 in Winter 2026; the Winter 2026 swap deadline moved into the past",
+  "pre": "An Open swap request of 70-20011 for group 2 in Winter 2026; the Winter 2026 swap deadline moved into the past",
   "steps": "Mona (group 2) opens GET /api/schedules/swaps/eligible",
   "expected": "200 with an empty list; the request is stored as Expired although its requester never opened their own list",
   "priority": "High"
@@ -1317,7 +1317,7 @@
   "id": "TC-498",
   "req": "6, 38",
   "type": "Functional",
-  "pre": "An Open swap request of 64-20011; the student's workflow status is Swap Request Open",
+  "pre": "An Open swap request of 70-20011; the student's workflow status is Swap Request Open",
   "steps": "Run swapExpiryService.expirePastDeadlineSwaps before and after moving the Winter 2026 swap deadline into the past",
   "expected": "Before the deadline nothing changes; after it the request is Expired and the student's workflow status is Swap Expired",
   "priority": "High"
@@ -1326,7 +1326,7 @@
   "id": "TC-499",
   "req": "35",
   "type": "Negative",
-  "pre": "Kareem's (64-20013) processed schedule names a term that does not exist",
+  "pre": "Kareem's (70-20013) processed schedule names a term that does not exist",
   "steps": "POST /api/schedules/swaps with desiredGroups ['1']",
   "expected": "400; no swap request is created (the deadline of another term is never used)",
   "priority": "Medium"
@@ -1335,7 +1335,7 @@
   "id": "TC-500",
   "req": "16, 17, 83, 87",
   "type": "Negative",
-  "pre": "A PENDING extra-hours request of 64-10001 in Winter 2026; the Winter 2026 advising deadline moved into the past",
+  "pre": "A PENDING extra-hours request of 67-10001 in Winter 2026; the Winter 2026 advising deadline moved into the past",
   "steps": "The coordinator approves, then rejects it (PUT /api/extra-hours/:id); the advisor submits a new request for the same term (POST /api/extra-hours)",
   "expected": "All three answer 400 and the pending request stays PENDING (it reads as Expired on the requests pages)",
   "priority": "High"
@@ -1344,7 +1344,7 @@
   "id": "TC-501",
   "req": "16, 17, 62-82",
   "type": "Negative",
-  "pre": "The active term's advising deadline moved into the past; 64-10001 has a processed schedule",
+  "pre": "The active term's advising deadline moved into the past; 67-10001 has a processed schedule",
   "steps": "As the coordinator: create draft, save draft, clear all slots, process; as advisor mina: reopen with a reason; then GET the draft",
   "expected": "Every change answers 400 naming the advising deadline and the processed schedule is unchanged; reading the draft still works",
   "priority": "High"
@@ -1354,7 +1354,7 @@
   "req": "16, 17, 82",
   "type": "Positive",
   "pre": "The active term's advising deadline is still ahead",
-  "steps": "Reopen 64-10001's schedule without a reason",
+  "steps": "Reopen 67-10001's schedule without a reason",
   "expected": "400 for the missing reason, not for the deadline: the builder is open before the deadline",
   "priority": "Medium"
  },
@@ -1362,7 +1362,7 @@
   "id": "TC-503",
   "req": "16, 17, 64-69",
   "type": "Negative",
-  "pre": "A PENDING removal request for 64-10002 submitted an hour ago; the active term's advising deadline moved into the past",
+  "pre": "A PENDING removal request for 67-10002 submitted an hour ago; the active term's advising deadline moved into the past",
   "steps": "The coordinator lists requests with status EXPIRED, then approves it; advisor mariam requests another removal",
   "expected": "The request is listed and stored as EXPIRED; approving answers 400 and it stays EXPIRED; the new removal request answers 400",
   "priority": "High"
@@ -1371,7 +1371,7 @@
   "id": "TC-504",
   "req": "16, 17, 96",
   "type": "Negative",
-  "pre": "A PENDING extra-hours request of 64-10001 by advisor mina in Winter 2026; the advising deadline moved into the past",
+  "pre": "A PENDING extra-hours request of 67-10001 by advisor mina in Winter 2026; the advising deadline moved into the past",
   "steps": "Advisor mina withdraws it (PUT /api/extra-hours/:id/withdraw)",
   "expected": "400; the request stays PENDING and reads as Expired",
   "priority": "Medium"
@@ -1398,7 +1398,7 @@
   "id": "TC-507",
   "req": "16, 17, 103-108",
   "type": "Negative",
-  "pre": "A DRAFT graduation plan of 64-10001 by advisor mina; the active term's advising deadline moved into the past",
+  "pre": "A DRAFT graduation plan of 67-10001 by advisor mina; the active term's advising deadline moved into the past",
   "steps": "As advisor mina: create a plan, update the draft, delete it, submit it, and create an exit exam request; then read the plan",
   "expected": "Every change answers 400 naming the advising deadline; the draft still exists as DRAFT and can still be read",
   "priority": "High"
@@ -1407,7 +1407,7 @@
   "id": "TC-508",
   "req": "16, 17, 31, 80",
   "type": "Negative",
-  "pre": "Sara (64-10002) has a Ready for Student Review schedule in the active term",
+  "pre": "Sara (67-10002) has a Ready for Student Review schedule in the active term",
   "steps": "Sara opens her weekly schedule; move the advising deadline into the past; Sara opens it again and accepts it; the coordinator opens it",
   "expected": "Before the deadline 200; after it 404 with the advising-deadline message, accepting answers 400 and the status is unchanged; the coordinator still gets 200",
   "priority": "High"
@@ -1416,7 +1416,7 @@
   "id": "TC-509",
   "req": "16, 17, 31",
   "type": "Positive",
-  "pre": "Ahmed (64-10001) has a Processed schedule; the advising deadline moved into the past",
+  "pre": "Ahmed (67-10001) has a Processed schedule; the advising deadline moved into the past",
   "steps": "Ahmed opens his weekly schedule",
   "expected": "200 with the Processed schedule",
   "priority": "Medium"

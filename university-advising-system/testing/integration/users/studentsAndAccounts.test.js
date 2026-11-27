@@ -23,7 +23,7 @@ describe('Req 6: list of all students and their workflow status', () => {
     const students = await list();
     expect(students.some((s) => s.studentType === 'ADVISING')).toBe(true);
     expect(students.some((s) => s.studentType === 'NORMAL')).toBe(true);
-    const ahmed = students.find((s) => s.studentId === '64-10001');
+    const ahmed = students.find((s) => s.studentId === '67-10001');
     for (const key of ['fullName', 'gucEmail', 'studentId', 'studentType', 'major', 'currentSemester', 'advisor', 'workflowStatus', 'blockingStep']) {
       expect(ahmed).toHaveProperty(key);
     }
@@ -35,8 +35,9 @@ describe('Req 6: list of all students and their workflow status', () => {
     const normals = (await list()).filter((s) => s.studentType === 'NORMAL');
     expect(normals.length).toBeGreaterThan(0);
     for (const s of normals) expect([...NORMAL_WORKFLOW_STATUSES, null]).toContain(s.workflowStatus);
-    expect(normals.find((s) => s.studentId === '64-20003').workflowStatus).toBeNull();
-    expect(normals.find((s) => s.studentId === '64-20001').workflowStatus).toBe('Schedule Assigned');
+    expect(normals.find((s) => s.studentId === '67-20003').workflowStatus).toBeNull();
+    expect(normals.find((s) => s.studentId === '70-20001').workflowStatus).toBe('Swap Request Open'); // seeded open swap
+    expect(normals.find((s) => s.studentId === '70-20011').workflowStatus).toBe('Schedule Assigned');
   });
 
   test('TC-019: an advising student status is one of the Req 6 advising statuses', async () => {
@@ -47,14 +48,14 @@ describe('Req 6: list of all students and their workflow status', () => {
 
 describe('Req 7: search', () => {
   test('TC-020: search by student ID returns exactly that student', async () => {
-    const res = await search('64-10001');
+    const res = await search('67-10001');
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].fullName).toBe('Ahmed Mohamed Ali');
   });
 
   test('TC-021: search by name fragment and by full email', async () => {
-    expect((await search('Ahmed')).body.data.map((s) => s.studentId)).toContain('64-10001');
-    expect((await search(A.ahmed.email)).body.data[0].studentId).toBe('64-10001');
+    expect((await search('Ahmed')).body.data.map((s) => s.studentId)).toContain('67-10001');
+    expect((await search(A.ahmed.email)).body.data[0].studentId).toBe('67-10001');
   });
 
   test('TC-022: a garbage search is an empty list, not an error', async () => {
@@ -94,7 +95,7 @@ describe('Req 8: filter', () => {
     const blocking = await filter('blockingStep=None');
     expect(blocking.body.data.every((s) => s.blockingStep === 'None')).toBe(true);
     const inactive = await filter('accountStatus=INACTIVE');
-    expect(inactive.body.data.map((s) => s.studentId)).toContain('64-20014');
+    expect(inactive.body.data.map((s) => s.studentId)).toContain('67-20014');
   });
 
   test('TC-024: combined filters narrow further and clearing them restores the full list', async () => {
@@ -107,7 +108,7 @@ describe('Req 8: filter', () => {
 
 describe('Req 9: open a student from the results', () => {
   test('TC-025, TC-356: details open for an advising student and for a normal student', async () => {
-    for (const studentId of ['64-10001', '64-20001']) {
+    for (const studentId of ['67-10001', '70-20001']) {
       const student = await model('Student').findOne({ studentId });
       const res = await api.get(`/api/students/${student._id}`, coordinator);
       expect(res.status).toBe(200);
@@ -202,7 +203,7 @@ describe('Req 11 / 12 / 13: add and remove advisors', () => {
   test('TC-030, TC-032: removing an advisor keeps their past actions, unassigns students, deactivates them and emails them', async () => {
     const user = await model('User').findOne({ email: A.advisorKirollos.email });
     const advisor = await model('Advisor').findOne({ user: user._id });
-    const log = await model('ActivityLog').create({ studentId: (await model('Student').findOne({ studentId: '64-10004' }))._id, action: 'PROCESSED', scheduleVersion: 1, userId: user._id, actionDate: new Date() });
+    const log = await model('ActivityLog').create({ studentId: (await model('Student').findOne({ studentId: '61-10004' }))._id, action: 'PROCESSED', scheduleVersion: 1, userId: user._id, actionDate: new Date() });
 
     const res = await api.del(`/api/advisors/${advisor._id}`, coordinator);
     expect(res.status).toBe(200);
@@ -237,7 +238,7 @@ describe('Req 14 / 15: assign or reassign an advisor', () => {
   });
 
   test('TC-362: an advisor cannot be assigned to a normal student', async () => {
-    const normal = await model('Student').findOne({ studentId: '64-20001' });
+    const normal = await model('Student').findOne({ studentId: '70-20001' });
     const mina = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     const res = await api.patch(`/api/students/${normal._id}/advisor`, coordinator, { advisorId: String(mina._id) });
     expect(res.status).toBe(400);
@@ -245,7 +246,7 @@ describe('Req 14 / 15: assign or reassign an advisor', () => {
 
   test('an inactive advisor and an inactive student are refused', async () => {
     const mina = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
-    const inactiveStudent = await model('Student').findOne({ studentId: '64-20014' });
+    const inactiveStudent = await model('Student').findOne({ studentId: '67-20014' });
     expect((await api.patch(`/api/students/${inactiveStudent._id}/advisor`, coordinator, { advisorId: String(mina._id) })).status).toBe(400);
     const sara = await model('Student').findOne({ studentId: A.sara.studentId });
     const removed = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorKirollos.email }))._id });
@@ -307,11 +308,11 @@ describe('Req 16 / 17: academic terms', () => {
 describe('Req 52: an advisor opens an advising student profile', () => {
   test('an advisor gets the profile of an advising student, not of a normal student; students and unknown ids are refused', async () => {
     const mina = await tokenFor(A.advisorMina.email);
-    const ok = await api.get('/api/advisors/students/64-10001/profile', mina);
+    const ok = await api.get('/api/advisors/students/67-10001/profile', mina);
     expect(ok.status).toBe(200);
-    expect(ok.body.data.studentId).toBe('64-10001');
-    expect((await api.get('/api/advisors/students/64-20001/profile', mina)).status).toBe(403);
+    expect(ok.body.data.studentId).toBe('67-10001');
+    expect((await api.get('/api/advisors/students/70-20001/profile', mina)).status).toBe(403);
     expect((await api.get('/api/advisors/students/00-00000/profile', mina)).status).toBe(404);
-    expect((await api.get('/api/advisors/students/64-10001/profile', await tokenFor(A.ahmed.email))).status).toBe(403);
+    expect((await api.get('/api/advisors/students/67-10001/profile', await tokenFor(A.ahmed.email))).status).toBe(403);
   });
 });

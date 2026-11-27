@@ -15,7 +15,7 @@ Assigns (or reassigns) a normal student to a standard schedule group based on a 
 - **Auth**: **Coordinator only**.
 - **Request Body**:
   ```json
-  { "studentId": "64-20001", "studyGroup": "1", "term": "Winter 2026" }
+  { "studentId": "70-20001", "studyGroup": "1", "term": "Winter 2026" }
   ```
   `term` is the term name.
 - **Logic**: finds the template of the student's major and semester for the group and term. A student without a schedule gets the template's slots as a `Processed` schedule, workflow status `Schedule Assigned` and an audit entry; the seat of every slot is reserved atomically. A student already in another group is moved: the new seats are reserved first, then the old ones are released. Assigning the group the student is already in changes nothing.

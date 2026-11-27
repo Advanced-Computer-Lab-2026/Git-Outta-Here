@@ -3,7 +3,7 @@
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 const F = require('../../helpers/factories');
 
-const STUDENT = '64-10001'; // Ahmed, advisor Mina
+const STUDENT = '67-10001'; // Ahmed, advisor Mina
 const TERM = 'Winter 2026';
 let mina; let ahmed;
 let studentId; let minaUserId; let processedBackup;

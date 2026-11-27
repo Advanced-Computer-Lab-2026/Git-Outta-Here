@@ -125,9 +125,9 @@ describe('Req 30: assign and reassign normal students', () => {
 
   test('TC-062: assigning creates a processed schedule from the group template and moves seats', async () => {
     const before = await seats(sourceSlots.g1);
-    const res = await assign('64-20003', '1');
+    const res = await assign('67-20003', '1');
     expect(res.status).toBeLessThan(300);
-    const student = await model('Student').findOne({ studentId: '64-20003' });
+    const student = await model('Student').findOne({ studentId: '67-20003' });
     expect(student.workflowStatus).toBe('Schedule Assigned');
     const schedule = await model('ProcessedSchedule').findOne({ student: student._id, term: 'Winter 2026' });
     expect(schedule.scheduleStatus).toBe('Processed');
@@ -138,9 +138,9 @@ describe('Req 30: assign and reassign normal students', () => {
   test('TC-063, TC-239: reassigning regenerates the schedule from the new group and releases the old seats', async () => {
     const oldBefore = await seatsById(sourceSlots.g1);
     const newBefore = await seatsById(sourceSlots.g2);
-    const res = await assign('64-20003', '2');
+    const res = await assign('67-20003', '2');
     expect(res.status).toBeLessThan(300);
-    const student = await model('Student').findOne({ studentId: '64-20003' });
+    const student = await model('Student').findOne({ studentId: '67-20003' });
     const schedule = await model('ProcessedSchedule').findOne({ student: student._id, term: 'Winter 2026' });
     expect(schedule.studyGroup).toBe('2');
     expect(schedule.slots.map((s) => String(s.slotId)).sort()).toEqual(sourceSlots.g2.map((s) => String(s.slotId)).sort());
@@ -154,9 +154,9 @@ describe('Req 30: assign and reassign normal students', () => {
 
   test('TC-240: assigning into a group whose seats are full is blocked', async () => {
     await model('CourseSlot').updateOne({ _id: sourceSlots.g1[0].slotId }, [{ $set: { assignedCount: '$maxCapacity' } }]);
-    const res = await assign('64-20005', '1');
+    const res = await assign('67-20005', '1');
     expect(res.status).toBeGreaterThanOrEqual(400);
-    const student = await model('Student').findOne({ studentId: '64-20005' });
+    const student = await model('Student').findOne({ studentId: '67-20005' });
     expect(student.workflowStatus).toBeNull();
     expect(await model('ProcessedSchedule').countDocuments({ student: student._id })).toBe(0);
   });
@@ -168,11 +168,11 @@ describe('Req 30: assign and reassign normal students', () => {
   });
 
   test('TC-377: an advising student cannot be assigned to a standard group', async () => {
-    const res = await assign('64-10001', '1');
+    const res = await assign('67-10001', '1');
     expect(res.status).toBe(404);
   });
 
   test('assigning to a group with no template is a 404', async () => {
-    expect((await assign('64-20003', '9')).status).toBe(404);
+    expect((await assign('67-20003', '9')).status).toBe(404);
   });
 });

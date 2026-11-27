@@ -22,11 +22,11 @@ describe('Reqs 16, 17, 62-82: the schedule builder closes at the advising deadli
   afterEach(openAdvising);
 
   test('TC-501: after the deadline every builder change (create draft, save, slots, process, reopen) is refused; reading still works', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10001' });
+    const student = await model('Student').findOne({ studentId: '67-10001' });
     const processedBefore = await model('ProcessedSchedule').findOne({ student: student._id, term: term.name }).lean();
     await closeAdvising();
 
-    const base = '/api/advisors/students/64-10001';
+    const base = '/api/advisors/students/67-10001';
     const refused = [
       await api.post(`${base}/create-draft-schedule`, coordinator, { term: term.name }),
       await api.post(`${base}/draft/save`, coordinator, { term: term.name, draftData: { courses: [], slots: [] } }),
@@ -48,7 +48,7 @@ describe('Reqs 16, 17, 62-82: the schedule builder closes at the advising deadli
   });
 
   test('TC-502: before the deadline the builder is open (the guard does not block it)', async () => {
-    const res = await api.post('/api/advisors/students/64-10001/draft/reopen', coordinator, { term: term.name });
+    const res = await api.post('/api/advisors/students/67-10001/draft/reopen', coordinator, { term: term.name });
     // Refused for the missing reason, not for the deadline.
     expect(res.status).toBe(400);
     expect(res.body.message).not.toMatch(/advising deadline/i);
@@ -59,7 +59,7 @@ describe('Reqs 16, 17, 64-69: pending removal requests expire at the advising de
   afterEach(openAdvising);
 
   test('TC-503: a pending removal request becomes EXPIRED, cannot be decided, and new requests are refused', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10002' });
+    const student = await model('Student').findOne({ studentId: '67-10002' });
     const course = await F.course();
     const pending = await model('MandatoryCourseRemovalRequest').create({
       student: student._id, course: course._id, advisor: student.advisor, reason: 'First makeup eligibility',
@@ -78,7 +78,7 @@ describe('Reqs 16, 17, 64-69: pending removal requests expire at the advising de
       expect((await model('MandatoryCourseRemovalRequest').findById(pending._id)).status).toBe('EXPIRED');
 
       const mariam = await tokenFor(A.advisorMariam.email);
-      const created = await api.post('/api/advisors/students/64-10002/request-mandatory-course-removal', mariam, { courseId: course._id, reason: 'First makeup eligibility' });
+      const created = await api.post('/api/advisors/students/67-10002/request-mandatory-course-removal', mariam, { courseId: course._id, reason: 'First makeup eligibility' });
       expect(created.status).toBe(400);
     } finally {
       await model('MandatoryCourseRemovalRequest').deleteOne({ _id: pending._id });
@@ -90,7 +90,7 @@ describe('Reqs 16, 17, 103-108: graduation plans and exit exam requests close at
   afterEach(openAdvising);
 
   test('TC-507: after the deadline a plan cannot be created, edited, deleted or submitted, and no exit exam request can be created', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10001' });
+    const student = await model('Student').findOne({ studentId: '67-10001' });
     const advisor = await F.advisorOf(A.advisorMina.email);
     const draft = await model('GraduationPlan').create({ student: student._id, advisor: advisor._id, status: 'DRAFT', plannedTerms: [], totalRemainingCredits: 0 });
     const course = await F.course();
@@ -123,26 +123,26 @@ describe('Reqs 16, 17, 31, 32, 80: a schedule not processed by the deadline is h
 
   test('TC-508: after the deadline Sara sees no schedule, no registered courses and cannot accept it; staff still see it', async () => {
     const sara = await tokenFor(A.sara.email);
-    const student = await model('Student').findOne({ studentId: '64-10002' });
-    const source = await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '64-10001' }))._id }).lean();
+    const student = await model('Student').findOne({ studentId: '67-10002' });
+    const source = await model('ProcessedSchedule').findOne({ student: (await model('Student').findOne({ studentId: '67-10001' }))._id }).lean();
     const review = await model('ProcessedSchedule').create({
       student: student._id, term: term.name, studyGroup: '1', slots: source.slots, scheduleStatus: 'Ready for Student Review',
     });
     try {
       // Before the deadline she sees the schedule under review.
-      expect((await api.get('/api/schedules/64-10002/weekly', sara)).status).toBe(200);
+      expect((await api.get('/api/schedules/67-10002/weekly', sara)).status).toBe(200);
 
       await closeAdvising();
-      const weekly = await api.get('/api/schedules/64-10002/weekly', sara);
+      const weekly = await api.get('/api/schedules/67-10002/weekly', sara);
       expect(weekly.status).toBe(404);
       expect(weekly.body.message).toMatch(/advising deadline has passed/i);
 
-      const accepted = await api.post('/api/schedules/64-10002/accept', sara);
+      const accepted = await api.post('/api/schedules/67-10002/accept', sara);
       expect(accepted.status).toBe(400);
       expect((await model('ProcessedSchedule').findById(review._id)).scheduleStatus).toBe('Ready for Student Review');
 
       // The document is kept: staff still see it.
-      expect((await api.get('/api/schedules/64-10002/weekly', coordinator)).status).toBe(200);
+      expect((await api.get('/api/schedules/67-10002/weekly', coordinator)).status).toBe(200);
     } finally {
       await model('ProcessedSchedule').deleteOne({ _id: review._id });
     }
@@ -151,7 +151,7 @@ describe('Reqs 16, 17, 31, 32, 80: a schedule not processed by the deadline is h
   test('TC-509: a processed schedule stays visible to its student after the deadline', async () => {
     const ahmed = await tokenFor(A.ahmed.email);
     await closeAdvising();
-    const res = await api.get('/api/schedules/64-10001/weekly', ahmed);
+    const res = await api.get('/api/schedules/67-10001/weekly', ahmed);
     expect(res.status).toBe(200);
     expect(res.body.data.scheduleStatus).toBe('Processed');
   });
@@ -161,7 +161,7 @@ describe('Reqs 16, 17, 96: an expired extra-hours request stays as it is', () =>
   afterEach(openAdvising);
 
   test('TC-504: after the deadline the advisor cannot withdraw a pending (expired) extra-hours request', async () => {
-    const pending = await F.extraHoursRequest({ studentId: '64-10001' });
+    const pending = await F.extraHoursRequest({ studentId: '67-10001' });
     try {
       await closeAdvising();
       const res = await api.put(`/api/extra-hours/${pending._id}/withdraw`, mina, { reason: 'No longer needed' });

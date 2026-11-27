@@ -14,6 +14,32 @@ async function studentDoc(studentId) {
   return model('Student').findOne({ studentId });
 }
 
+// Removes a seeded student's draft and processed schedule, so a test can build its own from nothing.
+async function clearSchedules(studentId) {
+  const student = await studentDoc(studentId);
+  await model('DraftSchedule').deleteMany({ student: student._id });
+  await model('ProcessedSchedule').deleteMany({ student: student._id });
+  await model('Student').updateOne({ _id: student._id }, { workflowStatus: 'Not Started', blockingStep: 'Draft not created by advisor' });
+}
+
+// Removes every seeded swap request and puts the students who had an open one back to their assigned status.
+async function clearSwapRequests() {
+  const open = await model('SwapRequest').distinct('requester', { status: 'Open' });
+  await model('SwapRequest').deleteMany({});
+  await model('Student').updateMany({ _id: { $in: open } }, { workflowStatus: 'Schedule Assigned', blockingStep: 'None' });
+}
+
+// Passes elective courses until the student holds the four a submitted graduation plan must account for (Req. 107).
+async function passElectives(studentId, required = 4) {
+  const student = await studentDoc(studentId);
+  const records = await model('AcademicRecord').find({ student: student._id, status: 'COMPLETED' }).populate('course');
+  const held = new Set(records.filter((r) => r.course?.courseType === 'elective').map((r) => r.course.courseCode));
+  for (let i = held.size; i < required; i += 1) {
+    const c = await course({ major: student.major });
+    await model('AcademicRecord').create({ student: student._id, course: c._id, courseCode: c.courseCode, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
+  }
+}
+
 async function advisorOf(email) {
   const user = await model('User').findOne({ email });
   return model('Advisor').findOne({ user: user._id });
@@ -40,4 +66,4 @@ async function wallet(studentId, balance) {
   return model('Wallet').findOneAndUpdate({ student: student.user }, { balance, status: 'ACTIVE' }, { upsert: true, new: true });
 }
 
-module.exports = { course, studentDoc, advisorOf, extraHoursRequest, wallet, oid };
+module.exports = { course, clearSchedules, clearSwapRequests, passElectives, studentDoc, advisorOf, extraHoursRequest, wallet, oid };
