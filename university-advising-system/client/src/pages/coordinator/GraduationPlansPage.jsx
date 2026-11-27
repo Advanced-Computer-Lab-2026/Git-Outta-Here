@@ -457,27 +457,27 @@ export default function GraduationPlansPage() {
     },
   ];
 
-  if (showLoader) {
-    return (
-      <div className="admin-users">
-        <InteractiveLoadingScreen
-          isReady={!loading}
-          onSkip={() => setShowLoader(false)}
-          label="Loading graduation plans…"
-        />
-      </div>
-    );
-  }
+  // if (showLoader) {
+  //   return (
+  //     <div className="admin-users">
+  //       <InteractiveLoadingScreen
+  //         isReady={!loading}
+  //         onSkip={() => setShowLoader(false)}
+  //         label="Loading graduation plans…"
+  //       />
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="admin-users">
-      {showLoader && (
+      {/* {showLoader && (
         <InteractiveLoadingScreen
           isReady={!loading}
           onSkip={() => setShowLoader(false)}
           label="Loading graduation plans…"
         />
-      )}
+      )} */}
 
       <section className="slot-requests__filters filter-bar" aria-label="Graduation plan filters">
         <div className="filter-bar__field filter-bar__field--grow">
