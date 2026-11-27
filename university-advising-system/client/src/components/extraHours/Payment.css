@@ -229,7 +229,7 @@
   font-size: 14px;
   background: #FFFFFF;
   box-sizing: border-box;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* Expiry or CVV that fails validation (Req. 91): error border and a short message under the field. */
@@ -511,4 +511,11 @@
 
 .payment__line--total {
   margin-top: auto;
+}
+
+.payment__gateway-note {
+  margin: 0 4px 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #7c7767;
 }

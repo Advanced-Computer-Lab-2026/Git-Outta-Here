@@ -12,7 +12,7 @@
   overflow: hidden;
   background: var(--admin-bg, transparent);
   color: var(--admin-body, #393939);
-  font-family: var(--admin-font, Inter, system-ui, sans-serif);
+  font-family: var(--admin-font, Inter Tight, system-ui, sans-serif);
 }
 
 /* Top 3-color loading progress strip (black, yellow, red) */
@@ -95,27 +95,37 @@
   gap: 8px;
 }
 
-.interactive-loader__skip-btn {
-  padding: 8px 14px;
-  color: var(--admin-ink, #171717);
-  background: var(--admin-surface, #fff);
-  border: 1px solid var(--admin-border, #e8e6e0);
-  border-radius: var(--admin-radius-sm, 10px);
+/* The x of the filter panel (same size, glyph and hover), disabled while the page is still preparing. */
+.interactive-loader__close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-body-warm);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
-  transition: background-color 140ms ease;
 }
 
-.interactive-loader__skip-btn:hover:not(:disabled) {
-  background: #f4eddf;
+.interactive-loader__close:hover:not(:disabled) {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
 }
 
-.interactive-loader__skip-btn:disabled {
-  color: var(--admin-muted, #737373);
-  background: var(--admin-surface-tint, #f7f6f1);
+.interactive-loader__close:disabled {
+  opacity: 0.4;
   cursor: default;
+}
+
+.interactive-loader__close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* Open playfield directly on the page (no card wrapper) */

@@ -46,6 +46,8 @@ const PaymentSchema = new mongoose.Schema({
     sandbox: { type: Boolean, default: true },
     cardLast4: { type: String }, // Optional last 4 digits only for display, never full PAN or CVV
     cardBrand: { type: String },
+    provider: { type: String }, // e.g. 'Stripe (test mode)'
+    checkoutSessionId: { type: String }, // Stripe Checkout session, so a payment is never recorded twice
     authorizedAt: { type: Date, default: Date.now }
   },
   paidAt: {

@@ -13,7 +13,7 @@ import useCourseNames, { normalizeCourseCode } from '../../hooks/useCourseNames'
 
 const UI = {
   ink: '#171717',
-  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  font: 'Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };

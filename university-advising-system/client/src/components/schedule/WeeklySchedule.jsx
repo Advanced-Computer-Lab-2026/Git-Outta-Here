@@ -24,7 +24,7 @@ const UI = {
   canvas: '#f7f7f4',
   yellow: '#f4e7a1',
   yellowDark: '#7b6823',
-  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  font: 'Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 /**

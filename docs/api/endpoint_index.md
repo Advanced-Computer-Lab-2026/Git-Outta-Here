@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 183 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 184 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -221,6 +221,8 @@ Details: [payments.md](payments.md)
 | PUT | `/api/extra-hours/:id` | COORDINATOR | `update` |
 | POST | `/api/extra-hours/:id/settlement-choice` | STUDENT | `chooseSettlement` |
 | POST | `/api/extra-hours/:id/pay` | STUDENT | `payRequest` |
+| POST | `/api/extra-hours/:id/checkout` | STUDENT | `createCheckoutSession` |
+| GET | `/api/extra-hours/checkout/:sessionId/confirm` | STUDENT | `confirmCheckoutSession` |
 | GET | `/api/extra-hours/:id/document` | any logged-in user | `getSettlementDocument` |
 | GET | `/api/extra-hours/:id/document/pdf` | any logged-in user | `downloadSettlementDocumentPDF` |
 | GET | `/api/extra-hours/:id/history` | any logged-in user | `getRequestHistory` |

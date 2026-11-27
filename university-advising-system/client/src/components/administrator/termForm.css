@@ -18,7 +18,7 @@
   flex-direction: column;
   gap: 24px;
   color: var(--tf-body);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* ---------- Season, year, summary, Suggest Dates ---------- */
