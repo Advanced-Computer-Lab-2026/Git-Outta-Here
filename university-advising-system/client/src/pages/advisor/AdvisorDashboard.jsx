@@ -153,13 +153,6 @@ export default function AdvisorDashboard() {
                   {rows.map((r) => <Row key={r.status} to="/advisor/students" label={r.status} count={r.n} />)}
                 </ul>
               </div>
-              <div className="cd2-track">
-                <h3 className="cd2-track__title">Academic standing</h3>
-                <ul className="cd2-zero">
-                  <Row to="/advisor/students" label="Good standing" count={students.filter((x) => x.academicStanding !== 'PROBATION').length} />
-                  <Row to="/advisor/students" label="On probation" count={students.filter((x) => x.academicStanding === 'PROBATION').length} />
-                </ul>
-              </div>
             </div>
           )}
         </section>

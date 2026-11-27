@@ -10,20 +10,21 @@ import DashboardHero, { GoArrow, recallDashboard, useRememberDashboard } from '.
 import '../administrator/adminOverview.css';
 
 // Coordinator dashboard (requirement 122):
-//  - every workflow status per student type with its student count; a row opens the Students page
+//  - the workflow statuses per student type with their student counts; a row opens the Students page
 //    filtered to that type and status, where each student's status and blocking step are listed
 //  - requests awaiting action per request type (a row opens that request page) and the ones waiting longest;
 //    the full list grouped by student type, request type and Advisor is on the Pending Work page
 // Statuses are system-derived from completed actions; this page only reads them and never edits them.
 const DAY = 24 * 60 * 60 * 1000;
 
-// Every official status, in workflow order (req 122: open and completed normal-student swaps, and the
-// advising draft, review, change-request, approval, settlement and processing states)
+// The statuses listed even when empty, in workflow order (req 122: open and completed normal-student swaps, and
+// the advising draft, review, change-request, approval, settlement and processing states). Swap Withdrawn and
+// Swap Expired are left out: their rows appear only when a student is in them.
 const ADVISING_STATUSES = [
   'Not Started', 'Draft', 'Reopened', 'Ready for Student Review', 'Change Request Pending', 'Pending Approval',
   'Awaiting Payment Choice', 'Deferred to Next Installment', 'Ready to Process', 'Processed'
 ];
-const NORMAL_STATUSES = ['Not Assigned', 'Schedule Assigned', 'Swap Request Open', 'Swap Completed', 'Swap Withdrawn', 'Swap Expired'];
+const NORMAL_STATUSES = ['Not Assigned', 'Schedule Assigned', 'Swap Request Open', 'Swap Completed'];
 
 const REQUEST_TYPES = {
   slot: { label: 'Slot-change requests', one: 'Slot change', to: '/coordinator/requests/slot-changes' },
@@ -55,7 +56,8 @@ const toRequest = (type) => (r) => ({
   // only advising students have advisors and these request types, so a missing type means advising
   studentType: r.student?.studentType || 'ADVISING',
   advisor: r.advisor?.user?.fullName || r.advisorName || r.advisor?.fullName || 'No advisor',
-  date: r.submittedOn || r.createdAt
+  // plans send submittedOn, slot changes and mandatory removals submittedAt, the rest createdAt
+  date: r.submittedOn || r.submittedAt || r.createdAt
 });
 
 export default function CoordinatorDashboard() {

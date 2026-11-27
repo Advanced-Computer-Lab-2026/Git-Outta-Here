@@ -1,6 +1,6 @@
 /*
  * Administrator dashboard. Same tokens as the revised account profile and tables
- * (Material gold light roles, Inter, 8px radius, 1px #cdc6b4 borders, uppercase table band).
+ * (Material gold light roles, Inter Tight, 8px radius, 1px #cdc6b4 borders, uppercase table band).
  * Built to fill a 1366x768 laptop screen without scrolling: greeting, one stats strip,
  * then two columns that stretch to the bottom.
  */
@@ -23,7 +23,7 @@
   --ad-ok-bg: #e3efe5;
   --ad-danger: #93000a;
   --ad-danger-container: #ffdad6;
-  --ad-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ad-font: var(--font-sans);
 
   display: flex;
   flex-direction: column;
