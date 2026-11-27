@@ -75,3 +75,14 @@
   text-align: center;
   box-shadow: var(--admin-shadow-card);
 }
+
+/* Centre the initials in the top-right profile button (browsers add 1px 6px padding to buttons by default) */
+button.admin-profile-menu__trigger,
+button.student-profile-menu__trigger,
+button.advisor-profile-menu__trigger,
+button.coordinator-profile-menu__trigger {
+  padding: 0;
+  line-height: 1;
+  place-items: center;
+  text-align: center;
+}

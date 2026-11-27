@@ -93,9 +93,13 @@ export default function ScheduleActivityHistory({ role }) {
   // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
   const pathname = location.pathname;
   // Filters in the URL (a shared or bookmarked link) win; without any, the filters saved for this tab are used.
+  // Also accept ?action=PROCESSED or ?action=REOPENED (used by the admin dashboard).
   const fromUrl = (name) => (searchParams.toString() ? searchParams.get(name) || '' : undefined);
+  const actionParam = searchParams.get('action');
+  const eventFromUrl =
+    actionParam === 'PROCESSED' || actionParam === 'REOPENED' ? actionParam : fromUrl('event');
   const [search, setSearch] = useSessionState(`${pathname}:search`, '', fromUrl('q'));
-  const [action, setAction] = useSessionState(`${pathname}:event`, '', fromUrl('event'));
+  const [action, setAction] = useSessionState(`${pathname}:event`, '', eventFromUrl);
   const [startDate, setStartDate] = useSessionState(`${pathname}:from`, '', fromUrl('from'));
   const [endDate, setEndDate] = useSessionState(`${pathname}:to`, '', fromUrl('to'));
 
