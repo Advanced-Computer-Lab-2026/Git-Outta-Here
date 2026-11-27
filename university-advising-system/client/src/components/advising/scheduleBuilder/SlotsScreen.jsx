@@ -24,6 +24,8 @@ import '../../schedule/adminSchedule.css';
 import '../../schedule/scheduleTemplate.css';
 import ConfirmDialog from '../../common/ConfirmDialog/ConfirmDialog';
 import { sortByCourseCode } from '../../../utils/courseOrder';
+import InteractiveLoadingScreen from '../../../components/common/LoadingScreen/InteractiveLoadingScreen';
+
 
 // "21 Nov 2026, 14:32"
 const formatUpdated = (value) => {
@@ -608,8 +610,10 @@ export default function SlotsScreen({ builder }) {
         </div>
         {!selected && <p className="schedule-slots__note">Add a course on the course pages first.</p>}
         {selected && slotErrors[selected] && <p className="schedule-slots__note">{slotErrors[selected]}</p>}
-        {selected && !slotErrors[selected] && !payload && <p className="schedule-slots__note">Loading slots…</p>}
+        {/* {selected && !slotErrors[selected] && !payload && <p className="schedule-slots__note">Loading slots…</p>} */}
+        {selected && !slotErrors[selected] && !payload && <InteractiveLoadingScreen/>}
         {selected && payload && <TemplateGrid slots={available} renderSlot={renderAvailable} ariaLabel={`Available slots of ${selected}`} cellClass={cellClass} {...gridMarks} />}
+
       </section>
 
       <section className="admin-schedule__calendar-card template-builder__grid" aria-label="Schedule">
