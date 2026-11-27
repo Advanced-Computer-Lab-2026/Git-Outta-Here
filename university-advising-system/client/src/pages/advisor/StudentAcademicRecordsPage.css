@@ -1,5 +1,5 @@
-/* Academic records page: the category chips with the year and download on the right,
-   then the course tables. No cards around them. */
+/* Academic records page: the student card, the category tabs with the year and download on the right,
+   then the course tables. */
 
 .student-academic-records-page {
   display: flex;
@@ -9,31 +9,31 @@
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.student-academic-records-page__toolbar {
+/* The category tabs (like the Graduation Plans tabs) with the year and download on the right, on one line. */
+.student-academic-records-page__bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  border-bottom: 1px solid #cdc6b4;
 }
 
-.student-academic-records-page__tabs,
+.student-academic-records-page__bar .student-academic-records-page__tabs {
+  padding: 0;
+  border-bottom: 0;
+}
+
 .student-academic-records-page__tools {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 6px;
 }
 
+/* The dropdown draws its own border; the wrapper adds none. */
 .student-academic-records-page__select {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #fff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
+  min-width: 140px;
 }
 
 .student-academic-records-page__transcript {
@@ -72,7 +72,3 @@
   font-weight: 650;
 }
 
-/* The year select and the download icon stay on one line. */
-.student-academic-records-page__toolbar .student-academic-records-page__tools {
-  flex-wrap: nowrap;
-}

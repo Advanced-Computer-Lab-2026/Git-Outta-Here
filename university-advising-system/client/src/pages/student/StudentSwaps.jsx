@@ -12,7 +12,7 @@ import '../../pages/administrator/adminOfferings.css';
 import '../../components/schedule/scheduleTemplate.css';
 import '../../components/common/NotificationsView/notificationsView.css';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import { CloseIcon } from '../../components/common/Icons/Icons';
+import { TrashIcon } from '../../components/common/Icons/Icons';
 import './studentSwaps.css';
 
 
@@ -146,8 +146,8 @@ export default function StudentSwaps() {
               aria-label="Withdraw request"
               onClick={() => setToWithdraw(row)}
             >
-              {/* Withdraw uses the X icon everywhere (same as the advisor's withdraw petition). */}
-              <CloseIcon />
+              {/* Withdraw uses the trash icon everywhere (same as the advisor's withdraw petition). */}
+              <TrashIcon />
             </button>
           )}
         </div>

@@ -217,7 +217,7 @@
 
 .schedule-courses__actions {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
 }
 

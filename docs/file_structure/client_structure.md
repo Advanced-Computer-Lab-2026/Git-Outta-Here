@@ -378,7 +378,7 @@ university-advising-system/client/
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
 │   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
-│   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid)
+│   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid, in the look of the website's schedule: the type and room capitalised, muted type and room, uppercase day and time headings, a centred Free cell)
 │   │   └── sounds.js
 │   ├── App.jsx                                     # Root component providing context and routes
 │   ├── index.css                                   # Base resets, body styles and the shared error-banner rule

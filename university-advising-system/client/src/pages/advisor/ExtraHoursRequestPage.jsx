@@ -5,7 +5,7 @@ import { advisorService } from '../../services/advisorService';
 import extraHoursService from '../../services/extraHoursService';
 import Table from '../../components/common/Table/Table';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
-import { CloseIcon, PlusIcon } from '../../components/common/Icons/Icons';
+import { TrashIcon } from '../../components/common/Icons/Icons';
 import { BACHELOR_LIMITS, BACHELOR_PROJECT_CODE, NO_ELECTIVES_MESSAGE, bachelorCounts } from '../../components/advising/scheduleBuilder/courseRules';
 import { useToast } from '../../context/ToastContext';
 import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
@@ -286,7 +286,7 @@ export default function AdvisorExtraHoursRequestPage() {
       showError('The courses already in the draft are still loading. Try again in a moment.', 'Limit not ready');
       return;
     }
-    const entry = { courseId: course._id, courseCode: course.courseCode, courseName: course.courseName, creditHours: added, isRepeated: attempted.has(course.courseCode) };
+    const entry = { courseId: course._id, courseCode: course.courseCode, courseName: course.courseName, creditHours: added, kind: course.kind, isRepeated: attempted.has(course.courseCode) };
     const problem = courseLimitProblem([...requested, entry], requested);
     if (problem) {
       showError(problem, 'Course not allowed');
@@ -354,21 +354,34 @@ export default function AdvisorExtraHoursRequestPage() {
     );
   }
 
+  // The two tables sit one under the other, so they share one set of columns and widths and line up.
+  const rateOf = (isRepeated) => (isRepeated ? 1000 : 800);
+  const priceText = (isRepeated) => `EGP ${rateOf(isRepeated).toLocaleString()}${isRepeated ? ' (repeated)' : ''}`;
+  const COLS = [
+    { key: 'courseCode', title: 'Course', nowrap: true, width: '11%' },
+    { key: 'courseName', title: 'Name', width: '23%', render: (value) => value || '—' },
+    { key: 'kind', title: 'Type', nowrap: true, width: '11%', render: (value) => value || '—' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: '12%', render: (value) => `${value || 4} hrs` },
+    { key: 'rate', title: 'Price per Hour', nowrap: true, width: '19%' },
+    { key: 'subtotal', title: 'Subtotal', nowrap: true, width: '13%' },
+  ];
+  const ACTIONS_WIDTH = '11%';
+
   const requestedColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name', render: (value) => value || '—' },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value} hrs` },
-    { key: 'rate', title: 'Price per Hour', nowrap: true, render: (_, rc) => `EGP ${(rc.isRepeated ? 1000 : 800).toLocaleString()}${rc.isRepeated ? ' (repeated)' : ''}` },
-    { key: 'subtotal', title: 'Subtotal', nowrap: true, render: (_, rc) => `EGP ${(rc.creditHours * (rc.isRepeated ? 1000 : 800)).toLocaleString()}` },
+    ...COLS.map((col) => {
+      if (col.key === 'rate') return { ...col, render: (_, rc) => priceText(rc.isRepeated) };
+      if (col.key === 'subtotal') return { ...col, render: (_, rc) => `EGP ${((rc.creditHours || 4) * rateOf(rc.isRepeated)).toLocaleString()}` };
+      return col;
+    }),
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
+      width: ACTIONS_WIDTH,
       render: (_, rc) => (
         <div className="adv-request__row-actions">
-          <button type="button" className="icon-btn is-danger" title="Remove course" aria-label={`Remove ${rc.courseCode} from the request`} onClick={() => setRequested(requested.filter((r) => r.courseId !== rc.courseId))}>
-            <CloseIcon />
+          <button type="button" className="icon-btn icon-btn--lg is-danger" title="Remove course" aria-label={`Remove ${rc.courseCode} from the request`} onClick={() => setRequested(requested.filter((r) => r.courseId !== rc.courseId))}>
+            <TrashIcon />
           </button>
         </div>
       ),
@@ -376,19 +389,21 @@ export default function AdvisorExtraHoursRequestPage() {
   ];
 
   const availableColumns = [
-    { key: 'courseCode', title: 'Course', nowrap: true },
-    { key: 'courseName', title: 'Name' },
-    { key: 'kind', title: 'Type', nowrap: true },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (value) => `${value || 4} hrs` },
+    ...COLS.map((col) => {
+      // The price is shown before the course is added: a course the student attempted before is a repeated course.
+      if (col.key === 'rate') return { ...col, render: (_, course) => priceText(attempted.has(course.courseCode)) };
+      if (col.key === 'subtotal') return { ...col, render: (_, course) => `EGP ${((course.creditHours || 4) * rateOf(attempted.has(course.courseCode))).toLocaleString()}` };
+      return col;
+    }),
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      align: 'center',
+      width: ACTIONS_WIDTH,
       render: (_, course) => (
         <div className="adv-request__row-actions">
-          <button type="button" className="icon-btn" title="Add to the request" aria-label={`Add ${course.courseCode} to the request`} onClick={() => addCourse(course)}>
-            <PlusIcon />
+          <button type="button" className="icon-btn icon-btn--lg" title="Add to the request" aria-label={`Add ${course.courseCode} to the request`} onClick={() => addCourse(course)}>
+            +
           </button>
         </div>
       ),
@@ -438,6 +453,7 @@ export default function AdvisorExtraHoursRequestPage() {
                 {' · '}EGP {totalCost.toLocaleString()}
               </span>
             </div>
+            <div className="adv-request__scroll adv-request__scroll--static">
             <Table
               columns={requestedColumns}
               data={[...requested].sort(byCourseCode)}
@@ -449,6 +465,7 @@ export default function AdvisorExtraHoursRequestPage() {
                     ? `No extra hours can be requested for this student this term (allowance ${limit.standardAllowance} hrs, already held ${limit.heldHours} hrs).`
                     : 'No courses requested yet. Add them from the courses below.')}
             />
+            </div>
           </div>
 
           <div className="adv-request__section">

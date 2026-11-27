@@ -85,11 +85,6 @@
   width: 1%;
 }
 
-/* The Actions header is centred over its button (the column sets align: 'center'). */
-.template-list__table .template-list__actions {
-  justify-content: center;
-}
-
 /* ── Assign students page ── */
 
 /* Both tabs share one column layout, so Name and Student ID don't shift when switching tabs.
