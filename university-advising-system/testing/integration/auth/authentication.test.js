@@ -146,7 +146,7 @@ describe('Req 4: view my profile', () => {
     expect(p.name).toBe('Ahmed Mohamed Ali');
     expect(p.email).toBe(A.ahmed.email);
     expect(p.role).toBe('student');
-    expect(p.studentId).toBe('64-10001');
+    expect(p.studentId).toBe('67-10001');
     expect(p.studentType).toBe('ADVISING');
     expect(p.major).toBe('CS');
     expect(p.currentSemester).toBe(3);

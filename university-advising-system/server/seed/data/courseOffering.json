@@ -1010,21 +1010,13 @@
   },
   {
     "_id": "6abfc003c872370a0ea10004",
-    "courseCode": "CSEN 906",
+    "courseCode": "CSEN 909",
     "termId": "6abf8000c872370a0ea11701",
     "instructors": [
       "Dr. Karim Zaki",
       "Eng. Nourhan Saleh"
     ],
     "eligibleGroups": [
-      {
-        "major": "CS",
-        "semester": 9
-      },
-      {
-        "major": "CS",
-        "semester": 10
-      },
       {
         "major": "DMET",
         "semester": 9
@@ -2006,6 +1998,64 @@
     "instructors": [
       "Dr. Nadia Soliman",
       "Ms. Rania Shawky"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc1f1c872370a0ea1f905",
+    "courseCode": "CSEN 905",
+    "termId": "6abf8000c872370a0ea11703",
+    "instructors": [
+      "Dr. Sherif El-Kassas",
+      "Eng. Dina Farouk"
+    ],
+    "eligibleGroups": [
+      {
+        "major": "CS",
+        "semester": 9
+      },
+      {
+        "major": "DMET",
+        "semester": 9
+      },
+      {
+        "major": "CS",
+        "semester": 10
+      },
+      {
+        "major": "DMET",
+        "semester": 10
+      }
+    ],
+    "publicationStatus": "published",
+    "createdBy": "6abf8001c872370a0ea11701"
+  },
+  {
+    "_id": "6abfc1f1c872370a0ea1f105",
+    "courseCode": "CSEN 1005",
+    "termId": "6abf8000c872370a0ea11703",
+    "instructors": [
+      "Dr. Amr Goneid",
+      "Eng. Sara Mahmoud"
     ],
     "eligibleGroups": [
       {

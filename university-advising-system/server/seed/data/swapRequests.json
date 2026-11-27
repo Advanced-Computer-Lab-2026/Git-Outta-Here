@@ -1,0 +1,45 @@
+[
+  {
+    "studentEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  },
+  {
+    "studentEmail": "nadia.hassan@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  },
+  {
+    "studentEmail": "kareem.hany@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Open"
+  },
+  {
+    "studentEmail": "mona.sherif@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "requesterGroup": "1",
+    "desiredGroups": [
+      "2"
+    ],
+    "status": "Completed",
+    "createdAt": "2026-09-08T10:00:00.000Z"
+  },
+  {
+    "studentEmail": "ziad.ashraf@student.guc.edu.eg",
+    "term": "Winter 2026",
+    "desiredGroups": [
+      "3"
+    ],
+    "status": "Withdrawn",
+    "createdAt": "2026-09-15T14:30:00.000Z"
+  }
+]

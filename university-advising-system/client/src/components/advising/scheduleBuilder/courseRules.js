@@ -6,6 +6,11 @@ export const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 
 
 export const BACHELOR_PROJECT_CODE = 'BACH801';
 
+// Curriculum (Elective I and II in semester 9 and again in semester 10): a student takes exactly four electives,
+// passed ones included. Mirrors REQUIRED_ELECTIVES in server/services/advisingService.js.
+export const REQUIRED_ELECTIVES = 4;
+export const ELECTIVE_LIMIT_MESSAGE = `A student takes exactly ${REQUIRED_ELECTIVES} electives, and this student already has them.`;
+
 // Req. 60: with the bachelor project, at most four courses: two core and two humanities. Electives are not allowed.
 export const BACHELOR_LIMITS = { core: 2, humanities: 2, total: 4, electives: 0 };
 export const NO_ELECTIVES_MESSAGE = 'Electives cannot be taken with the bachelor project: only core and humanities courses can';

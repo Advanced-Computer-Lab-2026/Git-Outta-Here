@@ -36,11 +36,13 @@ npm --prefix server run test -- integration/schedules/slotChanges.test.js -t "TC
 
 ### Test matrix (workbook -> test)
 
-The master list of test cases is `testing/TEST_MASTER.xlsx` (468 cases: the 349 from `test cases - ACL.xlsx` plus 119 from the gap analysis, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
+The master list of test cases is `testing/TEST_MASTER.xlsx` (507 cases: the 349 from `test cases - ACL.xlsx` plus 158 from the gap analysis, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
 
 ```powershell
 python -X utf8 university-advising-system/testing/tools/build_workbook.py "C:\path\to\test cases - ACL.xlsx"
 ```
+
+The script reads the original `test cases - ACL.xlsx`; keep a copy of it to regenerate the workbook.
 
 Sheets: Test Cases (with test data, automation status and file), Test Accounts, Seed - Advising Students, Seed - Terms, Seed - Additions, Gap - Resolutions, NFR - DB - Cross-cutting, Traceability (requirement -> cases), Fixed Bugs.
 
@@ -68,11 +70,12 @@ The tests found 37 backend bugs; all are fixed and each has a normal passing tes
 
 ### Environment notes
 
+- The seed holds requests, schedules and plans for manual demos. A test that needs to start without them removes them in its setup (`clearSchedules` and `clearSwapRequests` in `testing/helpers/factories.js`, or a `deleteMany`). `passElectives` gives a student the four electives a submitted graduation plan needs.
 - Tests that depend on a deadline create or move term dates themselves; the seeded ACTIVE term's dates are relative to the day the seed runs.
 - `submitPlan` skips the "every remaining course assigned" check when `NODE_ENV` is `test`; the graduation tests switch `config.NODE_ENV` to `development` to exercise the real rule (see BUG-028).
 
 ## 4. Seed data for manual testing
 
-Everything needed for hand testing comes from the single seed script (`npm run seed`, which empties the collections first): the five main accounts, advising and normal students, schedules, wallets, extra-hours requests, transcripts, probation history and demo notifications for the five main accounts. To repeat a demo (for example the probation warning or the advising-deadline reminder), run the seed again. The active term's advising deadline is seeded 6 days ahead, inside the 7-day reminder window, so the Req. 121 reminder can be triggered with `POST /api/schedules/reminders/evaluate`.
+Everything needed for hand testing comes from the single seed script (`npm run seed`, which empties the collections first): the five main accounts, advising and normal students, schedules, wallets, extra-hours requests with their receipts and deferred charges, swap, slot-change and mandatory-removal requests, graduation plans, exit-exam requests, schedule history, transcripts, probation history and demo notifications for the five main accounts. To repeat a demo (for example the probation warning or the advising-deadline reminder), run the seed again. The active term's advising deadline is seeded 6 days ahead, inside the 7-day reminder window, so the Req. 121 reminder can be triggered with `POST /api/schedules/reminders/evaluate`.
 
 The full seed (`npm run seed`) and its accounts are described in [SEED_DATA_SUMMARY.md](SEED_DATA_SUMMARY.md).

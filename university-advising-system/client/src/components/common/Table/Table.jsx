@@ -20,6 +20,7 @@ function getCellProps(col) {
  * stacked on one page can be given the same widths and their columns line up.
  * rowTitle: optional string or (row) => string, shown as the row's hover tooltip.
  * onRowHover: optional (row) => void, called when the pointer enters a row (for example to prefetch).
+ * isRowClickable: optional (row) => boolean; with onRowClick, a row it returns false for does not open anything.
  * Looks are defined once in styles/components/table.css; cells are left-aligned unless the column sets align: 'center'.
  */
 export default function Table({
@@ -32,6 +33,7 @@ export default function Table({
   rowClassName,
   rowTitle,
   onRowHover,
+  isRowClickable,
   emptyMessage = 'No records found.',
 }) {
   const tableStyle = minWidth
@@ -67,28 +69,29 @@ export default function Table({
           ) : (
             data.map((row) => {
               const customRowClass = typeof rowClassName === 'function' ? rowClassName(row) : (rowClassName || '');
-              const rowClasses = [onRowClick ? 'data-table__row is-clickable' : 'data-table__row', customRowClass]
+              const rowClick = onRowClick && (!isRowClickable || isRowClickable(row)) ? onRowClick : null;
+              const rowClasses = [rowClick ? 'data-table__row is-clickable' : 'data-table__row', customRowClass]
                 .filter(Boolean)
                 .join(' ');
               return (
                 <tr
                   key={row[keyField]}
                   className={rowClasses}
-                  onClick={onRowClick ? (event) => {
+                  onClick={rowClick ? (event) => {
                     if (event.target.closest(INTERACTIVE_SELECTOR)) return;
-                    onRowClick(row);
+                    rowClick(row);
                   } : undefined}
-                  onKeyDown={onRowClick ? (event) => {
+                  onKeyDown={rowClick ? (event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      onRowClick(row);
+                      rowClick(row);
                     }
                   } : undefined}
                   title={typeof rowTitle === 'function' ? rowTitle(row) : rowTitle}
                   onMouseEnter={onRowHover ? () => onRowHover(row) : undefined}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  aria-label={onRowClick ? `View ${row.fullName || 'record'} details` : undefined}
+                  tabIndex={rowClick ? 0 : undefined}
+                  aria-label={rowClick ? `View ${row.fullName || 'record'} details` : undefined}
                 >
                   {columns.map((col) => (
                     <td key={col.key} {...getCellProps(col)}>

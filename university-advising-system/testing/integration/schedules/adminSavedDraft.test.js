@@ -2,7 +2,7 @@
 // (Save draft, Mark ready for review, Process), never the builder's work in progress.
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 
-const STUDENT_ID = A.sara.studentId; // 64-10002, advising student
+const STUDENT_ID = A.sara.studentId; // 67-10002, advising student
 let admin; let coordinator; let student; let term;
 
 const slot = (courseCode) => ({

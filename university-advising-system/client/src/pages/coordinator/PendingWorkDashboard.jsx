@@ -31,7 +31,12 @@ const WORK = {
   exitExam: { label: 'Exit exam', path: (id) => `/coordinator/requests/exit-exams/${id}` },
   graduationPlan: { label: 'Graduation plan', path: (id) => `/coordinator/graduation-plans/${id}` },
   reversal: { label: 'Financial reversal', path: (id) => `/coordinator/extra-hours-financials?record=${id}` },
+  // A normal student's group swap: shown for information only, so its row opens nothing.
+  swap: { label: 'Group swap', path: null },
 };
+
+// Req. 122: open and completed group swaps, read from the normal student's system-derived workflow status.
+const SWAP_STATUSES = { 'Swap Request Open': 'Open', 'Swap Completed': 'Completed' };
 const WORK_ORDER = Object.keys(WORK);
 
 // The students list writes "Not Assigned" when a student has no advisor.
@@ -41,7 +46,7 @@ const isOpen = (status) => ['pending', 'open'].includes(String(status || '').toL
 const studentKey = (request) => String((request.student || request.requester)?.studentId || request.studentId || '');
 
 // A request or plan that is waiting for the Coordinator, as { key, type, id, detail }.
-function collectWork({ slotChanges, extraHours, removals, exitExams, plans }) {
+function collectWork({ students, slotChanges, extraHours, removals, exitExams, plans }) {
   const work = [];
   const add = (type, record, key, detail = '') => { if (key) work.push({ key, type, id: record._id || record.id, detail }); };
 
@@ -55,6 +60,9 @@ function collectWork({ slotChanges, extraHours, removals, exitExams, plans }) {
     if (cancelled && ['Paid', 'Deferred to Next Installment'].includes(r.settlementStatus)) add('reversal', r, studentKey(r));
   });
   plans.forEach((plan) => add('graduationPlan', plan, String(plan.student?.studentId || '')));
+  students
+    .filter((s) => s.studentType === 'NORMAL' && SWAP_STATUSES[s.workflowStatus])
+    .forEach((s) => add('swap', { _id: s.studentId }, String(s.studentId), SWAP_STATUSES[s.workflowStatus]));
   return work;
 }
 
@@ -199,7 +207,8 @@ export default function PendingWorkDashboard() {
                 data={group.rows}
                 keyField="rowKey"
                 emptyMessage={emptyMessage}
-                rowTitle={(row) => `Open the ${WORK[row.type].label.toLowerCase()} of ${row.fullName}`}
+                rowTitle={(row) => (WORK[row.type].path ? `Open the ${WORK[row.type].label.toLowerCase()} of ${row.fullName}` : undefined)}
+                isRowClickable={(row) => Boolean(WORK[row.type].path)}
                 onRowClick={(row) => navigate(WORK[row.type].path(row.id), { state: { from: FROM } })}
               />
             </section>

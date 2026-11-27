@@ -16,6 +16,7 @@ import { formatPreferredSlotLabel } from '../../utils/formatUtils';
 import { PillButton } from '../administrator/ui';
 import { useToast } from '../../context/ToastContext';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import { ELECTIVE_LIMIT_MESSAGE, REQUIRED_ELECTIVES } from './scheduleBuilder/courseRules';
 import './AdvisingScheduleBuilder.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -226,6 +227,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
   const [draftSchedule, setDraftSchedule] = useState(null);
   const [mandatoryData, setMandatoryData] = useState(null);
   const [eligibleCourses, setEligibleCourses] = useState([]);
+  const [passedElectives, setPassedElectives] = useState([]);
   const [preferences, setPreferences] = useState(null);
   const [searchFilter, setSearchFilter] = useState('');
   const [savingDraft, setSavingDraft] = useState(false);
@@ -538,6 +540,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
       try {
         const elRes = await advisorService.getEligibleCourses(studId, termName);
         setEligibleCourses(elRes?.data?.eligibleCourses || []);
+        setPassedElectives(elRes?.data?.passedElectives || []);
       } catch (e) {
         console.warn('Could not load eligible courses:', e);
       }
@@ -825,6 +828,12 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
     }
   };
 
+  // Electives the student has: passed ones and those among the given draft courses (each once).
+  const electiveCountWith = (draftCodes) => new Set([
+    ...passedElectives,
+    ...eligibleCourses.filter((c) => c.courseType === 'elective' && draftCodes.includes(c.courseCode)).map((c) => c.courseCode),
+  ]).size;
+
   // Requirement 71: Add Eligible Elective Course (serialized & glitch-free)
   const handleAddElectiveCourse = (course) => {
     if (isProcessedLocked) {
@@ -848,6 +857,14 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
       (liveDraft.courses || []).some((item) => (item.courseCode || item.course?.courseCode) === code) ||
       (liveDraft.slots || []).some((s) => s.courseCode === code);
     if (alreadyAdded) return;
+
+    if (course.courseType === 'elective') {
+      const draftCodes = (liveDraft.courses || []).map((item) => item.courseCode || item.course?.courseCode);
+      if (electiveCountWith(draftCodes) >= REQUIRED_ELECTIVES) {
+        showToast('error', ELECTIVE_LIMIT_MESSAGE);
+        return;
+      }
+    }
 
     if (liveCH.remainingHours < creditHoursVal) {
       showToast('error', `Cannot add ${code} (${creditHoursVal} CH). Insufficient remaining credit hours.`);
@@ -2015,7 +2032,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
                 <div>
                   <h3 className="asb-section-title">Eligible Non-Mandatory Courses</h3>
                   <span className="asb-section-subtitle">
-                    Electives offered in {currentTerm} that the student is eligible to take.
+                    Courses offered in {currentTerm} that the student is eligible to take. Electives{' '}
+                    {electiveCountWith([...scheduledCourseCodes])}/{REQUIRED_ELECTIVES}.
                   </span>
                 </div>
                 {isElectivesLocked ? (
@@ -2062,6 +2080,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
                             const isAdded = scheduledCourseCodes.has(c.courseCode);
                             const credits = c.creditHours || 4;
                             const canAfford = creditHours.remainingHours >= credits;
+                            const electiveFull = c.courseType === 'elective'
+                              && electiveCountWith([...scheduledCourseCodes]) >= REQUIRED_ELECTIVES;
                             return (
                               <tr key={c._id || c.courseCode}>
                                 <td>
@@ -2086,8 +2106,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialV
                                     <PillButton
                                       variant="primary"
                                       onClick={() => handleAddElectiveCourse(c)}
-                                      disabled={!canAfford}
-                                      title={!canAfford ? 'Insufficient credit hours' : 'Add to draft'}
+                                      disabled={!canAfford || electiveFull}
+                                      title={electiveFull ? ELECTIVE_LIMIT_MESSAGE : !canAfford ? 'Insufficient credit hours' : 'Add to draft'}
                                     >
                                       Add
                                     </PillButton>

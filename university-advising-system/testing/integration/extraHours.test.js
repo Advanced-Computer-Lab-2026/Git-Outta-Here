@@ -147,7 +147,7 @@ describe('Extra Hours Seeded Workflow Tests (Requirements 83–88)', () => {
     expect(Array.isArray(resAll.body.data)).toBe(true);
 
     const resSearch = await request(app)
-      .get('/api/extra-hours?studentId=64-10001')
+      .get('/api/extra-hours?studentId=67-10001')
       .set('Authorization', `Bearer ${coordinatorToken}`);
 
     expect(resSearch.status).toBe(200);

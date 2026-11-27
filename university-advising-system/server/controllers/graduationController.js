@@ -72,6 +72,36 @@ async function publishedCoursesByTerm() {
   return byTerm;
 }
 
+// Req. 60, 103 — the term of the bachelor project does not use the credit allowance. Beside the project it holds what
+// the schedule builder allows with it: at most two core and two humanities courses and no electives. Those courses are
+// extra hours, which a student on probation cannot receive (Req. 83).
+async function checkCoursesWithProject(student, termName, courses) {
+  if (courses.length === 0) return;
+  if (student.academicStanding === 'PROBATION') {
+    throw new Error(`Term "${termName}": a student on probation cannot take courses with the bachelor project, because they would be extra hours.`);
+  }
+  try {
+    await advisingService.assertBachelorLimits([], courses);
+  } catch (limitError) {
+    throw new Error(`Term "${termName}": ${limitError.message}.`);
+  }
+}
+
+// The electives a student has with a plan: passed, in progress this term, or placed in a term (each once).
+async function planElectives(studentId, plannedTerms) {
+  const [records, current] = await Promise.all([
+    AcademicRecord.find({ student: studentId }).populate('course', 'courseCode').lean(),
+    ProcessedSchedule.findOne({ student: studentId }).sort({ updatedAt: -1, createdAt: -1 }).select('slots.courseCode').lean(),
+  ]);
+  const ids = (plannedTerms || []).flatMap((t) => t.courses.filter((c) => !c.isExitExam).map((c) => c.course || c.courseId));
+  const planned = await Course.find({ _id: { $in: ids }, courseType: 'elective' }).select('courseCode').lean();
+  const held = await advisingService.electivesAmong([
+    ...advisingService.passedCourseCodesOf(records),
+    ...(current?.slots || []).map((s) => s.courseCode),
+  ]);
+  return { all: [...new Set([...held, ...planned.map((c) => c.courseCode)])], planned: planned.length };
+}
+
 async function validatePlannedTerms(student, plannedTerms) {
   const studentRecords = await AcademicRecord.find({ student: student._id }).populate('course');
   const passedCourseCodes = new Set(
@@ -100,9 +130,12 @@ async function validatePlannedTerms(student, plannedTerms) {
     }
   }
 
+  let projectPlanned = false;
   for (let termIdx = 0; termIdx < plannedTerms.length; termIdx++) {
     const term = plannedTerms[termIdx];
     let termCredits = 0;
+    let holdsProject = false;
+    const coursesWithProject = [];
     scheduledCourseCodesByTermIndex[termIdx] = new Set();
 
     for (const item of term.courses) {
@@ -111,13 +144,29 @@ async function validatePlannedTerms(student, plannedTerms) {
         throw new Error(`Course not found: ${item.course || item.courseId}`);
       }
 
+      // A plan holds only courses of the student's own major, or shared by both majors.
+      if (course.major && course.major !== 'BOTH' && course.major !== student.major) {
+        throw new Error(`Course ${course.courseCode} belongs to the ${course.major} major and cannot be planned for a ${student.major} student.`);
+      }
+
       termCredits += course.creditHours;
       const codeUpper = course.courseCode.trim().toUpperCase();
       scheduledCourseCodesByTermIndex[termIdx].add(codeUpper);
 
-      // 1. Published offering check: the course is offered, and published, in this exact term.
-      if (!publishedByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
-        throw new Error(`Course ${course.courseCode} has no published offering in ${term.termName}.`);
+      // 1. Published offering check: the course is offered, and published, in this exact term. The bachelor project
+      // has no offering (Req. 60): it is planned once, in a Winter or Spring term.
+      if (codeUpper === advisingService.BACHELOR_PROJECT_CODE) {
+        if (!/^(Winter|Spring)\s/i.test(String(term.termName).trim())) {
+          throw new Error('The bachelor project can only be planned in a Winter or Spring term.');
+        }
+        if (projectPlanned) throw new Error('The bachelor project can only be planned once.');
+        projectPlanned = true;
+        holdsProject = true;
+      } else {
+        if (!publishedByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
+          throw new Error(`Course ${course.courseCode} has no published offering in ${term.termName}.`);
+        }
+        if (!item.isExitExam) coursesWithProject.push({ courseCode: course.courseCode, courseName: course.courseName });
       }
 
       // 2. Offering Season check
@@ -146,9 +195,16 @@ async function validatePlannedTerms(student, plannedTerms) {
       }
     }
 
-    if (termCredits > studentCreditLimit) {
+    if (holdsProject) {
+      await checkCoursesWithProject(student, term.termName, coursesWithProject);
+    } else if (termCredits > studentCreditLimit) {
       throw new Error(`Term "${term.termName}" total credits (${termCredits}) exceeds student's maximum allowance of ${studentCreditLimit}.`);
     }
+  }
+
+  const electives = await planElectives(student._id, plannedTerms);
+  if (electives.planned > 0 && electives.all.length > advisingService.REQUIRED_ELECTIVES) {
+    throw new Error(`A student takes exactly ${advisingService.REQUIRED_ELECTIVES} electives. This plan makes ${electives.all.length}: ${electives.all.join(', ')}.`);
   }
 
   return true;
@@ -485,6 +541,15 @@ exports.submitPlan = async (req, res, next) => {
           }
         }
       }
+    }
+
+    const electives = await planElectives(plan.student, plan.plannedTerms);
+    if (electives.all.length !== advisingService.REQUIRED_ELECTIVES) {
+      return errorResponse(
+        res,
+        `Submission blocked: a student takes exactly ${advisingService.REQUIRED_ELECTIVES} electives, and this plan gives ${electives.all.length}${electives.all.length ? `: ${electives.all.join(', ')}` : ''} (passed, in progress and planned).`,
+        400
+      );
     }
 
     plan.status = 'SUBMITTED';

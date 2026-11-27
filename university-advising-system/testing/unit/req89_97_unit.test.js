@@ -49,7 +49,7 @@ const ExtraHoursRequest = require('../../server/models/ExtraHoursRequest');
 const mongoose = require('mongoose');
 const oid = () => new mongoose.Types.ObjectId();
 
-const student = { studentName: 'Ahmed Mohamed Ali', studentId: '64-10001', major: 'CS' };
+const student = { studentName: 'Ahmed Mohamed Ali', studentId: '67-10001', major: 'CS' };
 
 function singleCourseData(extra = {}) {
   return {
@@ -101,7 +101,7 @@ beforeEach(() => {
 describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
   const paidData = (extra = {}) => singleCourseData({
     payment: {
-      transactionReference: 'PAY-WALLET-64-10001-0311',
+      transactionReference: 'PAY-WALLET-67-10001-0311',
       paymentMethod: 'WALLET',
       amount: 3200,
       paidAt: '2026-11-12T10:00:00Z'
@@ -111,7 +111,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
 
   const deferredData = (extra = {}) => singleCourseData({
     deferredCharge: {
-      installmentReference: 'DEF-INST-64-10001-00312',
+      installmentReference: 'DEF-INST-67-10001-00312',
       amount: 3200,
       confirmedAt: '2026-11-13T10:00:00Z',
       relatedInstallment: 'Next University Installment'
@@ -123,7 +123,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     createReceiptPDF(paidData(), sink);
     const text = allText();
     expect(text).toContain('Payment Receipt');
-    expect(text).toContain('PAY-WALLET-64-10001-0311');
+    expect(text).toContain('PAY-WALLET-67-10001-0311');
     expect(text).toContain('Wallet');
     expect(text).not.toContain('Student Digital Wallet');
     expect(text).toContain('EGP 3,200');
@@ -142,7 +142,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
 
   test('Req. 102: a refund record has the same formal layout, the amount refunded once and where it went', () => {
     createRefundRecordPDF(singleCourseData({
-      refund: { reference: 'PAY-WALLET-64-10001-0311', amount: 3200, refundedTo: 'Wallet', refundedAt: '2026-11-15T10:00:00Z' }
+      refund: { reference: 'PAY-WALLET-67-10001-0311', amount: 3200, refundedTo: 'Wallet', refundedAt: '2026-11-15T10:00:00Z' }
     }), sink);
     const text = allText();
     expect(mockTexts.slice(0, 2)).toEqual(['German University in Cairo', 'Refund Record']);
@@ -150,7 +150,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
     expect(text).toContain('Amount refunded');
     expect(text).toMatch(/November 15, 2026/);
     expect(text).toContain('Refunded to your wallet.');
-    expect(count('PAY-WALLET-64-10001-0311')).toBe(1);
+    expect(count('PAY-WALLET-67-10001-0311')).toBe(1);
     expect(count('EGP 3,200')).toBe(2); // the line total and the amount refunded
     expect(count('Winter 2026')).toBe(1);
     expect(text).not.toMatch(/receipt/i);
@@ -176,7 +176,7 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
   test('TC-169: a deferred confirmation shows installment reference, amount due, related installment and confirmation date', () => {
     createDeferredConfirmationPDF(deferredData(), sink);
     const text = allText();
-    expect(text).toContain('DEF-INST-64-10001-00312');
+    expect(text).toContain('DEF-INST-67-10001-00312');
     expect(text).toContain('Amount due');
     expect(text).toContain('EGP 3,200');
     // The installment is named from the term: a Winter 2026 fee is due with the Spring 2027 installment.
@@ -213,13 +213,13 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
 
   test('no fact is repeated: the reference, the amount and the term each appear once (single course)', () => {
     createReceiptPDF(paidData(), sink);
-    expect(count('PAY-WALLET-64-10001-0311')).toBe(1);
+    expect(count('PAY-WALLET-67-10001-0311')).toBe(1);
     expect(count('EGP 3,200')).toBe(2); // the invoice table's line total and the amount paid
     expect(count('Winter 2026')).toBe(1);
 
     mockTexts.length = 0;
     createDeferredConfirmationPDF(deferredData(), sink);
-    expect(count('DEF-INST-64-10001-00312')).toBe(1);
+    expect(count('DEF-INST-67-10001-00312')).toBe(1);
     expect(count('EGP 3,200')).toBe(2); // the line total and the amount due
     expect(count('Winter 2026')).toBe(1);
   });
@@ -242,12 +242,12 @@ describe('Req. 94: receipt and deferred-confirmation PDF content', () => {
   test('student identity is included on both documents', () => {
     createReceiptPDF(paidData(), sink);
     expect(allText()).toContain('Ahmed Mohamed Ali');
-    expect(allText()).toContain('64-10001');
+    expect(allText()).toContain('67-10001');
 
     mockTexts.length = 0;
     createDeferredConfirmationPDF(deferredData(), sink);
     expect(allText()).toContain('Ahmed Mohamed Ali');
-    expect(allText()).toContain('64-10001');
+    expect(allText()).toContain('67-10001');
   });
 
   test('falls back to the courses list when no itemized subtotals exist', () => {
@@ -355,8 +355,8 @@ describe('Req. 95: decision history and status', () => {
   test('the settlement event of a deferral records the deferral reference', () => {
     const at = new Date('2026-11-14T12:00:00Z');
     const { timeline } = build(base({ settlementStatus: 'Deferred to Next Installment', appliedAt: at }),
-      null, { confirmedAt: at, installmentReference: 'DEF-INST-64-10001-0001' });
-    expect(JSON.stringify(timeline)).toMatch(/DEF-INST-64-10001-0001|installment/i);
+      null, { confirmedAt: at, installmentReference: 'DEF-INST-67-10001-0001' });
+    expect(JSON.stringify(timeline)).toMatch(/DEF-INST-67-10001-0001|installment/i);
   });
 });
 

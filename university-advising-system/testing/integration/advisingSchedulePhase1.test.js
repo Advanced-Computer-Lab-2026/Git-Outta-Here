@@ -9,7 +9,6 @@ const Course = require('../../server/models/Course');
 const AcademicTerm = require('../../server/models/AcademicTerm');
 const AcademicRecord = require('../../server/models/AcademicRecord');
 const CourseOffering = require('../../server/models/CourseOffering');
-const ExtraHoursRequest = require('../../server/models/ExtraHoursRequest');
 const DraftSchedule = require('../../server/models/DraftSchedule');
 const MandatoryCourseRemovalRequest = require('../../server/models/MandatoryCourseRemovalRequest');
 const jwt = require('jsonwebtoken');
@@ -54,12 +53,8 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
       coordinatorToken = jwt.sign({ id: coordUser._id, role: 'COORDINATOR' }, JWT_SECRET);
     }
 
-    // Fetch an advising student with valid semester progression
-    // Workflow status is derived, so pick a student with no open (pending or approved) extra-hours request.
-    // A cancelled or refunded request from a past term does not change the status.
-    const studentsWithExtraHours = await ExtraHoursRequest.distinct('student', { status: { $in: ['PENDING', 'APPROVED'] } });
-    preseededStudent = (await Student.findOne({ studentType: 'ADVISING', currentSemester: { $gte: 3 }, _id: { $nin: studentsWithExtraHours } }))
-      || (await Student.findOne({ studentType: 'ADVISING' }));
+    // Sara (semester 3) is the advising student the seed gives an unfinished draft, which Req. 74 reads back.
+    preseededStudent = await Student.findOne({ studentId: '67-10002' });
     // An advisor only edits the drafts of their own students (Req. 14), so the student is assigned to this advisor.
     if (preseededAdvisor && preseededStudent) {
       await Student.updateOne({ _id: preseededStudent._id }, { advisor: preseededAdvisor._id });

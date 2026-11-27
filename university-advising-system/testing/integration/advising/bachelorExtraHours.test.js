@@ -6,11 +6,11 @@ let coordinator; let advisor;
 beforeAll(async () => {
   await connect();
   coordinator = await tokenFor(A.coordinator.email);
-  advisor = await tokenFor('nourhan.ahmed@guc.edu.eg'); // 64-10010's assigned advisor
+  advisor = await tokenFor('nourhan.ahmed@guc.edu.eg'); // 58-10010's assigned advisor
 });
 afterAll(disconnect);
 
-const STUDENT = '64-10010'; // eligible for the project, semester 9, has an advisor
+const STUDENT = '58-10010'; // eligible for the project, semester 9, has an advisor
 const TERM = 'Winter 2026';
 
 const decide = (body) => api.put(`/api/advisors/students/${STUDENT}/draft/bachelor-decision`, coordinator, { term: TERM, ...body });

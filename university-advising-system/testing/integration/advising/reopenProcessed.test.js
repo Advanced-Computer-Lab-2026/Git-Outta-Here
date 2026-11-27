@@ -10,14 +10,14 @@ afterAll(disconnect);
 
 describe('Req 82: reopening a processed schedule without a draft', () => {
   test('TC-478: the draft is rebuilt from the processed schedule, then reopened', async () => {
-    const student = await model('Student').findOne({ studentId: '64-10001' });
+    const student = await model('Student').findOne({ studentId: '67-10001' });
     const term = await model('AcademicTerm').findOne({ status: 'ACTIVE' });
     const processed = await model('ProcessedSchedule').findOne({ student: student._id, term: term.name });
     expect(processed).toBeTruthy();
     expect(processed.scheduleStatus).toBe('Processed');
     await model('DraftSchedule').deleteMany({ student: student._id });
 
-    const res = await api.post('/api/advisors/students/64-10001/draft/reopen', coordinator, {
+    const res = await api.post('/api/advisors/students/67-10001/draft/reopen', coordinator, {
       term: term.name,
       reason: 'Slot change after processing',
     });

@@ -1,8 +1,9 @@
 // Requirements 103-109: graduation plan validation, privacy and exit-exam rules
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor, SERVER } = require('../../helpers');
+const { course: factoryCourse, passElectives } = require('../../helpers/factories');
 
 let mina; let mariam; let coordinator; let dinaToken; let student; let keep; let remaining;
-const STUDENT = '64-10010'; // Dina: semester 9, DMET; assigned to Mina below, who writes her plans in these tests
+const STUDENT = '58-10010'; // Dina: semester 9, DMET; assigned to Mina below, who writes her plans in these tests
 beforeAll(async () => {
   await connect();
   mina = await tokenFor(A.advisorMina.email);
@@ -10,6 +11,9 @@ beforeAll(async () => {
   coordinator = await tokenFor(A.coordinator.email);
   dinaToken = await tokenFor('dina.hatem@student.guc.edu.eg');
   student = await model('Student').findOne({ studentId: STUDENT });
+  // Dina has a seeded plan and exit-exam requests; these tests create their own.
+  await model('GraduationPlan').deleteMany({});
+  await model('ExitExamRequest').deleteMany({});
   // An Advisor writes plans and exit-exam requests only for students assigned to them.
   const minaAdvisor = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
   await model('Student').updateOne({ _id: student._id }, { advisor: minaAdvisor._id });
@@ -25,12 +29,16 @@ beforeAll(async () => {
     await model('AcademicRecord').create({ student: student._id, course: c._id, courseCode: c.courseCode, grade: 'B', status: 'COMPLETED', semester: 1, academicYear: '2024-2025', termSeason: 'WINTER' });
   }
   remaining = keep;
+  await passElectives(STUDENT);
 
   // Req. 108: the student has exactly one failed course, the first remaining one (the only exit-exam candidate).
   await model('AcademicRecord').create({ student: student._id, course: keep[0]._id, courseCode: keep[0].courseCode, grade: 'F', status: 'FAILED', semester: 8, academicYear: '2025-2026', termSeason: 'SPRING' });
 });
 afterAll(disconnect);
 
+// A course made for one test: in the student's major, and neither core (which submitting would require) nor elective
+// (which would add a fifth to the four already passed).
+const planCourse = (over) => factoryCourse({ major: student.major, courseType: 'huma', ...over });
 const term = (courses, over = {}) => ({ termName: 'Winter 2026', termSeason: 'WINTER', academicYear: '2025-2026', courses: courses.map((c) => ({ courseId: String(c._id), isExitExam: Boolean(c.exit) })), ...over });
 // Req. 75, 103: a course goes only into a term that has a published offering of it. Tests that are not about
 // offerings publish one for every course they place, in every term that exists.
@@ -92,16 +100,15 @@ describe('Req 103 / 106: create and validate a plan', () => {
 
   test('TC-183, TC-311: a course placed in a season it is not offered in is refused', async () => {
     // Its own Spring-only course, so the test does not depend on the seasons of the seeded catalogue.
-    const springOnly = await require('../../helpers/factories').course({ creditHours: 3, offeringSeason: ['Spring'], recommendedSemester: [2] });
+    const springOnly = await planCourse({ creditHours: 3, offeringSeason: ['Spring'], recommendedSemester: [2] });
     const res = await create(mina, [term([springOnly], { termName: 'Winter 2026', termSeason: 'WINTER' })]);
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/season/i);
   });
 
   test('TC-184, TC-312: a course placed before the term of its prerequisite is refused; in the right order it is accepted', async () => {
-    const F = require('../../helpers/factories');
     const prerequisite = remaining[0];
-    const dependent = await F.course({ creditHours: 3, offeringSeason: ['Winter', 'Spring'], prerequisites: [prerequisite.courseCode] });
+    const dependent = await planCourse({ creditHours: 3, offeringSeason: ['Winter', 'Spring'], prerequisites: [prerequisite.courseCode] });
     const wrong = await create(mina, [term([dependent]), term([prerequisite], { termName: 'Spring 2027', termSeason: 'SPRING', academicYear: '2026-2027' })]);
     expect(wrong.status).toBe(400);
     expect(wrong.body.message).toMatch(/prerequisite/i);
@@ -111,27 +118,26 @@ describe('Req 103 / 106: create and validate a plan', () => {
   });
 
   test('TC-445: a term that exceeds the student credit limit is refused', async () => {
-    const heavy = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(() => require('../../helpers/factories').course({ creditHours: 5, offeringSeason: ['Winter'] })));
+    const heavy = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(() => planCourse({ creditHours: 5, offeringSeason: ['Winter'] })));
     const res = await create(mina, [term(heavy)]);
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/exceeds/i);
   });
 
   test('TC-446: the credit limit of a term follows the Req 59 allowance (semester 9 = 24) or an approved higher limit', async () => {
-    const twentyEight = await Promise.all([7, 7, 7, 7].map((h) => require('../../helpers/factories').course({ creditHours: h, offeringSeason: ['Winter'] })));
+    const twentyEight = await Promise.all([7, 7, 7, 7].map((h) => planCourse({ creditHours: h, offeringSeason: ['Winter'] })));
     const res = await create(mina, [term(twentyEight)]);
     expect(res.status).toBe(400);
   });
 
   test('Req 75: a course without a published offering in the term is refused (a draft offering does not count)', async () => {
-    const F = require('../../helpers/factories');
-    const drafted = await F.course({ creditHours: 3, offeringSeason: ['Winter'] });
+    const drafted = await planCourse({ creditHours: 3, offeringSeason: ['Winter'] });
     await offerIn(drafted._id, 'Winter 2026', 'draft');
     const draftRes = await post(mina, [term([drafted])]);
     expect(draftRes.status).toBe(400);
     expect(draftRes.body.message).toMatch(/no published offering in Winter 2026/i);
 
-    const unoffered = await F.course({ creditHours: 3, offeringSeason: ['Winter'] });
+    const unoffered = await planCourse({ creditHours: 3, offeringSeason: ['Winter'] });
     const noneRes = await post(mina, [term([unoffered])]);
     expect(noneRes.status).toBe(400);
     expect(noneRes.body.message).toMatch(/no published offering/i);
@@ -199,8 +205,8 @@ describe('Req 107-109: exit exams', () => {
     // Dina has one failed course (remaining[0]); another course is refused.
     expect((await exitRequest(mina, remaining[1]._id)).status).toBe(400);
     // A student with two failed courses and a student with none are refused.
-    const twoFailed = await model('Student').findOne({ studentId: '64-10102' });
-    const none = await model('Student').findOne({ studentId: '64-10001' });
+    const twoFailed = await model('Student').findOne({ studentId: '58-10102' });
+    const none = await model('Student').findOne({ studentId: '67-10001' });
     // Assigned to Mina, so the eligibility rule (400) is what refuses them, not the assignment check (403).
     await model('Student').updateMany({ _id: { $in: [twoFailed._id, none._id] } }, { advisor: (await model('Student').findById(student._id)).advisor });
     for (const other of [twoFailed, none]) {

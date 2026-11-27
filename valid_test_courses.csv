@@ -1,3 +1,0 @@
-courseCode,courseName,creditHours,courseType,faculty,major,recommendedSemesters,offeringSeason,prerequisites
-CSEN 109,Intro to CS (csv),4,core,MET,BOTH,1,Winter,
-CSEN 310,Data Structures (csv),6,core,MET,CS,3,Winter,CSEN 109

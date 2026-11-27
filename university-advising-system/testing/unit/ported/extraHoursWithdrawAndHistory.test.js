@@ -104,7 +104,7 @@ describe('Req 96 and 97 logic, invariants and PDF generation', () => {
     };
 
     const mockDeferred = {
-      installmentReference: 'DEF-INST-64-10001-00312',
+      installmentReference: 'DEF-INST-67-10001-00312',
       amount: 3200,
       confirmedAt: new Date('2026-11-13T18:13:00Z'),
       status: 'OUTSTANDING',
@@ -118,7 +118,7 @@ describe('Req 96 and 97 logic, invariants and PDF generation', () => {
     assert.strictEqual(defTimeline[0].title, 'Overload Petition Submitted');
     assert.strictEqual(defTimeline[1].title, 'Coordinator Decision');
     assert.strictEqual(defTimeline[2].title, 'Fee Deferred to Next Installment');
-    assert.strictEqual(defTimeline[2].note, 'Settlement deferred to upcoming university installment. Deferral Reference: DEF-INST-64-10001-00312.');
+    assert.strictEqual(defTimeline[2].note, 'Settlement deferred to upcoming university installment. Deferral Reference: DEF-INST-67-10001-00312.');
     assert.strictEqual(defTimeline[2].note.includes('3,200'), false, 'Box 3 must NOT repeat tuition amount');
     assert.strictEqual(defTimeline[3].title, 'Hours Activated on Schedule');
     assert.strictEqual(defTimeline[3].note, 'The extra credit hours are active on student schedule.');
@@ -184,7 +184,7 @@ describe('Req 96 and 97 logic, invariants and PDF generation', () => {
 
     const receiptStream = fs.createWriteStream(testReceiptPath);
     createReceiptPDF({
-      student: { studentName: 'Ahmed Mohamed Ali', studentId: '64-10001', major: 'Computer Science' },
+      student: { studentName: 'Ahmed Mohamed Ali', studentId: '67-10001', major: 'Computer Science' },
       term: 'Winter 2026',
       requestedCreditHours: 4,
       courses: [{ courseCode: 'CSEN 102', courseName: 'Introduction to Computer Science', creditHours: 4 }],
@@ -204,7 +204,7 @@ describe('Req 96 and 97 logic, invariants and PDF generation', () => {
 
       const defStream = fs.createWriteStream(testDeferralPath);
       createDeferredConfirmationPDF({
-        student: { studentName: 'Ahmed Mohamed Ali', studentId: '64-10001', major: 'Computer Science' },
+        student: { studentName: 'Ahmed Mohamed Ali', studentId: '67-10001', major: 'Computer Science' },
         term: 'Winter 2026',
         requestedCreditHours: 4,
         courses: [{ courseCode: 'DMET 501', courseName: 'Introduction to Media Engineering', creditHours: 4 }],
