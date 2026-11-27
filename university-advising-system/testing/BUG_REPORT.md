@@ -8,8 +8,8 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | :--- | :---: | :---: |
 | Critical | 1 | 1 |
 | High | 13 | 13 |
-| Medium | 30 | 30 |
-| Low | 8 | 8 |
+| Medium | 31 | 31 |
+| Low | 9 | 9 |
 
 ## Bugs and fixes
 
@@ -73,6 +73,8 @@ The tests found 38 backend bugs. Each was first registered as a known failing te
 | BUG-056 | Whole-schedule swaps | 35 | TC-499 | When the schedule's term name matched no term, `createSwapRequest` checked the deadline of whichever term the database returned first, so a request could pass or fail on another term's swap deadline. | Medium | The request is refused (`400`) when the schedule's term cannot be found. |
 | BUG-057 | Extra-hours requests | 16, 17, 83, 87 | TC-500 | The requests pages show a request still pending at the term's advising deadline as `Expired`, but the server still let the coordinator approve or reject it and let the advisor submit new requests for that term. | Medium | `PUT /api/extra-hours/:id` and `POST /api/extra-hours` answer `400` once the term's advising deadline has passed. |
 | BUG-058 | Seed data / offering duplication | 24 | TC-051 | The Spring 2026 demo offering meant to show an instructor conflict (`CSEN 906`) already existed in Spring 2027, so duplication skipped it and only the room conflict appeared. TC-051 passed because it asks for at least one conflict of either kind. | Low | The Spring 2026 offering is now `CSEN 909` (DMET semesters 9 and 10) with the same instructors and slots, so the copy clashes with `CSEN 1016` (`Dr. Karim Zaki`, Thursday 08:15). |
+| BUG-059 | Coordinator dashboard (client) | 122 | - | *Waiting longest* read only `submittedOn` and `createdAt`, but slot-change requests and mandatory-course removals send `submittedAt`. Their rows showed `waiting NaN days`, and the list was not reliably ordered by age. | Medium | `CoordinatorDashboard.jsx` also reads `submittedAt`. |
+| BUG-060 | Dashboards (client) | - | - | `adminOverview.css`, shared by the five role dashboards, set plain Inter, which the app does not load, so they showed a different font from the rest of the app (the system fallback, or Inter where installed). | Low | `--ad-font` now uses the `--font-sans` token (Inter Tight). |
 
 ## Access-control hardening done afterwards
 
