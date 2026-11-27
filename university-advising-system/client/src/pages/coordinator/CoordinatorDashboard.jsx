@@ -72,6 +72,10 @@ export default function CoordinatorDashboard() {
     if (!box || typeof ResizeObserver === 'undefined') return undefined;
     const measure = () => {
       const style = getComputedStyle(box);
+      if (style.overflowY === 'visible') {
+        setFit(4);
+        return;
+      }
       const groupsEl = box.querySelector('.cd2-zero--one');
       const free = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (groupsEl?.offsetHeight || 0);
       const head = box.querySelector('.cd2-oldest-wrap .cd2-track__title');

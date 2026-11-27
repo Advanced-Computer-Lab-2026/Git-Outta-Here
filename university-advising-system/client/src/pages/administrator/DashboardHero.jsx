@@ -65,6 +65,10 @@ export function useFitRows(boxRef, deps, max = 4) {
     const box = boxRef.current;
     if (!box || typeof ResizeObserver === 'undefined') return undefined;
     const measure = () => {
+      if (getComputedStyle(box).overflowY === 'visible') {
+        setFit(max);
+        return;
+      }
       const wrap = box.querySelector('.cd2-oldest-wrap');
       if (!wrap) return;
       const padBottom = parseFloat(getComputedStyle(box).paddingBottom) || 0;
