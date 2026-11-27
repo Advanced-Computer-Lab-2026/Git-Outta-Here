@@ -8,35 +8,34 @@
     "start": "node --tls-max-v1.2 server.js",
     "dev": "nodemon server.js",
     "seed": "node seed/seed.js",
-    "seed:activity-history": "node --tls-max-v1.2 seed/seedScheduleActivityHistory.js",
-    "test:extraHours": "jest tests/extraHours.test.js --detectOpenHandles --forceExit",
-    "test:graduation": "jest tests/graduationAndExitExam.test.js --detectOpenHandles --forceExit",
-    "test:req113-115:unit": "jest tests/graduationDecision.unit.test.js --forceExit",
-    "test:req113-115": "jest tests/graduationDecision.unit.test.js tests/graduationDecision_req113_115.test.js --detectOpenHandles --forceExit",
-    "test:req110-112:unit": "jest tests/graduationPlanQuery.unit.test.js --forceExit",
-    "test:req110-112": "jest tests/graduationPlanQuery.unit.test.js tests/graduationPlans_req110_112.test.js --detectOpenHandles --forceExit",
-    "test:req89-97:unit": "jest tests/req89_97_unit.test.js --forceExit",
-    "test:req89-97": "jest tests/req89_97_unit.test.js tests/req89_97_integration.test.js --detectOpenHandles --forceExit"
+    "test": "jest --config ../testing/jest.config.js",
+    "test:unit": "jest --config ../testing/jest.config.js unit/",
+    "test:integration": "jest --config ../testing/jest.config.js integration/",
+    "test:extraHours": "jest --config ../testing/jest.config.js integration/extraHours.test.js",
+    "test:graduation": "jest --config ../testing/jest.config.js integration/graduationAndExitExam.test.js",
+    "test:req113-115": "jest --config ../testing/jest.config.js unit/graduationDecision.unit.test.js integration/graduationDecision_req113_115.test.js",
+    "test:req110-112": "jest --config ../testing/jest.config.js unit/graduationPlanQuery.unit.test.js integration/graduationPlans_req110_112.test.js",
+    "test:req89-97": "jest --config ../testing/jest.config.js unit/req89_97_unit.test.js integration/req89_97_integration.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
-    "crypto-js": "^4.2.0",
     "csv-parser": "^3.0.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
+    "jspdf": "^2.5.2",
     "mongoose": "^8.3.4",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.13",
     "pdfkit": "^0.15.0",
-    "resend": "^6.32.0",
-    "socket.io": "^4.8.4",
-    "socket.io-client": "^4.8.4"
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.3.0",
     "nodemon": "^3.1.0",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.1"
   }
 }

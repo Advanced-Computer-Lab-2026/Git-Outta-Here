@@ -132,7 +132,7 @@ Creates (or re-creates) the recurring calendar events for the processed schedule
       "eventCount": 6,
       "syncedAt": "2026-10-31T19:22:38.152Z",
       "events": [
-        { "courseCode": "CSEN 101", "componentType": "lecture", "day": "Sunday", "startTime": "08:15", "endTime": "09:45" }
+        { "courseCode": "CSEN 101", "courseName": "Introduction to Computer Science", "componentType": "lecture", "day": "Sunday", "startTime": "08:15", "endTime": "09:45", "room": "H13" }
       ]
     }
   }

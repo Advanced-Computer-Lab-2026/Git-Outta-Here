@@ -1,17 +1,5 @@
 // Shared formatting helpers for the extra-hours flow, so every page shows the same reference and date format.
 
-// Black / red / gold stripe from the student dashboard card (.profile-dossier__stripe).
-// Place it as the first child of a card that has position: relative.
-export const topStripeStyle = (radius = 14) => ({
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  height: 3,
-  borderRadius: `${radius - 1}px ${radius - 1}px 0 0`,
-  background: 'linear-gradient(90deg, #171717 0%, #171717 33.33%, #b91c1c 33.33%, #b91c1c 66.66%, #e2be42 66.66%, #e2be42 100%)'
-});
-
 // Mongo ids are shown as REQ-###### (last six characters), matching the references on the Wallet page.
 export function requestRef(id) {
   if (!id) return 'REQ-PENDING';
@@ -29,6 +17,16 @@ export function formatDate(value, withTime = false) {
 }
 
 // Per-course line items for Req 88: credit hours, price per hour and subtotal.
+/**
+ * The display name of a settlement option, the same on every page and in the CSV export. The stored value stays
+ * GATEWAY; students and staff see "Card".
+ */
+const SETTLEMENT_OPTION_NAMES = { WALLET: 'Wallet', GATEWAY: 'Card', INSTALLMENT: 'Installment', PENDING: 'Pending' };
+export function settlementOptionName(option) {
+  const key = String(option || '').toUpperCase();
+  return SETTLEMENT_OPTION_NAMES[key] || option || '';
+}
+
 export function courseLines(request) {
   const subtotals = request?.itemizedCost?.subtotals || [];
   return (request?.courses || []).map((c) => {
@@ -44,4 +42,18 @@ export function courseLines(request) {
       subtotal: sub?.subtotal ?? hours * rate
     };
   });
+}
+
+/**
+ * The status of a financial record (Requirement 98): Awaiting Payment Choice, Paid, Deferred to Next Installment,
+ * Failed, Cancelled or Refunded. The server stores it in settlementStatus once a settlement exists. A request that
+ * never got one reads as:
+ *   Pending (or approved, not yet settled)  -> Awaiting Payment Choice
+ *   Withdrawn, cancelled or rejected        -> Cancelled (nothing was paid or deferred)
+ */
+export function financialStatus(record) {
+  if (record?.settlementStatus) return record.settlementStatus;
+  const status = String(record?.status || '').toUpperCase();
+  if (['WITHDRAWN', 'CANCELLED', 'REJECTED'].includes(status)) return 'Cancelled';
+  return 'Awaiting Payment Choice';
 }

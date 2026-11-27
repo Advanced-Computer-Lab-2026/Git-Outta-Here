@@ -1,0 +1,7 @@
+/* ── StudentDetailsPage: styles moved out of inline style props ── */
+
+.administrator-student-details-page__div-1 {
+  height: 240px;
+  border-radius: 8px;
+}
+

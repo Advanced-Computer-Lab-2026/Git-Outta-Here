@@ -1,3 +1,5 @@
+// Requirements: 18–21 — course catalogue
+
 const mongoose = require('mongoose');
 //will help later on for populating my part semesters 9-10
 const CourseSchema = new mongoose.Schema({

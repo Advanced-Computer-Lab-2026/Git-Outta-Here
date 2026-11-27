@@ -308,6 +308,47 @@
 
 /* Standing values: colored text, no dot. Green is the theme's active-status green (as on the Users page). */
 .acct-status--active {
-  color: #43664e;
+  color: var(--color-status-active);
   font-weight: 600;
+}
+
+.acct-status--pending {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.acct-status--muted {
+  color: var(--color-muted-warm);
+  font-weight: 600;
+}
+
+.acct-status--danger {
+  font-weight: 600;
+}
+
+/* ── AccountProfileView: styles moved out of inline style props ── */
+
+.account-profile-view__div-1 {
+  width: 48px;
+  height: 48px;
+}
+
+.account-profile-view__div-2 {
+  width: 200px;
+  height: 22px;
+}
+
+.account-profile-view__div-3 {
+  width: 160px;
+  height: 14px;
+}
+
+.account-profile-view__div-4 {
+  width: 40%;
+  height: 12px;
+}
+
+.account-profile-view__div-5 {
+  width: 70%;
+  height: 16px;
 }

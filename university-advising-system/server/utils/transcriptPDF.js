@@ -1,4 +1,17 @@
+// Requirements: 56 — transcript PDF
+
 const PDFDocument = require('pdfkit');
+
+const { drawLogo, drawStripe } = require('./pdfLogo');
+
+// A GPA is shown with at least one decimal (4 -> 4.0, 4.00 -> 4.0, 3.7 -> 3.7) and a second decimal when it is not zero (1.92), the same as the client.
+function formatGpa(value, empty = 'N/A') {
+  if (value === null || value === undefined || value === '') return empty;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  const text = String(Math.round(n * 100) / 100);
+  return text.includes('.') ? text : `${text}.0`;
+}
 
 const GRADE_POINTS = {
   'A+': 0.7, A: 1.0, 'A-': 1.3, 'B+': 1.7, B: 2.0, 'B-': 2.3,
@@ -36,7 +49,9 @@ function createTranscriptPDF(data, stream) {
   const right = doc.page.width - doc.page.margins.right;
   const contentW = right - left;
 
-  // Title
+  // Logo at the top right, title centred
+  drawStripe(doc);
+  drawLogo(doc, { top: 24 });
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#111827')
     .text('OFFICIAL ACADEMIC TRANSCRIPT', left, doc.y, { align: 'center', width: contentW });
   doc.moveDown(1.2);
@@ -72,8 +87,8 @@ function createTranscriptPDF(data, stream) {
   const summary = data.summary || {};
   const sumY = doc.y;
   const sumCols = [
-    ['Cumulative GPA', info.cumulativeGPA ?? 'N/A'],
-    ['Term/Year GPA', summary.academicYearGPA ?? 'N/A'],
+    ['Cumulative GPA', formatGpa(info.cumulativeGPA)],
+    ['Term/Year GPA', formatGpa(summary.academicYearGPA)],
     ['Credits Earned', summary.totalCreditsEarned ?? 0],
   ];
   sumCols.forEach(([label, value], i) => {
@@ -148,7 +163,7 @@ function createTranscriptPDF(data, stream) {
           c.grade ?? c.status ?? '-',
         ]);
       });
-      drawRow(['', '', `${totals.earned ?? totals.totalCreditsEarned ?? 0} hrs`, `GPA: ${totals.gpa ?? 0}`], { footer: true });
+      drawRow(['', '', `${totals.earned ?? totals.totalCreditsEarned ?? 0} hrs`, `GPA: ${formatGpa(totals.gpa, '0.0')}`], { footer: true });
     } else {
       drawRow(['', '', '', '']);
     }

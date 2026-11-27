@@ -5,7 +5,7 @@ Handles the specific delivery of courses within an academic term, including time
 ## General Information
 - **Base URL**: `/api/offerings`
 - **Auth Header**: Required (JWT)
-- **Access Control**: **Administrator only**.
+- **Access Control**: `GET /`, `GET /:id` and `GET /:id/slots` are open to ADMINISTRATOR, COORDINATOR and ADVISOR (advisors browse published offerings while building schedules); every route that changes data is **ADMINISTRATOR only**.
 
 ---
 
@@ -60,7 +60,7 @@ Fetches only the time slots associated with an offering.
 ### 5. `POST /:id/slots`
 Adds a new time slot to an existing offering.
 - **Request Body**: Slot details (`type`, `groupNumber`, `day`, `startTime`, `endTime`, `room`, `maxCapacity`).
-- **Error Codes**: `409 Conflict` if the group number is duplicated within the offering or if a room conflict is detected in the term.
+- **Error Codes**: `400 Bad Request` if the course has no hours of that type. `409 Conflict` if the group already has all the slots of that type it needs (one per 2 contact hours, e.g. 2 tutorials for German), or if a room or instructor conflict is detected in the term. Editing a slot into a full group is also a `409`.
 
 ### 6. `DELETE /:id`
 Deletes an offering and all its slots.
@@ -73,7 +73,8 @@ Deletes a specific slot.
 ### 8. `PATCH /:id/publish` (or `/publication`)
 Toggles the publication status between `draft` and `published`.
 - **Request Body**: `{ "status": "published" }`
-- **Error Codes**: `409 Conflict` if trying to unpublish an offering that has assigned students.
+- **Error Codes**: `409 Conflict` if trying to unpublish an offering that has assigned students, or whose slots are still listed in a draft schedule (Draft, Ready for Student Review, Ready to Process, Reopened) or a processed schedule (Req. 27). The `details` array names what blocks it. Unpublishing an offering that is already a draft is a no-op. The same check applies to `PUT /:id` with `publicationStatus: "draft"`.
+- **Publishing needs complete groups**: `400 Bad Request` when a draft offering is published while it has no slots, or while any group that has a slot is missing slots of a component the course has (each group needs one slot per 2 contact hours of every component, the same `slotsPerGroup` rule as `POST /:id/slots`). The message names each incomplete group, for example `Cannot publish CSEN 401: every group needs all its slots. Group 3: lecture 0 of 1.`, and `details` lists them. The same check applies to `PUT /:id` with `publicationStatus: "published"`. Offerings that are already published are not re-checked.
 
 ### 9. `PUT /:id`
 Updates offering details (instructors, eligible groups, status).
@@ -81,3 +82,10 @@ Updates offering details (instructors, eligible groups, status).
 ### 10. `PUT /:id/slots/:slotId`
 Updates a specific slot's time, room, or capacity.
 - **Error Codes**: `409 Conflict` if the new capacity is less than the current `assignedCount`, or if a room conflict is detected.
+
+### 11. `POST /duplicate`
+Copies the offerings of one term into another (Req. 24).
+- **Body**: `{ "targetTermId": "...", "sourceTermId": "..." }` or `{ "targetTermId": "...", "sourceYear": 2026, "sourceSeason": "Winter" }`.
+- **Logic**: for every source offering whose course has no offering in the target term yet, creates a **draft** offering (same instructors and eligible groups) and copies its slots with `assignedCount` reset to 0. Courses that already have an offering in the target term are skipped. If anything fails the partly created offering is removed. Afterwards the new slots are checked for schedule conflicts in the target term.
+- **Returns**: `200 OK` `{ created: [courseCodes], skipped: [courseCodes], conflicts: [...], message? }`.
+- **Error Codes**: `400` missing `targetTermId`, missing source selector, or source and target are the same term; `404` source or target term not found.

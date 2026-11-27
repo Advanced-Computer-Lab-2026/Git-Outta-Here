@@ -58,19 +58,20 @@ The "Brain" of the offering and slotting logic.
 - `updatePublicationStatus(id, status)`
   - **Logic**: Allows toggling between `draft` and `published`. Blocks "unpublishing" if students are already assigned.
 - `createSlot` / `updateSlot`
-  - **Logic**: Performs strict validation on time formats (`HH:mm`), days, and room availability. Ensures `groupNumber` is unique within an offering.
+  - **Logic**: Performs strict validation on time formats (`HH:mm`), days, and room availability. Each group gets the number of slots of a type its contact hours need, no more: `slotsPerGroup(course)` gives one slot per 2 contact hours, rounded up (German, 4 tutorial hours, takes 2 tutorials per group; a 2-hour lecture takes 1). A slot past that count, or an edit that moves a slot into a full group, is a `409`. `createOffering` applies the same cap to the submitted slots. Courses with no contact hours use the default credit-hour split; a course with none at all gets one lecture.
 
 ### 4. Models
 - **`Course.js`**: The master catalog.
-  - **Fields**: `courseCode` (unique), `courseName`, `creditHours`, `courseType`, `major`, `recommendedSemester` (array 1-10), `offeringSeason`, `prerequisites`.
+  - **Fields**: `courseCode` (unique), `courseName`, `creditHours`, `courseType`, `major`, `recommendedSemester` (array 1-10), `offeringSeason`, `prerequisites`, `lectureHours`, `tutorialHours`, `labHours` (contact hours; their total cannot exceed `creditHours`).
 - **`CourseOffering.js`**: A specific instance of a course in a term.
   - **Fields**: `course` (ref), `term` (ref), `instructors` (array), `eligibleGroups` (array of major/semester), `publicationStatus` (`draft` | `published`).
 - **`CourseSlot.js`**: The actual time/room assignment.
   - **Fields**: `offering` (ref), `term` (ref), `type` (`lecture` | `tutorial` | `lab`), `groupNumber`, `day`, `startTime`, `endTime`, `room`, `maxCapacity`, `assignedCount`.
   - **Virtuals**: `remainingCapacity` (max - assigned).
-  - **Constraints**: Index on `{ offering, type, groupNumber }` ensures no duplicate group types.
+  - **Constraints**: Non-unique index on `{ offering, type, groupNumber }` for lookups. A group may hold several slots of one type; `offeringService` caps the count. `config/db.js` and the seed run `CourseSlot.syncIndexes()` so databases made under the old one-slot-per-group unique index lose it.
 - **`AcademicTerm.js`**: Defines the academic window.
   - **Fields**: `name`, `status`, `termStart`, `termEnd`, `teachingStart`, `teachingEnd`, `advisingDeadline`, `scheduleSwapDeadline`.
 
 ### 5. Utils
-- **`csvParser.js`**: (Used via `csv-parser` in controller) logic for transforming CSV rows to MongoDB documents.
+- **`utils/slotRequirements.js`**: `slotsForHours` and `requiredSlotCounts`: one slot per 2 contact hours, rounded up. Shared by the offering cap, the advising validation and the group schedules.
+- **`utils/slotLinking.js`** (seed only): links schedule and template slot copies to their `CourseSlot` by term, course, type, group, day and start time. It falls back to term, course, type and group only when that group has a single slot of the type.

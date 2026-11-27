@@ -1,0 +1,360 @@
+/*
+ * Confirmation dialog: the one design for every confirmation in the app (logout, delete, deactivate,
+ * remove, submit, withdraw ...). Rendered by components/common/ConfirmDialog/ConfirmDialog.jsx.
+ *
+ *   [!]  ACCOUNT / TOPIC          <- icon tile (same colours as the profile avatar) beside eyebrow + title
+ *        Title?
+ *   Description text.
+ *   [extra content]
+ *   ------------------------------
+ *                  [Cancel] [Confirm]
+ */
+
+.confirm-dialog__backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(30, 27, 19, 0.4);
+}
+
+.confirm-dialog {
+  width: min(100%, 460px);
+  max-height: calc(100vh - 40px);
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+  font-family: var(--font-sans);
+  box-shadow: none;
+}
+
+/* Icon tile beside the eyebrow and title. */
+.confirm-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* The optional x (showClose): the same 32px button and hover tint as the x of the Filters side panel. */
+.confirm-dialog__close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  margin: -6px 0 0 auto; /* its centre sits on the eyebrow line ("Advising Schedule") */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-body-warm);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.confirm-dialog__close:hover:not(:disabled) {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
+.confirm-dialog__icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 8px;
+  background: var(--color-primary-container);
+  color: var(--color-ink-warm);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.confirm-dialog__heading {
+  min-width: 0;
+}
+
+.confirm-dialog__eyebrow {
+  margin: 0 0 4px;
+  color: var(--color-muted-warm);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.confirm-dialog h2 {
+  margin: 0;
+  color: var(--color-ink-warm);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.confirm-dialog__description {
+  margin: 0 0 16px;
+  color: var(--color-body-warm);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog__description strong {
+  color: var(--color-ink-warm);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider-warm);
+}
+
+.confirm-dialog__actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.confirm-dialog__actions button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.confirm-dialog__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Cancel: white with a black stroke, like every other white button. */
+.confirm-dialog__cancel {
+  border: 1px solid var(--color-ink-warm);
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+}
+
+.confirm-dialog__cancel:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+/* Confirm, destructive (default): red outline. */
+.confirm-dialog__submit {
+  border: 1px solid #ba1a1a;
+  background: var(--color-surface);
+  color: var(--color-danger-strong);
+}
+
+.confirm-dialog__submit:hover:not(:disabled) {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-container);
+  color: #410002;
+}
+
+/* Confirm, non-destructive: olive fill, like Apply Filters (hover comes from button.css). */
+.confirm-dialog__submit--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+}
+
+/* Confirm, neutral: black fill, like btn--primary. */
+.confirm-dialog__submit--dark {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.confirm-dialog__submit--dark:hover:not(:disabled) {
+  border-color: var(--color-body);
+  background: var(--color-body);
+  color: var(--color-on-ink);
+}
+
+/* Inline error line under the description. */
+.confirm-dialog > p.confirm-dialog__error {
+  margin: 0 0 16px;
+  color: var(--color-danger-strong);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* Extra content between the text and the buttons (for example a list of conflicts). */
+.confirm-dialog__list {
+  max-height: 220px;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 8px;
+}
+
+.confirm-dialog__list li {
+  padding: 10px 12px;
+  color: var(--color-body-warm);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.confirm-dialog__list li + li {
+  border-top: 1px solid var(--color-divider-warm);
+}
+
+.confirm-dialog__list strong {
+  color: var(--color-danger-strong);
+}
+
+/* A labelled text area inside the dialog (for example the reopening reason). */
+.confirm-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.confirm-dialog__field label {
+  color: var(--color-ink-warm);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.confirm-dialog__field textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.confirm-dialog__field textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+/* A group of radio choices inside the dialog (for example the reason of a removal request): plain rows without borders;
+   the radio shows the choice and hovering tints the row. */
+.confirm-dialog__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+
+.confirm-dialog__label {
+  color: var(--color-ink-warm);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.confirm-dialog__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.confirm-dialog__option:hover {
+  background: var(--color-hover-warm);
+}
+
+.confirm-dialog__option input {
+  margin: 3px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.confirm-dialog__option strong {
+  color: var(--color-ink-warm);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .confirm-dialog {
+    padding: 20px;
+  }
+
+  .confirm-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirm-dialog__actions button {
+    width: 100%;
+  }
+}
+
+/* A dialog with a group of choices is wider and tighter, so it fits the screen without scrolling. */
+.confirm-dialog:has(.confirm-dialog__group) {
+  width: min(100%, 520px);
+}
+
+.confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__field textarea {
+  min-height: 56px;
+  resize: none;
+}
+
+/* Phones and short screens: less padding around the dialog and the buttons side by side. The space between the texts
+   stays, so the lines do not run together. */
+@media (max-width: 520px), (max-height: 640px) {
+  .confirm-dialog:has(.confirm-dialog__group) {
+    max-height: calc(100vh - 16px);
+    padding: 16px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions {
+    flex-direction: row;
+    padding-top: 12px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions button {
+    width: auto;
+    flex: 1 1 0;
+  }
+}
+
+/* Very short screens: tighter, so the dialog still fits without scrolling. */
+@media (max-height: 500px) {
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__header,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__description,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__group,
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__field {
+    margin-bottom: 8px;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__option {
+    padding-block: 0;
+  }
+
+  .confirm-dialog:has(.confirm-dialog__group) .confirm-dialog__actions {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}

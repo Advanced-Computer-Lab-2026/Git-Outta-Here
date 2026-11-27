@@ -28,7 +28,47 @@
     "status": "APPROVED",
     "coordinatorResponse": "Approved extra hours with deferred billing to next installment.",
     "settlementOption": "INSTALLMENT",
-    "settlementStatus": "DEFERRED",
+    "settlementStatus": "Deferred to Next Installment",
     "isApplied": true
+  },
+  {
+    "_id": "673c00000000000000000313",
+    "studentEmail": "sara.hassan@student.guc.edu.eg",
+    "advisorEmail": "mariam.fahmy@guc.edu.eg",
+    "termName": "Spring 2026",
+    "requestedCreditHours": 3,
+    "courses": [
+      {
+        "courseCode": "EDPT 201",
+        "courseName": "Production Technology",
+        "creditHours": 3,
+        "isRepeated": true
+      }
+    ],
+    "itemizedCost": {
+      "totalHours": 3,
+      "subtotals": [
+        {
+          "courseCode": "EDPT 201",
+          "creditHours": 3,
+          "pricePerHour": 1000,
+          "subtotal": 3000
+        }
+      ],
+      "totalCost": 3000
+    },
+    "status": "CANCELLED",
+    "coordinatorResponse": "Approved so Sara can repeat EDPT 201, which she failed in Winter, alongside her Spring load.",
+    "settlementOption": "GATEWAY",
+    "settlementStatus": "Refunded",
+    "isApplied": false,
+    "cancellationReason": "Sara was placed on academic probation, and probation students are not eligible for extra credit hours, so the overload was cancelled before the swap deadline.",
+    "timeline": {
+      "submittedAt": "2026-02-08T10:00:00.000Z",
+      "approvedAt": "2026-02-10T12:00:00.000Z",
+      "paidAt": "2026-02-11T09:30:00.000Z",
+      "cancelledAt": "2026-03-12T11:00:00.000Z",
+      "refundedAt": "2026-03-12T14:00:00.000Z"
+    }
   }
 ]

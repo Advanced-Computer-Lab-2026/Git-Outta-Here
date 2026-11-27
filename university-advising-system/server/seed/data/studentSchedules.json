@@ -7,13 +7,24 @@
       {
         "courseCode": "DE 101",
         "courseName": "German 1",
-        "componentType": "lecture",
+        "componentType": "tutorial",
         "groupNumber": "1",
         "day": "Saturday",
         "startTime": "08:15",
         "endTime": "09:45",
-        "room": "H17",
+        "room": "C5.208",
         "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
       },
       {
         "courseCode": "CSEN 102",
@@ -62,9 +73,31 @@
       {
         "courseCode": "MATH 103",
         "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
         "componentType": "tutorial",
         "groupNumber": "1",
         "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C4.101",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
         "startTime": "11:45",
         "endTime": "13:15",
         "room": "C4.101",
@@ -79,6 +112,17 @@
         "startTime": "13:45",
         "endTime": "15:15",
         "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1",
         "instructor": "Dr. Laila Mostafa"
       },
       {
@@ -112,6 +156,50 @@
         "startTime": "08:15",
         "endTime": "09:45",
         "room": "C4.201",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "AS 102",
+        "courseName": "English for Academic Purposes",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H16",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C4.101",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "CHEMp 102",
+        "courseName": "Chemistry",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.401 LAB",
         "instructor": "Eng. Mariam Nabil"
       }
     ]
@@ -124,13 +212,24 @@
       {
         "courseCode": "DE 101",
         "courseName": "German 1",
-        "componentType": "lecture",
+        "componentType": "tutorial",
         "groupNumber": "1",
         "day": "Saturday",
         "startTime": "08:15",
         "endTime": "09:45",
-        "room": "H17",
+        "room": "C5.208",
         "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
       },
       {
         "courseCode": "CSEN 102",
@@ -179,9 +278,31 @@
       {
         "courseCode": "MATH 103",
         "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
         "componentType": "tutorial",
         "groupNumber": "1",
         "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C4.101",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
         "startTime": "11:45",
         "endTime": "13:15",
         "room": "C4.101",
@@ -196,6 +317,17 @@
         "startTime": "13:45",
         "endTime": "15:15",
         "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H1",
         "instructor": "Dr. Laila Mostafa"
       },
       {
@@ -230,6 +362,50 @@
         "endTime": "09:45",
         "room": "C4.201",
         "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "AS 102",
+        "courseName": "English for Academic Purposes",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H16",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H1",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C4.101",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "CHEMp 102",
+        "courseName": "Chemistry",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.401 LAB",
+        "instructor": "Eng. Mariam Nabil"
       }
     ]
   },
@@ -241,13 +417,24 @@
       {
         "courseCode": "DE 101",
         "courseName": "German 1",
-        "componentType": "lecture",
+        "componentType": "tutorial",
         "groupNumber": "2",
         "day": "Monday",
         "startTime": "08:15",
         "endTime": "09:45",
-        "room": "H17",
+        "room": "C5.208",
         "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Wednesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
       },
       {
         "courseCode": "CSEN 102",
@@ -296,11 +483,33 @@
       {
         "courseCode": "MATH 103",
         "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H13",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
         "componentType": "tutorial",
         "groupNumber": "2",
         "day": "Tuesday",
         "startTime": "11:45",
         "endTime": "13:15",
+        "room": "C4.102",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
         "room": "C4.102",
         "instructor": "Eng. Tarek Mansour"
       },
@@ -312,6 +521,17 @@
         "day": "Monday",
         "startTime": "13:45",
         "endTime": "15:15",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Thursday",
+        "startTime": "10:00",
+        "endTime": "11:30",
         "room": "H13",
         "instructor": "Dr. Laila Mostafa"
       },
@@ -330,10 +550,10 @@
         "courseCode": "EDPT 201",
         "courseName": "Production Technology",
         "componentType": "lecture",
-        "groupNumber": "1",
+        "groupNumber": "2",
         "day": "Sunday",
-        "startTime": "10:00",
-        "endTime": "11:30",
+        "startTime": "11:45",
+        "endTime": "13:15",
         "room": "H13",
         "instructor": "Dr. Maged El-Sisi"
       },
@@ -346,6 +566,50 @@
         "startTime": "10:00",
         "endTime": "11:30",
         "room": "C4.202",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "AS 102",
+        "courseName": "English for Academic Purposes",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Wednesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H16",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "lecture",
+        "groupNumber": "2",
+        "day": "Monday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "H13",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Tuesday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C4.102",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "CHEMp 102",
+        "courseName": "Chemistry",
+        "componentType": "lab",
+        "groupNumber": "2",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.401 LAB",
         "instructor": "Eng. Mariam Nabil"
       }
     ]
@@ -389,6 +653,17 @@
         "instructor": "Eng. Tarek Mansour"
       },
       {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Sunday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C4.103",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
         "courseCode": "EDPT 201",
         "courseName": "Production Technology",
         "componentType": "tutorial",
@@ -412,25 +687,35 @@
         "instructor": "Eng. Yasmine Samir"
       },
       {
-        "slotId": "6abfd001c872370a0ea12009",
         "courseCode": "DE 101",
         "courseName": "German 1",
-        "componentType": "lecture",
+        "componentType": "tutorial",
         "groupNumber": "3",
         "day": "Sunday",
         "startTime": "13:45",
         "endTime": "15:15",
-        "room": "H17",
+        "room": "C5.208",
         "instructor": "Frau Heba Hassan"
+      },
+      {
+        "courseCode": "DE 101",
+        "courseName": "German 1",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C5.208",
+        "instructor": "Ms. Heidi Lotfy"
       },
       {
         "courseCode": "EDPT 201",
         "courseName": "Production Technology",
         "componentType": "lecture",
-        "groupNumber": "1",
-        "day": "Sunday",
-        "startTime": "10:00",
-        "endTime": "11:30",
+        "groupNumber": "3",
+        "day": "Saturday",
+        "startTime": "08:15",
+        "endTime": "09:45",
         "room": "H13",
         "instructor": "Dr. Maged El-Sisi"
       },
@@ -438,34 +723,100 @@
         "courseCode": "PHYS 101",
         "courseName": "Physics",
         "componentType": "lecture",
-        "groupNumber": "1",
+        "groupNumber": "3",
         "day": "Saturday",
-        "startTime": "13:45",
-        "endTime": "15:15",
+        "startTime": "15:45",
+        "endTime": "17:15",
         "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYS 101",
+        "courseName": "Physics",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
         "instructor": "Dr. Laila Mostafa"
       },
       {
         "courseCode": "MATH 103",
         "courseName": "Maths",
         "componentType": "lecture",
-        "groupNumber": "2",
-        "day": "Saturday",
+        "groupNumber": "3",
+        "day": "Monday",
         "startTime": "11:45",
         "endTime": "13:15",
-        "room": "H13",
+        "room": "H1",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 103",
+        "courseName": "Maths",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
         "instructor": "Dr. Ahmed Hassan"
       },
       {
         "courseCode": "CSEN 102",
         "courseName": "Introduction to Computer Science",
         "componentType": "lecture",
-        "groupNumber": "2",
-        "day": "Wednesday",
-        "startTime": "08:15",
-        "endTime": "09:45",
+        "groupNumber": "3",
+        "day": "Sunday",
+        "startTime": "15:45",
+        "endTime": "17:15",
         "room": "H13",
         "instructor": "Dr. Karim Zaki"
+      },
+      {
+        "courseCode": "AS 102",
+        "courseName": "English for Academic Purposes",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Sunday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "H16",
+        "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Wednesday",
+        "startTime": "15:45",
+        "endTime": "17:15",
+        "room": "C4.103",
+        "instructor": "Eng. Mariam Nabil"
+      },
+      {
+        "courseCode": "CHEMt 102",
+        "courseName": "Chemistry",
+        "componentType": "lecture",
+        "groupNumber": "3",
+        "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H1",
+        "instructor": "Dr. Maged El-Sisi"
+      },
+      {
+        "courseCode": "CHEMp 102",
+        "courseName": "Chemistry",
+        "componentType": "lab",
+        "groupNumber": "3",
+        "day": "Wednesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "C7.401 LAB",
+        "instructor": "Eng. Mariam Nabil"
       }
     ]
   },
@@ -520,6 +871,17 @@
         "instructor": "Dr. Sherif Abdelhamid"
       },
       {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
         "slotId": "6abfd001c872370a0ea12002",
         "courseCode": "CSEN 701",
         "courseName": "Embedded System Architecture",
@@ -568,6 +930,17 @@
         "instructor": "Dr. Hany Mostafa"
       },
       {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
         "slotId": "6abfd001c872370a0ea12006",
         "courseCode": "CSEN 702",
         "courseName": "Microprocessors",
@@ -586,6 +959,17 @@
         "componentType": "lab",
         "groupNumber": "1",
         "day": "Wednesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
         "startTime": "10:00",
         "endTime": "11:30",
         "room": "C7.202 LAB",
@@ -644,6 +1028,17 @@
         "instructor": "Dr. Sherif Abdelhamid"
       },
       {
+        "courseCode": "CSEN 701",
+        "courseName": "Embedded System Architecture",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Sherif Abdelhamid"
+      },
+      {
         "slotId": "6abfd001c872370a0ea12002",
         "courseCode": "CSEN 701",
         "courseName": "Embedded System Architecture",
@@ -692,6 +1087,17 @@
         "instructor": "Dr. Hany Mostafa"
       },
       {
+        "courseCode": "CSEN 702",
+        "courseName": "Microprocessors",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Wednesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "H2",
+        "instructor": "Dr. Hany Mostafa"
+      },
+      {
         "slotId": "6abfd001c872370a0ea12006",
         "courseCode": "CSEN 702",
         "courseName": "Microprocessors",
@@ -714,6 +1120,17 @@
         "endTime": "11:30",
         "room": "C7.202 LAB",
         "instructor": "Eng. Mohamed Nour"
+      },
+      {
+        "courseCode": "CSEN 704",
+        "courseName": "Advanced Computer Lab",
+        "componentType": "lab",
+        "groupNumber": "1",
+        "day": "Sunday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "C7.202 LAB",
+        "instructor": "Eng. Mohamed Nour"
       }
     ]
   },
@@ -727,9 +1144,20 @@
         "courseName": "Mathematics III",
         "componentType": "lecture",
         "groupNumber": "1",
-        "day": "Saturday",
+        "day": "Wednesday",
         "startTime": "08:15",
         "endTime": "09:45",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
         "room": "H14",
         "instructor": "Dr. Ahmed Hassan"
       },
@@ -745,13 +1173,24 @@
         "instructor": "Eng. Tarek Mansour"
       },
       {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.202",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
         "courseCode": "PHYSp 301",
         "courseName": "Physics III (p)",
         "componentType": "lab",
         "groupNumber": "1",
         "day": "Saturday",
-        "startTime": "11:45",
-        "endTime": "13:15",
+        "startTime": "15:45",
+        "endTime": "17:15",
         "room": "B3.101 LAB",
         "instructor": "Eng. Youssef Adel"
       },
@@ -761,6 +1200,17 @@
         "componentType": "lecture",
         "groupNumber": "1",
         "day": "Saturday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
         "startTime": "10:00",
         "endTime": "11:30",
         "room": "H13",
@@ -820,6 +1270,28 @@
         "endTime": "17:15",
         "room": "H15",
         "instructor": "Dr. Nadia Soliman"
+      },
+      {
+        "courseCode": "DE 303",
+        "courseName": "German 3",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Thursday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.208",
+        "instructor": "Dr. Hanan Wagdi"
+      },
+      {
+        "courseCode": "DE 303",
+        "courseName": "German 3",
+        "componentType": "tutorial",
+        "groupNumber": "1",
+        "day": "Monday",
+        "startTime": "08:15",
+        "endTime": "09:45",
+        "room": "C5.209",
+        "instructor": "Ms. Heidi Lotfy"
       }
     ]
   },
@@ -855,7 +1327,7 @@
         "courseName": "Mathematics III",
         "componentType": "lecture",
         "groupNumber": "1",
-        "day": "Saturday",
+        "day": "Wednesday",
         "startTime": "08:15",
         "endTime": "09:45",
         "room": "H14",
@@ -864,12 +1336,34 @@
       {
         "courseCode": "MATH 301",
         "courseName": "Mathematics III",
-        "componentType": "tutorial",
+        "componentType": "lecture",
         "groupNumber": "1",
-        "day": "Sunday",
+        "day": "Tuesday",
+        "startTime": "13:45",
+        "endTime": "15:15",
+        "room": "H14",
+        "instructor": "Dr. Ahmed Hassan"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Wednesday",
         "startTime": "10:00",
         "endTime": "11:30",
-        "room": "C5.201",
+        "room": "C5.203",
+        "instructor": "Eng. Tarek Mansour"
+      },
+      {
+        "courseCode": "MATH 301",
+        "courseName": "Mathematics III",
+        "componentType": "tutorial",
+        "groupNumber": "3",
+        "day": "Saturday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.203",
         "instructor": "Eng. Tarek Mansour"
       },
       {
@@ -917,13 +1411,35 @@
         "instructor": "Dr. Laila Mostafa"
       },
       {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "lecture",
+        "groupNumber": "1",
+        "day": "Tuesday",
+        "startTime": "10:00",
+        "endTime": "11:30",
+        "room": "H13",
+        "instructor": "Dr. Laila Mostafa"
+      },
+      {
+        "courseCode": "PHYSt 301",
+        "courseName": "Physics III (t)",
+        "componentType": "tutorial",
+        "groupNumber": "2",
+        "day": "Tuesday",
+        "startTime": "11:45",
+        "endTime": "13:15",
+        "room": "C5.206",
+        "instructor": "Eng. Youssef Adel"
+      },
+      {
         "courseCode": "PHYSp 301",
         "courseName": "Physics III (p)",
         "componentType": "lab",
         "groupNumber": "1",
         "day": "Saturday",
-        "startTime": "11:45",
-        "endTime": "13:15",
+        "startTime": "15:45",
+        "endTime": "17:15",
         "room": "B3.101 LAB",
         "instructor": "Eng. Youssef Adel"
       }

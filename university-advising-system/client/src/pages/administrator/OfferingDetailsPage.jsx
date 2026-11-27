@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import adminService from '../../services/adminService';
 import { useToast } from '../../context/ToastContext';
-import Loading from '../../components/common/Loading/Loading';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedule';
-import '../../components/common/ProfileView/ProfileView.css';
+import '../../components/common/ProfileView/AccountProfileView.css';
 import './adminOfferings.css';
+import './offeringsTheme.css';
 
+import './OfferingDetailsPage.css';
 function parseWarning(warningStr) {
   if (typeof warningStr !== 'string') return { type: 'Conflict', details: String(warningStr) };
   if (warningStr.startsWith('Room Conflict:')) {
@@ -72,36 +74,48 @@ function getCourseHourBreakdown(course) {
     ? { lectureHours: rawLec, tutorialHours: rawTut, labHours: rawLab }
     : getContactHourSplit(creditHours);
 
+  // slotsPerGroup: every 2 contact hours is one slot, rounded up (4 tutorial hours -> 2 tutorials per group).
+  // Same rule as the server's offering checks and the advising validation.
   const components = [
-    {
-      type: 'lecture',
-      label: 'Lecture',
-      shortLabel: 'LEC',
-      hours: split.lectureHours,
-      required: split.lectureHours > 0
-    },
-    {
-      type: 'tutorial',
-      label: 'Tutorial',
-      shortLabel: 'TUT',
-      hours: split.tutorialHours,
-      required: split.tutorialHours > 0
-    },
-    {
-      type: 'lab',
-      label: 'Lab',
-      shortLabel: 'LAB',
-      hours: split.labHours,
-      required: split.labHours > 0
-    }
-  ];
+    ['lecture', 'Lecture', 'LEC', split.lectureHours],
+    ['tutorial', 'Tutorial', 'TUT', split.tutorialHours],
+    ['lab', 'Lab', 'LAB', split.labHours]
+  ].map(([type, label, shortLabel, hours]) => ({
+    type,
+    label,
+    shortLabel,
+    hours,
+    slotsPerGroup: Math.ceil((Number(hours) || 0) / 2),
+    required: hours > 0
+  }));
+  if (!components.some((c) => c.required)) {
+    components[0].required = true;
+    components[0].slotsPerGroup = 1;
+  }
 
   return {
     creditHours,
     ...split,
     components,
-    requiredComponents: components.filter((c) => c.required)
+    requiredComponents: components.filter((c) => c.required),
+    slotsPerGroup: Object.fromEntries(components.map((c) => [c.type, c.slotsPerGroup]))
   };
+}
+
+// Slots of one type already in one group.
+function countGroupSlots(slots, type, groupNumber) {
+  return slots.filter(
+    (s) =>
+      Number(s.groupNumber || s.group) === groupNumber &&
+      String(s.type || s.componentType || '').toLowerCase() === type
+  ).length;
+}
+
+function formatGroupList(nums) {
+  if (nums.length === 1) return `Group ${nums[0]}`;
+  if (nums.length === 2) return `Groups ${nums[0]} and ${nums[1]}`;
+  const isConsecutive = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
+  return isConsecutive ? `Groups ${nums[0]}–${nums[nums.length - 1]}` : `Groups ${nums.join(', ')}`;
 }
 
 function getGroupedTargetList(groups) {
@@ -147,8 +161,6 @@ export default function OfferingDetailsPage() {
   const [actionError, setActionError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [targetGroupCount, setTargetGroupCount] = useState(1);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const menuRef = useRef(null);
   const { showSuccess, showError } = useToast();
 
   const notifyError = (msg) => {
@@ -156,15 +168,13 @@ export default function OfferingDetailsPage() {
     if (msg) showError(msg);
   };
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setIsMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const courseLabel = offering?.course?.courseCode || 'This offering';
+  const describeSlot = (slot) => {
+    if (!slot) return 'The slot';
+    const type = slot.type ? `${String(slot.type).charAt(0).toUpperCase()}${String(slot.type).slice(1)}` : 'Slot';
+    const when = slot.day ? ` on ${slot.day}${slot.startTime ? ` ${slot.startTime}–${slot.endTime}` : ''}` : '';
+    return `${type} group ${slot.groupNumber ?? ''}${when}`.replace('group  ', 'group ').trim();
+  };
 
   useEffect(() => {
     if (id) {
@@ -311,7 +321,12 @@ export default function OfferingDetailsPage() {
     const targetStatus = offering.publicationStatus === 'draft' ? 'published' : 'draft';
     try {
       await offeringService.toggleStatus(id, targetStatus);
-      showSuccess(`Offering marked as ${targetStatus}.`);
+      showSuccess(
+        targetStatus === 'published'
+          ? `${courseLabel} now appears in schedule creation, graduation planning and slot-change requests.`
+          : `${courseLabel} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
+        targetStatus === 'published' ? 'Offering published' : 'Offering unpublished'
+      );
       await loadData();
     } catch (err) {
       console.error('Failed to toggle status:', err);
@@ -335,7 +350,7 @@ export default function OfferingDetailsPage() {
         publicationStatus: formData.publicationStatus || offering?.publicationStatus || 'draft',
       };
       await offeringService.update(id, payload);
-      showSuccess('Course offering updated successfully.');
+      showSuccess(`The instructors, eligible groups and publication status of ${courseLabel} were saved.`, 'Offering updated');
       setIsEditOfferingModalOpen(false);
       await loadData();
     } catch (err) {
@@ -353,7 +368,7 @@ export default function OfferingDetailsPage() {
   const handleDeleteOffering = async () => {
     try {
       await offeringService.delete(id);
-      showSuccess('Course offering deleted.');
+      showSuccess(`${courseLabel} and all of its slots were removed from ${offering?.term?.name || 'the term'}.`, 'Offering deleted');
       navigate(offering?.term?._id ? `/admin/offerings?termId=${offering.term._id}` : '/admin/offerings');
     } catch (err) {
       console.error('Failed to delete offering:', err);
@@ -370,7 +385,7 @@ export default function OfferingDetailsPage() {
   const handleAddSlot = async (slotData) => {
     try {
       await offeringService.createSlot(id, slotData);
-      showSuccess('Course slot created successfully.');
+      showSuccess(`${describeSlot(slotData)} was added to ${courseLabel}.`, 'Slot added');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -389,7 +404,7 @@ export default function OfferingDetailsPage() {
     const slotId = slotEditingData._id || slotEditingData.id;
     try {
       await offeringService.updateSlot(id, slotId, slotData);
-      showSuccess('Course slot updated successfully.');
+      showSuccess(`${describeSlot(slotData)} of ${courseLabel} was saved.`, 'Slot updated');
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {
@@ -407,7 +422,10 @@ export default function OfferingDetailsPage() {
   const handleDeleteSlot = async (slotId) => {
     try {
       await offeringService.deleteSlot(id, slotId);
-      showSuccess('Course slot deleted.');
+      showSuccess(
+        `${describeSlot(slots.find((s) => (s._id || s.id) === slotId))} was removed from ${courseLabel}.`,
+        'Slot deleted'
+      );
       await loadData();
     } catch (err) {
       console.error('Failed to delete slot:', err);
@@ -485,12 +503,7 @@ export default function OfferingDetailsPage() {
     const breakdown = getCourseHourBreakdown(offering?.course);
     for (let g = 1; g <= targetGroupCount; g += 1) {
       for (const comp of breakdown.requiredComponents) {
-        const exists = slots.some(
-          (s) =>
-            Number(s.groupNumber || s.group) === g &&
-            String(s.type || s.componentType || '').toLowerCase() === comp.type
-        );
-        if (!exists) {
+        if (countGroupSlots(slots, comp.type, g) < comp.slotsPerGroup) {
           return { type: comp.type, groupNumber: g };
         }
       }
@@ -512,39 +525,19 @@ export default function OfferingDetailsPage() {
     setIsSlotModalOpen(true);
   };
 
-  // Explicit Loading State
   if (loading) {
-    return (
-      <div className="admin-offering-details__state">
-        <Loading message="Loading course offering details…" />
-      </div>
-    );
+    return <div className="offering-state">Loading course offering details…</div>;
   }
 
-  // Explicit Fallback Error State
   if (error || !offering) {
     return (
-      <div className="admin-offering-details__fallback">
-        <div className="admin-offering-details__fallback-card">
-          <div className="admin-offering-details__fallback-icon" aria-hidden="true">!</div>
-          <h2>Offering Details Error</h2>
-          <p>{error || 'The requested course offering could not be found or loaded.'}</p>
-          <div className="admin-offering-details__fallback-actions">
-            <button
-              type="button"
-              onClick={loadData}
-              className="admin-offerings__secondary"
-            >
-              Try Again
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/offerings')}
-              className="admin-offerings__primary"
-            >
-              Back to Course Offerings
-            </button>
-          </div>
+      <div className="offering-state is-error" role="alert">
+        <p>{error || 'The requested course offering could not be found or loaded.'}</p>
+        <div className="offering-state__actions">
+          <button type="button" className="offering-btn offering-btn--cancel" onClick={loadData}>Try Again</button>
+          <button type="button" className="offering-btn offering-btn--primary" onClick={() => navigate('/admin/offerings')}>
+            Back to Course Offerings
+          </button>
         </div>
       </div>
     );
@@ -562,193 +555,118 @@ export default function OfferingDetailsPage() {
   const courseBreakdown = getCourseHourBreakdown(offering.course);
   const plannedGroupNums = Array.from({ length: Math.max(1, targetGroupCount) }, (_, idx) => idx + 1);
 
-  const missingMessages = courseBreakdown.requiredComponents
-    .map((comp) => {
-      const nums = plannedGroupNums.filter(
-        (groupNum) =>
-          !slots.some(
-            (s) =>
-              Number(s.groupNumber || s.group) === groupNum &&
-              String(s.type || s.componentType || '').toLowerCase() === comp.type
-          )
-      );
-      if (nums.length === 0) return null;
-
-      let groupLabel = '';
-      if (nums.length === 1) {
-        groupLabel = `Group ${nums[0]}`;
-      } else if (nums.length === 2) {
-        groupLabel = `Groups ${nums[0]} and ${nums[1]}`;
-      } else {
-        const isConsecutive = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
-        groupLabel = isConsecutive
-          ? `Groups ${nums[0]}–${nums[nums.length - 1]}`
-          : `Groups ${nums.join(', ')}`;
-      }
-      return `Add ${comp.label.toLowerCase()} for ${groupLabel}`;
-    })
-    .filter(Boolean);
+  // One line per type and shortfall, e.g. "Add 1 more tutorial for Groups 1–3" once each group has one of two.
+  const missingMessages = courseBreakdown.requiredComponents.flatMap((comp) => {
+    const byShortfall = new Map();
+    plannedGroupNums.forEach((groupNum) => {
+      const have = countGroupSlots(slots, comp.type, groupNum);
+      const short = comp.slotsPerGroup - have;
+      if (short > 0) byShortfall.set(`${short}|${have > 0}`, [...(byShortfall.get(`${short}|${have > 0}`) || []), groupNum]);
+    });
+    return [...byShortfall].map(([key, nums]) => {
+      const [short, hasSome] = [Number(key.split('|')[0]), key.endsWith('true')];
+      const name = comp.label.toLowerCase();
+      const what = short === 1
+        ? (hasSome ? `1 more ${name}` : `${name}`)
+        : `${short} ${hasSome ? 'more ' : ''}${name}s`;
+      return `Add ${what} for ${formatGroupList(nums)}`;
+    });
+  });
 
   const allSlotsCompleted = missingMessages.length === 0;
 
+  const hasConflicts = Array.isArray(offering.conflicts) && offering.conflicts.length > 0;
+  const isPublished = offering.publicationStatus === 'published';
+  // A status inside a field is coloured text with no dot (the Academic standing style): green published, grey draft, red conflict.
+  const statusTone = hasConflicts ? 'danger' : isPublished ? 'active' : 'muted';
+  const statusLabel = hasConflicts ? 'Conflict' : isPublished ? 'Published' : 'Draft';
+  const typeLabels = { core: 'Core', elective: 'Elective', huma: 'Humanities' };
+  const targetList = getGroupedTargetList(eligibleGroups);
+
+  const fields = [
+    { label: 'Term', value: termName },
+    { label: 'Course type', value: typeLabels[String(courseType || '').toLowerCase()] || courseType || '—' },
+    { label: 'Faculty', value: faculty },
+    {
+      label: 'Publication status',
+      value: statusLabel,
+      tone: statusTone,
+    },
+    {
+      label: 'Instructors',
+      value: instructors.length > 0 ? instructors : null,
+      lines: true,
+    },
+    { label: 'Target students', value: targetList, lines: true },
+  ];
+
   return (
-    <div className="profile-page admin-offering-details">
-      <header className="admin-offerings__heading">
-        <p className="admin-offerings__eyebrow">Academic</p>
-        <div className="admin-offerings__title-row">
-          <h2>Course Offering &amp; Slots</h2>
-
-          <div className="admin-offerings__heading-actions">
-            <div className="kebab-menu-wrapper" ref={menuRef}>
-              <button
-                type="button"
-                className="kebab-trigger-btn"
-                onClick={() => setIsMenuOpen((prev) => !prev)}
-                title="Actions"
-                aria-label="Actions for course offering"
-                aria-expanded={isMenuOpen}
-                aria-haspopup="menu"
-              >
-                ⋮
-              </button>
-              {isMenuOpen && (
-                <div className="kebab-dropdown-panel" role="menu">
-                  <button
-                    type="button"
-                    className="kebab-dropdown-item"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      navigate(`/admin/offerings/${id}/edit`);
-                    }}
-                  >
-                    Edit Offering Info
-                  </button>
-                  <button
-                    type="button"
-                    className="kebab-dropdown-item"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      requestConfirmation('status');
-                    }}
-                  >
-                    {offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish'}
-                  </button>
-                  <div className="kebab-dropdown-divider" />
-                  <button
-                    type="button"
-                    className="kebab-dropdown-item is-danger"
-                    style={{ color: '#dc2626' }}
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      requestConfirmation('delete-offering');
-                    }}
-                  >
-                    Delete Offering
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Course Offering Card */}
-      <article className="profile-dossier admin-offering-dossier">
-        <div className="profile-dossier__header">
-          <div className="profile-dossier__identity-copy">
-            <div className="admin-offering-dossier__title-row">
-              <h1 className="profile-dossier__name">{courseCode} &mdash; {courseName}</h1>
-
-              <div className="profile-dossier__chips admin-offering-dossier__meta">
-                <span className="admin-offering-dossier__term">
-                  {termName}
-                </span>
-                <span className={`admin-offerings__status-text ${offering.publicationStatus === 'published' ? 'is-published' : 'is-draft'} ${Array.isArray(offering.conflicts) && offering.conflicts.length > 0 ? 'is-conflict' : ''}`}>
-                  <span className="admin-offerings__status-dot" aria-hidden="true" />
-                  {Array.isArray(offering.conflicts) && offering.conflicts.length > 0
-                    ? 'Conflict'
-                    : (offering.publicationStatus === 'published' ? 'Published' : 'Draft')}
-                </span>
+    <section className="acct-page offering-details">
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__copy offering-details__identity">
+            <div className="offering-details__name-row">
+              <h3 className="acct-identity__name">{courseCode} &mdash; {courseName}</h3>
+              <div className="offering-details__tools">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPublished}
+                  aria-label={isPublished ? 'Unpublish this offering' : 'Publish this offering'}
+                  title={isPublished ? 'Unpublish' : 'Publish'}
+                  className={`switch${isPublished ? ' is-on' : ''}`}
+                  onClick={() => requestConfirmation('status')}
+                >
+                  <span className="switch__knob" aria-hidden="true" />
+                </button>
               </div>
             </div>
-
-            <p className="profile-dossier__email admin-offering-dossier__subtitle">
-              {formatCourseTypeSubtitle(courseType, creditHours)}
-            </p>
+            <p className="acct-identity__meta">{creditHours ?? '—'} {Number(creditHours) === 1 ? 'Credit hour' : 'Credit hours'}</p>
           </div>
         </div>
 
-        <div className="profile-dossier__section admin-offering-dossier__section">
-          <h2 className="profile-dossier__section-title">Academic Information</h2>
+        <div className="acct-tabs" role="tablist" aria-label="Offering sections">
+          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">
+            Offering details
+          </button>
+        </div>
 
-          <div className="profile-dossier__grid profile-dossier__grid--cols-2 admin-offering-dossier__split">
-            <div className="profile-dossier__field admin-offering-dossier__column">
-              <span className="profile-dossier__label">Instructors</span>
-              <div className="profile-dossier__value">
-                {instructors.length > 0 ? (
-                  instructors.length === 1 ? (
-                    instructors[0]
-                  ) : (
-                    <div className="admin-offering-dossier__lines">
-                      {instructors.map((name, idx) => (
-                        <div key={idx} className="admin-offering-dossier__line-item">
-                          {name}
-                        </div>
-                      ))}
-                    </div>
-                  )
-                ) : (
-                  <span className="admin-offering-dossier__empty">None assigned</span>
-                )}
+        <div role="tabpanel" className="acct-panel">
+          <dl className="acct-grid">
+            {fields.map((field) => (
+              <div key={field.label} className="acct-field">
+                <dt className="acct-label">{field.label}</dt>
+                <dd className="acct-value">
+                  {field.lines && Array.isArray(field.value)
+                    ? field.value.map((line) => <span key={line} className="offering-details__line">{line}</span>)
+                    : field.tone
+                      ? <span className={`acct-status acct-status--${field.tone}`}>{field.value}</span>
+                      : (field.value ?? '—')}
+                </dd>
               </div>
-            </div>
-
-            <div className="profile-dossier__field admin-offering-dossier__column">
-              <span className="profile-dossier__label">Target Students</span>
-              <div className="profile-dossier__value">
-                {(() => {
-                  const targetList = getGroupedTargetList(eligibleGroups);
-                  if (targetList.length === 1) return targetList[0];
-                  return (
-                    <div className="admin-offering-dossier__lines">
-                      {targetList.map((item, idx) => (
-                        <div key={idx} className="admin-offering-dossier__line-item">
-                          {item}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
+            ))}
+          </dl>
         </div>
       </article>
 
-      {/* Schedule & Timetable (Merged with Group Count & Slot Reminder) */}
-      <section className="admin-offering-details__slots">
-        <div className="admin-offering-details__section-heading">
-          <div className="admin-offering-details__slots-title-block">
-            <h2>Course Slots &amp; Timetable</h2>
-            <div className="admin-offering-groups__list">
-              {missingMessages.length > 0 ? (
-                missingMessages.map((msg) => (
-                  <p key={msg} className="admin-offering-groups__reminder-line">
-                    {msg}
-                  </p>
-                ))
-              ) : (
-                <p className="admin-offering-groups__all-good">
-                  All required slots are added for {targetGroupCount === 1 ? 'Group 1' : `all ${targetGroupCount} groups`}.
-                </p>
-              )}
-            </div>
+      {/* Schedule card: group count, what is still missing, conflicts, then the timetable (Req. 22, 25) */}
+      <section className="offering-slots-card" aria-label="Course slots and timetable">
+        <div className="offering-slots-card__head">
+          <div className="offering-slots-card__copy">
+            <h3 className="offering-slots-card__title">Course Slots &amp; Timetable</h3>
+            {missingMessages.length > 0 ? (
+              missingMessages.map((msg) => (
+                <p key={msg} className="offering-slots-card__note is-missing">{msg}</p>
+              ))
+            ) : (
+              <p className="offering-slots-card__note is-done">
+                All required slots are added for {targetGroupCount === 1 ? 'Group 1' : `all ${targetGroupCount} groups`}.
+              </p>
+            )}
           </div>
 
           <div className="admin-offering-groups__controls">
-            <label htmlFor="target-group-count-input" className="admin-offering-groups__label">
-              Number of groups
-            </label>
+            <label htmlFor="target-group-count-input" className="admin-offering-groups__label">Groups:</label>
             <div className="admin-offering-groups__stepper" role="group" aria-label="Number of groups">
               <button
                 type="button"
@@ -756,6 +674,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount - 1)}
                 disabled={targetGroupCount <= 1}
                 aria-label="Decrease group count"
+                title="One group fewer"
               >
                 &minus;
               </button>
@@ -774,6 +693,7 @@ export default function OfferingDetailsPage() {
                 onClick={() => updateTargetGroupCount(targetGroupCount + 1)}
                 disabled={targetGroupCount >= 30}
                 aria-label="Increase group count"
+                title="One group more"
               >
                 +
               </button>
@@ -781,30 +701,28 @@ export default function OfferingDetailsPage() {
           </div>
         </div>
 
-        {Array.isArray(offering.conflicts) && offering.conflicts.length > 0 && (
-          <div className="admin-offerings__dup-conflicts" style={{ margin: '0 0 16px 0' }}>
+        {hasConflicts && (
+          <ul className="offering-conflicts" aria-label="Schedule conflicts">
             {offering.conflicts.map((warning, idx) => {
               const { type, details } = parseWarning(warning);
-              return (
-                <div key={idx} className="admin-offerings__dup-conflict-item">
-                  <span className="admin-offerings__dup-conflict-badge">{type}</span>
-                  <span className="admin-offerings__dup-conflict-text">{details}</span>
-                </div>
-              );
+              return <li key={idx}><strong>{type}:</strong> {details}</li>;
             })}
-          </div>
+          </ul>
         )}
 
-        <CourseSlotSchedule
-          slots={slots}
-          onSlotClick={(slot) => {
-            setActionError('');
-            setSlotEditingData(slot);
-            setIsSlotModalOpen(true);
-          }}
-          onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
-          onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
-        />
+        <div className="offering-slots-grid">
+          <CourseSlotSchedule
+            slots={slots}
+            showRemaining
+            onSlotClick={(slot) => {
+              setActionError('');
+              setSlotEditingData(slot);
+              setIsSlotModalOpen(true);
+            }}
+            onAddSlot={allSlotsCompleted ? null : handleOpenAddSlot}
+            onSlotDelete={(slotId) => requestConfirmation('delete-slot', slotId)}
+          />
+        </div>
       </section>
 
       {/* Add / Edit Slot Modal */}
@@ -814,6 +732,7 @@ export default function OfferingDetailsPage() {
         onSubmit={slotEditingData._id || slotEditingData.id ? handleUpdateSlot : handleAddSlot}
         initialData={slotEditingData}
         allowedTypes={courseBreakdown.requiredComponents.map((c) => c.type)}
+        slotsPerGroup={courseBreakdown.slotsPerGroup}
         allowedGroupCount={targetGroupCount}
         instructors={instructors}
         existingSlots={slots}
@@ -835,86 +754,47 @@ export default function OfferingDetailsPage() {
         />
       )}
 
-      {/* Confirmation Dialog */}
-      {confirmation && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setConfirmation(null);
-          }}
-        >
-          <section
-            className="admin-offering-confirm"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="offering-confirm-title"
-            aria-describedby="offering-confirm-description"
+      {confirmation && (() => {
+        const isDelete = confirmation.type.startsWith('delete');
+        const publishing = confirmation.type === 'status' && offering.publicationStatus === 'draft';
+        const guarded = publishing && hasConflicts;
+        const title = confirmation.type === 'delete-offering'
+          ? 'Delete this course offering?'
+          : confirmation.type === 'delete-slot'
+            ? 'Delete this course slot?'
+            : publishing ? (guarded ? 'Publish despite timetable conflicts?' : 'Publish this offering?') : 'Unpublish this offering?';
+        const description = confirmation.type === 'delete-offering'
+          ? 'The offering and all of its timetable slots will be permanently removed. This cannot be undone.'
+          : confirmation.type === 'delete-slot'
+            ? 'This slot will be removed from the timetable. This cannot be undone.'
+            : publishing
+              ? (guarded
+                ? `This offering has ${offering.conflicts.length} timetable ${offering.conflicts.length === 1 ? 'clash' : 'clashes'}. Publishing it will expose the conflicting slots to students.`
+                : 'Published offerings appear in schedule creation, graduation planning and slot-change requests.')
+              : 'It will no longer appear in schedule creation, graduation planning or slot-change requests.';
+        return (
+          <ConfirmDialog
+            idPrefix="offering-confirm"
+            eyebrow={confirmation.type === 'delete-slot' ? 'Course Offering Slot' : 'Course Offering'}
+            title={title}
+            description={description}
+            tone={isDelete || guarded ? 'danger' : 'primary'}
+            confirmLabel={isDelete ? 'Delete' : guarded ? 'Publish Anyway' : publishing ? 'Publish' : 'Unpublish'}
+            error={actionError}
+            onCancel={() => setConfirmation(null)}
+            onConfirm={handleConfirmAction}
           >
-            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
-            <p className="admin-offering-confirm__eyebrow">
-              {confirmation.type === 'delete-offering'
-                ? 'Course Offering'
-                : confirmation.type === 'delete-slot'
-                ? 'Course Slot'
-                : 'Publication Status'}
-            </p>
-            <h2 id="offering-confirm-title">
-              {confirmation.type === 'delete-offering'
-                ? 'Delete this entire course offering?'
-                : confirmation.type === 'delete-slot'
-                ? 'Delete this course slot?'
-                : `${offering.publicationStatus === 'draft' ? 'Publish' : 'Unpublish'} this offering?`}
-            </h2>
-            <p id="offering-confirm-description">
-              {confirmation.type === 'delete-offering'
-                ? 'All associated timetable slots will also be removed. This action cannot be undone.'
-                : confirmation.type === 'delete-slot'
-                ? 'Are you sure you want to remove this course slot from the timetable? This action cannot be undone.'
-                : `This will change the offering status to ${offering.publicationStatus === 'draft' ? 'Published' : 'Draft'}.`}
-            </p>
-            {confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 && (
-              <div className="admin-offerings__guard-body" style={{ marginTop: '12px', textAlign: 'left' }}>
-                <div className="admin-offerings__guard-alert">
-                  <div>
-                    <strong className="admin-offerings__guard-alert-title">Schedule Conflicts Detected</strong>
-                    <p className="admin-offerings__guard-alert-desc">
-                      This offering has {offering.conflicts.length} timetable {offering.conflicts.length === 1 ? 'clash' : 'clashes'}. Publishing it will expose conflicting slots to students.
-                    </p>
-                  </div>
-                </div>
-                <div className="admin-offerings__dup-conflicts" style={{ maxHeight: '180px', margin: '10px 0' }}>
-                  {offering.conflicts.map((warning, idx) => {
-                    const { type, details } = parseWarning(warning);
-                    return (
-                      <div key={idx} className="admin-offerings__dup-conflict-item">
-                        <span className="admin-offerings__dup-conflict-badge">{type}</span>
-                        <span className="admin-offerings__dup-conflict-text">{details}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+            {guarded && (
+              <ul className="confirm-dialog__list">
+                {offering.conflicts.map((warning, idx) => {
+                  const { type, details } = parseWarning(warning);
+                  return <li key={idx}><strong>{type}:</strong> {details}</li>;
+                })}
+              </ul>
             )}
-            {actionError && <p className="admin-offering-confirm__error" role="alert">{actionError}</p>}
-            <div className="admin-offering-confirm__actions">
-              <button
-                type="button"
-                className="admin-offerings__secondary"
-                onClick={() => setConfirmation(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={confirmation.type.startsWith('delete') ? 'admin-offerings__danger' : (confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 ? 'admin-offerings__danger' : 'admin-offerings__primary')}
-                onClick={handleConfirmAction}
-              >
-                {confirmation.type.startsWith('delete') ? 'Delete' : (confirmation.type === 'status' && offering.publicationStatus === 'draft' && offering.conflicts?.length > 0 ? 'Publish Anyway' : 'Confirm')}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-    </div>
+          </ConfirmDialog>
+        );
+      })()}
+    </section>
   );
 }

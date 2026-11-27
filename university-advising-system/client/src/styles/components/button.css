@@ -1,0 +1,249 @@
+/*
+ * Buttons: one shape, five colour variants, three sizes.
+ *
+ *   <button class="btn btn--primary">          black, the one primary action of a view
+ *   <button class="btn btn--secondary">        white with a light border, for cancel / secondary actions
+ *   <button class="btn btn--outline">          white with a black border, a secondary action beside a primary one
+ *   <button class="btn btn--accent">           yellow, emphasised but not primary (dashboard shortcuts, export)
+ *   <button class="btn btn--danger"> / btn--success   soft tinted status buttons
+ *   add btn--sm (34px) or btn--xs (28px) for compact buttons
+ *
+ * Also in this file: .chip (filter / toggle pill, is-active when selected) and .icon-btn (square icon button).
+ *
+ * Page stylesheets may add layout (margin, width, alignment) and state modifiers on top of these
+ * classes. They must not redefine colours, borders, radius or font for the variants.
+ */
+
+.btn {
+  box-sizing: border-box;
+  width: var(--btn-width, auto);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Variants ─────────────────────────────────────────────── */
+
+.btn--primary {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+  border-color: var(--color-body);
+  background: var(--color-body);
+}
+
+.btn--secondary {
+  border-color: var(--color-border-input);
+  background: var(--color-surface);
+  color: var(--color-body);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+.btn--outline {
+  border-color: var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.btn--outline:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+.btn--accent {
+  border-color: var(--color-accent-bright);
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.btn--accent:hover:not(:disabled) {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-hover);
+}
+
+.btn--danger {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #fbeaea;
+}
+
+.btn--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.btn--success:hover:not(:disabled) {
+  background: #e8f7ec;
+}
+
+/* ── Sizes ────────────────────────────────────────────────── */
+
+.btn--sm {
+  min-height: 34px;
+}
+
+.btn--xs {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--text-xs);
+}
+
+/* ── Chip: small pill used to filter or toggle a view ─────── */
+
+.chip {
+  box-sizing: border-box;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-body-warm);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-hover-warm);
+}
+
+.chip:focus-visible {
+  outline: 3px solid rgba(244, 231, 161, 0.65);
+  outline-offset: 2px;
+}
+
+.chip.is-active,
+.chip.is-active:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: 600;
+}
+
+/* ── Icon button: square, grey icon, outlined on hover ────── */
+
+.icon-btn {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-muted-warm);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--color-border-warm);
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
+/* Taller hit area used in table rows. */
+.icon-btn--lg {
+  min-height: 38px;
+}
+
+/* Outlined at rest (not only on hover), for icon buttons that stand alone, such as page navigation. */
+.icon-btn--outlined {
+  border-color: var(--color-border-warm);
+  color: var(--color-body-warm);
+}
+
+.icon-btn.is-danger:hover:not(:disabled) {
+  border-color: #e7bcbc;
+  background: #fff0f0;
+  color: #b42318;
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/*
+ * Olive buttons (Apply Filters, Save / Create / Next, Offer Course, dialog confirms): one shared hover.
+ * The darker olive is --color-primary-hover. !important because several page stylesheets set the olive
+ * fill with higher specificity, and some of them (or older yellow rules) also set their own hover.
+ */
+.filter-drawer__apply:hover:not(:disabled),
+.term-form__actions .term-form__submit:hover:not(:disabled),
+.admin-offerings__primary.template-students__confirm:hover:not(:disabled),
+.admin-courses__view-actions .btn:hover:not(:disabled),
+.admin-courses__create-page-card .admin-courses__modal-actions .admin-courses__submit:hover:not(:disabled),
+.offering-btn--primary:hover:not(:disabled),
+.offerings-list .admin-courses__modal-actions .admin-courses__submit:hover:not(:disabled),
+.admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit:hover:not(:disabled),
+.confirm-dialog__submit--primary:hover:not(:disabled),
+.swap-request__actions .swap-request__submit:hover:not(:disabled),
+.calendar-sync__actions .calendar-sync__primary:hover:not(:disabled),
+.slot-request__actions .slot-request__btn--primary:hover:not(:disabled),
+.mandatory-removal__actions .mandatory-removal__btn--primary:hover:not(:disabled),
+.template-builder__save-row .template-builder__save:hover:not(:disabled),
+.wallet-btn--primary:hover:not(:disabled) {
+  border-color: var(--color-primary-hover) !important;
+  background: var(--color-primary-hover) !important;
+  color: var(--color-on-ink) !important;
+}
+
+/* Transfer glyph (download, upload) placed before the label of a text button. */
+.transfer-icon--inline {
+  flex: none;
+  margin-right: 8px;
+  vertical-align: -3px;
+}

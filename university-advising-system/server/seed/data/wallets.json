@@ -2,211 +2,121 @@
   {
     "studentId": "64-10001",
     "studentEmail": "ahmed.ali@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10002",
     "studentEmail": "sara.hassan@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 3000,
     "status": "ACTIVE",
     "transactions": [
       {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
+        "amount": 3000,
+        "type": "refund",
+        "relatedRequest": "673c00000000000000000313",
+        "resultingBalance": 3000,
+        "date": "2026-03-12T14:00:00.000Z"
       }
     ]
   },
   {
     "studentId": "64-10003",
     "studentEmail": "salma.elghroury@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10004",
     "studentEmail": "nour.essam@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10005",
     "studentEmail": "youssef.ayman@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10006",
     "studentEmail": "mariam.alaa@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10007",
     "studentEmail": "hazem.magdy@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10008",
     "studentEmail": "layla.fouad@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10009",
     "studentEmail": "hesham.sameh@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10010",
     "studentEmail": "dina.hatem@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10011",
     "studentEmail": "marwan.tamer@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10100",
     "studentEmail": "seif.amr@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10101",
     "studentEmail": "fares.medhat@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
   },
   {
     "studentId": "64-10102",
     "studentEmail": "adham.ehab@student.guc.edu.eg",
-    "balance": 5000,
+    "balance": 0,
     "status": "ACTIVE",
-    "transactions": [
-      {
-        "amount": 5000,
-        "type": "payment",
-        "relatedRequest": "Initial Tuition Deposit",
-        "resultingBalance": 5000,
-        "daysAgo": 10
-      }
-    ]
+    "transactions": []
+  },
+  {
+    "studentId": "64-10103",
+    "studentEmail": "omar.samy@student.guc.edu.eg",
+    "balance": 0,
+    "status": "ACTIVE",
+    "transactions": []
+  },
+  {
+    "studentId": "64-10104",
+    "studentEmail": "nadine.karim@student.guc.edu.eg",
+    "balance": 0,
+    "status": "ACTIVE",
+    "transactions": []
   }
 ]

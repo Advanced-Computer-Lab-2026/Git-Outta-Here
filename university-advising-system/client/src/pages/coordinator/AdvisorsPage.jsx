@@ -1,10 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
+import { useNavigate } from 'react-router-dom';
 import coordinatorService from '../../services/coordinatorService';
-import { Notice, StateBlock } from '../../components/administrator/ui';
 import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
 import { useToast } from '../../context/ToastContext';
+// Same page design as the administrator Users page: filter bar, status text, switch in the Action column.
+import '../administrator/adminUsers.css';
 import './coordinatorPages.css';
+import { useSessionState } from '../../hooks/useSessionState';
+
+import RouteLoadingGate from '../../components/common/LoadingScreen/RouteLoadingGate';
+const gate = (element, wrapperClass = 'admin-users') => (
+  <RouteLoadingGate wrapperClass={wrapperClass}>{element}</RouteLoadingGate>
+);
 
 function getErrorMessage(error, fallback) {
   return error.response?.data?.message || error.message || fallback;
@@ -16,124 +27,35 @@ function isActiveAdvisor(advisor) {
     && Boolean(advisor.user?.registeredStaff);
 }
 
-function ActionButton({ active, disabled, onClick }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      aria-label={active ? 'Remove advisor' : 'Add advisor'}
-      title={active ? 'Remove advisor' : 'Add advisor'}
-      className={`coordinator-advisor__action coordinator-advisor__action--icon${active ? ' coordinator-advisor__action--remove' : ''}`}
-    >
-      {disabled ? (
-        '…'
-      ) : (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
-          <line x1="5" y1="12" x2="19" y2="12" />
-          {!active && <line x1="12" y1="5" x2="12" y2="19" />}
-        </svg>
-      )}
-    </button>
-  );
-}
-
-function StatusIndicator({ active }) {
-  return (
-    <span className={`coordinator-advisors__status${active ? ' is-active' : ' is-inactive'}`}>
-      <span aria-hidden="true" />
-      {active ? 'Active' : 'Inactive'}
-    </span>
-  );
-}
-
-function AdvisorDetails({ advisor, students, onClose }) {
-  if (!advisor) return null;
-  const assignedStudents = students.filter(
-    (student) => student.advisor === advisor.user?.fullName
-  );
-  const active = isActiveAdvisor(advisor);
-
-  return (
-    <div
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      className="coordinator-dialog-backdrop"
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="advisor-details-title"
-        className="coordinator-dialog"
-      >
-        <header className="coordinator-dialog__header">
-          <h2 id="advisor-details-title">Advisor Details</h2>
-          <button type="button" onClick={onClose} aria-label="Close details" className="coordinator-dialog__close">
-            &times;
-          </button>
-        </header>
-
-        <dl className="coordinator-dialog__details">
-          <dt>Name</dt>
-          <dd>{advisor.user?.fullName || 'Name unavailable'}</dd>
-          <dt>Email</dt>
-          <dd>{advisor.user?.email || 'Email unavailable'}</dd>
-          <dt>Role</dt>
-          <dd>Advisor</dd>
-          <dt>Status</dt>
-          <dd>{active ? 'Active' : 'Inactive'}</dd>
-        </dl>
-
-        <h3 className="coordinator-dialog__subtitle">Currently Assigned Students</h3>
-        {assignedStudents.length === 0 ? (
-          <p className="coordinator-dialog__empty">No students are currently assigned to this advisor.</p>
-        ) : (
-          <ul className="coordinator-dialog__students">
-            {assignedStudents.map((student, index) => (
-              <li key={`${student.studentId || student.gucEmail}-${index}`}>
-                <strong>{student.fullName || 'Name unavailable'}</strong>
-                <span>{student.gucEmail}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
+// The administrator deactivated this account on the Users page: the user is INACTIVE but the
+// coordinator never removed the advisor. The coordinator cannot add them back from here
+// (only the administrator can reactivate the account), so the row is hidden.
+// Advisors the coordinator removed (status REMOVED) stay listed so they can be added again.
+function isDeactivatedAccount(advisor) {
+  return advisor.user?.status === 'INACTIVE' && advisor.status !== 'REMOVED';
 }
 
 export default function AdvisorsPage() {
   const [advisors, setAdvisors] = useState([]);
   const [registeredStaff, setRegisteredStaff] = useState([]);
-  const [students, setStudents] = useState([]);
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [selectedAdvisor, setSelectedAdvisor] = useState(null);
+    const [query, setQuery] = useSessionState('coordinator:advisors:search', '');
+  const [statusFilter, setStatusFilter] = useSessionState('coordinator:advisors:status', '');
+    const [advisorToRemove, setAdvisorToRemove] = useState(null);
+  const [removeError, setRemoveError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busyKey, setBusyKey] = useState('');
-  const { showSuccess } = useToast();
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [noticeTone, setNoticeTone] = useState('info');
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timeout = window.setTimeout(() => setNotice(''), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+  const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
 
   const loadDirectory = useCallback(async () => {
-    const [advisorList, studentList, staffList] = await Promise.all([
+    const [advisorList, staffList] = await Promise.all([
       coordinatorService.getAdvisors(),
-      coordinatorService.getStudents(),
       coordinatorService.getUnlinkedRegisteredStaff(),
     ]);
     setAdvisors(advisorList);
-    setStudents(studentList);
     setRegisteredStaff(staffList);
-    setError('');
+    setLoadError('');
     return advisorList;
   }, []);
 
@@ -145,8 +67,8 @@ export default function AdvisorsPage() {
       if (cancelled || refreshing || document.visibilityState !== 'visible') return;
       refreshing = true;
       loadDirectory()
-        .catch((loadError) => {
-          if (!cancelled) setError(getErrorMessage(loadError, 'Could not load advisors.'));
+        .catch((error) => {
+          if (!cancelled) setLoadError(getErrorMessage(error, 'Could not load advisors. Please try again.'));
         })
         .finally(() => {
           refreshing = false;
@@ -199,7 +121,7 @@ export default function AdvisorsPage() {
     }
 
     for (const advisor of advisors) {
-      if (isActiveAdvisor(advisor)) continue;
+      if (isActiveAdvisor(advisor) || isDeactivatedAccount(advisor)) continue;
       const email = advisor.user?.email;
       const emailKey = email?.trim().toLocaleLowerCase();
       if (!emailKey || seenEmails.has(emailKey)) continue;
@@ -231,51 +153,50 @@ export default function AdvisorsPage() {
   const clearFilters = () => {
     setQuery('');
     setStatusFilter('');
-    setNotice('');
   };
 
   const handleRemoveAdvisor = async (advisor) => {
     const advisorId = advisor._id;
     setBusyKey(advisorId);
-    setError('');
-    setNotice('');
+    setRemoveError('');
 
     try {
       await coordinatorService.removeAdvisor(advisorId);
-      setNotice(`${advisor.user?.fullName || 'Advisor'} was removed.`);
-      setNoticeTone('removed');
-      try {
-        await loadDirectory();
-        if (selectedAdvisor?._id === advisorId) {
-          setSelectedAdvisor(null);
-        }
-      } catch (refreshError) {
-        setError(`Advisor was removed, but the directory could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
-      }
     } catch (actionError) {
-      setError(getErrorMessage(actionError, 'Could not remove advisor.'));
-    } finally {
+      setRemoveError(getErrorMessage(actionError, 'Could not remove this advisor. Please try again.'));
       setBusyKey('');
+      return;
     }
+
+    setAdvisorToRemove(null);
+    showSuccess(
+      `${advisor.user?.fullName || 'The advisor'} can no longer sign in and their students have no advisor until you reassign them. Their previous schedule actions are kept in the activity history.`,
+      'Advisor removed'
+    );
+    try {
+      await loadDirectory();
+    } catch (refreshError) {
+      showError(`The advisor was removed, but the list could not refresh: ${getErrorMessage(refreshError, 'refresh failed')}`);
+    }
+    setBusyKey('');
   };
 
   const addRegisteredStaff = async (entry) => {
     setBusyKey(entry._id);
-    setError('');
-    setNotice('');
     try {
       await coordinatorService.addAdvisor(entry.email);
       showSuccess(
         entry.advisor
-          ? `${entry.fullName || 'Advisor'} was added as an advisor.`
-          : `Invitation sent to ${entry.fullName}. They will appear as an advisor after setting up their password.`
+          ? `${entry.fullName || 'The advisor'} can sign in and be assigned students again.`
+          : `An invitation was sent to ${entry.email}. ${entry.fullName} appears as an active advisor after setting a password.`,
+        entry.advisor ? 'Advisor added' : 'Invitation sent'
       );
       await loadDirectory();
     } catch (addError) {
-      setError(
+      showError(
         getErrorMessage(
           addError,
-          entry.advisor ? 'Could not add the advisor.' : 'Could not send the advisor invitation.'
+          entry.advisor ? 'Could not add the advisor. Please try again.' : 'Could not send the advisor invitation. Please try again.'
         )
       );
     } finally {
@@ -287,40 +208,53 @@ export default function AdvisorsPage() {
     {
       key: 'fullName',
       title: 'Name',
-      render: (value) => <span className="coordinator-advisors__name">{value}</span>,
+      render: (value) => <span className="admin-users__name">{value}</span>,
     },
     { key: 'email', title: 'Email', render: (value) => value },
     {
       key: 'status',
       title: 'Status',
-      render: (_, row) => <StatusIndicator active={row.active} />,
+      render: (_, row) => (
+        <span className={`admin-users__status${row.active ? ' is-active' : ' is-inactive'}`}>
+          <span aria-hidden="true" />
+          {row.active ? 'Active' : 'Inactive'}
+        </span>
+      ),
     },
     {
       key: 'actions',
       title: 'Action',
       nowrap: true,
       render: (_, row) => (
-        <ActionButton
-          active={row.active}
-          disabled={busyKey === row._id}
-          onClick={() => (row.active ? handleRemoveAdvisor(row.advisor) : addRegisteredStaff(row))}
-        />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={row.active}
+          aria-label={`${row.active ? 'Remove' : 'Add'} ${row.fullName} as an advisor`}
+          title={row.active ? 'Remove advisor' : 'Add advisor'}
+          className={`admin-users__toggle${row.active ? ' is-on' : ''}`}
+          disabled={Boolean(busyKey)}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (row.active) {
+              setRemoveError('');
+              setAdvisorToRemove(row.advisor);
+            } else {
+              addRegisteredStaff(row);
+            }
+          }}
+        >
+          <span className="admin-users__toggle-knob" aria-hidden="true" />
+        </button>
       ),
     },
   ];
 
   return (
     <CoordinatorLayout>
-      <div className="coordinator-advisors">
-        {error && <Notice variant="error">{error}</Notice>}
-        {notice && (
-          <Notice variant={noticeTone === 'removed' ? 'error' : noticeTone === 'added' ? 'success' : 'warning'}>
-            {notice}
-          </Notice>
-        )}
-
-        <section className="coordinator-advisors__filters sf-toolbar" aria-label="Advisor filters">
-          <div className="sf-field sf-field--grow">
+      {gate(<div className="admin-users">
+        <section className="admin-users__filters filter-bar" aria-label="Advisor filters">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="advisor-search">Search advisors</label>
             <input
               id="advisor-search"
@@ -330,62 +264,78 @@ export default function AdvisorsPage() {
               placeholder="Search name or email"
             />
           </div>
-          <div className="sf-field sf-field--fixed">
+          <div className="filter-bar__field filter-bar__field--fixed">
             <label htmlFor="advisor-status-filter">Status:</label>
-            <select
+            <Dropdown
               id="advisor-status-filter"
+              ariaLabel="Status"
+              options={[{ value: '', label: 'All' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]}
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="">All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+              onChange={setStatusFilter}
+            />
           </div>
         </section>
 
         {(query.trim() || statusFilter) && (
-          <div className="sf-active">
-            {statusFilter && (
-              <span className="sf-chip">
-                Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
-                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
-                  ×
-                </button>
-              </span>
-            )}
+          <div className="active-filters">
             {query.trim() && (
-              <span className="sf-chip">
+              <span className="active-filters__chip">
                 Search: {query.trim()}
                 <button type="button" aria-label="Remove search" onClick={() => setQuery('')}>
                   ×
                 </button>
               </span>
             )}
-            <button type="button" className="sf-clear-all" onClick={clearFilters}>
+            {statusFilter && (
+              <span className="active-filters__chip">
+                Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
+                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
+                  ×
+                </button>
+              </span>
+            )}
+            <button type="button" className="active-filters__clear" onClick={clearFilters}>
               Clear All
             </button>
           </div>
         )}
 
-        {loading ? (
-          <StateBlock>Loading advisors…</StateBlock>
+        <MessageSlot inline />
+        {loadError && !advisors.length ? (
+          <div className="admin-users__load-error" role="alert">
+            <p>{loadError}</p>
+            <button type="button" className="admin-users__action" onClick={() => { setLoading(true); loadDirectory().catch((error) => setLoadError(getErrorMessage(error, 'Could not load advisors. Please try again.'))).finally(() => setLoading(false)); }}>
+              Try Again
+            </button>
+          </div>
+        ) : loading ? (
+          <div className="admin-users__loading">Loading advisors…</div>
         ) : (
           <Table
             columns={columns}
             data={filteredDirectory}
             keyField="_id"
-            className="coordinator-advisors__table sf-table"
-            onRowClick={(row) => row.advisor && setSelectedAdvisor(row.advisor)}
+            className="admin-users__table"
+            emptyMessage="No advisors match these filters."
+            onRowClick={(row) => row.advisor && navigate(`/coordinator/advisors/${row.advisor._id}`)}
           />
         )}
-      </div>
+      </div>)}
 
-      <AdvisorDetails
-        advisor={selectedAdvisor}
-        students={students}
-        onClose={() => setSelectedAdvisor(null)}
-      />
+      {advisorToRemove && (
+        <ConfirmDialog
+          idPrefix="remove-advisor"
+          eyebrow="Advisor Access"
+          title="Remove this advisor?"
+          description={`${advisorToRemove.user?.fullName || 'This advisor'} will no longer be able to sign in, and their assigned students will have no advisor until you reassign them. Their previous schedule actions stay in the activity history.`}
+          tone="danger"
+          confirmLabel={busyKey === advisorToRemove._id ? 'Removing…' : 'Remove Advisor'}
+          error={removeError}
+          busy={Boolean(busyKey)}
+          onCancel={() => setAdvisorToRemove(null)}
+          onConfirm={() => handleRemoveAdvisor(advisorToRemove)}
+        />
+      )}
     </CoordinatorLayout>
   );
 }

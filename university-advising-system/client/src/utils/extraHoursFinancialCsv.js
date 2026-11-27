@@ -1,3 +1,5 @@
+import { financialStatus, settlementOptionName } from './extraHoursFormat';
+
 const csvCell = (value) => {
   let text = String(value ?? '');
   if (/^[\s]*[=+\-@\t\r]/.test(text)) text = `'${text}`;
@@ -10,13 +12,6 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString();
 };
 
-const formatLabel = (value) => {
-  if (!value) return '';
-  return String(value)
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-};
 
 export function exportExtraHoursFinancialCsv(records) {
   const headers = [
@@ -42,8 +37,8 @@ export function exportExtraHoursFinancialCsv(records) {
       record._id ? `REF-${record._id.slice(-6).toUpperCase()}` : '',
       record.requestedCreditHours,
       record.itemizedCost?.totalCost,
-      formatLabel(record.settlementOption),
-      formatLabel(record.settlementStatus),
+      settlementOptionName(record.settlementOption),
+      financialStatus(record),
       breakdown.map((item) => item.courseCode).filter(Boolean).join('; '),
       breakdown.map((item) => {
         const hours = item.creditHours == null ? '' : `${item.creditHours} hrs`;

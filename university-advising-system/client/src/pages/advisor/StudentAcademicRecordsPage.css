@@ -1,0 +1,74 @@
+/* Academic records page: the student card, the category tabs with the year and download on the right,
+   then the course tables. */
+
+.student-academic-records-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #1e1b13;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* The category tabs (like the Graduation Plans tabs) with the year and download on the right, on one line. */
+.student-academic-records-page__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+  border-bottom: 1px solid #cdc6b4;
+}
+
+.student-academic-records-page__bar .student-academic-records-page__tabs {
+  padding: 0;
+  border-bottom: 0;
+}
+
+.student-academic-records-page__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* The dropdown draws its own border; the wrapper adds none. */
+.student-academic-records-page__select {
+  min-width: 140px;
+}
+
+.student-academic-records-page__transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.student-academic-records-page__transcript-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-academic-records-page__transcript-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+
+/* The download icon sits in a border to the right of the year select, the same 40px height. */
+.icon-btn.student-academic-records-page__download {
+  background: #fff;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+/* Closing row of a transcript table: the credit hours and GPA, in the header band like the PDF. */
+.data-table__row.student-academic-records-page__total-row td,
+.data-table__row.student-academic-records-page__total-row:hover td {
+  background: var(--color-surface-tint);
+  color: var(--color-ink-warm);
+  font-weight: 650;
+}
+

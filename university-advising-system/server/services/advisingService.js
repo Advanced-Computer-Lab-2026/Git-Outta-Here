@@ -1,3 +1,5 @@
+// Requirements: 59–64, 70–82, 123 — advising schedule building, validation and processing
+
 
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
@@ -11,23 +13,28 @@ const SwapRequest = require('../models/SwapRequest');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const DraftSchedule = require('../models/DraftSchedule');
 const CourseSlot = require('../models/CourseSlot');
+const { requiredSlotCounts } = require('../utils/slotRequirements');
 // Reqs 80, 81, 82 — ProcessedSchedule and ScheduleActivityLog are required to synchronize student schedules and record audit logs
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const ScheduleActivityLog = require('../models/ActivityLog');
 // Req. 117 — student notifications for schedule lifecycle events
 const notificationService = require('./notificationService');
 const notificationTemplates = require('./notificationTemplates');
+const { setWorkflowStatus } = require('../utils/workflowStatus');
 
 const ENGLISH_COURSES = ['AS 102', 'SM 101', 'CPS 402', 'RPW 401'];
 const HUMANITIES_COURSE_CODES = ['DE 101', 'DE 202', 'DE 303', 'DE 404', 'HUMA 1001', 'MNGT 601'];
 
-// const REMOVAL_REASONS = {
-//   FIRST_MAKEUP: "First makeup eligibility",
-//   SECOND_MAKEUP: "Second makeup eligibility (1-2 failed courses)",
-//   INCORRECT_DESIGNATION: "Incorrect mandatory designation",
-//   HOURS_EXCEEDED: "Completed more than 157 hours",
-//   RESTRICTED_PAIR: "Avoid restricted pairs (CS/Math/Physics) in same term"
-// };
+// Reqs. 61, 63 — course types whose unattended courses (up to the student's semester) are mandatory.
+// Humanities courses are treated like core courses: failed or unattended, they are mandatory.
+const MANDATORY_COURSE_TYPES = ['core', 'huma'];
+
+// Reqs. 76-78 — gives back one seat of a CourseSlot. The count never goes below zero, so releasing a
+// seat that was never counted (or counted wrongly) cannot leave the slot with a negative count.
+const releaseSeat = (slotId) => CourseSlot.updateOne(
+  { _id: slotId, assignedCount: { $gt: 0 } },
+  { $inc: { assignedCount: -1 } }
+);
 
 /**
  * Requirements 59 & 73:
@@ -65,56 +72,6 @@ const calculateCreditHourAllowance = (student) => {
   return allowance;
 };
 
-// const checkBachelorProjectEligibility = async (student) => {
-//   // 1. Get all courses recommended for semesters 1-6
-//   const sem1to6Courses = await Course.find({
-//     recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//   });
-//   const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
-
-//   // 2. Get student's academic records
-//   const records = await AcademicRecord.find({ student: student._id });
-
-//   // Since AcademicRecord stores course as ObjectId, we need to fetch the actual courses to get their codes
-//   const recordCourseIds = records.map(r => r.course);
-//   const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
-
-//   const studentCompletedCodes = records
-//     .filter(r => r.status === 'COMPLETED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   const studentFailedCodes = records
-//     .filter(r => r.status === 'FAILED')
-//     .map(r => {
-//       const course = recordCourses.find(c => c._id.equals(r.course));
-//       return course ? course.courseCode : null;
-//     })
-//     .filter(Boolean);
-
-//   // Check English Courses completion
-//   const allEnglishCompleted = ENGLISH_COURSES.every(code =>
-//     studentCompletedCodes.includes(code)
-//   );
-
-//   if (!allEnglishCompleted) return false;
-
-//   // Check courses from semesters 1-6
-//   const failedInSem1to6 = studentFailedCodes.filter(code =>
-//     requiredCourseCodes.includes(code)
-//   );
-
-//   // "A student with only one or two failed courses from semesters 1-6 remains eligible if all English courses including RPW are complete."
-//   if (failedInSem1to6.length <= 2) {
-//     return true;
-//   }
-
-//   return false;
-// };
-
 /**
  * Requirement 59:
  * "Bachelor-project eligibility requires completion of all courses from semesters 1-6
@@ -140,7 +97,9 @@ const PASSING_GRADES = new Set([
 ]);
 const FAILING_GRADES = new Set(['F', 'FF', 'FAIL']);
 
-const checkBachelorProjectEligibility = async (student) => {
+// Req. 59 — returns { eligible, reasons } so the builder can say why a student is not eligible.
+const getBachelorProjectEligibility = async (student) => {
+  const reasons = [];
   // 1. Fetch the student's full academic record once, with course populated.
   const records = await AcademicRecord.find({ student: student._id })
     .populate('course')
@@ -166,7 +125,10 @@ const checkBachelorProjectEligibility = async (student) => {
   const allEnglishCompleted = ENGLISH_COURSES.every((code) =>
     completedCodes.has(code.trim().toUpperCase())
   );
-  if (!allEnglishCompleted) return false;
+  if (!allEnglishCompleted) {
+    const missing = ENGLISH_COURSES.filter((code) => !completedCodes.has(code.trim().toUpperCase()));
+    reasons.push(`English courses not completed: ${missing.join(', ')}`);
+  }
 
   // 3. Determine the student's semester-1–6 core curriculum for their faculty+major.
   //    This mirrors the scope used by getEligibleOtherCourses / getUnresolvedMandatoryCourses.
@@ -192,7 +154,8 @@ const checkBachelorProjectEligibility = async (student) => {
     [...attemptedCodes].filter((code) => requiredSem1to6Codes.has(code))
   );
   if (attemptedSem1to6Codes.size < requiredSem1to6Codes.size) {
-    return false;
+    const notTaken = [...requiredSem1to6Codes].filter((code) => !attemptedCodes.has(code)).sort();
+    reasons.push(`Semester 1-6 courses not taken: ${notTaken.join(', ')}`);
   }
 
   // 5. Of the sem-1–6 courses, at most 2 may be failed.
@@ -200,7 +163,7 @@ const checkBachelorProjectEligibility = async (student) => {
     requiredSem1to6Codes.has(code)
   );
   if (failedSem1to6.length > 2) {
-    return false;
+    reasons.push(`More than two failed semester 1-6 courses (${failedSem1to6.length})`);
   }
   
   // 6. If the student has already COMPLETED BACH801 in their transcript,
@@ -212,13 +175,24 @@ const checkBachelorProjectEligibility = async (student) => {
       (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade))
   );
   if (hasCompletedBach) {
-    return false;
+    reasons.push('Bachelor project already completed');
   }
 
-  return true;
+  return { eligible: reasons.length === 0, reasons };
 };
 
-const validateBachelorProjectConstraints = (slots) => {
+const checkBachelorProjectEligibility = async (student) =>
+  (await getBachelorProjectEligibility(student)).eligible;
+
+const validateBachelorProjectConstraints = async (allSlots = []) => {
+  // One course can have several slots (lecture, tutorial, lab): count each course once.
+  const seenCodes = new Set();
+  const slots = allSlots.filter((slot) => {
+    const key = slot.courseCode || String(slot._id);
+    if (seenCodes.has(key)) return false;
+    seenCodes.add(key);
+    return true;
+  });
   if (slots.length > 4) {
     return { valid: false, message: "A student may take up to four courses total including the project. The schedule is already full." };
   }
@@ -226,8 +200,16 @@ const validateBachelorProjectConstraints = (slots) => {
   let coreCount = 0;
   let humanitiesCount = 0;
 
+  // Draft slots carry no course type, so core courses are counted from the catalogue (Req. 60).
+  const codes = [...new Set(slots.map((slot) => slot.courseCode).filter(Boolean))];
+  const catalogue = codes.length
+    ? await Course.find({ courseCode: { $in: codes } }).select('courseCode courseType').lean()
+    : [];
+  const typeByCode = new Map(catalogue.map((c) => [c.courseCode, c.courseType]));
+
   slots.forEach(slot => {
-    if (slot.courseType === 'core') coreCount++;
+    const type = slot.courseType || typeByCode.get(slot.courseCode);
+    if (type === 'core') coreCount++;
 
     const isHumanities = HUMANITIES_COURSE_CODES.includes(slot.courseCode) ||
                          (slot.courseName && slot.courseName.toLowerCase().includes('seminar'));
@@ -245,45 +227,270 @@ const validateBachelorProjectConstraints = (slots) => {
   return { valid: true };
 };
 
-// const validateRemovalRequest = async (student, reasonKey) => {
-//   if (!REMOVAL_REASONS[reasonKey]) {
-//     return { valid: false, message: "Invalid removal reason selected." };
-//   }
+// ---------------------------------------------------------------- Req. 60: bachelor project and hours
+const BACHELOR_PROJECT_CODE = 'BACH801';
+// Catalogue hours of BACH801, used when the catalogue entry is missing.
+const BACHELOR_PROJECT_HOURS = 8;
 
-//   if (reasonKey === 'SECOND_MAKEUP') {
-//     const sem1to6Courses = await Course.find({
-//       recommendedSemester: { $elemMatch: { $gte: 1, $lte: 6 } }
-//     });
-//     const requiredCourseCodes = sem1to6Courses.map(c => c.courseCode);
+// The term after a given one: Winter Y -> Spring Y+1, Spring Y (and Summer Y) -> Winter Y.
+const nextTermName = (termName) => {
+  const match = String(termName || '').trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return null;
+  const year = Number(match[2]);
+  return match[1].toLowerCase() === 'winter' ? `Spring ${year + 1}` : `Winter ${year}`;
+};
 
-//     const records = await AcademicRecord.find({ student: student._id });
-//     const recordCourseIds = records.map(r => r.course);
-//     const recordCourses = await Course.find({ _id: { $in: recordCourseIds } });
+// Req. 60: the project is taken in the term being advised or in the one after it (Winter or Spring only).
+const bachelorTermOptions = (termName) => [termName, nextTermName(termName)]
+  .filter((name) => name && /^(Winter|Spring)\s+\d{4}$/i.test(String(name).trim()));
 
-//     const failedCount = records
-//       .filter(r => (r.status === 'FAILED' || r.grade === 'F' || r.grade === 'FF'))
-//       .map(r => recordCourses.find(c => c._id.equals(r.course))?.courseCode)
-//       .filter(code => code && requiredCourseCodes.includes(code)).length;
+// The project is planned for this draft's own term (not for the next one).
+const isBachelorPlannedFor = (draft, termName) => Boolean(
+  draft?.bachelorDecision?.takeProject && termName && draft.bachelorDecision.projectTerm === termName
+);
 
-//     if (failedCount > 2) {
-//       return { valid: false, message: "Second makeup is only available for students with 1 or 2 failed courses in semesters 1-6." };
-//     }
-//   }
+const getBachelorProjectHours = async () => {
+  const course = await Course.findOne({ courseCode: BACHELOR_PROJECT_CODE }).select('creditHours').lean();
+  return course?.creditHours || BACHELOR_PROJECT_HOURS;
+};
 
-//   return { valid: true };
-// };
+// Req. 60: the bachelor switch puts BACH801 in the draft when the project is planned for the draft's own
+// term, and takes it out when the project is dropped or moved to the next term. Changes `draft` in memory
+// (the caller saves it) and returns true when something changed.
+const placeBachelorProjectInDraft = async (draft, include) => {
+  const isProject = (code) => String(code || '').trim().toUpperCase() === BACHELOR_PROJECT_CODE;
+  const inCourses = (draft.courses || []).some((c) => isProject(c.courseCode));
+  const inSlots = (draft.slots || []).some((s) => isProject(s.courseCode));
 
+  if (!include) {
+    if (!inCourses && !inSlots) return false;
+    draft.courses = (draft.courses || []).filter((c) => !isProject(c.courseCode));
+    draft.slots = (draft.slots || []).filter((s) => !isProject(s.courseCode));
+    return true;
+  }
+
+  let changed = false;
+  if (!inCourses) {
+    const course = await Course.findOne({ courseCode: BACHELOR_PROJECT_CODE }).select('courseCode courseName creditHours').lean();
+    if (course) {
+      draft.courses.push({
+        course: course._id,
+        courseCode: course.courseCode,
+        courseName: course.courseName,
+        creditHours: course.creditHours || BACHELOR_PROJECT_HOURS,
+        isMandatory: true,
+      });
+      changed = true;
+    }
+  }
+  if (!inSlots) {
+    // The project has no timetable slot; this entry only marks it on the schedule.
+    draft.slots.push({
+      courseCode: BACHELOR_PROJECT_CODE,
+      courseName: 'Bachelor Project',
+      componentType: 'bachelor project',
+      groupNumber: 'N/A',
+      day: 'N/A',
+      startTime: 'N/A',
+      endTime: 'N/A',
+      room: 'N/A',
+      instructor: 'TBA',
+    });
+    changed = true;
+  }
+  return changed;
+};
+
+const EXTRA_HOUR_PRICE = { NEW: 800, REPEATED: 1000 }; // EGP per credit hour (Req. 83)
+
+// Req. 60 limits with the project: at most four other courses, at most two core and two humanities.
+// Only core and humanities courses can be taken with the project: no electives.
+const BACHELOR_LIMITS = { total: 4, core: 2, humanities: 2, electives: 0 };
+
+// Humanities: German courses, seminars, Introduction to Management and Project Management (same rule as
+// the builder's courseRules.isHumanitiesCourse).
+const isHumanitiesCourse = (course) => {
+  const code = String(course?.courseCode || '').toUpperCase();
+  const name = String(course?.courseName || '').toLowerCase();
+  return HUMANITIES_COURSE_CODES.includes(code)
+    || ['seminar', 'introduction to management', 'project management', 'german'].some((word) => name.includes(word));
+};
+
+// Courses other than the project: total, core (mandatory or catalogue type core, never humanities), humanities
+// and electives (catalogue type elective, neither mandatory nor humanities). Each course is counted once.
+const countBachelorCourses = async (courses = []) => {
+  const byCode = new Map();
+  courses.forEach((c) => {
+    const code = String(c?.courseCode || '').trim();
+    if (code && code.toUpperCase() !== BACHELOR_PROJECT_CODE && !byCode.has(code)) byCode.set(code, c);
+  });
+  const list = [...byCode.values()];
+  const catalogue = list.length
+    ? await Course.find({ courseCode: { $in: [...byCode.keys()] } }).select('courseCode courseName courseType').lean()
+    : [];
+  const info = new Map(catalogue.map((c) => [c.courseCode, c]));
+  const named = list.map((c) => ({ ...c, courseName: c.courseName || info.get(c.courseCode)?.courseName }));
+  return {
+    total: named.length,
+    core: named.filter((c) => !isHumanitiesCourse(c) && (c.isMandatory || info.get(c.courseCode)?.courseType === 'core')).length,
+    humanities: named.filter(isHumanitiesCourse).length,
+    electives: named.filter((c) => !isHumanitiesCourse(c) && !c.isMandatory && info.get(c.courseCode)?.courseType === 'elective').length,
+  };
+};
+
+/**
+ * Req. 60: refuses a change that takes the courses with the project above a limit. A limit that was
+ * already exceeded before the change (for example the project was planned after the courses were chosen)
+ * only blocks changes that raise that count further, so courses can still be removed.
+ */
+const assertBachelorLimits = async (beforeCourses, afterCourses) => {
+  const [before, after] = await Promise.all([countBachelorCourses(beforeCourses), countBachelorCourses(afterCourses)]);
+  const checks = [
+    ['electives', 'Electives cannot be taken with the bachelor project: only core and humanities courses can'],
+    ['total', 'At most four courses can be taken with the bachelor project'],
+    ['core', 'At most two core courses can be taken with the bachelor project'],
+    ['humanities', 'At most two humanities courses can be taken with the bachelor project'],
+  ];
+  for (const [key, message] of checks) {
+    if (after[key] > BACHELOR_LIMITS[key] && after[key] > before[key]) {
+      throw Object.assign(new Error(message), { statusCode: 400 });
+    }
+  }
+};
+
+/**
+ * Req. 60: "These courses are treated as extra hours and follow the extra-hours approval and payment flow."
+ * With the project planned for the draft's term, the student's allowance is the project alone, and every
+ * other course in the draft is extra hours.
+ * - An advisor requests those hours on the Extra Hours page before adding the courses (Req. 83).
+ * - When a coordinator adds courses (`canRaise`), they cannot request extra hours themselves, so one
+ *   PENDING request (marked `bachelorCourses`) is kept in the assigned advisor's name, listing the draft's
+ *   courses that no approved request and no pending advisor request already cover.
+ * The automatic request also follows removals: a course that leaves the draft leaves the request, whoever
+ * removes it, and the request is withdrawn when it is empty or the project is no longer planned for this
+ * term. Requests the advisor sent and approved requests are never changed here.
+ */
+const syncBachelorExtraHours = async (student, draft, preloadedTermDoc, { canRaise = false } = {}) => {
+  if (!student || !draft || student.studentType === 'NORMAL') return null;
+  const termDoc = preloadedTermDoc || await resolveAcademicTerm(draft.term);
+  if (!termDoc) return null;
+
+  const base = { student: student._id, term: termDoc._id };
+  const [autoPending, otherRequests] = await Promise.all([
+    ExtraHoursRequest.find({ ...base, bachelorCourses: true, status: 'PENDING' }).sort({ createdAt: 1 }),
+    ExtraHoursRequest.find({
+      ...base,
+      $or: [{ status: 'APPROVED' }, { status: 'PENDING', bachelorCourses: { $ne: true } }],
+    }).select('courses').lean(),
+  ]);
+  if (!canRaise && autoPending.length === 0) return null;
+
+  const covered = new Set(otherRequests.flatMap((r) => (r.courses || []).map((c) => c.courseCode)));
+  let target = isBachelorPlannedFor(draft, termDoc.name)
+    ? (draft.courses || []).filter((c) => c.course && c.courseCode
+      && c.courseCode.toUpperCase() !== BACHELOR_PROJECT_CODE
+      && !covered.has(c.courseCode)
+      && (Number(c.creditHours) || 0) > 0)
+    : [];
+  // An advisor's change can only take courses off the automatic request, never put new ones on it.
+  if (!canRaise) {
+    const requested = new Set(autoPending.flatMap((r) => r.courses.map((c) => c.courseCode)));
+    target = target.filter((c) => requested.has(c.courseCode));
+  }
+
+  const withdraw = async (requests) => {
+    for (const request of requests) {
+      request.status = 'WITHDRAWN';
+      request.coordinatorResponse = 'Withdrawn automatically: the courses with the bachelor project changed.';
+      await request.save();
+    }
+  };
+
+  if (target.length === 0) {
+    if (autoPending.length) {
+      await withdraw(autoPending);
+      await refreshWorkflowStatus(student);
+    }
+    return null;
+  }
+
+  // A course the student failed before is a repeated course (higher price per hour).
+  const failedRecords = await AcademicRecord.find({
+    student: student._id,
+    course: { $in: target.map((c) => c.course) },
+    $or: [{ status: 'FAILED' }, { grade: { $in: [...FAILING_GRADES] } }],
+  }).select('course').lean();
+  const repeatedIds = new Set(failedRecords.map((r) => String(r.course)));
+
+  const courses = target.map((c) => ({
+    course: c.course,
+    courseCode: c.courseCode,
+    courseName: c.courseName || c.courseCode,
+    creditHours: Number(c.creditHours),
+    isRepeated: repeatedIds.has(String(c.course)),
+  }));
+  const subtotals = courses.map((c) => {
+    const pricePerHour = c.isRepeated ? EXTRA_HOUR_PRICE.REPEATED : EXTRA_HOUR_PRICE.NEW;
+    return { courseCode: c.courseCode, creditHours: c.creditHours, pricePerHour, subtotal: c.creditHours * pricePerHour };
+  });
+  const totalHours = courses.reduce((sum, c) => sum + c.creditHours, 0);
+  const fields = {
+    courses,
+    requestedCreditHours: totalHours,
+    itemizedCost: { totalHours, subtotals, totalCost: subtotals.reduce((sum, x) => sum + x.subtotal, 0) },
+  };
+
+  const [current, ...duplicates] = autoPending;
+  let request = current;
+  if (request) {
+    request.set(fields);
+    await request.save();
+  } else {
+    if (!student.advisor) return null;
+    request = await ExtraHoursRequest.create({
+      ...base, bachelorCourses: true, advisor: student.advisor, ...fields, status: 'PENDING',
+    });
+  }
+  if (duplicates.length) await withdraw(duplicates);
+  await refreshWorkflowStatus(student);
+  return request;
+};
+
+const WORKFLOW_BLOCKING_STEPS = {
+  'Pending Approval': 'Waiting on Coordinator approval',
+  'Awaiting Payment Choice': 'Waiting on student payment choice',
+  'Deferred to Next Installment': 'None',
+  'Change Request Pending': 'Slot-change request pending',
+};
+
+const REQUEST_BLOCKING_STEPS = new Set([
+  ...Object.values(WORKFLOW_BLOCKING_STEPS),
+  'Extra-hours request awaiting coordinator decision',
+  'Slot-change request awaiting advisor or coordinator decision',
+]);
+
+// Req. 6, 59, 122 — workflow status of an advising student, derived from completed actions.
+// Precedence: Processed, Change Request Pending, Pending Approval, Awaiting Payment Choice,
+// Ready to Process, Ready for Student Review, Deferred to Next Installment, Reopened, Draft, Not Started.
 const calculateScheduleStatus = async (student) => {
-  // Derive schedule status from pending requests, persisted schedule records, and workflow state
-  const [pendingSlotChanges, openSwaps, latestProcessed, latestDraft] = await Promise.all([
-    SlotChangeRequest.findOne({
+  if (student.studentType === 'NORMAL') return student.workflowStatus || null;
+
+  const [
+    pendingSlotChange,
+    pendingExtraHours,
+    pendingRemoval,
+    approvedExtraHours,
+    latestProcessed,
+    latestDraft,
+  ] = await Promise.all([
+    SlotChangeRequest.findOne({ student: student._id, status: 'Pending' }).lean(),
+    ExtraHoursRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
+    MandatoryCourseRemovalRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
+    ExtraHoursRequest.find({
       student: student._id,
-      status: 'Pending',
-    }).lean(),
-    SwapRequest.findOne({
-      requester: student._id,
-      status: 'Open',
-    }).lean(),
+      status: 'APPROVED',
+      settlementStatus: { $in: ['Awaiting Payment Choice', 'Failed', 'Deferred to Next Installment'] },
+    }).select('settlementStatus').lean(),
     ProcessedSchedule.findOne({ student: student._id })
       .sort({ updatedAt: -1 })
       .select('scheduleStatus')
@@ -294,72 +501,116 @@ const calculateScheduleStatus = async (student) => {
       .lean(),
   ]);
 
-  if (pendingSlotChanges || openSwaps) {
-    return 'Pending Approval';
+  const processedStatus = latestProcessed && latestProcessed.scheduleStatus;
+  if (processedStatus === 'Processed') return 'Processed';
+  if (pendingSlotChange) return 'Change Request Pending';
+  if (pendingExtraHours || pendingRemoval) return 'Pending Approval';
+  if (approvedExtraHours.some((r) => ['Awaiting Payment Choice', 'Failed'].includes(r.settlementStatus))) {
+    return 'Awaiting Payment Choice';
   }
-
-  if (latestProcessed && latestProcessed.scheduleStatus && latestProcessed.scheduleStatus !== 'Draft') {
-    return latestProcessed.scheduleStatus;
+  if (processedStatus === 'Ready to Process') return 'Ready to Process';
+  if (processedStatus === 'Ready for Student Review') return 'Ready for Student Review';
+  if (approvedExtraHours.some((r) => r.settlementStatus === 'Deferred to Next Installment')) {
+    return 'Deferred to Next Installment';
   }
+  if (student.workflowStatus === 'Reopened') return 'Reopened';
 
   if (latestDraft) {
     const hasDraftContent =
       (latestDraft.courses?.length || 0) > 0 || (latestDraft.slots?.length || 0) > 0;
-    const workflowNotStarted =
-      !student.workflowStatus || ['Not Started', 'Not Opened'].includes(student.workflowStatus);
+    const workflowNotStarted = !student.workflowStatus || student.workflowStatus === 'Not Started';
 
     if (hasDraftContent || !workflowNotStarted) {
-      if (latestDraft.status === 'FINALIZED') return 'Processed';
-      if (latestDraft.status === 'READY_FOR_REVIEW') return 'Ready for Student Review';
+      if (latestDraft.status === 'Processed') return 'Processed';
+      if (latestDraft.status === 'Ready for Student Review') return 'Ready for Student Review';
       return 'Draft';
     }
   }
 
-  if (student.workflowStatus) {
+  // A stored status that only existed because of a request (now resolved) must not linger.
+  const requestDerived = [
+    'Change Request Pending',
+    'Pending Approval',
+    'Awaiting Payment Choice',
+    'Deferred to Next Installment',
+  ];
+  if (student.workflowStatus && !requestDerived.includes(student.workflowStatus)) {
     return student.workflowStatus;
   }
-
-  return student.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started';
+  return latestDraft || processedStatus === 'Draft' ? 'Draft' : 'Not Started';
 };
 
-// const processRemovalRequest = async (requestId, status, note) => {
-//   const request = await MandatoryCourseRemovalRequest.findById(requestId);
-//   if (!request) throw new Error('Request not found');
+// Req. 6, 122 — recalculate an advising student's workflow status and persist it through the validated setter.
+const refreshWorkflowStatus = async (studentOrId) => {
+  let student = studentOrId;
+  if (!student || typeof student.save !== 'function') {
+    student = await Student.findById(student && student._id ? student._id : student);
+  }
+  if (!student || student.studentType === 'NORMAL') return student ? student.workflowStatus : null;
 
-//   // 1. Update request status and note
-//   request.status = status;
-//   request.responseNote = note;
-//   await request.save();
+  const status = await calculateScheduleStatus(student);
+  if (student.workflowStatus !== status) {
+    setWorkflowStatus(student, status);
+    if (WORKFLOW_BLOCKING_STEPS[status]) {
+      student.blockingStep = WORKFLOW_BLOCKING_STEPS[status];
+    } else if (REQUEST_BLOCKING_STEPS.has(student.blockingStep)) {
+      student.blockingStep = 'None';
+    }
+    await student.save();
+  }
+  return status;
+};
 
-//   if (status === 'APPROVED') {
-//     // 2. Remove the course from any unprocessed draft schedules
-//     const course = await Course.findById(request.course);
-//     if (!course) throw new Error('Course not found');
+// Req. 64 — a removal is only valid for first makeup eligibility, second makeup eligibility
+// (one or two failed courses), or deferral (more than 157 completed hours, or a restricted pair).
+const DEFERRAL_HOURS_THRESHOLD = 157;
+const validateRemovalReason = async (student, reason) => {
+  const text = String(reason || '').toLowerCase();
+  if (/first\s+makeup/.test(text)) return { valid: true };
 
-//     const draft = await DraftSchedule.findOne({ student: request.student });
-//     if (draft) {
-//       const initialLength = draft.slots.length;
-//       draft.slots = draft.slots.filter(slot => slot.courseCode !== course.courseCode);
+  const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode creditHours').lean();
 
-//       if (draft.slots.length !== initialLength) {
-//         await draft.save();
-//       }
-//     }
-//   }
+  if (/second\s+makeup/.test(text)) {
+    const failed = new Set(records.filter((r) => r.status === 'FAILED' && r.course).map((r) => r.course.courseCode));
+    if (failed.size < 1 || failed.size > 2) {
+      return { valid: false, message: 'Second makeup eligibility requires one or two failed courses' };
+    }
+    return { valid: true };
+  }
 
-//   return request;
-// };
+  if (/restricted\s+pair/.test(text)) return { valid: true };
 
+  if (/deferral|157/.test(text)) {
+    const done = new Map();
+    records.forEach((r) => {
+      if (r.status === 'COMPLETED' && r.course) done.set(r.course.courseCode, r.course.creditHours || 0);
+    });
+    const hours = [...done.values()].reduce((a, b) => a + b, 0);
+    if (hours <= DEFERRAL_HOURS_THRESHOLD) {
+      return { valid: false, message: `A deferral needs more than ${DEFERRAL_HOURS_THRESHOLD} completed credit hours (student has ${hours})` };
+    }
+    return { valid: true };
+  }
+
+  return { valid: false, message: 'The reason must be first makeup, second makeup, or a deferral (more than 157 completed hours or a restricted pair)' };
+};
 
 const processRemovalRequest = async (requestId, status, note, respondedById) => {
   const request = await MandatoryCourseRemovalRequest.findById(requestId);
   if (!request) throw new Error('Request not found');
+  // Req. 69 — a request is decided once.
+  if (request.status !== 'PENDING') {
+    const error = new Error(`Request is already ${String(request.status).toLowerCase()}`);
+    error.statusCode = 400;
+    throw error;
+  }
 
   request.status = status;
   request.responseNote = note;
   request.respondedAt = new Date();
   if (respondedById) request.respondedBy = respondedById;
   await request.save();
+  await refreshWorkflowStatus(request.student);
 
   if (status === 'APPROVED') {
     const course = await Course.findById(request.course);
@@ -380,10 +631,7 @@ const processRemovalRequest = async (requestId, status, note, respondedById) => 
 
       // 1b. Decrement seat counts atomically, guarding against going below zero
       for (const slot of slotsToRelease) {
-        await CourseSlot.updateOne(
-          { _id: slot.slotId, assignedCount: { $gt: 0 } },
-          { $inc: { assignedCount: -1 } }
-        );
+        await releaseSeat(slot.slotId);
       }
 
       // 1c. Remove the course from draft.courses AND its slots from draft.slots
@@ -407,11 +655,98 @@ const processRemovalRequest = async (requestId, status, note, respondedById) => 
         draft.markModified('courses');
         draft.markModified('slots');
         await draft.save();
+        // Req. 60: a removed course leaves the bachelor extra-hours request too.
+        await syncBachelorExtraHours(await Student.findById(request.student), draft);
       }
     }
   }
 
   return request;
+};
+
+const httpError = (message, statusCode) => Object.assign(new Error(message), { statusCode });
+
+// Reqs. 64, 69 — the removal that currently applies to a course: an approved removal that was not restored.
+const findActiveApprovedRemoval = (studentId, courseId) =>
+  MandatoryCourseRemovalRequest.findOne({
+    student: studentId,
+    course: courseId,
+    status: 'APPROVED',
+    restoredAt: null,
+  });
+
+/**
+ * Req. 69 — a coordinator removes a mandatory course directly, without an advisor request.
+ * Stored as a removal request decided by the coordinator, so it appears in the removal-request
+ * history and reuses processRemovalRequest (course and its slots leave every draft).
+ * An advisor request still PENDING for the same course is approved instead of creating a second one.
+ */
+const removeMandatoryCourseDirectly = async (student, courseId, coordinatorUserId, note) => {
+  if (!mongoose.Types.ObjectId.isValid(courseId)) throw httpError('A valid course ID is required', 400);
+  const course = await Course.findById(courseId).select('_id courseCode').lean();
+  if (!course) throw httpError('Course not found', 404);
+  if (await findActiveApprovedRemoval(student._id, course._id)) {
+    throw httpError(`${course.courseCode} is already removed from the mandatory courses`, 409);
+  }
+
+  const responseNote = (note && String(note).trim()) || 'Removed directly by the coordinator';
+  let request = await MandatoryCourseRemovalRequest.findOne({
+    student: student._id,
+    course: course._id,
+    status: 'PENDING',
+  });
+  if (!request) {
+    request = await MandatoryCourseRemovalRequest.create({
+      student: student._id,
+      course: course._id,
+      advisor: student.advisor || undefined,
+      reason: responseNote,
+      status: 'PENDING',
+      metadata: { source: 'COORDINATOR_DIRECT' },
+    });
+  }
+  return processRemovalRequest(request._id, 'APPROVED', responseNote, coordinatorUserId);
+};
+
+/**
+ * Reqs. 63, 69 — put a removed course back on the student's mandatory list.
+ * The approved request keeps its status for history; restoredAt/restoredBy mark that it no longer applies.
+ * The course is not added to the draft here: it becomes an unresolved mandatory course again.
+ */
+const restoreRemovedMandatoryCourse = async (student, courseId, userId) => {
+  if (!mongoose.Types.ObjectId.isValid(courseId)) throw httpError('A valid course ID is required', 400);
+  const removal = await findActiveApprovedRemoval(student._id, courseId);
+  if (!removal) throw httpError('This course has no approved removal to undo', 404);
+  removal.restoredAt = new Date();
+  if (userId) removal.restoredBy = userId;
+  await removal.save();
+  await refreshWorkflowStatus(student._id);
+  return removal;
+};
+
+/**
+ * Reqs. 61, 64, 69 — latest removal state per course for the builder's mandatory list:
+ * PENDING, APPROVED (removed), REJECTED, or RESTORED (an approved removal that was undone).
+ * Returns Map<courseIdString, { requestId, status, reason, responseNote, submittedAt, respondedAt, restoredAt }>.
+ */
+const getRemovalStatusByCourse = async (studentId) => {
+  const requests = await MandatoryCourseRemovalRequest.find({ student: studentId })
+    .sort({ submittedAt: 1, createdAt: 1 })
+    .lean();
+  const byCourse = new Map();
+  requests.forEach((r) => {
+    if (!r.course) return;
+    byCourse.set(String(r.course), {
+      requestId: r._id,
+      status: r.status === 'APPROVED' && r.restoredAt ? 'RESTORED' : r.status,
+      reason: r.reason || null,
+      responseNote: r.responseNote || null,
+      submittedAt: r.submittedAt || r.createdAt || null,
+      respondedAt: r.respondedAt || null,
+      restoredAt: r.restoredAt || null,
+    });
+  });
+  return byCourse;
 };
 
 const resolveAcademicTerm = async (termIdentifier) => {
@@ -425,6 +760,19 @@ const resolveAcademicTerm = async (termIdentifier) => {
   }
   return await AcademicTerm.findOne({ name: termIdentifier });
 };
+
+// A prerequisite counts only when the student has completed it: a course taken or planned in the same term does not
+// (German II cannot be taken with German I when I is its prerequisite). Used by the mandatory list, the eligible
+// courses and the draft save.
+const completedCodesOf = (records) => new Set(
+  (records || [])
+    .filter((r) => r.course && (r.status === 'COMPLETED' || PASSING_GRADES.has(r.grade)))
+    .map((r) => String(r.course.courseCode || '').trim().toUpperCase())
+);
+const unmetPrerequisitesOf = (course, completedCodes) =>
+  (course?.prerequisites || [])
+    .map((p) => String(p || '').trim())
+    .filter((p) => p && !completedCodes.has(p.toUpperCase()));
 
 /**
  * Requirements 69 & 71:
@@ -452,6 +800,7 @@ const getUnresolvedMandatoryCourses = async (student, termIdentifier, preloaded 
     MandatoryCourseRemovalRequest.find({
       student: student._id,
       status: 'APPROVED',
+      restoredAt: null,
     })
       .populate('course', 'courseCode')
       .lean(),
@@ -466,7 +815,7 @@ const getUnresolvedMandatoryCourses = async (student, termIdentifier, preloaded 
       status: 'ACTIVE',
       faculty: student.faculty,
       major: { $in: [student.major, 'BOTH'] },
-      courseType: 'core',
+      courseType: { $in: MANDATORY_COURSE_TYPES },
     }).lean(),
   ]);
 
@@ -543,7 +892,15 @@ const getUnresolvedMandatoryCourses = async (student, termIdentifier, preloaded 
     }
   });
 
-  return [...unresolvedFailed, ...unattendedCourses];
+  // A mandatory course whose prerequisite is not completed cannot be taken this term, so it is not required yet:
+  // it neither blocks the schedule nor can it be added.
+  const completedCodes = completedCodesOf(records);
+  const prerequisitesByCode = new Map();
+  records.forEach((r) => { if (r.course) prerequisitesByCode.set(r.course.courseCode, r.course.prerequisites || []); });
+  curriculumCoreCourses.forEach((c) => prerequisitesByCode.set(c.courseCode, c.prerequisites || []));
+  const takeable = (c) => unmetPrerequisitesOf({ prerequisites: prerequisitesByCode.get(c.courseCode) }, completedCodes).length === 0;
+
+  return [...unresolvedFailed, ...unattendedCourses].filter(takeable);
 };
 
 /**
@@ -584,6 +941,7 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
     MandatoryCourseRemovalRequest.find({
       student: student._id,
       status: 'APPROVED',
+      restoredAt: null,
     }).lean(),
     DraftSchedule.findOne({
       student: student._id,
@@ -593,7 +951,7 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
       status: 'ACTIVE',
       faculty: student.faculty,
       major: { $in: [student.major, 'BOTH'] },
-      courseType: 'core',
+      courseType: { $in: MANDATORY_COURSE_TYPES },
     }).lean(),
     CourseOffering.find(offeringQuery).populate('course').lean(),
   ]);
@@ -657,7 +1015,6 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
 
     // Exclude courses already added to current draft
     // Retain courses in list with In Draft indicator instead of vanishing
-    // if (coursesInDraft.has(course.courseCode)) continue;
 
     // Exclude mandatory course candidates (failed or unattended core, unless removal approved)
     const isFailedMandatory =
@@ -720,6 +1077,91 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
   };
 };
 
+// ---------------------------------------------------------------- purchased extra hours
+// Extra hours count only once the student has paid for them or deferred them to the next installment,
+// and they are only for the courses of those requests. A cancelled request is no longer APPROVED, so
+// it stops counting at once (its refund then takes the courses out of the schedules).
+const PURCHASED_SETTLEMENTS = ['Paid', 'Deferred to Next Installment'];
+const normalizeCode = (code) => String(code || '').trim().toUpperCase();
+
+const getPurchasedExtraHours = async (studentId, termDoc) => {
+  const query = { student: studentId, status: 'APPROVED', settlementStatus: { $in: PURCHASED_SETTLEMENTS } };
+  if (termDoc) query.term = termDoc._id;
+  const requests = await ExtraHoursRequest.find(query).select('requestedCreditHours courses').lean();
+  const courses = [];
+  const seen = new Set();
+  for (const request of requests) {
+    for (const c of request.courses || []) {
+      const code = normalizeCode(c.courseCode);
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      courses.push(c);
+    }
+  }
+  return {
+    hours: requests.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0),
+    courses,
+    codes: seen,
+  };
+};
+
+// Hours of the selected courses that were not paid for as extra hours. They must fit within the
+// normal allowance (the planned bachelor project counts here too).
+const ownSelectedHours = (creditSummary, purchasedCodes) =>
+  (creditSummary.selectedCourses || [])
+    .filter((c) => !purchasedCodes.has(normalizeCode(c.courseCode)))
+    .reduce((sum, c) => sum + (c.creditHours || 0), 0) + (creditSummary.plannedProjectHours || 0);
+
+// Puts every purchased course in the draft's course list (marked fromExtraHours) and marks a purchased
+// course that is already there. Changes the document in memory; returns the codes that were added.
+const applyPurchasedCourses = (draft, purchasedCourses) => {
+  const added = [];
+  let changed = false;
+  if (!Array.isArray(draft.courses)) draft.courses = [];
+  for (const c of purchasedCourses) {
+    const code = normalizeCode(c.courseCode);
+    const entry = draft.courses.find((d) => normalizeCode(d.courseCode) === code);
+    if (entry) {
+      if (!entry.fromExtraHours) { entry.fromExtraHours = true; changed = true; }
+      continue;
+    }
+    if (!c.course) continue;
+    draft.courses.push({
+      course: c.course,
+      courseCode: c.courseCode,
+      courseName: c.courseName,
+      creditHours: c.creditHours || 0,
+      isMandatory: false,
+      fromExtraHours: true,
+    });
+    added.push(c.courseCode);
+    changed = true;
+  }
+  return { added, changed };
+};
+
+/**
+ * Adds the student's purchased extra-hours courses to the draft of a term, if that draft exists (a draft
+ * created later gets them when it is created). Only the courses are added: slots are still picked in the
+ * builder. A processed schedule is not touched; the draft behind it gets the courses, so they appear when
+ * the schedule is reopened. Returns { added, draft }.
+ */
+const syncPurchasedCourses = async (studentId, termIdentifier) => {
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  if (!termDoc) return { added: [], draft: null };
+  const [draft, purchased] = await Promise.all([
+    DraftSchedule.findOne({ student: studentId, term: { $in: [termDoc.name, termDoc._id.toString()] } }),
+    getPurchasedExtraHours(studentId, termDoc),
+  ]);
+  if (!draft || purchased.courses.length === 0) return { added: [], draft, termName: termDoc.name };
+  const { added, changed } = applyPurchasedCourses(draft, purchased.courses);
+  if (changed) {
+    draft.markModified('courses');
+    await draft.save();
+  }
+  return { added, draft, termName: termDoc.name };
+};
+
 /**
  * Requirement 73:
  * "view the selected, allowed, extra and remaining credit hours while building an advising student's schedule"
@@ -728,35 +1170,34 @@ const getEligibleOtherCourses = async (student, termIdentifier) => {
  * While creating or updating a draft schedule, advisors and coordinators must have live visibility into:
  * 1. Allowed credit hours: The student's semester allowance (34 for sem 3-4, 30 for sem 5-6, 28 for sem 7, 24 for sem 8+),
  *    with a 25% reduction (rounded up) applied if the student is on probation (GPA >= 3.70 on the GUC scale).
- * 2. Extra credit hours: Sum of hours approved by the coordinator via ExtraHoursRequest for this term.
+ * 2. Extra credit hours: Sum of the hours of this term's approved ExtraHoursRequests that are paid or deferred.
+ *    They are only for those requests' courses (see ownSelectedHours).
  * 3. Total allowed: allowed hours + approved extra hours.
  * 4. Selected credit hours: Sum of credit hours of courses currently included in the student's DraftSchedule.
  * 5. Remaining credit hours: totalAllowedHours - selectedCreditHours (and flag if over limit).
  */
-const getCreditHoursSummary = async (student, termIdentifier) => {
-  const termDoc = await resolveAcademicTerm(termIdentifier);
+// preloadedTermDoc: the caller's already resolved term (undefined = resolve it here), saving a query.
+const getCreditHoursSummary = async (student, termIdentifier, preloadedTermDoc) => {
+  const termDoc = preloadedTermDoc !== undefined ? preloadedTermDoc : await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  // 1. Allowed credit hours
-  const allowedCreditHours = calculateCreditHourAllowance(student);
+  // 1. Allowed credit hours (with the bachelor project planned for this term, the project alone; Req. 60)
+  let allowedCreditHours = calculateCreditHourAllowance(student);
 
-  // 2. Extra credit hours from approved ExtraHoursRequest
-  let extraCreditHours = 0;
-  const extraQuery = {
-    student: student._id,
-    status: 'APPROVED',
-  };
-  if (termDoc) {
-    extraQuery.term = termDoc._id;
-  }
-  const [approvedExtra, draft] = await Promise.all([
-    ExtraHoursRequest.find(extraQuery).lean(),
+  // 2. Extra credit hours: approved requests the student has paid for or deferred (not merely approved)
+  const [purchased, draft] = await Promise.all([
+    getPurchasedExtraHours(student._id, termDoc),
     DraftSchedule.findOne({
       student: student._id,
       term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
     }).lean(),
   ]);
-  extraCreditHours = approvedExtra.reduce((sum, r) => sum + (r.requestedCreditHours || 0), 0);
+  const extraCreditHours = purchased.hours;
+
+  // Req. 60: the courses taken with the project are extra hours, so the allowance is the project's hours.
+  const bachelorPlanned = isBachelorPlannedFor(draft, termName);
+  const projectHours = bachelorPlanned ? await getBachelorProjectHours() : 0;
+  if (bachelorPlanned) allowedCreditHours = projectHours;
 
   const totalAllowedHours = allowedCreditHours + extraCreditHours;
 
@@ -797,6 +1238,12 @@ const getCreditHoursSummary = async (student, termIdentifier) => {
     }
   }
 
+  // Req. 60: once the project is planned for this term its hours are used straight away, even before
+  // BACH801 is added to the draft (it is counted once: not again when it is in the draft).
+  const projectInDraft = selectedCourses.some((c) => String(c.courseCode || '').toUpperCase() === BACHELOR_PROJECT_CODE);
+  const plannedProjectHours = bachelorPlanned && !projectInDraft ? projectHours : 0;
+  selectedCreditHours += plannedProjectHours;
+
   const remainingCreditHours = totalAllowedHours - selectedCreditHours;
 
   return {
@@ -808,6 +1255,8 @@ const getCreditHoursSummary = async (student, termIdentifier) => {
     selectedCreditHours,
     remainingCreditHours,
     isOverLimit: selectedCreditHours > totalAllowedHours,
+    bachelorPlanned,
+    plannedProjectHours,
     selectedCourses,
   };
 };
@@ -831,12 +1280,12 @@ const ensureEditableAndRevertToDraft = async (student, draft) => {
     error.statusCode = 400;
     throw error;
   }
-  if (draft && draft.status !== 'ACTIVE') {
-    draft.status = 'ACTIVE';
+  if (draft && draft.status !== 'Draft') {
+    draft.status = 'Draft';
     await draft.save();
   }
   if (student && student.workflowStatus !== 'Draft') {
-    student.workflowStatus = 'Draft';
+    setWorkflowStatus(student, 'Draft');
     student.blockingStep = 'Draft under revision by advisor';
     await student.save();
   }
@@ -846,9 +1295,11 @@ const ensureEditableAndRevertToDraft = async (student, draft) => {
       { $set: { scheduleStatus: 'Draft' } }
     );
   }
+  if (student) await refreshWorkflowStatus(student);
 };
 
-const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) => {
+// actorRole: the signed-in user's role; a coordinator's change raises the bachelor extra-hours request (Req. 60).
+const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier, { actorRole } = {}) => {
   if (student && student.workflowStatus === 'Processed') {
     const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
     error.statusCode = 400;
@@ -857,12 +1308,18 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  // 1. Locate Course
+  // 1-2. Locate the course and the draft (independent reads, run together)
   const isObjectId = mongoose.Types.ObjectId.isValid(courseIdentifier);
   const courseQuery = isObjectId
     ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
     : { courseCode: courseIdentifier };
-  const course = await Course.findOne(courseQuery);
+  const [course, existingDraft] = await Promise.all([
+    Course.findOne(courseQuery),
+    DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    }),
+  ]);
   if (!course) {
     const error = new Error('Course not found');
     error.statusCode = 404;
@@ -870,17 +1327,14 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
   }
 
   // 2. Fetch or initialize DraftSchedule
-  let draft = await DraftSchedule.findOne({
-    student: student._id,
-    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
-  });
+  let draft = existingDraft;
   if (!draft) {
     draft = await DraftSchedule.create({
       student: student._id,
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
@@ -894,8 +1348,14 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     throw error;
   }
 
-  // 4. Verify eligibility (prerequisites, season, offerings, non-mandatory)
-  const eligibilityResult = await getEligibleOtherCourses(student, termIdentifier);
+  // 4. Verify eligibility (prerequisites, season, offerings, non-mandatory). The eligibility result
+  //    already carries the unresolved mandatory courses, and the credit summary does not depend on it,
+  //    so both run together.
+  const [eligibilityResult, creditSummary, purchased] = await Promise.all([
+    getEligibleOtherCourses(student, termIdentifier),
+    getCreditHoursSummary(student, termIdentifier, termDoc),
+    getPurchasedExtraHours(student._id, termDoc),
+  ]);
   const isEligible = eligibilityResult.eligibleCourses.some((c) => c.courseCode === course.courseCode);
   if (!isEligible) {
     const error = new Error(`Course ${course.courseCode} is not eligible for this student in term ${termName}`);
@@ -906,7 +1366,7 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
   // 5. Enforce mandatory courses completion first (Requirements 69 & 71)
   // Non-mandatory courses cannot be added until all mandatory courses for the term are finished
   // (added to draft schedule) or have an approved removal request.
-  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier);
+  const unresolvedMandatory = eligibilityResult.unresolvedMandatoryCourses || [];
   if (unresolvedMandatory.length > 0) {
     const codes = [...new Set(unresolvedMandatory.map((c) => c.courseCode))].join(', ');
     const error = new Error(
@@ -916,15 +1376,36 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     throw error;
   }
 
-  // 6. Enforce credit hour ceiling
-  const creditSummary = await getCreditHoursSummary(student, termIdentifier);
+  // 6. Enforce credit hour ceiling. With the bachelor project planned (Req. 60) the allowance is the project
+  //    and the other courses are extra hours: an advisor adds them within the approved extra hours, while a
+  //    coordinator's course goes on the automatic extra-hours request, so it has no ceiling here.
+  const isCoordinatorActor = actorRole === 'COORDINATOR';
+  if (creditSummary.bachelorPlanned) {
+    await assertBachelorLimits(draft.courses || [], [
+      ...(draft.courses || []),
+      { courseCode: course.courseCode, courseName: course.courseName, isMandatory: false },
+    ]);
+  }
   const newTotalSelected = creditSummary.selectedCreditHours + (course.creditHours || 0);
-  if (newTotalSelected > creditSummary.totalAllowedHours) {
+  if (!(creditSummary.bachelorPlanned && isCoordinatorActor) && newTotalSelected > creditSummary.totalAllowedHours) {
     const error = new Error(
       `Credit hour limit exceeded. Allowed: ${creditSummary.totalAllowedHours}, Requested: ${newTotalSelected}`
     );
     error.statusCode = 400;
     throw error;
+  }
+  // The extra hours are only for the purchased courses: any other course fits in the normal allowance.
+  const isPurchasedCourse = purchased.codes.has(normalizeCode(course.courseCode));
+  if (!(creditSummary.bachelorPlanned && isCoordinatorActor) && !isPurchasedCourse) {
+    const ownAfter = ownSelectedHours(creditSummary, purchased.codes) + (course.creditHours || 0);
+    if (ownAfter > creditSummary.allowedCreditHours) {
+      const left = Math.max(0, creditSummary.allowedCreditHours - ownSelectedHours(creditSummary, purchased.codes));
+      const error = new Error(
+        `${course.courseCode} needs ${course.creditHours || 0} credit hours; ${left} left in the normal allowance. The extra hours are only for the courses paid for with them.`
+      );
+      error.statusCode = 400;
+      throw error;
+    }
   }
 
   // 6. Append course to draft schedule
@@ -935,13 +1416,15 @@ const addNonMandatoryCourse = async (student, termIdentifier, courseIdentifier) 
     creditHours: course.creditHours || 0,
     isMandatory: false,
   });
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
-  // 7. Progress/revert student workflow status and blockingStep to Draft (and hide ProcessedSchedule if re-editing)
-  await ensureEditableAndRevertToDraft(student, draft);
-
-  const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
+  // 7. Progress/revert student workflow status and blockingStep to Draft (and hide ProcessedSchedule if re-editing),
+  //    together with the new credit summary (they do not depend on each other)
+  const [, updatedSummary] = await Promise.all([
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc, { canRaise: isCoordinatorActor })),
+    getCreditHoursSummary(student, termIdentifier, termDoc),
+  ]);
 
   return {
     draft,
@@ -978,14 +1461,22 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   const courseQuery = isObjectId
     ? { $or: [{ _id: courseIdentifier }, { courseCode: courseIdentifier }] }
     : { courseCode: courseIdentifier };
-  const course = await Course.findOne(courseQuery);
+  // 1-2. The course, the draft and what the mandatory check needs are independent reads: run them together.
+  const [course, draft, records, approvedRemovals] = await Promise.all([
+    Course.findOne(courseQuery),
+    DraftSchedule.findOne({
+      student: student._id,
+      term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+    }),
+    AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean(),
+    MandatoryCourseRemovalRequest.find({
+      student: student._id,
+      status: 'APPROVED',
+      restoredAt: null,
+    }).populate('course', 'courseCode').lean(),
+  ]);
   const targetCode = course ? course.courseCode : courseIdentifier;
 
-  // 2. Fetch DraftSchedule
-  const draft = await DraftSchedule.findOne({
-    student: student._id,
-    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
-  });
   if (!draft) {
     const error = new Error('Draft schedule not found');
     error.statusCode = 404;
@@ -1001,6 +1492,16 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
     throw error;
   }
 
+  // A course paid for as extra hours leaves the draft only through the extra-hours cancel and refund.
+  const purchased = await getPurchasedExtraHours(student._id, termDoc);
+  if (purchased.codes.has(normalizeCode(targetCode))) {
+    const error = new Error(
+      `${targetCode} was paid for with extra hours. Cancel and refund the extra-hours request to remove it.`
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
   // 4. Check mandatory restriction
   if (courseEntry && courseEntry.isMandatory) {
     const error = new Error(
@@ -1011,24 +1512,15 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
   }
 
   // Check if course is a failed course not approved for removal
-  const records = await AcademicRecord.find({ student: student._id }).populate('course').lean();
   const failedCodes = new Set(
     records
       .filter((r) => r.status === 'FAILED' || ['F', 'FF'].includes(r.grade))
       .map((r) => r.course?.courseCode)
       .filter(Boolean)
   );
-  const approvedRemovals = await MandatoryCourseRemovalRequest.find({
-    student: student._id,
-    status: 'APPROVED',
-  }).lean();
-  const approvedRemovalCodes = new Set();
-  for (const rem of approvedRemovals) {
-    if (rem.course) {
-      const c = await Course.findById(rem.course).select('courseCode').lean();
-      if (c) approvedRemovalCodes.add(c.courseCode);
-    }
-  }
+  const approvedRemovalCodes = new Set(
+    approvedRemovals.map((rem) => rem.course?.courseCode).filter(Boolean)
+  );
 
   if (failedCodes.has(targetCode) && !approvedRemovalCodes.has(targetCode)) {
     const error = new Error(
@@ -1038,23 +1530,25 @@ const removeNonMandatoryCourse = async (student, termIdentifier, courseIdentifie
     throw error;
   }
 
-  // 5. Atomically release seats for any assigned slots of this course
+  // 5. Atomically release seats for any assigned slots of this course (only slots linked by slotId took a
+  //    seat; the count never goes below zero)
   const slotsToRemove = (draft.slots || []).filter((s) => s.courseCode === targetCode);
-  for (const slot of slotsToRemove) {
-    if (slot.slotId) {
-      await CourseSlot.findByIdAndUpdate(slot.slotId, { $inc: { assignedCount: -1 } });
-    }
-  }
+  await Promise.all(
+    slotsToRemove
+      .filter((slot) => slot.slotId)
+      .map((slot) => releaseSeat(slot.slotId))
+  );
 
   // 6. Remove course and its slots from draft
   draft.courses = (draft.courses || []).filter((c) => c.courseCode !== targetCode);
   draft.slots = (draft.slots || []).filter((s) => s.courseCode !== targetCode);
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
-  await ensureEditableAndRevertToDraft(student, draft);
-
-  const updatedSummary = await getCreditHoursSummary(student, termIdentifier);
+  const [, updatedSummary] = await Promise.all([
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc)),
+    getCreditHoursSummary(student, termIdentifier, termDoc),
+  ]);
 
   return {
     draft,
@@ -1142,16 +1636,20 @@ const buildTermOfferingsMap = async (termDoc, termName) => {
   return offeringsByCourse;
 };
 
-const getDraftSchedule = async (student, termIdentifier) => {
-  const termDoc = await resolveAcademicTerm(termIdentifier);
+// preloadedTermDoc: the caller's already resolved term (undefined = resolve it here).
+// options.withOfferings (default true): also build offeringsByCourse (every offering and slot of the term).
+const getDraftSchedule = async (student, termIdentifier, preloadedTermDoc, { withOfferings = true } = {}) => {
+  const termDoc = preloadedTermDoc !== undefined ? preloadedTermDoc : await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  let [draft, offeringsByCourse] = await Promise.all([
+  // Read-only: the credit-hour summary reads the same draft, so all three run at once.
+  let [draft, offeringsByCourse, creditHoursSummary] = await Promise.all([
     DraftSchedule.findOne({
       student: student._id,
       term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
     }),
-    buildTermOfferingsMap(termDoc, termName).catch(() => ({})),
+    withOfferings ? buildTermOfferingsMap(termDoc, termName).catch(() => ({})) : Promise.resolve({}),
+    getCreditHoursSummary(student, termIdentifier, termDoc),
   ]);
 
   // Keep GET read-only: return an unsaved virtual draft shape when no draft exists in DB yet
@@ -1160,11 +1658,9 @@ const getDraftSchedule = async (student, termIdentifier) => {
     term: termName,
     courses: [],
     slots: [],
-    status: 'ACTIVE',
+    status: 'Draft',
     version: 1,
   };
-
-  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
 
   return {
     draft: draftPayload,
@@ -1172,6 +1668,7 @@ const getDraftSchedule = async (student, termIdentifier) => {
       studentId: student.studentId,
       studentName: student.user ? student.user.fullName : 'N/A',
       workflowStatus: student.workflowStatus,
+      blockingStep: student.blockingStep,
       currentSemester: student.currentSemester,
       major: student.major,
       faculty: student.faculty,
@@ -1181,7 +1678,24 @@ const getDraftSchedule = async (student, termIdentifier) => {
   };
 };
 
-const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
+// actorRole: the signed-in user's role; a coordinator's change raises the bachelor extra-hours request (Req. 60).
+/**
+ * The draft as it stands now becomes its saved copy (DraftSchedule.savedCopy): what the administrator's
+ * read-only view shows. Called on Save draft, Mark ready for review and Process, never on builder edits.
+ */
+const storeSavedCopy = (draft, userId = null) => {
+  const plain = (list) => (list || []).map((item) => (item && item.toObject ? item.toObject() : { ...item }));
+  draft.savedCopy = {
+    courses: plain(draft.courses),
+    slots: plain(draft.slots),
+    savedAt: new Date(),
+    savedBy: userId || null,
+  };
+  draft.markModified('savedCopy');
+};
+
+// `saveCopy` is set by the builder's Save draft button; edits made in the builder save without it.
+const saveDraftSchedule = async (student, termIdentifier, draftData = {}, { actorRole, saveCopy = false, actorUserId = null } = {}) => {
   if (student && student.workflowStatus === 'Processed') {
     const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
     error.statusCode = 400;
@@ -1201,22 +1715,50 @@ const saveDraftSchedule = async (student, termIdentifier, draftData = {}) => {
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
   if (Array.isArray(draftData.courses)) {
+    // A course added now needs its prerequisites completed; it cannot share the term with them.
+    const present = new Set((draft.courses || []).map((c) => String(c.courseCode || '').trim().toUpperCase()));
+    const added = draftData.courses.filter((c) => c && !present.has(String(c.courseCode || '').trim().toUpperCase()));
+    if (added.length > 0) {
+      const [records, addedDocs] = await Promise.all([
+        AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean(),
+        Course.find({ $or: [{ _id: { $in: added.map((c) => c.course).filter(Boolean) } }, { courseCode: { $in: added.map((c) => c.courseCode).filter(Boolean) } }] }).select('courseCode prerequisites').lean(),
+      ]);
+      const completed = completedCodesOf(records);
+      for (const doc of addedDocs) {
+        if (!added.some((c) => String(c.courseCode || '').trim().toUpperCase() === String(doc.courseCode).trim().toUpperCase() || String(c.course) === String(doc._id))) continue;
+        const unmet = unmetPrerequisitesOf(doc, completed);
+        if (unmet.length > 0) {
+          const error = new Error(`${doc.courseCode} cannot be added: its prerequisite ${unmet.join(', ')} has not been completed.`);
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+    }
+    // Req. 60: with the project planned for this term, the courses with it stay within the limits.
+    if (isBachelorPlannedFor(draft, termName)) {
+      await assertBachelorLimits(draft.courses || [], draftData.courses);
+    }
     draft.courses = draftData.courses;
+    // Purchased extra-hours courses stay in the draft whatever list was sent.
+    if (termDoc) applyPurchasedCourses(draft, (await getPurchasedExtraHours(student._id, termDoc)).courses);
   }
   if (Array.isArray(draftData.slots)) {
     draft.slots = draftData.slots;
   }
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
+  if (saveCopy) storeSavedCopy(draft, actorUserId);
   await draft.save();
 
-  await ensureEditableAndRevertToDraft(student, draft);
-
-  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+  // The workflow-status update and the credit-hour summary do not depend on each other.
+  const [, creditHoursSummary] = await Promise.all([
+    ensureEditableAndRevertToDraft(student, draft).then(() => syncBachelorExtraHours(student, draft, termDoc, { canRaise: actorRole === 'COORDINATOR' })),
+    getCreditHoursSummary(student, termIdentifier, termDoc),
+  ]);
 
   return {
     draft,
@@ -1499,7 +2041,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
       term: termName,
       courses: [],
       slots: [],
-      status: 'ACTIVE',
+      status: 'Draft',
     });
   }
 
@@ -1620,7 +2162,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     }
   } catch (err) {
     for (const reservedId of reservedSlots) {
-      await CourseSlot.findByIdAndUpdate(reservedId, { $inc: { assignedCount: -1 } });
+      await releaseSeat(reservedId);
     }
     throw err;
   }
@@ -1642,7 +2184,7 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     });
   }
 
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1654,6 +2196,31 @@ const assignCourseSlots = async (student, termIdentifier, slotIds = [], courseId
     assignedSlotsCount: incomingSlots.length,
     creditHoursSummary,
   };
+};
+
+// Reqs. 77, 78 — finds the draft slot entry for a CourseSlot id: { index, reserved }. Draft entries
+// normally carry the slotId; their seat was counted when they were assigned (reserved: true). Entries
+// saved without one (for example seeded drafts) are matched by the slot's course, component and group and
+// get the slotId filled in, but they never took a seat (reserved: false), so moving or removing them must
+// not give one back.
+const findDraftSlotIndex = async (draft, slotId) => {
+  const slots = draft.slots || [];
+  const byId = slots.findIndex((s) => s.slotId && s.slotId.toString() === slotId.toString());
+  if (byId !== -1 || !mongoose.Types.ObjectId.isValid(slotId)) return { index: byId, reserved: byId !== -1 };
+  const slotDoc = await CourseSlot.findById(slotId)
+    .populate({ path: 'offering', select: 'course', populate: { path: 'course', select: 'courseCode' } })
+    .lean();
+  const courseCode = slotDoc?.offering?.course?.courseCode;
+  if (!courseCode) return { index: -1, reserved: false };
+  const index = slots.findIndex((s) => !s.slotId
+    && s.courseCode === courseCode
+    && String(s.componentType).toLowerCase() === String(slotDoc.type).toLowerCase()
+    && String(s.groupNumber) === String(slotDoc.groupNumber));
+  if (index !== -1) {
+    draft.slots[index].slotId = slotDoc._id;
+    draft.markModified('slots');
+  }
+  return { index, reserved: false };
 };
 
 /**
@@ -1699,9 +2266,7 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
   }
 
   // 2. Locate Old Slot in Draft
-  const oldSlotIndex = (draft.slots || []).findIndex(
-    (s) => s.slotId && s.slotId.toString() === oldSlotId.toString()
-  );
+  const { index: oldSlotIndex, reserved: oldSlotReserved } = await findDraftSlotIndex(draft, oldSlotId);
   if (oldSlotIndex === -1) {
     const error = new Error('Current slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1766,8 +2331,8 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
     throw error;
   }
 
-  // 7. Atomic Release on Old Slot
-  await CourseSlot.findByIdAndUpdate(oldSlotId, { $inc: { assignedCount: -1 } });
+  // 7. Atomic Release on Old Slot (only when it took a seat; never below zero)
+  if (oldSlotReserved) await releaseSeat(oldSlotId);
 
   // 8. Update DraftSchedule
   const course = newSlot.offering?.course;
@@ -1784,7 +2349,7 @@ const changeAssignedSlot = async (student, termIdentifier, oldSlotId, newSlotId,
     instructor: newSlot.offering?.instructors?.[0] || 'TBA',
   };
 
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1835,9 +2400,7 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
   }
 
   // 2. Check if slot exists in draft
-  const slotIndex = (draft.slots || []).findIndex(
-    (s) => s.slotId && s.slotId.toString() === slotId.toString()
-  );
+  const { index: slotIndex, reserved } = await findDraftSlotIndex(draft, slotId);
   if (slotIndex === -1) {
     const error = new Error('Slot is not assigned in the student draft schedule');
     error.statusCode = 404;
@@ -1846,12 +2409,12 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 
   const removedSlot = draft.slots[slotIndex];
 
-  // 3. Atomically release the seat on CourseSlot
-  await CourseSlot.findByIdAndUpdate(slotId, { $inc: { assignedCount: -1 } });
+  // 3. Atomically release the seat on CourseSlot (only when it took a seat; never below zero)
+  if (reserved) await releaseSeat(slotId);
 
   // 4. Remove from draft.slots
   draft.slots.splice(slotIndex, 1);
-  draft.status = 'ACTIVE';
+  draft.status = 'Draft';
   await draft.save();
 
   await ensureEditableAndRevertToDraft(student, draft);
@@ -1867,20 +2430,56 @@ const removeAssignedSlot = async (student, termIdentifier, slotId) => {
 };
 
 /**
+ * Clear all: removes every slot from the student's draft in one step and releases each seat it held. The courses stay in
+ * the draft. A processed schedule is locked, like a single removal.
+ */
+const clearAssignedSlots = async (student, termIdentifier) => {
+  if (student && student.workflowStatus === 'Processed') {
+    const error = new Error('Schedule is processed and locked. Reopen the schedule with a reason before making edits.');
+    error.statusCode = 400;
+    throw error;
+  }
+  const termDoc = await resolveAcademicTerm(termIdentifier);
+  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+  const draft = await DraftSchedule.findOne({
+    student: student._id,
+    term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
+  });
+  if (!draft) {
+    const error = new Error('Draft schedule not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const removedSlots = [...(draft.slots || [])];
+  // Only a slot that took a seat (it has a slotId) gives one back, never below zero.
+  await Promise.all(removedSlots.filter((s) => s.slotId).map((s) => releaseSeat(s.slotId)));
+  draft.slots = [];
+  draft.status = 'Draft';
+  await draft.save();
+
+  await ensureEditableAndRevertToDraft(student, draft);
+  const creditHoursSummary = await getCreditHoursSummary(student, termIdentifier);
+  return { draft, removedCount: removedSlots.length, message: 'All slots removed and seat capacity released successfully', creditHoursSummary };
+};
+
+/**
  * Requirement 79:
  * "view all validation issues in a draft schedule before processing it so that all conflicts,
  *  unmet prerequisites, missing mandatory courses, unpublished offerings, capacity issues,
  *  and credit-hour overages are identified."
  *
  * Why this is needed:
- * Implements the pre-processing validation engine that aggregates all schedule blockers:
- * 1. Missing mandatory courses: unresolved core courses that must be included or waived.
- * 2. Missing required slots: courses in draft missing lecture, tutorial, or lab slots.
- * 3. Prerequisite violations: courses in draft where prerequisites are not COMPLETED in AcademicRecord.
- * 4. Unpublished offerings: courses in draft without a published offering in the term.
- * 5. Timetable clashes: overlapping assigned slots on the same day.
- * 6. Capacity issues: assigned slot exceeds maximum capacity (assignedCount > maxCapacity).
- * 7. Allowed or approved credit hours: draft credit hours exceed allowed + approved extra hours.
+ * Implements the pre-processing validation engine that aggregates all schedule blockers.
+ * Mandatory courses that were left out are not reported: the advisor chooses how many credit hours the
+ * student takes, so leaving a failed or unattended course out of the draft is allowed (adding eligible
+ * courses still waits until every mandatory course is added or removed).
+ * 1. Missing required slots: courses in draft missing lecture, tutorial, or lab slots.
+ * 2. Prerequisite violations: courses in draft where prerequisites are not COMPLETED in AcademicRecord.
+ * 3. Unpublished offerings: courses in draft without a published offering in the term.
+ * 4. Timetable clashes: overlapping assigned slots on the same day.
+ * 5. Capacity issues: assigned slot exceeds maximum capacity (assignedCount > maxCapacity).
+ * 6. Allowed or approved credit hours: draft credit hours exceed allowed + approved extra hours.
  */
 const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) => {
   const termDoc = preloaded.termDoc !== undefined ? preloaded.termDoc : await resolveAcademicTerm(termIdentifier);
@@ -1923,30 +2522,14 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
   if (termDoc) offeringBatchQuery.term = termDoc._id;
 
   // Run all validation queries in parallel instead of sequential per-course/per-slot round-trips
-  const [allStudentRecords, courseDocs, courseOfferings, slotDocs, creditSummary] = await Promise.all([
+  const [allStudentRecords, courseDocs, courseOfferings, slotDocs, creditSummary, purchased] = await Promise.all([
     AcademicRecord.find({ student: student._id }).populate('course').lean(),
     courseIds.length > 0 ? Course.find({ _id: { $in: courseIds } }).lean() : Promise.resolve([]),
     courseIds.length > 0 ? CourseOffering.find(offeringBatchQuery).lean() : Promise.resolve([]),
     slotIds.length > 0 ? CourseSlot.find({ _id: { $in: slotIds } }).lean() : Promise.resolve([]),
     getCreditHoursSummary(student, termIdentifier),
+    getPurchasedExtraHours(student._id, termDoc),
   ]);
-
-  // Check 1: Missing Mandatory Courses (Reqs 70, 79) — reuses preloaded termDoc, draft, and records
-  const unresolvedMandatory = await getUnresolvedMandatoryCourses(student, termIdentifier, {
-    termDoc,
-    draft,
-    records: allStudentRecords,
-  });
-  if (unresolvedMandatory.length > 0) {
-    unresolvedMandatory.forEach((m) => {
-      blockingIssues.push({
-        type: 'MISSING_MANDATORY_COURSE',
-        courseCode: m.courseCode,
-        courseName: m.courseName,
-        message: `Missing mandatory course: ${m.courseCode} (${m.courseName}) must be included in the schedule or have an approved removal request.`,
-      });
-    });
-  }
 
   const courseDocMap = new Map();
   courseDocs.forEach((doc) => courseDocMap.set(doc._id.toString(), doc));
@@ -1982,45 +2565,31 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
       continue;
     }
 
-    // Check 2: Missing required slots
+    // Check 2: Required slots. Every 2 contact hours of a component is one slot (a 4-hour lecture needs 2 lecture
+    // slots, a 3-hour lecture needs 2, a 1- or 2-hour one needs 1); a component with too few or too many slots blocks.
     if (courseDoc) {
-      const needsLecture = courseDoc.lectureHours > 0 || (courseDoc.lectureHours === 0 && courseDoc.tutorialHours === 0 && courseDoc.labHours === 0);
-      const hasLectureSlot = assignedSlots.some(
-        (s) => s.courseCode === code && s.componentType === 'lecture'
-      );
-      if (needsLecture && !hasLectureSlot) {
-        blockingIssues.push({
-          type: 'MISSING_REQUIRED_SLOT',
-          courseCode: code,
-          componentType: 'lecture',
-          message: `Missing required lecture slot for ${code}.`,
-        });
-      }
-
-      if (courseDoc.tutorialHours > 0) {
-        const hasTutorialSlot = assignedSlots.some(
-          (s) => s.courseCode === code && s.componentType === 'tutorial'
-        );
-        if (!hasTutorialSlot) {
+      const required = requiredSlotCounts(courseDoc);
+      for (const componentType of ['lecture', 'tutorial', 'lab']) {
+        const needed = required[componentType];
+        if (needed === 0) continue;
+        const assigned = assignedSlots.filter((s) => s.courseCode === code && s.componentType === componentType).length;
+        if (assigned < needed) {
           blockingIssues.push({
             type: 'MISSING_REQUIRED_SLOT',
             courseCode: code,
-            componentType: 'tutorial',
-            message: `Missing required tutorial slot for ${code}.`,
+            componentType,
+            required: needed,
+            assigned,
+            message: `${code} needs ${needed} ${componentType} slot${needed > 1 ? 's' : ''} (every 2 credit hours is one slot), ${assigned} chosen.`,
           });
-        }
-      }
-
-      if (courseDoc.labHours > 0) {
-        const hasLabSlot = assignedSlots.some(
-          (s) => s.courseCode === code && s.componentType === 'lab'
-        );
-        if (!hasLabSlot) {
+        } else if (assigned > needed) {
           blockingIssues.push({
-            type: 'MISSING_REQUIRED_SLOT',
+            type: 'TOO_MANY_SLOTS',
             courseCode: code,
-            componentType: 'lab',
-            message: `Missing required lab slot for ${code}.`,
+            componentType,
+            required: needed,
+            assigned,
+            message: `${code} needs ${needed} ${componentType} slot${needed > 1 ? 's' : ''} (every 2 credit hours is one slot), ${assigned} chosen.`,
           });
         }
       }
@@ -2096,6 +2665,17 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
       message: `Selected credit hours (${creditSummary.selectedCreditHours}) exceed total allowed credit hours (${creditSummary.totalAllowedHours}).`,
     });
   }
+  // The extra hours are only for the courses paid for with them; the other courses fit in the normal allowance.
+  // A coordinator's courses with the bachelor project go on its automatic extra-hours request (Req. 60).
+  const ownHours = ownSelectedHours(creditSummary, purchased.codes);
+  if (!creditSummary.bachelorPlanned && ownHours > creditSummary.allowedCreditHours) {
+    blockingIssues.push({
+      type: 'EXTRA_HOURS_NOT_FOR_COURSE',
+      selectedCreditHours: ownHours,
+      allowedCreditHours: creditSummary.allowedCreditHours,
+      message: `Courses not paid for as extra hours take ${ownHours} credit hours, over the normal allowance of ${creditSummary.allowedCreditHours}. The extra hours are only for the courses paid for with them.`,
+    });
+  }
 
   if (creditSummary.pendingExtraHours > 0) {
     warnings.push({
@@ -2132,7 +2712,7 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
  * Synchronizes ProcessedSchedule so the student has read-only visibility into their weekly timetable
  * and unlocks pre-processing slot-change requests.
  */
-const markScheduleReadyForReview = async (student, termIdentifier) => {
+const markScheduleReadyForReview = async (student, termIdentifier, actorUserId = null) => {
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
@@ -2157,8 +2737,9 @@ const markScheduleReadyForReview = async (student, termIdentifier) => {
   }
 
   // 2-4. Transition draft status, update student workflowStatus, and sync ProcessedSchedule in parallel
-  draft.status = 'READY_FOR_REVIEW';
-  student.workflowStatus = 'Ready for Student Review';
+  draft.status = 'Ready for Student Review';
+  storeSavedCopy(draft, actorUserId);
+  setWorkflowStatus(student, 'Ready for Student Review');
   student.blockingStep = 'Waiting on student review';
 
   const [, , processed] = await Promise.all([
@@ -2296,12 +2877,13 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
     throw error;
   }
 
-  // 4. Update draft status
-  draft.status = 'FINALIZED';
+  // 4. Update draft status; the processed draft is also its saved copy
+  draft.status = 'Processed';
+  storeSavedCopy(draft, advisorUserId);
   await draft.save();
 
   // 5. Update student workflowStatus and clear blockingStep
-  student.workflowStatus = 'Processed';
+  setWorkflowStatus(student, 'Processed');
   student.blockingStep = 'None';
   await student.save();
 
@@ -2388,10 +2970,34 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
   const termDoc = await resolveAcademicTerm(termIdentifier);
   const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
-  const draft = await DraftSchedule.findOne({
+  let draft = await DraftSchedule.findOne({
     student: student._id,
     term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
   });
+
+  // A processed schedule without a draft (for example one created directly as processed data): rebuild
+  // the draft from the processed schedule so it can be reopened and edited.
+  if (!draft) {
+    const processedOnly = await ProcessedSchedule.findOne({ student: student._id, term: termName }).lean();
+    if (processedOnly && processedOnly.scheduleStatus === 'Processed') {
+      const slots = (processedOnly.slots || []).map((sl) => ({
+        ...sl,
+        slotId: sl.slotId && mongoose.Types.ObjectId.isValid(sl.slotId) ? sl.slotId : undefined,
+      }));
+      const codes = [...new Set(slots.map((sl) => sl.courseCode).filter(Boolean))];
+      const catalogue = codes.length ? await Course.find({ courseCode: { $in: codes } }).select('courseCode courseName creditHours').lean() : [];
+      draft = await DraftSchedule.create({
+        student: student._id,
+        term: termName,
+        courses: catalogue.map((c) => ({
+          course: c._id, courseCode: c.courseCode, courseName: c.courseName, creditHours: c.creditHours || 0, isMandatory: false,
+        })),
+        slots,
+        status: 'Processed',
+        version: processedOnly.version || 1,
+      });
+    }
+  }
 
   if (!draft) {
     const error = new Error('Draft schedule not found');
@@ -2399,10 +3005,10 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
     throw error;
   }
 
-  // Reopen is valid if student is Processed, Ready for Student Review, Ready to Process, or draft is FINALIZED/READY_FOR_REVIEW
+  // Reopen is valid if student is Processed, Ready for Student Review, Ready to Process, or the draft is Processed/Ready for Student Review
   const canReopen =
     ['Processed', 'Ready for Student Review', 'Ready to Process'].includes(student.workflowStatus) ||
-    ['FINALIZED', 'READY_FOR_REVIEW'].includes(draft.status);
+    ['Processed', 'Ready for Student Review'].includes(draft.status);
 
   if (!canReopen) {
     const error = new Error('Only processed or ready for review schedules can be reopened.');
@@ -2412,46 +3018,44 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
 
   // 1. Increment version & revert status to ACTIVE
   draft.version = (draft.version || 1) + 1;
-  draft.status = 'ACTIVE';
-  await draft.save();
+  draft.status = 'Draft';
 
-  // 2. Revert student workflowStatus to Draft and update blockingStep
-  student.workflowStatus = 'Draft';
+  // 2. Mark the student Reopened (behaves as Draft until the first edit) and update blockingStep
+  setWorkflowStatus(student, 'Reopened');
   student.blockingStep = 'Draft under revision by advisor';
-  await student.save();
 
-  // 3. Hide schedule from student by updating ProcessedSchedule.scheduleStatus to 'Draft'
-  const processed = await ProcessedSchedule.findOneAndUpdate(
-    { student: student._id, term: draft.term },
-    {
-      $set: {
-        scheduleStatus: 'Draft',
-        version: draft.version,
-      },
-    },
-    { new: true }
-  );
+  // 1-3. The draft, the student and the processed schedule are separate documents: save them together.
+  //      Hiding the schedule from the student sets ProcessedSchedule.scheduleStatus to 'Draft'.
+  const [, , processed] = await Promise.all([
+    draft.save(),
+    student.save(),
+    ProcessedSchedule.findOneAndUpdate(
+      { student: student._id, term: draft.term },
+      { $set: { scheduleStatus: 'Draft', version: draft.version } },
+      { new: true }
+    ),
+  ]);
 
-  // 4. Record REOPENED audit entry in ScheduleActivityLog
-  const activityLog = await ScheduleActivityLog.create({
-    studentId: student._id,
-    action: 'REOPENED',
-    scheduleVersion: draft.version,
-    userId: advisorUserId,
-    reopeningReason: reason.trim(),
-    actionDate: new Date(),
-    scheduleSnapshot: createScheduleSnapshot(processed || {
-      term: draft.term,
-      studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
-      slots: draft.slots || [],
+  // 4. Record the REOPENED audit entry and (Req. 117) tell the student, together.
+  const [activityLog] = await Promise.all([
+    ScheduleActivityLog.create({
+      studentId: student._id,
+      action: 'REOPENED',
+      scheduleVersion: draft.version,
+      userId: advisorUserId,
+      reopeningReason: reason.trim(),
+      actionDate: new Date(),
+      scheduleSnapshot: createScheduleSnapshot(processed || {
+        term: draft.term,
+        studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
+        slots: draft.slots || [],
+      }),
     }),
-  });
-
-  // Req. 117 — schedule reopening is a student-facing event.
-  await notificationService.notifyStudent(
-    student,
-    notificationTemplates.scheduleReopened({ term: termName, reason: reason.trim() })
-  );
+    notificationService.notifyStudent(
+      student,
+      notificationTemplates.scheduleReopened({ term: termName, reason: reason.trim() })
+    ),
+  ]);
 
   return {
     draft,
@@ -2469,13 +3073,32 @@ const reopenAdvisingSchedule = async (student, termIdentifier, reason, advisorUs
 
 module.exports = {
   calculateCreditHourAllowance,
+  getPurchasedExtraHours,
+  syncPurchasedCourses,
   checkBachelorProjectEligibility,
+  MANDATORY_COURSE_TYPES,
+  getBachelorProjectEligibility,
   validateBachelorProjectConstraints,
+  BACHELOR_PROJECT_CODE,
+  nextTermName,
+  bachelorTermOptions,
+  isBachelorPlannedFor,
+  syncBachelorExtraHours,
+  placeBachelorProjectInDraft,
+  assertBachelorLimits,
+  BACHELOR_LIMITS,
   calculateScheduleStatus,
+  refreshWorkflowStatus,
   processRemovalRequest,
+  removeMandatoryCourseDirectly,
+  restoreRemovedMandatoryCourse,
+  getRemovalStatusByCourse,
+  validateRemovalReason,
   resolveAcademicTerm,
   getEligibleOtherCourses,
   getUnresolvedMandatoryCourses,
+  completedCodesOf,
+  unmetPrerequisitesOf,
   getCreditHoursSummary,
   addNonMandatoryCourse,
   removeNonMandatoryCourse,
@@ -2486,6 +3109,7 @@ module.exports = {
   assignCourseSlots,
   changeAssignedSlot,
   removeAssignedSlot,
+  clearAssignedSlots,
   validateDraftSchedule,
   markScheduleReadyForReview,
   processAdvisingSchedule,

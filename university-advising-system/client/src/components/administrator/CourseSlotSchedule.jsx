@@ -1,5 +1,7 @@
 import React from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 
+import './CourseSlotSchedule.css';
 export const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
 export const SCHEDULE_SLOTS = [
@@ -50,6 +52,8 @@ export default function CourseSlotSchedule({
   onSlotClick,
   onAddSlot,
   onSlotDelete,
+  showRemaining = false, // Req. 22: also show the remaining capacity of each group
+  readOnly = false, // nothing in the grid can be clicked (the student's view of a request): no hover, no button role
 }) {
   const [hoveredCell, setHoveredCell] = React.useState(null);
   const safeSlots = Array.isArray(slots) ? slots : [];
@@ -124,13 +128,9 @@ export default function CourseSlotSchedule({
                           {canAdd && (
                             <button
                               type="button"
-                              className="admin-slot-schedule__add-btn admin-slot-schedule__add-btn--empty"
+                              className={`admin-slot-schedule__add-btn admin-slot-schedule__add-btn--empty ${isHovered ? 'course-slot-schedule__button-1' : ''}`}
                               aria-label={`Add slot on ${day} ${s.label}`}
-                              style={
-                                isHovered
-                                  ? { opacity: 1, pointerEvents: 'auto', visibility: 'visible' }
-                                  : undefined
-                              }
+                              
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onAddSlot(day, s);
@@ -156,25 +156,26 @@ export default function CourseSlotSchedule({
                               slot.isSelected ? 'is-selected-slot' : '',
                               slot.isBlocked ? 'is-blocked-slot' : '',
                               slot.isSelectable ? 'is-selectable-slot' : '',
+                              readOnly ? 'is-static' : '',
                             ].filter(Boolean).join(' ');
 
                             return (
                               <React.Fragment key={slotId}>
                                 {index > 0 && (
-                                  <div className="admin-slot-schedule__divider" aria-hidden="true" />
+                                  <div className="admin-slot-schedule__divider" aria-hidden="true"/>
                                 )}
                                 <div
                                   className={`admin-slot-schedule__card is-${type}${extraState ? ` ${extraState}` : ''}`}
-                                  onClick={() => onSlotClick && onSlotClick(slot)}
-                                  onKeyDown={(e) => {
+                                  onClick={readOnly ? undefined : () => onSlotClick && onSlotClick(slot)}
+                                  onKeyDown={readOnly ? undefined : (e) => {
                                     if ((e.key === 'Enter' || e.key === ' ') && onSlotClick) {
                                       e.preventDefault();
                                       onSlotClick(slot);
                                     }
                                   }}
-                                  role="button"
-                                  tabIndex={0}
-                                  title={
+                                  role={readOnly ? undefined : 'button'}
+                                  tabIndex={readOnly ? undefined : 0}
+                                  title={readOnly ? undefined :
                                     slot.isCurrent
                                       ? 'Currently assigned slot'
                                       : slot.isBlocked
@@ -214,12 +215,17 @@ export default function CourseSlotSchedule({
                                   </span>
 
                                   <span className="admin-slot-schedule__meta">
-                                    {slot.room || 'TBD'}
+                                    {formatRoom(slot.room) || 'TBD'}
                                   </span>
 
+                                  {!slot.hideCapacity && (
                                   <span className="admin-slot-schedule__meta admin-slot-schedule__card-row--capacity">
                                     Capacity: <span className="admin-slot-schedule__value">{assigned} / {capacity}</span>
+                                    {showRemaining && (
+                                      <span className="admin-slot-schedule__value"> · {Math.max(0, capacity - assigned)} left</span>
+                                    )}
                                   </span>
+                                  )}
                                 </div>
                               </React.Fragment>
                             );

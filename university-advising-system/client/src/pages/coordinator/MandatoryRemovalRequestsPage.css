@@ -1,0 +1,178 @@
+/* ── MandatoryRemovalRequestsPage ── */
+
+/* Table: first column bold. */
+.mandatory-removal-requests-page__span-1 {
+  color: #1e1b13;
+  font-weight: 650;
+}
+
+/* Submission Date picker beside the search bar; on a phone it takes its own line. */
+.slot-requests .filter-bar .filter-bar__field--date {
+  flex: 0 0 180px;
+}
+
+@media (max-width: 600px) {
+  .slot-requests .filter-bar {
+    flex-wrap: wrap;
+  }
+
+  .slot-requests .filter-bar .filter-bar__field--grow,
+  .slot-requests .filter-bar .filter-bar__field--date {
+    flex: 1 1 100%;
+  }
+}
+
+/* Loading and empty states under the filter bar. */
+.mandatory-removal-requests-page__div-1 {
+  padding: 32px 0;
+}
+
+/* ── Details page (MandatoryRemovalRequestDetailsPage) ─────
+   One acct-card like Extra Hours Financials: identity, then the request and its reason,
+   then the decision, each part split by a rule. */
+
+.mandatory-removal__skeleton {
+  height: 320px;
+}
+
+.mandatory-removal__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #93000a;
+  font-size: 14px;
+}
+
+.mandatory-removal__state p {
+  margin: 0;
+}
+
+.mandatory-removal__identity-copy {
+  flex: 1 1 auto;
+}
+
+/* Status sits on the right of the name row, as colored text with a dot. */
+.mandatory-removal__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.mandatory-removal__name-row .acct-identity__name {
+  min-width: 0;
+}
+
+.mandatory-removal__name-row .slot-change-status {
+  font-size: 15px;
+}
+
+/* Wider fields on the shared 3-column acct-grid, so no row is left half empty. */
+.mandatory-removal__span-2 {
+  grid-column: span 2;
+}
+
+.mandatory-removal__span-3 {
+  grid-column: 1 / -1;
+}
+
+.mandatory-removal__decision {
+  padding: 16px 24px 24px;
+  border-top: 1px solid #cdc6b4;
+}
+
+.mandatory-removal__decision [role='alert'],
+.mandatory-removal__decision .admin-ui-notice {
+  margin-bottom: 12px;
+}
+
+.mandatory-removal__note-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.mandatory-removal__note {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.mandatory-removal__note:focus {
+  border-color: #6d5e0f;
+  outline: none;
+}
+
+.mandatory-removal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Same shape and size as the Sign in button: 40px tall, 6px corners, 14px semibold. */
+.mandatory-removal__btn {
+  box-sizing: border-box;
+  min-width: 112px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #171717;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.mandatory-removal__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Approve: the olive of Apply Filters (its hover is in the shared olive button rule in button.css). */
+.mandatory-removal__btn--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Reject: white with a black stroke. */
+.mandatory-removal__btn--outline {
+  background: #ffffff;
+  color: #1e1b13;
+}
+
+.mandatory-removal__btn--outline:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+@media (max-width: 600px) {
+  .mandatory-removal__decision {
+    padding: 16px;
+  }
+
+  .mandatory-removal__span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .mandatory-removal__actions {
+    flex-direction: column-reverse;
+  }
+
+  .mandatory-removal__btn {
+    width: 100%;
+  }
+}

@@ -1,9 +1,21 @@
-const { successResponse } = require('../utils/responseUtils');
+// Requirements: 43–45 — advising slot-change request list
+
+const mongoose = require('mongoose');
+const { successResponse } = require('../utils/response');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const User = require('../models/User');
-const slotChangeRequestService = require('../services/slotChangeRequestService');
+const slotChangeService = require('../services/slotChangeService');
+
+// Search text is matched literally, so characters such as "(" cannot break the pattern.
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Joins one referenced document in the list query; a missing reference keeps the row (shown as N/A or Unassigned).
+const joinOne = (from, localField, as) => [
+  { $lookup: { from, localField, foreignField: '_id', as } },
+  { $unwind: { path: `$${as}`, preserveNullAndEmptyArrays: true } },
+];
 
 /**
  * Req: View / search / filter advising-student slot-change requests.
@@ -14,7 +26,7 @@ const slotChangeRequestService = require('../services/slotChangeRequestService')
  *
  * Query parameters (all optional, composable):
  *  - query        search by student ID, student name, or course code
- *  - status       Pending | Approved | Rejected | Withdrawn | Expired
+ *  - status       Pending | Approved | Rejected | Withdrawn
  *  - advisor      Advisor _id, or 'me' (resolves the logged-in advisor)
  *  - course       course code filter
  *  - date         submission date — exact-day match on createdAt (ISO date)
@@ -22,27 +34,24 @@ const slotChangeRequestService = require('../services/slotChangeRequestService')
 exports.listAdvisingRequests = async (req, res, next) => {
   try {
     const { query, status, advisor, course, date } = req.query;
-    await slotChangeRequestService.expirePastDeadlineRequests();
+    slotChangeService.expirePastDeadlineRequestsInBackground();
 
-    // ── 1. Resolve the visible advising-student set based on role ──────────
-    let studentFilter = { studentType: 'ADVISING' };
-
+    // ── 1. Role scope: an Advisor sees only their assigned students; a Coordinator sees every advising student.
+    const studentConditions = [{ 'student.studentType': 'ADVISING' }];
     if (req.user.role === 'ADVISOR') {
-      const currentAdvisor = await Advisor.findOne({ user: req.user.id });
+      const currentAdvisor = await Advisor.findOne({ user: req.user.id }).select('_id').lean();
       if (!currentAdvisor) return successResponse(res, [], 'Fetched successfully');
-      studentFilter = { studentType: 'ADVISING', advisor: currentAdvisor._id };
+      studentConditions.push({ 'student.advisor': currentAdvisor._id });
     }
-    // Coordinators see all advising-student requests; no advisor restriction.
+    if (advisor && advisor !== 'me') {
+      if (!mongoose.Types.ObjectId.isValid(String(advisor))) return successResponse(res, [], 'Fetched successfully');
+      studentConditions.push({ 'student.advisor': new mongoose.Types.ObjectId(String(advisor)) });
+    }
 
-    const visibleStudents = await Student.find(studentFilter).select('_id');
-    const studentIds = visibleStudents.map((s) => s._id);
-    if (studentIds.length === 0) return successResponse(res, [], 'Fetched successfully');
-
-    // ── 2. Build the request-level query ───────────────────────────────────
-    const requestFilter = { student: { $in: studentIds } };
-
-    if (status) requestFilter.status = status;
-    if (course) requestFilter.courseCode = new RegExp(`^${course.trim()}$`, 'i');
+    // ── 2. Request-level filters ───────────────────────────────────────────
+    const requestFilter = {};
+    if (status) requestFilter.status = String(status);
+    if (course) requestFilter.courseCode = new RegExp(`^${escapeRegex(String(course).trim())}$`, 'i');
 
     if (date) {
       const dayStart = new Date(`${date}T00:00:00.000Z`);
@@ -53,53 +62,49 @@ exports.listAdvisingRequests = async (req, res, next) => {
     }
 
     // ── 3. Free-text search: student ID, student name, or course code ──────
-    if (query && query.trim()) {
-      const searchTerm = query.trim();
-      const searchRegex = new RegExp(searchTerm, 'i');
+    const searchTerm = query ? String(query).trim() : '';
+    const searchRegex = searchTerm ? new RegExp(escapeRegex(searchTerm), 'i') : null;
 
-      // Names live on User; student IDs live on Student; course code on the request.
-      const matchingUsers = await User.find({
-        role: 'STUDENT',
-        fullName: searchRegex,
-      }).select('_id');
+    // ── 4. One database query: filter, join the student, advisor and names, and shape the rows ──
+    const rows = await SlotChangeRequest.aggregate([
+      { $match: requestFilter },
+      ...joinOne(Student.collection.name, 'student', 'student'),
+      { $match: { $and: studentConditions } },
+      ...joinOne(User.collection.name, 'student.user', 'studentUser'),
+      ...(searchRegex ? [{
+        $match: {
+          $or: [
+            { courseCode: searchRegex },
+            { 'student.studentId': searchRegex },
+            { 'studentUser.fullName': searchRegex },
+          ],
+        },
+      }] : []),
+      ...joinOne(Advisor.collection.name, 'student.advisor', 'advisorProfile'),
+      ...joinOne(User.collection.name, 'advisorProfile.user', 'advisorUser'),
+      { $sort: { createdAt: -1 } },
+      // Only these fields leave the database (never any other user field).
+      {
+        $project: {
+          studentId: '$student.studentId',
+          studentName: '$studentUser.fullName',
+          advisorName: '$advisorUser.fullName',
+          courseCode: 1,
+          componentType: 1,
+          currentGroup: 1,
+          preferenceNote: 1,
+          status: 1,
+          advisorResponse: 1,
+          createdAt: 1,
+        },
+      },
+    ]);
 
-      const matchingStudents = await Student.find({
-        studentType: 'ADVISING',
-        $or: [
-          { studentId: searchRegex },
-          { user: { $in: matchingUsers.map((u) => u._id) } },
-        ],
-      }).select('_id');
-
-      requestFilter.$or = [
-        { courseCode: searchRegex },
-        { student: { $in: matchingStudents.map((s) => s._id) } },
-      ];
-    }
-
-    // ── 4. Fetch, populate, and shape the response ─────────────────────────
-    const requests = await SlotChangeRequest.find(requestFilter)
-      .sort({ createdAt: -1 })
-      .populate({
-        path: 'student',
-        select: 'studentId advisor',
-        populate: [
-          { path: 'user', select: 'fullName email' },
-          { path: 'advisor', select: 'user', populate: { path: 'user', select: 'fullName' } },
-        ],
-      })
-      .lean();
-
-    // Advisor filter is applied post-populate because it lives two refs deep.
-    const filtered = advisor && advisor !== 'me'
-      ? requests.filter((r) => r.student?.advisor?._id?.toString() === advisor)
-      : requests;
-
-    const data = filtered.map((r) => ({
+    const data = rows.map((r) => ({
       _id: r._id,
-      studentId: r.student?.studentId || 'N/A',
-      studentName: r.student?.user?.fullName || 'N/A',
-      advisorName: r.student?.advisor?.user?.fullName || 'Unassigned',
+      studentId: r.studentId || 'N/A',
+      studentName: r.studentName || 'N/A',
+      advisorName: r.advisorName || 'Unassigned',
       courseCode: r.courseCode,
       componentType: r.componentType,
       currentGroup: r.currentGroup,
@@ -131,34 +136,3 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};

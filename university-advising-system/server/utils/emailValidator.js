@@ -1,3 +1,5 @@
+// Requirements: 1, 11 — GUC email validation
+
 const GUC_STAFF_PATTERN = /^[a-zA-Z0-9._%+-]+@guc\.edu\.eg$/;
 const GUC_STUDENT_PATTERN = /^[a-zA-Z0-9._%+-]+@student\.guc\.edu\.eg$/;
 

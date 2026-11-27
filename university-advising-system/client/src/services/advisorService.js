@@ -4,6 +4,11 @@ import api from './api';
 
 export const advisorService = {
   getDashboard: async () => (await api.get('/advisors/dashboard')).data,
+  // Req. 50: every advising student, with the assigned advisor, workflow status, blocking step and last update.
+  // Req. 53: one advising student's profile (any advisor may open any advising student).
+  getAdvisingStudentProfile: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/profile`)).data?.data,
+  getAdvisingStudents: async () => (await api.get('/advisors/advising-students')).data?.data || [],
   getAdvisees: async () => {
     try {
       const { data } = await api.get('/advisors/advisor-students');
@@ -54,6 +59,12 @@ export const advisorService = {
   getCourses: async (params = {}) => {
     const { data } = await api.get('/courses', { params });
     return Array.isArray(data?.data) ? data.data : (data || []);
+  },
+
+  /** Every published course offering of every term, without slot conflicts (for the graduation plan builder). */
+  getPublishedOfferings: async () => {
+    const { data } = await api.get('/offerings', { params: { status: 'published', skipConflicts: 'true' } });
+    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
   },
 
   /** Courses with published offerings in the current or active term (for slot change request filter). */
@@ -136,6 +147,16 @@ export const advisorService = {
   deleteGraduationPlan: async (id) => (await api.delete(`/graduation/${id}`)).data,
   submitGraduationPlan: async (id) => (await api.post(`/graduation/${id}/submit`)).data,
 
+  /** Completed and current (in-progress) courses of a student, for the graduation plan builder. */
+  getStudentCourseHistory: async (studentId) => {
+    const { data } = await api.get(`/advisors/academic-history/${studentId}`);
+    const body = data?.data || {};
+    return {
+      completedCourses: Array.isArray(body.completedCourses) ? body.completedCourses : [],
+      currentCourses: Array.isArray(body.currentCourses) ? body.currentCourses : [],
+    };
+  },
+
   getStudentTranscript: async (studentId) => {
     const { data } = await api.get(`/advisors/academic-history/${studentId}`);
     return Array.isArray(data?.data?.completedCourses) ? data.data.completedCourses : (data?.data || data || []);
@@ -151,7 +172,6 @@ export const advisorService = {
   withdrawExtraHoursRequest: async (id, reason) => {
     return (await api.put(`/extra-hours/${id}/withdraw`, { reason })).data;
   },
-
   // Exit Exam Requests (Req 108-109)
   getExitExamRequests: async () => {
     const { data } = await api.get('/exit-exams');
@@ -161,6 +181,21 @@ export const advisorService = {
   // Requirement 64: Request mandatory course removal
   requestMandatoryCourseRemoval: async (studentId, payload) =>
     (await api.post(`/advisors/students/${studentId}/request-mandatory-course-removal`, payload)).data,
+  // Requirement 69: Coordinator removes a mandatory course directly ({ courseId, note? })
+  removeMandatoryCourseDirectly: async (studentId, payload) =>
+    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/remove-mandatory-course`, payload)).data,
+  // Requirements 63, 69: Put a removed course back on the mandatory list ({ courseId })
+  restoreMandatoryCourse: async (studentId, payload) =>
+    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/restore-mandatory-course`, payload)).data,
+  // Advising student profile (same payload as GET /students/:id); the route advisors may use
+  getAdvisingStudentProfile: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/profile`)).data?.data,
+  // Requirements 59, 60: Bachelor-project eligibility with reasons ({ eligible, reasons })
+  getBachelorEligibility: async (studentId) =>
+    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/bachelor-eligibility`)).data,
+  // Requirement 60: Save the draft's bachelor decision ({ term, takeProject, projectTerm })
+  saveBachelorDecision: async (studentId, payload) =>
+    (await api.put(`/advisors/students/${encodeURIComponent(studentId)}/draft/bachelor-decision`, payload)).data,
 
   // ====================================================================================
   // Requirements 70-82, 123: Advising Schedule Services
@@ -179,9 +214,10 @@ export const advisorService = {
     })).data,
 
   // Requirement 74: Retrieve draft schedule
-  getDraftSchedule: async (studentId, term) =>
+  // options.withOfferings=false skips the term's offerings and slots (offeringsByCourse) in the response
+  getDraftSchedule: async (studentId, term, { withOfferings = true } = {}) =>
     (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/draft`, {
-      params: term ? { term } : {},
+      params: { ...(term ? { term } : {}), ...(withOfferings ? {} : { offerings: 'false' }) },
     })).data,
 
   // Draft initialization (Req 62)
@@ -239,6 +275,12 @@ export const advisorService = {
   // Requirement 78: Remove an assigned slot from draft schedule
   removeAssignedSlot: async (studentId, slotId, term) =>
     (await api.delete(`/advisors/students/${encodeURIComponent(studentId)}/draft/slots/${encodeURIComponent(slotId)}`, {
+      params: term ? { term } : {},
+    })).data,
+
+  // Clear all slots of the draft at once (releases every seat)
+  clearAssignedSlots: async (studentId, term) =>
+    (await api.delete(`/advisors/students/${encodeURIComponent(studentId)}/draft/all-slots`, {
       params: term ? { term } : {},
     })).data,
 

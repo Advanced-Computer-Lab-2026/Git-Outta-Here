@@ -1,4 +1,6 @@
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+// Requirements: 65–69 — mandatory-course removal requests
+
+const { successResponse, errorResponse } = require('../utils/response');
 const advisingService = require('../services/advisingService');
 const MandatoryCourseRemovalRequest = require('../models/MandatoryCourseRemovalRequest');
 const Student = require('../models/Student');
@@ -6,18 +8,19 @@ const Advisor = require('../models/Advisor');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const mongoose = require('mongoose');
+// Reqs. 16, 17 — pending requests expire at the advising deadline
+const { expirePastDeadlineRemovalRequests } = require('../services/removalRequestExpiryService');
 
-// ===========================================================================
 // GET /api/mandatory-courses/requests
 // Query params:
 //   q            – free-text: student ID, course code, advisor name OR guc email
 //   advisorId    – ObjectId of advisor
-//   status       – PENDING | APPROVED | REJECTED
+//   status       – PENDING | APPROVED | REJECTED | EXPIRED
 //   date         – ISO date YYYY-MM-DD
 //   from, to     – ISO dates (submission range)
 //   page, limit  – pagination (default 1, 100)
-// ===========================================================================
 
+// Req. 65, 66, 67
 exports.listRequests = async (req, res, next) => {
   try {
     const {
@@ -31,10 +34,12 @@ exports.listRequests = async (req, res, next) => {
       limit = 100,
     } = req.query;
 
+    // Past-deadline pending requests are expired before the list is read (the scheduler also does this).
+    await expirePastDeadlineRemovalRequests();
     const filter = {};
 
     const normStatus = status ? String(status).toUpperCase() : '';
-    if (normStatus && ['PENDING', 'APPROVED', 'REJECTED'].includes(normStatus)) {
+    if (normStatus && ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(normStatus)) {
       filter.status = normStatus;
     }
     if (advisorId && mongoose.Types.ObjectId.isValid(advisorId)) {
@@ -168,12 +173,12 @@ exports.listRequests = async (req, res, next) => {
   }
 };
 
-// ===========================================================================
 // GET /api/mandatory-courses/requests/:id
-// ===========================================================================
 
+// Req. 68
 exports.getRequestById = async (req, res, next) => {
   try {
+    await expirePastDeadlineRemovalRequests();
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return errorResponse(res, 'Invalid request id', 400);
@@ -201,6 +206,8 @@ exports.getRequestById = async (req, res, next) => {
       reason: r.reason,
       submittedAt: r.submittedAt || r.createdAt,
       responseNote: r.responseNote || '',
+      // The decision date, as in the list; a request still pending has none.
+      respondedAt: r.respondedAt || (r.status === 'PENDING' ? null : r.updatedAt),
       student: r.student
         ? {
             studentId: r.student.studentId,
@@ -236,10 +243,8 @@ exports.getRequestById = async (req, res, next) => {
   }
 };
 
-// ===========================================================================
 // PATCH /api/mandatory-courses/requests/:id/respond
 // Body: { status: 'APPROVED' | 'REJECTED', note: string }
-// ===========================================================================
 exports.respondToRequest = async (req, res, next) => {
   try {
     const { status, note } = req.body || {};
@@ -251,6 +256,8 @@ exports.respondToRequest = async (req, res, next) => {
       return errorResponse(res, 'A response note is required', 400);
     }
 
+    // An expired request is no longer PENDING, so processRemovalRequest refuses it (400).
+    await expirePastDeadlineRemovalRequests();
     const updatedRequest = await advisingService.processRemovalRequest(
       req.params.id,
       normStatus,
@@ -260,68 +267,8 @@ exports.respondToRequest = async (req, res, next) => {
 
     return successResponse(res, updatedRequest, `Request ${normStatus.toLowerCase()} successfully`);
   } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
     next(err);
   }
 };
-
-// Controller: Mandatory course drop/replacement petitions
-exports.getAll = async (req, res, next) => {
-  try {
-    return successResponse(res, [], 'Fetched successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.getById = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Fetched record');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-// exports.respondToRequest = async (req, res, next) => {
-//   try {
-//     const { status, note } = req.body;
-//     if (!['APPROVED', 'REJECTED'].includes(status)) {
-//       return errorResponse(res, 'Invalid status. Must be APPROVED or REJECTED', 400);
-//     }
-
-//     const updatedRequest = await advisingService.processRemovalRequest(
-//       req.params.id,
-//       status,
-//       note
-//     );
-
-//     return successResponse(res, updatedRequest, `Request ${status.toLowerCase()} successfully`);
-//   } catch (err) {
-//     next(err);
-//   }
-// };
-
 

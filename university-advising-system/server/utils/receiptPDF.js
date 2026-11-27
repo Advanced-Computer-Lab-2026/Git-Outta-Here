@@ -1,131 +1,78 @@
+// Requirements: 94, 102 — payment receipt, deferred-payment confirmation and refund record PDFs
+
 const PDFDocument = require('pdfkit');
+const { drawLogo, drawStripe } = require('./pdfLogo');
 
 /**
- * Requirement 94: paid receipt and deferred-payment confirmation PDFs.
+ * Requirements 94 and 102: paid receipt, deferred-payment confirmation and refund record PDFs.
  *
- * Same structure as the receipt shown on the website (client/src/components/extraHours/PaymentReceipt.jsx):
- * title, one sentence, a label/value list, then the course lines. Every fact is stated once.
- *  - Paid receipt: transaction reference and payment method.
- *  - Deferred confirmation: installment reference, amount due, related installment and confirmation date.
+ * All three share one formal layout (drawTitleBlock, drawFieldColumns, drawLinesWithTotal, drawNote; see the comment
+ * above drawTitleBlock), with the coloured stripe at the top.
+ *  - Paid receipt: transaction reference, payment date, payment method and Amount paid.
+ *  - Deferred confirmation: installment reference, confirmation date, Amount due and a note naming the installment.
  *    STRICT INVARIANT: a deferred confirmation is never labelled a receipt, and says so once.
+ *  - Refund record (Req 102): reference, refund date, Refunded to (Wallet) and Amount refunded.
  */
 
 const COLORS = {
   ink: '#171717',
-  muted: '#737373',
+  body: '#4b4739',
+  muted: '#7c7767',
   line: '#e8e6e0',
-  black: '#171717',
-  red: '#b91c1c',
-  gold: '#e2be42'
+  band: '#f7f6f1',
 };
 
 const PAGE_W = 595.28;
 const MARGIN = 48;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
-function formatDateTime(value) {
-  const d = value ? new Date(value) : new Date();
-  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
 function money(n) {
   return `EGP ${Number(n || 0).toLocaleString('en-US')}`;
 }
 
-// Black / red / gold stripe, the same one used on the cards in the web app
-function drawStripe(doc) {
-  const third = PAGE_W / 3;
-  doc.rect(0, 0, third, 6).fill(COLORS.black);
-  doc.rect(third, 0, third, 6).fill(COLORS.red);
-  doc.rect(third * 2, 0, third, 6).fill(COLORS.gold);
+function hairline(doc, y) {
+  doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(0.7).strokeColor(COLORS.line).stroke();
 }
 
-function drawHeader(doc, { title, sentence, notice }) {
-  drawStripe(doc);
-  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(10)
-    .text('GERMAN UNIVERSITY IN CAIRO', MARGIN, 40, { characterSpacing: 0.4 });
-  doc.fillColor(COLORS.muted).font('Helvetica').fontSize(9)
-    .text('Office of Academic Advising and Student Accounts', MARGIN, doc.y + 2);
+// Course lines like a receipt: a header band, then one row per course
+function drawLines(doc, y, { lines, termName }) {
+  const cNo = MARGIN + 10;
+  const cDesc = MARGIN + 46;
+  const wDesc = 228;
+  const cHours = MARGIN + 280;
+  const cRate = MARGIN + 336;
+  const cTotal = MARGIN + 410;
+  const right = MARGIN + CONTENT_W - 10;
 
-  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(24)
-    .text(title, MARGIN, doc.y + 28, { width: CONTENT_W });
-  doc.fillColor(COLORS.muted).font('Helvetica').fontSize(11.5)
-    .text(sentence, MARGIN, doc.y + 4, { width: CONTENT_W });
+  doc.rect(MARGIN, y, CONTENT_W, 26).fill(COLORS.band);
+  doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(8);
+  doc.text('NO.', cNo, y + 9, { width: 30, characterSpacing: 0.4 });
+  doc.text('DESCRIPTION', cDesc, y + 9, { width: wDesc, characterSpacing: 0.4 });
+  doc.text('HOURS', cHours, y + 9, { width: 44, align: 'right', characterSpacing: 0.4 });
+  doc.text('RATE', cRate, y + 9, { width: 60, align: 'right', characterSpacing: 0.4 });
+  doc.text('TOTAL', cTotal, y + 9, { width: right - cTotal, align: 'right', characterSpacing: 0.4 });
+  y += 26;
+  hairline(doc, y);
 
-  if (notice) {
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11.5)
-      .text(notice.bold, MARGIN, doc.y + 16, { width: CONTENT_W, continued: true });
-    doc.font('Helvetica').text(` ${notice.rest}`);
+  if (!lines.length) {
+    doc.fillColor(COLORS.body).font('Helvetica').fontSize(10.5).text(termName, cNo, y + 11, { width: CONTENT_W - 20 });
+    y += 34;
+    hairline(doc, y);
   }
-  doc.y += 18;
-}
 
-// Label on the left, value on the right, a hairline between rows (no boxes inside boxes)
-function drawRows(doc, rows) {
-  let y = doc.y;
-  doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(0.7).strokeColor(COLORS.line).stroke();
-
-  rows.forEach(([label, value]) => {
-    doc.font('Helvetica-Bold').fontSize(11);
-    const valueWidth = CONTENT_W - 190;
-    const valueHeight = doc.heightOfString(String(value), { width: valueWidth, align: 'right' });
-    const rowH = Math.max(valueHeight, 14) + 22;
-
-    doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(8.5)
-      .text(label.toUpperCase(), MARGIN, y + 13, { width: 170, characterSpacing: 0.5 });
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11)
-      .text(String(value), MARGIN + 190, y + 11, { width: valueWidth, align: 'right' });
-
+  lines.forEach((l, index) => {
+    const description = [l.code, l.name].filter(Boolean).join(' · ');
+    doc.font('Helvetica').fontSize(10.5);
+    const rowH = Math.max(doc.heightOfString(description, { width: wDesc }), 13) + 22;
+    doc.fillColor(COLORS.ink).font('Helvetica-Bold').text(String(index + 1), cNo, y + 11, { width: 30 });
+    doc.fillColor(COLORS.ink).font('Helvetica').text(description, cDesc, y + 11, { width: wDesc });
+    doc.text(String(l.hours), cHours, y + 11, { width: 44, align: 'right' });
+    doc.text(money(l.rate), cRate, y + 11, { width: 60, align: 'right' });
+    doc.font('Helvetica-Bold').text(money(l.subtotal), cTotal, y + 11, { width: right - cTotal, align: 'right' });
     y += rowH;
-    doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(0.7).strokeColor(COLORS.line).stroke();
+    hairline(doc, y);
   });
-  doc.y = y;
-}
-
-// Course lines with hours and price per hour; a subtotal column only when there are several courses
-// (with one course the subtotal would just repeat the amount above)
-function drawCourses(doc, { termName, lines }) {
-  const showSubtotal = lines.length > 1;
-  let y = doc.y + 22;
-
-  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(12).text('Courses and hours', MARGIN, y);
-  doc.fillColor(COLORS.muted).font('Helvetica').fontSize(10.5)
-    .text(termName, MARGIN, y + 1, { width: CONTENT_W, align: 'right' });
-  y = doc.y + 12;
-
-  const colHours = MARGIN + (showSubtotal ? 270 : 330);
-  const colRate = MARGIN + (showSubtotal ? 335 : 400);
-  const colSub = MARGIN + 420;
-
-  doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(8.5);
-  doc.text('COURSE', MARGIN, y, { characterSpacing: 0.5 });
-  doc.text('HOURS', colHours, y, { width: 55, align: 'right', characterSpacing: 0.5 });
-  doc.text('RATE PER HOUR', colRate, y, { width: showSubtotal ? 80 : CONTENT_W - 400 + 0, align: 'right', characterSpacing: 0.5 });
-  if (showSubtotal) doc.text('SUBTOTAL', colSub, y, { width: CONTENT_W - 420, align: 'right', characterSpacing: 0.5 });
-  y += 16;
-  doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(0.7).strokeColor(COLORS.line).stroke();
-
-  lines.forEach((l) => {
-    const nameWidth = (showSubtotal ? 255 : 315);
-    doc.font('Helvetica').fontSize(11);
-    const textH = doc.heightOfString(`${l.code} ${l.name}`, { width: nameWidth });
-    const rowH = Math.max(textH, 14) + 20;
-
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11)
-      .text(l.code, MARGIN, y + 10, { width: nameWidth, continued: true });
-    doc.font('Helvetica').text(` ${l.name}`);
-
-    doc.fillColor(COLORS.ink).font('Helvetica').fontSize(11);
-    doc.text(String(l.hours), colHours, y + 10, { width: 55, align: 'right' });
-    doc.text(money(l.rate), colRate, y + 10, { width: showSubtotal ? 80 : CONTENT_W - 400, align: 'right' });
-    if (showSubtotal) {
-      doc.font('Helvetica-Bold').text(money(l.subtotal), colSub, y + 10, { width: CONTENT_W - 420, align: 'right' });
-    }
-
-    y += rowH;
-    doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(0.7).strokeColor(COLORS.line).stroke();
-  });
-  doc.y = y;
+  return y + 20;
 }
 
 function drawFooter(doc) {
@@ -162,12 +109,102 @@ function buildLines(data) {
   });
 }
 
-function studentLine(student) {
-  const parts = [student.studentName || 'N/A', student.studentId, student.major].filter(Boolean);
-  return parts.join(' · ');
+const MAJOR_NAMES = {
+  CS: 'Computer Science',
+  DMET: 'Digital Media Engineering and Technology',
+};
+
+/** The full name of a major code (CS, DMET); anything else is printed as stored. */
+function majorName(major) {
+  return MAJOR_NAMES[String(major || '').toUpperCase()] || major || 'N/A';
 }
 
-/** Paid receipt */
+/**
+ * The installment a deferred fee is added to, named after the next regular term: Winter 2026 -> "Spring 2027
+ * installment", Spring 2026 or Summer 2026 -> "Winter 2026 installment" (summer is not a regular tuition term).
+ * Same rule as installmentName in client/src/pages/student/wallet/walletData.js.
+ */
+function installmentName(termName) {
+  const match = String(termName || '').match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return 'next university installment';
+  const year = Number(match[2]);
+  return match[1].toLowerCase() === 'winter' ? `Spring ${year + 1} installment` : `Winter ${year} installment`;
+}
+
+function formatLongDate(value) {
+  const d = value ? new Date(value) : new Date();
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+/*
+ * The formal layout shared by the payment receipt and the deferred-payment confirmation:
+ *   stripe and logo; "German University in Cairo", then the document title large, then "Extra credit hours fee";
+ *   labelled fields in two columns (the student on the left, the record on the right);
+ *   the course lines closed by a total row (label under No., amount under Total, an ink rule beneath);
+ *   a plain note under the table (one bold line, then one sentence). No cards, bars or panels.
+ */
+
+// Issuer, then the large document title; returns the y under the hairline that closes the header.
+function drawTitleBlock(doc, title) {
+  drawStripe(doc);
+  drawLogo(doc, { top: 34 });
+  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(15)
+    .text('German University in Cairo', MARGIN, 40, { width: CONTENT_W - 70 });
+  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(28)
+    .text(title, MARGIN, doc.y + 10, { width: CONTENT_W - 70, lineGap: 2 });
+  doc.fillColor(COLORS.muted).font('Helvetica').fontSize(10.5)
+    .text('Extra credit hours fee', MARGIN, doc.y + 4, { width: CONTENT_W - 70 });
+  const y = doc.y + 20;
+  hairline(doc, y);
+  return y + 20;
+}
+
+// A label in small grey capitals with its value under it; returns the y under the value.
+function drawField(doc, x, y, width, label, value) {
+  doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(7.5)
+    .text(label.toUpperCase(), x, y, { width, characterSpacing: 0.6 });
+  doc.fillColor(COLORS.ink).font('Helvetica').fontSize(11)
+    .text(String(value), x, doc.y + 4, { width });
+  return doc.y;
+}
+
+// Two columns of [label, value] fields, row by row: the student on the left, the record on the right.
+function drawFieldColumns(doc, y, leftFields, rightFields) {
+  const colW = (CONTENT_W - 32) / 2;
+  const rightX = MARGIN + colW + 32;
+  const rows = Math.max(leftFields.length, rightFields.length);
+  for (let i = 0; i < rows; i += 1) {
+    let end = y;
+    if (leftFields[i]) end = Math.max(end, drawField(doc, MARGIN, y, colW, leftFields[i][0], leftFields[i][1]));
+    if (rightFields[i]) end = Math.max(end, drawField(doc, rightX, y, colW, rightFields[i][0], rightFields[i][1]));
+    y = end + 14;
+  }
+  return y + 14;
+}
+
+// The course lines closed by the total row; returns the y under the ink rule.
+function drawLinesWithTotal(doc, y, data, termName, totalLabel, amount) {
+  y = drawLines(doc, y, { lines: buildLines(data), termName }) - 20;
+  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11)
+    .text(totalLabel, MARGIN + 10, y + 12, { width: 200 });
+  doc.text(money(amount), MARGIN + 300, y + 12, { width: CONTENT_W - 310, align: 'right' });
+  y += 36;
+  doc.moveTo(MARGIN, y).lineTo(MARGIN + CONTENT_W, y).lineWidth(1.2).strokeColor(COLORS.ink).stroke();
+  return y + 24;
+}
+
+// The note under the table, with no box: one bold line, then one sentence in body text.
+function drawNote(doc, y, heading, sentence) {
+  doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(10.5).text(heading, MARGIN, y, { width: CONTENT_W });
+  doc.fillColor(COLORS.body).font('Helvetica').fontSize(10)
+    .text(sentence, MARGIN, doc.y + 4, { width: CONTENT_W, lineGap: 1.5 });
+}
+
+/**
+ * Payment receipt (Req 94), in the formal layout above. The student and the term on the left; the transaction
+ * reference, payment date and payment method ("Wallet" or "•••• 4242", never the brand or full number) on the right;
+ * the course lines closed by Amount paid; then "Paid in full." and a thank-you sentence.
+ */
 function createReceiptPDF(data, stream) {
   const doc = new PDFDocument({ margin: MARGIN, size: 'A4' });
   doc.pipe(stream);
@@ -177,31 +214,35 @@ function createReceiptPDF(data, stream) {
   const termName = data.term || 'Winter 2026';
   const amount = Number((data.itemizedCost && data.itemizedCost.totalCost) || payment.amount || 0);
 
-  let method = 'Student Digital Wallet';
+  let method = 'Wallet';
   if (payment.paymentMethod === 'GATEWAY') {
-    const brand = String(payment.cardBrand || 'Card').replace(/\s*\(.*\)\s*$/, '');
-    method = `Payment Gateway (Sandbox), ${brand}${payment.cardLast4 ? ` ending ${payment.cardLast4}` : ''}`;
+    method = payment.cardLast4 ? `•••• ${payment.cardLast4}` : 'Card';
   }
 
-  drawHeader(doc, {
-    title: 'Payment receipt',
-    sentence: 'Confirms settlement of your approved extra credit hours.'
-  });
-
-  drawRows(doc, [
+  let y = drawTitleBlock(doc, 'Payment Receipt');
+  y = drawFieldColumns(doc, y, [
+    ['Student name', student.studentName || 'N/A'],
+    ['Student ID', student.studentId || 'N/A'],
+    ['Major', majorName(student.major)],
+    ['Term', termName],
+  ], [
     ['Transaction reference', payment.transactionReference || 'N/A'],
-    ['Amount paid', money(amount)],
+    ['Payment date', formatLongDate(payment.paidAt)],
     ['Payment method', method],
-    ['Date', formatDateTime(payment.paidAt)],
-    ['Student', studentLine(student)]
   ]);
+  y = drawLinesWithTotal(doc, y, data, termName, 'Amount paid', amount);
+  drawNote(doc, y, 'Paid in full.',
+    'This receipt confirms payment of the extra credit hours fee listed above. Thank you for your payment.');
 
-  drawCourses(doc, { termName, lines: buildLines(data) });
   drawFooter(doc);
   doc.end();
 }
 
-/** Deferred-payment confirmation. Never labelled a receipt. */
+/**
+ * Deferred-payment confirmation (Req 94), in the formal layout above. Never labelled a receipt.
+ * The student on the left; the installment reference, confirmation date and term on the right; the course lines
+ * closed by Amount due; then a plain note naming the installment that says once that this is not a paid receipt.
+ */
 function createDeferredConfirmationPDF(data, stream) {
   const doc = new PDFDocument({ margin: MARGIN, size: 'A4' });
   doc.pipe(stream);
@@ -211,29 +252,63 @@ function createDeferredConfirmationPDF(data, stream) {
   const termName = data.term || 'Winter 2026';
   const amountDue = Number(deferred.amount || (data.itemizedCost && data.itemizedCost.totalCost) || 0);
 
-  drawHeader(doc, {
-    title: 'Deferred-payment confirmation',
-    sentence: 'Confirms the deferral of your extra-hours fee.',
-    notice: {
-      bold: 'This is not a paid receipt.',
-      rest: 'Payment is due with your next university installment.'
-    }
-  });
-
-  drawRows(doc, [
+  let y = drawTitleBlock(doc, 'Deferred Payment Confirmation');
+  y = drawFieldColumns(doc, y, [
+    ['Student name', student.studentName || 'N/A'],
+    ['Student ID', student.studentId || 'N/A'],
+    ['Major', majorName(student.major)],
+  ], [
     ['Installment reference', deferred.installmentReference || 'N/A'],
-    ['Amount due', money(amountDue)],
-    ['Related installment', deferred.relatedInstallment || 'Next University Installment'],
-    ['Confirmation date', formatDateTime(deferred.confirmedAt)],
-    ['Student', studentLine(student)]
+    ['Confirmation date', formatLongDate(deferred.confirmedAt)],
+    ['Term', termName],
   ]);
+  y = drawLinesWithTotal(doc, y, data, termName, 'Amount due', amountDue);
+  // The amount is already in the total row, so the note does not repeat it.
+  drawNote(doc, y, `Payment is due with the ${installmentName(termName)}.`,
+    'The amount due will be added to that installment. This document confirms the deferral of the fee '
+      + 'and is not a paid receipt.');
 
-  drawCourses(doc, { termName, lines: buildLines(data) });
+  drawFooter(doc);
+  doc.end();
+}
+
+/**
+ * Refund record (Req 102): a paid extra-hours fee returned from the university to the student's wallet, in the
+ * formal layout above. The student and term on the left; the reference, refund date and where it went on the right; the
+ * course lines closed by Amount refunded; then a plain note.
+ */
+function createRefundRecordPDF(data, stream) {
+  const doc = new PDFDocument({ margin: MARGIN, size: 'A4' });
+  doc.pipe(stream);
+
+  const student = data.student || {};
+  const refund = data.refund || {};
+  const termName = data.term || 'Winter 2026';
+  const refundedTo = refund.refundedTo || 'Wallet';
+
+  let y = drawTitleBlock(doc, 'Refund Record');
+  y = drawFieldColumns(doc, y, [
+    ['Student name', student.studentName || 'N/A'],
+    ['Student ID', student.studentId || 'N/A'],
+    ['Major', majorName(student.major)],
+    ['Term', termName],
+  ], [
+    ['Reference', refund.reference || 'N/A'],
+    ['Refund date', formatLongDate(refund.refundedAt)],
+    ['Refunded to', refundedTo],
+  ]);
+  y = drawLinesWithTotal(doc, y, data, termName, 'Amount refunded', refund.amount);
+  drawNote(doc, y, `Refunded to your ${refundedTo.toLowerCase()}.`,
+    'This record confirms that the extra credit hours fee listed above was returned to you. '
+      + 'The amount is available in your wallet balance.');
+
   drawFooter(doc);
   doc.end();
 }
 
 module.exports = {
   createReceiptPDF,
-  createDeferredConfirmationPDF
+  createDeferredConfirmationPDF,
+  createRefundRecordPDF,
+  installmentName
 };

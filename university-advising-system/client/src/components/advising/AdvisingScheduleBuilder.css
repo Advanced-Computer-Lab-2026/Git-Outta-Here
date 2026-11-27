@@ -116,13 +116,6 @@
   line-height: 1.15;
 }
 
-.asb-page-description {
-  margin: 0;
-  color: var(--asb-muted);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .asb-meta-chips {
   display: flex;
   align-items: center;
@@ -162,8 +155,7 @@
   gap: 6px;
 }
 
-.asb-status-pill.not-started,
-.asb-status-pill.not-opened {
+.asb-status-pill.not-started {
   background: var(--asb-surface-tint);
   color: var(--asb-muted);
   border: 1px solid var(--asb-border);
@@ -187,16 +179,6 @@
   border: 1px solid var(--asb-success-border);
 }
 
-.asb-meta-chip {
-  background: var(--asb-surface-tint);
-  border: 1px solid var(--asb-border);
-  color: var(--asb-faint);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 8px;
-}
-
 .asb-header-actions {
   display: flex;
   align-items: center;
@@ -209,98 +191,6 @@
 /* ==========================================================================
    2. BUTTONS (Matching .admin-ui-pill Primitives)
    ========================================================================== */
-.asb-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-yellow-strong);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-yellow);
-  color: var(--asb-ink);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(24, 24, 24, 0.06);
-  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
-}
-
-.asb-btn-primary:hover:not(:disabled) {
-  background: var(--asb-yellow-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(24, 24, 24, 0.1);
-}
-
-.asb-btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.asb-btn-neutral,
-.asb-btn-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-border-input);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-surface);
-  color: var(--asb-body);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
-}
-
-.asb-btn-neutral:hover:not(:disabled),
-.asb-btn-outline:hover:not(:disabled) {
-  background: var(--asb-surface-tint);
-  transform: translateY(-1px);
-}
-
-.asb-btn-neutral:disabled,
-.asb-btn-outline:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.asb-btn-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--asb-ink);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-ink);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 150ms ease, background 150ms ease;
-}
-
-.asb-btn-dark:hover:not(:disabled) {
-  background: #393939;
-  transform: translateY(-1px);
-}
-
-.asb-btn-dark:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
 
 .asb-btn-danger {
   display: inline-flex;
@@ -404,20 +294,6 @@
   transform: none;
 }
 
-.asb-pill-in-draft {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid var(--asb-success-border);
-  border-radius: 8px;
-  background: var(--asb-success-bg);
-  color: var(--asb-success);
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
 .asb-btn-danger-outline {
   display: inline-flex;
   align-items: center;
@@ -454,8 +330,8 @@
 
 @media (max-width: 900px) {
   .asb-hud-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
+        grid-template-columns: repeat(2, 1fr);
+      }
 }
 
 .asb-hud-card {
@@ -489,14 +365,11 @@
   white-space: nowrap;
 }
 
-.asb-hud-card.healthy .asb-hud-card-val {
-  color: var(--asb-success);
-}
-
 .asb-hud-card.warning {
   background: var(--asb-warning-bg);
   border-color: var(--asb-warning-border);
 }
+
 .asb-hud-card.warning .asb-hud-card-val {
   color: var(--asb-warning);
 }
@@ -505,6 +378,7 @@
   background: var(--asb-danger-bg);
   border-color: var(--asb-danger-border);
 }
+
 .asb-hud-card.danger .asb-hud-card-val {
   color: var(--asb-danger);
 }
@@ -522,70 +396,6 @@
 /* ==========================================================================
    4. ASSIGNED ADVISEES LIST (Vertical, prominent names, bold major)
    ========================================================================== */
-.asb-advisees-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.asb-advisee-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border: 1px solid var(--asb-border);
-  border-radius: var(--asb-radius-sm);
-  background: var(--asb-surface);
-  transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
-  cursor: pointer;
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.asb-advisee-row:hover {
-  background: var(--asb-surface-tint);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(24, 24, 24, 0.04);
-}
-
-.asb-advisee-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.asb-advisee-name {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--asb-ink);
-}
-
-.asb-advisee-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--asb-muted);
-}
-
-.asb-advisee-id {
-  color: var(--asb-body);
-}
-
-.asb-meta-dot {
-  color: #c5c3bc;
-}
-
-.asb-advisee-major {
-  color: var(--asb-body);
-}
-
-.asb-major-bold {
-  font-weight: 750;
-  color: var(--asb-ink);
-}
 
 /* ==========================================================================
    5. VIEW 1: FULL-WIDTH COURSE PLANNING LAYOUT
@@ -658,19 +468,6 @@
 }
 
 /* Compact Inline Gating Notice */
-.asb-gate-inline-notice {
-  padding: 10px 14px;
-  border-radius: var(--asb-radius-sm);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.asb-gate-inline-notice.locked {
-  background: var(--asb-danger-bg);
-  color: var(--asb-danger);
-  border: 1px solid var(--asb-danger-border);
-}
-
 /* Clean Admin Table */
 .asb-clean-table {
   width: 100%;
@@ -731,66 +528,8 @@
 }
 
 /* Badges */
-.asb-badge-core,
-.asb-course-badge-core {
-  background: #e0f2fe;
-  color: #0369a1;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 6px;
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.asb-badge-failed {
-  background: var(--asb-danger-bg);
-  color: var(--asb-danger);
-  border: 1px solid var(--asb-danger-border);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 6px;
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.asb-badge-elective,
-.asb-course-badge-elective {
-  background: var(--asb-warning-bg);
-  color: var(--asb-warning);
-  border: 1px solid var(--asb-warning-border);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 6px;
-  display: inline-block;
-  white-space: nowrap;
-}
 
 /* Smart Gating Banners */
-.asb-gate-banner {
-  border-radius: var(--asb-radius-sm);
-  padding: 12px 16px;
-  font-size: 13px;
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.asb-gate-banner.locked {
-  background: var(--asb-danger-bg);
-  border: 1px solid var(--asb-danger-border);
-  color: var(--asb-danger);
-}
-
-.asb-gate-banner.unlocked {
-  background: var(--asb-success-bg);
-  border: 1px solid var(--asb-success-border);
-  color: var(--asb-success);
-}
-
 /* Search input matching coordinator filter fields */
 .asb-search-input {
   width: 100%;
@@ -1108,80 +847,6 @@
 }
 
 /* Priority-Ranked Live Preferences Bar & Grid Cues */
-.asb-prefs-live-bar {
-  background: #ffffff;
-  border: 1px solid var(--asb-border);
-  border-radius: var(--asb-radius);
-  padding: 12px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-shadow: var(--asb-shadow-card);
-}
-
-.asb-prefs-live-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.asb-prefs-live-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--asb-muted);
-}
-
-.asb-prefs-live-rule-note {
-  font-size: 11px;
-  color: var(--asb-faint);
-}
-
-.asb-prefs-live-items {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  font-size: 12.5px;
-  color: var(--asb-body);
-}
-
-.asb-pref-rank-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.asb-pref-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.asb-pref-status-pill.is-ok {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.asb-pref-status-pill.is-warn {
-  background: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fde68a;
-}
-
-.asb-pref-status-pill.is-neutral {
-  background: #f5f5f4;
-  color: #78716c;
-  border: 1px solid #e7e5e4;
-}
 
 .asb-slot-head-top {
   display: inline-flex;
@@ -1382,17 +1047,28 @@
   color: var(--asb-ink);
 }
 
+/* Icon button: same look as the icon buttons on the coordinator Advisors page. */
 .asb-modal-close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  border: none;
-  font-size: 24px;
-  color: var(--asb-muted);
-  cursor: pointer;
+  color: #7c7767;
   line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  font-size: 22px;
 }
 
 .asb-modal-close:hover {
-  color: var(--asb-ink);
+  border-color: #cdc6b4;
+  background: #faf3e5;
+  color: #1e1b13;
 }
 
 .asb-modal-body {
@@ -1421,34 +1097,6 @@
   box-sizing: border-box;
   transform: none !important;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.asb-clean-table .admin-ui-pill--primary {
-  background: var(--asb-yellow);
-  border: 1px solid var(--asb-yellow-strong);
-  color: var(--asb-ink);
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--primary:hover:not(:disabled) {
-  background: var(--asb-yellow-hover);
-  border-color: var(--asb-yellow-strong);
-  transform: none !important;
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--danger {
-  background: var(--asb-danger-bg);
-  border: 1px solid var(--asb-danger-border);
-  color: var(--asb-danger);
-  box-shadow: none;
-}
-
-.asb-clean-table .admin-ui-pill--danger:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #d98f8f;
-  transform: none !important;
-  box-shadow: none;
 }
 
 .asb-clean-table .admin-ui-pill:disabled {
@@ -1602,101 +1250,528 @@
 
 @media (max-width: 520px) {
   .asb-confirm-actions {
-    flex-direction: column-reverse;
-  }
-  .asb-confirm-actions button {
-    width: 100%;
-  }
+        flex-direction: column-reverse;
+      }
+
+    
+    
+      .asb-confirm-actions button {
+        width: 100%;
+      }
 }
 
 /* ==========================================================================
    Design System Top-Right Soft Card Toast Notification
    ========================================================================== */
-.asb-toast-container {
-  position: fixed;
-  top: 24px;
-  right: 24px;
-  z-index: 10001;
-  pointer-events: none;
-}
 
-.asb-toast {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-radius: 12px;
-  font-family: var(--asb-font);
-  font-size: 13.5px;
+/* ── AdvisingScheduleBuilder: styles moved out of inline style props ── */
+
+.advising-schedule-builder__button-1 {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.4;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  animation: asbToastSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  max-width: 440px;
-  border: 1px solid transparent;
 }
 
-@keyframes asbToastSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+
+.advising-schedule-builder__div-1 {
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.asb-toast.success {
-  background: #ecfdf5;
-  color: #166534;
-  border-color: #bbf7d0;
+
+
+
+
+
+
+
+
+
+
+
+.advising-schedule-builder__td-3 {
+  text-align: right;
 }
 
-.asb-toast.error {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fecaca;
+.advising-schedule-builder__div-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.asb-toast.info {
-  background: #f8fafc;
-  color: #1e293b;
-  border-color: #e2e8f0;
-}
-
-.asb-toast-icon {
-  font-size: 16px;
-  line-height: 1;
-  display: inline-flex;
+.advising-schedule-builder__div-3 {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  flex-shrink: 0;
 }
 
-.asb-toast-text {
-  flex: 1;
-  overflow-wrap: anywhere;
+.advising-schedule-builder__h4-1 {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+  font-weight: 650;
 }
 
-.asb-toast-close {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  padding: 2px 6px;
-  border-radius: 6px;
-  opacity: 0.6;
-  margin-left: 4px;
-  transition: opacity 150ms ease, background 150ms ease;
+.advising-schedule-builder__span-5 {
+  font-size: 11px;
+  color: #737373;
+}
+
+.advising-schedule-builder__th-5 {
+  width: 34%;
+}
+
+.advising-schedule-builder__th-6 {
+  width: 33%;
+  text-align: center;
+}
+
+.advising-schedule-builder__th-7 {
+  width: 33%;
+  text-align: right;
+}
+
+.advising-schedule-builder__td-4 {
+  text-align: center;
+}
+
+.advising-schedule-builder__span-6 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 650;
 }
 
-.asb-toast-close:hover {
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.05);
+.advising-schedule-builder__div-4 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.advising-schedule-builder__h4-2 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--asb-ink);
+  font-weight: 650;
+}
+
+.advising-schedule-builder__div-5 {
+  padding: 14px;
+  text-align: center;
+  color: #737373;
+  font-size: 13px;
+  background: #fafafa;
+  border-radius: 10px;
+}
+
+.advising-schedule-builder__td-5 {
+  text-align: center;
+  color: #737373;
+  padding: 24px;
+}
+
+.advising-schedule-builder__div-6 {
+  width: 560px;
+}
+
+.advising-schedule-builder__p-1 {
+  color: var(--asb-muted);
+  font-size: 0.82rem;
+  margin: 2px 0 0;
+}
+
+.advising-schedule-builder__div-7 {
+  padding: 18px 20px;
+  gap: 16px;
+}
+
+.advising-schedule-builder__label-1 {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--asb-muted);
+}
+
+.advising-schedule-builder__select-1 {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--asb-border-input);
+  font-size: 0.9rem;
+  background: #fff;
+  color: var(--asb-ink);
+}
+
+.advising-schedule-builder__div-8 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.advising-schedule-builder__label-2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: var(--border);
+  background: var(--background);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.advising-schedule-builder__input-1 {
+  margin-top: 3px;
+  accent-color: #c9a227;
+}
+
+.advising-schedule-builder__div-9 {
+  flex: 1;
+}
+
+.advising-schedule-builder__div-10 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--asb-ink);
+}
+
+.advising-schedule-builder__div-11 {
+  font-size: 0.75rem;
+  color: var(--asb-muted);
+  margin-top: 1px;
+}
+
+.advising-schedule-builder__div-12 {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+}
+
+.advising-schedule-builder__div-13 {
+  padding: 12px 20px;
+  gap: 8px;
+  border-top: 1px solid var(--asb-border);
+}
+
+.advising-schedule-builder__button-2 {
+  opacity: var(--opacity);
+  cursor: var(--cursor);
+}
+
+.advising-schedule-builder__div-14 {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.advising-schedule-builder__div-15 {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.advising-schedule-builder__span-7 {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--color);
+  border: var(--border);
+}
+
+.advising-schedule-builder__div-16 {
+  background: var(--background);
+  border: var(--border);
+  border-radius: var(--asb-radius);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12.5px;
+}
+
+.advising-schedule-builder__div-17 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.advising-schedule-builder__strong-2 {
+  color: var(--color);
+}
+
+.advising-schedule-builder__button-3 {
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.advising-schedule-builder__span-8 {
+  font-size: 11.5px;
+  color: var(--color);
+  font-weight: 500;
+}
+
+.advising-schedule-builder__div-18 {
+  background: #ffffff;
+  border: 1px solid var(--asb-border);
+  border-radius: var(--asb-radius);
+  padding: 12px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: 12.5px;
+  color: var(--asb-body);
+  box-shadow: var(--asb-shadow-card);
+}
+
+.advising-schedule-builder__span-9 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--asb-muted);
+}
+
+.advising-schedule-builder__div-19 {
+  text-align: center;
+  padding: 2.5rem;
+  color: #737373;
+  font-size: 13px;
+}
+
+.advising-schedule-builder__div-20 {
+  text-align: center;
+  padding: 2.5rem;
+  color: #737373;
+  font-size: 13px;
+  background: #fafafa;
+  border-radius: 10px;
+}
+
+.advising-schedule-builder__span-10 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fefce8;
+  border: 1px solid #fde047;
+  color: #713f12;
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.advising-schedule-builder__div-21 {
+  width: 520px;
+}
+
+.advising-schedule-builder__div-22 {
+  background: #f5f5f5;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.advising-schedule-builder__span-11 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #525252;
+}
+
+.advising-schedule-builder__div-23 {
+  border: var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--background);
+  cursor: var(--cursor);
+  opacity: var(--opacity);
+}
+
+.advising-schedule-builder__div-24 {
+  display: flex;
+  justify-content: space-between;
+}
+
+.advising-schedule-builder__div-25 {
+  font-size: 12px;
+  color: #737373;
+  margin-top: 4px;
+}
+
+.advising-schedule-builder__div-26 {
+  color: #737373;
+  padding: 1rem;
+  text-align: center;
+  font-size: 13px;
+}
+
+.advising-schedule-builder__div-27 {
+  width: 540px;
+}
+
+.advising-schedule-builder__div-28 {
+  padding: 14px 18px;
+}
+
+.advising-schedule-builder__h3-1 {
+  font-size: 16.5px;
+}
+
+.advising-schedule-builder__div-29 {
+  padding: 14px 18px;
+  gap: 8px;
+}
+
+.advising-schedule-builder__div-30 {
+  text-align: center;
+  padding: 1rem;
+  color: #737373;
+}
+
+.advising-schedule-builder__div-31 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: #7f1d1d;
+}
+
+.advising-schedule-builder__span-12 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #b91c1c;
+}
+
+.advising-schedule-builder__div-32 {
+  padding: 9px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: #92400e;
+}
+
+.advising-schedule-builder__div-33 {
+  color: #92400e;
+  font-size: 12.5px;
+}
+
+.advising-schedule-builder__div-34 {
+  padding: 10px 18px;
+}
+
+.advising-schedule-builder__div-35 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.advising-schedule-builder__label-3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--asb-danger);
+}
+
+.advising-schedule-builder__textarea-1 {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--asb-border-input);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.advising-schedule-builder__div-36 {
+  width: 800px;
+}
+
+.advising-schedule-builder__div-37 {
+  text-align: center;
+  padding: 2rem;
+  color: #737373;
+}
+
+.advising-schedule-builder__div-38 {
+  overflow-x: auto;
+}
+
+.advising-schedule-builder__table-1 {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.advising-schedule-builder__tr-2 {
+  border-bottom: 2px solid #e5e5e5;
+  color: #171717;
+}
+
+.advising-schedule-builder__th-8 {
+  padding: 8px 10px;
+}
+
+.advising-schedule-builder__tr-3 {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.advising-schedule-builder__span-13 {
+  font-size: 11px;
+}
+
+.advising-schedule-builder__td-6 {
+  padding: 8px 10px;
+  font-weight: 700;
+}
+
+.advising-schedule-builder__div-39 {
+  color: #737373;
+  font-size: 11px;
+}
+
+.advising-schedule-builder__td-7 {
+  padding: 8px 10px;
+  color: #525252;
+}
+
+.advising-schedule-builder__td-8 {
+  padding: 8px 10px;
+  color: var(--color);
+  font-style: var(--font-style);
 }

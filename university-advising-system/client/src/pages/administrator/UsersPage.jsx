@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import './adminUsers.css';
+import { useSessionState } from '../../hooks/useSessionState';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -12,9 +16,9 @@ export default function UsersPage() {
   const [actionError, setActionError] = useState('');
   const [userToDeactivate, setUserToDeactivate] = useState(null);
   const [updatingUserId, setUpdatingUserId] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState('admin:users:search', '');
+  const [roleFilter, setRoleFilter] = useSessionState('admin:users:role', '');
+  const [statusFilter, setStatusFilter] = useSessionState('admin:users:status', '');
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -42,8 +46,8 @@ export default function UsersPage() {
     .replace(/\b\w/g, (character) => character.toUpperCase());
   const filteredUsers = users.filter((user) => {
     const matchesSearch = !normalizedSearch
-      || (user.fullName || '').toLowerCase().startsWith(normalizedSearch)
-      || (user.email || '').toLowerCase().startsWith(normalizedSearch);
+      || (user.fullName || '').toLowerCase().includes(normalizedSearch)
+      || (user.email || '').toLowerCase().includes(normalizedSearch);
     const matchesRole = !roleFilter || user.role === roleFilter;
     const matchesStatus = !statusFilter || user.status === statusFilter;
     return matchesSearch && matchesRole && matchesStatus;
@@ -65,8 +69,12 @@ export default function UsersPage() {
           currentUser._id === user._id ? { ...currentUser, status: newStatus } : currentUser
         )
       );
+      const who = user.fullName || user.email || 'This user';
       showSuccess(
-        `${user.fullName || 'User'}'s account has been ${newStatus === 'ACTIVE' ? 'activated' : 'deactivated'} successfully.`
+        newStatus === 'ACTIVE'
+          ? `${who} can sign in again.`
+          : `${who} can no longer sign in. Their schedules and history are kept, and you can reactivate the account at any time.`,
+        newStatus === 'ACTIVE' ? 'Account activated' : 'Account deactivated'
       );
       setUserToDeactivate(null);
     } catch (err) {
@@ -140,48 +148,43 @@ export default function UsersPage() {
           {actionError}
         </div>
       )}
-      <section className="admin-users__filters sf-toolbar" aria-label="User account filters">
-        <div className="sf-field sf-field--grow">
+      <section className="admin-users__filters filter-bar" aria-label="User account filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="user-account-search">Search users</label>
           <input
             id="user-account-search"
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search ID, name, or email"
+            placeholder="Search name or email"
           />
         </div>
-        <div className="sf-field sf-field--fixed">
+        <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-role-filter">Role:</label>
-          <select
+          <Dropdown
             id="user-role-filter"
+            ariaLabel="Role"
+            options={[{ value: '', label: 'All' }, ...roles.map((role) => ({ value: role, label: formatRole(role) }))]}
             value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value)}
-          >
-            <option value="">All</option>
-            {roles.map((role) => (
-              <option key={role} value={role}>{formatRole(role)}</option>
-            ))}
-          </select>
+            onChange={setRoleFilter}
+          />
         </div>
-        <div className="sf-field sf-field--fixed">
+        <div className="filter-bar__field filter-bar__field--fixed">
           <label htmlFor="user-status-filter">Status:</label>
-          <select
+          <Dropdown
             id="user-status-filter"
+            ariaLabel="Status"
+            options={[{ value: '', label: 'All' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]}
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">All</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
+            onChange={setStatusFilter}
+          />
         </div>
       </section>
 
       {(searchQuery.trim() || roleFilter || statusFilter) && (
-        <div className="sf-active">
+        <div className="active-filters">
           {searchQuery.trim() && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Search: {searchQuery.trim()}
               <button type="button" aria-label="Remove search" onClick={() => setSearchQuery('')}>
                 ×
@@ -189,7 +192,7 @@ export default function UsersPage() {
             </span>
           )}
           {roleFilter && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Role: {formatRole(roleFilter)}
               <button type="button" aria-label={`Remove role filter ${formatRole(roleFilter)}`} onClick={() => setRoleFilter('')}>
                 ×
@@ -197,18 +200,19 @@ export default function UsersPage() {
             </span>
           )}
           {statusFilter && (
-            <span className="sf-chip">
+            <span className="active-filters__chip">
               Status: {statusFilter === 'ACTIVE' ? 'Active' : 'Inactive'}
               <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter('')}>
                 ×
               </button>
             </span>
           )}
-          <button type="button" className="sf-clear-all" onClick={clearFilters}>
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
             Clear All
           </button>
         </div>
       )}
+      <MessageSlot inline />
       {loadError ? (
         <div className="admin-users__load-error" role="alert">
           <p>{loadError}</p>
@@ -221,52 +225,23 @@ export default function UsersPage() {
           columns={columns}
           data={filteredUsers}
           keyField="_id"
-          className="admin-users__table sf-table"
+          className="admin-users__table"
         />
       )}
 
       {userToDeactivate && (
-        <div
-          className="admin-users__dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !updatingUserId) setUserToDeactivate(null);
-          }}
-        >
-          <section
-            className="admin-users__dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="deactivate-user-title"
-            aria-describedby="deactivate-user-description"
-          >
-            <div className="admin-users__dialog-icon" aria-hidden="true">!</div>
-            <p className="admin-users__dialog-eyebrow">Account Access</p>
-            <h2 id="deactivate-user-title">Deactivate this account?</h2>
-            <p id="deactivate-user-description">
-              {userToDeactivate.fullName || userToDeactivate.email} will no longer be able to access the scheduling system.
-              You can reactivate the account later.
-            </p>
-            {actionError && <p className="admin-users__dialog-error" role="alert">{actionError}</p>}
-            <div className="admin-users__dialog-actions">
-              <button
-                type="button"
-                className="admin-users__cancel"
-                onClick={() => setUserToDeactivate(null)}
-                disabled={Boolean(updatingUserId)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-users__confirm"
-                onClick={() => updateStatus(userToDeactivate, 'INACTIVE')}
-                disabled={Boolean(updatingUserId)}
-              >
-                {updatingUserId === userToDeactivate._id ? 'Deactivating…' : 'Deactivate Account'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="deactivate-user"
+          eyebrow="Account Access"
+          title="Deactivate this account?"
+          description={`${userToDeactivate.fullName || userToDeactivate.email} will no longer be able to access the scheduling system. You can reactivate the account later.`}
+          tone="danger"
+          confirmLabel={updatingUserId === userToDeactivate._id ? 'Deactivating…' : 'Deactivate Account'}
+          error={actionError}
+          busy={Boolean(updatingUserId)}
+          onCancel={() => setUserToDeactivate(null)}
+          onConfirm={() => updateStatus(userToDeactivate, 'INACTIVE')}
+        />
       )}
     </div>
   );

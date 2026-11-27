@@ -1,3 +1,5 @@
+// Requirements: 82, 123–126 — schedule activity history
+
 const mongoose = require('mongoose');
 
 const ScheduleSlotSnapshotSchema = new mongoose.Schema({
@@ -18,9 +20,7 @@ const ScheduleSnapshotSchema = new mongoose.Schema({
   slots: { type: [ScheduleSlotSnapshotSchema], default: [] },
 }, { _id: false });
 /**
- * ============================================================================
  * PURPOSE:
- * ============================================================================
  * This collection stores an audit trail of schedule changes. 
  * 
  * An entry is ONLY created automatically by the backend whenever an Advisor 
@@ -43,7 +43,6 @@ const ScheduleSnapshotSchema = new mongoose.Schema({
  *   userId: { fullName: "Jane Doe", email: "jane@guc.edu.eg", role: "COORDINATOR" },
  *   studentId: { studentId: "55-1234", user: { fullName: "John Student" } }
  * }
- * ============================================================================
  */
 
 const ScheduleActivityLogSchema = new mongoose.Schema(

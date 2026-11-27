@@ -1,0 +1,142 @@
+/* Advisor exit exam and extra hours request pages (the new-request forms). The list, the details card, the tables, the
+   filter bar and the buttons all come from the shared styles (filter-bar, table, account card, slot-request buttons). */
+
+/* The submit button of a new request, at the bottom right of its card, under the form. */
+.adv-request__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 24px 24px;
+}
+
+.adv-request__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adv-request__section + .adv-request__section {
+  margin-top: 24px;
+}
+
+.adv-request__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adv-request__head h4 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.adv-request__head span {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adv-request__head span.is-full {
+  color: #93000a;
+}
+
+/* Labelled controls side by side. */
+.adv-request__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.adv-request__field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.adv-request__field label {
+  height: 18px;
+  margin: 0 0 6px;
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 18px;
+}
+
+/* The same look as the controls of the shared filter bar: 40px, 6px corners, 1px outline. */
+.adv-request__control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.adv-request__control:focus {
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+.adv-request__control:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+textarea.adv-request__control {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.adv-request__control::placeholder {
+  color: #7c7767;
+}
+
+/* Icons in a table row are always visible. */
+.adv-request__row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+/* Row icons that start at the left edge of the Actions column, under its left aligned header. */
+.adv-request__row-actions.adv-request__row-actions--start {
+  justify-content: flex-start;
+}
+
+/* A long list of courses scrolls inside its own box. */
+.adv-request__scroll {
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 8px;
+}
+
+/* The table above a scrolling list reserves the same scrollbar space, so the columns of the two tables line up. */
+.adv-request__scroll.adv-request__scroll--static {
+  max-height: none;
+  overflow-y: hidden;
+}
+
+@media (max-width: 700px) {
+  .adv-request__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adv-request__actions {
+    padding: 0 16px 16px;
+  }
+}

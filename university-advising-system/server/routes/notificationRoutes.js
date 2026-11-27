@@ -1,3 +1,5 @@
+// Requirements: 5 — in-app notifications
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/notificationController');

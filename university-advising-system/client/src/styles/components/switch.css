@@ -1,0 +1,49 @@
+/*
+ * Switch: a two-state toggle (published / draft, active / inactive).
+ *   <button type="button" role="switch" aria-checked="true" class="switch is-on"><span class="switch__knob"/></button>
+ * On = light green track with the status green outline (same as the Users page toggle); the knob stays white.
+ */
+
+.switch {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 24px;
+  flex: 0 0 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 9999px;
+  background: var(--color-divider-warm);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.switch.is-on {
+  border-color: var(--color-status-active);
+  background: var(--color-toggle-on);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 150ms ease;
+}
+
+.switch.is-on .switch__knob {
+  transform: translateX(20px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

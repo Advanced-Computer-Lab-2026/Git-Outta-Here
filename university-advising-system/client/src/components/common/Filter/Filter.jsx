@@ -1,18 +1,14 @@
 import React from 'react';
+import Dropdown from '../Dropdown/Dropdown';
+import '../../../styles/components/select-filter.css';
 
-export default function Filter({ options = [], selected, onChange, label = 'Filter', className = '' }) {
+// A labelled dropdown for a filter bar. Same props as before (options, selected, onChange(value), label, className);
+// the list is the shared Dropdown, so it looks the same as every other dropdown of the app.
+export default function Filter({ options = [], selected, onChange, label = 'Filter', className = '', noun = 'options' }) {
   return (
-    <div className={className} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-      {label && <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{label}:</span>}
-      <select
-        value={selected}
-        onChange={(e) => onChange(e.target.value)}
-        style={{ padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff' }}
-      >
-        {options.map(opt => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
-      </select>
+    <div className={`select-filter ${className}`.trim()}>
+      {label && <span className="select-filter__label">{label}:</span>}
+      <Dropdown options={options} value={selected} onChange={onChange} ariaLabel={label || undefined} noun={noun} />
     </div>
   );
 }

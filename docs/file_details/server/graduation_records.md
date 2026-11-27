@@ -12,9 +12,9 @@ Handles student-specific academic records and transcript generation.
 - `GET /transcript/:studentIdentifier/:academicYear/pdf` $\rightarrow$ `studentController.downloadStudentTranscriptPDF` (Streams a PDF transcript).
 - `GET /filter` $\rightarrow$ `studentController.filter` (Advanced student search by major, semester, advisor, etc.).
 - `GET /search` $\rightarrow$ `studentController.search` (Search by student ID, name, or email).
-- `GET /:id` $\rightarrow$ `studentController.getById` (Fetches detailed student profile including advisor history).
+- `GET /:id` → `studentController.getById` (COORDINATOR, ADMINISTRATOR: detailed student profile including advisor history).
+- `GET /advising-details/:id` → `studentController.getAdvisingDetails` (ADVISOR, COORDINATOR, ADMINISTRATOR: allowance, schedule status, bachelor-project eligibility).
 - `PATCH /:id/advisor` $\rightarrow$ `studentController.assignAdvisor` (Coordinator only: assigns an advisor to a student).
-- **Generic CRUD**: `GET /`, `POST /`, `PUT /:id`, `DELETE /:id`.
 
 #### `advisorRoutes.js` (Student-related endpoints)
 Provides advisor-specific views of student data.
@@ -24,11 +24,12 @@ Provides advisor-specific views of student data.
 - `GET /advising-students/:id` $\rightarrow$ `advisorController.getAdvisingStudentDetails`.
 - `GET /scheduling-preferences/:studentIdentifier` $\rightarrow$ `advisorController.getStudentSchedulingPreferences` (Fetches latest submitted preference record).
 - `GET /mandatory-candidates/:studentIdentifier` $\rightarrow$ `advisorController.getMandatoryCourseCandidates` (Identifies failed or unattended mandatory courses).
+- `GET /students/:studentIdentifier/profile` → `studentController.getAdvisingStudentProfile` (ADVISOR: profile of an advising student). The drafting routes are documented in `advising_workflow.md`.
 
 #### `graduationRoutes.js`, `exitExamRoutes.js`, `mandatoryCourseRoutes.js`
 Handle the specialized requests associated with graduation.
-- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit, draft plans and `POST /:id/submit`; submitting a plan notifies every active coordinator).
-- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration; creating a request notifies every active coordinator).
+- `graduationRoutes.js` $\rightarrow$ `graduationController` (Degree audit, draft plans and `POST /:id/submit`; submitting a plan notifies every active coordinator). Create, update, delete and submit pass `graduationPlanOpen` (`400` after the `ACTIVE` term's advising deadline, Req. 16, 17).
+- `exitExamRoutes.js` $\rightarrow$ `exitExamController` (Senior exit exam registration; creating a request notifies every active coordinator). Creating passes `exitExamRequestOpen` (`400` after the `ACTIVE` term's advising deadline).
 - `mandatoryCourseRoutes.js` $\rightarrow$ `mandatoryCourseController` (Petitions to drop/replace mandatory courses). Creation is performed by `advisorController.requestMandatoryCourseRemoval`, which notifies every active coordinator.
 
 ### 2. Controllers
@@ -40,15 +41,15 @@ The primary handler for academic records and student management.
     2. Enforces authorization: Students only see their own history; Advisors/Coordinators see any `ADVISING` student.
     3. **Analysis**:
        - `completedCourses`: Fetches `AcademicRecord` where status is `COMPLETED` and grade is not `F/FF`.
-       - `currentCourses`: Fetches `AcademicRecord` where status is `CURRENT`.
+       - `currentCourses`: Fetches `AcademicRecord` where status is `CURRENT`, or the courses of the latest `ProcessedSchedule`. For a student viewer, a schedule not processed by its term's advising deadline gives no current courses (Req. 16, 17; same in `advisorController.getStudentAcademicHistory`).
        - `remainingCourses`: Finds all active courses for the student's major/faculty that are not in the `completedCourses` list.
 - `getStudentTranscriptByYear(req, res, next)`
   - **Logic**: Calls `buildTranscriptData` utility to aggregate seasonal data for the requested year.
 - `downloadStudentTranscriptPDF(req, res, next)`
-  - **Logic**: Calls `buildTranscriptData` and pipes the result to `createTranscriptPDF` for a direct PDF stream download.
+  - **Logic**: Calls `buildTranscriptData` and pipes the result to `createTranscriptPDF` for a direct PDF stream download (black, red and gold stripe across the top and the university logo at the top right of the first page, via `utils/pdfLogo.js`).
 - `assignAdvisor(req, res, next)`
   - **Logic**: 
-    1. Validates that both student and advisor are `ACTIVE`.
+    1. Validates that the student is `ACTIVE` and an `ADVISING` student and that the advisor, its user and its staff registration are `ACTIVE`.
     2. Updates `student.advisor`.
     3. Updates `student.advisorHistory` to track the transition.
     4. Creates a `ScheduleActivity` audit log entry.
@@ -63,19 +64,23 @@ The primary handler for academic records and student management.
   - **Logic**: 
     1. Identifies failed courses (status `FAILED` or grade `F/FF`) that haven't been waived via an approved `MandatoryCourseRemovalRequest`.
     2. Identifies unattended mandatory courses (required courses for the major that have never been attempted).
+    3. Attaches `removal` (the latest removal request of the course, from `advisingService.getRemovalStatusByCourse`) to every listed course, and returns `removedCourses` for the courses whose approved removal still applies (approvals with `restoredAt` set no longer count) and `failedCourseCodes`. The student and the active term are read together, and the removal history and the removed courses' details (populated on the removals) come in the same parallel batch as the records, curriculum and offerings.
 - `requestMandatoryCourseRemoval(req, res, next)`
-  - **Logic**: Resolves the advisor and student from the route identifier, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
+  - **Logic**: Resolves the advisor and student from the route identifier, checks the reason with `advisingService.validateRemovalReason`, refuses with `409` when the course already has a `PENDING` request or an approved removal that still applies, creates a `PENDING` `MandatoryCourseRemovalRequest`, then sends `MANDATORY_REMOVAL / SUBMITTED` to every active coordinator (Req. 120).
   - **Returns**: `200 OK` with the created request.
 
-#### `graduationController.js` (Req. 120)
-- `submitPlan(req, res, next)`: validates that every remaining course is assigned or covered by an approved exit exam, sets the plan to `SUBMITTED`, saves it, then sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+#### `graduationController.js` (Req. 103-107, 110-114, 120)
+Contract: [`docs/api/graduation.md`](../../api/graduation.md).
+- `createDraftPlan`, `updateDraftPlan` (Req. 103, 104): run `validatePlannedTerms` (valid and non-past Winter/Spring/Summer terms, a published offering of each course in its term via `publishedCoursesByTerm`, offering season, prerequisites in an earlier planned term, per-term credits within `getCreditLimit` = semester allowance + approved extra hours, at most 34) and store the plan as a private `DRAFT`.
+- `deleteDraftPlan`, `updateDraftPlan`, `submitPlan` (Req. 104, 105, 107): only the creating advisor (`isCreatingAdvisor`; others get `404`) and only a draft. `submitPlan` always checks that every remaining core course (not passed, and not a current course of the student's latest processed schedule, read by `currentCourseCodes`) is assigned or covered by an approved exit-exam request, sets `SUBMITTED` and sends `GRADUATION_PLAN / SUBMITTED` to every active coordinator.
+- `decidePlan` (Req. 113): coordinator decision with a required note (at most 1000 characters); `ACCEPTED` publishes the plan to the student, `REJECTED` returns it to its advisor as a private draft; the decision is kept in `decisionHistory`; the student is notified.
+- `getRejectedRecords` / `getRejectedRecord`: a rejection also saves a frozen `snapshot` of the submitted plan inside its `decisionHistory` entry; these Coordinator-only endpoints turn each `REJECTED` entry into a read-only record (`<planId>-r<index>`) shaped like a plan, so the Coordinator keeps a record of what was rejected while the plan itself stays the advisor's private draft.
+- `getAll`, `getSubmitted`, `getById`, `getMyPlan` (Req. 106, 110-112, 114): visibility, filters and search through `graduationPlanQueryService.js` (`buildListFilter`, `findPlans`, `countByStatus`, `denyPlanAccess`).
 
-#### `exitExamController.js` (Req. 120)
-- `createExitExamRequest(req, res, next)`: creates a `PENDING` exit-exam request, then sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
-
-### 3. Services
-#### `graduationService.js`
-Contains the business rules for calculating graduation progress and degree audits.
+#### `exitExamController.js` (Req. 108, 109, 115, 120)
+- `createExitExamRequest`: only for a student with exactly one failed course and only for that course; creates a `PENDING` request and sends `EXIT_EXAM / SUBMITTED` to every active coordinator.
+- `updateExitExamDecision`: coordinator decision; only a `PENDING` request; notifies the student.
+- `getAllExitExamRequests` (advisors see their own), `getMyExitExamRequests` (student).
 
 ### 4. Models
 - **`Student.js`**: The student profile.
@@ -87,9 +92,8 @@ Contains the business rules for calculating graduation progress and degree audit
 - **`MandatoryCourseRemovalRequest.js`**: Petitions for course waivers.
 
 ### 5. Utils
-- **`transcriptHelper.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
-- **`transcriptPDF.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data.
-- **`pdfGenerator.js`**: General utility for creating PDF documents (receipts, etc.).
+- **`transcriptData.js`**: (`buildTranscriptData`) aggregates academic records into seasonal buckets for the transcript view.
+- **`transcriptPdf.js`**: (`createTranscriptPDF`) uses a PDF library to render the aggregated transcript data. Every GPA in the PDF (cumulative, term/year and the per-term footer) goes through its `formatGpa`: at least one decimal (4 and 4.00 show as 4.0, 3.7 as 3.7) and a second decimal only when it is not zero (1.92).
 
 ## Functionality Summary
 This system handles a complex academic record-keeping process:

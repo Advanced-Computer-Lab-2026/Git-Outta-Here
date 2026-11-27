@@ -1,0 +1,10 @@
+/* ── CoursesPage: styles moved out of inline style props ── */
+
+.administrator-courses-page__div-1 {
+  white-space: pre-line;
+}
+
+.administrator-courses-page__div-2 {
+  margin-top: 16px;
+  justify-content: flex-start;
+}

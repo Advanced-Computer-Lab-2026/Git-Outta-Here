@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../components/common/Modal/Modal';
 import { offeringService } from '../../services/offeringService';
@@ -6,14 +7,11 @@ import { courseService } from '../../services/courseService';
 import '../../pages/administrator/adminCourses.css';
 import '../../pages/administrator/adminOfferings.css';
 
+import './OfferingFormModal.css';
 // Default list of staff/instructors in the system
 const DEFAULT_INSTRUCTORS = [
   'Dr. Ahmed Hassan',
   'Dr. Laila Mostafa',
-  'Dr. Ahmed',
-  'Dr. Sara',
-  'Dr. Mohamed',
-  'Dr. Khaled',
   'Prof. Albus Dumbledore',
   'Prof. Minerva McGonagall',
   'Prof. Severus Snape',
@@ -24,107 +22,32 @@ const DEFAULT_INSTRUCTORS = [
   'Dr. Nourhan Ahmed'
 ];
 
+// The course picker: the shared Dropdown with the search box, the count of courses in the catalogue and Clear selection.
 function CourseSingleSelect({ options = [], selectedCourse, onChange, disabled }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const dropdownRef = useRef(null);
-
-  // Sort all catalogue courses alphabetically by courseCode
-  const sortedOptions = useMemo(() => {
+  // All catalogue courses, alphabetically by course code.
+  const items = useMemo(() => {
     const list = Array.isArray(options) ? [...options] : [];
-    return list.sort((a, b) => {
-      const codeA = String(a.courseCode || a.code || '').trim();
-      const codeB = String(b.courseCode || b.code || '').trim();
-      return codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: 'base' });
-    });
+    return list
+      .sort((a, b) => String(a.courseCode || a.code || '').trim().localeCompare(String(b.courseCode || b.code || '').trim(), undefined, { numeric: true, sensitivity: 'base' }))
+      .map((course) => {
+        const code = course.courseCode || course.code;
+        const name = course.courseName || course.name;
+        return { value: String(course._id || course.id), label: `${code ? `${code} — ` : ''}${name || ''}` };
+      });
   }, [options]);
 
-  const filteredOptions = sortedOptions.filter((course) => {
-    const query = searchTerm.trim().toLowerCase();
-    return !query
-      || `${course.courseCode || course.code || ''} ${course.courseName || course.name || ''}`
-        .toLowerCase()
-        .includes(query);
-  });
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
-    <div className="admin-offerings__course-select" ref={dropdownRef}>
-      <button
-        type="button"
-        className="admin-offerings__dropdown-trigger"
-        aria-expanded={isOpen}
-        disabled={disabled}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        <span>
-          {selectedCourse
-            ? `${selectedCourse.courseCode || selectedCourse.code || ''} — ${selectedCourse.courseName || selectedCourse.name || ''}`
-            : 'Select a course from catalogue'}
-        </span>
-      </button>
-      {isOpen && (
-        <div className="admin-offerings__course-select-menu">
-          <input
-            type="search"
-            aria-label="Search courses"
-            placeholder="Search courses by code or name…"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            autoFocus
-          />
-          <div style={{ padding: '6px 12px', fontSize: '12px', color: '#737373', borderBottom: '1px solid #f0efeb', background: '#faf9f5' }}>
-            {sortedOptions.length} courses in catalogue{searchTerm.trim() ? ` (${filteredOptions.length} matching)` : ''}
-          </div>
-          {selectedCourse && (
-            <button
-              type="button"
-              className="admin-offerings__course-select-clear"
-              onClick={() => {
-                onChange('');
-                setIsOpen(false);
-                setSearchTerm('');
-              }}
-            >
-              Clear selection
-            </button>
-          )}
-          <div className="admin-offerings__course-select-options">
-            {filteredOptions.map((course) => {
-              const id = course._id || course.id;
-              const code = course.courseCode || course.code;
-              const name = course.courseName || course.name;
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  className={String(id) === String(selectedCourse?._id || selectedCourse?.id) ? 'is-selected' : ''}
-                  onClick={() => {
-                    onChange(id);
-                    setIsOpen(false);
-                    setSearchTerm('');
-                  }}
-                >
-                  <strong>{code ? `${code} — ` : ''}{name}</strong>
-                </button>
-              );
-            })}
-            {filteredOptions.length === 0 && (
-              <p style={{ padding: '12px', margin: 0, color: '#737373', fontSize: '13px' }}>
-                No courses found matching &quot;{searchTerm}&quot;.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <Dropdown
+      id="offering-course-select"
+      options={items}
+      value={selectedCourse ? String(selectedCourse._id || selectedCourse.id) : ''}
+      onChange={onChange}
+      placeholder="Select a course from catalogue"
+      noun="courses in catalogue"
+      searchable
+      clearable
+      disabled={disabled}
+    />
   );
 }
 
@@ -164,6 +87,7 @@ export default function OfferingFormModal({
   terms = [],
   currentTerm = null,
   instructorsList = [],
+  excludedInstructorNames = [], // lower-case names without titles (administrators and coordinators)
   isEditing: isEditingProp
 }) {
   const navigate = useNavigate();
@@ -378,11 +302,16 @@ export default function OfferingFormModal({
 
   if (!isOpen) return null;
 
+  const stripTitle = (name) => String(name || '').replace(/^(dr|prof|eng|ms|mr|mrs)\.?\s+/i, '').trim().toLowerCase();
+  const selectedInstructors = formData.instructors || [];
+  // Administrators and coordinators never teach: they are not offered, unless the offering already has them.
   const allInstructors = Array.from(new Set([
     ...instructorsList,
     ...DEFAULT_INSTRUCTORS,
-    ...(formData.instructors || [])
-  ])).filter(Boolean);
+    ...selectedInstructors,
+  ]))
+    .filter(Boolean)
+    .filter((name) => selectedInstructors.includes(name) || !excludedInstructorNames.includes(stripTitle(name)));
 
   const filteredInstructors = allInstructors.filter((opt) =>
     opt.toLowerCase().includes(instructorSearch.toLowerCase().trim())
@@ -391,30 +320,31 @@ export default function OfferingFormModal({
   const formContent = (
     <form className="admin-courses__form" onSubmit={handleSubmit} noValidate>
       <div
-        className="admin-courses__form-grid"
-        style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+        className="admin-courses__form-grid offering-form-modal__div-2"
+        
       >
-        <label className="admin-courses__field" htmlFor="offering-term-select">
-          <span>Academic Term <span style={{ color: '#ef4444' }}>*</span></span>
-          <select
+        <div className="admin-courses__field">
+          <span id="offering-term-label">Academic Term</span>
+          <Dropdown
             id="offering-term-select"
-            value={formData.termId || formData.term || currentTermId}
-            onChange={(e) => handleTermChange(e.target.value)}
+            ariaLabel="Academic Term"
+            options={[
+              ...terms.map((t) => ({
+                value: String(t._id || t.id),
+                label: `${t.name}${t.status === 'ACTIVE' ? ' (Active)' : t.status === 'UPCOMING' ? ' (Upcoming)' : ''}`,
+              })),
+              ...(isEditing && typeof initialData?.term === 'object' && initialData.term?._id && !terms.some((t) => String(t._id || t.id) === String(initialData.term._id))
+                ? [{ value: String(initialData.term._id), label: initialData.term.name }]
+                : []),
+            ]}
+            value={String(formData.termId || formData.term || currentTermId || '')}
+            onChange={handleTermChange}
             disabled={isEditing}
-          >
-            {terms.map((t) => (
-              <option key={t._id || t.id} value={t._id || t.id}>
-                {t.name} {t.status === 'ACTIVE' ? '(Active)' : t.status === 'UPCOMING' ? '(Upcoming)' : ''}
-              </option>
-            ))}
-            {isEditing && typeof initialData?.term === 'object' && initialData.term?._id && !terms.some(t => String(t._id || t.id) === String(initialData.term._id)) && (
-              <option value={initialData.term._id}>{initialData.term.name}</option>
-            )}
-          </select>
-        </label>
+          />
+        </div>
 
         <div className="admin-courses__field">
-          <span id="offering-course-label">Course <span style={{ color: '#ef4444' }}>*</span></span>
+          <span id="offering-course-label">Course</span>
           {isEditing ? (
             <input
               type="text"
@@ -422,7 +352,7 @@ export default function OfferingFormModal({
               value={selectedCourse ? `${selectedCourse.courseCode || selectedCourse.code || ''} — ${selectedCourse.courseName || selectedCourse.name || ''}` : 'Loading course…'}
               disabled
               readOnly
-              style={{ backgroundColor: '#f8fafc', color: '#171717', cursor: 'not-allowed' }}
+              className="offering-form-modal__input-1"
             />
           ) : (
             <CourseSingleSelect
@@ -435,14 +365,14 @@ export default function OfferingFormModal({
       </div>
 
       {!isEditing && existingOffering && (
-        <div className="admin-courses__notice is-error" style={{ marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} role="alert">
+        <div className="admin-courses__notice is-error offering-form-modal__div-3"  role="alert">
           <div>
             <strong>Notice:</strong> {selectedCourse?.courseCode || 'This course'} is already offered in {resolvedTerm?.name || 'this term'}. Duplicate offerings are not allowed.
           </div>
           <button
             type="button"
-            className="admin-courses__small-button"
-            style={{ borderColor: '#ef4444', color: '#b91c1c', background: '#fff' }}
+            className="btn btn--primary admin-courses__small-button offering-form-modal__button-1"
+            
             onClick={() => {
               if (onClose) onClose();
               navigate(`/admin/offerings/${existingOffering._id || existingOffering.id}`);
@@ -453,18 +383,8 @@ export default function OfferingFormModal({
         </div>
       )}
 
-      <section className="admin-courses__section admin-courses__prerequisites-section" style={{ marginTop: '24px' }}>
-        <div className="admin-courses__section-header">
-          <div>
-            <h3>Instructors</h3>
-            <span className="admin-courses__section-hint">
-              Select one or more instructors to assign to this course offering.
-            </span>
-          </div>
-          <span className="admin-courses__prereq-counter-text">
-            {formData.instructors?.length || 0} selected
-          </span>
-        </div>
+      <section className="admin-courses__section admin-courses__prerequisites-section offering-form-modal__section-1">
+        <span className="offering-form-modal__label" id="offering-instructors-label">Instructor(s)</span>
 
         <div className="admin-courses__prereq-search-row">
           <input
@@ -481,11 +401,35 @@ export default function OfferingFormModal({
               className="admin-courses__search-clear"
               onClick={() => setInstructorSearch('')}
               aria-label="Clear search"
+              title="Clear search"
             >
               ×
             </button>
           )}
         </div>
+
+        {(formData.instructors || []).length > 0 && (
+          <div className="active-filters offering-form-modal__chips" aria-label="Selected instructors">
+            {(formData.instructors || []).map((inst) => (
+              <span key={inst} className="active-filters__chip">
+                {inst}
+                <button
+                  type="button"
+                  aria-label={`Remove ${inst}`}
+                  onClick={() => {
+                    setFormError('');
+                    setFormData((prev) => ({
+                      ...prev,
+                      instructors: (prev.instructors || []).filter((name) => name !== inst),
+                    }));
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="admin-courses__prereq-table">
           {filteredInstructors.map((inst) => {
@@ -516,11 +460,11 @@ export default function OfferingFormModal({
           {filteredInstructors.length === 0 && (
             <div className="admin-courses__prereq-empty">
               {instructorSearch.trim() ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+                <div className="offering-form-modal__div-4">
                   <span>No matching instructors found.</span>
                   <button
                     type="button"
-                    className="admin-courses__small-button"
+                    className="btn btn--primary admin-courses__small-button"
                     onClick={() => {
                       const trimmed = instructorSearch.trim();
                       if (trimmed && !formData.instructors?.includes(trimmed)) {
@@ -545,7 +489,7 @@ export default function OfferingFormModal({
       </section>
 
       {formError && (
-        <div className="admin-courses__form-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
+        <div className="admin-courses__form-error offering-form-modal__div-5" role="alert">
           {formError}
         </div>
       )}
@@ -553,14 +497,14 @@ export default function OfferingFormModal({
       <div className="admin-courses__modal-actions">
         <button
           type="button"
-          className="admin-courses__secondary"
+          className="btn btn--secondary admin-courses__secondary"
           onClick={onClose}
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="admin-courses__submit"
+          className="btn btn--accent admin-courses__submit"
           disabled={checkingExisting}
         >
           {isEditing ? 'Save Changes' : 'Create Offering'}

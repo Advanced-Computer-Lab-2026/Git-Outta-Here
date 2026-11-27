@@ -1,14 +1,7 @@
-// const mongoose = require('mongoose');
+// Requirements: 83–88, 95, 96 — extra credit hours requests
 
-// // Overload credit hour petition with coordinator approval status
-// const ExtraHoursRequestSchema = new mongoose.Schema({
-//   name: { type: String, trim: true },
-//   status: { type: String, default: 'ACTIVE' },
-//   metadata: { type: mongoose.Schema.Types.Mixed },
-// }, { timestamps: true });
-
-// module.exports = mongoose.model('ExtraHoursRequest', ExtraHoursRequestSchema);
 const mongoose = require('mongoose');
+const { SETTLEMENT_STATUSES } = require('../constants/statuses');
 
 const RequestedCourseSchema = new mongoose.Schema({
   course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
@@ -73,8 +66,14 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   settlementStatus: {
     type: String,
-    enum: ['UNSETTLED', 'AWAITING_PAYMENT', 'PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'],
-    default: 'UNSETTLED'
+    enum: [...SETTLEMENT_STATUSES, null],
+    default: null
+  },
+  // Req. 60 — raised automatically for the courses taken with the bachelor project (they are extra hours);
+  // kept in step with the draft by advisingService.syncBachelorExtraHours.
+  bachelorCourses: {
+    type: Boolean,
+    default: false
   },
   isApplied: {
     type: Boolean,

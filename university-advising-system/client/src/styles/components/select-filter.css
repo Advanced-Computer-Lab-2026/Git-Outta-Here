@@ -1,0 +1,12 @@
+/* Label of the labelled dropdown rendered by components/common/Filter/Filter.jsx (the list itself is styles/components/dropdown.css). */
+
+.select-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.select-filter__label {
+  color: #64748b;
+  font-size: 0.85rem;
+}

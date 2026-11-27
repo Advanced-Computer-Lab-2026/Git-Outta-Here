@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import activitylogService from '../../../services/activitylogService';
-import '../../../pages/administrator/adminUsers.css';
-import '../ProfileView/ProfileView.css';
-import './scheduleActivityHistory.css';
+import ScheduleGrid from '../../schedule/ScheduleGrid';
+import { EVENT_LABELS, formatDateTime } from './activityFormat';
+import '../ProfileView/AccountProfileView.css';
+import '../../schedule/adminSchedule.css';
+import './scheduleActivityDetails.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const DEFAULT_PERIODS = [
@@ -14,47 +16,33 @@ const DEFAULT_PERIODS = [
   { start: '15:45', end: '17:15' },
 ];
 
-const formatDate = (value) => {
+
+const capitalize = (value) => {
   if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+  return `${value.charAt(0).toUpperCase()}${value.slice(1).toLowerCase()}`;
 };
 
-const formatRole = (role) => {
-  if (!role) return '—';
-  return `${role.charAt(0).toUpperCase()}${role.slice(1).toLowerCase()}`;
+const getInitials = (name) => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 };
 
-const formatAction = (action) => (action === 'PROCESSED' ? 'Processed' : 'Reopened');
-
-const formatComponent = (component) => {
-  if (!component) return '—';
-  return `${component.charAt(0).toUpperCase()}${component.slice(1).toLowerCase()}`;
-};
-
-function ActionStatus({ action }) {
-  const isProcessed = action === 'PROCESSED';
-  return (
-    <span className={`admin-users__status${isProcessed ? ' is-active' : ' is-inactive'}`}>
-      <span aria-hidden="true" />
-      {formatAction(action)}
-    </span>
-  );
-}
-
-function getTimeValue(time) {
+const getTimeValue = (time) => {
   if (!/^\d{1,2}:\d{2}$/.test(String(time || ''))) return Number.MAX_SAFE_INTEGER;
-  const [hours, minutes] = String(time || '').split(':').map(Number);
+  const [hours, minutes] = String(time).split(':').map(Number);
   return hours * 60 + minutes;
-}
+};
 
+// The weekly calendar as it was when the action happened. Same look as the student details schedule.
 function ScheduleCalendar({ slots }) {
   const periods = [...DEFAULT_PERIODS];
-  const seenPeriods = new Set(periods.map(({ start, end }) => `${start}-${end}`));
+  const seen = new Set(periods.map(({ start, end }) => `${start}-${end}`));
   slots.forEach(({ startTime, endTime }) => {
     const key = `${startTime || ''}-${endTime || ''}`;
-    if (!seenPeriods.has(key)) {
-      seenPeriods.add(key);
+    if (!seen.has(key)) {
+      seen.add(key);
       periods.push({ start: startTime || '', end: endTime || '' });
     }
   });
@@ -66,90 +54,17 @@ function ScheduleCalendar({ slots }) {
   ];
 
   return (
-    <div>
-      <div className="admin-activity-details__calendar-scroll">
-        <table className="admin-activity-details__calendar">
-          <thead>
-            <tr>
-              <th className="admin-activity-details__day">Day</th>
-              {periods.map((period) => (
-                <th key={`${period.start}-${period.end}`}>
-                  {period.start && period.end ? `${period.start} – ${period.end}` : 'Time unavailable'}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => {
-              const occupied = periods
-                .map((period, index) => slots.some((slot) =>
-                  slot.day === day
-                  && slot.startTime === period.start
-                  && slot.endTime === period.end
-                ) ? index : -1)
-                .filter((index) => index >= 0);
-              const lastOccupied = occupied.length ? occupied[occupied.length - 1] : -1;
-              const hasSlots = occupied.length > 0;
-
-              return (
-                <tr key={day}>
-                  <th scope="row" className="admin-activity-details__day">{day}</th>
-                  {!hasSlots ? (
-                    <td className="is-day-off" colSpan={periods.length}>
-                      <span className="admin-activity-details__day-off-label">Free</span>
-                    </td>
-                  ) : (
-                    periods.map((period, index) => {
-                      const periodSlots = slots.filter((slot) =>
-                        slot.day === day
-                        && slot.startTime === period.start
-                        && slot.endTime === period.end
-                      );
-                      const isGap = periodSlots.length === 0 && index < lastOccupied;
-                      return (
-                        <td
-                          key={`${period.start}-${period.end}`}
-                          className={periodSlots.length ? 'is-booked' : isGap ? 'is-gap' : ''}
-                        >
-                          {periodSlots.length ? (
-                            periodSlots.map((slot, slotIndex) => (
-                              <div
-                                className="admin-activity-details__slot"
-                                key={`${slot.courseCode || 'slot'}-${slot.groupNumber || ''}-${slotIndex}`}
-                              >
-                                <strong>{slot.courseCode || '—'}</strong>
-                                <span>{formatComponent(slot.componentType)}</span>
-                                {slot.groupNumber && <span>Group {slot.groupNumber}</span>}
-                                {slot.room && <span>{slot.room}</span>}
-                                {slot.instructor && <span>{slot.instructor}</span>}
-                              </div>
-                            ))
-                          ) : null}
-                        </td>
-                      );
-                    })
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="admin-activity-details__calendar-legend">
-        Yellow cells = classes · darker yellow = free gap · white = day off
-      </p>
-    </div>
+    <ScheduleGrid
+      slots={slots}
+      periods={periods}
+      days={days}
+      ariaLabel="Schedule at this version"
+      showGroup
+    />
   );
 }
 
-function getInitials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return parts.length === 1
-    ? parts[0].charAt(0).toUpperCase()
-    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
-}
-
+// Req. 123 - one processing or reopening entry: who did it, when, and the schedule version it produced.
 export default function ScheduleActivityDetails() {
   const { activityId } = useParams();
   const [activity, setActivity] = useState(null);
@@ -158,66 +73,49 @@ export default function ScheduleActivityDetails() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    let currentRequest = true;
-    const loadActivity = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const response = await activitylogService.getById(activityId);
-        if (!response.data?._id) {
-          throw new Error('The activity history response was invalid.');
-        }
-        if (currentRequest) setActivity(response.data);
-      } catch (requestError) {
-        if (currentRequest) {
+    let isCurrent = true;
+    setLoading(true);
+    setError('');
+    activitylogService.getById(activityId)
+      .then((response) => {
+        if (!response.data?._id) throw new Error('The activity history response was invalid.');
+        if (isCurrent) setActivity(response.data);
+      })
+      .catch((requestError) => {
+        if (isCurrent) {
           setError(
             requestError.response?.data?.message
-            || requestError.message
-            || 'Could not load activity history details.'
+              || requestError.message
+              || 'Could not load activity history details.'
           );
         }
-      } finally {
-        if (currentRequest) setLoading(false);
-      }
-    };
-
-    loadActivity();
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
     return () => {
-      currentRequest = false;
+      isCurrent = false;
     };
   }, [activityId, reloadKey]);
 
-  const pageHeading = (
-    <header className="profile-page__heading">
-      <div className="profile-page__heading-row">
-        <div className="profile-page__heading-copy">
-          <p className="profile-page__eyebrow">Overview</p>
-          <h2 className="profile-page__title">Schedule History Details</h2>
-        </div>
-      </div>
-    </header>
-  );
-
   if (loading) {
     return (
-      <div className="profile-page admin-activity-details">
-        {pageHeading}
-        <div className="admin-users__loading">Loading activity details…</div>
-      </div>
+      <section className="acct-page">
+        <div className="acct-skeleton activity-details__skeleton" aria-busy="true" />
+      </section>
     );
   }
 
   if (error || !activity) {
     return (
-      <div className="profile-page admin-activity-details">
-        {pageHeading}
-        <div className="admin-activity-history__error" role="alert">
-          {error || 'Activity history record not found.'}
+      <section className="acct-page">
+        <div className="acct-error activity-details__error" role="alert">
+          <p>{error || 'Activity history record not found.'}</p>
+          <button type="button" className="btn btn--primary" onClick={() => setReloadKey((key) => key + 1)}>
+            Try Again
+          </button>
         </div>
-        <button type="button" className="admin-users__clear" onClick={() => setReloadKey((key) => key + 1)}>
-          Try Again
-        </button>
-      </div>
+      </section>
     );
   }
 
@@ -226,82 +124,82 @@ export default function ScheduleActivityDetails() {
   const staff = activity.userId || {};
   const snapshot = activity.scheduleSnapshot;
   const slots = Array.isArray(snapshot?.slots) ? snapshot.slots : [];
+  const isProcessed = activity.action === 'PROCESSED';
 
-  const detailItems = [
+  const fields = [
     { label: 'Student ID', value: student.studentId },
-    { label: 'Staff Member', value: staff.fullName },
-    { label: 'Staff Email', value: staff.email },
-    { label: 'Role', value: formatRole(staff.role) },
-    { label: 'Schedule Version', value: activity.scheduleVersion },
-    { label: 'Action Date', value: formatDate(activity.actionDate) },
+    { label: 'Schedule version', value: activity.scheduleVersion != null ? `Version ${activity.scheduleVersion}` : null },
+    { label: 'Date', value: formatDateTime(activity.actionDate) },
+    { label: 'Performed by', value: staff.fullName },
+    { label: 'Staff email', value: staff.email },
+    { label: 'Role', value: staff.role ? capitalize(staff.role) : null },
   ];
 
+  const scheduleTitle = [
+    snapshot?.studyGroup != null ? `Group ${snapshot.studyGroup}` : null,
+    snapshot?.term || null,
+  ].filter(Boolean).join(' · ');
+
   return (
-    <div className="profile-page admin-activity-details">
-      {pageHeading}
-      <article className="profile-dossier">
-        <div className="profile-dossier__stripe" aria-hidden="true" />
-        <div className="profile-dossier__header">
-          <div className="profile-dossier__identity">
-            <div className="profile-dossier__avatar" aria-hidden="true">
-              {getInitials(studentUser.fullName)}
+    <section className="acct-page">
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__avatar" aria-hidden="true">{getInitials(studentUser.fullName)}</div>
+          <div className="acct-identity__copy activity-details__identity-copy">
+            <div className="activity-details__name-row">
+              <h3 className="acct-identity__name">{studentUser.fullName || 'Unknown student'}</h3>
+              <span className={`acct-status ${isProcessed ? 'acct-status--active' : 'acct-status--danger'}`}>
+                <span className="acct-status__dot" aria-hidden="true" />
+                {EVENT_LABELS[activity.action] || activity.action}
+              </span>
             </div>
-            <div className="profile-dossier__identity-copy">
-              <h3 className="profile-dossier__name">{studentUser.fullName || 'Unknown student'}</h3>
-              <p className="profile-dossier__email">{studentUser.email || 'Student email unavailable'}</p>
-            </div>
-          </div>
-          <div className="profile-dossier__chips">
-            <ActionStatus action={activity.action} />
+            <p className="acct-identity__meta">{studentUser.email || '—'}</p>
           </div>
         </div>
-        <div className="profile-dossier__section">
-          <h4 className="profile-dossier__section-title">Activity Details</h4>
-          <dl className="profile-dossier__grid">
-            {detailItems.map(({ label, value }) => (
-              <div className="profile-dossier__field" key={label}>
-                <dt className="profile-dossier__label">{label}</dt>
-                <dd className="profile-dossier__value">{value ?? '—'}</dd>
+
+        <div className="acct-tabs" role="tablist" aria-label="Activity sections">
+          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">
+            Activity details
+          </button>
+        </div>
+
+        <div role="tabpanel" className="acct-panel">
+          <dl className="acct-grid">
+            {fields.map((field) => (
+              <div key={field.label} className="acct-field">
+                <dt className="acct-label">{field.label}</dt>
+                <dd className="acct-value">{field.value || '—'}</dd>
               </div>
             ))}
-            <div className="profile-dossier__field admin-activity-details__reason">
-              <dt className="profile-dossier__label">Reopening Reason</dt>
-              <dd className="profile-dossier__value">{activity.reopeningReason || '—'}</dd>
-            </div>
+            {!isProcessed && (
+              <div className="acct-field activity-details__reason">
+                <dt className="acct-label">Reopening reason</dt>
+                <dd className="acct-value">{activity.reopeningReason || '—'}</dd>
+              </div>
+            )}
           </dl>
         </div>
       </article>
 
-      <article className="profile-dossier">
-        <div className="profile-dossier__stripe" aria-hidden="true" />
-        <div className="profile-dossier__section">
-          <div className="admin-activity-details__schedule-heading">
-            <div>
-              <h4 className="profile-dossier__section-title">Schedule</h4>
-              <p>
-                {snapshot?.term || 'Academic term unavailable'}
-                {snapshot?.studyGroup ? ` · Study Group ${snapshot.studyGroup}` : ''}
-              </p>
-            </div>
+      <div className="admin-schedule acct-schedule">
+        <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule at this version">
+          <div className="activity-details__schedule-head">
+            <h3 className="admin-schedule__calendar-title">{scheduleTitle || 'Schedule'}</h3>
           </div>
           {snapshot?.isFallback && (
-            <p className="admin-activity-details__fallback-note">
-              This record predates saved schedule snapshots; showing the only retained schedule with this version from before the action.
+            <p className="activity-details__note">
+              This entry predates saved schedule snapshots. The schedule shown is the only one kept for this version.
             </p>
           )}
           {!snapshot ? (
-            <p className="admin-activity-details__empty">
-              No schedule snapshot is available for this history entry.
-            </p>
+            <p className="activity-details__empty">No schedule was saved for this entry.</p>
           ) : slots.length === 0 ? (
-            <p className="admin-activity-details__empty">
-              No course slots were recorded for this schedule version.
-            </p>
+            <p className="activity-details__empty">This schedule version had no course slots.</p>
           ) : (
             <ScheduleCalendar slots={slots} />
           )}
-        </div>
-      </article>
-    </div>
+        </section>
+      </div>
+    </section>
   );
 }

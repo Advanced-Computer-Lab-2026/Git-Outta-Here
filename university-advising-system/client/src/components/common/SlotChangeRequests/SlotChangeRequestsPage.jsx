@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AdminCard, PageHeading, Notice, StateBlock } from '../../administrator/ui';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import Table from '../Table/Table';
 import SlotChangeStatus from './SlotChangeStatus';
+import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
+import '../../../pages/administrator/adminUsers.css';
 import './slotChangeRequests.css';
+import { useSessionState } from '../../../hooks/useSessionState';
+import InteractiveLoadingScreen from '../LoadingScreen/InteractiveLoadingScreen';
 
-const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'];
+const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
 function formatDate(value) {
   if (!value) return '—';
@@ -56,61 +60,100 @@ export default function SlotChangeRequestsPage({
   detailsBasePath,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showLoader, setShowLoader] = useState(true);
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
   // Filters — search + status + advisor + course + submission date all
   // narrow the same request list together.
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSessionState(`${pathname}:search`, '');
   // A status in the URL (for example ?status=pending from the coordinator profile) pre-selects the filter.
   const [searchParams] = useSearchParams();
   const statusParam = searchParams.get('status') || '';
   const matchStatus = (value) => STATUSES.find((s) => s.toLowerCase() === value.toLowerCase()) || '';
-  const [status, setStatus] = useState(() => matchStatus(statusParam));
+  // A ?status= link (dashboard) wins over the saved status; without one the saved status is kept.
+  const [status, setStatus] = useSessionState(`${pathname}:status`, '', statusParam ? matchStatus(statusParam) : undefined);
   useEffect(() => {
-    setStatus(matchStatus(statusParam));
+    if (statusParam) setStatus(matchStatus(statusParam));
   }, [statusParam]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [advisor, setAdvisor] = useState('');
-  const [course, setCourse] = useState('');
-  const [date, setDate] = useState('');
+  const [advisor, setAdvisor] = useSessionState(`${pathname}:advisor`, '');
+  const [course, setCourse] = useSessionState(`${pathname}:course`, '');
+  const [date, setDate] = useSessionState(`${pathname}:date`, '');
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  // The drawer opens with the applied (possibly restored) filters ticked.
+  const [draftFilters, setDraftFilters] = useState(() => ({
+    advisor: advisor ? [advisor] : [],
+    course: course ? [course] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  }));
+
+  // The whole list is loaded once and searched and filtered here, so typing or applying a filter is instant.
+  // A silent load refreshes the list in place (no loading state), so a request submitted while the page is
+  // open shows up when the coordinator or advisor comes back to it.
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setShowLoader(true);
+      setError(null);
+    }
+    try {
+      const data = await service.getSlotChangeRequests();
+      setRequests(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err) {
+      if (!silent) setError(err.response?.data?.message || 'Could not load slot change requests.');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [service]);
 
   useEffect(() => {
-    let cancelled = false;
+    load(false);
+  }, [load, refreshKey]);
 
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const params = {};
-        if (search.trim()) params.query = search.trim();
-        if (status) params.status = status;
-        if (advisor) params.advisor = advisor;
-        if (course) params.course = course;
-        if (date) params.date = date;
-
-        const data = await service.getSlotChangeRequests(params);
-        if (!cancelled) setRequests(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.response?.data?.message || 'Could not load slot change requests.');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') load(true); };
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
     };
-
-    load();
-    return () => { cancelled = true; };
-  }, [service, search, status, advisor, course, date, refreshKey]);
+  }, [load]);
 
   const hasFilters = search || status || advisor || course || date;
+
+  const activeFilterCount = (search.trim() ? 1 : 0) + (Boolean(advisor) ? 1 : 0) + (Boolean(course) ? 1 : 0) + (Boolean(status) ? 1 : 0) + (Boolean(date) ? 1 : 0);
 
   const advisorOptions = useMemo(
     () => advisors.map((a) => ({ value: a._id, label: a.name })),
     [advisors]
   );
+
+  // Search (student ID, name or course code) and the drawer filters combine over the loaded list.
+  const visibleRequests = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    const wantedCourse = course.trim().toLocaleLowerCase();
+    const advisorName = advisorOptions.find((a) => a.value === advisor)?.label;
+    return requests.filter((request) => {
+      if (term && ![request.studentId, request.studentName, request.courseCode]
+        .some((value) => String(value || '').toLocaleLowerCase().includes(term))) return false;
+      if (status && request.status !== status) return false;
+      if (wantedCourse && String(request.courseCode || '').toLocaleLowerCase() !== wantedCourse) return false;
+      if (date && String(request.submittedAt || request.createdAt || '').slice(0, 10) !== date) return false;
+      // A list row names its advisor; the filter holds the advisor's id.
+      if (advisor && (request.advisorId ? request.advisorId !== advisor : request.advisorName !== advisorName)) return false;
+      return true;
+    });
+  }, [requests, search, status, course, date, advisor, advisorOptions]);
 
   const [loadedCourses, setLoadedCourses] = useState(courses);
 
@@ -145,17 +188,124 @@ export default function SlotChangeRequestsPage({
     setAdvisor('');
     setCourse('');
     setDate('');
+    setDraftFilters({ advisor: [], course: [], status: [], date: [] });
   };
+
+  const dateOptions = useMemo(() => {
+    const seen = new Set();
+    const options = [{ label: 'Any submission date', value: '' }];
+    (requests || []).forEach((req) => {
+      const raw = req.submittedAt || req.createdAt;
+      if (!raw) return;
+      const value = String(raw).slice(0, 10);
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        options.push({ label: formatDate(value), value });
+      }
+    });
+    return options;
+  }, [requests]);
+
+  const filterGroups = [
+    ...(showAdvisorFilter
+      ? [
+          {
+            key: 'advisor',
+            label: 'Advisor',
+            options: advisorOptions.map((a) => ({ label: a.label, value: a.value })),
+          },
+        ]
+      : []),
+    {
+      key: 'course',
+      label: 'Course',
+      options: courseOptions.map((c) => ({
+        label: c.courseName ? `${c.courseCode} - ${c.courseName}` : c.courseCode,
+        value: c.courseCode,
+      })),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      options: STATUSES.map((s) => (typeof s === 'string' ? { label: s, value: s } : { label: s.label, value: s.value })),
+    },
+    {
+      key: 'date',
+      label: 'Submission Date',
+      options: dateOptions,
+    },
+  ];
+
+  const appliedFilters = {
+    advisor: advisor ? [advisor] : [],
+    course: course ? [course] : [],
+    status: status ? [status] : [],
+    date: date ? [date] : [],
+  };
+
+  const canApplyFilters =
+    JSON.stringify([...draftFilters.advisor].sort()) !== JSON.stringify(appliedFilters.advisor.slice().sort()) ||
+    JSON.stringify([...draftFilters.course].sort()) !== JSON.stringify(appliedFilters.course.slice().sort()) ||
+    JSON.stringify([...draftFilters.status].sort()) !== JSON.stringify(appliedFilters.status.slice().sort()) ||
+    JSON.stringify([...draftFilters.date].sort()) !== JSON.stringify(appliedFilters.date.slice().sort());
+
+  const handleToggleFilters = (key, value) => {
+    // One value per group: ticking another replaces it, ticking it again clears it.
+    setDraftFilters((prev) => ({ ...prev, [key]: (prev[key] || []).includes(value) ? [] : [value] }));
+  };
+
+  const handleApplyFilters = () => {
+    const advisorValue = draftFilters.advisor?.[0];
+    const courseValue = draftFilters.course?.[0];
+    const statusValue = draftFilters.status?.[0];
+    const dateValue = draftFilters.date?.[0];
+    setAdvisor(advisorValue || '');
+    setCourse(courseValue || '');
+    setStatus(statusValue || '');
+    setDate(dateValue || '');
+    setIsFilterPanelOpen(false);
+  };
+
+  const handleCloseFilterPanel = () => {
+    setIsFilterPanelOpen(false);
+    setDraftFilters({
+      advisor: advisor ? [advisor] : [],
+      course: course ? [course] : [],
+      status: status ? [status] : [],
+      date: date ? [date] : [],
+    });
+  };
+
+  const handleClearFiltersDraft = () => setDraftFilters({ advisor: [], course: [], status: [], date: [] });
+
+  const columns = [
+    { key: 'studentName', title: 'Student' },
+    { key: 'studentId', title: 'Student ID', nowrap: true },
+    // The advisor's list holds only their own advisees, so an Advisor column would repeat their own name.
+    ...(showAdvisorFilter ? [{ key: 'advisorName', title: 'Advisor' }] : []),
+    // The component is shown too: one student can have a tutorial and a lab request for the same course.
+    { key: 'courseCode', title: 'Course', nowrap: true, render: (value, row) => (row.componentType ? `${value} · ${String(row.componentType).charAt(0).toUpperCase()}${String(row.componentType).slice(1)}` : value) },
+    { key: 'submittedAt', title: 'Submitted', nowrap: true, render: (value) => formatDate(value) },
+    { key: 'status', title: 'Status', nowrap: true, render: (value) => <SlotChangeStatus status={value} /> },
+  ];
+
+  if (showLoader) {
+    return (
+      <div className="slot-requests">
+        <InteractiveLoadingScreen
+          isReady={!loading}
+          onSkip={() => setShowLoader(false)}
+          label="Loading slot change requests…"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="slot-requests">
-      <PageHeading eyebrow="Manage Requests" title="Slot Change Requests" />
 
-      {error && <Notice variant="error">{error}</Notice>}
-
-      {/* Row 1: search + course + advisor | Row 2: status + date + clear */}
-      <AdminCard className="slot-requests__filters" aria-label="Slot change request filters">
-        <div className="slot-requests__filter-field slot-requests__filter-field--search">
+      <section className="slot-requests__filters filter-bar" aria-label="Slot change request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="slot-search">Search</label>
           <input
             id="slot-search"
@@ -166,102 +316,78 @@ export default function SlotChangeRequestsPage({
           />
         </div>
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-course">Course</label>
-          <select id="slot-course" value={course} onChange={(event) => setCourse(event.target.value)}>
-            <option value="">All Courses</option>
-            {courseOptions.map((c) => (
-              <option key={c.courseCode} value={c.courseCode}>
-                {c.courseName ? `${c.courseCode} - ${c.courseName}` : c.courseCode}
-              </option>
-            ))}
-          </select>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeFilterCount} onClick={() => { setDraftFilters(appliedFilters); setIsFilterPanelOpen(true); }} />
         </div>
+      </section>
 
-        {showAdvisorFilter && (
-          <div className="slot-requests__filter-field">
-            <label htmlFor="slot-advisor">Advisor</label>
-            <select id="slot-advisor" value={advisor} onChange={(event) => setAdvisor(event.target.value)}>
-              <option value="">All Advisors</option>
-              {advisorOptions.map((a) => (
-                <option key={a.value} value={a.value}>{a.label}</option>
-              ))}
-            </select>
-          </div>
-        )}
+      <FilterDrawer
+        isOpen={isFilterPanelOpen}
+        onClose={handleCloseFilterPanel}
+        groups={filterGroups}
+        selected={draftFilters}
+        onToggle={handleToggleFilters}
+        onApply={handleApplyFilters}
+        onClear={handleClearFiltersDraft}
+        canApply={canApplyFilters}
+      />
 
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-status">Status</label>
-          <select id="slot-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">All Statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
-
-        <div className="slot-requests__filter-field">
-          <label htmlFor="slot-date">Submission Date</label>
-          <input id="slot-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </div>
-
-        <div className="slot-requests__filter-actions">
-          <button type="button" className="slot-requests__clear" onClick={clearFilters} disabled={!hasFilters}>
-            Clear Filters
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearch('')}>×</button>
+            </span>
+          )}
+          {advisor && (
+            <span className="active-filters__chip">
+              Advisor: {advisorOptions.find((a) => a.value === advisor)?.label || advisor}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
+            </span>
+          )}
+          {course && (
+            <span className="active-filters__chip">
+              Course: {courseOptions.find((c) => c.courseCode === course)?.courseName
+                ? `${course} - ${courseOptions.find((c) => c.courseCode === course).courseName}`
+                : course}
+              <button type="button" aria-label="Remove course filter" onClick={() => setCourse('')}>×</button>
+            </span>
+          )}
+          {status && (
+            <span className="active-filters__chip">
+              Status: {STATUSES.map((s) => (typeof s === 'string' ? { label: s, value: s } : { label: s.label, value: s.value })).find((o) => o.value === status)?.label || status}
+              <button type="button" aria-label="Remove status filter" onClick={() => setStatus('')}>×</button>
+            </span>
+          )}
+          {date && (
+            <span className="active-filters__chip">
+              Date: {formatDate(date)}
+              <button type="button" aria-label="Remove date filter" onClick={() => setDate('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearFilters}>
+            Clear All
           </button>
         </div>
-      </AdminCard>
+      )}
 
-      {loading ? (
-        <StateBlock>Loading slot change requests…</StateBlock>
-      ) : requests.length === 0 ? (
-        <StateBlock as="p">
-          {hasFilters
-            ? 'No slot change request match the current filters'
-            : 'No advising student slot change requests found.'}
-        </StateBlock>
-      ) : (
-        <div className="slot-requests__table-wrap">
-          <table className="slot-requests__table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Student ID</th>
-                <th>Advisor</th>
-                <th>Course</th>
-                <th>Submitted At</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.map((request) => (
-                <tr
-                  key={request._id}
-                  className="slot-requests__row"
-                  tabIndex={0}
-                  role="link"
-                  aria-label={`Open details for ${request.studentName} ${request.courseCode} slot change request`}
-                  onClick={() => navigate(`${detailsBasePath}/${request._id}`)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      navigate(`${detailsBasePath}/${request._id}`);
-                    }
-                  }}
-                >
-                  <td data-label="Student">
-                    <span className="slot-requests__name">{request.studentName}</span>
-                  </td>
-                  <td data-label="Student ID">{request.studentId}</td>
-                  <td data-label="Advisor">{request.advisorName}</td>
-                  <td data-label="Course">{request.courseCode}</td>
-                  <td data-label="Submitted At">{formatDate(request.submittedAt)}</td>
-                  <td data-label="Status">
-                    <SlotChangeStatus status={request.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {error ? (
+        <div className="admin-users__load-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="admin-users__action" onClick={() => setRefreshKey((key) => key + 1)}>Try Again</button>
         </div>
+      ) : loading ? (
+        <div className="admin-users__loading">Loading page…</div>
+      ) : (
+        <Table
+          columns={columns}
+          data={visibleRequests}
+          keyField="_id"
+          emptyMessage={hasFilters ? 'No slot change requests match the current filters.' : 'No advising student slot change requests found.'}
+          rowTitle={(request) => `Open the ${request.courseCode} request of ${request.studentName}`}
+          onRowClick={(request) => navigate(`${detailsBasePath}/${request._id}`, { state: location.state })}
+        />
       )}
     </div>
   );

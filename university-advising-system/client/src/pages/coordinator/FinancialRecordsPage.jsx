@@ -1,10 +1,11 @@
 import React from 'react';
 
+import './FinancialRecordsPage.css';
 export default function FinancialRecordsPage() {
   return (
-    <div className="page-container" style={{ padding: '2rem' }}>
-      <h2 style={{ marginBottom: '1rem', color: '#1e3a8a', fontSize: 'var(--page-title-size, clamp(24px, 2.5vw, 30px))', lineHeight: 1.15 }}>Student Financial Balances & Surcharges</h2>
-      <p style={{ color: '#64748b' }}>Welcome to your student financial balances & surcharges view.</p>
+    <div className="page-container financial-records-page__div-1">
+      <h2 className="financial-records-page__h2-1">Student Financial Balances & Surcharges</h2>
+      <p className="financial-records-page__p-1">Welcome to your student financial balances & surcharges view.</p>
     </div>
   );
 }

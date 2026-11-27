@@ -1,0 +1,178 @@
+/*
+ * Messages: the one design for every success and error message in the app.
+ *
+ *   Messages from actions (saved, created, failed ...) appear in the message slot at the top of the page
+ *   content (AppShell), the same width as the table or card below them. Messages that belong to a page
+ *   (a list that could not load, a form that could not be saved) use the same look through <Message> or
+ *   the class aliases at the end of this file.
+ *
+ * Reference: the error on the student weekly schedule (pale red fill, red border, red text).
+ */
+
+.app-message {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  box-shadow: none;
+}
+
+.app-message--error {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.app-message--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* Warning / information: the theme's warm container with olive text, not yellow. */
+.app-message--warning {
+  border-color: var(--color-border-warm);
+  background: var(--color-primary-container);
+  color: var(--color-primary);
+}
+
+.app-message__body {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.app-message__title {
+  font-weight: 650;
+}
+
+/* Dismiss: the same 32px close button as the Filters panel. */
+.app-message__close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  margin: -6px -10px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.app-message__close:hover {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+  opacity: 1;
+}
+
+.app-message__close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Slot at the top of the page content. Sticky, so a message is never scrolled out of sight. */
+.app-message-slot {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+}
+
+/* Every message sits 24px (the section spacing) away from the table or card under it. */
+.app-message-slot:not(:empty) {
+  margin-bottom: var(--space-6);
+}
+
+/* Inline slot (above a table or card): follows the page's spacing instead of sticking to the top. */
+.app-message-slot--inline {
+  position: static;
+}
+
+.app-message-slot--inline:not(:empty) {
+  margin-bottom: 0;
+}
+
+/* Fallback for pages without the app shell (sign in, reset password): a banner over the top of the page. */
+.app-message-fallback {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 10001;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+}
+
+.app-message {
+  animation: app-message-in 160ms ease-out;
+}
+
+@keyframes app-message-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-message { animation: none; }
+}
+
+/*
+ * Aliases: banners that older pages built with their own classes take the same look.
+ * Only the colours, border, radius and shadow are set, so each page keeps its own layout.
+ */
+.admin-courses__notice.is-error,
+.admin-courses__state.is-error,
+.admin-terms__notice.is-error,
+.admin-users__notice.is-error,
+.admin-users__load-error,
+.admin-offerings__error,
+.admin-students__error,
+.admin-alert-error,
+.state-message.error-message,
+.eh-financials__state.is-error,
+.offering-state.is-error,
+.admin-student-history__state.is-error,
+.activity-history__state.is-error,
+.admin-schedule__state.is-error,
+.acct-error,
+.gp-error,
+.profile-state--error,
+.pending-work__state--error,
+.student-details__error {
+  border: 1px solid var(--color-danger-border) !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--color-danger-bg) !important;
+  color: var(--color-danger) !important;
+  box-shadow: none !important;
+}
+
+.app-message-slot:empty {
+  display: none;
+}
+
+/*
+ * Pages whose column gap is smaller than 24px: a message above their filters or table gets the
+ * difference as a bottom margin, so it is still 24px away like everywhere else.
+ * (.slot-requests uses --admin-gap, 20px; .activity-history uses 16px.)
+ */
+.slot-requests > .app-message:not(:last-child) {
+  margin-bottom: calc(var(--space-6) - var(--admin-gap, 20px));
+}
+
+.activity-history > .activity-history__state.is-error:not(:last-child) {
+  margin-bottom: calc(var(--space-6) - 16px);
+}

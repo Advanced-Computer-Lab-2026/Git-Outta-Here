@@ -75,27 +75,16 @@
 
 /* ── State palette ────────────────────────────────────────────────────────
    Two matching families, built from the same set of tones:
-   • Current  = blue  (fill #eff6ff, stroke #93c5fd, chip #dbeafe, ink #1d4ed8)
+   • Current  = green (fill #eef6f0, stroke #8fbf9f, chip #d6ebdc, ink #2c5e3f)
    • Selected = yellow counterpart of every one of those tones
    So the badges keep visibly alternating (tutorial ≠ group) in both states. */
 
-/* Current slot: blue fill, blue stroke, blue badges. */
+/* Current slot: green fill, green stroke, green badges. */
 .admin-slot-schedule__card.is-current-slot {
-  background: #eff6ff !important;
-  border-color: #93c5fd !important;
-  outline: 2px solid #93c5fd !important;
+  background: #eef6f0 !important;
+  border-color: #8fbf9f !important;
+  outline: 2px solid #8fbf9f !important;
   outline-offset: 1px;
-}
-
-.admin-slot-schedule__card.is-current-slot .admin-slot-schedule__type-badge {
-  background: #dbeafe !important;
-  color: #1d4ed8 !important;
-}
-
-.admin-slot-schedule__card.is-current-slot .admin-slot-schedule__group-badge {
-  background: #eff6ff !important;
-  border-color: #93c5fd !important;
-  color: #1d4ed8 !important;
 }
 
 /* Selectable alternatives: hover lift + affordance ring. */
@@ -117,7 +106,7 @@
   outline-offset: 3px;
 }
 
-/* Selected replacement: yellow counterpart of the current-slot blues. */
+/* Selected replacement: yellow counterpart of the current-slot greens. */
 .admin-slot-schedule__card.is-selected-slot {
   background: #fdf7e0 !important;
   border-color: #e0cb6e !important;
@@ -126,18 +115,13 @@
   box-shadow: 0 4px 14px rgba(176, 141, 30, 0.22) !important;
 }
 
-.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__type-badge {
-  background: #f6e9ae !important;
-  color: #6b5610 !important;
-}
-
-.admin-slot-schedule__card.is-selected-slot .admin-slot-schedule__group-badge {
-  background: #fdf7e0 !important;
-  border-color: #e0cb6e !important;
-  color: #6b5610 !important;
-}
-
 /* Full / timetable clash: dimmed, not clickable. */
+/* The student's read-only view: nothing reacts to the pointer. */
+.admin-slot-schedule__card.is-static {
+  pointer-events: none;
+  cursor: default;
+}
+
 .admin-slot-schedule__card.is-blocked-slot {
   opacity: 0.6;
   cursor: not-allowed;
@@ -162,9 +146,9 @@
 }
 
 .admin-slot-schedule__card.is-current-slot .slot-details__history-badge {
-  border-color: #93c5fd;
-  background: #dbeafe;
-  color: #1d4ed8;
+  border-color: #8fbf9f;
+  background: #d6ebdc;
+  color: #2c5e3f;
 }
 
 .admin-slot-schedule__card.is-selected-slot .slot-details__history-badge {

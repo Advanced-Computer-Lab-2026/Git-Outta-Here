@@ -1,0 +1,10 @@
+/* ── StudentRegisteredCourses: styles moved out of inline style props ── */
+
+.student-registered-courses__span-1 {
+  font-weight: 600;
+  color: #383838;
+}
+
+.student-registered-courses__div-1 {
+  padding-bottom: 2rem;
+}

@@ -1,3 +1,5 @@
+// Requirements: 106, 110, 111, 112, 114 — graduation plan queries
+
 /**
  * Req. 110 / 111 / 112: who may see which graduation plans, and how they are filtered and searched.
  *
@@ -114,11 +116,17 @@ async function searchClause(rawText) {
 async function resolveViewer(user) {
   const role = String(user?.role || '').toUpperCase();
   const userId = user?.id || user?._id;
-  const viewer = { role, userId, advisorIds: [] };
+  const viewer = { role, userId, advisorIds: [], advisorId: null, assignedStudentIds: [] };
   if (role === 'ADVISOR') {
     const advisor = await Advisor.findOne({ user: userId }).select('_id').lean();
     // Older records stored the user id in the advisor field, so accept both
     viewer.advisorIds = [advisor?._id, userId].filter(Boolean).map(toObjectId);
+    viewer.advisorId = advisor?._id || null;
+    // An Advisor sees the plans of the advising students currently assigned to them.
+    if (advisor) {
+      const students = await Student.find({ advisor: advisor._id }).select('_id').lean();
+      viewer.assignedStudentIds = students.map((st) => st._id);
+    }
   }
   return viewer;
 }
@@ -144,7 +152,12 @@ async function buildListFilter(user, query = {}, scope = 'submitted') {
   }
 
   const clauses = [];
-  if (viewer.role === 'ADVISOR') clauses.push({ advisor: { $in: viewer.advisorIds } });
+  if (viewer.role === 'ADVISOR') {
+    if (!viewer.advisorId) throw new QueryError('Advisor profile not found for this account.', 403);
+    // Plans of the students assigned to this advisor; a draft only when this advisor wrote it.
+    clauses.push({ student: { $in: viewer.assignedStudentIds } });
+    clauses.push({ $or: [{ status: { $ne: 'DRAFT' } }, { advisor: { $in: viewer.advisorIds } }] });
+  }
 
   if (query.advisorId) {
     if (!mongoose.isValidObjectId(query.advisorId)) throw new QueryError('Invalid advisor id.');
@@ -224,10 +237,13 @@ async function denyPlanAccess(user, plan) {
     return plan.status === 'DRAFT' ? notFound : null;
   }
   if (viewer.role === 'ADVISOR') {
-    if (viewer.advisorIds.some((id) => String(id) === planAdvisorId)) return null;
-    return plan.status === 'DRAFT'
-      ? notFound
-      : { statusCode: 403, message: 'Forbidden: You can only view graduation plans you created.' };
+    const isAuthor = viewer.advisorIds.some((id) => String(id) === planAdvisorId);
+    const planStudentId = String(plan.student?._id || plan.student);
+    const isAssigned = viewer.assignedStudentIds.some((id) => String(id) === planStudentId);
+    // Another advisor's private draft stays hidden.
+    if (plan.status === 'DRAFT' && !isAuthor) return notFound;
+    if (isAssigned) return null;
+    return { statusCode: 403, message: 'Forbidden: this plan belongs to a student who is not assigned to you.' };
   }
   if (viewer.role === 'STUDENT') {
     const student = await Student.findOne({ user: viewer.userId }).select('_id').lean();

@@ -1,3 +1,5 @@
+// Requirements: 116 — third-party calendar sync
+
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
@@ -804,12 +806,16 @@ async function syncSchedule({ userId, termId, calendarId }) {
     term: { id: term._id, name: term.name, teachingStart: term.teachingStart, teachingEnd: term.teachingEnd },
     eventCount: created.length,
     syncedAt: integration.lastSyncedAt,
-    events: created.map((event) => ({
+    // Every event was created (a failure rolls the batch back), so the descriptors are the created events,
+    // with the course name and room that the stored sync record does not keep.
+    events: events.map((event) => ({
       courseCode: event.courseCode,
+      courseName: event.courseName,
       componentType: event.componentType,
       day: event.day,
       startTime: event.startTime,
       endTime: event.endTime,
+      room: event.room,
     })),
   };
 }

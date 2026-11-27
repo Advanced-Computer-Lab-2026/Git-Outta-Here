@@ -1,12 +1,14 @@
+// Requirements: 6–9, 14, 53–56 — student list, details and transcripts
+
 const mongoose = require('mongoose');
-const Student = require("../models/Student");
-const Advisor = require("../models/Advisor");
-const ScheduleActivity = require("../models/ScheduleActivity");
-const User = require("../models/User");
-const { successResponse, errorResponse } = require("../utils/responseUtils");
+const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
+const ScheduleActivity = require('../models/ScheduleActivity');
+const User = require('../models/User');
+const { successResponse, errorResponse } = require('../utils/response');
 const AcademicRecord = require('../models/AcademicRecord');
-const { createTranscriptPDF } = require('../utils/transcriptPDF');
-const { buildTranscriptData } = require('../utils/transcriptHelper');
+const { createTranscriptPDF } = require('../utils/transcriptPdf');
+const { buildTranscriptData } = require('../utils/transcriptData');
 const advisingService = require('../services/advisingService');
 const Course = require('../models/Course');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
@@ -15,6 +17,7 @@ const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Student academic profiles and records
+// Req. 6
 exports.getAll = async (req, res, next) => {
   try {
     const students = await Student.aggregate([
@@ -86,8 +89,10 @@ exports.getAll = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -118,12 +123,13 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+// Req. 7
 exports.search = async (req, res, next) => {
   try {
     const { query } = req.query;
 
     if (!query) {
-      return errorResponse(res, 'Search query is required', 'Bad Request', 400);
+      return errorResponse(res, 'Search query is required', 400);
     }
 
     const students = await Student.aggregate([
@@ -195,8 +201,10 @@ exports.search = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -227,6 +235,23 @@ exports.search = async (req, res, next) => {
   }
 };
 
+// Req. 52 — an Advisor opens the profile of an advising student (same payload as Req. 9;
+// the coordinator/administrator route stays closed to advisors, and normal students are not shown).
+exports.getAdvisingStudentProfile = async (req, res, next) => {
+  try {
+    const identifier = req.params.studentIdentifier;
+    const query = mongoose.Types.ObjectId.isValid(identifier) ? { _id: identifier } : { studentId: identifier };
+    const student = await Student.findOne(query).select('studentType').lean();
+    if (!student) return errorResponse(res, 'Student not found', 404);
+    if (student.studentType !== 'ADVISING') return errorResponse(res, 'Only advising students are available to advisors', 403);
+    req.params.id = String(student._id);
+    return exports.getById(req, res, next);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req. 9
 exports.getById = async (req, res, next) => {
   try {
     const isObjectId = mongoose.Types.ObjectId.isValid(req.params.id);
@@ -252,7 +277,7 @@ exports.getById = async (req, res, next) => {
       });
 
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
 
     const advisorDetails = student.advisor && student.advisor.user
@@ -266,11 +291,12 @@ exports.getById = async (req, res, next) => {
     let resolvedWorkflowStatus = student.workflowStatus;
     if (student.studentType === 'NORMAL') {
       if (processedSchedule && processedSchedule.scheduleStatus === 'Processed') {
-        resolvedWorkflowStatus = 'Schedule Assigned';
+        // Keep a swap status (Swap Request Open / Completed / Withdrawn / Expired); otherwise Schedule Assigned (Req. 6).
+        resolvedWorkflowStatus = resolvedWorkflowStatus || 'Schedule Assigned';
       } else {
         resolvedWorkflowStatus = (resolvedWorkflowStatus && resolvedWorkflowStatus !== 'Schedule Assigned')
           ? resolvedWorkflowStatus
-          : 'Not Assigned';
+          : null;
       }
     } else {
       if (!resolvedWorkflowStatus) {
@@ -323,6 +349,7 @@ const parseFilterList = (raw) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+// Req. 8
 exports.filter = async (req, res, next) => {
   try {
     const query = req.query;
@@ -447,8 +474,10 @@ exports.filter = async (req, res, next) => {
                       { $eq: ['$scheduleData.scheduleStatus', 'Processed'] }
                     ]
                   },
-                  then: 'Schedule Assigned',
-                  else: { $ifNull: ['$workflowStatus', 'Not Assigned'] }
+                  // A processed normal student is "Schedule Assigned" unless a swap changed it (Swap Request Open,
+                  // Swap Completed, Swap Withdrawn, Swap Expired): those stored statuses are kept (Req. 6).
+                  then: { $ifNull: ['$workflowStatus', 'Schedule Assigned'] },
+                  else: { $ifNull: ['$workflowStatus', null] }
                 }
               },
               else: { $ifNull: ['$workflowStatus', 'Not Started'] }
@@ -502,55 +531,36 @@ exports.filter = async (req, res, next) => {
   }
 };
 
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, "Created successfully", 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, "Updated successfully");
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, "Removed successfully");
-  } catch (err) {
-    next(err);
-  }
-};
-
+// Req. 14
 exports.assignAdvisor = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { advisorId } = req.body;
 
     if (!advisorId) {
-      return errorResponse(res, 'Advisor ID is required', 'Bad Request', 400);
+      return errorResponse(res, 'Advisor ID is required', 400);
     }
     if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(advisorId)) {
-      return errorResponse(res, 'Student ID or advisor ID is invalid', 'Bad Request', 400);
+      return errorResponse(res, 'Student ID or advisor ID is invalid', 400);
     }
 
     // 1. Validation: Student exists and is active
     const student = await Student.findById(id);
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
     if (student.enrollmentStatus !== 'ACTIVE') {
-      return errorResponse(res, 'Cannot assign advisor to an inactive student', 'Bad Request', 400);
+      return errorResponse(res, 'Cannot assign advisor to an inactive student', 400);
+    }
+    // Req. 14 — only advising students have advisors.
+    if (student.studentType !== 'ADVISING') {
+      return errorResponse(res, 'Advisors can only be assigned to advising students', 400);
     }
 
     // 2. Validation: Advisor exists and is active
     const advisor = await Advisor.findById(advisorId).populate('user');
     if (!advisor) {
-      return errorResponse(res, 'Advisor not found', 'Not Found', 404);
+      return errorResponse(res, 'Advisor not found', 404);
     }
     if (
       advisor.status !== 'ACTIVE'
@@ -558,7 +568,7 @@ exports.assignAdvisor = async (req, res, next) => {
       || advisor.user?.role !== 'ADVISOR'
       || !advisor.user?.registeredStaff
     ) {
-      return errorResponse(res, 'Cannot assign an inactive advisor', 'Bad Request', 400);
+      return errorResponse(res, 'Cannot assign an inactive advisor', 400);
     }
 
     const previousAdvisorId = student.advisor;
@@ -722,9 +732,13 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 
       // 4. Current courses: from latest processed/completed schedule (grades "-")
       let currentCourses = [];
-      const latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+      let latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
         .sort({ updatedAt: -1, createdAt: -1 })
         .lean();
+      // Reqs. 16, 17: a schedule not processed by the advising deadline gives the student no current courses.
+      if (req.user?.role === 'STUDENT' && await require('../utils/scheduleVisibility').isHiddenFromStudent(latestProcessed)) {
+        latestProcessed = null;
+      }
       if (latestProcessed && Array.isArray(latestProcessed.slots) && latestProcessed.slots.length > 0) {
         const seen = new Set();
         latestProcessed.slots.forEach((slot) => {
@@ -970,7 +984,7 @@ exports.downloadStudentTranscriptPDF = async (req, res, next) => {
   }
 };
 
-
+// Req. 53
 exports.getAdvisingDetails = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -980,13 +994,13 @@ exports.getAdvisingDetails = async (req, res, next) => {
       ? await Student.findById(id)
       : await Student.findOne({ studentId: id });
     if (!student) {
-      return errorResponse(res, 'Student not found', 'Not Found', 404);
+      return errorResponse(res, 'Student not found', 404);
     }
 
     // 2. Use the advising service to calculate derived values
     const creditHourAllowance = advisingService.calculateCreditHourAllowance(student);
     const isEligibleForBachelorProject = await advisingService.checkBachelorProjectEligibility(student);
-    const scheduleStatus = await advisingService.calculateScheduleStatus(student);
+    const scheduleStatus = student.workflowStatus || 'Not Started';
 
     // 3. Consolidate data
     const advisingDetails = {
@@ -1002,4 +1016,3 @@ exports.getAdvisingDetails = async (req, res, next) => {
     next(err);
   }
 };
-

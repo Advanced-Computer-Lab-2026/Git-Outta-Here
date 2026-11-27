@@ -1,11 +1,6 @@
-/** Unified alert banner. Variants: 'error' | 'success' | 'warning'. */
-export default function Notice({ variant = 'error', children, role }) {
-  return (
-    <div
-      role={role || (variant === 'error' ? 'alert' : 'status')}
-      className={`admin-ui-notice admin-ui-notice--${variant}`}
-    >
-      {children}
-    </div>
-  );
+import Message from '../../common/Message/Message';
+
+/** In-page banner. Same design as every other message in the app (see <Message>). Variants: 'error' | 'success' | 'warning'. */
+export default function Notice({ variant = 'error', title, children }) {
+  return <Message variant={variant} title={title}>{children}</Message>;
 }

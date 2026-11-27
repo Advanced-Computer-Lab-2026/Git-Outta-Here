@@ -1,24 +1,75 @@
+// Requirements: 103–107, 110–114 — graduation plans
+
 const mongoose = require('mongoose');
-const config = require('../config/env');
 const GraduationPlan = require('../models/GraduationPlan');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const AcademicRecord = require('../models/AcademicRecord');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
+const advisingService = require('../services/advisingService');
+const { successResponse, errorResponse } = require('../utils/response');
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 const planQuery = require('../services/graduationPlanQueryService');
+const { isAssigned } = require('../utils/advisorScope');
 
+// Req. 103 — a planned term may hold the student's credit-hour allowance for their semester
+// (Req. 59: 34 / 30 / 28 / 24, reduced on probation) plus the extra hours approved for them.
 function getCreditLimit(student) {
-  const sem = student?.currentSemester ;
-  const standing = student?.academicStanding || 'GOOD_ACADEMIC_STANDING';
-  let limit = sem >= 8 ? 24 : 28;
-  if (standing === 'PROBATION') {
-    limit = Math.ceil(limit * 0.75);
+  const allowance = advisingService.calculateCreditHourAllowance(student || {});
+  return Math.min(34, allowance + (student?.approvedExtraHours || 0));
+}
+
+const SEASON_ORDER = { WINTER: 0, SPRING: 1, SUMMER: 2 };
+
+// Position of a term name such as "Winter 2026" / "Spring 2027" in the academic calendar
+// (Winter starts an academic year; Spring and Summer belong to the year that began the autumn before).
+function termOrder(termName) {
+  const match = String(termName || '').trim().match(/^(Winter|Spring|Summer)\s+(\d{4})$/i);
+  if (!match) return null;
+  const season = match[1].toUpperCase();
+  const year = Number(match[2]);
+  return (season === 'WINTER' ? year : year - 1) * 3 + SEASON_ORDER[season];
+}
+
+// The term the plan starts from: the one in progress, otherwise the active one.
+async function currentTermOrder() {
+  const terms = await AcademicTerm.find().lean();
+  const now = new Date();
+  const current = terms.find((t) => t.termStart && t.termEnd && now >= new Date(t.termStart) && now <= new Date(t.termEnd))
+    || terms.find((t) => t.status === 'ACTIVE');
+  return current ? termOrder(current.name) : null;
+}
+
+// Req. 107 — the courses the student is taking now: the course codes of their latest processed schedule (the same
+// source as the "Current courses" of the advisor's academic history). A course in progress is not a remaining course.
+async function currentCourseCodes(studentId) {
+  const latest = await ProcessedSchedule.findOne({ student: studentId })
+    .sort({ updatedAt: -1, createdAt: -1 })
+    .select('slots.courseCode')
+    .lean();
+  return new Set((latest?.slots || []).map((slot) => String(slot.courseCode || '').trim().toUpperCase()).filter(Boolean));
+}
+
+// Req. 75, 103 — the courses that have a published offering in each term, keyed by the term's name in lower case.
+// A draft offering, or none at all, keeps a course out of that term.
+async function publishedCoursesByTerm() {
+  const offerings = await CourseOffering.find({ publicationStatus: 'published' })
+    .select('course term')
+    .populate('term', 'name')
+    .lean();
+  const byTerm = new Map();
+  for (const offering of offerings) {
+    const key = String(offering.term?.name || '').trim().toLowerCase();
+    if (!key || !offering.course) continue;
+    if (!byTerm.has(key)) byTerm.set(key, new Set());
+    byTerm.get(key).add(String(offering.course));
   }
-  return limit;
+  return byTerm;
 }
 
 async function validatePlannedTerms(student, plannedTerms) {
@@ -32,6 +83,22 @@ async function validatePlannedTerms(student, plannedTerms) {
 
   const studentCreditLimit = getCreditLimit(student);
   const scheduledCourseCodesByTermIndex = {};
+  const startOrder = await currentTermOrder();
+  const publishedByTerm = await publishedCoursesByTerm();
+
+  // Req. 103, 107 — planned terms are real Winter / Spring / Summer terms, not in the past.
+  for (const term of plannedTerms) {
+    const order = termOrder(term.termName);
+    if (order === null) {
+      throw new Error(`Term "${term.termName}" is not valid. Use Winter, Spring or Summer followed by the year, e.g. Winter 2026.`);
+    }
+    if (term.termSeason && String(term.termSeason).toUpperCase() !== String(term.termName).trim().split(/\s+/)[0].toUpperCase()) {
+      throw new Error(`Term "${term.termName}" does not match the season ${term.termSeason}.`);
+    }
+    if (startOrder !== null && order < startOrder) {
+      throw new Error(`Term "${term.termName}" is in the past. Courses must be assigned to the current or a future term.`);
+    }
+  }
 
   for (let termIdx = 0; termIdx < plannedTerms.length; termIdx++) {
     const term = plannedTerms[termIdx];
@@ -48,14 +115,19 @@ async function validatePlannedTerms(student, plannedTerms) {
       const codeUpper = course.courseCode.trim().toUpperCase();
       scheduledCourseCodesByTermIndex[termIdx].add(codeUpper);
 
-      // 1. Offering Season check
+      // 1. Published offering check: the course is offered, and published, in this exact term.
+      if (!publishedByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
+        throw new Error(`Course ${course.courseCode} has no published offering in ${term.termName}.`);
+      }
+
+      // 2. Offering Season check
       const allowedSeasons = (course.offeringSeason || []).map(s => s.toUpperCase());
       const termSeason = (term.termSeason || '').toUpperCase();
       if (allowedSeasons.length > 0 && !allowedSeasons.includes(termSeason)) {
         throw new Error(`Course ${course.courseCode} cannot be assigned to term season ${termSeason}. Allowed: ${course.offeringSeason.join(', ')}`);
       }
 
-      // 2. Prerequisite check
+      // 3. Prerequisite check
       const prereqs = course.prerequisites || [];
       for (const prereqCode of prereqs) {
         const prereqUpper = prereqCode.trim().toUpperCase();
@@ -82,13 +154,31 @@ async function validatePlannedTerms(student, plannedTerms) {
   return true;
 }
 
+// Req. 104, 105 — only the advisor who created a plan can change, delete or submit it
+// (anyone else gets "not found", as for reading a private draft, Req. 106).
+async function isCreatingAdvisor(req, plan) {
+  const advisor = await Advisor.findOne({ user: req.user?.id || req.user?._id }).select('_id').lean();
+  return Boolean(advisor && String(plan.advisor) === String(advisor._id));
+}
+
+// A draft is edited, deleted or submitted only by the advisor who wrote it, and only while its student is still
+// assigned to them. Returns an error response, or null when allowed.
+async function denyDraftWrite(req, res, plan) {
+  if (!(await isCreatingAdvisor(req, plan))) return errorResponse(res, 'Graduation plan not found', 404);
+  const advisor = await Advisor.findOne({ user: req.user?.id || req.user?._id }).select('_id').lean();
+  if (!(await isAssigned(advisor._id, plan.student))) {
+    return errorResponse(res, 'Forbidden: this student is no longer assigned to you.', 403);
+  }
+  return null;
+}
+
 function handleQueryError(res, err, next) {
   if (err instanceof planQuery.QueryError) return errorResponse(res, err.message, err.statusCode);
   return next(err);
 }
 
 // Req. 110: the plans I may see.
-//  - Advisor: the plans they created, including their own private drafts (Req. 106).
+//  - Advisor: the plans of the advising students currently assigned to them; drafts only their own (Req. 106).
 //  - Coordinator: every submitted plan; private drafts are never included.
 // Req. 111 / 112: optional ?status=&advisorId=&from=&to=&q= (see graduationPlanQueryService).
 exports.getAll = async (req, res, next) => {
@@ -161,6 +251,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// Req. 103, 106
 exports.createDraftPlan = async (req, res, next) => {
   try {
     const { studentId, plannedTerms } = req.body;
@@ -174,6 +265,9 @@ exports.createDraftPlan = async (req, res, next) => {
 
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
+    if (!(await isAssigned(advisor._id, student))) {
+      return errorResponse(res, 'You can only create a graduation plan for students assigned to you', 403);
+    }
 
     try {
       await validatePlannedTerms(student, plannedTerms);
@@ -229,6 +323,7 @@ exports.createDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 104
 exports.updateDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -236,6 +331,9 @@ exports.updateDraftPlan = async (req, res, next) => {
 
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be updated.', 400);
@@ -288,11 +386,15 @@ exports.updateDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 105
 exports.deleteDraftPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'A submitted or finalized plan cannot be deleted.', 400);
@@ -305,11 +407,15 @@ exports.deleteDraftPlan = async (req, res, next) => {
   }
 };
 
+// Req. 107
 exports.submitPlan = async (req, res, next) => {
   try {
     const { id } = req.params;
     const plan = await GraduationPlan.findById(id);
     if (!plan) return errorResponse(res, 'Graduation plan not found', 404);
+
+    const deniedWrite = await denyDraftWrite(req, res, plan);
+    if (deniedWrite) return deniedWrite;
 
     if (plan.status !== 'DRAFT') {
       return errorResponse(res, 'Plan is already submitted or processed.', 400);
@@ -318,7 +424,7 @@ exports.submitPlan = async (req, res, next) => {
     const student = await Student.findById(plan.student);
     if (!student) return errorResponse(res, 'Student profile not found', 404);
 
-    if (config.NODE_ENV !== 'test') {
+    {
       const studentRecords = await AcademicRecord.find({ student: plan.student }).populate('course');
       const passedCourseIds = new Set(
         studentRecords
@@ -337,7 +443,10 @@ exports.submitPlan = async (req, res, next) => {
         ]
       });
 
-      const remainingCourses = allCatalogCourses.filter(c => !passedCourseIds.has(c._id.toString()));
+      // A core course the student is taking this term is in progress, so the plan does not have to place it.
+      const inProgress = await currentCourseCodes(plan.student);
+      const remainingCourses = allCatalogCourses.filter(c =>
+        !passedCourseIds.has(c._id.toString()) && !inProgress.has(String(c.courseCode || '').trim().toUpperCase()));
 
       const assignedCourseIds = new Set();
       for (const term of plan.plannedTerms) {
@@ -429,9 +538,32 @@ exports.decidePlan = async (req, res, next) => {
     }
 
     const decidedAt = new Date();
+    // A rejection keeps a frozen copy of what was submitted (with course names) for the Coordinator's record.
+    let snapshot;
+    if (decision === 'REJECTED') {
+      const withCourses = await GraduationPlan.findById(plan._id)
+        .populate('plannedTerms.courses.course', 'courseName')
+        .lean();
+      snapshot = {
+        submittedAt: plan.submittedAt || null,
+        totalRemainingCredits: plan.totalRemainingCredits,
+        plannedTerms: (withCourses?.plannedTerms || []).map((term) => ({
+          termName: term.termName,
+          termSeason: term.termSeason,
+          academicYear: term.academicYear,
+          totalCredits: term.totalCredits,
+          courses: (term.courses || []).map((item) => ({
+            courseCode: item.courseCode,
+            creditHours: item.creditHours,
+            isExitExam: Boolean(item.isExitExam),
+            course: { courseName: item.course?.courseName || null }
+          }))
+        }))
+      };
+    }
     plan.coordinatorResponse = note;
     plan.decidedAt = decidedAt;
-    plan.decisionHistory.push({ decision, note, decidedAt });
+    plan.decisionHistory.push({ decision, note, decidedAt, ...(snapshot ? { snapshot } : {}) });
     if (decision === 'ACCEPTED') {
       plan.status = 'ACCEPTED';
     } else {
@@ -460,6 +592,66 @@ exports.decidePlan = async (req, res, next) => {
         ? 'Graduation plan accepted.'
         : 'Graduation plan rejected and returned to the advisor as a draft.'
     );
+  } catch (err) {
+    next(err);
+  }
+};
+
+// A rejection is shown to the Coordinator as a read-only record of the plan as it was rejected (the snapshot saved with the
+// decision), shaped like a plan so the same list and details screens can show it. The plan itself is the Advisor's private
+// draft again (Req. 106, 113) and stays hidden; if the Advisor resubmits it, it is a new Submitted plan beside this record.
+// The record id is "<planId>-r<index of the decision in decisionHistory>".
+function buildRejectionRecord(plan, entry, index) {
+  const snapshot = entry.snapshot || {};
+  return {
+    _id: `${plan._id}-r${index}`,
+    planId: String(plan._id),
+    isDecisionRecord: true,
+    status: 'REJECTED',
+    student: plan.student,
+    advisor: plan.advisor,
+    plannedTerms: snapshot.plannedTerms || [],
+    // A rejection made before snapshots existed has no saved copy: its courses, credits and submission date are
+    // unknown (the plan has been edited since), so they are left empty rather than showing the plan's current values.
+    hasSnapshot: Boolean(entry.snapshot),
+    totalRemainingCredits: snapshot.totalRemainingCredits ?? null,
+    submittedAt: snapshot.submittedAt || null,
+    submittedOn: snapshot.submittedAt || null,
+    updatedAt: entry.decidedAt,
+    decidedAt: entry.decidedAt,
+    coordinatorResponse: entry.note,
+    decisionHistory: [{ decision: 'REJECTED', note: entry.note, decidedAt: entry.decidedAt }]
+  };
+}
+
+// GET /graduation/rejected: every rejection, newest first (Coordinator only).
+exports.getRejectedRecords = async (req, res, next) => {
+  try {
+    const plans = await GraduationPlan.find({ 'decisionHistory.decision': 'REJECTED' })
+      .populate(planQuery.PLAN_POPULATE)
+      .lean();
+    const records = [];
+    plans.forEach((plan) => {
+      (plan.decisionHistory || []).forEach((entry, index) => {
+        if (entry.decision === 'REJECTED') records.push(buildRejectionRecord(plan, entry, index));
+      });
+    });
+    records.sort((a, b) => new Date(b.decidedAt || 0) - new Date(a.decidedAt || 0));
+    return successResponse(res, { items: records, total: records.length }, 'Rejected graduation plans fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /graduation/rejected/:id: one rejection record (Coordinator only).
+exports.getRejectedRecord = async (req, res, next) => {
+  try {
+    const match = /^([a-f0-9]{24})-r(\d+)$/i.exec(String(req.params.id || ''));
+    if (!match) return errorResponse(res, 'Graduation plan not found', 404);
+    const plan = await GraduationPlan.findById(match[1]).populate(planQuery.PLAN_POPULATE).lean();
+    const entry = plan?.decisionHistory?.[Number(match[2])];
+    if (!plan || !entry || entry.decision !== 'REJECTED') return errorResponse(res, 'Graduation plan not found', 404);
+    return successResponse(res, buildRejectionRecord(plan, entry, Number(match[2])), 'Rejected graduation plan fetched successfully');
   } catch (err) {
     next(err);
   }

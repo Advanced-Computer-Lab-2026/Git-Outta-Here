@@ -1,304 +1,296 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
 import { useToast } from '../../context/ToastContext';
+import Table from '../../components/common/Table/Table';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
+import StatusText from '../../components/common/StatusText/StatusText';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import '../../pages/coordinator/coordinatorPages.css';
+import '../../pages/administrator/adminOfferings.css';
+import '../../components/schedule/scheduleTemplate.css';
+import '../../components/common/NotificationsView/notificationsView.css';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { TrashIcon } from '../../components/common/Icons/Icons';
+import './studentSwaps.css';
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOTS = [
-  { start: '08:15', end: '09:45' }, { start: '10:00', end: '11:30' },
-  { start: '11:45', end: '13:15' }, { start: '13:45', end: '15:15' },
-  { start: '15:45', end: '17:15' },
-];
 
-const UI = {
-  ink: '#171717', muted: '#737373', border: '#e8e6e0', paper: '#ffffff',
-  canvas: '#f7f7f4', yellow: '#f4e7a1', yellowStrong: '#e5ce63', yellowDark: '#7b6823',
-  cardShadow: '0 8px 28px rgba(24, 24, 24, 0.045)', modalShadow: '0 24px 70px rgba(0, 0, 0, 0.2)',
-  font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+const errorMessage = (err, fallback) => err?.response?.data?.message || err?.message || fallback;
+const unwrap = (res) => res?.data ?? res;
+
+// Same 16px round-stroke icons as the template pages' row actions.
+const iconProps = {
+  width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 2.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
 };
+// Same "move to another group" icon as the template students page.
+const MoveIcon = () => (
+  <svg {...iconProps}><path d="M20 8H4" /><path d="M8 4L4 8l4 4" /><path d="M4 16h16" /><path d="M16 12l4 4-4 4" /></svg>
+);
 
-const YELLOW_DARK = UI.yellowDark;
-const YELLOW_LIGHT = '#fbf5d9';
-const BORDER = UI.border;
-const CARD_SHADOW = UI.cardShadow;
+// Open is waiting (olive), Completed worked (green), Withdrawn and Expired are red.
+const SWAP_STATUS_TONES = { Open: 'pending', Completed: 'active', Withdrawn: 'danger', Expired: 'danger' };
 
-const buttonPrimary = { background: UI.yellow, color: UI.ink, border: 'none', padding: '10px 20px', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontSize: 14, fontFamily: UI.font };
-const buttonGhost = { background: '#fff', color: '#393939', border: `1px solid #e1dfd8`, padding: '10px 20px', borderRadius: 10, fontWeight: 600, cursor: 'pointer', fontSize: 14, fontFamily: UI.font };
+const byGroupNumber = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const groupsLabel = (groups) => [...(groups || [])].sort(byGroupNumber).map((g) => `Group ${g}`).join(', ') || '—';
 
 export default function StudentSwaps() {
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
-  const { showToast } = useToast();
+  const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
 
   const [eligibleGroups, setEligibleGroups] = useState([]);
   const [eligibleSwaps, setEligibleSwaps] = useState([]);
   const [mySwaps, setMySwaps] = useState([]);
+  const [deadline, setDeadline] = useState(null);
   const [loading, setLoading] = useState(true);
-  
-  const [deadlinePassed, setDeadlinePassed] = useState(false);
-  const [swapModalOpen, setSwapModalOpen] = useState(false);
-  const [selectedDesiredGroup, setSelectedDesiredGroup] = useState('');
-  const [confirmModal, setConfirmModal] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-   useEffect(() => {
+  const [tab, setTab] = useState('mine');
+  const [toWithdraw, setToWithdraw] = useState(null);
+  const [toComplete, setToComplete] = useState(null);
+
+  const load = useCallback(async () => {
     if (!studentId) return;
-    
-    Promise.all([
-      scheduleService.getWeeklySchedule(studentId).catch(() => null), // 👈 Fetch schedule to get deadline
+    const [scheduleRes, groupsRes, swapsRes, mySwapsRes] = await Promise.all([
+      scheduleService.getWeeklySchedule(studentId).catch(() => null),
       scheduleService.getSwapEligibleGroups(studentId).catch(() => []),
       scheduleService.getEligibleOpenSwaps().catch(() => []),
-      scheduleService.getMySwapRequests().catch(() => [])
-    ]).then(([scheduleRes, groupsRes, swapsRes, mySwapsRes]) => {
-      const scheduleData = scheduleRes?.data || scheduleRes;
-      
-      // 👇 Check if the deadline from the backend has passed
-      if (scheduleData?.scheduleSwapDeadline) {
-        if (new Date() > new Date(scheduleData.scheduleSwapDeadline)) {
-          setDeadlinePassed(true);
-        }
-      }
-
-      setEligibleGroups(groupsRes?.data || groupsRes || []);
-      setEligibleSwaps(swapsRes?.data || swapsRes || []);
-      setMySwaps(mySwapsRes?.data || mySwapsRes || []);
-      setLoading(false);
-    });
+      scheduleService.getMySwapRequests().catch(() => []),
+    ]);
+    const schedule = unwrap(scheduleRes);
+    setDeadline(schedule?.scheduleSwapDeadline || null);
+    setEligibleGroups(unwrap(groupsRes) || []);
+    setEligibleSwaps(unwrap(swapsRes) || []);
+    setMySwaps(unwrap(mySwapsRes) || []);
+    setLoading(false);
   }, [studentId]);
-  if (loading) return <div style={{ padding: '2rem', color: UI.muted }}>Loading swaps...</div>;
-  
-  // GRACEFUL EXIT: Only show this if the backend explicitly rejects a request due to deadline
-  if (deadlinePassed) {
-    return (
-      <div style={{ fontFamily: UI.font, color: UI.ink }}>
-        <div style={{ marginBottom: 24 }}>
-          <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Academic</p>
-          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Swap Center</h1>
-        </div>
-        
-        <div style={{ background: UI.paper, padding: '60px 40px', borderRadius: 20, textAlign: 'center', border: `1px solid ${BORDER}`, boxShadow: CARD_SHADOW }}>
-         
-          <h2 style={{ fontSize: 24, fontWeight: 650, color: UI.ink, marginBottom: 12 }}>Swap Deadline Has Passed</h2>
-          <p style={{ color: UI.muted, fontSize: 16, maxWidth: 400, margin: '0 auto', lineHeight: 1.6 }}>
-            The deadline to request a whole-schedule swap for this term has passed. You can no longer view or request swaps.
-          </p>
-        </div>
-      </div>
-    );
-  }
 
-  return (
-    <div style={{ fontFamily: UI.font, color: UI.ink, paddingBottom: '2rem' }}>
-      <div style={{ marginBottom: 24 }}>
-        <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: UI.muted, textTransform: 'uppercase' }}>Manage Requests</p>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700 }}>Schedule Swap Requests</h1>
-      </div>
+  useEffect(() => { load(); }, [load]);
 
-      {/* Req 34: Eligible Groups */}
-      {eligibleGroups.length > 0 && (
-        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Eligible Groups for Whole-Schedule Swap</h3>
-          {eligibleGroups.map(g => (
-            <div key={g.groupNumber} style={{ padding: 16, marginBottom: 16, border: `1px solid ${BORDER}`, borderRadius: 16, background: '#fff' }}>
-              <div style={{ fontWeight: 650, marginBottom: 12 }}>Group {g.groupNumber}</div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                <thead>
-                  <tr>
-                    <th style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Day</th>
-                    {SLOTS.map((row, idx) => <th key={idx} style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>{row.start} – {row.end}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {DAYS.map(d => (
-                    <tr key={d}>
-                      <td style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, fontWeight: 650 }}>{d}</td>
-                      {SLOTS.map((row, idx) => {
-                        const slot = (g.schedule || []).find(s => s.day === d && s.startTime === row.start && s.endTime === row.end);
-                        return (
-                          <td key={idx} style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, borderLeft: `1px solid ${BORDER}`, background: slot ? YELLOW_LIGHT : '#fff' }}>
-                            {slot && <><div style={{ fontWeight: 650, fontSize: 11 }}>{slot.courseCode}</div><div style={{ textTransform: 'capitalize', color: UI.muted, fontSize: 10 }}>{slot.componentType}</div></>}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
+  // Escape closes whichever popup is open.
+  const popupOpen = toWithdraw !== null || toComplete !== null;
+  useEffect(() => {
+    if (!popupOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || busy) return;
+      setToWithdraw(null);
+      setToComplete(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [popupOpen, busy]);
+
+  if (loading) return <div className="coordinator-advisors"><p>Loading swaps…</p></div>;
+
+  const deadlinePassed = deadline ? new Date() > new Date(deadline) : false;
+  const hasOpenRequest = mySwaps.some((s) => s.status === 'Open');
+
+  const requestDisabledReason = deadlinePassed
+    ? 'The swap deadline has passed'
+    : hasOpenRequest
+      ? 'You already have an open request. Withdraw it to make a new one.'
+      : eligibleGroups.length === 0
+        ? 'No group has exactly your courses'
+        : '';
+
+  const run = async (action, success) => {
+    setBusy(true);
+    try {
+      await action();
+      showSuccess(success);
+      await load();
+      return true;
+    } catch (err) {
+      showError(errorMessage(err, 'The swap could not be updated. The list was refreshed, so check it and try again.'));
+      await load();
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const columns = [
+    // From Group is the group the student was in when the request was made (stored on the request), for every
+    // status, so a completed request reads "Group 1 -> Group 2". The student's group today is on the weekly schedule.
+    {
+      key: 'requesterGroup',
+      title: 'From Group',
+      render: (val) => (val ? `Group ${val}` : '—'),
+    },
+    {
+      key: 'desiredGroups',
+      title: 'To Group',
+      render: (val) => (val || []).map((g) => `Group ${g}`).join(', ') || '—',
+    },
+    { key: 'createdAt', title: 'Submitted', render: (val) => (val ? new Date(val).toLocaleDateString() : '—') },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (val) => (val ? <StatusText tone={SWAP_STATUS_TONES[val] || 'muted'}>{val}</StatusText> : '—'),
+    },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, row) => (
+        <div className="template-list__actions">
+          {row.status === 'Open' && (
+            <button
+              type="button"
+              className="icon-btn icon-btn--lg is-danger"
+              disabled={busy || deadlinePassed}
+              title={deadlinePassed ? 'The swap deadline has passed' : 'Withdraw request'}
+              aria-label="Withdraw request"
+              onClick={() => setToWithdraw(row)}
+            >
+              {/* Withdraw uses the trash icon everywhere (same as the advisor's withdraw petition). */}
+              <TrashIcon />
+            </button>
+          )}
         </div>
-      )}
+      ),
+    },
+  ];
 
-      {/* Req 36: View Eligible Open Swaps */}
-      {eligibleSwaps.length > 0 && (
-        <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 650 }}>Eligible Swaps for You</h3>
-          <p style={{ margin: '0 0 16px', color: UI.muted, fontSize: 14 }}>These students want to swap into your group. Identities are hidden for privacy.</p>
-          <div style={{ display: 'grid', gap: 16 }}>
-            {eligibleSwaps.map(req => (
-              <div key={req._id} style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '20px', border: `1px solid ${BORDER}`, borderRadius: 16, background: UI.canvas }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontWeight: 650, fontSize: 16 }}>Requester's Group: {req.requesterGroup}</div>
-                    <div style={{ fontSize: 14, color: UI.muted, marginTop: 4 }}>Wants to move to: <strong>{req.desiredGroups.join(', ')}</strong></div>
-                  </div>
-                  <button onClick={() => setConfirmModal({ title: 'Complete Swap', message: 'Are you sure you want to complete this swap? This will instantly move you to their group.', onConfirm: async () => { try { await scheduleService.completeSwapRequest(req._id); window.location.reload(); } catch (err) { showToast('error', err.response?.data?.message || 'Error'); } } })} style={{ ...buttonPrimary, background: '#171717', color: '#fff' }}>Complete Swap</button>
-                </div>
-                
-                {/* Visual display of the requester's schedule */}
-                <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${BORDER}`, padding: 12, overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
-                    <thead>
-                      <tr>
-                        <th style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 10 }}>Day</th>
-                        {SLOTS.map((row, idx) => (
-                          <th key={idx} style={{ padding: '8px 12px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 10 }}>{row.start} – {row.end}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {DAYS.map(d => (
-                        <tr key={d}>
-                          <td style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, fontWeight: 650, whiteSpace: 'nowrap' }}>{d}</td>
-                          {SLOTS.map((row, idx) => {
-                            const slot = (req.requesterSchedule || []).find(s => s.day === d && s.startTime === row.start && s.endTime === row.end);
-                            return (
-                              <td key={idx} style={{ padding: '8px 12px', borderBottom: `1px solid ${BORDER}`, borderLeft: `1px solid ${BORDER}`, background: slot ? YELLOW_LIGHT : '#fff' }}>
-                                {slot && (
-                                  <>
-                                    <div style={{ fontWeight: 650 }}>{slot.courseCode}</div>
-                                    <div style={{ textTransform: 'capitalize', color: UI.muted, fontSize: 10 }}>{slot.componentType}</div>
-                                    <div style={{ color: UI.muted, fontSize: 10 }}>{slot.room}</div>
-                                  </>
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+  // Open request always first, then the rest newest first.
+  const myRows = [...mySwaps].sort(
+    (a, b) => (b.status === 'Open') - (a.status === 'Open') || new Date(b.createdAt) - new Date(a.createdAt)
+  );
+  // One row per open request, oldest first (first come, first served).
+  const eligibleRows = [...eligibleSwaps].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
-      {/* Req 38: My Swap Requests (With Button in Header) */}
-      <div style={{ background: UI.paper, borderRadius: 20, boxShadow: CARD_SHADOW, border: `1px solid ${BORDER}`, padding: '24px', marginBottom: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 650 }}>My Swap Requests</h3>
-          
-          <button 
-            onClick={() => { setSelectedDesiredGroup(''); setSwapModalOpen(true); }} 
-            disabled={mySwaps.some(s => s.status === 'Open')}
-            style={{
-              ...buttonPrimary,
-              opacity: mySwaps.some(s => s.status === 'Open') ? 0.5 : 1,
-              cursor: mySwaps.some(s => s.status === 'Open') ? 'not-allowed' : 'pointer'
-            }}
+  const eligibleColumns = [
+    { key: 'requesterGroup', title: 'Group', render: (val) => `Group ${val}` },
+    { key: 'desiredGroups', title: 'Desired Groups', render: (val) => groupsLabel(val) },
+    { key: 'createdAt', title: 'Submitted', render: (val) => (val ? new Date(val).toLocaleDateString() : '—') },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, row) => (
+        <div className="template-list__actions">
+          <button
+            type="button"
+            className="icon-btn icon-btn--lg"
+            disabled={busy || deadlinePassed}
+            title={deadlinePassed ? 'The swap deadline has passed' : `Swap into Group ${row.requesterGroup}`}
+            aria-label={`Swap into Group ${row.requesterGroup}`}
+            onClick={() => setToComplete(row)}
           >
-            + Request Whole-Schedule Swap
+            <MoveIcon />
           </button>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Desired Groups</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Date</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Status</th>
-              <th style={{ padding: '12px 16px', background: UI.canvas, color: UI.muted, borderBottom: `1px solid ${BORDER}`, textAlign: 'left', fontWeight: 650, fontSize: 11 }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {mySwaps.map(req => (
-              <tr key={req._id}>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{req.desiredGroups.join(', ')}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>{new Date(req.createdAt).toLocaleDateString()}</td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
-                  <span style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, fontWeight: 650, background: req.status === 'Completed' ? '#DCFCE7' : req.status === 'Open' ? '#fbf5d9' : '#f3f2ee', color: req.status === 'Completed' ? '#166534' : req.status === 'Open' ? YELLOW_DARK : '#4d4d4d' }}>{req.status}</span>
-                </td>
-                <td style={{ padding: '16px', borderBottom: `1px solid ${BORDER}` }}>
-                  {req.status === 'Open' && (
-                    <button onClick={() => setConfirmModal({ title: 'Withdraw Request', message: 'Are you sure you want to withdraw this swap request?', onConfirm: async () => { try { await scheduleService.withdrawSwapRequest(req._id); window.location.reload(); } catch (err) { showToast('error', 'Error'); } } })} style={{ color: '#991B1B', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontWeight: 600, fontSize: 13 }}>Withdraw</button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {mySwaps.length === 0 && <tr><td colSpan="4" style={{ padding: 24, textAlign: 'center', color: UI.muted }}>No swap requests</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      ),
+    },
+  ];
 
-      {/* ===== Req. 35: Create Swap Modal ===== */}
-      {swapModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: 20 }}>
-          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 450, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${BORDER}`, fontFamily: UI.font }}>
-            <h3 style={{ marginTop: 0, fontSize: 22, fontWeight: 650 }}>Request a Swap</h3>
-            <p style={{ fontSize: 14, color: UI.muted, marginBottom: 20 }}>Select the group(s) you want to swap into. You can only have one active request at a time.</p>
-            
-            <label style={{ fontSize: 14, fontWeight: 650, display: 'block', marginBottom: 8 }}>Select Desired Group</label>
-            <select
-              value={selectedDesiredGroup}
-              onChange={(e) => setSelectedDesiredGroup(e.target.value)}
-              style={{ width: '100%', padding: 12, border: `1px solid ${BORDER}`, borderRadius: 12, fontSize: 14, marginBottom: 24, background: '#fff' }}
-            >
-              <option value="">-- Choose an eligible group --</option>
-              {eligibleGroups.map(g => (
-                <option key={g.groupNumber} value={g.groupNumber}>
-                  Group {g.groupNumber}
-                </option>
-              ))}
-            </select>
+  const tabs = [
+    ['mine', 'My Requests'],
+    ['eligible', `Eligible Requests${eligibleRows.length ? ` (${eligibleRows.length})` : ''}`],
+  ];
 
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button onClick={() => setSwapModalOpen(false)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
-              <button 
-                onClick={async () => {
-                  try {
-                    if (!selectedDesiredGroup) return showToast('error', 'Please select a group');
-                    await scheduleService.createSwapRequest({ desiredGroups: [selectedDesiredGroup] });
-                    setSwapModalOpen(false);
-                    window.location.reload();
-                  } catch (err) {
-                    const errorMsg = err.response?.data?.message || 'Error creating swap request';
-                    if (errorMsg.toLowerCase().includes('deadline')) {
-                      setSwapModalOpen(false);
-                      setDeadlinePassed(true);
-                    } else {
-                      showToast('error', errorMsg);
-                    }
-                  }
-                }} 
-                style={{ ...buttonPrimary, flex: 1, padding: '12px 0' }}
-              >
-                Submit Request
-              </button>
-            </div>
-          </div>
-        </div>
+  return (
+    <div className="coordinator-advisors swap-page">
+      {deadlinePassed && (
+        <DeadlineNotice>
+          The swap deadline has passed. You can still see your requests, but you can no longer
+          request, complete or withdraw swaps.
+        </DeadlineNotice>
       )}
 
-      {/* ===== CUSTOM CONFIRM MODAL ===== */}
-      {confirmModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(23,23,23,0.48)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: 20 }}>
-          <div style={{ background: UI.paper, padding: 32, borderRadius: 20, width: 400, maxWidth: '100%', boxShadow: UI.modalShadow, border: `1px solid ${BORDER}`, fontFamily: UI.font }}>
-            <h3 style={{ marginTop: 0, fontSize: 20, fontWeight: 650 }}>{confirmModal.title}</h3>
-            <p style={{ color: '#62615c', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>{confirmModal.message}</p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button onClick={() => setConfirmModal(null)} style={{ ...buttonGhost, flex: 1, padding: '12px 0' }}>Cancel</button>
-              <button 
-                onClick={() => {
-                  confirmModal.onConfirm();
-                  setConfirmModal(null);
-                }} 
-                style={{ flex: 1, padding: '12px 0', background: '#991B1B', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 650, cursor: 'pointer', fontFamily: UI.font }}
+      <div className="template-list">
+        <div className="template-list__toolbar">
+          <div className="swap-page__tabs" role="tablist" aria-label="Swap requests">
+            {tabs.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={`chip${tab === key ? ' is-active' : ''}`}
+                onClick={() => setTab(key)}
               >
-                Confirm
+                {label}
               </button>
-            </div>
+            ))}
           </div>
+          {tab === 'mine' && (
+            <span className="template-students__move-wrap template-list__create-wrap" title={requestDisabledReason}>
+              <button
+                type="button"
+                className="btn btn--primary swap-page__request"
+                disabled={busy || !!requestDisabledReason}
+                onClick={() => navigate('/student/swaps/request')}
+              >
+                Request Swap
+              </button>
+            </span>
+          )}
         </div>
+
+        <MessageSlot inline />
+
+        {tab === 'mine' ? (
+          /* Req. 38 / 39: my requests, newest first. */
+          <Table
+            columns={columns}
+            data={myRows}
+            keyField="_id"
+            className="coordinator-advisors__table template-list__table"
+            emptyMessage="You have no swap requests. Choose Request Swap to ask for another group's schedule."
+          />
+        ) : (
+          /* Req. 36 / 37: open requests from other students that want my group. Anonymous. */
+          <Table
+            columns={eligibleColumns}
+            data={eligibleRows}
+            keyField="_id"
+            className="coordinator-advisors__table template-list__table"
+            emptyMessage="No student is waiting to swap into your group. Requests for your group appear here as they are made."
+          />
+        )}
+      </div>
+
+      {toWithdraw && (
+        <ConfirmDialog
+          idPrefix="swap-withdraw"
+          eyebrow="Schedule Swap"
+          title="Withdraw this swap request?"
+          description="Other students will no longer be able to complete it."
+          tone="danger"
+          confirmLabel="Withdraw"
+          busy={busy}
+          onCancel={() => setToWithdraw(null)}
+          onConfirm={async () => {
+            const row = toWithdraw;
+            setToWithdraw(null);
+            await run(() => scheduleService.withdrawSwapRequest(row._id), 'Swap request withdrawn.');
+          }}
+        />
+      )}
+
+      {toComplete && (
+        <ConfirmDialog
+          idPrefix="swap-complete"
+          eyebrow="Schedule Swap"
+          title={`Move to Group ${toComplete.requesterGroup}?`}
+          description="You will switch schedules with this student."
+          tone="primary"
+          confirmLabel="Swap"
+          busy={busy}
+          onCancel={() => setToComplete(null)}
+          onConfirm={async () => {
+            const row = toComplete;
+            setToComplete(null);
+            await run(
+              () => scheduleService.completeSwapRequest(row._id),
+              `Swap completed. You are now in Group ${row.requesterGroup}.`
+            );
+          }}
+        />
       )}
     </div>
   );

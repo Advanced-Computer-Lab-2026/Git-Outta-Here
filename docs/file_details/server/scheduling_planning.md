@@ -8,42 +8,46 @@ This section describes the logic for managing student academic schedules, schedu
 #### `scheduleRoutes.js`
 Handles the retrieval and assignment of student schedules.
 - `POST /assign-group` $\rightarrow$ `scheduleController.assignGroup` (Coordinator only: assigns a normal student to a template group).
-- `POST /bulk-assign` $\rightarrow$ `scheduleController.bulkAssignGroup` (Coordinator only: bulk assigns normal students to a template group).
-- `GET /normal-students` $\rightarrow$ `scheduleController.getNormalStudentsForAssign` (Coordinator only: roster of normal students available for assignment).
-- `GET /available-groups` $\rightarrow$ `scheduleController.getAvailableGroups` (Coordinator only: groups available for a term).
+- `GET /available-groups` $\rightarrow$ `scheduleController.getAvailableGroups` (Coordinator or Student: group templates, optionally for a term; students read them on the Scheduling Preferences page).
 - `POST /reminders/evaluate` $\rightarrow$ `scheduleController.evaluateAdvisingReminders` (**Req. 121**: advising-deadline reminders for assigned schedules that remain open).
 - `GET /:studentId/weekly` $\rightarrow$ `scheduleController.getWeeklySchedule` (Returns the processed weekly calendar).
 - `GET /:studentId/courses` $\rightarrow$ `scheduleController.getRegisteredCourses` (Returns course list and total credit hours).
-- `GET /:studentId/courses/:courseCode` $\rightarrow$ `scheduleController.getCourseSlots` (Returns specific slots for one course).
+- `GET /:studentId/courses/:courseCode` $\rightarrow$ `scheduleController.getCourseSlots` (Returns every group of the course's active-term offering).
 - `GET /:studentId/swap-eligible-groups` $\rightarrow$ `scheduleController.getSwapEligibleGroups` (Finds other groups with the same course set).
-- **Generic CRUD**: `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`.
 
 #### `preferenceRoutes.js`
 Handles student scheduling preferences (days off, time slots).
-- (Implemented via generic CRUD mapping to `preferenceController`).
+- `POST /submit` $\rightarrow$ `preferenceController.submitPreferences`, `GET /my` $\rightarrow$ `getMyPreferences`.
 
-#### `swapRoutes.js` / `slotChangeRoutes.js` / `templateRoutes.js`
-Handles the life-cycle of slot modifications and the management of schedule templates.
+#### Swap and slot-change routes
+The student-side swap and slot-change routes (`/swaps/...`, `/slots/...`, `/:studentId/accept`) are declared in `scheduleRoutes.js` and handled by `swapController.js` and `scheduleController.js`. The decision side is in `slotChangeRoutes.js` and the templates in `templateRoutes.js`; see `requests_templates.md`.
 
 ### 2. Controller: `scheduleController.js`
 Orchestrates the retrieval and assignment of schedules.
-- `assignGroup(req, res, next)`
-  - **Logic**: 
+- `assignGroup(req, res, next)` (Req. 30)
+  - **Logic**:
     1. Verifies the student is a `NORMAL` student.
-    2. Finds the corresponding `ScheduleTemplate` for the student's major, semester, requested group, and term.
-    3. Updates the `Student` record's `studyGroup`.
-    4. Upserts a `ProcessedSchedule` by copying slots from the template and setting status to `Processed`.
+    2. Finds the `ScheduleTemplate` for the student's major, semester, requested group and term.
+    3. With no existing schedule for the term it calls `templateAssignmentService.assignStudents` (reserves a seat in every slot atomically, writes the `Processed` schedule copy, sets the student's group and workflow status `Schedule Assigned`, records the `PROCESSED` audit entry). With a schedule in another group it calls `templateAssignmentService.move` (reserves the new seats first, then releases the old ones). The same group changes nothing.
+    4. A group with no seats left answers `409`.
+- `acceptAdvisingSchedule(req, res, next)` (Req. 80, 81): the owner accepts a `Ready for Student Review` schedule (no pending slot-change request, and its term's advising deadline not passed); it becomes `Ready to Process`.
+- `getAvailableGroups(req, res, next)` (Req. 30): lists templates filtered by term, major and semester.
 - `getWeeklySchedule(req, res, next)`
   - **Logic**: 
     1. Checks if the requester is the owner or staff.
     2. **Status Gating**: 
        - `NORMAL` students only see schedules with status `Processed`.
        - `ADVISING` students see schedules with status `Ready for Student Review` or `Processed`.
+       - Reqs. 16, 17: once its term's advising deadline has passed, an advising student's schedule that is not `Processed` is hidden from the student (`utils/scheduleVisibility.isHiddenFromStudent`; `404` with the deadline message). Staff still read it.
 - `getRegisteredCourses(req, res, next)`
+  - **Which schedule counts as registered**: the Processed schedule of the active term. An advising student whose schedule is Ready for Student Review or Ready to Process and who has at least one slot change request of the active term (any status) also has their courses registered; with no request the schedule is not set yet, and a draft or reopened schedule gives none. The same lookup (`getRegisteredSchedule`) serves the course slot page.
   - **Logic**: 
-    1. Extracts course codes from the latest `ProcessedSchedule`.
-    2. Normalizes course codes (removing spaces/case) to join with the `Course` catalog.
-    3. Calculates the total sum of `creditHours`.
+    1. `getRegisteredSchedule(student)` finds the student's `ProcessedSchedule` of the active term with `scheduleStatus: Processed` (normal and advising students alike); without one the list is empty. After the active term's advising deadline the review-stage exception no longer applies.
+    2. Extracts course codes from that schedule.
+    3. Normalizes course codes (removing spaces/case) to join with the `Course` catalog.
+    4. Calculates the total sum of `creditHours`.
+- `getCourseSlots(req, res, next)`
+  - **Logic**: needs the same processed active-term schedule with the course in it (otherwise `404`); returns every `CourseSlot` of the course's published offering in the active term with its group number, day, time and room; no seat counts, and the student's own slots are not marked.
 - `getSwapEligibleGroups(req, res, next)`
   - **Logic**: 
     1. Verifies student is `NORMAL` and has a `Processed` schedule.
@@ -58,8 +62,8 @@ Orchestrates the advising-deadline reminder sweep.
   3. Sends the reminder (email + in-app notification) while the term advising deadline is within the lead window and still ahead.
 - **Returns**: `200` with the reminder evaluation summary; `400` for an invalid id; `404` when no term matches.
 
-#### `swapController.js` (slot-change lifecycle)
-Handles the student side of slot-change requests. Both handlers run only for `STUDENT` tokens.
+#### `swapController.js` (swaps and slot-change requests, student side)
+All handlers run for `STUDENT` tokens. Whole-schedule swaps (Req. 35-39): `createSwapRequest` (refused when the schedule's term is not found), `getMySwapRequests` (runs `swapExpiryService.expirePastDeadlineSwaps` first), `getEligibleOpenSwaps` (empty after the term's swap deadline), `completeSwapRequest` (atomic claim, exchanges both schedules, rolls back on failure), `withdrawSwapRequest`. Slot-change requests (Req. 40-42): `submitSlotChange`, `getMySlotRequests`, `withdrawSlotRequest`.
 - `submitSlotChange(req, res, next)`
   - **Inputs**: `courseCode`, `componentType` (`lecture` | `tutorial` | `lab`), `currentGroup`, optional `preferenceNote`.
   - **Logic**:
@@ -76,10 +80,6 @@ Handles the student side of slot-change requests. Both handlers run only for `ST
   - **Returns**: `200` with an empty data object.
 
 ### 3. Services
-#### `scheduleService.js`
-Contains the algorithms for generating and assigning courses to schedules.
-#### `scheduleValidationService.js`
-Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
 #### `advisingReminderService.js` (**Req. 121**)
 Reminder engine for advising deadlines. All functions are internal to the server.
 - `isReminderDue({ advisingDeadline, now, leadDays })`
@@ -105,11 +105,6 @@ Reminder engine for advising deadlines. All functions are internal to the server
 - `startScheduler()` / `stopScheduler()`
   - **Logic**: 30-second kickoff + 6-hour interval (both `unref()`ed); no-op when `NODE_ENV === 'test'`.
 
-#### `scheduleService.js`
-Contains the algorithms for generating and assigning courses to schedules.
-#### `scheduleValidationService.js`
-Contains the logic for prerequisite checking, time conflict detection, and credit limit verification.
-
 ### 4. Models
 - **`ProcessedSchedule.js`**: The finalized schedule assigned to a student.
   - **Fields**: `student` (ref), `term`, `studyGroup`, `slots` (embedded array of course code, component type, day, time, room, instructor), `scheduleStatus` (e.g., `Processed`).
@@ -119,7 +114,6 @@ Contains the logic for prerequisite checking, time conflict detection, and credi
   - **Fields**: `student` (ref), `term` (ref), `preferredDaysOff`, `preferredDaysToAttend`, `preferredTimeSlots`, `preferredGroups`, `priorityOrder`.
 - **`SwapRequest.js`**: Request to swap slots between two students.
 - **`SlotChangeRequest.js`**: Request to move a single course slot.
-- **`ScheduleGroup.js`**: Metadata for cohort groupings.
 - **`Student.js`**: Advising-deadline reminder delivery pointers (Req. 121).
   - **Fields**: `advisingReminder.email.lastTerm` / `advisingReminder.email.lastSentAt` (per-term email dedup), `advisingReminder.notification.lastTerm` / `advisingReminder.notification.lastSentAt` (per-term in-app bell dedup). Mirrors the Req. 118 `probationWarning` pointers.
 

@@ -1,6 +1,7 @@
+// Requirements: 4, 15 — profile building
+
 const User = require('../models/User');
 const Student = require('../models/Student');
-const ProcessedSchedule = require('../models/ProcessedSchedule');
 // Required so the `populate({ path: 'advisor' })` below can resolve the
 // Advisor schema. Without this import the model is never registered and
 // every STUDENT login throws "Schema hasn't been registered for model Advisor".
@@ -56,6 +57,7 @@ class UserProfileService {
       major: student.major,                    // 'CS' | 'DMET'
       currentSemester: student.currentSemester,
       studyGroup: student.studyGroup,
+      advisingReason: student.advisingReason || '', // 'Graduation' makes a student eligible for a graduation plan
       academicStanding: student.academicStanding, // 'PROBATION' | 'GOOD_ACADEMIC_STANDING'
       advisor,
       advisorAssignedAt: advisor ? (student.currentAdvisorAssignedAt || null) : null,
@@ -64,19 +66,12 @@ class UserProfileService {
   }
 
   /**
-   * Req 6 concern — replaced by the real workflow-status machine when it lands.
-   * For now: read the latest ProcessedSchedule's scheduleStatus, or 'Not Assigned'.
-   *
-   * TODO(Req 6): replace with the full workflow-status computation
-   *              (draft / pending approval / awaiting payment / etc.).
+   * Req 4, 6 — the student's stored workflow status (null when a normal student has no schedule yet).
    */
   async computeScheduleStatus(studentId) {
-    const latest = await ProcessedSchedule
-      .findOne({ student: studentId })
-      .sort({ updatedAt: -1 })
-      .select('scheduleStatus');
+    const student = await Student.findById(studentId).select('workflowStatus');
 
-    return latest?.scheduleStatus || 'Not Assigned';
+    return student?.workflowStatus || null;
   }
 }
 

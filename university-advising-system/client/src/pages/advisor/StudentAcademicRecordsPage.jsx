@@ -1,26 +1,56 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getAuthToken } from '../../services/authStorage';
-import '../../components/common/ProfileView/ProfileView.css';
-import '../../components/common/SlotChangeRequests/slotChangeRequestDetails.css';
-import '../administrator/adminStudents.css';
-import '../../components/common/ExtraHours/extraHours.css';
+import { useToast } from '../../context/ToastContext';
+import DownloadIconButton from '../../components/common/DownloadIconButton/DownloadIconButton';
+import Table from '../../components/common/Table/Table';
+import '../administrator/adminUsers.css';
+import '../../components/common/ProfileView/AccountProfileView.css';
+import './StudentAcademicRecordsPage.css';
+import { showGpa } from '../../utils/formatUtils';
+
+const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
-  return parts.length === 1
-    ? parts[0].charAt(0).toUpperCase()
-    : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+  return parts.length === 1 ? parts[0].charAt(0).toUpperCase() : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
 
-function DetailField({ label, value, className = '' }) {
+// The student at a glance, designed like the profile page: identity block, then one fixed tab, Academic details.
+function StudentSummaryCard({ summary }) {
+  const fields = [
+    { label: 'Advisor', value: summary.advisor === 'Unassigned' ? 'Not assigned' : summary.advisor },
+    { label: 'Major', value: MAJOR_LABELS[summary.major] || summary.major },
+    { label: 'Cumulative GPA', value: showGpa(summary.cumulativeGPA ?? summary.gpa) },
+    { label: 'Completed hours', value: summary.completedHours != null ? `${summary.completedHours} hrs` : null },
+    { label: 'Current semester', value: summary.currentSemester != null ? `Semester ${summary.currentSemester}` : null },
+  ];
   return (
-    <div className={`profile-dossier__field ${className}`.trim()}>
-      <dt className="profile-dossier__label">{label}</dt>
-      <dd className="profile-dossier__value">{value == null || value === '' ? '—' : value}</dd>
-    </div>
+    <section className="acct-page" aria-label="Student summary">
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__avatar" aria-hidden="true">{getInitials(summary.studentName)}</div>
+          <div className="acct-identity__copy">
+            <h3 className="acct-identity__name">{summary.studentName || 'Student'}</h3>
+            <p className="acct-identity__meta">{summary.gucEmail && summary.gucEmail !== 'N/A' ? summary.gucEmail : (summary.studentId || '')}</p>
+          </div>
+        </div>
+        <div className="acct-tabs" role="tablist" aria-label="Student sections">
+          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">Academic details</button>
+        </div>
+        <dl className="acct-panel acct-grid">
+          {fields.map((field) => (
+            <div key={field.label} className="acct-field">
+              <dt className="acct-label">{field.label}</dt>
+              <dd className="acct-value">{field.value ?? '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      </article>
+    </section>
   );
 }
 
@@ -78,58 +108,39 @@ function fmtList(v) {
 
 function CoursesTable({ courses, mode, totals, emptyText }) {
   const showGrade = mode === 'completed' || mode === 'current';
-  const showRemainingMeta = mode === 'remaining';
-  const cols = showGrade ? 4 : showRemainingMeta ? 5 : 3;
-  const hasCourses = courses && courses.length > 0;
+  const columns = [
+    // The tables of a page sit one under the other, so each kind has fixed column widths and its tables line up.
+    { key: 'courseCode', title: 'Course Code', nowrap: true, width: mode === 'remaining' ? '14%' : '18%' },
+    { key: 'courseName', title: 'Course Name', width: mode === 'remaining' ? '30%' : '46%' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, width: mode === 'remaining' ? '14%' : '18%', render: (value) => `${value} hrs` },
+    ...(mode === 'remaining'
+      ? [
+          { key: 'prerequisites', title: 'Prerequisites', width: '24%', render: (value) => fmtList(value) },
+          { key: 'offeringSeason', title: 'Offering Season', width: '18%', render: (value) => fmtList(value) },
+        ]
+      : []),
+    ...(showGrade ? [{ key: 'grade', title: mode === 'completed' ? 'Grade' : 'Grade / Status', nowrap: true, width: '18%', render: (_, row) => row.grade ?? row.status ?? '-' }] : []),
+  ];
+  const data = (courses || []).map((course, index) => ({ ...course, rowKey: `${course.courseCode || course.courseId || course._id || 'course'}-${index}` }));
+  // Like the downloaded transcript: a closing row with the term's credit hours and GPA.
+  if (mode === 'completed' && data.length > 0 && totals) {
+    data.push({ rowKey: 'total', isTotal: true, creditHours: totals.totalCreditsEarned ?? 0, grade: `GPA: ${showGpa(totals.gpa) ?? '0.0'}` });
+  }
   return (
-    <div className="admin-table-wrapper">
-      <table className="admin-table admin-table--static">
-        <thead>
-          <tr>
-            <th>Course code</th>
-            <th>Course name</th>
-            <th>Credit hours</th>
-            {showRemainingMeta && <th>Prerequisites</th>}
-            {showRemainingMeta && <th>Offering season</th>}
-            {showGrade && <th>Grade / Status</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {!hasCourses ? (
-            <tr>
-              <td colSpan={cols} className="text-center">{emptyText || 'No courses found.'}</td>
-            </tr>
-          ) : (
-            courses.map((c, i) => (
-              <tr key={`${c.courseCode || c.courseId || c._id || i}-${i}`} style={{ cursor: 'default' }}>
-                <td><strong>{c.courseCode}</strong></td>
-                <td>{c.courseName}</td>
-                <td>{c.creditHours} hrs</td>
-                {showRemainingMeta && <td>{fmtList(c.prerequisites)}</td>}
-                {showRemainingMeta && <td>{fmtList(c.offeringSeason)}</td>}
-                {showGrade && <td>{c.grade ?? c.status ?? '-'}</td>}
-              </tr>
-            ))
-          )}
-        </tbody>
-        {mode === 'completed' && hasCourses && totals && (
-          <tfoot>
-            <tr style={{ fontWeight: 600, fontSize: 13, color: '#374151' }}>
-              <td></td>
-              <td></td>
-              <td>{totals.totalCreditsEarned ?? 0} hrs</td>
-              <td>GPA: {totals.gpa ?? 0}</td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
-    </div>
+    <Table
+      columns={columns}
+      data={data}
+      keyField="rowKey"
+      rowClassName={(row) => (row.isTotal ? 'student-academic-records-page__total-row' : '')}
+      emptyMessage={emptyText || 'No courses found.'}
+    />
   );
 }
 
 export default function StudentAcademicRecordsPage({ studentId: studentIdProp }) {
   const { id: idParam } = useParams();
   const { user } = useAuth();
+  const { showError } = useToast();
   const id = studentIdProp || idParam;
   const isStudentViewer = String(user?.role || '').toUpperCase() === 'STUDENT';
   const apiBase = isStudentViewer ? '/api/students' : '/api/advisors';
@@ -178,23 +189,32 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
   const handleDownloadPDF = async () => {
     const year = toYearKey(effectiveYear);
     if (!year || historyTab !== 'completed' || !effectiveId) return;
+    // The transcript routes look a student up by student ID, not by the "me" shortcut the history route accepts.
+    const transcriptId = isStudentViewer ? academicData?.summary?.studentId : effectiveId;
+    if (!transcriptId) {
+      showError('The student could not be identified. Reload the page and try again.', 'Download failed');
+      return;
+    }
     try {
       const token = getAuthToken();
-      const res = await fetch(`${apiBase}/transcript/${encodeURIComponent(effectiveId)}/${encodeURIComponent(year)}/pdf`, {
+      const res = await fetch(`${apiBase}/transcript/${encodeURIComponent(transcriptId)}/${encodeURIComponent(year)}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error('Failed to download transcript');
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to download transcript');
+      }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Transcript_${effectiveId}_${year}.pdf`);
+      link.setAttribute('download', `Transcript_${transcriptId}_${year}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error(err);
+      showError(err.message || 'The transcript could not be downloaded. Try again in a moment.', 'Download failed');
     }
   };
 
@@ -208,95 +228,67 @@ export default function StudentAcademicRecordsPage({ studentId: studentIdProp })
   };
 
   return (
-    <div className="admin-students">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
-        <header className="admin-students__heading">
-          <p>{isStudentViewer ? 'Academic' : 'People'}</p>
-          <h2>Academic Records</h2>
-        </header>
-        <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleDownloadPDF} disabled={historyTab !== 'completed' || !effectiveYear}>
-          Download as PDF
-        </button>
-      </div>
-
-      {error && <div className="admin-students__error" role="alert">{error}</div>}
-      {loading && <div className="admin-students__loading">Loading academic records...</div>}
+    <div className="student-academic-records-page">
+      {error && <div className="admin-users__load-error" role="alert"><p>{error}</p></div>}
+      {loading && <div className="admin-users__loading">Loading academic records…</div>}
 
       {!loading && !error && academicData && (
         <>
-          {summary && (
-            <div className="profile-page" style={{ marginBottom: 16, gap: 0 }}>
-              <article className="profile-dossier slot-details__profile">
-                <div className="profile-dossier__header">
-                  <div className="profile-dossier__identity">
-                    <div className="profile-dossier__avatar" aria-hidden="true">{getInitials(summary.studentName)}</div>
-                    <div className="profile-dossier__identity-copy">
-                      <h3 className="profile-dossier__name">{summary.studentName || 'Student'}</h3>
-                      <p className="profile-dossier__email">{summary.gucEmail || summary.studentId || id || '—'}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="profile-dossier__section">
-                  <dl className="profile-dossier__grid slot-details__fields">
-                    <DetailField label="Student name" value={summary.studentName || '-'} />
-                    <DetailField label="Advisor" value={summary.advisor || 'Unassigned'} />
-                    <DetailField label="Major" value={summary.major || '-'} />
-                    <DetailField label="Cumulative GPA" value={summary.cumulativeGPA ?? summary.gpa ?? 'N/A'} />
-                    <DetailField label="Current semester" value={summary.currentSemester ?? '-'} />
-                  </dl>
-                </div>
-              </article>
-            </div>
-          )}
+          {summary && <StudentSummaryCard summary={summary} />}
 
-          <div className="content-section-box" style={{ marginTop: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {['completed', 'current', 'remaining'].map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    className={`btn-secondary view-section-btn ${historyTab === tab ? 'active' : ''}`}
-                    style={{ fontSize: 12, padding: '4px 12px', height: 34 }}
-                    onClick={() => setHistoryTab(tab)}
-                  >
-                    {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
-                  </button>
-                ))}
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                {historyTab === 'completed' && years.length > 0 && (
-                  <select
-                    className="filter-select"
-                    value={effectiveYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
-                    style={{ padding: '6px 10px', fontSize: 12, height: 34 }}
-                    aria-label="Academic year"
-                  >
-                    {years.map((y) => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
+          <div className="student-academic-records-page__bar">
+            <div className="acct-tabs student-academic-records-page__tabs" role="tablist" aria-label="Course category">
+              {['completed', 'current', 'remaining'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={historyTab === tab}
+                  tabIndex={historyTab === tab ? 0 : -1}
+                  className={`acct-tab${historyTab === tab ? ' is-active' : ''}`}
+                  onClick={() => setHistoryTab(tab)}
+                >
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)} ({counts[tab]})
+                </button>
+              ))}
             </div>
-
-            {historyTab === 'completed' ? (
-              <div style={{ display: 'grid', gap: 28 }}>
-                {(selectedYearData?.transcripts || defaultTranscripts(effectiveYear || '')).map((t) => (
-                  <div key={t.key || t.label}>
-                    <h4 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600 }}>{t.label}</h4>
-                    <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript." />
-                  </div>
-                ))}
-                {years.length === 0 && <div className="admin-students__empty">No completed courses found.</div>}
-              </div>
-            ) : historyTab === 'current' ? (
-              <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category." />
-            ) : (
-              <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category." />
-            )}
+            <div className="student-academic-records-page__tools">
+              {historyTab === 'completed' && years.length > 0 && (
+                <Dropdown
+                  className="student-academic-records-page__select"
+                  ariaLabel="Academic year"
+                  options={years.map((y) => ({ value: y, label: y }))}
+                  value={effectiveYear}
+                  onChange={setSelectedYear}
+                  noun="academic years"
+                />
+              )}
+              <DownloadIconButton
+                onClick={handleDownloadPDF}
+                disabled={historyTab !== 'completed' || !effectiveYear}
+                label="Download transcript as PDF"
+                className="icon-btn--outlined student-academic-records-page__download"
+              />
+            </div>
           </div>
+
+          {historyTab === 'completed' ? (
+            <>
+              {(selectedYearData?.transcripts || defaultTranscripts(effectiveYear || '')).map((t) => (
+                <section key={t.key || t.label} className="student-academic-records-page__transcript">
+                  <div className="student-academic-records-page__transcript-head">
+                    <h3>{t.label}</h3>
+                  </div>
+                  <CoursesTable courses={t.courses || []} mode="completed" totals={t.totals} emptyText="No courses in this transcript." />
+                </section>
+              ))}
+              {years.length === 0 && <div className="admin-users__loading">No completed courses found.</div>}
+            </>
+          ) : historyTab === 'current' ? (
+            <CoursesTable courses={currentCourses} mode="current" emptyText="No courses found in this category." />
+          ) : (
+            <CoursesTable courses={remainingCourses} mode="remaining" emptyText="No courses found in this category." />
+          )}
         </>
       )}
     </div>

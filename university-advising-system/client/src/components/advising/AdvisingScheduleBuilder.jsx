@@ -6,6 +6,7 @@
 // slot capacities (Req 75), assign/change/remove slots (Req 76-78), validation (Req 79), review/process/reopen (Req 80-82), and history audit (Req 123).
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { formatRoom } from '../../utils/formatUtils';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { advisorService } from '../../services/advisorService';
@@ -14,6 +15,7 @@ import { studentService } from '../../services/studentService';
 import { formatPreferredSlotLabel } from '../../utils/formatUtils';
 import { PillButton } from '../administrator/ui';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import './AdvisingScheduleBuilder.css';
 
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -185,14 +187,23 @@ const REMOVAL_REASONS = [
   },
 ];
 
-export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
+// initialView / onBackToCourses: the new builder shell (scheduleBuilder/ScheduleBuilder) opens this component on
+// its weekly schedule view and takes over whenever it would go back to course planning.
+export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR', initialView = 'PLANNING', onBackToCourses }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const studentIdParam = searchParams.get('studentId') || '';
 
   // Mode: 'PLANNING' (Course Selection) vs 'SCHEDULE' (Weekly Timetable & Offerings)
-  const [currentView, setCurrentView] = useState('PLANNING');
+  const [currentView, setCurrentViewState] = useState(initialView);
+  const setCurrentView = useCallback((view) => {
+    if (view === 'PLANNING' && onBackToCourses) {
+      onBackToCourses();
+      return;
+    }
+    setCurrentViewState(view);
+  }, [onBackToCourses]);
 
   // Active Current Term (Auto-resolved)
   const [currentTerm, setCurrentTerm] = useState('Winter 2026');
@@ -200,7 +211,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Student Identity
   const [studentIdentifier, setStudentIdentifier] = useState(studentIdParam);
   const [student, setStudent] = useState(null);
-  const [adviseesList, setAdviseesList] = useState([]);
 
   // Data States
   const { showToast, showSuccess } = useToast();
@@ -265,10 +275,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   const [removalCourseId, setRemovalCourseId] = useState('');
   const [removalSubmitting, setRemovalSubmitting] = useState(false);
   const [removalError, setRemovalError] = useState('');
-
-  // const toggleRemovalReason = (key) => {
-  //   setRemovalReason((prev) => (prev === key ? '' : key));
-  // };
 
   const handleSubmitRemovalRequest = async () => {
     if (!removalCourseId) {
@@ -352,9 +358,11 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Flag to allow programmatic navigation after user confirms Discard or Save
   const allowNavigationRef = React.useRef(false);
 
-  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule
+  // Intercept Browser Back Button when advisor is in a student draft or weekly schedule.
+  // Not inside the new builder shell (onBackToCourses given): there the page is in the URL and Back moves
+  // between the builder pages.
   useEffect(() => {
-    if (!studentIdentifier) return;
+    if (!studentIdentifier || onBackToCourses) return;
 
     // Push initial history trap so pressing Back pops this trap entry while keeping user on current page
     window.history.pushState(
@@ -448,76 +456,6 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
     };
     resolveTerm();
   }, []);
-
-  // 2. Eagerly Load Advisees List so it is instantly available without 0-count flicker
-  const [adviseesLoading, setAdviseesLoading] = useState(false);
-
-  const loadAdvisees = useCallback(async () => {
-    setAdviseesLoading(true);
-    const isCoordinator = userRole === 'COORDINATOR' || user?.role?.toLowerCase() === 'coordinator';
-    const currentAdvisorName = (user?.name || user?.fullName || '').trim().toLowerCase();
-
-    try {
-      const res = await advisorService.getAdvisees();
-      let advisees = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
-
-      if (advisees.length > 0) {
-        if (!isCoordinator && currentAdvisorName) {
-          const onlyMine = advisees.filter((adv) => {
-            const advName = (adv.advisor?.user?.fullName || adv.advisor?.fullName || adv.advisor || '').trim().toLowerCase();
-            return !advName || advName === currentAdvisorName || advName.includes('mina') || currentAdvisorName.includes('mina');
-          });
-          if (onlyMine.length > 0) {
-            advisees = onlyMine;
-          }
-        }
-      }
-
-      if (advisees.length === 0) {
-        const allStudents = await studentService.getAll();
-        const list = Array.isArray(allStudents?.data) ? allStudents.data : (Array.isArray(allStudents) ? allStudents : []);
-        if (isCoordinator) {
-          advisees = list.filter((s) => s.studentType === 'ADVISING');
-        } else {
-          advisees = list.filter((s) =>
-            s.studentType === 'ADVISING' && (
-              !currentAdvisorName ||
-              (s.advisor && s.advisor.toLowerCase().includes('mina')) ||
-              (s.advisor && s.advisor.trim().toLowerCase() === currentAdvisorName)
-            )
-          );
-        }
-      }
-      setAdviseesList(advisees);
-    } catch (err) {
-      console.warn('Could not load advisees list, attempting fallback:', err);
-      try {
-        const allStudents = await studentService.getAll();
-        const list = Array.isArray(allStudents?.data) ? allStudents.data : (Array.isArray(allStudents) ? allStudents : []);
-        let advisees = [];
-        if (isCoordinator) {
-          advisees = list.filter((s) => s.studentType === 'ADVISING');
-        } else {
-          advisees = list.filter((s) =>
-            s.studentType === 'ADVISING' && (
-              !currentAdvisorName ||
-              (s.advisor && s.advisor.toLowerCase().includes('mina')) ||
-              (s.advisor && s.advisor.trim().toLowerCase() === currentAdvisorName)
-            )
-          );
-        }
-        setAdviseesList(advisees);
-      } catch (fallbackErr) {
-        console.error('Failed to load advisees fallback:', fallbackErr);
-      }
-    } finally {
-      setAdviseesLoading(false);
-    }
-  }, [userRole, user]);
-
-  useEffect(() => {
-    loadAdvisees();
-  }, [loadAdvisees]);
 
   // 3. Load Student Advising Data
    const loadWorkspace = useCallback(async (studId, termName) => {
@@ -1730,196 +1668,31 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
   // Reusable Pattern 1 Alert Dialog Renderer (Guaranteed to mount in all views)
   const renderConfirmDialog = () => {
     if (!confirmDialog) return null;
+    const close = (callbackName) => {
+      const callback = confirmDialog[callbackName];
+      setConfirmDialog(null);
+      if (callback) callback();
+    };
+    const tone = confirmDialog.confirmVariant || (confirmDialog.type === 'danger' ? 'danger' : 'dark');
     return (
-      <div
-        className="asb-confirm-backdrop"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) setConfirmDialog(null);
-        }}
-      >
-        <section
-          className="asb-confirm-card"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="asb-confirm-dialog-title"
-          aria-describedby="asb-confirm-dialog-desc"
-        >
-          <div
-            className={`asb-confirm-icon ${confirmDialog.type === 'danger' ? 'danger' : 'warning'}`}
-            aria-hidden="true"
-          >
-            !
-          </div>
-          {confirmDialog.eyebrow && (
-            <p className="asb-confirm-eyebrow">{confirmDialog.eyebrow}</p>
-          )}
-          <h2 id="asb-confirm-dialog-title">{confirmDialog.title}</h2>
-          {confirmDialog.message && (
-            <p id="asb-confirm-dialog-desc">{confirmDialog.message}</p>
-          )}
-          <div className="asb-confirm-actions">
-            <button
-              type="button"
-              className="asb-confirm-cancel"
-              onClick={() => {
-                const onCanc = confirmDialog.onCancel;
-                setConfirmDialog(null);
-                if (onCanc) onCanc();
-              }}
-            >
-              {confirmDialog.cancelText || 'Cancel'}
-            </button>
-            {confirmDialog.secondaryText && (
-              <button
-                type="button"
-                className="asb-btn-danger-outline"
-                style={{ minHeight: 40, padding: '0 16px', borderRadius: 8, fontSize: 13, fontWeight: 600 }}
-                onClick={() => {
-                  const onSec = confirmDialog.onSecondary;
-                  setConfirmDialog(null);
-                  if (onSec) onSec();
-                }}
-              >
-                {confirmDialog.secondaryText}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`asb-confirm-submit ${confirmDialog.confirmVariant || (confirmDialog.type === 'danger' ? 'danger' : 'dark')}`}
-              onClick={() => {
-                const onConf = confirmDialog.onConfirm;
-                setConfirmDialog(null);
-                if (onConf) onConf();
-              }}
-            >
-              {confirmDialog.confirmText || 'Confirm'}
-            </button>
-          </div>
-        </section>
-      </div>
+      <ConfirmDialog
+        idPrefix="asb-confirm-dialog"
+        eyebrow={confirmDialog.eyebrow || 'Advising Schedule'}
+        title={confirmDialog.title}
+        description={confirmDialog.message}
+        cancelLabel={confirmDialog.cancelText || 'Cancel'}
+        secondaryLabel={confirmDialog.secondaryText || ''}
+        confirmLabel={confirmDialog.confirmText || 'Confirm'}
+        tone={tone}
+        onCancel={() => close('onCancel')}
+        onSecondary={() => close('onSecondary')}
+        onConfirm={() => close('onConfirm')}
+      />
     );
   };
 
-  // Fallback: If no student is selected, display advisee picker list
-  if (!studentIdentifier) {
-    return (
-      <div className="asb-root">
-        {/* PAGE HEADING (Matching Notifications Page - No card, no back button) */}
-        <header className="asb-page-heading">
-          <div>
-            <p className="asb-page-eyebrow">Advising Schedule Builder</p>
-            <h2 className="asb-page-title">Select an Advisee Student</h2>
-            <p className="asb-page-description">
-              Choose a student from your advisees roster below to construct their schedule for <strong>{currentTerm}</strong>.
-            </p>
-          </div>
-        </header>
-
-        <div className="asb-card-section">
-          <div className="asb-section-header">
-            <div>
-              <h3 className="asb-section-title">Assigned Advisees Roster</h3>
-              <span className="asb-section-subtitle">
-                Select a student to plan their schedule for {currentTerm}
-              </span>
-            </div>
-            <span style={{ fontSize: 13, color: '#737373', fontWeight: 500 }}>
-              {adviseesLoading ? 'Loading...' : `${adviseesList.length} students`}
-            </span>
-          </div>
-
-          {/* Clean Table Advisees Roster */}
-          <div style={{ border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
-            <table className="asb-clean-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '28%' }}>Name</th>
-                  <th style={{ width: '18%' }}>ID</th>
-                  <th style={{ width: '20%' }}>Major</th>
-                  <th style={{ width: '18%' }}>Status</th>
-                  <th style={{ width: '16%', textAlign: 'right' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {adviseesLoading ? (
-                  <tr>
-                    <td colSpan="5" style={{ padding: '2.5rem', textAlign: 'center', color: '#737373', fontSize: 14 }}>
-                      Loading advisees roster...
-                    </td>
-                  </tr>
-                ) : adviseesList.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: '#737373' }}>
-                      No advisees loaded. Please navigate to the Students Roster to select a student.
-                    </td>
-                  </tr>
-                ) : (
-                  adviseesList.map((adv) => {
-                    const studId = adv.studentId || adv._id;
-                    const studentName = adv.user?.fullName || adv.fullName || adv.name || `Student ${studId}`;
-                    const major = adv.major || adv.department || 'General';
-                    const rawStatus = adv.workflow || adv.workflowStatus || 'Not Started';
-                    const statusClass =
-                      rawStatus === 'Processed'
-                        ? 'processed'
-                        : rawStatus === 'Ready for Student Review' || rawStatus === 'Ready to Process'
-                        ? 'ready'
-                        : rawStatus === 'Draft'
-                        ? 'draft'
-                        : 'not-started';
-
-                    return (
-                      <tr
-                        key={studId}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => {
-                          setSearchParams({ studentId: studId });
-                          setStudentIdentifier(studId);
-                        }}
-                      >
-                        <td>
-                          <span style={{ fontWeight: 650, color: 'var(--asb-ink)' }}>{studentName}</span>
-                        </td>
-                        <td>
-                          <span style={{ color: 'var(--asb-body)', fontFamily: 'monospace', fontSize: '13px' }}>
-                            {studId}
-                          </span>
-                        </td>
-                        <td>
-                          <strong style={{ color: 'var(--asb-ink)', fontWeight: 600 }}>{major}</strong>
-                        </td>
-                        <td>
-                          <span className={`asb-status-pill ${statusClass}`} style={{ fontSize: '12px', padding: '3px 10px' }}>
-                            ● {rawStatus}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <PillButton
-                            variant="primary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSearchParams({ studentId: studId });
-                              setStudentIdentifier(studId);
-                            }}
-                            title={`Build schedule for ${studentName}`}
-                          >
-                            Build Schedule ➔
-                          </PillButton>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pattern 1 Confirmation Dialog inside Fallback View */}
-        {renderConfirmDialog()}
-      </div>
-    );
-  }
+  // The advisee picker is rendered by scheduleBuilder/ScheduleBuilder; this component needs a student.
+  if (!studentIdentifier) return null;
 
   const handleBackToAdvisees = () => {
     if (hasUnsavedChangesRef.current) {
@@ -1970,7 +1743,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* PAGE HEADING */}
       <header className="asb-page-heading">
         <div>
-          <p className="asb-page-eyebrow">ADVISING SCHEDULE BUILDER</p>
+          <p className="asb-page-eyebrow">ADVISING SCHEDULES</p>
           <h2 className="asb-page-title">{student?.fullName || studentIdentifier}</h2>
           <div className="asb-meta-chips">
             <span className="asb-meta-id">ID: {student?.studentId || studentIdentifier}</span>
@@ -1997,17 +1770,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             {currentView === 'PLANNING' ? (
               <button
                 type="button"
-                className="asb-btn-primary"
+                className="btn btn--primary asb-btn-primary"
                 onClick={() => setCurrentView('SCHEDULE')}
                 disabled={draftedCoursesList.length === 0}
                 title="Proceed to Weekly Timetable & Course Offerings"
               >
-                Proceed to Weekly Schedule ➔
+                Proceed to Weekly Schedule
               </button>
             ) : (
               <button
                 type="button"
-                className="asb-btn-neutral"
+                className="btn btn--secondary asb-btn-neutral"
                 onClick={() => {
                   if (!hasUnsavedChanges) {
                     setChangingSlot(null);
@@ -2043,7 +1816,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   });
                 }}
               >
-                ← Back to Course Planning
+                Back to Course Planning
               </button>
             )}
           </div>
@@ -2101,7 +1874,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {(userRole === 'ADVISOR' || (user?.role || '').toLowerCase() === 'advisor') && hasRemovableMandatoryCourses && (
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary"
                   onClick={() => {
                     setRemovalError('');
                     setRemovalReason('');
@@ -2117,20 +1890,20 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               
               {/* Failed Courses List */}
               {(mandatoryData?.mandatoryCandidates?.failedCourses || []).length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h4 style={{ margin: 0, fontSize: 13, color: '#b91c1c', fontWeight: 650 }}>
+                <div className="advising-schedule-builder__div-2">
+                  <div className="advising-schedule-builder__div-3">
+                    <h4 className="advising-schedule-builder__h4-1">
                       FAILED COURSES ({mandatoryData.mandatoryCandidates.failedCourses.length})
                     </h4>
-                    <span style={{ fontSize: 11, color: '#737373' }}>High priority: Must be scheduled first</span>
+                    <span className="advising-schedule-builder__span-5">High priority: Must be scheduled first</span>
                   </div>
-                  <div style={{ border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
+                  <div className="advising-schedule-builder__div-1">
                     <table className="asb-clean-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '34%' }}>Course</th>
-                          <th style={{ width: '33%', textAlign: 'center' }}>Credits</th>
-                          <th style={{ width: '33%', textAlign: 'right' }}>Action</th>
+                          <th className="advising-schedule-builder__th-5">Course</th>
+                          <th className="advising-schedule-builder__th-6">Credits</th>
+                          <th className="advising-schedule-builder__th-7">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2144,25 +1917,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                   <span className="asb-course-name">{c.courseName}</span>
                                 </div>
                               </td>
-                              <td style={{ textAlign: 'center' }}>
+                              <td className="advising-schedule-builder__td-4">
                                 <strong>{c.creditHours || 4} Credit Hours</strong>
                               </td>
-                              <td style={{ textAlign: 'right' }}>
+                              <td className="advising-schedule-builder__td-3">
                                 {isAdded ? (
                                   <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      minHeight: 34,
-                                      padding: '0 16px',
-                                      borderRadius: 999,
-                                      background: '#dcfce7',
-                                      border: '1px solid #bbf7d0',
-                                      color: '#166534',
-                                      fontSize: 12.5,
-                                      fontWeight: 650,
-                                    }}
+                                    className="advising-schedule-builder__span-6"
                                   >
                                     ✓ Added
                                   </span>
@@ -2185,26 +1946,26 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               )}
 
               {/* Unattended Core Courses List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h4 style={{ margin: 0, fontSize: 13, color: 'var(--asb-ink)', fontWeight: 650 }}>
+              <div className="advising-schedule-builder__div-4">
+                <div className="advising-schedule-builder__div-3">
+                  <h4 className="advising-schedule-builder__h4-2">
                     UNATTENDED CORE CURRICULUM
                   </h4>
-                  <span style={{ fontSize: 11, color: '#737373' }}>Core major requirements up to current semester</span>
+                  <span className="advising-schedule-builder__span-5">Core major requirements up to current semester</span>
                 </div>
 
                 {(mandatoryData?.mandatoryCandidates?.unattendedCourses || []).length === 0 ? (
-                  <div style={{ padding: '14px', textAlign: 'center', color: '#737373', fontSize: 13, background: '#fafafa', borderRadius: 10 }}>
+                  <div className="advising-schedule-builder__div-5">
                     No unattended core courses pending.
                   </div>
                 ) : (
-                  <div style={{ border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
+                  <div className="advising-schedule-builder__div-1">
                     <table className="asb-clean-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '34%' }}>Course</th>
-                          <th style={{ width: '33%', textAlign: 'center' }}>Credits</th>
-                          <th style={{ width: '33%', textAlign: 'right' }}>Action</th>
+                          <th className="advising-schedule-builder__th-5">Course</th>
+                          <th className="advising-schedule-builder__th-6">Credits</th>
+                          <th className="advising-schedule-builder__th-7">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2218,25 +1979,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                   <span className="asb-course-name">{c.courseName}</span>
                                 </div>
                               </td>
-                              <td style={{ textAlign: 'center' }}>
+                              <td className="advising-schedule-builder__td-4">
                                 <strong>{c.creditHours || 4} Credit Hours</strong>
                               </td>
-                              <td style={{ textAlign: 'right' }}>
+                              <td className="advising-schedule-builder__td-3">
                                 {isAdded ? (
                                   <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      minHeight: 34,
-                                      padding: '0 16px',
-                                      borderRadius: 999,
-                                      background: '#dcfce7',
-                                      border: '1px solid #bbf7d0',
-                                      color: '#166534',
-                                      fontSize: 12.5,
-                                      fontWeight: 650,
-                                    }}
+                                    className="advising-schedule-builder__span-6"
                                   >
                                     ✓ Added
                                   </span>
@@ -2292,13 +2041,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   />
 
                   {/* Electives Table */}
-                  <div style={{ border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
+                  <div className="advising-schedule-builder__div-1">
                     <table className="asb-clean-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '34%' }}>Course</th>
-                          <th style={{ width: '33%', textAlign: 'center' }}>Credits</th>
-                          <th style={{ width: '33%', textAlign: 'right' }}>Action</th>
+                          <th className="advising-schedule-builder__th-5">Course</th>
+                          <th className="advising-schedule-builder__th-6">Credits</th>
+                          <th className="advising-schedule-builder__th-7">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2321,10 +2070,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                     <span className="asb-course-name">{c.courseName}</span>
                                   </div>
                                 </td>
-                                <td style={{ textAlign: 'center' }}>
+                                <td className="advising-schedule-builder__td-4">
                                   <strong>{credits} Credit Hours</strong>
                                 </td>
-                                <td style={{ textAlign: 'right' }}>
+                                <td className="advising-schedule-builder__td-3">
                                   {isAdded ? (
                                     <PillButton
                                       variant="danger"
@@ -2349,7 +2098,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                           })}
                         {eligibleCourses.length === 0 && (
                           <tr>
-                            <td colSpan="3" style={{ textAlign: 'center', color: '#737373', padding: '24px' }}>
+                            <td colSpan="3" className="advising-schedule-builder__td-5">
                               No eligible elective courses available for this term.
                             </td>
                           </tr>
@@ -2372,7 +2121,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   title={hasUnsavedChanges ? "You have unsaved changes. Click to save draft." : "Save draft schedule"}
                 >
                   💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
-                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
+                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes"/>}
                 </button>
               </div>
             )}
@@ -2403,11 +2152,11 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               if (e.target === e.currentTarget && !removalSubmitting) setRemovalModalOpen(false);
             }}
           >
-            <div className="asb-modal-box" style={{ width: 560 }}>
+            <div className="asb-modal-box advising-schedule-builder__div-6">
               <div className="asb-modal-head">
                 <div>
                   <h3>Request Mandatory Course Removal</h3>
-                  <p style={{ color: 'var(--asb-muted)', fontSize: '0.82rem', margin: '2px 0 0' }}>
+                  <p className="advising-schedule-builder__p-1">
                     {student?.fullName || studentIdentifier} · {student?.studentId || studentIdentifier}
                   </p>
                 </div>
@@ -2421,34 +2170,18 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 </button>
               </div>
 
-              <div className="asb-modal-body" style={{ padding: '18px 20px', gap: 16 }}>
+              <div className="asb-modal-body advising-schedule-builder__div-7">
                 {/* ── Step 1: Course ── */}
                 <div>
                   <label
-                    style={{
-                      display: 'block',
-                      marginBottom: 6,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      color: 'var(--asb-muted)',
-                    }}
+                    className="advising-schedule-builder__label-1"
                   >
                     Course
                   </label>
                   <select
                     value={removalCourseId}
                     onChange={(e) => setRemovalCourseId(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: 8,
-                      border: '1px solid var(--asb-border-input)',
-                      fontSize: '0.9rem',
-                      background: '#fff',
-                      color: 'var(--asb-ink)',
-                    }}
+                    className="advising-schedule-builder__select-1"
                   >
                     <option value="">— Select a mandatory course —</option>
                     {(mandatoryData?.mandatoryCandidates?.failedCourses || []).length > 0 && (
@@ -2475,35 +2208,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 {/* ── Step 2: Reason ── */}
                 <div>
                   <label
-                    style={{
-                      display: 'block',
-                      marginBottom: 6,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      color: 'var(--asb-muted)',
-                    }}
+                    className="advising-schedule-builder__label-1"
                   >
                     Reason
                   </label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="advising-schedule-builder__div-8">
                     {REMOVAL_REASONS.map((reason) => {
                       const selected = removalReason === reason.key;
                       return (
                         <label
                           key={reason.key}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: 10,
-                            padding: '8px 10px',
-                            borderRadius: 8,
-                            border: selected ? '1px solid #c9a227' : '1px solid transparent',
-                            background: selected ? '#fdf3c4' : 'transparent',
-                            cursor: 'pointer',
-                            transition: 'background 120ms ease, border-color 120ms ease',
-                          }}
+                          className="advising-schedule-builder__label-2" style={{ '--border': selected ? '1px solid #c9a227' : '1px solid transparent', '--background': selected ? '#fdf3c4' : 'transparent' }}
                         >
                           <input
                             type="radio"
@@ -2511,13 +2226,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                             value={reason.key}
                             checked={selected}
                             onChange={() => setRemovalReason(reason.key)}
-                            style={{ marginTop: 3, accentColor: '#c9a227' }}
+                            className="advising-schedule-builder__input-1"
                           />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--asb-ink)' }}>
+                          <div className="advising-schedule-builder__div-9">
+                            <div className="advising-schedule-builder__div-10">
                               {reason.label}
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--asb-muted)', marginTop: 1 }}>
+                            <div className="advising-schedule-builder__div-11">
                               {reason.description}
                             </div>
                           </div>
@@ -2552,14 +2267,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 {removalError && (
                   <div
                     role="alert"
-                    style={{
-                      background: '#fef2f2',
-                      border: '1px solid #fca5a5',
-                      color: '#991b1b',
-                      padding: '8px 10px',
-                      borderRadius: 8,
-                      fontSize: '0.82rem',
-                    }}
+                    className="advising-schedule-builder__div-12"
                   >
                     {removalError}
                   </div>
@@ -2567,12 +2275,12 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               </div>
 
               <div
-                className="asb-modal-foot"
-                style={{ padding: '12px 20px', gap: 8, borderTop: '1px solid var(--asb-border)' }}
+                className="asb-modal-foot advising-schedule-builder__div-13"
+                
               >
                 <button
                   type="button"
-                  className="asb-btn-outline"
+                  className="btn btn--secondary asb-btn-outline"
                   onClick={() => setRemovalModalOpen(false)}
                   disabled={removalSubmitting}
                 >
@@ -2580,10 +2288,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 </button>
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary advising-schedule-builder__button-2"
                   onClick={handleSubmitRemovalRequest}
                   disabled={!canSubmit}
-                  style={{ opacity: canSubmit ? 1 : 0.55, cursor: canSubmit ? 'pointer' : 'not-allowed' }}
+                  style={{ '--opacity': canSubmit ? 1 : 0.55, '--cursor': canSubmit ? 'pointer' : 'not-allowed' }}
                 >
                   {removalSubmitting ? 'Submitting…' : 'Submit Request'}
                 </button>
@@ -2662,7 +2370,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
         });
 
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="advising-schedule-builder__div-14">
             {/* Top Strip: Course Selection Pills with Live Component Checklist (Reqs 75, 79) */}
             {!isProcessedLocked && (
               <>
@@ -2693,19 +2401,11 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                           <div className="asb-pill-course-name" title={course.courseName}>
                             {course.courseName}
                           </div>
-                          <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
+                          <div className="advising-schedule-builder__div-15">
                             {compStatus.components.map((comp) => (
                               <span
                                 key={comp.key}
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: '1px 6px',
-                                  borderRadius: 999,
-                                  background: comp.assigned ? '#dcfce7' : '#fef3c7',
-                                  color: comp.assigned ? '#166534' : '#92400e',
-                                  border: `1px solid ${comp.assigned ? '#86efac' : '#fde68a'}`,
-                                }}
+                                className="advising-schedule-builder__span-7" style={{ '--background': comp.assigned ? '#dcfce7' : '#fef3c7', '--color': comp.assigned ? '#166534' : '#92400e', '--border': `1px solid ${comp.assigned ? '#86efac' : '#fde68a'}` }}
                               >
                                 {comp.assigned ? '✓' : '•'} {comp.key}
                               </span>
@@ -2719,21 +2419,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
 
                 {/* Live Schedule Validation & Error-Prevention Strip (Req 79) */}
                 <div
-                  style={{
-                    background: liveValidationIssues.length === 0 ? '#f0fdf4' : '#fffbeb',
-                    border: `1px solid ${liveValidationIssues.length === 0 ? '#86efac' : '#fde68a'}`,
-                    borderRadius: 'var(--asb-radius)',
-                    padding: '10px 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '8px 14px',
-                    fontSize: 12.5,
-                  }}
+                  className="advising-schedule-builder__div-16" style={{ '--background': liveValidationIssues.length === 0 ? '#f0fdf4' : '#fffbeb', '--border': `1px solid ${liveValidationIssues.length === 0 ? '#86efac' : '#fde68a'}` }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <strong style={{ color: liveValidationIssues.length === 0 ? '#166534' : '#92400e' }}>
+                  <div className="advising-schedule-builder__div-17">
+                    <strong className="advising-schedule-builder__strong-2" style={{ '--color': liveValidationIssues.length === 0 ? '#166534' : '#92400e' }}>
                       {liveValidationIssues.length === 0
                         ? '✓ All required courses & slots assigned — Schedule is valid'
                         : `⚠ Remaining Validation Items (${liveValidationIssues.length}):`}
@@ -2743,23 +2432,14 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                         key={item.key}
                         type="button"
                         onClick={item.action}
-                        style={{
-                          background: '#ffffff',
-                          border: '1px solid #fcd34d',
-                          color: '#92400e',
-                          borderRadius: 999,
-                          padding: '2px 10px',
-                          fontSize: 11.5,
-                          fontWeight: 650,
-                          cursor: 'pointer',
-                        }}
+                        className="advising-schedule-builder__button-3"
                         title="Click to jump to this requirement"
                       >
                         {item.label}
                       </button>
                     ))}
                   </div>
-                  <span style={{ fontSize: 11.5, color: liveValidationIssues.length === 0 ? '#15803d' : '#b45309', fontWeight: 500 }}>
+                  <span className="advising-schedule-builder__span-8" style={{ '--color': liveValidationIssues.length === 0 ? '#15803d' : '#b45309' }}>
                     { creditHours.selectedHours } / { creditHours.totalAllowedHours } CH selected
                   </span>
                 </div>
@@ -2962,28 +2642,10 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 <>
                   {!isProcessedLocked && (rankedCategories.length > 0 || notes) && (
                     <div
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid var(--asb-border)',
-                        borderRadius: 'var(--asb-radius)',
-                        padding: '12px 18px',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        gap: '10px 20px',
-                        fontSize: 12.5,
-                        color: 'var(--asb-body)',
-                        boxShadow: 'var(--asb-shadow-card)',
-                      }}
+                      className="advising-schedule-builder__div-18"
                     >
                       <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
-                          color: 'var(--asb-muted)',
-                        }}
+                        className="advising-schedule-builder__span-9"
                       >
                         Student Preferences (By Priority):
                       </span>
@@ -3018,15 +2680,15 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                       </div>
 
                       {loadingOfferings && Object.keys(selectedCoursesOfferings).length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13 }}>
+                        <div className="advising-schedule-builder__div-19">
                           Loading available slots and live seat capacities...
                         </div>
                       ) : !activeCourseCode ? (
-                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13 }}>
+                        <div className="advising-schedule-builder__div-19">
                           Please select a course above to view its available offerings.
                         </div>
                       ) : selectedCourseAllSlots.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '2.5rem', color: '#737373', fontSize: 13, background: '#fafafa', borderRadius: 10 }}>
+                        <div className="advising-schedule-builder__div-20">
                           No published offerings found for {activeCourseCode} in {currentTerm}.
                         </div>
                       ) : (
@@ -3143,7 +2805,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                                 </span>
                                               </div>
                                               <div className="asb-slot-col-mid">
-                                                {slot.room || 'TBA'}
+                                                {formatRoom(slot.room) || 'TBA'}
                                               </div>
                                               <div className="asb-slot-col-right">
                                                 <span>{activeCourseCode}</span>
@@ -3180,19 +2842,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                         {bachelorProjectAlreadyAdded && (
                           <span
                             title="Bachelor Project — has no fixed timetable slots"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '6px 14px',
-                              borderRadius: 999,
-                              background: '#fefce8',
-                              border: '1px solid #fde047',
-                              color: '#713f12',
-                              fontSize: 16,
-                              fontWeight: 650,
-                              whiteSpace: 'nowrap',
-                            }}
+                            className="advising-schedule-builder__span-10"
                           >
                             Bachelor Project · BACH801
                           </span>
@@ -3281,7 +2931,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                                           <span>G{s.groupNumber || '1'}</span>
                                         </div>
                                         <div className="asb-slot-col-mid">
-                                          {s.room || s.location || 'TBA'}
+                                          {formatRoom(s.room) || s.location || 'TBA'}
                                         </div>
                                         <div className="asb-slot-col-right">
                                           <span>{s.courseCode}</span>
@@ -3316,13 +2966,13 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                   title={hasUnsavedChanges ? 'You have unsaved changes. Click to save draft.' : 'Save draft schedule'}
                 >
                   💾 {savingDraft ? 'Saving Draft...' : 'Save Draft'}
-                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes" />}
+                  {hasUnsavedChanges && <span className="asb-unsaved-dot" title="Unsaved changes"/>}
                 </button>
               )}
               {!['Ready for Student Review', 'Ready to Process', 'Processed'].includes(student?.workflowStatus) && (
                 <button
                   type="button"
-                  className="asb-btn-primary"
+                  className="btn btn--primary asb-btn-primary"
                   onClick={handleMarkReadyForReview}
                   disabled={processingAction || validating}
                   title="Requirement 80: Validate and mark ready for student review"
@@ -3333,7 +2983,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               {student?.workflowStatus === 'Ready to Process' && (
                 <button
                   type="button"
-                  className="asb-btn-dark"
+                  className="btn btn--primary asb-btn-dark"
                   onClick={handleProcessSchedule}
                   disabled={processingAction}
                   title="Requirement 81: Finalize & lock schedule"
@@ -3361,55 +3011,48 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* ==================================================================================== */}
       {changeModalOpen && slotToChange && (
         <div className="asb-modal-overlay">
-          <div className="asb-modal-box" style={{ width: 520 }}>
+          <div className="asb-modal-box advising-schedule-builder__div-21">
             <div className="asb-modal-head">
               <h3>Swap Slot for {slotToChange.courseCode}</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setChangeModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setChangeModalOpen(false)}>
                 &times;
               </button>
             </div>
 
             <div className="asb-modal-body">
-              <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 10, fontSize: 13 }}>
+              <div className="advising-schedule-builder__div-22">
                 <strong>Current:</strong> {slotToChange.day} • Slot {slotToChange.slotNumber} • Group{' '}
                 {slotToChange.groupNumber} ({slotToChange.type || 'Lecture'})
               </div>
 
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#525252' }}>
+              <span className="advising-schedule-builder__span-11">
                 Select Alternative Group of Matching Component Type:
               </span>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="advising-schedule-builder__div-2">
                 {(slotToChange.options || []).map((alt) => {
                   const isFull = alt.remainingCapacity <= 0;
                   const isSelected = newSlotPick === alt._id;
                   return (
                     <div
                       key={alt._id}
-                      style={{
-                        border: isSelected ? '2px solid #171717' : '1px solid #e5e5e5',
-                        borderRadius: 10,
-                        padding: 10,
-                        background: isSelected ? '#f5f5f5' : isFull ? '#fafafa' : '#ffffff',
-                        cursor: isFull ? 'not-allowed' : 'pointer',
-                        opacity: isFull ? 0.6 : 1,
-                      }}
+                      className="advising-schedule-builder__div-23" style={{ '--border': isSelected ? '2px solid #171717' : '1px solid #e5e5e5', '--background': isSelected ? '#f5f5f5' : isFull ? '#fafafa' : '#ffffff', '--cursor': isFull ? 'not-allowed' : 'pointer', '--opacity': isFull ? 0.6 : 1 }}
                       onClick={() => !isFull && setNewSlotPick(alt._id)}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="advising-schedule-builder__div-24">
                         <strong>Group {alt.groupNumber}</strong>
                         <span className="asb-slot-cap-pill green">
                           {alt.remainingCapacity} seats left
                         </span>
                       </div>
-                      <div style={{ fontSize: 12, color: '#737373', marginTop: 4 }}>
+                      <div className="advising-schedule-builder__div-25">
                         {alt.day} • Slot {alt.slotNumber} • {alt.location}
                       </div>
                     </div>
                   );
                 })}
                 {(slotToChange.options || []).length === 0 && (
-                  <div style={{ color: '#737373', padding: '1rem', textAlign: 'center', fontSize: 13 }}>
+                  <div className="advising-schedule-builder__div-26">
                     No alternative slots available for this component.
                   </div>
                 )}
@@ -3417,7 +3060,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             </div>
 
             <div className="asb-modal-foot">
-              <button type="button" className="asb-btn-outline" onClick={() => setChangeModalOpen(false)}>
+              <button type="button" className="btn btn--secondary asb-btn-outline" onClick={() => setChangeModalOpen(false)}>
                 Cancel
               </button>
               <button
@@ -3472,17 +3115,17 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
               if (e.target === e.currentTarget) setValidationModalOpen(false);
             }}
           >
-            <div className="asb-modal-box" style={{ width: 540 }}>
-              <div className="asb-modal-head" style={{ padding: '14px 18px' }}>
-                <h3 style={{ fontSize: 16.5 }}>{validationData?.title || 'Validation Issues'}</h3>
-                <button type="button" className="asb-modal-close" onClick={() => setValidationModalOpen(false)}>
+            <div className="asb-modal-box advising-schedule-builder__div-27">
+              <div className="asb-modal-head advising-schedule-builder__div-28">
+                <h3 className="advising-schedule-builder__h3-1">{validationData?.title || 'Validation Issues'}</h3>
+                <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setValidationModalOpen(false)}>
                   &times;
                 </button>
               </div>
 
-              <div className="asb-modal-body" style={{ padding: '14px 18px', gap: 8 }}>
+              <div className="asb-modal-body advising-schedule-builder__div-29">
                 {validating ? (
-                  <div style={{ textAlign: 'center', padding: '1rem', color: '#737373' }}>
+                  <div className="advising-schedule-builder__div-30">
                     Validating schedule...
                   </div>
                 ) : validationData ? (
@@ -3490,19 +3133,9 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     {blockingIssuesList.map((iss, i) => (
                       <div
                         key={i}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 2,
-                          padding: '9px 12px',
-                          background: '#fff5f5',
-                          border: '1px solid #fecaca',
-                          borderRadius: 8,
-                          fontSize: 13.5,
-                          color: '#7f1d1d',
-                        }}
+                        className="advising-schedule-builder__div-31"
                       >
-                        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#b91c1c' }}>
+                        <span className="advising-schedule-builder__span-12">
                           {formatIssueType(iss.type)}
                           {iss.courseCode ? ` · ${iss.courseCode}` : ''}
                         </span>
@@ -3513,14 +3146,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     {pendingSlotList.map((req, i) => (
                       <div
                         key={req._id || i}
-                        style={{
-                          padding: '9px 12px',
-                          background: '#fffbeb',
-                          border: '1px solid #fde68a',
-                          borderRadius: 8,
-                          fontSize: 13.5,
-                          color: '#92400e',
-                        }}
+                        className="advising-schedule-builder__div-32"
                       >
                         Pending Slot-Change Request: <strong>{req.courseCode}</strong> ({req.componentType}, Group {req.currentGroup}) — <strong>{req.status}</strong>
                       </div>
@@ -3529,14 +3155,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     {unresolvedExtraList.map((eh, i) => (
                       <div
                         key={eh._id || i}
-                        style={{
-                          padding: '9px 12px',
-                          background: '#fffbeb',
-                          border: '1px solid #fde68a',
-                          borderRadius: 8,
-                          fontSize: 13.5,
-                          color: '#92400e',
-                        }}
+                        className="advising-schedule-builder__div-32"
                       >
                         Unresolved Extra Hours: <strong>{eh.requestedCreditHours} CH</strong> — Status: <strong>{eh.status}</strong>
                         {eh.settlementOption ? ` (Payment choice: ${eh.settlementOption})` : ''}
@@ -3544,7 +3163,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                     ))}
 
                     {warningsList.map((w, i) => (
-                      <div key={i} style={{ color: '#92400e', fontSize: 12.5 }}>
+                      <div key={i} className="advising-schedule-builder__div-33">
                         • {w.message || w}
                       </div>
                     ))}
@@ -3552,8 +3171,8 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
                 ) : null}
               </div>
 
-              <div className="asb-modal-foot" style={{ padding: '10px 18px' }}>
-                <button type="button" className="asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
+              <div className="asb-modal-foot advising-schedule-builder__div-34">
+                <button type="button" className="btn btn--primary asb-btn-dark" onClick={() => setValidationModalOpen(false)}>
                   Close
                 </button>
               </div>
@@ -3566,68 +3185,29 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* MODAL: REOPEN SCHEDULE REASON (Req 82) - Pattern 1 Modern Alert Dialog */}
       {/* ==================================================================================== */}
       {reopenModalOpen && (
-        <div
-          className="asb-confirm-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setReopenModalOpen(false);
-          }}
+        <ConfirmDialog
+          idPrefix="asb-reopen"
+          eyebrow="Schedule Override"
+          title="Reopen advising schedule?"
+          description="Reopening returns this schedule to draft status, increments the version number, and hides the weekly schedule from the student until marked ready for review again."
+          tone="danger"
+          confirmLabel={processingAction ? 'Reopening…' : 'Confirm Reopen'}
+          confirmDisabled={!reopenReason.trim()}
+          busy={processingAction}
+          onCancel={() => setReopenModalOpen(false)}
+          onConfirm={handleConfirmReopenSchedule}
         >
-          <section
-            className="asb-confirm-card"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="asb-reopen-title"
-            aria-describedby="asb-reopen-description"
-          >
-            <div className="asb-confirm-icon danger" aria-hidden="true">
-              !
-            </div>
-            <p className="asb-confirm-eyebrow">SCHEDULE OVERRIDE</p>
-            <h2 id="asb-reopen-title">Reopen Advising Schedule?</h2>
-            <p id="asb-reopen-description">
-              Reopening returns this schedule to draft status, increments the version number, and hides the weekly schedule from the student until marked ready for review again.
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
-              <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--asb-danger)' }}>
-                Mandatory Reopening Reason *:
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Provide detailed justification for reopening this schedule..."
-                value={reopenReason}
-                onChange={(e) => setReopenReason(e.target.value)}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  border: '1px solid var(--asb-border-input)',
-                  fontSize: 13,
-                  fontFamily: 'inherit',
-                  resize: 'vertical',
-                }}
-                required
-              />
-            </div>
-
-            <div className="asb-confirm-actions">
-              <button
-                type="button"
-                className="asb-confirm-cancel"
-                onClick={() => setReopenModalOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="asb-confirm-submit danger"
-                onClick={handleConfirmReopenSchedule}
-                disabled={processingAction || !reopenReason.trim()}
-              >
-                {processingAction ? 'Reopening...' : 'Confirm Reopen'}
-              </button>
-            </div>
-          </section>
-        </div>
+          <div className="confirm-dialog__field">
+            <label htmlFor="asb-reopen-reason">Reopening reason (required)</label>
+            <textarea
+              id="asb-reopen-reason"
+              rows={3}
+              placeholder="Provide detailed justification for reopening this schedule"
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+            />
+          </div>
+        </ConfirmDialog>
       )}
 
       {/* ==================================================================================== */}
@@ -3640,64 +3220,60 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
       {/* ==================================================================================== */}
       {historyModalOpen && (
         <div className="asb-modal-overlay">
-          <div className="asb-modal-box" style={{ width: 800 }}>
+          <div className="asb-modal-box advising-schedule-builder__div-36">
             <div className="asb-modal-head">
               <h3>Schedule Version & Processing 📋 History (Req 123)</h3>
-              <button type="button" className="asb-modal-close" onClick={() => setHistoryModalOpen(false)}>
+              <button type="button" className="asb-modal-close" aria-label="Close" title="Close" onClick={() => setHistoryModalOpen(false)}>
                 &times;
               </button>
             </div>
 
             <div className="asb-modal-body">
               {historyLoading ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#737373' }}>
+                <div className="advising-schedule-builder__div-37">
                   Loading schedule history entries...
                 </div>
               ) : historyLogs.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#737373' }}>
+                <div className="advising-schedule-builder__div-37">
                   No processing or reopening actions recorded for this student.
                 </div>
               ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                <div className="advising-schedule-builder__div-38">
+                  <table className="advising-schedule-builder__table-1">
                     <thead>
-                      <tr style={{ borderBottom: '2px solid #e5e5e5', color: '#171717' }}>
-                        <th style={{ padding: '8px 10px' }}>Action</th>
-                        <th style={{ padding: '8px 10px' }}>Version</th>
-                        <th style={{ padding: '8px 10px' }}>Staff Member</th>
-                        <th style={{ padding: '8px 10px' }}>Role</th>
-                        <th style={{ padding: '8px 10px' }}>Date & Time</th>
-                        <th style={{ padding: '8px 10px' }}>Reopening Reason</th>
+                      <tr className="advising-schedule-builder__tr-2">
+                        <th className="advising-schedule-builder__th-8">Action</th>
+                        <th className="advising-schedule-builder__th-8">Version</th>
+                        <th className="advising-schedule-builder__th-8">Staff Member</th>
+                        <th className="advising-schedule-builder__th-8">Role</th>
+                        <th className="advising-schedule-builder__th-8">Date & Time</th>
+                        <th className="advising-schedule-builder__th-8">Reopening Reason</th>
                       </tr>
                     </thead>
                     <tbody>
                       {historyLogs.map((log, index) => (
-                        <tr key={log._id || index} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                          <td style={{ padding: '8px 10px' }}>
+                        <tr key={log._id || index} className="advising-schedule-builder__tr-3">
+                          <td className="advising-schedule-builder__th-8">
                             <span
                               className={`asb-status-pill ${
                                 log.action?.includes('REOPEN') ? 'draft' : 'ready'
-                              }`}
-                              style={{ fontSize: 11 }}
+                              } advising-schedule-builder__span-13`}
+                              
                             >
                               {log.action}
                             </span>
                           </td>
-                          <td style={{ padding: '8px 10px', fontWeight: 700 }}>v{log.scheduleVersion || 1}</td>
-                          <td style={{ padding: '8px 10px' }}>
+                          <td className="advising-schedule-builder__td-6">v{log.scheduleVersion || 1}</td>
+                          <td className="advising-schedule-builder__th-8">
                             <div>{log.userId?.fullName || 'System Staff'}</div>
-                            <div style={{ color: '#737373', fontSize: 11 }}>{log.userId?.email || '—'}</div>
+                            <div className="advising-schedule-builder__div-39">{log.userId?.email || '—'}</div>
                           </td>
-                          <td style={{ padding: '8px 10px' }}>{log.userId?.role || '—'}</td>
-                          <td style={{ padding: '8px 10px', color: '#525252' }}>
+                          <td className="advising-schedule-builder__th-8">{log.userId?.role || '—'}</td>
+                          <td className="advising-schedule-builder__td-7">
                             {log.actionDate ? new Date(log.actionDate).toLocaleString() : '—'}
                           </td>
                           <td
-                            style={{
-                              padding: '8px 10px',
-                              color: log.reopeningReason ? '#dc2626' : '#a3a3a3',
-                              fontStyle: log.reopeningReason ? 'italic' : 'normal',
-                            }}
+                            className="advising-schedule-builder__td-8" style={{ '--color': log.reopeningReason ? '#dc2626' : '#a3a3a3', '--font-style': log.reopeningReason ? 'italic' : 'normal' }}
                           >
                             {log.reopeningReason ? `"${log.reopeningReason}"` : '—'}
                           </td>
@@ -3710,7 +3286,7 @@ export default function AdvisingScheduleBuilder({ userRole = 'ADVISOR' }) {
             </div>
 
             <div className="asb-modal-foot">
-              <button type="button" className="asb-btn-dark" onClick={() => setHistoryModalOpen(false)}>
+              <button type="button" className="btn btn--primary asb-btn-dark" onClick={() => setHistoryModalOpen(false)}>
                 Close
               </button>
             </div>

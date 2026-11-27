@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import '../StudentFilters/StudentsPageStyles.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
+import { useSessionState } from '../../../hooks/useSessionState';
 
 export function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
@@ -22,8 +22,10 @@ export function formatRelativeTime(dateStr) {
 
 // Req. 117 — notification types map to the page where the student can act on them.
 export const STUDENT_ROUTES = {
-  SWAP_REQUEST: '/student/requests',
-  SLOT_CHANGE: '/student/requests',
+  // Swap requests live on the Swaps page; an advising student's slot change requests are on the Schedule History
+  // page (each row opens the request). Slot change notifications carry no request id, so they open the list.
+  SWAP_REQUEST: '/student/swaps',
+  SLOT_CHANGE: '/student/schedule-history',
   SCHEDULE: '/student/schedule',
   EXTRA_HOURS: '/student/extra-hours',
   PAYMENT: '/student/finances',
@@ -88,7 +90,9 @@ export default function NotificationsPage() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState('all');
+  // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
+  const pathname = useLocation().pathname;
+  const [filter, setFilter] = useSessionState(`${pathname}:filter`, 'all');
 
   const role = String(user?.role || '').toLowerCase();
 
@@ -127,7 +131,7 @@ export default function NotificationsPage() {
                   <button
                     key={value}
                     type="button"
-                    className={`notifications-page__filter${filter === value ? ' is-active' : ''}`}
+                    className={`chip${filter === value ? ' is-active' : ''}`}
                     aria-pressed={filter === value}
                     onClick={() => setFilter(value)}
                   >
@@ -140,7 +144,7 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <button
               type="button"
-              className="notifications-page__mark-all"
+              className="btn btn--primary notifications-page__mark-all"
               onClick={markAllAsRead}
             >
               Mark all as read

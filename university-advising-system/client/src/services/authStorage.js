@@ -1,3 +1,5 @@
+import { clearListState } from '../hooks/useSessionState';
+
 const TOKEN_KEY = 'token';
 const USER_KEY = 'authUser';
 
@@ -22,6 +24,7 @@ export function setAuthSession(token, user) {
 }
 
 export function clearAuthSession() {
+  clearListState();
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
   localStorage.removeItem(TOKEN_KEY);

@@ -1,0 +1,152 @@
+/* Advisor graduation plans: the list (two tabs) and the plan page. Everything else comes from the shared
+   filter bar, table, chip, icon button, account card and tab styles. */
+
+/* Tabs of the list (Eligible students / Submitted plans): the account card's tab look, with no side inset because
+   the strip sits on the page, not inside a card. */
+.grad-plans__tabs {
+  padding: 0;
+}
+
+/* Row actions are icons, always visible, at the start of the Actions column. */
+.grad-plans__row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- Plan page, roadmap tab ---------- */
+
+.grad-plan__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grad-plan__section + .grad-plan__section {
+  margin-top: 24px;
+}
+
+.grad-plan__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.grad-plan__head h4 {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.grad-plan__head span {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The terms of the roadmap as pressable chips, with Add term at the end. */
+.grad-plan__terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The status, then Delete Draft, Save Draft and Submit Plan, at the right of the student's name row. */
+.grad-plan__status-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.grad-plan__note {
+  margin: 0;
+  padding: 0 24px 16px;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+/* A term of the plan, drawn like a filter bubble: white with a border, an x to remove it; the selected term is dark. */
+.grad-plan__term-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #4b4739;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grad-plan__term-chip:has(button) {
+  padding-right: 4px;
+}
+
+.grad-plan__term-chip:hover {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+}
+
+.grad-plan__term-chip.is-active,
+.grad-plan__term-chip.is-active:hover {
+  border-color: #1e1b13;
+  background: #1e1b13;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.grad-plan__term-chip button {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #7c7767;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.grad-plan__term-chip button:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.grad-plan__term-chip.is-active button {
+  color: #cdc6b4;
+}
+
+.grad-plan__term-chip.is-active button:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.grad-plan__head span.is-full {
+  color: #93000a;
+}
+
+/* A line between the courses of the term and the current and remaining courses. */
+.grad-plan__rule {
+  height: 0;
+  margin: 24px 0 0;
+  border: 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.grad-plan__rule + .grad-plan__section {
+  margin-top: 24px;
+}
+

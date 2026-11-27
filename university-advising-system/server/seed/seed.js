@@ -1,3 +1,5 @@
+// Requirements: none — database seeding
+
 const dns = require('dns');
 const net = require('net');
 if (dns.setDefaultResultOrder) dns.setDefaultResultOrder('ipv4first');
@@ -5,7 +7,7 @@ if (net.setDefaultAutoSelectFamily) net.setDefaultAutoSelectFamily(false);
 
 const mongoose = require('mongoose');
 const config = require('../config/env');
-const { hashPassword } = require('../utils/passwordUtils');
+const { hashPassword } = require('../utils/password');
 
 const User = require('../models/User');
 const Advisor = require('../models/Advisor');
@@ -26,6 +28,7 @@ const DeferredCharge = require('../models/DeferredCharge');
 const SwapRequest = require('../models/SwapRequest');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Wallet = require('../models/Wallet');
+const Notification = require('../models/Notification');
 const WalletTransaction = require('../models/WalletTransaction');
 const GraduationPlan = require('../models/GraduationPlan');
 const ExitExamRequest = require('../models/ExitExamRequest');
@@ -42,11 +45,14 @@ const courseOfferingData = require('./data/courseOffering.json');
 const courseSlotData = require('./data/courseSlot.json');
 const extraHoursData = require('./data/extraHours.json');
 const studentSchedulesData = require('./data/studentSchedules.json');
+const { buildSlotIndex, linkSlots } = require('../utils/slotLinking');
+const { requiredSlotCounts } = require('../utils/slotRequirements');
 const schedulingPreferencesData = require('./data/schedulingPreferences.json');
 const transcriptData = require('./data/transcripts.json');
 const graduationPlansData = require('./data/graduationPlans.json');
 const exitExamRequestsData = require('./data/exitExamRequests.json');
 const walletsData = require('./data/wallets.json');
+const notificationsData = require('./data/notifications.json');
 
 const MONGO_URI = config.MONGO_URI;
 
@@ -59,6 +65,8 @@ async function clearDatabase() {
     await collection.deleteMany({});
   }
   console.log(`Cleared ${collections.length} collection(s)`);
+  // deleteMany keeps old indexes; drop the old one-slot-per-group unique index so groups can hold several slots.
+  await CourseSlot.syncIndexes();
 }
 
 /**
@@ -116,6 +124,30 @@ async function seedAdvisors(staffMap) {
 /**
  * 3. Academic Terms
  */
+// The ACTIVE term's dates are relative to the day the seed runs, so deadline-dependent
+// actions (advising, swaps, preferences) are open for anyone testing by hand.
+function activeTermDates(now = new Date()) {
+  const day = 24 * 60 * 60 * 1000;
+  const endOfDay = (offsetDays) => {
+    const d = new Date(now.getTime() + offsetDays * day);
+    d.setUTCHours(23, 59, 59, 0);
+    return d;
+  };
+  const startOfDay = (offsetDays) => {
+    const d = new Date(now.getTime() + offsetDays * day);
+    d.setUTCHours(0, 0, 0, 0);
+    return d;
+  };
+  return {
+    termStart: startOfDay(-60),
+    teachingStart: startOfDay(-60),
+    teachingEnd: startOfDay(45),
+    termEnd: startOfDay(60),
+    advisingDeadline: endOfDay(6), // inside the 7-day reminder window, so the Req. 121 reminder can be demonstrated
+    scheduleSwapDeadline: endOfDay(30),
+  };
+}
+
 async function seedAcademicTerm() {
   const termPayloads = academicTermData.map((t) => ({
     _id: new mongoose.Types.ObjectId(t._id),
@@ -127,6 +159,7 @@ async function seedAcademicTerm() {
     teachingEnd: new Date(t.teachingEnd),
     advisingDeadline: new Date(t.advisingDeadline),
     scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
+    ...(t.status === 'ACTIVE' ? activeTermDates() : {}),
   }));
 
   const terms = await AcademicTerm.insertMany(termPayloads);
@@ -218,7 +251,7 @@ async function seedNormalStudents() {
       academicStanding: s.academicStanding,
       enrollmentStatus: s.enrollmentStatus,
       advisor: null,
-      workflowStatus: s.workflowStatus || 'Not Assigned',
+      workflowStatus: s.workflowStatus || null,
       blockingStep: s.blockingStep || 'None',
       statusUpdatedAt: new Date(),
       updatedAt: new Date(),
@@ -608,26 +641,31 @@ async function seedCourseSlots(termMap, offeringMap) {
     const hasTut = existing.some((s) => s.type === 'tutorial');
     const hasLab = existing.some((s) => s.type === 'lab');
 
-    const needLec = (course.lectureHours || 0) > 0 || (!course.lectureHours && !course.tutorialHours && !course.labHours);
-    const needTut = (course.tutorialHours || 0) > 0;
-    const needLab = (course.labHours || 0) > 0;
+    // Each group gets one slot per 2 contact hours of a type (a 4-hour tutorial is 2 tutorials per group).
+    const perGroup = requiredSlotCounts(course);
 
-    if (needLec && !hasLec) {
-      const s1 = pickConflictFreeSlot(off, 'lecture', 1, 0, i % stdTimes.length, lecRooms, 250);
-      const s2 = pickConflictFreeSlot(off, 'lecture', 2, 2, i % stdTimes.length, lecRooms, 250);
-      if (s1) autoSlots.push(s1);
-      if (s2) autoSlots.push(s2);
-    }
-    if (needTut && !hasTut) {
-      [1, 3, 4].forEach((dayIdx, gIdx) => {
-        const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx, (i + 1) % stdTimes.length, tutRooms, 30);
-        if (s) autoSlots.push(s);
+    if (perGroup.lecture > 0 && !hasLec) {
+      [0, 2].forEach((dayIdx, gIdx) => {
+        for (let k = 0; k < perGroup.lecture; k++) {
+          const s = pickConflictFreeSlot(off, 'lecture', gIdx + 1, dayIdx + k, (i + k) % stdTimes.length, lecRooms, 250);
+          if (s) autoSlots.push(s);
+        }
       });
     }
-    if (needLab && !hasLab) {
+    if (perGroup.tutorial > 0 && !hasTut) {
+      [1, 3, 4].forEach((dayIdx, gIdx) => {
+        for (let k = 0; k < perGroup.tutorial; k++) {
+          const s = pickConflictFreeSlot(off, 'tutorial', gIdx + 1, dayIdx + k, (i + 1 + k) % stdTimes.length, tutRooms, 30);
+          if (s) autoSlots.push(s);
+        }
+      });
+    }
+    if (perGroup.lab > 0 && !hasLab) {
       [1, 3, 5].forEach((dayIdx, gIdx) => {
-        const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx, (i + 2) % stdTimes.length, labRooms, 25);
-        if (s) autoSlots.push(s);
+        for (let k = 0; k < perGroup.lab; k++) {
+          const s = pickConflictFreeSlot(off, 'lab', gIdx + 1, dayIdx + k, (i + 2 + k) % stdTimes.length, labRooms, 25);
+          if (s) autoSlots.push(s);
+        }
       });
     }
   }
@@ -721,6 +759,12 @@ async function seed() {
     console.log('Inserted scheduling preferences');
 
     // 11. Processed Student Schedules
+    // The JSON slots are display copies; link each one to its real CourseSlot (slotId) so seats
+    // are counted, and assigning / moving / removing a student frees and takes the right seats.
+    const slotIndex = await buildSlotIndex([
+      ...new Set(['Winter 2026', ...studentSchedulesData.map((sch) => sch.term).filter(Boolean)]),
+    ]);
+    const linkedSlots = (sch) => linkSlots(sch?.slots || [], sch?.term || 'Winter 2026', slotIndex).slots;
     const coordinatorUser = await User.findOne({ email: 'minerva.mcgonagall@guc.edu.eg' });
     const activityLogsToInsert = [];
 
@@ -736,7 +780,7 @@ async function seed() {
                 student: student._id,
                 term: s.term || 'Winter 2026',
                 studyGroup: student.studyGroup != null ? String(student.studyGroup) : null,
-                slots: s.slots,
+                slots: linkedSlots(s),
                 scheduleStatus: s.scheduleStatus || 'Processed',
                 status: 'ACTIVE'
               }
@@ -783,7 +827,7 @@ async function seed() {
         const chemt102Course = await Course.findOne({ courseCode: 'CHEMt 102' });
         const math301Course = await Course.findOne({ courseCode: 'MATH 301' });
 
-        await DraftSchedule.findOneAndUpdate(
+        const saraDraft = await DraftSchedule.findOneAndUpdate(
           { student: saraStudent._id, term: 'Winter 2026' },
           {
             $set: {
@@ -794,20 +838,37 @@ async function seed() {
                 { course: chemt102Course._id, courseCode: 'CHEMt 102', courseName: chemt102Course.courseName, creditHours: 3, isMandatory: true },
                 { course: math301Course._id, courseCode: 'MATH 301', courseName: math301Course.courseName, creditHours: 8, isMandatory: false }
               ],
-              slots: [
-                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Mahmoud El-Sayed' },
+              // A draft holds its seats: each entry is linked to its CourseSlot (slotId) and courseSlot.json counts it,
+              // so removing or changing an entry gives the seat back.
+              slots: linkSlots([
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'lecture', groupNumber: '1', day: 'Saturday', startTime: '11:45', endTime: '13:15', room: 'H1', instructor: 'Dr. Maged El-Sisi' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'lecture', groupNumber: '1', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'H13', instructor: 'Dr. Maged El-Sisi' },
-                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Yasmine Samir' },
-                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Monday', startTime: '08:15', endTime: '09:45', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'CHEMt 102', courseName: 'Chemistry (t)', componentType: 'tutorial', groupNumber: '1', day: 'Sunday', startTime: '15:45', endTime: '17:15', room: 'C4.101', instructor: 'Eng. Mariam Nabil' },
+                // MATH 301 has 4 lecture and 4 tutorial hours: 2 lectures and 2 tutorials of group 2.
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Sunday', startTime: '13:45', endTime: '15:15', room: 'H14', instructor: 'Dr. Ahmed Hassan' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'lecture', groupNumber: '2', day: 'Saturday', startTime: '13:45', endTime: '15:15', room: 'H1', instructor: 'Dr. Ahmed Hassan' },
                 { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Tuesday', startTime: '10:00', endTime: '11:30', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
+                { courseCode: 'MATH 301', courseName: 'Mathematics III', componentType: 'tutorial', groupNumber: '2', day: 'Saturday', startTime: '15:45', endTime: '17:15', room: 'C5.202', instructor: 'Eng. Tarek Mansour' },
                 { courseCode: 'EDPT 201', courseName: 'Production Technology', componentType: 'tutorial', groupNumber: '3', day: 'Wednesday', startTime: '10:00', endTime: '11:30', room: 'C4.203', instructor: 'Eng. Mariam Nabil' }
-              ],
-              status: 'ACTIVE',
+              ], 'Winter 2026', slotIndex).slots,
+              status: 'Draft',
               version: 1
             }
           },
           { upsert: true, new: true }
         );
+        // Her advisor saved this draft on purpose (the builder's Save draft keeps a savedCopy, advisingService.storeSavedCopy).
+        // The administrator's read-only view (Req. 31) shows that saved copy, so without it Sara had no schedule there.
+        const saraAdvisor = saraStudent.advisor ? await Advisor.findById(saraStudent.advisor).lean() : null;
+        const plain = (list) => (list || []).map((item) => (item && item.toObject ? item.toObject() : { ...item }));
+        saraDraft.savedCopy = {
+          courses: plain(saraDraft.courses),
+          slots: plain(saraDraft.slots),
+          savedAt: new Date(),
+          savedBy: saraAdvisor?.user || null,
+        };
+        saraDraft.markModified('savedCopy');
+        await saraDraft.save();
         console.log('Inserted draft schedule for Sara Hassan');
       }
     }
@@ -853,6 +914,8 @@ async function seed() {
 
     for (const tpl of templatesToSeed) {
       if (tpl.slots && tpl.slots.length > 0) {
+        // Same linking as the schedules above, so each template knows its seats.
+        tpl.slots = linkSlots(tpl.slots, tpl.term, slotIndex).slots;
         await ScheduleTemplate.findOneAndUpdate(
           { major: tpl.major, semester: tpl.semester, studyGroup: tpl.studyGroup, term: tpl.term },
           { $set: tpl },
@@ -876,13 +939,16 @@ async function seed() {
         walletsCreated++;
 
         if (Array.isArray(wItem.transactions) && wItem.transactions.length > 0) {
+          // A 24-character hex id links the transaction to its extra-hours request, as a real refund or payment does.
           const txPayloads = wItem.transactions.map((tx) => ({
             wallet: wallet._id,
             amount: tx.amount,
             type: tx.type,
-            relatedRequest: tx.relatedRequest,
+            relatedRequest: mongoose.Types.ObjectId.isValid(tx.relatedRequest) && String(tx.relatedRequest).length === 24
+              ? new mongoose.Types.ObjectId(tx.relatedRequest)
+              : tx.relatedRequest,
             resultingBalance: tx.resultingBalance,
-            createdAt: new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
+            createdAt: tx.date ? new Date(tx.date) : new Date(Date.now() - 86400000 * (tx.daysAgo || 1))
           }));
           await WalletTransaction.insertMany(txPayloads);
           walletTxCreated += txPayloads.length;
@@ -890,6 +956,28 @@ async function seed() {
       }
     }
     console.log(`Inserted ${walletsCreated} student wallets and ${walletTxCreated} wallet transactions`);
+
+    // 12b. Demo notifications for the five main accounts (Reqs 5, 117-121), so the bell has content to show
+    const notificationUsers = await User.find({ email: { $in: [...new Set(notificationsData.map((n) => n.userEmail))] } }).select('_id email');
+    const notificationUserByEmail = new Map(notificationUsers.map((u) => [u.email, u]));
+    const notificationPayloads = notificationsData
+      .filter((n) => notificationUserByEmail.has(n.userEmail))
+      .map((n) => {
+        const createdAt = new Date(Date.now() - n.hoursAgo * 60 * 60 * 1000);
+        return {
+          userId: notificationUserByEmail.get(n.userEmail)._id,
+          type: n.type,
+          title: n.title,
+          message: n.message,
+          isRead: n.isRead,
+          readAt: n.isRead ? createdAt : null,
+          metadata: { seed: 'profile-notifications' },
+          createdAt,
+          updatedAt: createdAt,
+        };
+      });
+    await Notification.insertMany(notificationPayloads);
+    console.log(`Inserted ${notificationPayloads.length} demo notifications`);
 
     // 13. Extra Hours Requests (Req 83-95)
     const extraHoursPayloads = [];
@@ -922,6 +1010,10 @@ async function seed() {
 
           const reqId = reqItem._id ? new mongoose.Types.ObjectId(reqItem._id) : new mongoose.Types.ObjectId();
           const totalCost = reqItem.itemizedCost?.totalCost || 0;
+          // An older request carries explicit dates in `timeline`; recent ones are placed a few days back.
+          const at = (key, daysAgo) => (reqItem.timeline?.[key]
+            ? new Date(reqItem.timeline[key])
+            : new Date(Date.now() - 86400000 * daysAgo));
 
           // Build decision history (Req 95)
           const decisionHistory = [
@@ -933,7 +1025,7 @@ async function seed() {
                 role: 'ADVISOR',
                 name: advisorUser.fullName || 'Academic Advisor'
               },
-              timestamp: new Date(Date.now() - 86400000 * 7),
+              timestamp: at('submittedAt', 7),
               note: `Advisor petitioned for extra credit hours across ${resolvedCourses.length} course(s).`,
               metadata: {
                 requestedCreditHours: reqItem.requestedCreditHours,
@@ -956,7 +1048,7 @@ async function seed() {
               metadata: { decision: 'APPROVED' }
             });
 
-            if (reqItem.settlementStatus === 'PAID') {
+            if (reqItem.settlementStatus === 'Paid') {
               const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
               const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
               decisionHistory.push({
@@ -1008,7 +1100,7 @@ async function seed() {
                   authorizedAt: new Date(Date.now() - 86400000 * 2)
                 } : undefined
               });
-            } else if (reqItem.settlementStatus === 'DEFERRED') {
+            } else if (reqItem.settlementStatus === 'Deferred to Next Installment') {
               const defRef = `DEF-INST-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-5).toUpperCase()}`;
               decisionHistory.push({
                 action: 'DEFERRED_TO_INSTALLMENT',
@@ -1053,7 +1145,7 @@ async function seed() {
                 status: 'OUTSTANDING',
                 confirmedAt: new Date(Date.now() - 86400000 * 1)
               });
-            } else if (reqItem.settlementStatus === 'UNSETTLED') {
+            } else if (reqItem.settlementStatus === 'Awaiting Payment Choice') {
               decisionHistory.push({
                 action: 'AWAITING_PAYMENT_CHOICE',
                 title: 'Awaiting Student Payment Choice',
@@ -1083,50 +1175,74 @@ async function seed() {
               note: reqItem.coordinatorResponse || 'Overload petition rejected by coordinator.',
               metadata: { decision: 'REJECTED' }
             });
-          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'REFUNDED') {
+          } else if (reqItem.status === 'CANCELLED' && reqItem.settlementStatus === 'Refunded') {
+            // Approved, paid, then cancelled and refunded to the wallet by the coordinator (Req. 102).
+            const pMethod = reqItem.settlementOption === 'GATEWAY' ? 'GATEWAY' : 'WALLET';
+            const pRef = `PAY-${pMethod}-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}`;
+            const coordinatorUser = await User.findOne({ role: 'COORDINATOR' });
+            const coordinatorName = coordinatorUser?.fullName || 'Minerva McGonagall';
+
             decisionHistory.push({
               action: 'COORDINATOR_APPROVED',
               title: 'Coordinator Decision',
               status: 'Approved',
-              actor: {
-                role: 'COORDINATOR',
-                name: 'Minerva McGonagall'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 5),
-              note: 'Approved overload for winter semester.',
+              actor: { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorName },
+              timestamp: at('approvedAt', 5),
+              note: reqItem.coordinatorResponse || 'Approved overload.',
               metadata: { decision: 'APPROVED' }
             });
 
             decisionHistory.push({
-              action: 'PAID_WALLET',
+              action: pMethod === 'GATEWAY' ? 'PAID_GATEWAY' : 'PAID_WALLET',
               title: 'Overload Fee Paid & Settled',
               status: 'Paid',
-              actor: {
-                user: studentUser._id,
-                role: 'STUDENT',
-                name: studentUser.fullName || 'Student'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 3),
-              note: `Payment completed via Student Digital Wallet. Reference: PAY-WALLET-${studentDoc.studentId || 'STUD'}-${reqId.toString().slice(-4).toUpperCase()}.`,
-              metadata: {
-                paymentMethod: 'WALLET'
-              }
+              actor: { user: studentUser._id, role: 'STUDENT', name: studentUser.fullName || 'Student' },
+              timestamp: at('paidAt', 3),
+              note: `Payment completed via ${pMethod === 'GATEWAY' ? 'Payment Gateway (Card)' : 'Student Digital Wallet'}. Reference: ${pRef}.`,
+              metadata: { paymentMethod: pMethod, transactionReference: pRef }
+            });
+
+            decisionHistory.push({
+              action: 'CANCELLED',
+              title: 'Request Cancelled',
+              status: 'Cancelled',
+              actor: { user: advisorUser._id, role: 'ADVISOR', name: advisorUser.fullName || 'Academic Advisor' },
+              timestamp: at('cancelledAt', 2),
+              note: reqItem.cancellationReason || 'Extra-hours request cancelled.'
             });
 
             decisionHistory.push({
               action: 'REFUNDED',
-              title: 'Tuition Refunded & Overload Reversed',
+              title: 'Refunded to Wallet',
               status: 'Refunded',
-              actor: {
-                role: 'ADMINISTRATOR',
-                name: 'University Bursar'
-              },
-              timestamp: new Date(Date.now() - 86400000 * 1),
-              note: 'Tuition refunded back to student wallet and overload schedule reversed.',
-              metadata: {
-                refundedAmount: totalCost
-              }
+              actor: { user: coordinatorUser?._id, role: 'COORDINATOR', name: coordinatorName },
+              timestamp: at('refundedAt', 1),
+              note: 'Amount refunded to the student wallet and the extra hours reversed.',
+              metadata: { refundedAmount: totalCost }
             });
+
+            // The original payment stays on record, marked refunded (Req 94).
+            paymentsToInsert.push({
+              student: studentDoc._id,
+              extraHoursRequest: reqId,
+              amount: totalCost,
+              currency: 'EGP',
+              paymentMethod: pMethod,
+              transactionReference: pRef,
+              status: 'REFUNDED',
+              paidAt: at('paidAt', 3),
+              gatewayMetadata: pMethod === 'GATEWAY'
+                ? { sandbox: true, cardLast4: '4242', cardBrand: 'Visa Sandbox', authorizedAt: at('paidAt', 3) }
+                : undefined
+            });
+
+            reqItem.refundHistory = reqItem.refundHistory || [{
+              refundedBy: coordinatorUser?._id,
+              refundedAt: at('refundedAt', 1),
+              type: 'WALLET_REFUND',
+              notes: 'Reversed WALLET_REFUND by COORDINATOR'
+            }];
+            reqItem.cancelledBy = advisorUser._id;
           }
 
           extraHoursPayloads.push({
@@ -1140,10 +1256,15 @@ async function seed() {
             status: reqItem.status || 'PENDING',
             coordinatorResponse: reqItem.coordinatorResponse || '',
             settlementOption: reqItem.settlementOption || 'PENDING',
-            settlementStatus: reqItem.settlementStatus || 'UNSETTLED',
+            settlementStatus: reqItem.settlementStatus || null,
             isApplied: Boolean(reqItem.isApplied),
             appliedAt: reqItem.isApplied ? new Date(Date.now() - 86400000 * 2) : undefined,
             refundHistory: reqItem.refundHistory || [],
+            cancellationReason: reqItem.cancellationReason || undefined,
+            cancelledBy: reqItem.cancelledBy || undefined,
+            cancelledAt: reqItem.timeline?.cancelledAt ? new Date(reqItem.timeline.cancelledAt) : undefined,
+            createdAt: at('submittedAt', 7),
+            updatedAt: reqItem.timeline ? at('refundedAt', 1) : undefined,
             decisionHistory
           });
         }
@@ -1176,12 +1297,12 @@ async function seed() {
         {
           $set: {
             approvedExtraHours: 4, // 4 credits (Deferred)
-            workflowStatus: 'Deferred to Next Installment',
+            workflowStatus: 'Processed',
             blockingStep: 'None'
           }
         }
       );
-      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Deferred to Next Installment');
+      console.log('Updated Ahmed Ali student record: +4 approved extra hours, status: Processed');
     }
 
     // 14. Graduation Plans (Req 103-107)

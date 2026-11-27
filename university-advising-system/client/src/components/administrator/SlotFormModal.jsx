@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Modal from '../../components/common/Modal/Modal';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { DAYS, SCHEDULE_SLOTS, getSlotNumber } from './CourseSlotSchedule';
 
 const SLOT_TYPES = [
@@ -14,6 +15,8 @@ export default function SlotFormModal({
   onSubmit,
   initialData = {},
   allowedTypes = ['lecture', 'tutorial', 'lab'],
+  // Slots of each type one group needs (every 2 contact hours is one slot); a group is full at this count.
+  slotsPerGroup = { lecture: 1, tutorial: 1, lab: 1 },
   allowedGroupCount = 1,
   instructors = [],
   existingSlots = [],
@@ -43,6 +46,17 @@ export default function SlotFormModal({
     () => Array.from({ length: maxGroups }, (_, idx) => idx + 1),
     [maxGroups]
   );
+
+  // Other slots of this offering (the one being edited is left out), and how full a group is for a type.
+  const otherOfferingSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
+  const limitFor = (type) => Math.max(1, Number(slotsPerGroup?.[String(type || '').toLowerCase()]) || 1);
+  const groupSlotsOf = (type, gNum) =>
+    otherOfferingSlots.filter(
+      (s) =>
+        String(s.type || s.componentType || '').toLowerCase() === String(type || '').toLowerCase() &&
+        Number(s.groupNumber || s.group) === Number(gNum)
+    );
+  const isGroupFull = (type, gNum) => groupSlotsOf(type, gNum).length >= limitFor(type);
 
   // Combine offering instructors with any instructor already saved on the slot
   const availableInstructors = useMemo(() => {
@@ -117,17 +131,8 @@ export default function SlotFormModal({
       return { disabled: false, reason: '' };
     }
 
-    // 3. Check if all groups already have this section type scheduled
-    const otherSlots = existingSlots.filter(
-      (s) => String(s._id || s.id || '') !== String(editingSlotId || '')
-    );
-    const groupsWithThisType = new Set(
-      otherSlots
-        .filter((s) => String(s.type || s.componentType || '').toLowerCase() === normType)
-        .map((s) => Number(s.groupNumber || s.group))
-    );
-
-    const allGroupsFilled = allowedGroups.length > 0 && allowedGroups.every((g) => groupsWithThisType.has(g));
+    // 3. Check if every group already has all the slots of this type it needs
+    const allGroupsFilled = allowedGroups.length > 0 && allowedGroups.every((g) => isGroupFull(normType, g));
     if (allGroupsFilled) {
       const label = SLOT_TYPES.find((t) => t.value === normType)?.label || normType;
       return {
@@ -151,21 +156,15 @@ export default function SlotFormModal({
       }
     }
 
-    const otherSlots = existingSlots.filter(
-      (s) => String(s._id || s.id || '') !== String(editingSlotId || '')
-    );
-
-    const existingSlot = otherSlots.find(
-      (s) =>
-        String(s.type || s.componentType || '').toLowerCase() === String(formData.type).toLowerCase() &&
-        Number(s.groupNumber || s.group) === gNum
-    );
-
-    if (existingSlot) {
-      const typeLabel = SLOT_TYPES.find((t) => t.value === formData.type)?.label || formData.type;
+    if (isGroupFull(formData.type, gNum)) {
+      const inGroup = groupSlotsOf(formData.type, gNum);
+      const typeLabel = (SLOT_TYPES.find((t) => t.value === formData.type)?.label || formData.type).toLowerCase();
+      const times = inGroup.map((s) => `${s.day} ${s.startTime}–${s.endTime}`).join(', ');
       return {
         disabled: true,
-        reason: `Group ${gNum} already has a ${typeLabel} (${existingSlot.day} ${existingSlot.startTime}–${existingSlot.endTime}).`
+        reason: inGroup.length === 1
+          ? `Group ${gNum} already has its ${typeLabel} (${times}).`
+          : `Group ${gNum} already has its ${inGroup.length} ${typeLabel}s (${times}).`
       };
     }
 
@@ -194,25 +193,10 @@ export default function SlotFormModal({
       // Determine initial group number:
       const rawGroup = Number(initialData?.groupNumber !== undefined ? initialData.groupNumber : (initialData?.group || 1));
       let selectedGroup = Math.max(1, Math.min(maxGroups, rawGroup));
-      // If adding a new slot and this group is already taken for selectedType, pick the first free group
-      if (!isEditing) {
-        const otherSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
-        const isTaken = otherSlots.some(
-          (s) =>
-            String(s.type || s.componentType || '').toLowerCase() === selectedType &&
-            Number(s.groupNumber || s.group) === selectedGroup
-        );
-        if (isTaken) {
-          const freeGroup = allowedGroups.find(
-            (g) =>
-              !otherSlots.some(
-                (s) =>
-                  String(s.type || s.componentType || '').toLowerCase() === selectedType &&
-                  Number(s.groupNumber || s.group) === g
-              )
-          );
-          if (freeGroup) selectedGroup = freeGroup;
-        }
+      // If adding a new slot and this group already has all its slots of selectedType, pick the first group with room
+      if (!isEditing && isGroupFull(selectedType, selectedGroup)) {
+        const freeGroup = allowedGroups.find((g) => !isGroupFull(selectedType, g));
+        if (freeGroup) selectedGroup = freeGroup;
       }
 
       let defaultInstructor = String(initialData?.instructor || '').trim();
@@ -254,24 +238,9 @@ export default function SlotFormModal({
     setFieldErrors((prev) => ({ ...prev, type: '', groupNumber: '' }));
     setFormData((prev) => {
       let nextGroup = prev.groupNumber;
-      if (!isEditing) {
-        const otherSlots = existingSlots.filter((s) => String(s._id || s.id || '') !== String(editingSlotId || ''));
-        const currentTaken = otherSlots.some(
-          (s) =>
-            String(s.type || s.componentType || '').toLowerCase() === nextType &&
-            Number(s.groupNumber || s.group) === Number(prev.groupNumber)
-        );
-        if (currentTaken) {
-          const freeGroup = allowedGroups.find(
-            (g) =>
-              !otherSlots.some(
-                (s) =>
-                  String(s.type || s.componentType || '').toLowerCase() === nextType &&
-                  Number(s.groupNumber || s.group) === g
-              )
-          );
-          if (freeGroup) nextGroup = freeGroup;
-        }
+      if (!isEditing && isGroupFull(nextType, prev.groupNumber)) {
+        const freeGroup = allowedGroups.find((g) => !isGroupFull(nextType, g));
+        if (freeGroup) nextGroup = freeGroup;
       }
       return { ...prev, type: nextType, groupNumber: nextGroup };
     });
@@ -355,17 +324,10 @@ export default function SlotFormModal({
       newFieldErrors.maxCapacity = `Cannot be less than assigned (${initialData.assignedCount}).`;
     }
 
-    // Check duplicate (type, groupNumber) in current offering
-    if (formData.type && Number.isInteger(parsedGroup) && parsedGroup >= 1) {
-      const duplicateGroupSlot = existingSlots.find(
-        (s) =>
-          String(s._id || s.id || '') !== String(editingSlotId || '') &&
-          String(s.type || s.componentType || '').toLowerCase() === formData.type &&
-          Number(s.groupNumber || s.group) === parsedGroup
-      );
-      if (duplicateGroupSlot) {
-        newFieldErrors.groupNumber = `Group ${parsedGroup} already scheduled (${duplicateGroupSlot.day} ${duplicateGroupSlot.startTime}–${duplicateGroupSlot.endTime} in ${duplicateGroupSlot.room || 'TBD'}).`;
-      }
+    // A group holds at most its required number of slots of this type
+    if (formData.type && Number.isInteger(parsedGroup) && parsedGroup >= 1 && isGroupFull(formData.type, parsedGroup)) {
+      const limit = limitFor(formData.type);
+      newFieldErrors.groupNumber = `Group ${parsedGroup} already has ${limit} ${typeLabel.toLowerCase()}${limit === 1 ? '' : 's'}, all it needs.`;
     }
 
     // Check instructor overlap across any course in the term for the same day and time
@@ -438,48 +400,39 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-day-select" className="admin-slot-modal__filter-heading">DAY</label>
+              <label htmlFor="slot-day-select" className="admin-slot-modal__filter-heading">Day</label>
               {fieldErrors.day && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.day}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-day-select"
+              ariaLabel="Day"
+              options={DAYS.map((dayName) => ({ value: dayName, label: dayName }))}
               value={formData.day}
-              onChange={(e) => handleSelectDay(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.day ? ' is-invalid' : ''}`}
-            >
-              {DAYS.map((dayName) => (
-                <option key={dayName} value={dayName}>
-                  {dayName}
-                </option>
-              ))}
-            </select>
+              onChange={handleSelectDay}
+              className={fieldErrors.day ? 'is-invalid' : ''}
+            />
           </div>
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-time-select" className="admin-slot-modal__filter-heading">TIME SLOT</label>
+              <label htmlFor="slot-time-select" className="admin-slot-modal__filter-heading">Time slot</label>
               {fieldErrors.slot && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.slot}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-time-select"
-              value={getSlotNumber(formData)}
-              onChange={(e) => {
-                const selectedNum = Number(e.target.value);
-                const match = SCHEDULE_SLOTS.find((s) => s.slotNum === selectedNum);
+              ariaLabel="Time slot"
+              options={SCHEDULE_SLOTS.map((slot) => ({ value: String(slot.slotNum), label: slot.label }))}
+              value={String(getSlotNumber(formData) ?? '')}
+              onChange={(next) => {
+                const match = SCHEDULE_SLOTS.find((slot) => slot.slotNum === Number(next));
                 if (match) handleSelectSlot(match);
               }}
-              className={`admin-slot-modal__filter-input${fieldErrors.slot ? ' is-invalid' : ''}`}
-            >
-              {SCHEDULE_SLOTS.map((s) => (
-                <option key={s.slotNum} value={s.slotNum}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+              className={fieldErrors.slot ? 'is-invalid' : ''}
+            />
           </div>
         </div>
 
@@ -487,75 +440,65 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-type-select" className="admin-slot-modal__filter-heading">SECTION TYPE</label>
+              <label htmlFor="slot-type-select" className="admin-slot-modal__filter-heading">Section type</label>
               {fieldErrors.type && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.type}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-type-select"
-              value={formData.type}
-              onChange={(e) => handleSelectType(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.type ? ' is-invalid' : ''}`}
-            >
-              {SLOT_TYPES.map((t) => {
+              ariaLabel="Type"
+              options={SLOT_TYPES.map((t) => {
                 const status = getTypeStatus(t.value);
-                return (
-                  <option key={t.value} value={t.value} disabled={status.disabled}>
-                    {t.label}{status.disabled && status.reason ? ` (${status.reason})` : ''}
-                  </option>
-                );
+                return { value: t.value, label: `${t.label}${status.disabled && status.reason ? ` (${status.reason})` : ''}`, disabled: status.disabled };
               })}
-            </select>
+              value={formData.type}
+              onChange={handleSelectType}
+              className={fieldErrors.type ? 'is-invalid' : ''}
+            />
           </div>
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-group-select" className="admin-slot-modal__filter-heading">GROUP</label>
+              <label htmlFor="slot-group-select" className="admin-slot-modal__filter-heading">Group</label>
               {fieldErrors.groupNumber && (
                 <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.groupNumber}</span>
               )}
             </div>
-            <select
+            <Dropdown
               id="slot-group-select"
-              value={formData.groupNumber}
-              onChange={(e) => handleSelectGroup(Number(e.target.value))}
-              className={`admin-slot-modal__filter-input${fieldErrors.groupNumber ? ' is-invalid' : ''}`}
-            >
-              {allowedGroups.map((gNum) => {
+              ariaLabel="Group"
+              options={allowedGroups.map((gNum) => {
                 const status = getGroupStatus(gNum);
-                return (
-                  <option key={gNum} value={gNum} disabled={status.disabled}>
-                    Group {gNum}{status.disabled && status.reason ? ` (${status.reason})` : ''}
-                  </option>
-                );
+                return { value: String(gNum), label: `Group ${gNum}${status.disabled && status.reason ? ` (${status.reason})` : ''}`, disabled: status.disabled };
               })}
-            </select>
+              value={String(formData.groupNumber ?? '')}
+              onChange={(next) => handleSelectGroup(Number(next))}
+              className={fieldErrors.groupNumber ? 'is-invalid' : ''}
+            />
           </div>
         </div>
 
         {/* 3. Instructor */}
         <div className="admin-slot-modal__filter-section">
           <div className="admin-slot-modal__field-heading-row">
-            <label htmlFor="slot-instructor-select" className="admin-slot-modal__filter-heading">INSTRUCTOR</label>
+            <label htmlFor="slot-instructor-select" className="admin-slot-modal__filter-heading">Instructor</label>
             {fieldErrors.instructor && (
               <span className="admin-slot-modal__field-error" role="alert">{fieldErrors.instructor}</span>
             )}
           </div>
           {availableInstructors.length > 0 ? (
-            <select
+            <Dropdown
               id="slot-instructor-select"
-              value={formData.instructor}
-              onChange={(e) => handleSelectInstructor(e.target.value)}
-              className={`admin-slot-modal__filter-input${fieldErrors.instructor ? ' is-invalid' : ''}`}
-            >
-              <option value="">Select Instructor</option>
-              {availableInstructors.map((instName) => (
-                <option key={instName} value={instName}>
-                  {instName}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Instructor"
+              options={availableInstructors.map((instName) => ({ value: instName, label: instName }))}
+              value={formData.instructor || ''}
+              onChange={handleSelectInstructor}
+              placeholder="Select Instructor"
+              noun="instructors"
+              clearable
+              className={fieldErrors.instructor ? 'is-invalid' : ''}
+            />
           ) : (
             <div className="admin-slot-modal__filter-empty">No instructors assigned to this course offering</div>
           )}
@@ -565,7 +508,7 @@ export default function SlotFormModal({
         <div className="admin-slot-modal__filter-row-2">
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-location-input" className="admin-slot-modal__filter-heading">LOCATION</label>
+              <label htmlFor="slot-location-input" className="admin-slot-modal__filter-heading">Location</label>
             </div>
             <input
               id="slot-location-input"
@@ -583,7 +526,7 @@ export default function SlotFormModal({
 
           <div className="admin-slot-modal__filter-section">
             <div className="admin-slot-modal__field-heading-row">
-              <label htmlFor="slot-capacity-input" className="admin-slot-modal__filter-heading">MAX CAPACITY</label>
+              <label htmlFor="slot-capacity-input" className="admin-slot-modal__filter-heading">Max capacity</label>
             </div>
             <input
               id="slot-capacity-input"

@@ -1,9 +1,11 @@
+// Requirements: 123, 124, 125, 126 — schedule activity history
+
 const mongoose = require('mongoose');
 const ActivityLog = require('../models/ActivityLog');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 const Student = require('../models/Student');
 const User = require('../models/User');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const { successResponse, errorResponse } = require('../utils/response');
 
 const allowedActions = new Set(['PROCESSED', 'REOPENED']);
 const isoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/i;
@@ -29,6 +31,7 @@ function escapeRegex(value) {
 }
 
 // GET ALL LOGS (Global Activity Page)
+// Req. 123, 124, 125, 126
 exports.getAll = async (req, res, next) => {
   try {
     const { action, search, startDate, endDate } = req.query;
@@ -98,6 +101,36 @@ exports.getAll = async (req, res, next) => {
   }
 };
 
+// Req. 123
+// An entry written before schedule snapshots existed shows the one processed schedule of that version, when there is
+// exactly one. Used by the staff entry and by the student's own entry.
+async function withFallbackSnapshot(log) {
+  if (!log.scheduleSnapshot && log.studentId?._id && log.actionDate) {
+    const actionTime = new Date(log.actionDate).getTime();
+    if (Number.isFinite(actionTime)) {
+      const schedules = await ProcessedSchedule.find({
+        student: log.studentId._id,
+        version: log.scheduleVersion,
+      }).lean();
+      const matchingSchedules = schedules.filter((schedule) => {
+        const updatedTime = new Date(schedule.updatedAt).getTime();
+        return Number.isFinite(updatedTime) && updatedTime <= actionTime;
+      });
+
+      if (matchingSchedules.length === 1) {
+        const [schedule] = matchingSchedules;
+        log.scheduleSnapshot = {
+          term: schedule.term,
+          studyGroup: schedule.studyGroup,
+          slots: schedule.slots || [],
+          isFallback: true,
+        };
+      }
+    }
+  }
+  return log;
+}
+
 exports.getById = async (req, res, next) => {
   try {
     const { activityId } = req.params;
@@ -118,29 +151,7 @@ exports.getById = async (req, res, next) => {
       return errorResponse(res, 'Activity history record not found.', 404);
     }
 
-    if (!log.scheduleSnapshot && log.studentId?._id && log.actionDate) {
-      const actionTime = new Date(log.actionDate).getTime();
-      if (Number.isFinite(actionTime)) {
-        const schedules = await ProcessedSchedule.find({
-          student: log.studentId._id,
-          version: log.scheduleVersion,
-        }).lean();
-        const matchingSchedules = schedules.filter((schedule) => {
-          const updatedTime = new Date(schedule.updatedAt).getTime();
-          return Number.isFinite(updatedTime) && updatedTime <= actionTime;
-        });
-
-        if (matchingSchedules.length === 1) {
-          const [schedule] = matchingSchedules;
-          log.scheduleSnapshot = {
-            term: schedule.term,
-            studyGroup: schedule.studyGroup,
-            slots: schedule.slots || [],
-            isFallback: true,
-          };
-        }
-      }
-    }
+    await withFallbackSnapshot(log);
 
     return successResponse(res, log, 'Fetched activity log successfully');
   } catch (err) {
@@ -180,7 +191,7 @@ exports.getByStudentId = async (req, res, next) => {
   }
 };
 
-
+// Req. 123
 exports.create = async (req, res, next) => {
   try {
     const { studentId, action, scheduleVersion, reopeningReason } = req.body;

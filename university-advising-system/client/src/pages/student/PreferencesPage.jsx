@@ -1,13 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import api from '../../services/api';
 import { scheduleService } from '../../services/scheduleService';
 import { useAuth } from '../../hooks/useAuth';
+import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import { formatPreferredSlotLabel, GUC_TIME_SLOTS } from '../../utils/formatUtils';
 import { useToast } from '../../context/ToastContext';
-import Modal from '../../components/common/Modal/Modal';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { TrashIcon } from '../../components/common/Icons/Icons';
+import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
 import '../administrator/adminStudents.css';
 import styles from './PreferencesPage.module.css';
 
+import './PreferencesPage.css';
+import SwapScheduleCarousel, { ChooseGroupButton } from '../../components/student/SwapScheduleCarousel';
 const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 const PRIORITY_CHOICES = [
   'Ideal Days Off',
@@ -109,16 +116,21 @@ export default function PreferencesPage() {
   const [preferredGroups, setPreferredGroups] = useState([]);
   const [notes, setNotes] = useState('');
   const [priorityOrder, setPriorityOrder] = useState(['', '', '', '', '', '']);
-  const [dayMode, setDayMode] = useState('attend');
-  const [slotMode, setSlotMode] = useState('prefer');
+  // One choice for the whole page: Prefer, Avoid or Day Off. A day takes it as a preferred, avoided or off day; a slot takes Prefer or Avoid.
+  const [mode, setMode] = useState('prefer');
   const [groups, setGroups] = useState([]);
+  const [groupIndex, setGroupIndex] = useState(0); // the group shown in the carousel
+  const [groupsError, setGroupsError] = useState(false);
   const [groupsTouched, setGroupsTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [rankOpen, setRankOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
   const [rankDraft, setRankDraft] = useState(['', '', '', '', '', '']);
-  const [deadlinePassed, setDeadlinePassed] = useState(false);
+  // Req. 57: preferences close at the active term's advising deadline. Read from the term itself, so the page
+  // also locks for a student who has no visible schedule yet (the server refuses a save either way).
+  const { passed: deadlinePassed } = useAdvisingDeadline();
   const hydrated = useRef(false);
 
   useEffect(() => {
@@ -128,31 +140,27 @@ export default function PreferencesPage() {
       try {
         const [data, groupsRes, me] = await Promise.all([
           api.get(`/preferences/my?_t=${new Date().getTime()}`).then((r) => r.data?.data || null).catch(() => null),
-          scheduleService.getAvailableGroups().catch(() => []),
+          // null marks a failed request, so the page can say so instead of "No group schedules available."
+          scheduleService.getAvailableGroups().catch(() => null),
           api.get('/auth/me').then((r) => r.data?.data?.user || null).catch(() => null),
         ]);
         if (!alive) return;
+        setGroupsError(groupsRes === null);
         const list = Array.isArray(groupsRes) ? groupsRes : (groupsRes?.data || groupsRes?.groups || []);
         const major = me?.major || user?.major;
         const sem = me?.currentSemester || user?.currentSemester;
-        const filtered = list.filter((g) => {
-          if (major && g.major && g.major !== major) return false;
-          if (sem && g.semester && Number(g.semester) !== Number(sem)) return false;
+        // The student's own major and semester first; if there is no schedule for it, the major's groups, then all.
+        const inMajor = list.filter((g) => !major || !g.major || g.major === major);
+        const inSemester = inMajor.filter((g) => !sem || !g.semester || Number(g.semester) === Number(sem));
+        const pool = inSemester.length ? inSemester : (inMajor.length ? inMajor : list);
+        // A group is saved by its name, so each name is listed once.
+        const seen = new Set();
+        setGroups(pool.filter((g) => {
+          const name = groupLabel(g);
+          if (seen.has(name)) return false;
+          seen.add(name);
           return true;
-        });
-        setGroups(filtered.length ? filtered : list);
-
-        // Advising deadline: disable preference submission after deadline
-        const studentId = me?.studentId || user?.studentId;
-        if (studentId) {
-          try {
-            const schedRes = await scheduleService.getWeeklySchedule(studentId);
-            const sched = schedRes?.data || schedRes;
-            if (sched?.advisingDeadline) {
-              setDeadlinePassed(new Date() > new Date(sched.advisingDeadline));
-            }
-          } catch (_) { /* ignore - deadline unknown */ }
-        }
+        }));
 
         // Start with all days/slots/groups unselected unless seeded
         if (data) {
@@ -215,6 +223,7 @@ export default function PreferencesPage() {
   }, [suggestedGroups, groupsTouched]);
 
   const setDayState = (day, state) => {
+    if (deadlinePassed) return;
     setGroupsTouched(false);
     const rm = (arr, d) => arr.filter((x) => x !== d);
     const add = (arr, d) => (arr.includes(d) ? arr : [...arr, d]);
@@ -235,7 +244,7 @@ export default function PreferencesPage() {
 
   const onDayHeaderClick = (day) => {
     const cur = dayStateOf(day);
-    const next = dayMode === 'off' ? 'off' : dayMode === 'avoid' ? 'avoid' : 'attend';
+    const next = mode === 'off' ? 'off' : mode === 'avoid' ? 'avoid' : 'attend';
     setDayState(day, cur === next ? 'none' : next);
   };
 
@@ -246,7 +255,8 @@ export default function PreferencesPage() {
   const toggleSlotState = (day, slotName) => {
     setGroupsTouched(false);
     const key = cellKey(day, slotName);
-    const want = slotMode === 'avoid' ? 'avoid' : 'prefer';
+    if (mode === 'off' || deadlinePassed) return;
+    const want = mode === 'avoid' ? 'avoid' : 'prefer';
     setSlotPrefs((prev) => {
       const next = { ...prev };
       if (next[key] === want) delete next[key];
@@ -256,11 +266,13 @@ export default function PreferencesPage() {
   };
 
   const toggleGroup = (name) => {
+    if (deadlinePassed) return;
     setGroupsTouched(true);
     setPreferredGroups((prev) => prev.includes(name) ? prev.filter((g) => g !== name) : [...prev, name]);
   };
 
   const openRankModal = () => {
+    if (deadlinePassed) return;
     setRankDraft([...priorityOrder]);
     setRankOpen(true);
   };
@@ -279,11 +291,14 @@ export default function PreferencesPage() {
   };
 
   const handleRankClearAll = () => setRankDraft(['', '', '', '', '', '']);
-  const handleRankApply = () => { setPriorityOrder([...rankDraft]); setRankOpen(false); };
+  const handleRankApply = () => {
+    if (deadlinePassed) return; setPriorityOrder([...rankDraft]); setRankOpen(false); };
 
   // Clears every choice on the page: day and slot preferences, the ranking,
   // the chosen groups and the note. Nothing is saved until Save Preferences.
   const handleClearAll = () => {
+    if (deadlinePassed) { setClearOpen(false); return; }
+    setClearOpen(false);
     setPreferredDaysOff([]);
     setPreferredDaysToAttend([]);
     setAvoidedDays([]);
@@ -314,7 +329,7 @@ export default function PreferencesPage() {
     };
     try {
       const response = await api.post('/preferences/submit', payload);
-      showSuccess(response.data.message || 'Preferences saved successfully!');
+      showSuccess('Your advisor sees them when building your draft schedule. You can change them until the schedule is processed.', 'Preferences saved');
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to save preferences.');
     } finally {
@@ -324,42 +339,31 @@ export default function PreferencesPage() {
 
   return (
     <div className="admin-students">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
-        <header className="admin-students__heading">
-          <p>Academic</p>
-          <h2>Scheduling Preferences</h2>
-        </header>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn-secondary" style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={openRankModal}>
-            Rank Preferences
-          </button>
-          <button type="button" className={`btn-secondary ${styles.clearAllBtn}`} style={{ fontSize: 13, minHeight: 40, padding: '0 16px' }} onClick={handleClearAll} disabled={fetching}>
-            Clear All
+      {deadlinePassed && (
+        <DeadlineNotice>The advising deadline has passed. Your saved preferences stay as they are and can no longer be changed.</DeadlineNotice>
+      )}
+      <div className={styles.topBar}>
+        <div className={styles.modes} role="group" aria-label="What a click sets">
+          {[['prefer', 'Prefer'], ['avoid', 'Avoid'], ['off', 'Day Off']].map(([key, label]) => (
+            <button key={key} type="button" className={`chip${mode === key ? ' is-active' : ''}`} aria-pressed={mode === key} onClick={() => setMode(key)} disabled={deadlinePassed}>{label}</button>
+          ))}
+        </div>
+        <div className={styles.topActions}>
+          <button type="button" className={`slot-request__btn ${styles.darkBtn}`} onClick={openRankModal} disabled={deadlinePassed}>Rank Preferences</button>
+          <button type="button" className={`slot-request__btn slot-request__btn--outline ${styles.clearBtn}`} onClick={() => setClearOpen(true)} disabled={fetching || deadlinePassed} aria-label="Clear all preferences" title="Clear all">
+            <TrashIcon />
           </button>
         </div>
       </div>
 
-      <div className="content-section-box" style={{ marginTop: 0 }}>
+      <div className="content-section-box preferences-page__div-3">
         {fetching ? (
           <div className="admin-students__loading">Loading preferences...</div>
         ) : (
           <form onSubmit={handleSubmit} className={styles.form}>
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Weekly Preferences</h3>
-              <div className={styles.toolbar}>
-                <div className={styles.modeGroup}>
-                  <span className={styles.modeLabel}>Day:</span>
-                  <button type="button" className={`${styles.modeBtn} ${dayMode === 'attend' ? styles.modeBtnActive : ''}`} onClick={() => setDayMode('attend')}>Prefer to attend</button>
-                  <button type="button" className={`${styles.modeBtn} ${dayMode === 'off' ? styles.modeBtnActive : ''}`} onClick={() => setDayMode('off')}>Ideal day off</button>
-                  <button type="button" className={`${styles.modeBtn} ${dayMode === 'avoid' ? styles.modeBtnActive : ''}`} onClick={() => setDayMode('avoid')}>Avoid day</button>
-                </div>
-                <div className={styles.modeGroup}>
-                  <span className={styles.modeLabel}>Time slot:</span>
-                  <button type="button" className={`${styles.modeBtn} ${slotMode === 'prefer' ? styles.modeBtnActive : ''}`} onClick={() => setSlotMode('prefer')}>Prefer</button>
-                  <button type="button" className={`${styles.modeBtn} ${slotMode === 'avoid' ? styles.modeBtnActive : ''}`} onClick={() => setSlotMode('avoid')}>Avoid</button>
-                </div>
-              </div>
-
+              <p className={styles.hint}>Choose Prefer, Avoid or Day Off above, then click a day name to mark the whole day, or a time slot to mark only that slot. Click it again to clear it.</p>
               <div className={styles.tableScroll}>
                 <table className={styles.prefTable}>
                   <thead>
@@ -376,7 +380,7 @@ export default function PreferencesPage() {
                       return (
                         <tr key={day}>
                           <th className={styles.dayHead}>
-                            <button type="button" className={`${styles.dayBtn} ${ds === 'attend' ? styles.dayAttend : ds === 'off' ? styles.dayOff : ds === 'avoid' ? styles.dayAvoid : ''}`} onClick={() => onDayHeaderClick(day)}>
+                            <button type="button" className={`${styles.dayBtn} ${ds === 'attend' ? styles.dayAttend : ds === 'off' ? styles.dayOff : ds === 'avoid' ? styles.dayAvoid : ''}`} onClick={() => onDayHeaderClick(day)} disabled={deadlinePassed}>
                               {day}
                               <span className={styles.daySub}>{ds === 'attend' ? 'Preferred' : ds === 'off' ? 'Day off' : ds === 'avoid' ? 'Avoided' : '—'}</span>
                             </button>
@@ -390,6 +394,7 @@ export default function PreferencesPage() {
                                   type="button"
                                   className={`${styles.cellBtn} ${ss === 'prefer' ? styles.cellBtnPrefer : ss === 'avoid' ? styles.cellBtnAvoid : ''}`}
                                   onClick={() => toggleSlotState(day, s)}
+                                  disabled={mode === 'off' || deadlinePassed}
                                   aria-pressed={ss !== 'none'}
                                   aria-label={`${day} ${s}${ss === 'prefer' ? ', preferred' : ss === 'avoid' ? ', avoided' : ''}`}
                                 >
@@ -409,84 +414,92 @@ export default function PreferencesPage() {
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Preferred Groups</h3>
               {groups.length === 0 ? (
-                <div className={styles.empty}>No group schedules available.</div>
+                <div className={styles.empty}>
+                  {groupsError
+                    ? 'Could not load group schedules. Reload the page to try again.'
+                    : 'No group schedules available.'}
+                </div>
               ) : (
-                <div className={styles.groupsGrid}>
-                  {groups.map((g) => {
-                    const name = groupLabel(g);
-                    const grid = buildGroupGrid(g.slots || []);
-                    const selected = preferredGroups.includes(name);
-                    const suggested = suggestedGroups.includes(name);
-                    return (
-                      <div key={g._id || name} className={`${styles.groupCard} ${selected ? styles.groupCardSelected : ''}`}>
-                        <label className={styles.groupHeader}>
-                          <input type="checkbox" className={styles.checkboxInput} checked={selected} onChange={() => toggleGroup(name)} />
-                          <span className={styles.groupName}>{name}</span>
-                          {suggested ? <span className={styles.suggestedBadge}>Suggested</span> : null}
-                        </label>
-                        <div className={styles.groupMeta}>{g.major ? `${g.major} · Sem ${g.semester}` : ''}{g.term ? ` · ${g.term}` : ''}</div>
-                        <div className={styles.miniTableWrap}>
-                          <table className={styles.miniTable}>
-                            <thead>
-                              <tr>
-                                <th></th>
-                                {GUC_TIME_SLOTS.map((s, i) => <th key={s}>{i + 1}</th>)}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {DAYS.map((day) => (
-                                <tr key={day}>
-                                  <th>{day.slice(0, 3)}</th>
-                                  {grid[day].map((cell, i) => (
-                                    <td key={i} className={cell ? styles.miniBusy : ''} title={cell ? `${cell.courseCode || ''} ${cell.componentType || ''}` : ''}>
-                                      {cell ? (cell.courseCode || '•') : ''}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className={styles.fitSchedule}>
+                  <SwapScheduleCarousel
+                    ariaLabel="Preferred groups"
+                    items={groups}
+                    index={groupIndex}
+                    onIndexChange={setGroupIndex}
+                    renderTitle={groupLabel}
+                    renderMeta={(g) => (suggestedGroups.includes(groupLabel(g)) ? 'Suggested' : '')}
+                    getSlots={(g) => g.slots}
+                    renderAction={(g) => {
+                      const name = groupLabel(g);
+                      return (
+                        <ChooseGroupButton
+                          group={g.studyGroup ?? name}
+                          chosen={preferredGroups.includes(name)}
+                          disabled={deadlinePassed}
+                          onClick={() => toggleGroup(name)}
+                        />
+                      );
+                    }}
+                  />
                 </div>
               )}
             </section>
 
             <section className={styles.section}>
               <h3 className={styles.sectionTitle}>Additional Notes for Advisor</h3>
-              <textarea className={styles.textArea} placeholder="e.g., I live very far away and commute..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <textarea className={styles.textArea} placeholder="e.g., I live very far away and commute..." value={notes} onChange={(e) => setNotes(e.target.value)} disabled={deadlinePassed}/>
             </section>
 
             {errorMessage ? <div className="admin-students__error" role="alert">{errorMessage}</div> : null}
 
             <div className={styles.actions}>
-              <button type="submit" className="btn-primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
+              <button type="submit" className="slot-request__btn slot-request__btn--primary" disabled={loading || deadlinePassed}>{loading ? 'Saving...' : 'Save Preferences'}</button>
             </div>
           </form>
         )}
       </div>
 
-      <Modal isOpen={rankOpen} onClose={() => setRankOpen(false)} title="Rank Preferences" className="admin-students__filter-modal">
-        <div className={styles.priorityList} style={{ maxWidth: 'none' }}>
-          {[1, 2, 3, 4, 5].map((num, index) => (
-            <div key={`priority-${num}`} className={styles.priorityRow}>
-              <span className={styles.priorityNum}>{num}.</span>
-              <select className={styles.select} value={rankDraft[index] || ''} onChange={(e) => handleRankDraftChange(index, e.target.value)}>
-                <option value="">-- Select Priority --</option>
-                {PRIORITY_CHOICES.map((choice) => (
-                  <option key={choice} value={choice}>{choice}</option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-        <div className="admin-students__filter-modal-actions">
-          <button type="button" className="is-clear" onClick={handleRankClearAll}>Clear All</button>
-          <button type="button" className="is-apply" onClick={handleRankApply}>Apply</button>
-        </div>
-      </Modal>
+      {rankOpen && (
+        <ConfirmDialog
+          idPrefix="rank-preferences"
+          title="Rank Preferences"
+          description="Put what matters most to you first. Your advisor uses the order when preferences conflict."
+          tone="primary"
+          confirmLabel="Apply"
+          showClose
+          onCancel={() => setRankOpen(false)}
+          onConfirm={handleRankApply}
+        >
+          <div className={styles.priorityList}>
+            {[1, 2, 3, 4, 5].map((num, index) => (
+              <div key={`priority-${num}`} className={styles.priorityRow}>
+                <span className={styles.priorityNum}>{num}.</span>
+                <Dropdown
+                  className={styles.select}
+                  ariaLabel={`Preference ${num}`}
+                  options={PRIORITY_CHOICES.map((choice) => ({ value: choice, label: choice }))}
+                  value={rankDraft[index] || ''}
+                  placeholder="Select a preference"
+                  noun="preferences"
+                  onChange={(next) => handleRankDraftChange(index, next)}
+                />
+              </div>
+            ))}
+          </div>
+        </ConfirmDialog>
+      )}
+
+      {clearOpen && (
+        <ConfirmDialog
+          idPrefix="clear-preferences"
+          title="Clear all preferences?"
+          description="Your day, time slot and group choices, the ranking and your note are cleared. Nothing is saved until you press Save Preferences."
+          tone="danger"
+          confirmLabel="Clear All"
+          onCancel={() => setClearOpen(false)}
+          onConfirm={handleClearAll}
+        />
+      )}
     </div>
   );
 }

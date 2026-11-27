@@ -1,32 +1,12 @@
+// Requirements: 6–9, 50–53, 118, 121 — students
+
 const mongoose = require('mongoose');
 
-const NORMAL_WORKFLOW_STATUSES = [
-  'Not Assigned',
-  'Schedule Assigned',
-  'Swap Request Open',
-  'Swap Completed',
-  'Swap Withdrawn',
-  'Swap Expired'
-];
-
-const ADVISING_WORKFLOW_STATUSES = [
-  'Not Started',
-  'Not Opened',
-  'Draft',
-  'Ready for Student Review',
-  'Change Request Pending',
-  'Pending Approval',
-  'Awaiting Payment Choice',
-  'Deferred to Next Installment',
-  'Ready to Process',
-  'Processed',
-  'Reopened'
-];
-
-const ALL_WORKFLOW_STATUSES = [
-  ...NORMAL_WORKFLOW_STATUSES,
-  ...ADVISING_WORKFLOW_STATUSES
-];
+const {
+  NORMAL_WORKFLOW_STATUSES,
+  ADVISING_WORKFLOW_STATUSES,
+  ALL_WORKFLOW_STATUSES,
+} = require('../constants/statuses');
 
 const StudentSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
@@ -49,9 +29,9 @@ const StudentSchema = new mongoose.Schema({
   advisingReason: { type: String },
   workflowStatus: {
     type: String,
-    enum: ALL_WORKFLOW_STATUSES,
+    enum: [...ALL_WORKFLOW_STATUSES, null],
     default: function () {
-      return this.studentType === 'NORMAL' ? 'Not Assigned' : 'Not Started';
+      return this.studentType === 'NORMAL' ? null : 'Not Started';
     }
   },
   blockingStep: {

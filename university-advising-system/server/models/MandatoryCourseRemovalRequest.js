@@ -1,3 +1,5 @@
+// Requirements: 64–69 — mandatory-course removal requests
+
 const mongoose = require('mongoose');
 
 // Petition to drop or replace a mandatory curriculum requirement
@@ -22,7 +24,8 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['PENDING', 'APPROVED', 'REJECTED'],
+    // EXPIRED: still pending when an advising deadline passed (services/removalRequestExpiryService.js).
+    enum: ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'],
     default: 'PENDING',
   },
   advisor:  { 
@@ -41,6 +44,10 @@ const MandatoryCourseRemovalRequestSchema = new mongoose.Schema({
   },
   respondedAt: { type: Date },
   respondedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  // An approved removal stays APPROVED for history. When the course is put back on the mandatory
+  // list, restoredAt/restoredBy are set and the removal no longer applies.
+  restoredAt: { type: Date, default: null },
+  restoredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   metadata: {
     type: mongoose.Schema.Types.Mixed,
   },

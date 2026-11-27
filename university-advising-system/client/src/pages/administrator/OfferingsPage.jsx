@@ -1,18 +1,27 @@
 import React, { useState, useEffect, useContext } from 'react';
+import Dropdown from '../../components/common/Dropdown/Dropdown';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
 import { courseService } from '../../services/courseService';
 import adminService from '../../services/adminService';
+import { userService } from '../../services/userService';
 import Table from '../../components/common/Table/Table';
 import Loading from '../../components/common/Loading/Loading';
 import Modal from '../../components/common/Modal/Modal';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
+import Filter from '../../components/common/Filter/Filter';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import { PenIcon, TrashIcon, CreateIcon, DuplicateIcon } from '../../components/common/Icons/Icons';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
 import './adminCourses.css';
 
+import './OfferingsPage.css';
+import './offeringsTheme.css';
+import { useSessionState } from '../../hooks/useSessionState';
 const parseWarning = (conf) => {
   const str = String(conf || '').trim();
   if (str.startsWith('Room Conflict:')) {
@@ -38,6 +47,10 @@ const parseWarning = (conf) => {
   return { type: 'Schedule Warning', details: str };
 };
 
+// "Prof. Albus Dumbledore" and "Albus Dumbledore" are the same person.
+const stripTitle = (name) =>
+  String(name || '').replace(/^(dr|prof|eng|ms|mr|mrs)\.?\s+/i, '').trim().toLowerCase();
+
 export default function OfferingsPage() {
   const { user } = useContext(AuthContext);
   const { showSuccess, showError } = useToast();
@@ -50,11 +63,14 @@ export default function OfferingsPage() {
 
   const [offerings, setOfferings] = useState([]);
   const [currentTerm, setCurrentTerm] = useState(null);
+  // The term picked in the dropdown, kept for this tab so coming back from an offering shows the same term.
+  const [savedTermId, setSavedTermId] = useSessionState('admin:offerings:term', '');
   const [terms, setTerms] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [nonInstructorNames, setNonInstructorNames] = useState([]); // administrators and coordinators
   const [editingOffering, setEditingOffering] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [publicationFilter, setPublicationFilter] = useState('all'); // 'all' | 'published' | 'draft'
+  const [searchTerm, setSearchTerm] = useSessionState('admin:offerings:search', '');
+  const [publicationFilter, setPublicationFilter] = useSessionState('admin:offerings:publication', 'all'); // 'all' | 'published' | 'draft'
   const [offeringToDelete, setOfferingToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -75,6 +91,20 @@ export default function OfferingsPage() {
 
   useEffect(() => {
     loadInitialData();
+  }, []);
+
+  // Administrators and coordinators never teach, so they are left out of the instructor list.
+  useEffect(() => {
+    userService
+      .getAllUsers()
+      .then((users) => {
+        const names = (Array.isArray(users) ? users : [])
+          .filter((u) => ['ADMINISTRATOR', 'COORDINATOR'].includes(String(u.role || '').toUpperCase()))
+          .map((u) => stripTitle(u.fullName))
+          .filter(Boolean);
+        setNonInstructorNames(names);
+      })
+      .catch(() => {});
   }, []);
 
   // When navigating to /edit route, ensure offering details are loaded
@@ -125,9 +155,9 @@ export default function OfferingsPage() {
       else if (Array.isArray(coursesRes?.courses)) loadedCourses = coursesRes.courses;
       setCourses(loadedCourses);
 
-      // Check URL query param for termId first!
+      // Check URL query param for termId first, then the term last picked in this tab.
       const queryParams = new URLSearchParams(location.search);
-      const queryTermId = queryParams.get('termId');
+      const queryTermId = queryParams.get('termId') || savedTermId;
       let resolvedTerm = null;
       if (queryTermId) {
         resolvedTerm = loadedTerms.find((t) => String(t._id || t.id) === String(queryTermId)) || null;
@@ -157,6 +187,7 @@ export default function OfferingsPage() {
     const found = terms.find((t) => String(t._id || t.id) === String(termId));
     if (found) {
       setCurrentTerm(found);
+      setSavedTermId(String(found._id));
       navigate(`/admin/offerings?termId=${found._id}`, { replace: true });
       fetchOfferings(found._id);
     }
@@ -169,7 +200,10 @@ export default function OfferingsPage() {
         (offering.slots && offering.slots.some((s) => Number(s.assignedCount || 0) > 0)) ||
         Number(offering.summary?.totalAssigned || 0) > 0;
       if (hasAssigned) {
-        showError('Cannot unpublish: Students are assigned to slots. Unassign students first.');
+        showError(
+          `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then unpublish it.`,
+          'Cannot unpublish'
+        );
         return;
       }
     }
@@ -185,7 +219,12 @@ export default function OfferingsPage() {
     setError(null);
     try {
       await offeringService.toggleStatus(offering._id, nextStatus);
-      showSuccess(`Offering marked as ${nextStatus}.`);
+      showSuccess(
+        nextStatus === 'published'
+          ? `${offering.course?.courseCode || 'The offering'} now appears in schedule creation, graduation planning and slot-change requests.`
+          : `${offering.course?.courseCode || 'The offering'} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
+        nextStatus === 'published' ? 'Offering published' : 'Offering unpublished'
+      );
       if (currentTerm?._id) {
         await fetchOfferings(currentTerm._id);
       }
@@ -199,9 +238,9 @@ export default function OfferingsPage() {
 
   const handleDuplicateSubmit = async (e) => {
     e.preventDefault();
-    const effectiveTargetId = targetTermId || currentTerm?._id;
+    const effectiveTargetId = targetTermId;
     if (!effectiveTargetId) {
-      setDuplicateError('Target term is required.');
+      setDuplicateError('Please select a target term.');
       return;
     }
     const source = terms.find((t) => t._id === sourceTermId);
@@ -235,7 +274,16 @@ export default function OfferingsPage() {
       }
       setDuplicateResults(data);
       const createdCount = data.created?.length || 0;
-      showSuccess(`Duplication completed. ${createdCount} course offering${createdCount === 1 ? '' : 's'} copied as drafts.`);
+      const skippedCount = data.skipped?.length || 0;
+      const conflictCount = data.conflicts?.length || 0;
+      const targetName = terms.find((t) => t._id === effectiveTargetId)?.name || 'the target term';
+      showSuccess(
+        `${createdCount} offering${createdCount === 1 ? '' : 's'} from ${source.name} ${createdCount === 1 ? 'was' : 'were'} copied to ${targetName} as drafts.`
+          + (skippedCount ? ` ${skippedCount} already existed there and ${skippedCount === 1 ? 'was' : 'were'} skipped.` : '')
+          + (conflictCount ? ` ${conflictCount} timetable conflict${conflictCount === 1 ? '' : 's'} need${conflictCount === 1 ? 's' : ''} review.` : '')
+          + ' Review and publish them before scheduling uses them.',
+        'Offerings duplicated'
+      );
       if (effectiveTargetId === currentTerm?._id) {
         await fetchOfferings(currentTerm._id);
       }
@@ -275,15 +323,11 @@ export default function OfferingsPage() {
   const availableInstructors = Array.from(new Set([
     'Dr. Ahmed Hassan',
     'Dr. Laila Mostafa',
-    'Dr. Ahmed',
-    'Dr. Sara',
-    'Dr. Mohamed',
-    'Dr. Khaled',
-    'Prof. Albus Dumbledore',
-    'Prof. Minerva McGonagall',
     'Prof. Severus Snape',
     ...offerings.flatMap((o) => (Array.isArray(o.instructors) ? o.instructors : []))
-  ])).filter(Boolean);
+  ]))
+    .filter(Boolean)
+    .filter((name) => !nonInstructorNames.includes(stripTitle(name)));
 
   const handleCreateOffering = async (formData) => {
     try {
@@ -306,6 +350,10 @@ export default function OfferingsPage() {
       const created = response?.data || response;
       const createdId = created?._id || created?.id;
 
+      showSuccess(
+        `${created?.course?.courseCode || 'The offering'} is saved as a draft in ${currentTerm?.name || 'the term'}. Add its slots, then publish it.`,
+        'Offering created'
+      );
       if (createdId) {
         navigate(`/admin/offerings/${createdId}`);
       } else if (currentTerm?._id) {
@@ -336,7 +384,7 @@ export default function OfferingsPage() {
       };
 
       await offeringService.update(offeringId, payload);
-      showSuccess('Course offering updated successfully.');
+      showSuccess('The instructors, eligible groups and publication status were saved.', 'Offering updated');
       navigate(`/admin/offerings/${offeringId}`);
     } catch (err) {
       const details = err.response?.data?.details;
@@ -356,7 +404,10 @@ export default function OfferingsPage() {
       setDeleteError('');
       await offeringService.delete(offeringToDelete._id);
       setOfferings((previous) => previous.filter((offering) => offering._id !== offeringToDelete._id));
-      showSuccess('Course offering deleted.');
+      showSuccess(
+        `${offeringToDelete.course?.courseCode || 'The offering'} and its slots were removed from ${currentTerm?.name || 'the term'}.`,
+        'Offering deleted'
+      );
       setOfferingToDelete(null);
     } catch (err) {
       const details = err.response?.data?.details;
@@ -372,13 +423,12 @@ export default function OfferingsPage() {
   // Filter offerings by publicationStatus button filter and search input
   const filteredOfferings = (Array.isArray(offerings) ? offerings : []).filter((off) => {
     // 1. Publication status filter
+    // The Status column shows Conflict instead of Published / Draft, so the filter follows what the row shows.
     const status = (off.publicationStatus || 'draft').toLowerCase();
-    if (publicationFilter === 'published' && status !== 'published') {
-      return false;
-    }
-    if (publicationFilter === 'draft' && status === 'published') {
-      return false;
-    }
+    const hasConflict = Array.isArray(off.conflicts) && off.conflicts.length > 0;
+    if (publicationFilter === 'conflict' && !hasConflict) return false;
+    if (publicationFilter === 'published' && (status !== 'published' || hasConflict)) return false;
+    if (publicationFilter === 'draft' && (status === 'published' || hasConflict)) return false;
 
     // 2. Search query filter (only course code, name, instructors, status)
     const search = searchTerm.toLowerCase().trim();
@@ -396,170 +446,191 @@ export default function OfferingsPage() {
     );
   });
 
-  // Table columns: code, name, status, and action buttons
+  const isAdmin = user?.role === 'administrator';
+
+  const hasAssignedStudents = (offering) =>
+    (offering.slots && offering.slots.some((slot) => Number(slot.assignedCount || 0) > 0)) ||
+    Number(offering.summary?.totalAssigned || 0) > 0;
+
+  const requestDelete = (offering) => {
+    if (hasAssignedStudents(offering)) {
+      showError(
+        `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then delete it.`,
+        'Cannot delete offering'
+      );
+      return;
+    }
+    setDeleteError('');
+    setOfferingToDelete(offering);
+  };
+
+  // Req. 23: code, name, instructors and publication status; Req. 25-27 actions on the row.
   const columns = [
     {
       title: 'Course Code',
       key: 'courseCode',
-      render: (_, off) => <span className="admin-offerings__course-code">{off.course?.courseCode || off.course?.code || '—'}</span>
+      nowrap: true,
+      render: (_, off) => off.course?.courseCode || off.course?.code || '—',
     },
     {
       title: 'Course Name',
       key: 'courseName',
-      render: (_, off) => <span className="admin-offerings__course-name">{off.course?.courseName || off.course?.name || '—'}</span>
+      render: (_, off) => off.course?.courseName || off.course?.name || '—',
+    },
+    {
+      title: 'Instructors',
+      key: 'instructors',
+      render: (_, off) => (Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors.join(', ') : '—'),
     },
     {
       title: 'Status',
       key: 'publicationStatus',
+      nowrap: true,
       render: (_, off) => {
         const isPublished = off.publicationStatus === 'published';
         const hasConflicts = Array.isArray(off.conflicts) && off.conflicts.length > 0;
+        const tone = hasConflicts ? 'is-conflict' : isPublished ? 'is-published' : 'is-draft';
         return (
           <span
-            className={`admin-offerings__status-text ${isPublished ? 'is-published' : 'is-draft'} ${hasConflicts ? 'is-conflict' : ''}`}
+            className={`offering-status ${tone}`}
             title={hasConflicts ? `Schedule Conflicts (${off.conflicts.length}):\n${off.conflicts.join('\n')}` : undefined}
           >
-            <span className="admin-offerings__status-dot" aria-hidden="true" />
+            <span aria-hidden="true" />
             {hasConflicts ? 'Conflict' : (isPublished ? 'Published' : 'Draft')}
           </span>
         );
-      }
+      },
     },
     {
       title: 'Actions',
       key: 'actions',
       nowrap: true,
-      align: 'center',
-      render: (_, offering) => user?.role === 'administrator' ? (
-        <div className="admin-offerings__row-actions">
-          <button
-            type="button"
-            className={`admin-offerings__small-button ${offering.publicationStatus === 'published' ? 'is-unpublish' : 'is-publish'}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleQuickToggleStatus(offering);
-            }}
-            disabled={statusTogglingId === offering._id}
-          >
-            {statusTogglingId === offering._id ? '…' : (offering.publicationStatus === 'published' ? 'Unpublish' : 'Publish')}
-          </button>
-        </div>
-      ) : null
+      render: (_, offering) => {
+        if (!isAdmin) return null;
+        const code = offering.course?.courseCode || offering.course?.code || 'offering';
+        return (
+          <div className="offering-row-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              title="Edit"
+              aria-label={`Edit ${code}`}
+              onClick={() => navigate(`/admin/offerings/${offering._id}/edit`)}
+            >
+              <PenIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn is-danger"
+              title="Delete"
+              aria-label={`Delete ${code}`}
+              onClick={() => requestDelete(offering)}
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
-  return (
-    <div className="admin-offerings">
-      <header className="admin-offerings__heading">
-        <div>
-          <p className="admin-offerings__eyebrow">Academic</p>
-          <h2>
-            {isCreatePage ? 'Create Course Offering' : isEditPage ? 'Edit Course Offering' : (
-              currentTerm ? `Course Offerings · ${currentTerm.name}` : 'Course Offerings'
-            )}
-          </h2>
-        </div>
-        {!isFormPage && user?.role === 'administrator' && (
-          <div className="admin-offerings__heading-actions">
-            <button
-              type="button"
-              className="admin-offerings__secondary-action"
-              onClick={() => {
-                setDuplicateError('');
-                setDuplicateResults(null);
-                setSourceTermId('');
-                setTargetTermId(currentTerm?._id || '');
-                setIsDuplicateModalOpen(true);
-              }}
-            >
-              Duplicate Offerings
-            </button>
-            <button
-              type="button"
-              className="admin-offerings__create"
-              onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
-            >
-              Create Offering
-            </button>
-          </div>
-        )}
-      </header>
+  const hasFilters = Boolean(searchTerm.trim() || publicationFilter !== 'all');
+  const openDuplicate = () => {
+    setDuplicateError('');
+    setDuplicateResults(null);
+    setSourceTermId(currentTerm?._id || ''); // copy from the term on screen by default
+    setTargetTermId(''); // the target is always chosen
+    setIsDuplicateModalOpen(true);
+  };
+  const termOptions = terms.map((t) => ({ label: `${t.name}${t.status === 'ACTIVE' ? ' (Active)' : ''}`, value: t._id }));
+  const STATUS_OPTIONS = [
+    { label: 'All', value: 'all' },
+    { label: 'Published', value: 'published' },
+    { label: 'Draft', value: 'draft' },
+    { label: 'Conflict', value: 'conflict' },
+  ];
 
+  return (
+    <div className="offerings-list">
       {error && (
-        <div className="admin-offerings__error" role="alert">
-          {error}
+        <div className="offering-state is-error" role="alert">
+          <p>{error}</p>
         </div>
       )}
 
       {!isFormPage && (
-        <section className="admin-offerings__filters" aria-label="Course offering filters">
-          <div className="admin-offerings__search">
+        <div className="filter-bar" aria-label="Course offering filters">
+          <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="offering-search">Search Offerings</label>
             <SearchBar
               id="offering-search"
               value={searchTerm}
               onChange={setSearchTerm}
-              placeholder="Search by course code, name, or instructor"
+              placeholder="Course code, name, or instructor"
             />
           </div>
-
-          <div className="admin-offerings__filter-field admin-offerings__filter-field--term">
-            <label htmlFor="offering-term-select">Academic Term</label>
-            <select
-              id="offering-term-select"
-              value={currentTerm?._id || ''}
-              onChange={(e) => handleTermChange(e.target.value)}
-              className="admin-offerings__term-select"
-            >
-              {terms.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.name} {t.status === 'ACTIVE' ? '(Active)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="admin-offerings__filter-field">
-            <span className="admin-offerings__filter-label">Publication Status:</span>
-            <div className="admin-offerings__status-btn-group" role="group" aria-label="Filter by publication status">
+          <Filter
+            className="filter-bar__field filter-bar__field--wide"
+            label="Term"
+            options={termOptions}
+            selected={currentTerm?._id || ''}
+            onChange={handleTermChange}
+          />
+          <Filter
+            className="filter-bar__field filter-bar__field--fixed"
+            label="Status"
+            options={STATUS_OPTIONS}
+            selected={publicationFilter}
+            onChange={setPublicationFilter}
+          />
+          {isAdmin && (
+            <div className="filter-bar__actions">
               <button
                 type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'all' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'all'}
-                onClick={() => setPublicationFilter('all')}
+                className="icon-btn filter-bar__icon-btn"
+                title="Create offering"
+                aria-label="Create course offering"
+                onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
               >
-                All
+                <CreateIcon />
               </button>
               <button
                 type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'published' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'published'}
-                onClick={() => setPublicationFilter('published')}
+                className="icon-btn filter-bar__icon-btn"
+                title="Duplicate offerings from another term"
+                aria-label="Duplicate course offerings from another term"
+                onClick={openDuplicate}
               >
-                Published
-              </button>
-              <button
-                type="button"
-                className={`admin-offerings__status-btn ${publicationFilter === 'draft' ? 'is-active' : ''}`}
-                aria-pressed={publicationFilter === 'draft'}
-                onClick={() => setPublicationFilter('draft')}
-              >
-                Draft
+                <DuplicateIcon />
               </button>
             </div>
-          </div>
+          )}
+        </div>
+      )}
 
-          <button type="button" className="admin-offerings__clear" onClick={clearFilters}>
-            Clear Filters
+      {!isFormPage && hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {searchTerm.trim() && (
+            <span className="active-filters__chip">
+              Search: {searchTerm.trim()}
+              <button type="button" aria-label="Remove search filter" onClick={() => setSearchTerm('')}>×</button>
+            </span>
+          )}
+          {publicationFilter !== 'all' && (
+            <span className="active-filters__chip">
+              Status: {publicationFilter === 'published' ? 'Published' : publicationFilter === 'conflict' ? 'Conflict' : 'Draft'}
+              <button type="button" aria-label="Remove status filter" onClick={() => setPublicationFilter('all')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={() => { setSearchTerm(''); setPublicationFilter('all'); }}>
+            Clear All
           </button>
-        </section>
+        </div>
       )}
 
       {isFormPage && (
         isEditPage && !editingOffering ? (
-          <div className="admin-offerings__state" style={{ minHeight: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Loading message="Loading offering details…" />
-          </div>
+          <div className="offering-state">Loading offering details…</div>
         ) : (
           <OfferingFormModal
             isOpen
@@ -584,6 +655,7 @@ export default function OfferingsPage() {
             terms={terms}
             currentTerm={currentTerm}
             instructorsList={availableInstructors}
+            excludedInstructorNames={nonInstructorNames}
             initialData={isEditPage
               ? editingOffering || {}
               : {
@@ -598,33 +670,32 @@ export default function OfferingsPage() {
         )
       )}
 
-      {!isFormPage && loading && offerings.length === 0 ? (
-        <div className="admin-offerings__state">
-          <Loading />
+      {!isFormPage && <MessageSlot inline />}
+
+      {!isFormPage && (loading && offerings.length === 0 ? (
+        <div className="offering-state">Loading course offerings…</div>
+      ) : filteredOfferings.length === 0 ? (
+        <div className="offering-state">
+          <p>
+            {hasFilters
+              ? 'No course offerings match these filters.'
+              : `There are no course offerings for ${currentTerm?.name || 'this term'} yet.`}
+          </p>
+          {!hasFilters && isAdmin && (
+            <button type="button" className="btn btn--primary offering-state__action" onClick={openDuplicate}>
+              Duplicate from a previous term
+            </button>
+          )}
         </div>
       ) : (
-        !isFormPage && (
-          filteredOfferings.length === 0 ? (
-            <div className="admin-offerings__empty-state">
-              <h3>No Course Offerings Found</h3>
-              <p>
-                {searchTerm || publicationFilter !== 'all'
-                  ? 'No course offerings match your filter criteria.'
-                  : `There are no course offerings configured for ${currentTerm?.name || 'this term'} yet.`}
-              </p>
-            </div>
-          ) : (
-            <Table
-              columns={columns}
-              data={filteredOfferings}
-              keyField="_id"
-              className="admin-offerings__table"
-              rowClassName={(offering) => Array.isArray(offering.conflicts) && offering.conflicts.length > 0 ? 'is-conflicted-row' : ''}
-              onRowClick={(offering) => navigate(`/admin/offerings/${offering._id}`)}
-            />
-          )
-        )
-      )}
+        <Table
+          columns={columns}
+          data={filteredOfferings}
+          keyField="_id"
+          className="offerings-table"
+          onRowClick={(offering) => navigate(`/admin/offerings/${offering._id}`)}
+        />
+      ))}
 
       {/* Duplicate Offerings Modal (Req 24) */}
       {isDuplicateModalOpen && (
@@ -640,7 +711,7 @@ export default function OfferingsPage() {
           title={
             duplicateResults
               ? 'Duplication Results'
-              : `Duplicate Offerings into ${terms.find((t) => t._id === (targetTermId || currentTerm?._id))?.name || currentTerm?.name || 'Term'}`
+              : (terms.find((t) => t._id === targetTermId) ? `Duplicate Offerings into ${terms.find((t) => t._id === targetTermId).name}` : 'Duplicate Offerings')
           }
           className="admin-offerings__duplicate-modal"
         >
@@ -717,9 +788,9 @@ export default function OfferingsPage() {
               <div className="admin-offerings__dup-actions">
                 <button
                   type="button"
-                  className="admin-offerings__primary"
+                  className="offering-btn offering-btn--primary"
                   onClick={() => {
-                    const effectiveTarget = targetTermId || currentTerm?._id;
+                    const effectiveTarget = targetTermId;
                     setIsDuplicateModalOpen(false);
                     setDuplicateResults(null);
                     if (effectiveTarget && effectiveTarget !== currentTerm?._id) {
@@ -734,7 +805,7 @@ export default function OfferingsPage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleDuplicateSubmit} className="admin-offerings__dup-form">
+            <form onSubmit={handleDuplicateSubmit} className="admin-offerings__dup-form offering-dup-form">
               <p className="admin-offerings__dup-desc">
                 Copy course offerings and slot structures from another term into this term as unpublished drafts.
                 Enrolled students and assigned counts are reset, and existing offerings are skipped.
@@ -742,46 +813,41 @@ export default function OfferingsPage() {
 
               <div className="admin-offerings__filter-field">
                 <label htmlFor="dup-source-term">Copy From Term (Source)</label>
-                <select
+                <Dropdown
                   id="dup-source-term"
-                  value={sourceTermId}
-                  onChange={(e) => setSourceTermId(e.target.value)}
+                  ariaLabel="Copy From Term (Source)"
+                  options={terms.filter((t) => t._id !== targetTermId).map((t) => ({ value: String(t._id), label: t.name }))}
+                  value={String(sourceTermId || '')}
+                  placeholder="Select source term..."
+                  noun="terms"
+                  onChange={setSourceTermId}
                   disabled={duplicating}
-                  required
-                >
-                  <option value="">Select source term...</option>
-                  {terms
-                    .filter((t) => t._id !== (targetTermId || currentTerm?._id))
-                    .map((t) => (
-                      <option key={t._id} value={t._id}>{t.name}</option>
-                    ))}
-                </select>
+                />
               </div>
 
               <div className="admin-offerings__filter-field">
                 <label htmlFor="dup-target-term">Target Term (Destination)</label>
-                <select
+                <Dropdown
                   id="dup-target-term"
-                  value={targetTermId || currentTerm?._id || ''}
-                  onChange={(e) => setTargetTermId(e.target.value)}
+                  ariaLabel="Target Term (Destination)"
+                  options={terms.filter((t) => t._id !== sourceTermId).map((t) => ({ value: String(t._id), label: t.name }))}
+                  value={String(targetTermId || '')}
+                  placeholder="Select target term"
+                  noun="terms"
+                  onChange={setTargetTermId}
                   disabled={duplicating}
-                  required
-                >
-                  {terms.map((t) => (
-                    <option key={t._id} value={t._id}>{t.name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               {duplicating && (
                 <div className="admin-offerings__dup-loading" role="status" aria-live="polite">
-                  <div className="admin-offerings__dup-loading-spinner" aria-hidden="true" />
+                  <div className="admin-offerings__dup-loading-spinner" aria-hidden="true"/>
                   <div className="admin-offerings__dup-loading-content">
                     <h4 className="admin-offerings__dup-loading-title">Duplicating Course Offerings…</h4>
                     <p className="admin-offerings__dup-loading-desc">
                       Copying offerings from{' '}
                       <strong>{terms.find((t) => t._id === sourceTermId)?.name || 'source term'}</strong> into{' '}
-                      <strong>{terms.find((t) => t._id === (targetTermId || currentTerm?._id))?.name || 'target term'}</strong>. Please wait…
+                      <strong>{terms.find((t) => t._id === targetTermId)?.name || 'target term'}</strong>. Please wait…
                     </p>
                   </div>
                 </div>
@@ -796,7 +862,7 @@ export default function OfferingsPage() {
               <div className="admin-offerings__dup-actions">
                 <button
                   type="button"
-                  className="admin-offerings__secondary"
+                  className="offering-btn offering-btn--cancel"
                   onClick={() => setIsDuplicateModalOpen(false)}
                   disabled={duplicating}
                 >
@@ -804,12 +870,12 @@ export default function OfferingsPage() {
                 </button>
                 <button
                   type="submit"
-                  className={`admin-offerings__create ${duplicating ? 'is-loading' : ''}`}
-                  disabled={duplicating || !sourceTermId}
+                  className="offering-btn offering-btn--primary"
+                  disabled={duplicating || !sourceTermId || !targetTermId}
                 >
                   {duplicating ? (
                     <>
-                      <span className="admin-offerings__btn-spinner" aria-hidden="true" />
+                      <span className="admin-offerings__btn-spinner" aria-hidden="true"/>
                       <span>Duplicating…</span>
                     </>
                   ) : (
@@ -822,110 +888,45 @@ export default function OfferingsPage() {
         </Modal>
       )}
 
-      {/* Single Offering Publishing Guard Modal */}
+      {/* Publishing guard: an offering with timetable clashes needs a second confirmation */}
       {publishGuardOffering && (
-        <Modal
-          isOpen={!!publishGuardOffering}
-          onClose={() => setPublishGuardOffering(null)}
-          title="Publishing Guard · Timetable Conflicts"
-          className="admin-offerings__guard-modal"
+        <ConfirmDialog
+          idPrefix="offering-guard"
+          eyebrow="Course Offerings"
+          title="Publish despite timetable conflicts?"
+          description={`${publishGuardOffering.course?.courseCode || 'This offering'} has ${publishGuardOffering.conflicts?.length} timetable ${publishGuardOffering.conflicts?.length === 1 ? 'clash' : 'clashes'} in ${currentTerm?.name || 'this term'}. Publishing it will expose the conflicting slots to students.`}
+          tone="danger"
+          confirmLabel="Publish Anyway"
+          busy={statusTogglingId === publishGuardOffering._id}
+          onCancel={() => setPublishGuardOffering(null)}
+          onConfirm={async () => {
+            const off = publishGuardOffering;
+            setPublishGuardOffering(null);
+            await executeToggleStatus(off, 'published');
+          }}
         >
-          <div className="admin-offerings__guard-body">
-            <div className="admin-offerings__guard-alert">
-              <div>
-                <strong className="admin-offerings__guard-alert-title">Unresolved Schedule Conflicts</strong>
-                <p className="admin-offerings__guard-alert-desc">
-                  <strong>{publishGuardOffering.course?.courseCode}</strong> has{' '}
-                  {publishGuardOffering.conflicts?.length}{' '}
-                  {publishGuardOffering.conflicts?.length === 1 ? 'timetable clash' : 'timetable clashes'} in{' '}
-                  {currentTerm?.name || 'this term'}. Publishing it will expose conflicting slots to students.
-                </p>
-              </div>
-            </div>
-
-            <div className="admin-offerings__dup-conflicts" style={{ maxHeight: '220px', margin: '14px 0' }}>
-              {(publishGuardOffering.conflicts || []).map((warning, idx) => {
-                const { type, details } = parseWarning(warning);
-                return (
-                  <div key={idx} className="admin-offerings__dup-conflict-item">
-                    <span className="admin-offerings__dup-conflict-badge">{type}</span>
-                    <span className="admin-offerings__dup-conflict-text">{details}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <p className="admin-offerings__guard-question">
-              Are you sure you want to proceed with publishing despite these conflicts?
-            </p>
-
-            <div className="admin-offerings__guard-actions">
-              <button
-                type="button"
-                className="admin-offerings__guard-btn is-cancel"
-                onClick={() => setPublishGuardOffering(null)}
-                disabled={statusTogglingId === publishGuardOffering._id}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__guard-btn is-proceed"
-                onClick={async () => {
-                  const off = publishGuardOffering;
-                  setPublishGuardOffering(null);
-                  await executeToggleStatus(off, 'published');
-                }}
-                disabled={statusTogglingId === publishGuardOffering._id}
-              >
-                Publish Anyway
-              </button>
-            </div>
-          </div>
-        </Modal>
+          <ul className="confirm-dialog__list">
+            {(publishGuardOffering.conflicts || []).map((warning, idx) => {
+              const { type, details } = parseWarning(warning);
+              return <li key={idx}><strong>{type}:</strong> {details}</li>;
+            })}
+          </ul>
+        </ConfirmDialog>
       )}
 
       {offeringToDelete && (
-        <div
-          className="admin-offering-confirm__backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) setOfferingToDelete(null);
-          }}
-        >
-          <section
-            className="admin-offering-confirm"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="offering-delete-title"
-            aria-describedby="offering-delete-description"
-          >
-            <div className="admin-offering-confirm__icon" aria-hidden="true">!</div>
-            <p className="admin-offering-confirm__eyebrow">Course Offering</p>
-            <h2 id="offering-delete-title">Delete this course offering?</h2>
-            <p id="offering-delete-description">
-              {offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} will be permanently removed. This action cannot be undone.
-            </p>
-            {deleteError && <p className="admin-offering-confirm__error" role="alert">{deleteError}</p>}
-            <div className="admin-offering-confirm__actions">
-              <button
-                type="button"
-                className="admin-offerings__secondary"
-                onClick={() => setOfferingToDelete(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-offerings__danger"
-                onClick={handleDeleteOffering}
-                disabled={deleting}
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          idPrefix="offering-delete"
+          eyebrow="Course Offerings"
+          title="Delete this course offering?"
+          description={`${offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} and its slots will be permanently removed. This cannot be undone.`}
+          tone="danger"
+          confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+          error={deleteError}
+          busy={deleting}
+          onCancel={() => setOfferingToDelete(null)}
+          onConfirm={handleDeleteOffering}
+        />
       )}
     </div>
   );

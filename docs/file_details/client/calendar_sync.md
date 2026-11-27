@@ -12,15 +12,18 @@ Rendered by two routes in `AppRoutes.jsx`:
 Both routes sit inside `ProtectedRoute` + `RoleRoute allowedRoles={['student']}`, so the callback only works for a signed-in student.
 
 ### 2. Component responsibilities
-- **Connection card**: provider label, account email, timezone, last synchronization, event count, last result. A badge switches between `Connected`, `Needs reconnect` and `Not connected`.
-- **Configuration warning**: when `provider.configured` is `false`, the page explains the missing `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and shows the exact redirect URI that must be registered, then disables the connect button.
-- **Schedule card**: the `schedulePreview` returned by the API — term name, study group, weekly slot count, teaching period, and `reason` when the schedule is not `Processed`.
+The page has no heading of its own (the top bar shows the page name). It reads top to bottom: the two ways to add the schedule, then the schedule that will be added, then the last run. With no processed schedule the page shows one card, "No schedule to add yet", with an *Open weekly schedule* button.
+- **Two equal cards** side by side (stacked on a phone), each with one topic and one main action at its bottom right:
+  - *Google Calendar*: the status as coloured text (`Connected` green, `Reconnect required` red, `Not connected` or `Not available yet` grey; `StatusText`), one sentence (the university never asks for or stores the calendar password; or that syncing is not available yet because it is not set up), and once connected the account, last synchronization and event count. A failed last run shows a red message with the server's reason. Buttons: *Connect Google Calendar* (olive, Apply Filters style) or *Disconnect* (red outline) and *Synchronize schedule* (olive). The environment variable names are not shown to students; the server setup is in `docs/api/calendar.md`.
+  - *Calendar file*: a sentence about the .ics file and *Download .ics* (white with a black stroke).
+- **Schedule card**: the schedule that will be added, shown with the shared schedule card and `ScheduleGrid` (title "Group 2 · Winter 2026", status as coloured text, one line with the weekly slots, the teaching period and the timezone, the `reason` when the schedule is not ready). The slots come from `getWeeklySchedule` for the signed-in student.
 - **Actions**:
   - *Connect Google Calendar* $\rightarrow$ `GET /calendar/connect/google`, then `window.location.assign(authorizationUrl)`.
   - *Synchronize schedule* $\rightarrow$ `POST /calendar/sync`; disabled until `schedulePreview.readyToSync`.
-  - *Disconnect* $\rightarrow$ `POST /calendar/disconnect` after a confirmation prompt.
+  - *Disconnect* $\rightarrow$ `POST /calendar/disconnect` after the shared confirmation dialog.
   - *Download .ics* $\rightarrow$ `GET /calendar/export` as a blob, saved through an object URL.
-- **Last run list**: the events created by the most recent sync (course code, component type, day, time).
+- **Last synchronization**: below the cards, the events created by the most recent sync in the shared table (course code and name, type, day, time, room). The course code has the table's normal first-column weight (600) and the course name is regular (`.calendar-sync__course-name`). Every synced or exported event repeats weekly until the term's last teaching day (`teachingEnd`, 23:59:59 in the university timezone).
+- **Messages**: results of the actions (connected, synchronized, disconnected, downloaded, or why not) use the shared success / error messages with a title and a detail; only a failed status load is shown as a banner on the page.
 
 ### 3. State management
 The page is local-state only; no global context is involved.
@@ -28,7 +31,7 @@ The page is local-state only; no global context is involved.
 - `lastSync` — the sync response, used for the created-event summary.
 - `loading` — initial load spinner.
 - `busy` — `'connect' | 'sync' | 'disconnect' | 'export' | null`, disables the action buttons.
-- `error` / `success` — inline feedback boxes.
+- `loadError` — the banner when the status could not be loaded. Action results use `useToast()` messages.
 - `callbackHandled` (`useRef`) — guarantees the single-use authorization code is exchanged exactly once, even under React StrictMode.
 
 ### 4. Service: `services/calendarService.js`
@@ -42,10 +45,10 @@ The page is local-state only; no global context is involved.
 | `exportIcs(termId)` | `GET /calendar/export` (`responseType: 'blob'`) |
 
 ### 5. Navigation
-`components/common/Sidebar/Sidebar.jsx` adds **Calendar Sync** (`/student/calendar`) to the student menu between *My Schedule* and *Transcript*.
+`components/layout/roles/student.js` lists **Calendar Sync** (`/student/calendar`) in the *Overview* group of the student sidebar, right after *Dashboard*. The group is shown for both regular and advising students.
 
 ### 6. Styling
-`CalendarSyncPage.module.css` follows the student-portal visual language: bordered cards with a hard offset shadow, black pill primary buttons that turn GUC yellow on hover, and green/red feedback boxes.
+`pages/student/CalendarSyncPage.css` styles the page: white cards with a 20px radius, a 1px `#e8e6e0` border and a soft shadow; a yellow primary button (connect, sync), a white outlined secondary button, a red-tinted danger button (disconnect); and uppercase status pills in three tones (`calendar-sync-page__pill--success`, `--warning`, `--neutral`). Dynamic values come from the page data; there are no inline style objects.
 
 ## OAuth round trip
 

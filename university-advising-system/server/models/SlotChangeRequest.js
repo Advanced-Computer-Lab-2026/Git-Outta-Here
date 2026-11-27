@@ -1,4 +1,7 @@
+// Requirements: 40–48 — slot-change requests
+
 const mongoose = require('mongoose');
+const { SLOT_CHANGE_STATUSES } = require('../constants/statuses');
 
 const SlotSnapshotSchema = new mongoose.Schema({
   slotId: { type: mongoose.Schema.Types.ObjectId, ref: 'CourseSlot' },
@@ -17,11 +20,16 @@ const SlotChangeRequestSchema = new mongoose.Schema({
   courseCode: { type: String, required: true },
   componentType: { type: String, enum: ['lecture', 'tutorial', 'lab'], required: true },
   currentGroup: { type: String, required: true },
+  // The one slot of the student's schedule the request is about (a course component can have several slots). Older
+  // requests have none and are matched by course, component and group.
+  slotId: { type: String },
+  slotDay: { type: String },
+  slotStartTime: { type: String },
   term: { type: String, trim: true },
   preferenceNote: { type: String },
   status: { 
     type: String, 
-    enum: ['Pending', 'Approved', 'Rejected', 'Withdrawn', 'Expired'],
+    enum: SLOT_CHANGE_STATUSES,
     default: 'Pending' 
   },
   advisorResponse: { type: String },

@@ -1,19 +1,31 @@
+// Requirements: 108, 109, 115 — exit-exam requests
+
 const ExitExamRequest = require('../models/ExitExamRequest');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const Course = require('../models/Course');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const AcademicRecord = require('../models/AcademicRecord');
+const { successResponse, errorResponse } = require('../utils/response');
+const { AdvisorScopeError, requireAdvisor, assignedStudentIds, isAssigned } = require('../utils/advisorScope');
 // Req. 117 — exit-exam decision notification
 const notificationService = require('../services/notificationService');
 const notificationTemplates = require('../services/notificationTemplates');
 
 // Controller: Senior exit exam registrations
+// Req. 109
 exports.getAllExitExamRequests = async (req, res, next) => {
   try {
     const filter = {};
+    // An Advisor sees the requests of the advising students currently assigned to them; a Coordinator sees all.
     if (req.user.role === 'ADVISOR') {
-      const advisor = await Advisor.findOne({ user: req.user.id });
-      if (advisor) filter.advisor = advisor._id;
+      let advisor;
+      try {
+        advisor = await requireAdvisor(req.user);
+      } catch (err) {
+        if (err instanceof AdvisorScopeError) return errorResponse(res, err.message, err.statusCode);
+        throw err;
+      }
+      filter.student = { $in: await assignedStudentIds(advisor._id) };
     }
 
     const requests = await ExitExamRequest.find(filter)
@@ -38,31 +50,6 @@ exports.getById = async (req, res, next) => {
   }
 };
 
-exports.create = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Created successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.update = async (req, res, next) => {
-  try {
-    return successResponse(res, req.body, 'Updated successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-exports.remove = async (req, res, next) => {
-  try {
-    return successResponse(res, { id: req.params.id }, 'Removed successfully');
-  } catch (err) {
-    next(err);
-  }
-};
-
-
 // Req 108: Request an exit exam for an advising student
 exports.createExitExamRequest = async (req, res, next) => {
   try {
@@ -76,9 +63,24 @@ exports.createExitExamRequest = async (req, res, next) => {
 
     const student = await Student.findById(studentId);
     if (!student) return errorResponse(res, 'Student not found', 404);
+    if (!(await isAssigned(advisor._id, student))) {
+      return errorResponse(res, 'You can only request an exit exam for students assigned to you', 403);
+    }
 
     const course = await Course.findById(courseId);
     if (!course) return errorResponse(res, 'Course not found', 404);
+
+    // Req. 108 — an exit exam is only for a student with exactly one failed course, and only for that course.
+    const records = await AcademicRecord.find({ student: student._id }).populate('course', 'courseCode').lean();
+    const code = (r) => r.course?.courseCode;
+    const passed = new Set(records.filter((r) => r.status === 'COMPLETED' && !['F', 'FF', 'FA'].includes(String(r.grade || '').toUpperCase())).map(code));
+    const failed = new Set(records.filter((r) => (r.status === 'FAILED' || ['F', 'FF', 'FA'].includes(String(r.grade || '').toUpperCase()))).map(code).filter((c) => c && !passed.has(c)));
+    if (failed.size !== 1) {
+      return errorResponse(res, `An exit exam is only possible for a student with exactly one failed course (this student has ${failed.size}).`, 400);
+    }
+    if (!failed.has(course.courseCode)) {
+      return errorResponse(res, 'The exit exam must be for the student\'s one failed course.', 400);
+    }
 
     const request = await ExitExamRequest.create({
       student: student._id,
@@ -122,6 +124,10 @@ exports.updateExitExamDecision = async (req, res, next) => {
 
     const request = await ExitExamRequest.findById(id);
     if (!request) return errorResponse(res, 'Exit exam request not found', 404);
+    // Req. 109 — a request is decided once.
+    if (request.status !== 'PENDING') {
+      return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
+    }
 
     request.status = status.toUpperCase();
     if (coordinatorResponse) request.coordinatorResponse = coordinatorResponse;
@@ -138,19 +144,6 @@ exports.updateExitExamDecision = async (req, res, next) => {
     await notificationService.notifyStudent(request.student, decisionTemplate);
 
     return successResponse(res, request, `Exit exam request ${status.toLowerCase()} successfully`);
-  } catch (err) {
-    next(err);
-  }
-};
-
-// List requests for coordinator review
-exports.getAllExitExamRequests = async (req, res, next) => {
-  try {
-    const requests = await ExitExamRequest.find()
-      .populate({ path: 'student', select: 'studentId major studentType', populate: { path: 'user', select: 'fullName email' } })
-      .populate({ path: 'advisor', populate: { path: 'user', select: 'fullName' } })
-      .sort({ createdAt: -1 });
-    return successResponse(res, requests, 'Exit exam requests fetched successfully');
   } catch (err) {
     next(err);
   }

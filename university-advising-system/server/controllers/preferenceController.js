@@ -1,31 +1,38 @@
+// Requirements: 57 — scheduling preferences
+
 const SchedulingPreference = require('../models/SchedulingPreference');
 const Student = require('../models/Student');
-const { successResponse, errorResponse } = require('../utils/responseUtils');
+const AcademicTerm = require('../models/AcademicTerm');
+const { successResponse, errorResponse } = require('../utils/response');
 
-// ==========================================
 // Req 57 - Submit or Update Scheduling Preferences
-// ==========================================
 exports.submitPreferences = async (req, res, next) => {
   try {
-    const userId = req.user ? (req.user._id || req.user.id) : req.body.userId;
-    let studentId = req.body.studentId;
-
-    // Look up the actual Student record linked to this User ID
-    if (userId && !studentId) {
-      const studentRecord = await Student.findOne({ user: userId });
-      if (studentRecord) {
-        studentId = studentRecord._id; // Use the Student's ObjectId
-      }
+    // Req. 57 — only an advising student submits preferences, for their own profile.
+    const studentRecord = await Student.findOne({ user: req.user.id });
+    if (!studentRecord) {
+      return errorResponse(res, 'Student profile not found', 404);
     }
+    if (studentRecord.studentType !== 'ADVISING') {
+      return errorResponse(res, 'Only advising students can submit scheduling preferences', 403);
+    }
+    const studentId = studentRecord._id;
 
-    // Fallback for testing if still not found
-    if (!studentId) {
-      const fallbackStudent = await Student.findOne({});
-      if (fallbackStudent) {
-        studentId = fallbackStudent._id;
-      } else {
-        return errorResponse(res, 'No students found in the database. Please seed the database first.', 404);
-      }
+    // Req. 57 — preferences are closed from the advising deadline of the term onwards.
+    const { termId: requestedTermId } = req.body;
+    let term = null;
+    if (requestedTermId && /^[0-9a-fA-F]{24}$/.test(requestedTermId)) {
+      term = await AcademicTerm.findById(requestedTermId).lean();
+    }
+    if (!term) {
+      const terms = await AcademicTerm.find().lean();
+      const now = new Date();
+      term = terms.find((t) => t.termStart && t.termEnd && now >= new Date(t.termStart) && now <= new Date(t.termEnd))
+        || terms.find((t) => t.status === 'ACTIVE')
+        || null;
+    }
+    if (term && term.advisingDeadline && new Date() >= new Date(term.advisingDeadline)) {
+      return errorResponse(res, 'The advising deadline has passed. Preferences can no longer be changed.', 400);
     }
 
     const {
@@ -87,9 +94,7 @@ exports.submitPreferences = async (req, res, next) => {
   }
 };
 
-// ==========================================
 // Req 57 - Get My Scheduling Preferences
-// ==========================================
 exports.getMyPreferences = async (req, res, next) => {
   try {
     const userId = req.user ? (req.user._id || req.user.id) : null;

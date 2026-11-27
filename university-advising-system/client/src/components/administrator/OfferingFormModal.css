@@ -1,0 +1,58 @@
+/* ── OfferingFormModal: styles moved out of inline style props ── */
+
+.offering-form-modal__div-1 {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #737373;
+  border-bottom: 1px solid #f0efeb;
+  background: #faf9f5;
+}
+
+.offering-form-modal__p-1 {
+  padding: 12px;
+  margin: 0;
+  color: #737373;
+  font-size: 13px;
+}
+
+.offering-form-modal__div-2.offering-form-modal__div-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.offering-form-modal__span-1 {
+  color: #ef4444;
+}
+
+.offering-form-modal__input-1 {
+  background-color: #f8fafc;
+  color: #171717;
+  cursor: not-allowed;
+}
+
+.offering-form-modal__div-3 {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.offering-form-modal__button-1 {
+  border-color: #ef4444;
+  color: #b91c1c;
+  background: #fff;
+}
+
+.offering-form-modal__section-1 {
+  margin-top: 24px;
+}
+
+.offering-form-modal__div-4 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.offering-form-modal__div-5 {
+  white-space: pre-line;
+}

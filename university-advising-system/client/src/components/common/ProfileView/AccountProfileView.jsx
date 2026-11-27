@@ -3,6 +3,7 @@ import { termService } from '../../../services/termService';
 import { formatProfileDate, useMyProfile } from './ProfileView';
 import './AccountProfileView.css';
 
+import './AccountProfileView.css';
 const STAFF_ROLE_LABELS = {
   advisor: 'Advisor',
   coordinator: 'Coordinator',
@@ -50,9 +51,11 @@ function renderValue({ value, tone }) {
 
   const display = value === null || value === undefined || value === '' ? '—' : String(value);
 
-  // Colored text only, no dot: green for a good standing, red for probation.
-  if (tone === 'danger') return <span className="acct-status acct-status--danger">{display}</span>;
-  if (tone === 'active') return <span className="acct-status acct-status--active">{display}</span>;
+  // A status inside a field is coloured text, no dot (the Academic standing style): green good or done, red probation or
+  // problem, olive waiting, grey not started.
+  if (['active', 'danger', 'pending', 'muted'].includes(tone)) {
+    return <span className={`acct-status acct-status--${tone}`}>{display}</span>;
+  }
 
   return display;
 }
@@ -61,18 +64,18 @@ function AccountSkeleton() {
   return (
     <div className="acct-card" aria-busy="true" aria-label="Loading profile">
       <div className="acct-identity acct-identity--in-card">
-        <div className="acct-skeleton" style={{ width: 48, height: 48 }} />
+        <div className="acct-skeleton account-profile-view__div-1"/>
         <div className="acct-identity__copy">
-          <div className="acct-skeleton" style={{ width: 200, height: 22 }} />
-          <div className="acct-skeleton" style={{ width: 160, height: 14 }} />
+          <div className="acct-skeleton account-profile-view__div-2"/>
+          <div className="acct-skeleton account-profile-view__div-3"/>
         </div>
       </div>
       <div className="acct-panel">
         <div className="acct-grid">
           {Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="acct-field">
-              <div className="acct-skeleton" style={{ width: '40%', height: 12 }} />
-              <div className="acct-skeleton" style={{ width: '70%', height: 16 }} />
+              <div className="acct-skeleton account-profile-view__div-4"/>
+              <div className="acct-skeleton account-profile-view__div-5"/>
             </div>
           ))}
         </div>
@@ -101,7 +104,7 @@ export function AccountProfileView({ header, sections = [], loading = false, err
   if (loading) {
     return (
       <section className="acct-page">
-        <AccountSkeleton />
+        <AccountSkeleton/>
       </section>
     );
   }

@@ -1,3 +1,5 @@
+// Requirements: 5, 117–121 — notifications
+
 const mongoose = require('mongoose');
 
 // User-facing notifications. Every notification belongs to exactly one recipient.

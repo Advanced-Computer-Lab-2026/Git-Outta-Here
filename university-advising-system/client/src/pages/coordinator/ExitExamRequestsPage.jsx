@@ -1,318 +1,217 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { coordinatorService } from '../../services/coordinatorService';
-import '../../components/common/ExtraHours/extraHours.css';
+import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import StatusText from '../../components/common/StatusText/StatusText';
+import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
+import { EXIT_EXAM_META, formatDate } from '../../utils/graduationFormat';
+import '../administrator/adminUsers.css';
+import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
+import { useSessionState } from '../../hooks/useSessionState';
+
+// Req. 109: the exit exam requests advisors submit for the Coordinator to approve or reject. A row opens the request.
+// Pending requests come first, then the newest.
+
+const STATUS_OPTIONS = ['PENDING', 'APPROVED', 'REJECTED'];
+// Pending waits (olive), approved is done (green), rejected is red.
+const STATUS_TONES = { waiting: 'pending', accepted: 'active', rejected: 'danger' };
+const EMPTY_DRAFT = { status: [], advisor: [] };
+
+const advisorOf = (request) => request.advisor?.user?.fullName || 'Assigned advisor';
 
 export default function CoordinatorExitExamRequestsPage() {
+  const navigate = useNavigate();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
-  // Search & Filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDecisions, setSelectedDecisions] = useState([]);
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [modalDecisions, setModalDecisions] = useState([]);
+  const [search, setSearch] = useSessionState('coordinator:exitExams:search', '');
+  const [status, setStatus] = useSessionState('coordinator:exitExams:status', '');
+  const [advisor, setAdvisor] = useSessionState('coordinator:exitExams:advisor', '');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
 
-  // Review Modal State (Req. 109)
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [decisionAction, setDecisionAction] = useState('APPROVED');
-  const [coordinatorResponse, setCoordinatorResponse] = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
-
-  const fetchRequests = async () => {
-    try {
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
       setLoading(true);
-      setError(null);
+      setError('');
+    }
+    try {
       const res = await coordinatorService.getExitExamRequests();
-      let dataList = Array.isArray(res) ? res : (res?.data || []);
+      setRequests(Array.isArray(res) ? res : (res?.data || []));
+      setError('');
+    } catch (err) {
+      if (!silent) setError(err.response?.data?.message || err.message || 'Could not load the exit exam requests. Please try again.');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
 
-      if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
-        dataList = dataList.filter(req =>
-          req.student?.studentId?.toLowerCase().includes(q) ||
-          req.student?.user?.fullName?.toLowerCase().includes(q) ||
-          req.courseCode?.toLowerCase().includes(q)
-        );
-      }
+  useEffect(() => {
+    load(false);
+  }, [load]);
 
-      if (selectedDecisions.length > 0) {
-        dataList = dataList.filter(req => selectedDecisions.includes(req.status));
-      }
+  // A request submitted while the page is open appears when the coordinator comes back to it.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') load(true); };
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load]);
 
-      dataList.sort((a, b) => {
+  const advisorOptions = useMemo(() => {
+    const byId = new Map();
+    requests.forEach((request) => {
+      const id = String(request.advisor?._id || request.advisor || '');
+      if (id && !byId.has(id)) byId.set(id, advisorOf(request));
+    });
+    return [...byId.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [requests]);
+
+  const visibleRequests = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return requests
+      .filter((request) => {
+        if (status && request.status !== status) return false;
+        if (advisor && String(request.advisor?._id || request.advisor || '') !== advisor) return false;
+        if (!term) return true;
+        return [request.student?.studentId, request.student?.user?.fullName, request.courseCode]
+          .some((value) => String(value || '').toLocaleLowerCase().includes(term));
+      })
+      .sort((a, b) => {
         if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
         if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
+  }, [requests, search, status, advisor]);
 
-      setRequests(dataList);
-    } catch (err) {
-      setError(err.message || 'Failed to fetch exit exam requests');
-      setRequests([]);
-    } finally {
-      setLoading(false);
-    }
+  const filterGroups = [
+    { key: 'status', label: 'Decision Status', options: STATUS_OPTIONS.map((value) => ({ value, label: EXIT_EXAM_META[value].label })) },
+    { key: 'advisor', label: 'Advisor', options: advisorOptions },
+  ];
+  const applied = { status: status ? [status] : [], advisor: advisor ? [advisor] : [] };
+  const canApply = ['status', 'advisor'].some(
+    (key) => JSON.stringify([...draft[key]].sort()) !== JSON.stringify([...applied[key]].sort())
+  );
+  const activeCount = (search.trim() ? 1 : 0) + (status ? 1 : 0) + (advisor ? 1 : 0);
+  const hasFilters = activeCount > 0;
+
+  const toggleDraft = (key, value) => {
+    setDraft((prev) => {
+      const list = prev[key] || [];
+      return { ...prev, [key]: list.includes(value) ? list.filter((item) => item !== value) : [value] };
+    });
+  };
+  const applyFilters = () => {
+    setStatus(draft.status[0] || '');
+    setAdvisor(draft.advisor[0] || '');
+    setFiltersOpen(false);
+  };
+  const closeFilters = () => {
+    setFiltersOpen(false);
+    setDraft({ status: applied.status, advisor: applied.advisor });
+  };
+  const clearAll = () => {
+    setSearch('');
+    setStatus('');
+    setAdvisor('');
+    setDraft(EMPTY_DRAFT);
   };
 
-  useEffect(() => {
-    fetchRequests();
-  }, [searchQuery, selectedDecisions]);
-
-  const handleOpenReviewModal = (req) => {
-    setSelectedRequest(req);
-    setDecisionAction('APPROVED');
-    setCoordinatorResponse(req.coordinatorResponse || '');
-  };
-
-  const handleUpdateDecision = async (e) => {
-    e.preventDefault();
-    if (!selectedRequest) return;
-
-    try {
-      setActionLoading(true);
-      await coordinatorService.updateExitExamDecision(selectedRequest._id, {
-        status: decisionAction,
-        coordinatorResponse
-      });
-      setSelectedRequest(null);
-      fetchRequests();
-    } catch (err) {
-      alert(err.message || 'Failed to update exit exam decision');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const activeFiltersCount = selectedDecisions.length;
+  const columns = [
+    { key: 'student', title: 'Student', render: (_, request) => request.student?.user?.fullName || 'N/A' },
+    { key: 'studentId', title: 'Student ID', nowrap: true, render: (_, request) => request.student?.studentId || '—' },
+    { key: 'advisor', title: 'Advisor', render: (_, request) => advisorOf(request) },
+    { key: 'courseCode', title: 'Course', nowrap: true },
+    { key: 'submitted', title: 'Submitted', nowrap: true, render: (_, request) => formatDate(request.createdAt) },
+    {
+      key: 'status',
+      title: 'Decision',
+      nowrap: true,
+      render: (_, request) => {
+        const meta = EXIT_EXAM_META[request.status] || { label: request.status, tone: 'waiting' };
+        return <StatusText tone={STATUS_TONES[meta.tone] || 'pending'}>{meta.label}</StatusText>;
+      },
+    },
+  ];
 
   return (
-    <div className="extra-hours-container">
-      <div className="extra-hours-header">
-        <div>
-          <h2>Senior Exit Exam Petitions Oversight</h2>
-          <p>Review, approve, or reject advisor-submitted exit exam registration petitions for graduating students (Req. 109)[cite: 21].</p>
-        </div>
-      </div>
-
-      <form onSubmit={(e) => { e.preventDefault(); fetchRequests(); }} className="extra-hours-toolbar">
-        <div className="search-input-group">
+    <div className="admin-users">
+      <section className="slot-requests__filters filter-bar" aria-label="Exit exam request filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="exit-exam-search">Search</label>
           <input
-            type="text"
-            placeholder="Search by student ID, name, or course code..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            id="exit-exam-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Student ID, name or course code"
+            autoComplete="off"
           />
-          <button type="submit" className="btn-secondary">Search</button>
         </div>
-
-        <div className="filter-group">
-          <button type="button" className="btn-secondary all-filters-btn" onClick={() => setIsFilterModalOpen(true)}>
-            All Filters {activeFiltersCount > 0 && <span className="filter-badge-count">{activeFiltersCount}</span>}
-          </button>
+        <div className="filter-bar__actions">
+          <FilterTrigger count={activeCount} onClick={() => { setDraft({ ...applied }); setFiltersOpen(true); }} />
         </div>
-      </form>
+      </section>
 
-      {(searchQuery || selectedDecisions.length > 0) && (
-        <div className="active-filters-bar">
-          <span className="active-filters-label">Active Filters:</span>
-          {searchQuery && (
-            <span className="filter-chip">
-              Search: {searchQuery}
-              <button type="button" onClick={() => { setSearchQuery(''); fetchRequests(); }}>×</button>
+      <FilterDrawer
+        isOpen={filtersOpen}
+        onClose={closeFilters}
+        groups={filterGroups}
+        selected={draft}
+        onToggle={toggleDraft}
+        onApply={applyFilters}
+        onClear={() => setDraft(EMPTY_DRAFT)}
+        canApply={canApply}
+      />
+
+      {hasFilters && (
+        <div className="active-filters" aria-label="Active filters">
+          {search.trim() && (
+            <span className="active-filters__chip">
+              Search: {search.trim()}
+              <button type="button" aria-label="Remove search" onClick={() => setSearch('')}>×</button>
             </span>
           )}
-          {selectedDecisions.map((dec) => (
-            <span key={dec} className="filter-chip">
-              Status: {dec}
-              <button type="button" onClick={() => setSelectedDecisions(selectedDecisions.filter(d => d !== dec))}>×</button>
+          {status && (
+            <span className="active-filters__chip">
+              Decision Status: {EXIT_EXAM_META[status]?.label}
+              <button type="button" aria-label="Remove decision status filter" onClick={() => setStatus('')}>×</button>
             </span>
-          ))}
-          <button
-            type="button"
-            className="clear-all-filters"
-            onClick={() => { setSearchQuery(''); setSelectedDecisions([]); }}
-          >
-            Clear All
-          </button>
+          )}
+          {advisor && (
+            <span className="active-filters__chip">
+              Advisor: {advisorOptions.find((option) => option.value === advisor)?.label || 'Advisor'}
+              <button type="button" aria-label="Remove advisor filter" onClick={() => setAdvisor('')}>×</button>
+            </span>
+          )}
+          <button type="button" className="active-filters__clear" onClick={clearAll}>Clear All</button>
         </div>
       )}
 
-      {error && <div className="admin-alert-error">{error}</div>}
-
-      <div className="admin-table-wrapper">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Course Code</th>
-              <th>Submitted By (Advisor)</th>
-              <th>Reason / Justification</th>
-              <th>Status</th>
-              <th className="text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan="6" className="text-center">Loading exit exam petitions...</td></tr>
-            ) : requests.length === 0 ? (
-              <tr><td colSpan="6" className="text-center">No exit exam petitions found.</td></tr>
-            ) : (
-              requests.map((req) => (
-                <tr 
-                  key={req._id} 
-                  className="clickable-row" 
-                  onClick={() => handleOpenReviewModal(req)}
-                  title="Click to review petition"
-                >
-                  <td>
-                    <strong>{req.student?.user?.fullName || 'N/A'}</strong>
-                    <span className="sub-text">{req.student?.studentId}</span>
-                    <span className="click-review-hint">Click to Review Petition</span>
-                  </td>
-                  <td><strong>{req.courseCode}</strong></td>
-                  <td>{req.advisor?.user?.fullName || 'Assigned Advisor'}</td>
-                  <td>{req.reason}</td>
-                  <td>
-                    <span className={`status-badge status-${req.status?.toLowerCase()}`}>
-                      {req.status}
-                    </span>
-                  </td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      className="btn-primary-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenReviewModal(req);
-                      }}
-                    >
-                      Review
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Filter Modal */}
-      {isFilterModalOpen && (
-        <div className="admin-modal-backdrop" onClick={() => setIsFilterModalOpen(false)}>
-          <div className="admin-modal-card filter-popup-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <h3>Filter Exit Exam Petitions</h3>
-              <button type="button" className="close-modal-x" onClick={() => setIsFilterModalOpen(false)}>×</button>
-            </div>
-
-            <div className="filter-checklist-container">
-              <div className="filter-section-block">
-                <span className="filter-section-heading">Decision Status</span>
-                <div className="filter-checkbox-list">
-                  {['PENDING', 'APPROVED', 'REJECTED'].map((dec) => (
-                    <label key={dec} className="filter-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={modalDecisions.includes(dec)}
-                        onChange={() => {
-                          if (modalDecisions.includes(dec)) setModalDecisions(modalDecisions.filter(d => d !== dec));
-                          else setModalDecisions([...modalDecisions, dec]);
-                        }}
-                      />
-                      <span>{dec}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setModalDecisions([])}>Clear All</button>
-              <button type="button" className="btn-primary" onClick={() => { setSelectedDecisions(modalDecisions); setIsFilterModalOpen(false); }}>Apply Filters</button>
-            </div>
-          </div>
+      <MessageSlot inline />
+      {error ? (
+        <div className="admin-users__load-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="admin-users__action" onClick={() => load(false)}>Try Again</button>
         </div>
-      )}
-
-      {/* Coordinator Review Modal (Req. 109) */}
-      {selectedRequest && (
-        <div className="admin-modal-backdrop" onClick={() => setSelectedRequest(null)}>
-          <div className="admin-modal-card review-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="filter-modal-header">
-              <div>
-                <h3>Review Exit Exam Petition</h3>
-                <span className="sub-text">Student: {selectedRequest.student?.user?.fullName} ({selectedRequest.student?.studentId})</span>
-              </div>
-              <button type="button" className="close-modal-x" onClick={() => setSelectedRequest(null)}>×</button>
-            </div>
-
-            <form onSubmit={handleUpdateDecision} className="review-modal-body">
-              <div className="review-meta-grid">
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Course Code</span>
-                  <span className="review-meta-value highlight-hours">{selectedRequest.courseCode}</span>
-                </div>
-                <div className="review-meta-item">
-                  <span className="review-meta-label">Current Status</span>
-                  <span className={`status-badge status-${selectedRequest.status?.toLowerCase()}`}>
-                    {selectedRequest.status}
-                  </span>
-                </div>
-              </div>
-
-              <div className="review-section-block">
-                <span className="review-section-title">Advisor Justification</span>
-                <div className="modal-courses-list" style={{ background: 'var(--admin-surface)', border: '1px solid var(--admin-border)' }}>
-                  <p style={{ margin: 0, color: 'var(--admin-ink)', fontSize: '13px' }}>{selectedRequest.reason}</p>
-                </div>
-              </div>
-
-              <div className="review-section-block" style={{ background: 'var(--admin-surface-tint)', padding: '14px', borderRadius: '8px' }}>
-                <span className="review-section-title" style={{ marginBottom: '8px', display: 'block' }}>Coordinator Decision (Req. 109)[cite: 21]</span>
-                <div style={{ display: 'flex', gap: '16px', marginBottom: '12px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="decisionAction"
-                      value="APPROVED"
-                      checked={decisionAction === 'APPROVED'}
-                      onChange={(e) => setDecisionAction(e.target.value)}
-                    />
-                    Approve Petition
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="decisionAction"
-                      value="REJECTED"
-                      checked={decisionAction === 'REJECTED'}
-                      onChange={(e) => setDecisionAction(e.target.value)}
-                    />
-                    Reject Petition
-                  </label>
-                </div>
-
-                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <label className="review-meta-label">Coordinator Feedback / Response</label>
-                  <textarea
-                    rows="3"
-                    placeholder="Provide justification or notes for your decision..."
-                    value={coordinatorResponse}
-                    onChange={(e) => setCoordinatorResponse(e.target.value)}
-                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--admin-border)', fontSize: '13px', resize: 'none', background: '#fff' }}
-                  />
-                </div>
-              </div>
-
-              <div className="admin-modal-actions" style={{ marginTop: '14px' }}>
-                <button type="button" className="btn-secondary" onClick={() => setSelectedRequest(null)}>Cancel</button>
-                <button type="submit" className="btn-primary" disabled={actionLoading}>
-                  {actionLoading ? 'Saving...' : 'Submit Decision'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      ) : loading ? (
+        <div className="admin-users__loading">Loading exit exam requests…</div>
+      ) : (
+        <Table
+          columns={columns}
+          data={visibleRequests}
+          keyField="_id"
+          emptyMessage={hasFilters ? 'No exit exam requests match the current search and filters.' : 'No exit exam requests found.'}
+          rowTitle={(request) => `Open the exit exam request of ${request.student?.user?.fullName || 'the student'}`}
+          onRowClick={(request) => navigate(`/coordinator/requests/exit-exams/${request._id}`)}
+        />
       )}
     </div>
   );

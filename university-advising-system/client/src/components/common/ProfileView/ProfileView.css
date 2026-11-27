@@ -355,3 +355,44 @@
     font-size: 20px;
   }
 }
+
+/* ── ProfileView: styles moved out of inline style props ── */
+
+.profile-view__div-1 {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+}
+
+.profile-view__div-2 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-view__div-3 {
+  width: 42%;
+  height: 26px;
+}
+
+.profile-view__div-4 {
+  width: 30%;
+  height: 16px;
+}
+
+.profile-view__div-5 {
+  width: 160px;
+  height: 13px;
+  margin-bottom: 22px;
+}
+
+.profile-view__div-6 {
+  width: 40%;
+  height: 13px;
+}
+
+.profile-view__div-7 {
+  width: 70%;
+  height: 18px;
+}

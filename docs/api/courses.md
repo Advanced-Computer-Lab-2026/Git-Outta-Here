@@ -17,13 +17,15 @@ Imports multiple courses from a CSV file.
 - **CSV Column Requirements**:
   - `courseCode`: Unique identifier (e.g., "CSEN 901")
   - `courseName`: Full name of the course
-  - `creditHours`: Valid number
-  - `courseType`: `core`, `elective`, or `huma`
-  - `recommendedSemesters`: Comma-separated numbers 1-10 (e.g., "5,6")
-  - `offeringSeason`: `Winter`, `Spring`, or `Summer` (comma-separated)
-  - `faculty`: Department name
-  - `major`: `CS`, `DMET`, or `BOTH`
+  - Required columns: `courseCode`, `courseName`, `creditHours`, `courseType`, `offeringSeason`. Header names are case-sensitive; a UTF-8 BOM (added by Excel) is ignored.
+  - `creditHours`: Whole number from 1 to 8
+  - `courseType`: `core`, `elective`, or `huma` (any capitalization)
+  - `recommendedSemesters`: Optional. Comma-separated numbers 1-10 (e.g., "5,6"). Calculated from the course code when empty. Winter-only courses need odd semesters, Spring-only courses even ones.
+  - `offeringSeason`: `Winter`, `Spring`, or `Summer`, comma-separated (any capitalization)
+  - `faculty`: Optional department name (defaults to `MET`)
+  - `major`: Optional. `CS`, `DMET`, or `BOTH` (defaults to `BOTH`)
   - `prerequisites`: Comma-separated course codes (can be empty)
+  - `lectureHours`, `tutorialHours`, `labHours`: Optional whole numbers. Their total cannot exceed `creditHours`. When all are empty or 0 they are calculated from `creditHours`.
 - **Response**:
   - **Status**: `201 Created`
   - **Body**:
@@ -39,7 +41,21 @@ Imports multiple courses from a CSV file.
     }
     ```
 - **Error Codes**:
-  - `400 Bad Request`: No file uploaded, or CSV validation failed. Returns an `errors` array detailing problematic rows.
+  - `400 Bad Request`: Nothing is imported. `message` says what is wrong and how to fix it. File-level problems (no file, an Excel file instead of a CSV, missing header columns, no data rows) return only `message`. Row problems also return `errors`:
+    ```json
+    {
+      "success": false,
+      "message": "Nothing was imported.",
+      "errors": [
+        {
+          "row": 4,
+          "courseCode": "CSEN 401",
+          "problems": ["Course type is \"mandatory\". Use core, elective or huma."]
+        }
+      ]
+    }
+    ```
+    `row` is the line number in the file, with the header as row 1.
 
 ### 2. `GET /`
 Fetches all active courses.
@@ -66,3 +82,9 @@ Updates course details.
 ### 6. `DELETE /:id`
 Removes a course from the catalog.
 - **Response**: `200 OK` or `404 Not Found`.
+
+## Delete and CSV rules
+
+- `DELETE /api/courses/:id` answers `409` when the course has offerings.
+- `POST /api/courses/import-csv` reports a course code that appears twice in the file as a row error and imports nothing.
+- Templates (`/api/templates`) accept only slots of published offerings (`400` otherwise); `assign-group` answers `409` when the group has no seats left and releases the old group's seats when a student is moved.

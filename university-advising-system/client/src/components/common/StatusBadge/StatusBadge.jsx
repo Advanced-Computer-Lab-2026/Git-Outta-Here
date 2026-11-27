@@ -1,5 +1,6 @@
 import React from 'react';
 
+import './StatusBadge.css';
 export default function StatusBadge({ status = 'PENDING' }) {
   const map = {
     // Success / Final States (Green)
@@ -33,15 +34,7 @@ export default function StatusBadge({ status = 'PENDING' }) {
   };
   const current = map[status.toUpperCase()] || map.PENDING;
   return (
-    <span style={{
-      background: current.bg,
-      color: current.text,
-      padding: '0.2rem 0.5rem',
-      borderRadius: '9999px',
-      fontSize: '0.75rem',
-      fontWeight: '600',
-      display: 'inline-block'
-    }}>
+    <span className="status-badge__span-1" style={{ '--background': current.bg, '--color': current.text }}>
       {status}
     </span>
   );

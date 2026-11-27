@@ -1,0 +1,122 @@
+[
+  {
+    "userEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "type": "ACADEMIC",
+    "title": "Course registration is open",
+    "message": "Registration for the upcoming semester is now open.",
+    "isRead": false,
+    "hoursAgo": 0
+  },
+  {
+    "userEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "type": "SCHEDULE",
+    "title": "Your schedule is available",
+    "message": "Your schedule for the current semester is ready to view.",
+    "isRead": false,
+    "hoursAgo": 1
+  },
+  {
+    "userEmail": "rana.abdelrazek@student.guc.edu.eg",
+    "type": "PAYMENT",
+    "title": "Tuition payment reminder",
+    "message": "Please review your wallet for any outstanding semester fees.",
+    "isRead": true,
+    "hoursAgo": 2
+  },
+  {
+    "userEmail": "ahmed.ali@student.guc.edu.eg",
+    "type": "ADVISING",
+    "title": "Meet with your advisor",
+    "message": "Your advisor would like to discuss your course overload request.",
+    "isRead": false,
+    "hoursAgo": 0
+  },
+  {
+    "userEmail": "ahmed.ali@student.guc.edu.eg",
+    "type": "GRADUATION_PLAN",
+    "title": "Degree plan review updated",
+    "message": "Your advisor has updated the status of your degree plan review.",
+    "isRead": false,
+    "hoursAgo": 1
+  },
+  {
+    "userEmail": "ahmed.ali@student.guc.edu.eg",
+    "type": "SCHEDULE",
+    "title": "Scheduling preference deadline",
+    "message": "Submit your scheduling preferences before the current advising deadline.",
+    "isRead": true,
+    "hoursAgo": 2
+  },
+  {
+    "userEmail": "mina.abdelmassih@guc.edu.eg",
+    "type": "ADVISING",
+    "title": "New advising student assigned",
+    "message": "Ahmed Mohamed Ali has been assigned to your advising list.",
+    "isRead": false,
+    "hoursAgo": 0
+  },
+  {
+    "userEmail": "mina.abdelmassih@guc.edu.eg",
+    "type": "GRADUATION_PLAN",
+    "title": "Degree plan review requested",
+    "message": "An advising student is waiting for a degree plan review.",
+    "isRead": false,
+    "hoursAgo": 1
+  },
+  {
+    "userEmail": "mina.abdelmassih@guc.edu.eg",
+    "type": "SCHEDULE",
+    "title": "Schedule approval needed",
+    "message": "A student schedule is waiting for your review.",
+    "isRead": true,
+    "hoursAgo": 2
+  },
+  {
+    "userEmail": "minerva.mcgonagall@guc.edu.eg",
+    "type": "EXTRA_HOURS",
+    "title": "Extra-hours request pending",
+    "message": "An extra-hours request is waiting for coordinator review.",
+    "isRead": false,
+    "hoursAgo": 0
+  },
+  {
+    "userEmail": "minerva.mcgonagall@guc.edu.eg",
+    "type": "SWAP_REQUEST",
+    "title": "Schedule change request pending",
+    "message": "A schedule change request needs your decision.",
+    "isRead": false,
+    "hoursAgo": 1
+  },
+  {
+    "userEmail": "minerva.mcgonagall@guc.edu.eg",
+    "type": "SYSTEM",
+    "title": "Advisor assignments updated",
+    "message": "The advising roster has been updated for the current semester.",
+    "isRead": true,
+    "hoursAgo": 2
+  },
+  {
+    "userEmail": "albus.dumbledore@guc.edu.eg",
+    "type": "SYSTEM",
+    "title": "Academic term configuration",
+    "message": "Review the academic term dates and registration settings.",
+    "isRead": false,
+    "hoursAgo": 0
+  },
+  {
+    "userEmail": "albus.dumbledore@guc.edu.eg",
+    "type": "SYSTEM",
+    "title": "User access review",
+    "message": "Review active user accounts and their assigned roles.",
+    "isRead": false,
+    "hoursAgo": 1
+  },
+  {
+    "userEmail": "albus.dumbledore@guc.edu.eg",
+    "type": "ACADEMIC",
+    "title": "Course catalog update",
+    "message": "The course catalog is ready for administrative review.",
+    "isRead": true,
+    "hoursAgo": 2
+  }
+]

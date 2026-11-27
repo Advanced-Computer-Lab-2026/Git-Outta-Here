@@ -2,14 +2,10 @@ import api from './api';
 
 export const scheduleService = {
 
-  getMySchedule: async (termId) => (await api.get(`/schedules/my?termId=${termId}`)).data,
-  generateSchedule: async (data) => (await api.post('/schedules/generate', data)).data,
 
   // Req. 30 — assign/reassign a normal student to a schedule group (coordinator)
   assignGroup: async ({ studentId, studyGroup, term }) =>
     (await api.post('/schedules/assign-group', { studentId, studyGroup, term })).data,
-  getNormalStudentsForAssign: async () => (await api.get('/schedules/normal-students')).data,
-  bulkAssignGroup: async (data) => (await api.post('/schedules/bulk-assign', data)).data,
 
   // Req. 31 — weekly schedule for a specific student
   getWeeklySchedule: async (studentId) =>
@@ -31,7 +27,8 @@ export const scheduleService = {
   getSwapEligibleGroups: async (studentId) =>
     (await api.get(`/schedules/${studentId}/swap-eligible-groups`)).data,
 
-  getAvailableGroups: async (term) => (await api.get(`/schedules/available-groups?term=${term}`)).data,
+  // term is optional; it is sent only when given (never as the text "undefined").
+  getAvailableGroups: async (term) => (await api.get('/schedules/available-groups', { params: term ? { term } : {} })).data,
   
   submitSlotChange: async (data) => (await api.post('/schedules/slots/request', data)).data,
 
@@ -41,6 +38,8 @@ export const scheduleService = {
 
   // Req. 40, 41, 42 — My Slots
   getMySlotRequests: async () => (await api.get('/schedules/slots/my')).data,
+  // Req. 41: one of the student's own requests with the timetable details (current slot, alternatives, approved slot).
+  getMySlotRequestDetails: async (requestId) => (await api.get(`/slot-changes/my-requests/${requestId}`)).data?.data || null,
   withdrawSlotRequest: async (id) => (await api.patch(`/schedules/slots/${id}/withdraw`)).data,
 
   // ==========================================

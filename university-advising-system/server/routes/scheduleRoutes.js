@@ -1,15 +1,19 @@
+// Requirements: 30–42, 121 — student schedules, group assignment, swaps and slot changes
+
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/scheduleController');
 const swapController = require('../controllers/swapController'); 
 const auth = require('../middleware/authMiddleware');
 const role = require('../middleware/roleMiddleware');
+// Reqs. 16, 17 — group assignment closes at the term's swap deadline
+const { forBodyTerm: swapOpenForTerm } = require('../middleware/swapDeadlineMiddleware');
 
 // Req. 30 — assign group (coordinator only)
-router.post('/assign-group', auth, role(['COORDINATOR']), controller.assignGroup);
-router.post('/bulk-assign', auth, role(['COORDINATOR']), controller.bulkAssignGroup);
-router.get('/normal-students', auth, role(['COORDINATOR']), controller.getNormalStudentsForAssign);
-router.get('/available-groups', auth, role(['COORDINATOR']), controller.getAvailableGroups);
+router.post('/assign-group', auth, role(['COORDINATOR']), swapOpenForTerm, controller.assignGroup);
+// Group templates: the coordinator assigns from them; a student picks preferred groups from them on the
+// Scheduling Preferences page (Req. 57). Read only, no student data.
+router.get('/available-groups', auth, role(['COORDINATOR', 'STUDENT']), controller.getAvailableGroups);
 
 // Req. 121 — advising deadline reminders (mail + notification) before the advising deadline.
 router.post('/reminders/evaluate', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.evaluateAdvisingReminders);
@@ -39,12 +43,5 @@ router.get('/:studentId/courses/:courseCode', auth, controller.getCourseSlots);
 // Req. 34 — eligible swap groups
 router.get('/:studentId/swap-eligible-groups', auth, controller.getSwapEligibleGroups);
 
-
-//router.get('/', auth, controller.getAll);
-router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll);
-router.get('/:id', auth, controller.getById);
-router.post('/', auth, controller.create);
-router.put('/:id', auth, controller.update);
-router.delete('/:id', auth, controller.remove);
 
 module.exports = router;

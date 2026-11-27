@@ -105,82 +105,77 @@
 }
 
 .admin-dashboard-column__action {
-  min-height: 40px;
   align-self: center;
   justify-self: center;
-  padding: 0 16px;
-  border: 1px solid #e5ce63;
-  border-radius: 10px;
-  background: #f4e7a1;
-  color: #171717;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-.admin-dashboard-column__action:hover {
-  border-color: #d6bd4c;
-  background: #efdc7d;
-  transform: translateY(-1px);
-}
-
-.admin-dashboard-column__action:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.65);
-  outline-offset: 2px;
 }
 
 @media (max-width: 1050px) {
   .admin-dashboard-term {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-dashboard-overview-card:nth-child(odd) {
-    border-right: 0;
-  }
-
-  .admin-dashboard-overview-card:nth-child(n + 2) {
-    border-top: 1px solid var(--admin-border);
-  }
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  
+  
+  
+    .admin-dashboard-overview-card:nth-child(odd) {
+      border-right: 0;
+    }
+  
+  
+  
+    .admin-dashboard-overview-card:nth-child(n + 2) {
+      border-top: 1px solid var(--admin-border);
+    }
 }
 
 @media (max-width: 560px) {
   .admin-dashboard {
-    gap: 20px;
-  }
-
-  .admin-dashboard-term {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-dashboard-term {
-    padding: 0;
-  }
-
-  .admin-dashboard-term__main,
-  .admin-dashboard-overview-card {
-    border-right: 0;
-  }
-
-  .admin-dashboard-overview-card {
-    border-top: 1px solid var(--admin-border);
-  }
-
-  .admin-dashboard-term__main,
-  .admin-dashboard-overview-card {
-    padding: 20px 18px;
-  }
-
-  .admin-dashboard-term__main,
-  .admin-dashboard-overview-card {
-    grid-template-rows: repeat(3, 40px);
-    row-gap: 16px;
-  }
-
-  .admin-dashboard-term__value,
-  .admin-dashboard-overview-card__total {
-    font-size: 32px;
-  }
+      gap: 20px;
+    }
+  
+  
+  
+    .admin-dashboard-term {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  
+  
+  
+    .admin-dashboard-term {
+      padding: 0;
+    }
+  
+  
+  
+    .admin-dashboard-term__main,
+    .admin-dashboard-overview-card {
+      border-right: 0;
+    }
+  
+  
+  
+    .admin-dashboard-overview-card {
+      border-top: 1px solid var(--admin-border);
+    }
+  
+  
+  
+    .admin-dashboard-term__main,
+    .admin-dashboard-overview-card {
+      padding: 20px 18px;
+    }
+  
+  
+  
+    .admin-dashboard-term__main,
+    .admin-dashboard-overview-card {
+      grid-template-rows: repeat(3, 40px);
+      row-gap: 16px;
+    }
+  
+  
+  
+    .admin-dashboard-term__value,
+    .admin-dashboard-overview-card__total {
+      font-size: 32px;
+    }
 }

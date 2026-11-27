@@ -1,3 +1,5 @@
+// Requirements: 1, 2 — request body validation
+
 const validate = (schemaFn) => {
   return (req, res, next) => {
     const validationResult = schemaFn(req.body);

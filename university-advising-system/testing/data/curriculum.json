@@ -1,0 +1,693 @@
+[
+ {
+  "code": "CSEN 102",
+  "title": "Introduction to Computer Science",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": []
+ },
+ {
+  "code": "MATH 103",
+  "title": "Maths",
+  "lecture": 4,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 8,
+  "prerequisites": []
+ },
+ {
+  "code": "CHEMp 102",
+  "title": "Chemistry",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 2,
+  "prerequisites": []
+ },
+ {
+  "code": "CHEMt 102",
+  "title": "Chemistry",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "PHYS 101",
+  "title": "Physics",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 5,
+  "prerequisites": []
+ },
+ {
+  "code": "EDPT 201",
+  "title": "Production Technology",
+  "lecture": 1,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 3,
+  "prerequisites": []
+ },
+ {
+  "code": "MATH 203",
+  "title": "Mathematics I",
+  "lecture": 4,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 8,
+  "prerequisites": [
+   "MATH 103"
+  ]
+ },
+ {
+  "code": "PHYS 202",
+  "title": "Physics II",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 5,
+  "prerequisites": [
+   "PHYS 101"
+  ]
+ },
+ {
+  "code": "CSEN 202",
+  "title": "Introduction to Computer Programming",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "CSEN 102"
+  ]
+ },
+ {
+  "code": "ENGD 301",
+  "title": "Engineering Drawing & Design",
+  "lecture": 1,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 3,
+  "prerequisites": []
+ },
+ {
+  "code": "ELCT 201",
+  "title": "Digital Logic Design",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "MATH 301",
+  "title": "Mathematics III",
+  "lecture": 4,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 8,
+  "prerequisites": [
+   "MATH 103",
+   "MATH 203"
+  ]
+ },
+ {
+  "code": "PHYSp 301",
+  "title": "Physics III (p)",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 2,
+  "prerequisites": []
+ },
+ {
+  "code": "PHYSt 301",
+  "title": "Physics III (t)",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 5,
+  "prerequisites": [
+   "PHYS 101",
+   "PHYS 202"
+  ]
+ },
+ {
+  "code": "ELCT 301",
+  "title": "Electric Circuits I",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 301",
+  "title": "Data Structures and Algorithms",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "CSEN 102",
+   "CSEN 202"
+  ]
+ },
+ {
+  "code": "MATH 401",
+  "title": "Mathematics IV Probability and Statistics",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "MATH 103",
+   "MATH 203",
+   "MATH 301"
+  ]
+ },
+ {
+  "code": "CSEN 403",
+  "title": "Concepts of Programming Languages",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 202"
+  ]
+ },
+ {
+  "code": "CSIS 402",
+  "title": "Computer Organization and System Programming",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "ELCT 201"
+  ]
+ },
+ {
+  "code": "CSEN 401",
+  "title": "Computer Programming Lab",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 202",
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "ELCT 401",
+  "title": "Electric Circuits II",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "ELCT 301"
+  ]
+ },
+ {
+  "code": "COMM 401",
+  "title": "Signal and System Theory",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "MATH 103"
+  ]
+ },
+ {
+  "code": "MATH 501",
+  "title": "Mathematics V (Discrete Math)",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 501",
+  "title": "Introduction to Media Engineering",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 202"
+  ]
+ },
+ {
+  "code": "CSEN 501",
+  "title": "Data Base I",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 503",
+  "title": "Introduction to Communication Networks",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "CSEN 605",
+  "title": "Digital System Design",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 502",
+  "title": "Theory of Computation",
+  "lecture": 4,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 6,
+  "prerequisites": [
+   "CSEN 202"
+  ]
+ },
+ {
+  "code": "DMET 502",
+  "title": "Computer Graphics",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 0,
+  "prerequisites": [
+   "CSEN 202",
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "CSEN 601",
+  "title": "Computer System Architecture",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "ELCT 201",
+   "CSIS 402"
+  ]
+ },
+ {
+  "code": "CSEN 602",
+  "title": "Operating Systems",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "MNGT 601",
+  "title": "Introduction to Management",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 0,
+  "total": 2,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 602",
+  "title": "Network and Media lab",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 503"
+  ]
+ },
+ {
+  "code": "CSEN 603",
+  "title": "Software Engineering",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 604",
+  "title": "Data Bases II",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 501"
+  ]
+ },
+ {
+  "code": "DMET 601",
+  "title": "Web Technologies and Usability",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 2,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 202"
+  ]
+ },
+ {
+  "code": "DMET 603",
+  "title": "Digital Signal Processing",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "COMM 401"
+  ]
+ },
+ {
+  "code": "CSEN 701",
+  "title": "Embedded System Architecture",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 5,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 502",
+  "title": "Computer Graphics",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 6,
+  "prerequisites": [
+   "CSEN 202",
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "CSEN 703",
+  "title": "Analysis and Design of Algorithms",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 702",
+  "title": "Microprocessors",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 5,
+  "prerequisites": [
+   "CSEN 601"
+  ]
+ },
+ {
+  "code": "CSEN 704",
+  "title": "Advanced Computer Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 702",
+  "title": "Visualization and Animation",
+  "lecture": 3,
+  "tutorial": 2,
+  "lab": 2,
+  "total": 7,
+  "prerequisites": [
+   "CSEN 202",
+   "CSEN 301",
+   "DMET 502"
+  ]
+ },
+ {
+  "code": "DMET 703",
+  "title": "Video and Audio Technology",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DMET603"
+  ]
+ },
+ {
+  "code": "DMET 704",
+  "title": "Multimedia & Networking",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 503"
+  ]
+ },
+ {
+  "code": "DMET 706",
+  "title": "Advanced Media Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 901",
+  "title": "Computer Vision",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DMET 502"
+  ]
+ },
+ {
+  "code": "CSEN 901",
+  "title": "Artificial Intelligence",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 301"
+  ]
+ },
+ {
+  "code": "CSEN 903",
+  "title": "Advanced Computer Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 902",
+  "title": "Advanced Video Processing",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DMET 603",
+   "DMET 703"
+  ]
+ },
+ {
+  "code": "DMET 904",
+  "title": "Advanced Media Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "HUMA 1001",
+  "title": "Project Management",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 1001",
+  "title": "Computer and Network Security",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 1002",
+  "title": "Advanced Computer Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "CSEN 1003",
+  "title": "Compiler",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "CSEN 502"
+  ]
+ },
+ {
+  "code": "DMET 1001",
+  "title": "Image Processing",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DMET 603"
+  ]
+ },
+ {
+  "code": "DMET 1002",
+  "title": "Advanced Media Lab",
+  "lecture": 0,
+  "tutorial": 0,
+  "lab": 4,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DMET 1003",
+  "title": "Audio and Acoustics",
+  "lecture": 2,
+  "tutorial": 2,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DMET 603",
+   "COMM 401"
+  ]
+ },
+ {
+  "code": "AS 102",
+  "title": "English for Academic Pruposes",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 0,
+  "total": 2,
+  "prerequisites": []
+ },
+ {
+  "code": "SM 101",
+  "title": "Scientific Methods",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 0,
+  "total": 2,
+  "prerequisites": [
+   "AS 102"
+  ]
+ },
+ {
+  "code": "CPS 402",
+  "title": "Communication and Presentation Skills",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 0,
+  "total": 2,
+  "prerequisites": [
+   "AS 102",
+   "SM 101"
+  ]
+ },
+ {
+  "code": "RPW 401",
+  "title": "Research Paper Writing",
+  "lecture": 2,
+  "tutorial": 0,
+  "lab": 0,
+  "total": 2,
+  "prerequisites": [
+   "AS 102",
+   "SM 101",
+   "CPS 402"
+  ]
+ },
+ {
+  "code": "DE 101",
+  "title": "German 1",
+  "lecture": 0,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": []
+ },
+ {
+  "code": "DE 202",
+  "title": "German 2",
+  "lecture": 0,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DE 101"
+  ]
+ },
+ {
+  "code": "DE 303",
+  "title": "German 3",
+  "lecture": 0,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DE 101",
+   "DE 202"
+  ]
+ },
+ {
+  "code": "DE 404",
+  "title": "German 4",
+  "lecture": 0,
+  "tutorial": 4,
+  "lab": 0,
+  "total": 4,
+  "prerequisites": [
+   "DE 101",
+   "DE 202",
+   "DE 303"
+  ]
+ }
+]

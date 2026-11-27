@@ -6,6 +6,8 @@ import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import '../../pages/administrator/adminStudents.css';
 
+import './StudentRegisteredCourses.css';
+import { useSessionState } from '../../hooks/useSessionState';
 export default function StudentRegisteredCourses() {
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
@@ -13,7 +15,7 @@ export default function StudentRegisteredCourses() {
 
   const [courses, setCourses] = useState([]);
   const [totalCH, setTotalCH] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useSessionState('student:registeredCourses:search', '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -64,7 +66,6 @@ export default function StudentRegisteredCourses() {
       key: 'courseCode',
       title: 'Course Code',
       minWidth: 160,
-      render: (val) => <span style={{ fontWeight: 650, color: '#171717' }}>{val}</span>,
     },
     {
       key: 'courseName',
@@ -74,27 +75,21 @@ export default function StudentRegisteredCourses() {
     },
     {
       key: 'creditHours',
-      title: 'Credit Hours',
-      minWidth: 140,
+      title: (
+        <>
+          Credit Hours <span className="student-registered-courses__span-1">(Total: {totalCH} hrs)</span>
+        </>
+      ),
+      minWidth: 240,
       render: (val) => `${val ?? 0} hrs`,
     },
   ];
 
   return (
-    <div className="admin-students" style={{ paddingBottom: '2rem' }}>
-      <header className="admin-students__heading">
-        <p>Academic</p>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-          <h2>Registered Courses</h2>
-          <span style={{ color: '#383838', fontSize: '18px', fontWeight: 600 }}>
-            · Total: {totalCH} Credit Hours
-          </span>
-        </div>
-      </header>
-
-      {/* Search & Filters */}
-      <div className="admin-students__filters admin-students__filters--students">
-        <div className="admin-students__search">
+    <div className="admin-students student-registered-courses__div-1">
+      {/* Search & Filters (same shared bar and tags as the students list) */}
+      <div className="admin-students__filters admin-students__filters--students filter-bar">
+        <div className="admin-students__search filter-bar__field filter-bar__field--grow">
           <label htmlFor="course-search">Search Registered Courses</label>
           <SearchBar
             id="course-search"
@@ -103,24 +98,11 @@ export default function StudentRegisteredCourses() {
             placeholder="Search by course code or course name"
           />
         </div>
-        {searchQuery.trim() && (
-          <div className="admin-students__filter-actions">
-            <button
-              type="button"
-              className="admin-students__clear"
-              onClick={() => setSearchQuery('')}
-            >
-              Clear Search
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Active Filter Chips */}
       {searchQuery.trim() && (
-        <div className="admin-students__active-filters">
-          <span className="admin-students__active-filters-label">Active Filter:</span>
-          <span className="admin-students__filter-chip">
+        <div className="admin-students__active-filters active-filters">
+          <span className="admin-students__filter-chip active-filters__chip">
             Search: {searchQuery.trim()}
             <button
               type="button"
@@ -132,7 +114,7 @@ export default function StudentRegisteredCourses() {
           </span>
           <button
             type="button"
-            className="admin-students__clear-all-chips"
+            className="admin-students__clear-all-chips active-filters__clear"
             onClick={() => setSearchQuery('')}
           >
             Clear All

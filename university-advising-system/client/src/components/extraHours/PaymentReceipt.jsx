@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import Table from '../common/Table/Table';
+import gucLogo from '../../assets/images/guc.png';
+import { useAuth } from '../../hooks/useAuth';
+import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import extraHoursService from '../../services/extraHoursService';
-import { formatDate, topStripeStyle } from '../../utils/extraHoursFormat';
+import { formatDate, courseLines } from '../../utils/extraHoursFormat';
+import './extraHoursShared.css';
 
+import './PaymentReceipt.css';
 /**
  * Single receipt / deferred-confirmation component (Req 94), used by the wallet modal,
  * the post-payment success screen and the legacy student extra-hours page.
@@ -15,12 +21,16 @@ export default function PaymentReceipt({
   onClose,
   isModal = true,
   onDownload,
+  downloadable = true, // false hides the PDF button
   mode = 'view', // 'view' | 'success'
   closeLabel = 'Close'
 }) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const { user } = useAuth() || {};
+  const studentName = user?.name || user?.fullName || '';
+  const studentId = user?.studentId || '';
 
   // Esc closes the dialog
   useEffect(() => {
@@ -42,9 +52,13 @@ export default function PaymentReceipt({
   const dateValue = document.date || document.confirmedAt || document.paidAt;
   const dateStr = dateValue ? formatDate(dateValue, true) : formatDate(new Date(), true);
 
-  const methodLabel = document.method || document.paymentMethod
-    ? (document.paymentMethod === 'WALLET' ? 'Student Digital Wallet' : document.paymentMethod === 'GATEWAY' ? 'Payment Gateway (Sandbox)' : document.method)
-    : (isDeferred ? 'Next University Installment' : 'Payment Gateway (Sandbox)');
+  // "Wallet" or "Card": the card's last four digits appear only on the receipt PDF.
+  const cardLabel = 'Card';
+  const methodLabel = document.paymentMethod === 'WALLET'
+    ? 'Wallet'
+    : document.paymentMethod === 'GATEWAY'
+    ? cardLabel
+    : document.method || (isDeferred ? 'Next University Installment' : cardLabel);
 
   const title = isRefunded
     ? 'Refund record'
@@ -60,26 +74,11 @@ export default function PaymentReceipt({
     ? 'Confirms the deferral of your extra-hours fee.'
     : 'Confirms settlement of your approved extra credit hours.';
 
-  const rows = isRefunded
-    ? [
-        ['Reference', reference],
-        ['Amount refunded', `EGP ${amount.toLocaleString()}`],
-        ['Refunded to', methodLabel],
-        ['Date', dateStr]
-      ]
-    : isDeferred
-    ? [
-        ['Installment reference', reference],
-        ['Amount due', `EGP ${amount.toLocaleString()}`],
-        ['Related installment', document.relatedInstallment || methodLabel || 'Next University Installment'],
-        ['Confirmation date', dateStr]
-      ]
-    : [
-        ['Transaction reference', reference],
-        ['Amount paid', `EGP ${amount.toLocaleString()}`],
-        ['Payment method', methodLabel],
-        ['Date', dateStr]
-      ];
+  const lines = courseLines({ courses, itemizedCost: document.itemizedCost });
+  const referenceLabel = isRefunded ? 'Reference' : isDeferred ? 'Installment reference' : 'Transaction reference';
+  const methodRowLabel = isRefunded ? 'Refunded to' : isDeferred ? 'Settlement' : 'Payment method';
+  const methodRowValue = isDeferred ? (document.relatedInstallment || methodLabel || 'Next University Installment') : methodLabel;
+  const totalLabel = isRefunded ? 'Amount refunded' : isDeferred ? 'Amount due' : 'Amount paid';
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(reference);
@@ -93,12 +92,12 @@ export default function PaymentReceipt({
     setDownloadError(null);
     try {
       if (document.requestId) {
-        await extraHoursService.downloadSettlementDocumentPDF(
-          document.requestId,
-          isDeferred ? `Deferred_Confirmation_${reference}.pdf` : `Payment_Receipt_${reference}.pdf`
-        );
+        const prefix = isRefunded ? 'Refund_Record' : isDeferred ? 'Deferred_Confirmation' : 'Payment_Receipt';
+        // A refunded request has two PDFs: its refund record, and the receipt of the payment before the refund.
+        const kind = document.downloadKind || (isRefunded ? 'refund' : undefined);
+        await extraHoursService.downloadSettlementDocumentPDF(document.requestId, `${prefix}_${reference}.pdf`, kind);
       } else {
-        window.print();
+        throw new Error('This document has no saved record to download.');
       }
     } catch (err) {
       setDownloadError(err.message || 'Failed to download the PDF.');
@@ -107,114 +106,117 @@ export default function PaymentReceipt({
     }
   };
 
-  const labelStyle = { fontSize: '13px', fontWeight: 600, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.04em' };
-  const valueStyle = { fontSize: '14px', fontWeight: 600, color: '#171717', fontVariantNumeric: 'tabular-nums' };
-  const outlineButton = {
-    background: '#FFFFFF',
-    border: '1px solid #e8e6e0',
-    borderRadius: 8,
-    padding: '8px 14px',
-    fontSize: '14px',
-    fontWeight: 600,
-    color: '#171717',
-    cursor: 'pointer',
-    minWidth: 120
-  };
-  const primaryButton = {
-    ...outlineButton,
-    background: '#f4e7a1',
-    fontWeight: 650,
-    minWidth: 200,
-    cursor: downloading ? 'not-allowed' : 'pointer',
-    opacity: downloading ? 0.7 : 1
-  };
 
   const cardContent = (
     <div
-      className="receipt-document-container"
-      style={{
-        position: 'relative',
-        background: '#FFFFFF',
-        border: isDeferred ? '1px dashed #d4d1c8' : '1px solid #e8e6e0',
-        borderRadius: isModal ? 12 : 14,
-        padding: '24px 28px',
-        maxWidth: isModal ? 640 : '100%',
-        width: '100%',
-        boxSizing: 'border-box',
-        boxShadow: isModal ? '0 16px 36px rgba(15, 23, 42, 0.16)' : '0 4px 16px rgba(0, 0, 0, 0.03)',
-        fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-      }}
+      className={`receipt-document-container${isDeferred ? ' is-deferred' : ''}${isModal ? ' is-modal' : ''}`}
     >
-      <div style={topStripeStyle(isModal ? 12 : 14)} />
-      <h3 style={{ fontSize: '1.35rem', fontWeight: 650, color: '#171717', margin: '0 0 4px 0', letterSpacing: '-0.03em' }}>
-        {title}
-      </h3>
-      <p style={{ color: '#737373', fontSize: '14px', margin: '0 0 16px 0', lineHeight: 1.5 }}>{sentence}</p>
+      <div className="extra-hours-stripe" style={{ '--stripe-radius': `${isModal ? 12 : 8}px` }}/>
 
-      {/* Required wording for deferrals (Req 94): stated once */}
-      {isDeferred && (
-        <p style={{ fontSize: '14px', color: '#171717', margin: '0 0 16px 0', lineHeight: 1.5 }}>
-          <strong>This is not a paid receipt.</strong> Payment is due with your next university installment.
-        </p>
-      )}
+      {/* Title and issuer on the left, the university logo on the right */}
+      <header className="payment-receipt__head">
+        <div>
+          <h3 className="payment-receipt__h3-1">{title}</h3>
+          <p className="payment-receipt__issuer">German University in Cairo</p>
+        </div>
+        <img className="payment-receipt__logo" src={gucLogo} alt="German University in Cairo" />
+      </header>
 
-      {/* Label / value list: dividers instead of nested boxes */}
-      <div style={{ borderTop: '1px solid #f0efeb' }}>
-        {rows.map(([label, value]) => (
-          <div
-            key={label}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, padding: '12px 0', borderBottom: '1px solid #f0efeb', flexWrap: 'wrap' }}
-          >
-            <span style={labelStyle}>{label}</span>
-            <span style={{ ...valueStyle, textAlign: 'right', overflowWrap: 'anywhere' }}>
-              {value}
-              {(label === 'Transaction reference' || label === 'Installment reference') && (
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  style={{ marginLeft: 12, background: 'transparent', border: 'none', color: '#737373', fontSize: '13px', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
-                >
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              )}
-            </span>
+      {/* Who it is for on the left, reference and date on the right */}
+      <div className="payment-receipt__meta">
+        <div>
+          <p className="payment-receipt__meta-label">Student</p>
+          <p className="payment-receipt__meta-text">{studentName || '—'}</p>
+          {studentId && <p className="payment-receipt__meta-sub">{studentId}</p>}
+        </div>
+        <dl className="payment-receipt__meta-list">
+          <div>
+            <dt>{referenceLabel}</dt>
+            <dd>
+              {reference}
+              <button type="button" onClick={handleCopy} className="payment-receipt__button-1">
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </dd>
           </div>
-        ))}
-
-        {!isRefunded && (
-          <div style={{ padding: '12px 0', borderBottom: '1px solid #f0efeb' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, flexWrap: 'wrap' }}>
-              <span style={labelStyle}>Courses and hours</span>
-              <span style={valueStyle}>{termName} · +{hours} hrs</span>
-            </div>
-            {courses.length > 0 && (
-              <div style={{ marginTop: 8, display: 'grid', gap: 4 }}>
-                {courses.map((c, i) => (
-                  <div key={i} style={{ fontSize: '14px', color: '#171717' }}>
-                    <span style={{ fontWeight: 650 }}>{c.courseCode}</span> {c.courseName}
-                  </div>
-                ))}
-              </div>
-            )}
+          <div>
+            <dt>{isDeferred ? 'Confirmation date' : 'Date'}</dt>
+            <dd>{dateStr}</dd>
           </div>
-        )}
+        </dl>
       </div>
 
+      {/* The courses the fee covers, like the lines of a receipt (a refund record lists them too) */}
+      {(!isRefunded || lines.length > 0) && (
+        <Table
+          columns={[
+            { key: 'no', title: 'No.', width: '8%', nowrap: true },
+            { key: 'description', title: 'Description' },
+            { key: 'hours', title: 'Hours', width: '11%', nowrap: true },
+            { key: 'rate', title: 'Rate', width: '17%', nowrap: true },
+            { key: 'total', title: 'Total', width: '16%', nowrap: true },
+          ]}
+          data={lines.map((line, index) => ({
+            id: `${line.code}-${index}`,
+            no: index + 1,
+            description: [line.code, line.name].filter(Boolean).join(' · '),
+            hours: line.hours,
+            rate: `EGP ${Number(line.rate).toLocaleString()}`,
+            total: `EGP ${Number(line.subtotal).toLocaleString()}`,
+          }))}
+          keyField="id"
+          emptyMessage={`${termName} · +${hours} hrs`}
+        />
+      )}
+
+      {/* Note on the left, how it was settled and the total on the right */}
+      <div className="payment-receipt__foot">
+        <div className="payment-receipt__note">
+          <p className="payment-receipt__meta-label">Note</p>
+          <p className="payment-receipt__meta-text">{sentence}</p>
+          {isDeferred && (
+            <p className="payment-receipt__meta-text">
+              <strong>This is not a paid receipt.</strong> Payment is due with your next university installment.
+            </p>
+          )}
+        </div>
+        <div className="payment-receipt__totals">
+          <div className="payment-receipt__totals-row">
+            <span>{methodRowLabel}</span>
+            <span>{methodRowValue}</span>
+          </div>
+          <div className="payment-receipt__totals-row">
+            <span>Term</span>
+            <span>{termName}</span>
+          </div>
+          <div className="payment-receipt__total">
+            <span>{totalLabel}</span>
+            <strong>EGP {amount.toLocaleString()}</strong>
+          </div>
+        </div>
+      </div>
+
+      {!isRefunded && (
+        <p className="payment-receipt__thanks">{isDeferred ? 'Thank you for confirming your payment choice.' : 'Thank you for your payment.'}</p>
+      )}
+
       {downloadError && (
-        <div style={{ marginTop: 16, padding: '8px 12px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', borderRadius: 6, fontSize: '14px' }}>
+        <div className="payment-receipt__div-7">
           {downloadError}
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', alignItems: 'center', marginTop: 20, flexWrap: 'wrap' }}>
+      <div className="payment-receipt__div-8">
         {onClose && (
-          <button type="button" onClick={onClose} style={mode === 'success' && isRefunded ? primaryButton : outlineButton}>
+          <button type="button" onClick={onClose} className="slot-request__btn slot-request__btn--outline">
             {closeLabel}
           </button>
         )}
-        {!isRefunded && (
-          <button type="button" onClick={handleDownload} disabled={downloading} style={primaryButton}>
-            {downloading ? 'Generating PDF...' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
+        {downloadable && (
+          <button type="button" onClick={handleDownload} disabled={downloading} className="slot-request__btn slot-request__btn--primary">
+            {downloading
+              ? 'Generating PDF...'
+              : isRefunded ? 'Download refund record (PDF)' : isDeferred ? 'Download confirmation (PDF)' : 'Download receipt (PDF)'}
           </button>
         )}
       </div>
@@ -227,16 +229,7 @@ export default function PaymentReceipt({
     <div
       role="dialog"
       aria-modal="true"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        zIndex: 9999
-      }}
+      className="payment-receipt__div-9"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}
