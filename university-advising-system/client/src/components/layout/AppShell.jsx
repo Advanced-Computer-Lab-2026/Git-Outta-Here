@@ -14,6 +14,8 @@ import '../../styles/legacy-aliases.css';
 import '../../styles/layout/app-shell.css';
 import '../../styles/components/account-menu.css';
 import '../../styles/components/confirm-dialog.css';
+import gameicon from '../../assets/icons/gameicon.png';
+
 
 /**
  * Shared layout for every role: sidebar, top bar (back button, title, notifications, account menu),
@@ -34,6 +36,7 @@ import '../../styles/components/confirm-dialog.css';
  *   showTopbar(pathname)            optional, defaults to true
  *   getMenuRoleLabel(user)          optional, defaults to roleLabel
  */
+
 export default function AppShell({ config, children }) {
   const navigate = useNavigate();
   const { pathname, search, key: locationKey, state: locationState } = useLocation();
@@ -49,6 +52,9 @@ export default function AppShell({ config, children }) {
     goBack();
   };
 
+  const routeRole = config.role === 'administrator' ? 'admin' : config.role;
+  const miniGamePath = `/${routeRole}/mini-game`;
+  const isMiniGame = pathname === miniGamePath;
   const isDashboard = pathname === config.homePath;
   const displayName = user?.name || user?.fullName || user?.email || config.roleLabel;
   const initials = getInitials(displayName);
@@ -90,12 +96,50 @@ export default function AppShell({ config, children }) {
                 </>
               )}
               <h1>
-                {titleSuffix && typeof titleSuffix === 'object'
-                  ? titleSuffix.full
-                  : titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}
+                {isMiniGame
+                  ? 'Mini-Game'
+                  : titleSuffix && typeof titleSuffix === 'object'
+                    ? titleSuffix.full
+                    : titleSuffix ? `${config.getPageTitle(pathname, search)} · ${titleSuffix}` : config.getPageTitle(pathname, search)}
               </h1>
             </div>
             <div className="app-topbar__actions">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => (isMiniGame ? handleBack() : navigate(miniGamePath))}
+                aria-label={isMiniGame ? 'Exit mini-game' : 'Play mini-game'}
+                aria-pressed={isMiniGame}
+                title={isMiniGame ? 'Exit mini-game' : 'Play mini-game'}
+              >
+                <img
+                  src={gameicon}
+                  alt=""
+                  width="25"
+                  height="25"
+                  aria-hidden="true"
+                  style={{ display: 'block', objectFit: 'contain' }}
+                />
+                {/* Previous inline SVG controller kept commented out for reference:
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6.5 7.5h11a4 4 0 0 1 3.92 4.78l-.9 4.5A2.75 2.75 0 0 1 17.82 19a2.7 2.75 0 0 1-2.18-1.08L14.2 16H9.8l-1.44 1.92A2.75 2.75 0 0 1 6.18 19a2.75 2.75 0 0 1-2.7-2.22l-.9-4.5A4 4 0 0 1 6.5 7.5Z" />
+                  <path d="M6.5 11.5h3" />
+                  <path d="M8 10v3" />
+                  <circle cx="15.5" cy="10.75" r="0.75" fill="currentColor" stroke="none" />
+                  <circle cx="17.5" cy="12.5" r="0.75" fill="currentColor" stroke="none" />
+                </svg>
+                */}
+              </button>
               <NotificationBell />
               <AccountMenu
                 displayName={displayName}
