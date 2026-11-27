@@ -24,7 +24,7 @@
   border-collapse: separate;
   border-spacing: 0;
   color: var(--admin-body, #393939);
-  font-family: var(--admin-font, Inter, system-ui, sans-serif);
+  font-family: var(--admin-font, Inter Tight, system-ui, sans-serif);
 }
 
 .slot-requests__table th {

@@ -16,7 +16,7 @@
   --filter-hover: #faf3e5;
   --filter-primary: #6d5e0f;
   --filter-control-height: 40px;
-  --filter-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --filter-font: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   display: flex !important;
   flex-wrap: nowrap;

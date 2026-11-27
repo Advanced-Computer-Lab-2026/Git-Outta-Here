@@ -385,7 +385,7 @@ export default function OfferingDetailsPage() {
   const handleAddSlot = async (slotData) => {
     try {
       await offeringService.createSlot(id, slotData);
-      showSuccess(`${describeSlot(slotData)} was added to ${courseLabel}.`, 'Slot added');
+      // No message for an added slot: the dialog closes and the slot appears in the grid.
       await loadData();
       setIsSlotModalOpen(false);
     } catch (err) {

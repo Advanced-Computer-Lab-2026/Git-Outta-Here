@@ -1,6 +1,6 @@
 /*
- * Calendar sync page: two equal cards, one per way to add the schedule (Google Calendar, calendar file), each
- * with one topic and one main action at its bottom right; below them the schedule that will be added.
+ * Calendar sync page: one card for adding the schedule to a calendar (Google Calendar, with the calendar file download
+ * next to its main button), then the schedule that will be added.
  */
 
 .calendar-sync {
@@ -29,13 +29,6 @@
 
 .calendar-sync__schedule .calendar-sync__meta {
   margin-bottom: 8px;
-}
-
-.calendar-sync__options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
 }
 
 .calendar-sync__card,
@@ -117,9 +110,12 @@
   color: var(--color-on-ink);
 }
 
-/* Download: white with a black stroke. */
-.calendar-sync__actions .calendar-sync__outline {
-  border-color: #171717;
+/* The calendar file download: the bordered icon button, the same height as the buttons next to it. */
+.calendar-sync__actions .icon-btn.calendar-sync__download {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  background: #fff;
 }
 
 /* Disconnect: white with a red outline, like the destructive button of a dialog. */
@@ -142,12 +138,6 @@
   min-width: 0;
 }
 
-@media (max-width: 760px) {
-  .calendar-sync__options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 520px) {
   .calendar-sync__card,
   .calendar-sync__empty {
@@ -160,6 +150,10 @@
 
   .calendar-sync__actions .btn {
     width: 100%;
+  }
+
+  .calendar-sync__actions .icon-btn.calendar-sync__download {
+    align-self: flex-end;
   }
 }
 
