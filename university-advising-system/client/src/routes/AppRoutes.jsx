@@ -8,6 +8,7 @@ import ScheduleTemplate from '../components/schedule/ScheduleTemplate';
 import TemplateStudents from '../components/schedule/TemplateStudents';
 import WeeklySchedule from '../components/schedule/WeeklySchedule';
 import RouteLoadingGate from '../components/common/LoadingScreen/RouteLoadingGate';
+import MiniGamePage from '../components/common/MiniGame/MiniGamePage';
 
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
@@ -131,7 +132,7 @@ export default function AppRoutes() {
           <Route path="/student/calendar" element={<StudentLayout>{gate(<CalendarSyncPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/calendar/callback" element={<StudentLayout>{gate(<CalendarSyncPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/notifications" element={<StudentLayout>{gate(<NotificationsView />, 'acct-page')}</StudentLayout>} />
-
+          <Route path="/student/mini-game" element={<StudentLayout><MiniGamePage wrapperClass="acct-page" /></StudentLayout>} />
           {/* Financials & Extra Hours Hub */}
           <Route path="/student/awaiting-payments" element={<Navigate to="/student/transactions" replace />} />
           <Route path="/student/awaiting-payments/:id" element={<StudentLayout>{gate(<PayOrDeferPage />, 'acct-page')}</StudentLayout>} />
@@ -165,6 +166,7 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout>{gate(<AdvisorExtraHoursRequestsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
+          <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
@@ -198,6 +200,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/requests/extra-hours" element={<CoordinatorExtraHoursPage />} />
           <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout>{gate(<CoordinatorExitExamRequestsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/requests/exit-exams/:requestId" element={<CoordinatorLayout>{gate(<CoordinatorExitExamRequestDetailsPage />)}</CoordinatorLayout>} />
+          <Route path="/coordinator/mini-game" element={<CoordinatorLayout><MiniGamePage /></CoordinatorLayout>} />
         </Route>
 
         {/* Administrator Routes */}
@@ -227,6 +230,7 @@ export default function AppRoutes() {
           <Route path="/admin/activity/:activityId" element={<AdminLayout>{gate(<ScheduleActivityDetails role="administrator" />)}</AdminLayout>} />
           <Route path="/admin/activity" element={<AdminLayout>{gate(<ActivityLog />)}</AdminLayout>} />
           <Route path="/admin/extra-hours-financials" element={<AdminLayout>{gate(<AdminExtraHoursFinancial />)}</AdminLayout>} />
+          <Route path="/admin/mini-game" element={<AdminLayout><MiniGamePage /></AdminLayout>} />
         </Route>
       </Route>
 
