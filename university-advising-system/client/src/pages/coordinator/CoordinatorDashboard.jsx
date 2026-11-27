@@ -6,6 +6,7 @@ import adminService from '../../services/adminService';
 import { graduationService } from '../../services/graduationService';
 import { mandatoryCourseService } from '../../services/mandatoryCourseService';
 import CoordinatorLayout from '../../components/coordinator/CoordinatorLayout';
+import DashboardHero from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
 // Coordinator dashboard (requirement 122):
@@ -38,10 +39,6 @@ const shortDate = (value) => {
   const d = value ? new Date(value) : null;
   if (!d || Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 const passed = (value) => {
   const d = value ? new Date(value) : null;
@@ -188,20 +185,8 @@ export default function CoordinatorDashboard() {
           </div>
         )}
 
-        {/* Welcome band */}
-        <header className="cd2-hero">
-          <div>
-            <h2 className="cd2-hero__title">{greeting()}, {firstName}</h2>
-            {!loading && <p className="cd2-hero__term">{summary}</p>}
-          </div>
-          {/* soft overlapping circles in the site's beige and gold, purely decorative */}
-          <svg className="cd2-hero__art" viewBox="0 0 320 120" aria-hidden="true" focusable="false">
-            <circle cx="250" cy="30" r="78" fill="#ecdfc6" />
-            <circle cx="170" cy="118" r="56" fill="#e8d6ae" opacity="0.7" />
-            <circle cx="300" cy="104" r="40" fill="#dcc48f" opacity="0.55" />
-            <circle cx="120" cy="20" r="14" fill="#e3cf9f" opacity="0.8" />
-          </svg>
-        </header>
+        {/* Welcome band, shared with the other dashboards */}
+        <DashboardHero name={firstName} line={summary} loading={loading} />
 
         <div className="cd2-cols">
           {/* Every workflow status per student type; a row opens the Students page filtered to it */}

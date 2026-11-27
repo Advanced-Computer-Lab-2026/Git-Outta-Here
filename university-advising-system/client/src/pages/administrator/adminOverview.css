@@ -908,3 +908,8 @@ a.cd2-update:focus-visible { outline: 2px solid var(--ad-primary); outline-offse
 .cd2-scroll--airy > .cd2-zero + .cd2-track--next,
 .cd2-scroll--airy .cd2-oldest-wrap { margin-top: clamp(10px, 4vh, 36px); }
 .cd2-scroll--airy .cd2-zero .cd2-status { min-height: clamp(28px, 5.7vh, 50px); }
+/* admin: taller rows and wider section gaps, the same in both cards (shrinking on short screens) */
+.cd2-scroll--roomy .cd2-zero .cd2-status { min-height: clamp(28px, 6.2vh, 52px); }
+.cd2-scroll--roomy .cd2-track + .cd2-track,
+.cd2-scroll--roomy .cd2-oldest-wrap { margin-top: clamp(10px, 3.4vh, 30px); }
+.cd2-scroll--roomy .cd2-zero .cd2-status { min-height: clamp(26px, 5.8vh, 50px); }

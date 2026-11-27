@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
 import { userService } from '../../services/userService';
 import { extraHoursService } from '../../services/extraHoursService';
+import { activitylogService } from '../../services/activitylogService';
 import DashboardHero, { dayLine, Row, useFitRows } from './DashboardHero';
 import './adminOverview.css';
 
@@ -65,60 +66,99 @@ const parseConflict = (text) => {
   return { type: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}`, who: m[2], courses: m[3] || m[4], time };
 };
 
+// ---- loading ----
+// the active term, or the first one when none is marked active (same rule as getCurrentTerm)
+const currentTermOf = (terms) => terms?.find((t) => String(t.status).toUpperCase() === 'ACTIVE') ?? terms?.[0] ?? null;
+
+// One shared load: React runs the page's start-up twice in development, and both runs reuse this,
+// so every request goes out once. The offerings start as soon as the term is known, alongside the rest.
+let inflight = null;
+function getLoad(force) {
+  if (!force && inflight && Date.now() - inflight.at < 5000) return inflight;
+  const terms = adminService.getTerms().then(list).catch(() => undefined);
+  const others = Promise.allSettled([
+    adminService.getStudents(),
+    userService.getAllUsers(),
+    adminService.getCourses({ includeInactive: true }),
+    extraHoursService.getFinancialRecords(),
+    activitylogService.getAll()
+  ]);
+  const offerings = terms.then((t) => {
+    const current = currentTermOf(t);
+    return current?._id ? adminService.getCourseOfferings(current._id).then(list) : undefined;
+  }).catch(() => undefined);
+  inflight = { at: Date.now(), terms, others, offerings };
+  return inflight;
+}
+
+// The last loaded numbers, kept for this browser tab only, so coming back to the dashboard is instant
+const CACHE_KEY = 'adminDashboard.v2';
+function readCache() {
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function writeCache(value) {
+  try {
+    if (value && !value.failedBase && !value.failedOffers) sessionStorage.setItem(CACHE_KEY, JSON.stringify(value));
+  } catch {
+    // storage full or blocked: the page still works, it just loads fresh next time
+  }
+}
+
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Show the last numbers straight away (if this browser tab has seen them) while fresh ones load
+  const [data, setData] = useState(() => readCache());
+  const [loading, setLoading] = useState(() => !readCache());
+  const [offersLoading, setOffersLoading] = useState(() => !readCache());
   const [attempt, setAttempt] = useState(0);
   const listBox = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    (async () => {
-      const results = await Promise.allSettled([
-        adminService.getTerms(),
-        adminService.getStudents(),
-        userService.getAllUsers(),
-        adminService.getCourses({ includeInactive: true }),
-        extraHoursService.getFinancialRecords()
-      ]);
-      const val = (i) => (results[i].status === 'fulfilled' ? results[i].value : undefined);
-      const terms = list(val(0));
-      // the active term, or the first one when none is marked active (same rule as getCurrentTerm)
-      const current = terms?.find((t) => String(t.status).toUpperCase() === 'ACTIVE') ?? terms?.[0] ?? null;
-      let offerings;
-      if (current?._id) {
-        try {
-          offerings = list(await adminService.getCourseOfferings(current._id));
-        } catch {
-          offerings = undefined;
-        }
-      }
+    const load = getLoad(attempt > 0);
+    // the term and the counts fill the Winter 2026 card as soon as they arrive
+    Promise.all([load.terms, load.others]).then(([terms, results]) => {
       if (cancelled) return;
-      setData({
-        term: current,
+      const val = (i) => (results[i].status === 'fulfilled' ? results[i].value : undefined);
+      setData((prev) => ({
+        ...prev,
+        term: currentTermOf(terms),
         terms,
-        students: list(val(1)),
-        users: list(val(2)),
-        courses: list(val(3)),
-        finance: list(val(4)),
-        offerings,
-        failed: results.some((r) => r.status === 'rejected')
-      });
+        students: list(val(0)),
+        users: list(val(1)),
+        courses: list(val(2)),
+        finance: list(val(3)),
+        activity: list(val(4)),
+        failedBase: !terms || results.some((r) => r.status === 'rejected')
+      }));
       setLoading(false);
-    })();
+    });
+    // the offerings (the slowest call) fill the "Needs your attention" card on their own
+    load.offerings.then((offerings) => {
+      if (cancelled) return;
+      setData((prev) => ({ ...prev, offerings, failedOffers: offerings === undefined }));
+      setOffersLoading(false);
+    });
+    Promise.all([load.terms, load.others, load.offerings]).then(() => {
+      if (!cancelled) setData((prev) => { writeCache(prev); return prev; });
+    });
     return () => {
       cancelled = true;
     };
   }, [attempt]);
 
-  const { term, terms, students, users, courses, finance, offerings, failed } = data || {};
+  const { term, terms, students, users, courses, finance, activity, offerings, failedBase, failedOffers } = data || {};
+  const failed = failedBase || failedOffers;
   // each conflict is reported on both offerings it involves, so count it once
   const conflicts = offerings ? [...new Set(offerings.flatMap((o) => (Array.isArray(o.conflicts) ? o.conflicts : [])))] : undefined;
   const drafts = offerings?.filter((o) => norm(o.publicationStatus || o.status) !== 'published');
   const payments = finance?.filter((r) => ['PAID', 'DEFERRED', 'REFUNDED', 'CANCELLED'].includes(r.settlementStatus));
-  const fit = useFitRows(listBox, [loading, data], 6);
+  const fit = useFitRows(listBox, [offersLoading, data], 6);
 
   // the first few items to act on: conflicts first, otherwise the draft offerings
   const showConflicts = (conflicts?.length || 0) > 0;
@@ -136,10 +176,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="ad-page cd2-page" aria-busy={loading}>
-      {failed && !loading && (
+      {failed && !loading && !offersLoading && (
         <div className="ad-error" role="alert">
           <span>Some information could not be loaded.</span>
-          <button type="button" className="ad-retry" onClick={() => setAttempt((k) => k + 1)}>
+          <button type="button" className="ad-retry" onClick={() => { setLoading(true); setOffersLoading(true); setAttempt((k) => k + 1); }}>
             Try again
           </button>
         </div>
@@ -153,7 +193,7 @@ export default function AdminDashboard() {
           <header className="cd2-panel__head cd2-panel__head--sub">
             <div>
               <h2 id="ad2-attn" className="cd2-panel__title">Needs your attention</h2>
-              {!loading && (
+              {!offersLoading && (
                 <p className="cd2-panel__sub">
                   {(conflicts?.length || 0) + (drafts?.length || 0) === 0
                     ? 'Every offering is published and nothing is double-booked'
@@ -162,10 +202,10 @@ export default function AdminDashboard() {
               )}
             </div>
           </header>
-          {loading ? skeleton : !offerings ? (
+          {offersLoading ? skeleton : !offerings ? (
             <p className="ad-empty">Could not load the offerings.</p>
           ) : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain" ref={listBox}>
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy" ref={listBox}>
               {/* plain rows, two per row, under a heading, so both cards line up row for row */}
               <h3 className="cd2-track__title">This term's offerings</h3>
               <ul className="cd2-zero">
@@ -213,44 +253,32 @@ export default function AdminDashboard() {
             </div>
           </header>
           {loading ? skeleton : (
-            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain">
-              {/* a fixed set of counts, two per row, in the same style as the other dashboards' term cards */}
+            <div className="cd2-scroll cd2-scroll--line cd2-scroll--plain cd2-scroll--airy cd2-scroll--roomy">
+              {/* only the counts the admin acts on; totals that add up from others, inactive items
+                  and the term dates (on the Academic Terms page) are left out */}
               <div className="cd2-track">
                 <h3 className="cd2-track__title">People</h3>
                 <ul className="cd2-zero">
-                  <Row to="/admin/students" label="Students" count={n(students)} />
-                  <Row to="/admin/users" label="Users" count={n(users)} />
-                  <Row to="/admin/students" label="Advising students" count={count(students, (x) => x.studentType === 'ADVISING')} />
-                  <Row to="/admin/students" label="Normal students" count={count(students, (x) => x.studentType === 'NORMAL')} />
-                  <Row to="/admin/students" label="Without an advisor" count={count(students, (x) => x.studentType === 'ADVISING' && (!x.advisor || x.advisor === 'Not Assigned'))} />
-                  <Row to="/admin/users" label="Inactive accounts" count={count(users, (u) => String(u.status || '').toUpperCase() === 'INACTIVE')} />
+                  {/* the student rows open the Students list already filtered to that type */}
+                  <Row to="/admin/students?studentType=ADVISING" label="Advising students" count={count(students, (x) => x.studentType === 'ADVISING')} />
+                  <Row to="/admin/students?studentType=NORMAL" label="Normal students" count={count(students, (x) => x.studentType === 'NORMAL')} />
                   <Row to="/admin/users" label="Advisors" count={count(users, (u) => String(u.role || '').toUpperCase() === 'ADVISOR')} />
-                  <Row to="/admin/users" label="Coordinators" count={count(users, (u) => String(u.role || '').toUpperCase() === 'COORDINATOR')} />
+                  <Row to="/admin/users" label="User accounts" count={n(users)} />
                 </ul>
               </div>
               <div className="cd2-track">
-                <h3 className="cd2-track__title">Catalog and terms</h3>
+                <h3 className="cd2-track__title">Activity history</h3>
+                <ul className="cd2-zero">
+                  <Row to="/admin/activity?action=PROCESSED" label="Schedules processed" count={count(activity, (a) => a.action === 'PROCESSED')} />
+                  <Row to="/admin/activity?action=REOPENED" label="Schedules reopened" count={count(activity, (a) => a.action === 'REOPENED')} />
+                </ul>
+              </div>
+              <div className="cd2-track">
+                <h3 className="cd2-track__title">Catalog and payments</h3>
                 <ul className="cd2-zero">
                   <Row to="/admin/courses" label="Courses" count={n(courses)} />
-                  <Row to="/admin/courses" label="Inactive courses" count={count(courses, (c) => String(c.status || '').toUpperCase() === 'INACTIVE')} />
-                  <Row to="/admin/terms" label="Academic terms" count={n(terms)} />
                   <Row to="/admin/offerings" label="Course offerings" count={n(offerings)} />
-                </ul>
-              </div>
-              {/* the term's dates; hidden on short screens so the card never scrolls */}
-              {term && (
-                <div className="cd2-track cd2-track--tall">
-                  <h3 className="cd2-track__title">Term dates</h3>
-                  <ul className="cd2-zero">
-                    <Row to="/admin/terms" label="Starts" value={shortDate(term.termStart)} />
-                    <Row to="/admin/terms" label="Ends" value={shortDate(term.termEnd)} />
-                  </ul>
-                </div>
-              )}
-              <div className="cd2-track">
-                <h3 className="cd2-track__title">Operations</h3>
-                <ul className="cd2-zero">
-                  <Row to="/admin/offerings" label="Published offerings" count={count(offerings, (o) => norm(o.publicationStatus || o.status) === 'published')} />
+                  <Row to="/admin/terms" label="Academic terms" count={n(terms)} />
                   <Row to="/admin/extra-hours-financials" label="Extra-hours payments" count={n(payments)} />
                 </ul>
               </div>

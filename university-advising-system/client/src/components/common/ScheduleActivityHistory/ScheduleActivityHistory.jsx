@@ -97,7 +97,11 @@ export default function ScheduleActivityHistory({ role }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [action, setAction] = useState('');
+  // A link can open the list already filtered: ?action=PROCESSED or ?action=REOPENED (used by the admin dashboard)
+  const [action, setAction] = useState(() => {
+    const fromLink = new URLSearchParams(window.location.search).get('action');
+    return fromLink === 'PROCESSED' || fromLink === 'REOPENED' ? fromLink : '';
+  });
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
