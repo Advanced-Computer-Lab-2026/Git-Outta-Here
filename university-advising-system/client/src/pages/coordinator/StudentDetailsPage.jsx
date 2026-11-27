@@ -11,6 +11,7 @@ import '../../components/schedule/adminSchedule.css';
 import '../administrator/adminStudentDetails.css';
 import './coordinatorStudentDetails.css';
 import { showGpa } from '../../utils/formatUtils';
+import InteractiveLoadingScreen from '../../components/common/LoadingScreen/InteractiveLoadingScreen';
 
 // Coordinator student details (Req. 6, 9, 14, 59). Same page as the administrator's: one account card with
 // tabs, then the schedule card. The Coordinator also assigns or reassigns the advisor (Req. 14), opens the
@@ -151,9 +152,10 @@ export default function StudentDetailsPage() {
 
   if (loading) {
     return (
-      <section className="acct-page">
-        <div className="acct-skeleton administrator-student-details-page__div-1" aria-busy="true"/>
-      </section>
+      // <section className="acct-page">
+      //   <div className="acct-skeleton administrator-student-details-page__div-1" aria-busy="true"/>
+      // </section>
+      <InteractiveLoadingScreen/>
     );
   }
 

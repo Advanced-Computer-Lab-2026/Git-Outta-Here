@@ -15,6 +15,7 @@ import ProcessedScheduleScreen from './ProcessedScheduleScreen';
 import SlotsScreen from './SlotsScreen';
 import useScheduleBuilder from './useScheduleBuilder';
 import './ScheduleBuilder.css';
+import InteractiveLoadingScreen from '../../../components/common/LoadingScreen/InteractiveLoadingScreen';
 
 // Placeholder in the shape of the course page (student line, credit-hours card, table rows) while the
 // first data of a student arrives.
@@ -72,12 +73,14 @@ function StudentBuilder({ studentId, userRole, deadline }) {
     setSearchParams({ studentId, page: 'slots' }, { replace: true });
   }, [loading, page, initialScreen, isProcessed, studentId, setSearchParams]);
 
-  if (loading && !screen) return <BuilderSkeleton />;
+  // if (loading && !screen) return <BuilderSkeleton />;
+  if (loading && !screen) return <InteractiveLoadingScreen />;
   if (loadError) return <Notice variant="error">{loadError}</Notice>;
   if (!screen) return null;
 
   // Slots waits for the status: a processed schedule has its own view.
-  if (screen === 'SLOTS' && loading) return <BuilderSkeleton />;
+  // if (screen === 'SLOTS' && loading) return <BuilderSkeleton />;
+  if (screen === 'SLOTS' && loading) return <InteractiveLoadingScreen />;
 
   // A processed schedule: the student's weekly-schedule page with Reopen (Reqs. 81, 82). After the advising
   // deadline it stays readable, without Reopen.
@@ -120,7 +123,8 @@ export default function ScheduleBuilder({ userRole = 'ADVISOR' }) {
     );
   }
   // Wait for the deadline so a closed builder never shows its pages first.
-  if (deadline.loading) return <BuilderSkeleton />;
+  // if (deadline.loading) return <BuilderSkeleton />;
+  if (deadline.loading) return <InteractiveLoadingScreen />;
   // key: a different student starts from a fresh hook state.
   return <StudentBuilder key={studentId} studentId={studentId} userRole={userRole} deadline={deadline} />;
 }

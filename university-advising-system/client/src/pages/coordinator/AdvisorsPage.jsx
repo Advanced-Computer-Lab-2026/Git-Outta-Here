@@ -12,6 +12,11 @@ import '../administrator/adminUsers.css';
 import './coordinatorPages.css';
 import { useSessionState } from '../../hooks/useSessionState';
 
+import RouteLoadingGate from '../../components/common/LoadingScreen/RouteLoadingGate';
+const gate = (element, wrapperClass = 'admin-users') => (
+  <RouteLoadingGate wrapperClass={wrapperClass}>{element}</RouteLoadingGate>
+);
+
 function getErrorMessage(error, fallback) {
   return error.response?.data?.message || error.message || fallback;
 }
@@ -247,7 +252,7 @@ export default function AdvisorsPage() {
 
   return (
     <CoordinatorLayout>
-      <div className="admin-users">
+      {gate(<div className="admin-users">
         <section className="admin-users__filters filter-bar" aria-label="Advisor filters">
           <div className="filter-bar__field filter-bar__field--grow">
             <label htmlFor="advisor-search">Search advisors</label>
@@ -315,7 +320,7 @@ export default function AdvisorsPage() {
             onRowClick={(row) => row.advisor && navigate(`/coordinator/advisors/${row.advisor._id}`)}
           />
         )}
-      </div>
+      </div>)}
 
       {advisorToRemove && (
         <ConfirmDialog
