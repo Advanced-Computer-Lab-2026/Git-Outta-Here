@@ -6,6 +6,7 @@ import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDra
 import '../../../pages/administrator/adminUsers.css';
 import './slotChangeRequests.css';
 import { useSessionState } from '../../../hooks/useSessionState';
+import InteractiveLoadingScreen from '../LoadingScreen/InteractiveLoadingScreen';
 
 const STATUSES = ['Pending', 'Approved', 'Rejected', 'Withdrawn'];
 
@@ -62,6 +63,7 @@ export default function SlotChangeRequestsPage({
   const location = useLocation();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showLoader, setShowLoader] = useState(true);
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -97,6 +99,7 @@ export default function SlotChangeRequestsPage({
   const load = useCallback(async (silent = false) => {
     if (!silent) {
       setLoading(true);
+      setShowLoader(true);
       setError(null);
     }
     try {
@@ -286,6 +289,18 @@ export default function SlotChangeRequestsPage({
     { key: 'status', title: 'Status', nowrap: true, render: (value) => <SlotChangeStatus status={value} /> },
   ];
 
+  if (showLoader) {
+    return (
+      <div className="slot-requests">
+        <InteractiveLoadingScreen
+          isReady={!loading}
+          onSkip={() => setShowLoader(false)}
+          label="Loading slot change requests…"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="slot-requests">
 
@@ -363,7 +378,7 @@ export default function SlotChangeRequestsPage({
           <button type="button" className="admin-users__action" onClick={() => setRefreshKey((key) => key + 1)}>Try Again</button>
         </div>
       ) : loading ? (
-        <div className="admin-users__loading">Loading slot change requests…</div>
+        <div className="admin-users__loading">Loading page…</div>
       ) : (
         <Table
           columns={columns}

@@ -18,6 +18,7 @@ import './extraHoursFinancials.css';
 import '../../../pages/administrator/adminUsers.css';
 import FilterDrawer, { FilterTrigger } from '../../common/FilterDrawer/FilterDrawer';
 import { useSessionState } from '../../../hooks/useSessionState';
+import InteractiveLoadingScreen from '../LoadingScreen/InteractiveLoadingScreen';
 
 // Decision-status dropdown options — same labels and order as the advisor page.
 const DECISION_STATUS_OPTIONS = [
@@ -131,6 +132,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const [advisors, setAdvisors] = useState([]);
   const [deadlineByTermId, setDeadlineByTermId] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
+  const [showLoader, setShowLoader] = useState(true);
   const [error, setError] = useState(null);
 
   // Saved filters are kept per page (route), so the same component used by several roles keeps them apart.
@@ -209,6 +211,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   const fetchRequests = async () => {
     try {
       setLoading(true);
+      setShowLoader(true);
       setError(null);
       const params = {};
       if (selectedAdvisor) params.advisorId = selectedAdvisor;
@@ -420,6 +423,18 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       decision === 'APPROVED' ? 'Approve' : 'Reject'
     );
   };
+
+  if (showLoader) {
+    return (
+      <div className="admin-users">
+        <InteractiveLoadingScreen
+          isReady={!loading}
+          onSkip={() => setShowLoader(false)}
+          label="Loading page…"
+        />
+      </div>
+    );
+  }
 
   // ==========================================
   // DETAILS PAGE VIEW MODE
@@ -717,7 +732,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           <button type="button" className="admin-users__action" onClick={fetchRequests}>Try Again</button>
         </div>
       ) : loading ? (
-        <div className="admin-users__loading">Loading extra credit hours requests…</div>
+        <div className="admin-users__loading">Loading page…</div>
       ) : (
         <Table
           columns={columns}

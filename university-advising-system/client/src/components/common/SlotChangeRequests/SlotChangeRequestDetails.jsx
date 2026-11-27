@@ -7,6 +7,7 @@ import { useToast } from '../../../context/ToastContext';
 import '../ProfileView/AccountProfileView.css';
 import './slotChangeRequestDetails.css';
 import './slotChangeRequestAccount.css';
+import InteractiveLoadingScreen from '../LoadingScreen/InteractiveLoadingScreen';
 
 const COMPONENT_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 const MAJOR_LABELS = { CS: 'CSEN', DMET: 'DMET' };
@@ -48,6 +49,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
   // The student's major and semester are not part of the request, so they are read from the student record.
   const [studentInfo, setStudentInfo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showLoader, setShowLoader] = useState(true);
   const [error, setError] = useState(null);
 
   const [selectedSlotId, setSelectedSlotId] = useState('');
@@ -57,6 +59,7 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
 
   const load = async () => {
     setLoading(true);
+    setShowLoader(true);
     setError(null);
     try {
       const data = await service.getSlotChangeRequestDetails(requestId);
@@ -101,6 +104,18 @@ export default function SlotChangeRequestDetails({ requestId, service, onDone, r
       setDeciding('');
     }
   };
+
+  if (showLoader) {
+    return (
+      <section className="acct-page">
+        <InteractiveLoadingScreen
+          isReady={!loading}
+          onSkip={() => setShowLoader(false)}
+          label="Loading page…"
+        />
+      </section>
+    );
+  }
 
   if (loading) {
     return (
