@@ -106,7 +106,7 @@ export default function AppShell({ config, children }) {
             <div className="app-topbar__actions">
               <button
                 type="button"
-                className="icon-btn"
+                className="app-topbar__game-btn"
                 onClick={() => (isMiniGame ? handleBack() : navigate(miniGamePath))}
                 aria-label={isMiniGame ? 'Exit mini-game' : 'Play mini-game'}
                 aria-pressed={isMiniGame}
