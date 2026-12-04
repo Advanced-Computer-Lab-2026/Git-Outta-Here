@@ -28,6 +28,7 @@ const emptyForm = {
   teachingEnd: '',
   advisingDeadline: '',
   scheduleSwapDeadline: '',
+  maxSummerCreditHours: '',
 };
 
 const dateFields = [
@@ -61,9 +62,19 @@ function normalizeTermName(value) {
 }
 
 function validateTerm(form) {
-  if (!normalizeTermName(form.name)) {
-    return 'Enter a term name as Winter, Spring, or Summer followed by a valid year (for example, Winter 2026).';
+ if (!normalizeTermName(form.name)) {
+  return 'Enter a term name as Winter, Spring, or Summer followed by a valid year (for example, Winter 2026).';
+}
+
+if (normalizeTermName(form.name).startsWith('Summer ')) {
+  if (
+    form.maxSummerCreditHours === '' ||
+    !Number.isInteger(Number(form.maxSummerCreditHours)) ||
+    Number(form.maxSummerCreditHours) <= 0
+  ) {
+    return 'Enter a positive whole number for the maximum Summer credit hours.';
   }
+}
   const missingField = dateFields.find(([field]) => !form[field]);
   if (missingField) return `Enter a value for ${missingField[1].toLowerCase()}.`;
 
@@ -107,6 +118,7 @@ function formFromTerm(term) {
     teachingEnd: toInputDate(term.teachingEnd),
     advisingDeadline: toInputDate(term.advisingDeadline),
     scheduleSwapDeadline: toInputDate(term.scheduleSwapDeadline),
+    maxSummerCreditHours: term.maxSummerCreditHours ?? '',
   };
 }
 
@@ -194,11 +206,15 @@ export default function TermsPage() {
 
     setSaving(true);
     setFormError('');
-    const submittedForm = {
-      ...formData,
-      name: normalizedName,
-      status: isTermActive({ ...formData, name: normalizedName }) ? 'ACTIVE' : 'INACTIVE',
-    };
+const submittedForm = {
+  ...formData,
+  name: normalizedName,
+  termType: normalizedName.startsWith('Summer ') ? 'SUMMER' : 'REGULAR',
+  maxSummerCreditHours: normalizedName.startsWith('Summer ')
+    ? Number(formData.maxSummerCreditHours)
+    : null,
+  status: isTermActive({ ...formData, name: normalizedName }) ? 'ACTIVE' : 'INACTIVE',
+};
     try {
       if (isCreatePage) {
         await termService.createTerm(submittedForm);

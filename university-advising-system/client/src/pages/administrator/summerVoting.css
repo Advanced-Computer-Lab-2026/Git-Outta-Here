@@ -1,0 +1,649 @@
+
+/* ================================
+   SUMMER VOTING PAGE
+================================ */
+
+.summer-voting-page {
+  --sv-ink: #1e1b13;
+  --sv-text: #171717;
+  --sv-muted: #7c7767;
+  --sv-olive: #6d5e0f;
+  --sv-olive-hover: #594d0c;
+  --sv-cream: #faf3e5;
+  --sv-highlight: #f4eddf;
+  --sv-border: #cdc6b4;
+  --sv-border-light: #e6dfcc;
+  --sv-surface: #ffffff;
+  --sv-page: #f7f6f1;
+
+  color: var(--sv-ink);
+  font-family: 'Inter Tight', sans-serif;
+}
+
+/* Form */
+
+.summer-voting-page .admin-terms__form-card {
+  padding: 24px 28px;
+  margin-bottom: 24px !important;
+  background: var(--sv-surface);
+  border: 1px solid var(--sv-border-light);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.summer-voting-page .admin-courses__form {
+  width: 100%;
+}
+
+.summer-voting-page .admin-courses__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.summer-voting-page .admin-courses__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summer-voting-page .term-form__label {
+  color: var(--sv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.summer-voting-page .admin-slot-modal__filter-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  box-sizing: border-box;
+  border: 1px solid var(--sv-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sv-ink);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.summer-voting-page .admin-slot-modal__filter-input:focus {
+  border-color: var(--sv-olive);
+  box-shadow: none;
+}
+
+.summer-voting-page .admin-slot-modal__filter-input:disabled {
+  background: var(--sv-page) !important;
+  color: var(--sv-muted);
+  cursor: not-allowed;
+}
+
+/* Course picker */
+
+.summer-voting__course-picker {
+  position: relative;
+  width: 100%;
+}
+
+.summer-voting__course-picker-trigger {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--sv-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sv-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.summer-voting__course-picker-trigger:hover,
+.summer-voting__course-picker-trigger.is-open {
+  border-color: var(--sv-olive);
+}
+
+.summer-voting__picker-arrow {
+  flex-shrink: 0;
+  color: var(--sv-muted);
+  font-size: 10px;
+}
+
+.summer-voting__course-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--sv-border);
+  border-radius: 6px;
+}
+
+.summer-voting__course-search {
+  padding: 9px;
+  border-bottom: 1px solid var(--sv-border-light);
+}
+
+.summer-voting__course-search input {
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--sv-border-light);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--sv-ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.summer-voting__course-search input:focus {
+  border-color: var(--sv-olive);
+}
+
+.summer-voting__course-options {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.summer-voting__course-option {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--sv-border-light);
+  background: #fff;
+  color: var(--sv-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.summer-voting__course-option:last-child {
+  border-bottom: 0;
+}
+
+.summer-voting__course-option:hover {
+  background: var(--sv-page);
+}
+
+.summer-voting__course-option.is-selected {
+  background: var(--sv-cream);
+  color: var(--sv-olive);
+}
+
+.summer-voting__course-selected-mark {
+  flex-shrink: 0;
+  color: var(--sv-olive);
+  font-weight: 700;
+}
+
+.summer-voting__no-courses {
+  padding: 16px;
+  color: var(--sv-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Secondary actions */
+
+.summer-voting__table-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sv-border);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--sv-olive);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.summer-voting__table-view-btn:hover:not(:disabled) {
+  background: var(--sv-cream);
+  border-color: var(--sv-olive);
+}
+
+.summer-voting__table-view-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Form errors and actions */
+
+.summer-voting-page .admin-courses__form-error {
+  margin-top: 14px;
+  padding: 9px 11px;
+  border: 1px solid #e7caca;
+  border-radius: 5px;
+  background: #fff8f7;
+  color: #a33d35;
+  font-size: 13px;
+}
+
+.summer-voting-page .admin-courses__modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.summer-voting-page .admin-courses__modal-actions .btn,
+.summer-voting__modal-footer .btn {
+  min-height: 38px;
+  padding: 8px 15px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* Primary and secondary buttons */
+
+.summer-voting-page .btn--accent {
+  border: 1px solid var(--sv-olive);
+  background: var(--sv-olive);
+  color: #fff;
+}
+
+.summer-voting-page .btn--accent:hover:not(:disabled) {
+  border-color: var(--sv-olive-hover);
+  background: var(--sv-olive-hover);
+}
+
+.summer-voting-page .btn--secondary {
+  border: 1px solid var(--sv-border);
+  background: #fff;
+  color: var(--sv-ink);
+}
+
+.summer-voting-page .btn--secondary:hover:not(:disabled) {
+  background: var(--sv-page);
+}
+
+/* Voting table */
+
+.summer-voting-page .admin-terms__table {
+  width: 100%;
+}
+
+.summer-voting-page .admin-terms__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.summer-voting-page .admin-terms__status > span {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.summer-voting-page .admin-terms__status.is-open {
+  color: #39734c;
+}
+
+.summer-voting-page .admin-terms__status.is-closed {
+  color: #a33d35;
+}
+
+.summer-voting-page .admin-terms__status.is-scheduled {
+  color: var(--sv-muted);
+}
+
+.summer-voting-page .admin-terms__row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summer-voting-page .icon-btn {
+  width: 31px;
+  height: 31px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sv-border-light);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--sv-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.summer-voting-page .icon-btn:hover:not(:disabled) {
+  background: var(--sv-page);
+  color: var(--sv-ink);
+}
+
+.summer-voting-page .icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Loading and notices */
+
+.summer-voting-page .admin-terms__loading {
+  padding: 20px;
+  color: var(--sv-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.summer-voting-page .admin-terms__notice {
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.summer-voting-page .admin-terms__notice.is-error {
+  border: 1px solid #e7caca;
+  background: #fff8f7;
+  color: #a33d35;
+}
+
+/* Modals */
+
+.summer-voting__modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(30, 27, 19, 0.38);
+}
+
+.summer-voting__modal {
+  width: 100%;
+  max-width: 470px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--sv-border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.summer-voting__modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 19px 13px;
+  border-bottom: 1px solid var(--sv-border-light);
+}
+
+.summer-voting__modal-header h3 {
+  margin: 0;
+  color: var(--sv-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.summer-voting__modal-header p {
+  margin: 4px 0 0;
+  color: var(--sv-muted);
+  font-size: 12px;
+}
+
+.summer-voting__modal-close {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--sv-muted);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.summer-voting__modal-close:hover:not(:disabled) {
+  background: var(--sv-page);
+  color: var(--sv-ink);
+}
+
+.summer-voting__modal-content {
+  padding: 6px 19px;
+  overflow-y: auto;
+}
+
+.summer-voting__modal-course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sv-border-light);
+}
+
+.summer-voting__modal-course:last-child {
+  border-bottom: 0;
+}
+
+.summer-voting__modal-course div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.summer-voting__modal-course strong {
+  color: var(--sv-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.summer-voting__modal-course span {
+  color: var(--sv-muted);
+  font-size: 12px;
+}
+
+.summer-voting__modal-course button {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  border: 1px solid #e7caca;
+  border-radius: 5px;
+  background: #fff;
+  color: #a33d35;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.summer-voting__modal-course button:hover {
+  background: #fff8f7;
+}
+
+.summer-voting__modal-empty {
+  padding: 20px 10px;
+  text-align: center;
+}
+
+.summer-voting__modal-empty p {
+  margin: 0 0 5px;
+  color: var(--sv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.summer-voting__modal-empty span {
+  color: var(--sv-muted);
+  font-size: 12px;
+}
+
+.summer-voting__modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 19px 15px;
+  border-top: 1px solid var(--sv-border-light);
+}
+
+/* Edit voting modal */
+
+.summer-voting__edit-modal {
+  max-width: 450px;
+}
+
+.summer-voting__edit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 15px;
+  padding: 16px 19px;
+}
+
+.summer-voting__edit-fields .admin-courses__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summer-voting__edit-fields .admin-courses__field:last-child {
+  grid-column: 1 / -1;
+}
+
+.summer-voting__edit-fields label {
+  color: var(--sv-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summer-voting__edit-fields input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--sv-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sv-ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.summer-voting__edit-fields input:focus {
+  border-color: var(--sv-olive);
+  box-shadow: none;
+}
+
+.summer-voting__edit-modal .summer-voting__modal-footer {
+  justify-content: flex-end;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+  .summer-voting-page .admin-terms__form-card {
+    padding: 18px;
+  }
+
+  .summer-voting-page .admin-courses__form-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .summer-voting__edit-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .summer-voting__edit-fields .admin-courses__field:last-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .summer-voting-page .admin-courses__modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .summer-voting-page .admin-courses__modal-actions .btn {
+    flex: 1;
+  }
+
+  .summer-voting__modal-overlay {
+    padding: 10px;
+  }
+
+  .summer-voting__modal {
+    max-height: 88vh;
+  }
+
+  .summer-voting__modal-header {
+    padding: 14px;
+  }
+
+  .summer-voting__modal-content {
+    padding: 6px 14px;
+  }
+
+  .summer-voting__modal-footer {
+    padding: 11px 14px 13px;
+  }
+
+  .summer-voting__edit-fields {
+    padding: 14px;
+  }
+}
+.summer-voting-page .admin-courses__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summer-voting-page .admin-courses__form-error {
+  margin-top: 0;
+}
+
+.summer-voting-page .admin-courses__modal-actions {
+  margin-top: 0;
+}
