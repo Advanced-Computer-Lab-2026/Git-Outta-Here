@@ -88,6 +88,9 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/preferences', preferenceRoutes); // Req 57
 app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
+
+
+app.use('/api/summer', require('./routes/summerRoutes'));
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
 
@@ -111,6 +114,12 @@ if (config.NODE_ENV !== 'test') {
   swapExpiryService.startExpirationScheduler();
   // Reqs. 16, 17 — pending mandatory-course removal requests expire at the advising deadline.
   removalRequestExpiryService.startExpirationScheduler();
+    removalRequestExpiryService.startExpirationScheduler();
+
+  // 👇 ADD YOUR SUMMER SEAT-RELEASE CRON HERE
+  require('./controllers/summerCronSetup')();
+  // 👆 END ADD
+
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

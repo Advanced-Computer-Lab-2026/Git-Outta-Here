@@ -14,6 +14,24 @@ async function termNameExists(name, excludedId) {
   if (excludedId) query._id = { $ne: excludedId };
   return AcademicTerm.exists(query);
 }
+function getTermType(name) {
+  return typeof name === 'string' && /^Summer\s+\d{4}$/i.test(name.trim())
+    ? 'SUMMER'
+    : 'REGULAR';
+}
+function validateSummerCreditHours(value) {
+  if (
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    !Number.isInteger(Number(value)) ||
+    Number(value) <= 0
+  ) {
+    return 'Summer credit-hour limit must be a positive whole number';
+  }
+
+  return null;
+}
 
 // Req. 16, 17 — dates must be in a sensible order and the deadlines must fall inside the term.
 function validateTermDates(t) {
@@ -103,7 +121,29 @@ exports.create = async (req, res, next) => {
     }
     const dateError = validateTermDates(req.body);
     if (dateError) return errorResponse(res, dateError, 400);
-    const newTerm = await AcademicTerm.create(req.body);
+ const termType = getTermType(req.body.name);
+
+let maxSummerCreditHours = null;
+
+if (termType === 'SUMMER') {
+  const creditLimitError = validateSummerCreditHours(
+    req.body.maxSummerCreditHours
+  );
+
+  if (creditLimitError) {
+    return errorResponse(res, creditLimitError, 400);
+  }
+
+  maxSummerCreditHours = Number(req.body.maxSummerCreditHours);
+}
+
+const termData = {
+  ...req.body,
+  termType,
+  maxSummerCreditHours,
+};
+
+const newTerm = await AcademicTerm.create(termData);
     return successResponse(res, newTerm, 'Academic term created successfully', 201);
   } catch (err) {
     if (isDuplicateKeyError(err)) {
@@ -124,11 +164,38 @@ exports.update = async (req, res, next) => {
     if (!current) return errorResponse(res, 'Academic term not found', 404);
     const dateError = validateTermDates({ ...current, ...req.body });
     if (dateError) return errorResponse(res, dateError, 400);
-    const updatedTerm = await AcademicTerm.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    );
+ const termType = getTermType(req.body.name || current.name);
+
+let maxSummerCreditHours = null;
+
+if (termType === 'SUMMER') {
+  const submittedLimit = Object.prototype.hasOwnProperty.call(
+    req.body,
+    'maxSummerCreditHours'
+  )
+    ? req.body.maxSummerCreditHours
+    : current.maxSummerCreditHours;
+
+  const creditLimitError = validateSummerCreditHours(submittedLimit);
+
+  if (creditLimitError) {
+    return errorResponse(res, creditLimitError, 400);
+  }
+
+  maxSummerCreditHours = Number(submittedLimit);
+}
+
+const termData = {
+  ...req.body,
+  termType,
+  maxSummerCreditHours,
+};
+
+const updatedTerm = await AcademicTerm.findByIdAndUpdate(
+  req.params.id,
+  termData,
+  { new: true, runValidators: true }
+);
 
     if (!updatedTerm) 
       return errorResponse(res, 'Academic term not found', 404);

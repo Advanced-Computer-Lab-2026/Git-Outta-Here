@@ -31,6 +31,18 @@ const AcademicTermSchema = new mongoose.Schema({
   termStart: { type: Date, required: true },
   termEnd: { type: Date, required: true },
 
+  // Req. 129 — Summer term support
+termType: {
+  type: String,
+  enum: ['REGULAR', 'SUMMER'],
+  default: 'REGULAR',
+  required: true,
+},
+maxSummerCreditHours: {
+  type: Number,
+  default: null,
+  // Only set when termType === 'SUMMER'. Enforced by controller.
+},
   // Teaching Dates
   teachingStart: { type: Date, required: true },
   teachingEnd: { type: Date, required: true },

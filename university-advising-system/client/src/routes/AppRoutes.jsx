@@ -37,6 +37,8 @@ import StudentRequestSwap from '../pages/student/StudentRequestSwap';
 import StudentSwapRequestSchedule from '../pages/student/StudentSwapRequestSchedule';
 import StudentRegisteredCourses from '../pages/student/StudentRegisteredCourses';
 import StudentRegisteredCourseSlots from '../pages/student/StudentRegisteredCourseSlots';
+import StudentSummerVoting from '../pages/student/StudentSummerVoting';
+import StudentSummerRegistration from '../pages/student/StudentSummerRegistration';
 
 // Advisor Pages
 import AdvisorDashboard from '../pages/advisor/AdvisorDashboard';
@@ -79,6 +81,7 @@ import CoordinatorExtraHoursFinancial from '../pages/coordinator/ExtraHoursFinan
 import CoordinatorExitExamRequestsPage from '../pages/coordinator/ExitExamRequestsPage';
 import CoordinatorExitExamRequestDetailsPage from '../pages/coordinator/ExitExamRequestDetailsPage';
 import CoordinatorExtraHoursPage from '../pages/coordinator/CoordinatorExtraHoursPage';
+import SummerFinalizePage from '../pages/coordinator/SummerFinalizePage';
 
 // Administrator Pages
 import AdminDashboard from '../pages/administrator/AdminDashboard';
@@ -96,6 +99,8 @@ import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
 import ActivityLog from '../pages/administrator/activityLog';
 import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
+import SummerVotingPage from '../pages/administrator/SummerVotingPage';
+
 
 const gate = (element, wrapperClass = 'admin-users') => (
   <RouteLoadingGate wrapperClass={wrapperClass}>{element}</RouteLoadingGate>
@@ -147,6 +152,8 @@ export default function AppRoutes() {
           <Route path="/student/wallet" element={<Navigate to="/student/transactions" replace />} />
           <Route path="/student/wallet/history" element={<Navigate to="/student/transactions?tab=transactions" replace />} />
           <Route path="/student/extra-hours" element={<StudentLayout>{gate(<StudentFinancialHub mode="extra-hours" />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/summer-voting" element={<StudentLayout>{gate(<StudentSummerVoting />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/summer-courses" element={<StudentLayout>{gate(<StudentSummerRegistration />, 'acct-page')}</StudentLayout>} />
         </Route>
 
         {/* Advisor Routes */}
@@ -204,6 +211,7 @@ export default function AppRoutes() {
           <Route path="/coordinator/requests/exit-exams" element={<CoordinatorLayout>{gate(<CoordinatorExitExamRequestsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/requests/exit-exams/:requestId" element={<CoordinatorLayout>{gate(<CoordinatorExitExamRequestDetailsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/mini-game" element={<CoordinatorLayout><MiniGamePage /></CoordinatorLayout>} />
+          <Route path="/coordinator/summer-finalize" element={<CoordinatorLayout>{gate(<SummerFinalizePage />)}</CoordinatorLayout>} />
         </Route>
 
         {/* Administrator Routes */}
@@ -234,6 +242,7 @@ export default function AppRoutes() {
           <Route path="/admin/activity" element={<AdminLayout>{gate(<ActivityLog />)}</AdminLayout>} />
           <Route path="/admin/extra-hours-financials" element={<AdminLayout>{gate(<AdminExtraHoursFinancial />)}</AdminLayout>} />
           <Route path="/admin/mini-game" element={<AdminLayout><MiniGamePage /></AdminLayout>} />
+          <Route path="/admin/summer-voting" element={<AdminLayout>{gate(<SummerVotingPage />)}</AdminLayout>} />
         </Route>
       </Route>
 

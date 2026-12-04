@@ -193,6 +193,7 @@ export default function TermForm({
   const form = termData;
   const { season, year } = parseSeasonAndYear(form.name);
   const name = `${season} ${year}`;
+  const isSummer = season === 'Summer';
   const suggested = useMemo(() => suggestTermDates(name), [name]);
   const bounds = stepBounds(form);
 
@@ -342,18 +343,41 @@ export default function TermForm({
         </button>
       </section>
 
-      <section className="term-form__groups" aria-label="Term dates">
-        {[
-          ['Term', ['termStart', 'termEnd']],
-          ['Teaching', ['teachingStart', 'teachingEnd']],
-          ['Deadlines', ['scheduleSwapDeadline', 'advisingDeadline']],
-        ].map(([title, keys]) => (
-          <div key={title} className="term-form__group">
-            <h4 className="term-form__group-title">{title}</h4>
-            {keys.map(stepper)}
-          </div>
-        ))}
-      </section>
+    <section className="term-form__groups" aria-label="Term dates">
+  {[
+    ['Term', ['termStart', 'termEnd']],
+    ['Teaching', ['teachingStart', 'teachingEnd']],
+    ['Deadlines', ['scheduleSwapDeadline', 'advisingDeadline']],
+  ].map(([title, keys]) => (
+    <div key={title} className="term-form__group">
+      <h4 className="term-form__group-title">{title}</h4>
+      {keys.map(stepper)}
+    </div>
+  ))}
+</section>
+
+{isSummer && (
+  <div className="term-form__summer-limit">
+    <label htmlFor="maxSummerCreditHours" className="term-form__label">
+      Maximum Summer Credit Hours
+    </label>
+
+    <input
+      id="maxSummerCreditHours"
+      type="number"
+      min="1"
+      step="1"
+      value={form.maxSummerCreditHours ?? ''}
+      onChange={(e) => onChangeField('maxSummerCreditHours', e.target.value)}
+      placeholder="e.g. 9"
+      disabled={saving}
+    />
+
+    <span className="term-form__summer-hint">
+      Maximum total credit hours a student can register for during this Summer term.
+    </span>
+  </div>
+)}
 
       <p className="term-form__hint">
         Press Shift to move all dates by a day, or hold Shift to move them by a week.
