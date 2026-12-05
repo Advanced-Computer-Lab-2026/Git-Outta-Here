@@ -5,10 +5,12 @@ import { NotificationProvider } from './context/NotificationContext';
 import { ToastProvider } from './context/ToastContext';
 import { LoadingProvider } from './context/LoadingContext';
 import AppRoutes from './routes/AppRoutes';
+import CatCursor from './components/CatCursor';
 
 export default function App() {
   return (
     <Router>
+       <CatCursor /> 
       <AuthProvider>
         <NotificationProvider>
           <ToastProvider>

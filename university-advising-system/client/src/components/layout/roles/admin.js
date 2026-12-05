@@ -22,6 +22,7 @@ const navigationGroups = [
       { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
       { to: '/admin/courses', label: 'Course Catalog' },
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
+      { to: '/admin/summer-voting', label: 'Summer Voting' },
     ],
   },
   {
@@ -86,6 +87,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/admin/activity') return 'Activity History';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname.startsWith('/admin/students/')) return 'Student Details';
+  if (pathname === '/admin/summer-voting') return 'Summer Voting';
   return 'Administrator Portal';
 }
 

@@ -1,8 +1,10 @@
+
 // Requirements: 22–27 — course offerings
+// Summer additions: Requirements 132–133
 
 const mongoose = require('mongoose');
 
-const PUBLICATION_STATUSES = ['draft', 'published'];
+const PUBLICATION_STATUSES = ['draft', 'published', 'cancelled'];
 
 const eligibleGroupSchema = new mongoose.Schema(
   {
@@ -14,18 +16,65 @@ const eligibleGroupSchema = new mongoose.Schema(
 
 const courseOfferingSchema = new mongoose.Schema(
   {
-    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
-    term: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', required: true, index: true },
+    course: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+      required: true,
+    },
+    term: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'AcademicTerm',
+      required: true,
+      index: true,
+    },
+     votingRound: { 
+      type: mongoose.Schema.Types.ObjectId, 
+      ref: 'VotingRound', 
+      index: true 
+    },
     instructors: {
       type: [{ type: String, trim: true }],
       validate: [(v) => v.length > 0, 'At least one instructor is required.'],
     },
     eligibleGroups: {
       type: [eligibleGroupSchema],
-      validate: [(v) => v.length > 0, 'At least one eligible major/semester group is required.'],
+      validate: [
+        (v) => v.length > 0,
+        'At least one eligible major/semester group is required.',
+      ],
     },
-    publicationStatus: { type: String, enum: PUBLICATION_STATUSES, default: 'draft' },
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    publicationStatus: {
+      type: String,
+      enum: PUBLICATION_STATUSES,
+      default: 'draft',
+    },
+    evaluationStatus: {
+  type: String,
+  enum: ['pending', 'completed'],
+  default: 'pending',
+},
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+
+    // Summer requirements 132–133
+    minEnrollment: {
+      type: Number,
+      min: 1,
+      validate: {
+        validator: Number.isInteger,
+        message: 'Minimum enrollment must be a whole number.',
+      },
+    },
+    price: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    registrationDeadline: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );
