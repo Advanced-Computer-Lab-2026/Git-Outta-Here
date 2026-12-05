@@ -96,6 +96,8 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 
 - **Office hours and meetings** (Req. 149-155): the pages and their sidebar entries are described in [office_hours.md](office_hours.md). Notifications of type `MEETING` open `/<role>/office-hours?tab=meetings`.
 
+- **`TimePicker`** (`components/common/TimePicker/`): replaces the browser's time input, whose list cannot follow the colour scheme. Value `'HH:mm'`; the popup has hour, minute and AM / PM columns with the date picker's trigger and popup styles (`styles/components/date-picker.css`, `time-picker.css`). Used by the office hour dialog and the Summer term form (without Clear).
+
 ## 5. Utils
 
 - **`utils/dateUtils.js`**: formatting for academic terms and timestamps.

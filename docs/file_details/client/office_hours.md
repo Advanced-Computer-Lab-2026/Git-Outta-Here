@@ -20,7 +20,7 @@
 ## Components (`components/meetings/`)
 | File | What it does |
 | :--- | :--- |
-| `AvailabilityTab.jsx` | My upcoming times in the shared table; publish and edit in a dialog (date, start, end, mode, location, weekly repeat); edit and withdraw icons in the Actions column. |
+| `AvailabilityTab.jsx` | My upcoming times in the shared table; publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, mode, location, weekly repeat); edit and withdraw icons in the Actions column. |
 | `BookingTab.jsx` | Open times; the booking dialog asks for the mode and a reason. |
 | `MeetingsTab.jsx` | Search, the filter drawer (When, Status, Mode), filter tags, rows that open a meeting. |
 | `FollowUpsTab.jsx` | The student's follow-up actions, open ones first. |

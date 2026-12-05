@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import DatePicker from '../common/DatePicker/DatePicker';
+import TimePicker from '../common/TimePicker/TimePicker';
 import StatusText from '../common/StatusText/StatusText';
 import { PenIcon, TrashIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
@@ -78,14 +79,14 @@ function SlotDialog({ slot, connected, onClose, onSaved }) {
           <DatePicker id="office-slot-date" value={form.date} onChange={(value) => set('date', value)} min={formParts(Date.now()).date} />
         </div>
         <div className="meetings-form__row">
-          <label className="meetings-field">
-            Start time
-            <input type="time" value={form.startTime} onChange={(event) => set('startTime', event.target.value)} />
-          </label>
-          <label className="meetings-field">
-            End time (1 hour at most)
-            <input type="time" value={form.endTime} onChange={(event) => set('endTime', event.target.value)} />
-          </label>
+          <div className="meetings-field">
+            <label htmlFor="office-slot-start">Start time</label>
+            <TimePicker id="office-slot-start" value={form.startTime} onChange={(value) => set('startTime', value)} />
+          </div>
+          <div className="meetings-field">
+            <label htmlFor="office-slot-end">End time (1 hour at most)</label>
+            <TimePicker id="office-slot-end" value={form.endTime} onChange={(value) => set('endTime', value)} />
+          </div>
         </div>
         <div className="confirm-dialog__group" role="radiogroup" aria-label="Mode">
           <span className="confirm-dialog__label">Mode</span>

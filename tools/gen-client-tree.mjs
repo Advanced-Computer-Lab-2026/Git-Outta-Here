@@ -36,6 +36,7 @@ const DIR = {
   'src/components/common/MiniGame': 'Mini-game page opened from the top bar',
   'src/components/common/StatusText': 'Status shown as coloured text with a dot',
   'src/components/meetings': 'Office hours and meetings (Req. 149-155)',
+  'src/components/common/TimePicker': 'The time picker, in the colour scheme',
   'src/pages/student/wallet': 'Student awaiting payments, transactions and receipts pages',
   'public': 'Static assets available to the browser',
   'src': 'Frontend source code',
@@ -76,6 +77,7 @@ const DIR = {
   'src/components/common/Toast': 'Toast notification display',
 };
 const FILE = {
+  'src/components/common/TimePicker/TimePicker.jsx': 'Hour, minute and AM / PM picker used instead of the browser time input',
   'src/components/CatCursor.jsx': 'Cat animation shown at the pointer when the page address changes (mounted in App.jsx)',
   'src/components/administrator/SummerPublishDialog.jsx': 'Confirmation asking for the minimum enrolment when a Summer offering is published (Req. 133)',
   'src/components/administrator/SummerSettingsCard.jsx': 'Voting and registration card of the Summer term form (Req. 129)',

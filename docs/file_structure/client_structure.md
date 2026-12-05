@@ -145,6 +145,8 @@ university-advising-system/client/
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
 │   │   │   │   └── Table.jsx                       # Standardized data table component
+│   │   │   ├── TimePicker/                         # The time picker, in the colour scheme
+│   │   │   │   └── TimePicker.jsx                  # Hour, minute and AM / PM picker used instead of the browser time input
 │   │   │   ├── Toast/                              # Toast notification display
 │   │   │   │   ├── MessageSlot.jsx                 # Slot at the top of the page content (rendered by AppShell)
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
@@ -383,7 +385,8 @@ university-advising-system/client/
 │   │   │   ├── select-filter.css                   # Labelled dropdown used by Filter
 │   │   │   ├── status-text.css                     # Styles: status-text
 │   │   │   ├── switch.css                          # Two-state switch (published / draft, active / inactive)
-│   │   │   └── table.css                           # Data table look and the card variant
+│   │   │   ├── table.css                           # Data table look and the card variant
+│   │   │   └── time-picker.css                     # Styles: time-picker
 │   │   ├── layout/                                 # Shared layout styles (app shell)
 │   │   │   └── app-shell.css                       # App shell: sidebar, navigation, top bar and page content area
 │   │   ├── legacy-aliases.css                      # Maps the old --admin-* variables onto the tokens (delete once no stylesheet uses them)
