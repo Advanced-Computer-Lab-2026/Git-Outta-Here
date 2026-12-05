@@ -25,6 +25,7 @@ const navigationGroups = [
       { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
+       { to: '/coordinator/summer-finalize', label: 'Summer Finalization' },
     ],
   },
   {
@@ -83,6 +84,7 @@ function getPageTitle(pathname, search = '') {
   if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
   if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
+  if (pathname === '/coordinator/summer-finalize') return 'Summer Finalization';
   return 'Coordinator Portal';
 }
 

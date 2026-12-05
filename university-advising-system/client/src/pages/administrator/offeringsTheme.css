@@ -1,814 +1,814 @@
-/*
- * Course offerings (list, details, create / edit, duplicate dialog): theme layer.
- * White canvas, #cdc6b4 outlines, 8px cards, 12px dialogs, no shadows. The shared filter bar, tags, table,
- * icon buttons, switch and confirm dialog carry most of the look; this file only adds layout and the
- * overrides for the older adminOfferings.css rules these pages still read.
- */
-
-/* ── List ── */
-
-.offerings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: #1e1b13;
-  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.offering-state {
-  padding: 16px 24px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #7c7767;
-  font-size: 14px;
-  text-align: center;
-}
-
-.offering-state p {
-  margin: 0;
-}
-
-.offering-state.is-error {
-  border-color: #ba1a1a;
-  background: #ffdad6;
-  color: #93000a;
-  font-weight: 550;
-  text-align: left;
-}
-
-.offering-state__action {
-  min-height: 40px;
-  margin-top: 16px;
-  padding: 0 20px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-
-.offering-state__actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-/* Status: coloured text with a dot, no pills. */
-.offering-status {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.offering-status > span {
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.offering-status.is-published { color: var(--color-status-active); }
-.offering-status.is-draft { color: #7c7767; }
-.offering-status.is-conflict { color: #93000a; }
-
-/* Row actions: left-aligned in the Actions column. */
-.offering-row-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-/* Dialog and form buttons: 40px, 6px radius (cancel outlined in black, primary in olive like Apply Filters). */
-.offering-btn {
-  min-height: 40px;
-  padding: 0 20px;
-  border: 1px solid #171717;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.offering-btn--cancel:hover:not(:disabled) {
-  background: #faf3e5;
-}
-
-.offering-btn--primary {
-  border-color: #6d5e0f;
-  background: #6d5e0f;
-  color: #ffffff;
-}
-
-.offering-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.offering-btn:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-}
-
-/* ── Details ── */
-
-.offering-details__identity {
-  flex: 1 1 auto;
-}
-
-.offering-details__name-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.offering-details__name-row .acct-identity__name {
-  min-width: 0;
-}
-
-.offering-details__tools {
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 8px;
-}
-
-.offering-details__tools .offering-status {
-  margin-right: 8px;
-  font-size: 15px;
-}
-
-.offering-details__line {
-  display: block;
-}
-
-.offering-slots-card {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 24px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  background: #ffffff;
-}
-
-.offering-slots-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  margin-bottom: 16px;
-}
-
-.offering-slots-card__copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.offering-slots-card__title {
-  margin: 0;
-  color: #1e1b13;
-  font-size: 18px;
-  font-weight: 650;
-}
-
-.offering-slots-card__note {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.offering-slots-card__note.is-done { color: var(--color-status-active); }
-.offering-slots-card__note.is-missing { color: #6d5e0f; }
-
-/* Conflicts: a flat list, danger text, no tinted boxes. */
-.offering-conflicts {
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-
-.offering-conflicts li {
-  padding: 4px 0;
-  color: #4b4739;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.offering-conflicts strong {
-  color: #93000a;
-}
-
-/* Groups stepper: the same control as the Year stepper on the academic term form
-   (140px wide, 40px tall, 8px radius, 40px - and + buttons split by thin dividers). */
-.offering-slots-card .admin-offering-groups__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.offering-slots-card .admin-offering-groups__label {
-  margin: 0;
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.offering-slots-card .admin-offering-groups__stepper {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  width: 140px;
-  height: 40px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  background: #ffffff;
-  overflow: hidden;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-btn {
-  flex: 0 0 40px;
-  align-self: stretch;
-  width: 40px;
-  height: auto; /* fill the whole box height so the tint and the divider reach both edges */
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #7c7767;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-btn:first-child {
-  border-right: 1px solid #e6dfcc;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-btn:last-child {
-  border-left: 1px solid #e6dfcc;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-btn:hover:not(:disabled) {
-  background: #faf3e5;
-  color: #1e1b13;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-btn:disabled {
-  color: #cdc6b4;
-  cursor: not-allowed;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-input {
-  flex: 1;
-  align-self: stretch;
-  height: auto;
-  min-width: 0;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.offering-slots-card .admin-offering-groups__stepper-input:focus {
-  outline: 2px solid #6d5e0f;
-  outline-offset: -2px;
-  border-radius: 4px;
-}
-
-/* Timetable: the same outline and header band as the other tables. */
-.offering-slots-card .admin-slot-schedule {
-  border-color: #cdc6b4;
-  border-radius: 8px;
-}
-
-.offering-slots-card .admin-slot-schedule__corner-header,
-.offering-slots-card .admin-slot-schedule__col-header,
-.offering-slots-card .admin-slot-schedule__row-header {
-  border-color: #e6dfcc;
-  color: #7c7767;
-}
-
-.offering-slots-card .admin-slot-schedule__cell {
-  border-color: #e6dfcc;
-}
-
-.offering-slots-card .admin-slot-schedule__card-title {
-  color: #1e1b13;
-}
-
-.offering-slots-card .admin-slot-schedule__meta,
-.offering-slots-card .admin-slot-schedule__value {
-  color: #7c7767;
-}
-
-/* ── Dialogs built on the shared Modal (duplicate, slot, offering form) ── */
-
-.admin-offerings__duplicate-modal,
-.admin-offerings__slot-modal,
-.admin-offerings__guard-modal {
-  background: rgba(30, 27, 19, 0.4) !important;
-}
-
-.admin-offerings__duplicate-modal .modal-dialog,
-.admin-offerings__slot-modal .modal-dialog {
-  border: 1px solid #cdc6b4 !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-.admin-offerings__duplicate-modal .modal-header,
-.admin-offerings__slot-modal .modal-header {
-  border-bottom: 1px solid #e6dfcc !important;
-}
-
-.admin-offerings__duplicate-modal .modal-header h3,
-.admin-offerings__slot-modal .modal-header h3 {
-  color: #1e1b13;
-  font-size: 20px;
-  font-weight: 650;
-}
-
-/* Close X: same as the X in the filter side panel. */
-.admin-offerings__duplicate-modal .modal-header button,
-.admin-offerings__slot-modal .modal-header button {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px !important;
-  background: none;
-  color: #4b4739;
-  font-size: 22px !important;
-  line-height: 1;
-}
-
-.admin-offerings__duplicate-modal .modal-header button:hover,
-.admin-offerings__slot-modal .modal-header button:hover {
-  background: #faf3e5 !important;
-  color: #1e1b13;
-}
-
-/* Duplicate dialog contents */
-.offering-dup-form select,
-.admin-offerings__duplicate-modal .admin-offerings__filter-field select {
-  box-sizing: border-box;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__filter-field label {
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-desc {
-  color: #4b4739;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__error {
-  padding: 12px 16px;
-  border: 1px solid #ba1a1a;
-  border-radius: 8px;
-  background: #ffdad6;
-  color: #93000a;
-  box-shadow: none;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-section h4 {
-  color: #7c7767;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-title.is-danger {
-  color: #93000a;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-table {
-  border-color: #cdc6b4;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-row {
-  border-bottom-color: #e6dfcc;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-code {
-  color: #1e1b13;
-  font-family: inherit;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-name {
-  color: #7c7767;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-conflict-item {
-  border-left-color: #93000a;
-  background: #ffffff;
-  border: 1px solid #cdc6b4;
-  border-left: 3px solid #93000a;
-}
-
-.admin-offerings__duplicate-modal .admin-offerings__dup-conflict-badge {
-  color: #93000a;
-}
-
-/* ── Create / edit offering form (page presentation) ── */
-
-.offerings-list .admin-courses__create-page-card {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 24px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: none;
-}
-
-.offerings-list .admin-courses__field {
-  gap: 4px;
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.offerings-list .admin-courses__field input,
-.offerings-list .admin-courses__field select {
-  box-sizing: border-box;
-  height: 40px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font-size: 14px;
-}
-
-.offerings-list .admin-courses__field input:disabled {
-  background: #f7f6f1;
-  color: #4b4739;
-}
-
-.offerings-list .admin-courses__field input:focus,
-.offerings-list .admin-courses__field select:focus {
-  border-color: #6d5e0f;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
-}
-
-.offerings-list .offering-form-modal__span-1 {
-  color: #93000a;
-}
-
-.offerings-list .admin-courses__section-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-
-.offerings-list .admin-courses__section-header h3 {
-  margin: 0;
-  color: #1e1b13;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.offerings-list .admin-courses__section-hint,
-.offerings-list .admin-courses__prereq-counter-text {
-  color: #7c7767;
-  font-size: 13px;
-}
-
-.offerings-list .admin-courses__prerequisite-search {
-  box-sizing: border-box;
-  width: 100%;
-  height: 40px;
-  margin-bottom: 0;
-  padding: 0 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-}
-
-.offerings-list .admin-courses__prerequisite-search:focus {
-  border-color: #6d5e0f;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
-}
-
-/* Instructors: three options per row (names are two words, so they fit). */
-.offerings-list .admin-courses__prereq-table {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 12px;
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.offerings-list .admin-courses__prereq-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.offerings-list .admin-courses__prereq-row:hover {
-  background: #faf3e5;
-}
-
-.offerings-list .admin-courses__prereq-row.is-selected {
-  border-color: #6d5e0f;
-  background: #f4eddf;
-}
-
-.offerings-list .admin-courses__prereq-row input {
-  accent-color: #6d5e0f;
-}
-
-.offerings-list .admin-courses__prereq-empty {
-  grid-column: 1 / -1;
-  color: #7c7767;
-  font-size: 14px;
-}
-
-.offerings-list .admin-courses__notice.is-error,
-.offerings-list .admin-courses__form-error {
-  padding: 12px 16px;
-  border: 1px solid #ba1a1a;
-  border-radius: 8px;
-  background: #ffdad6;
-  color: #93000a;
-  box-shadow: none;
-}
-
-/* Buttons: Cancel outlined in black, Save / Create olive, like Apply Filters. */
-.offerings-list .admin-courses__modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.offerings-list .admin-courses__modal-actions .btn {
-  min-height: 40px;
-  padding: 0 20px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-
-.offerings-list .admin-courses__modal-actions .admin-courses__secondary {
-  border-color: #171717;
-  background: #ffffff;
-  color: #1e1b13;
-}
-
-.offerings-list .admin-courses__modal-actions .admin-courses__submit {
-  border-color: #6d5e0f;
-  background: #6d5e0f;
-  color: #ffffff;
-}
-
-.offerings-list .admin-courses__modal-actions .admin-courses__submit:disabled {
-  opacity: 0.45;
-}
-
-@media (max-width: 900px) {
-  .offerings-list .admin-courses__prereq-table {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /*
+  * Course offerings (list, details, create / edit, duplicate dialog): theme layer.
+  * White canvas, #cdc6b4 outlines, 8px cards, 12px dialogs, no shadows. The shared filter bar, tags, table,
+  * icon buttons, switch and confirm dialog carry most of the look; this file only adds layout and the
+  * overrides for the older adminOfferings.css rules these pages still read.
+  */
+
+  /* ── List ── */
+
+  .offerings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: #1e1b13;
+    font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
-}
 
-@media (max-width: 560px) {
-  .offerings-list .admin-courses__prereq-table {
-    grid-template-columns: minmax(0, 1fr);
+  .offering-state {
+    padding: 16px 24px;
+    border: 1px solid #cdc6b4;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #7c7767;
+    font-size: 14px;
+    text-align: center;
   }
-}
 
-/* Slot dialog: plain labels, 40px controls, white footer, Cancel outlined and Save olive. */
-.admin-offerings__slot-modal .admin-slot-modal__filter-heading {
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: 0;
-  text-transform: none;
-}
+  .offering-state p {
+    margin: 0;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__filter-input {
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background-color: #ffffff;
-  color: #1e1b13;
-  font-size: 14px;
-}
+  .offering-state.is-error {
+    border-color: #ba1a1a;
+    background: #ffdad6;
+    color: #93000a;
+    font-weight: 550;
+    text-align: left;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__filter-input:focus {
-  border-color: #6d5e0f;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
-}
+  .offering-state__action {
+    min-height: 40px;
+    margin-top: 16px;
+    padding: 0 20px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__filter-input.is-invalid {
-  border-color: #ba1a1a;
-}
+  .offering-state__actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__field-error,
-.admin-offerings__slot-modal .admin-slot-modal__input-error {
-  color: #93000a;
-}
+  /* Status: coloured text with a dot, no pills. */
+  .offering-status {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__form-error {
-  border: 1px solid #ba1a1a;
-  border-radius: 8px;
-  background: #ffdad6;
-  color: #93000a;
-}
+  .offering-status > span {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__actions {
-  background: #ffffff;
-  border-top: 0;
-}
+  .offering-status.is-published { color: var(--color-status-active); }
+  .offering-status.is-draft { color: #7c7767; }
+  .offering-status.is-conflict { color: #93000a; }
 
-.admin-offerings__slot-modal .admin-slot-modal__action-btn {
-  min-height: 40px;
-  padding: 0 20px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
+  /* Row actions: left-aligned in the Actions column. */
+  .offering-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__action-btn.is-cancel {
-  border: 1px solid #171717;
-  background: #ffffff;
-  color: #1e1b13;
-}
+  /* Dialog and form buttons: 40px, 6px radius (cancel outlined in black, primary in olive like Apply Filters). */
+  .offering-btn {
+    min-height: 40px;
+    padding: 0 20px;
+    border: 1px solid #171717;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1e1b13;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit {
-  border: 1px solid #6d5e0f;
-  background: #6d5e0f;
-  color: #ffffff;
-}
+  .offering-btn--cancel:hover:not(:disabled) {
+    background: #faf3e5;
+  }
 
-/* Form pages: no divider line between the term row and the instructors. */
-.offerings-list .admin-courses__section {
-  padding-top: 0;
-  border-top: 0;
-}
+  .offering-btn--primary {
+    border-color: #6d5e0f;
+    background: #6d5e0f;
+    color: #ffffff;
+  }
 
-/* Instructor(s): same label style as the other input titles; selected names are bubbles like the filter tags. */
-.offerings-list .offering-form-modal__label {
-  display: block;
-  margin-bottom: 4px;
-  color: #7c7767;
-  font-size: 13px;
-  font-weight: 550;
-}
+  .offering-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
-/* Bubbles sit right under the search box (8px) and a clear step (20px) above the options. */
-.offerings-list .admin-courses__prereq-search-row {
-  margin: 0;
-}
+  .offering-btn:focus-visible {
+    outline: 2px solid #6d5e0f;
+    outline-offset: 2px;
+  }
 
-.offerings-list .offering-form-modal__chips {
-  margin: 8px 0 20px !important;
-}
+  /* ── Details ── */
 
-.offerings-list .admin-courses__prereq-search-row + .admin-courses__prereq-table {
-  margin-top: 12px;
-}
+  .offering-details__identity {
+    flex: 1 1 auto;
+  }
 
-/* A status shown as a field value has the same size and weight as the other values. */
-.offering-details .acct-value .offering-status {
-  font: inherit;
-}
+  .offering-details__name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
 
-/* ── Cancel buttons: the same hover as Cancel on Create Term (tinted band) ── */
-.offerings-list .admin-courses__modal-actions .admin-courses__secondary:hover:not(:disabled),
-.admin-offerings__slot-modal .admin-slot-modal__action-btn.is-cancel:hover:not(:disabled),
-.offering-btn--cancel:hover:not(:disabled) {
-  background: #f7f6f1;
-}
+  .offering-details__name-row .acct-identity__name {
+    min-width: 0;
+  }
 
-.admin-offerings__slot-modal .admin-slot-modal__action-btn:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-}
+  .offering-details__tools {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 8px;
+  }
 
-/* ── Add slot (the box that appears in an empty timetable cell) ──
-   Flat outlined button, 6px radius, grey; olive outline and the warm tint on hover. No yellow fill, no shadow. */
-.offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled):hover,
-.offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled).is-hovered,
-.offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled):focus-within {
-  background: #faf3e5;
-}
+  .offering-details__tools .offering-status {
+    margin-right: 8px;
+    font-size: 15px;
+  }
 
-.offering-slots-card .admin-slot-schedule__add-btn {
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #4b4739;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: none;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
+  .offering-details__line {
+    display: block;
+  }
 
-.offering-slots-card .admin-slot-schedule__add-btn:hover,
-.offering-slots-card .admin-slot-schedule__add-btn:focus-visible {
-  border-color: #6d5e0f;
-  border-style: solid;
-  background: #f4eddf;
-  color: #1e1b13;
-  box-shadow: none;
-}
+  .offering-slots-card {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 24px;
+    border: 1px solid #cdc6b4;
+    border-radius: 8px;
+    background: #ffffff;
+  }
 
-.offering-slots-card .admin-slot-schedule__add-btn:focus-visible {
-  outline: 2px solid #6d5e0f;
-  outline-offset: 2px;
-}
+  .offering-slots-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 16px;
+  }
 
-/* The plus is a plain glyph, not a yellow disc. */
-.offering-slots-card .admin-slot-schedule__plus-icon,
-.offering-slots-card .admin-slot-schedule__add-btn:hover .admin-slot-schedule__plus-icon {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 16px;
-  font-weight: 600;
-}
+  .offering-slots-card__copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
-.offering-slots-card .admin-slot-schedule__occupied-add {
-  border-top-color: #e6dfcc;
-}
+  .offering-slots-card__title {
+    margin: 0;
+    color: #1e1b13;
+    font-size: 18px;
+    font-weight: 650;
+  }
 
-.offering-slots-card .admin-slot-schedule__divider {
-  background: #e6dfcc;
-}
+  .offering-slots-card__note {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
 
-/* An older rule styles every non-submit button of the slot form with !important, so these need it too. */
-.admin-offerings__slot-modal .admin-offerings__slot-form > div:last-child > button.admin-slot-modal__action-btn.is-cancel:not([type="submit"]) {
-  min-height: 40px !important;
-  padding: 0 20px !important;
-  border: 1px solid #171717 !important;
-  border-radius: 6px !important;
-  background: #ffffff !important;
-  color: #1e1b13 !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-}
+  .offering-slots-card__note.is-done { color: var(--color-status-active); }
+  .offering-slots-card__note.is-missing { color: #6d5e0f; }
 
-.admin-offerings__slot-modal .admin-offerings__slot-form > div:last-child > button.admin-slot-modal__action-btn.is-cancel:not([type="submit"]):hover {
-  border-color: #171717 !important;
-  background: #f7f6f1 !important;
-}
+  /* Conflicts: a flat list, danger text, no tinted boxes. */
+  .offering-conflicts {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .offering-conflicts li {
+    padding: 4px 0;
+    color: #4b4739;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .offering-conflicts strong {
+    color: #93000a;
+  }
+
+  /* Groups stepper: the same control as the Year stepper on the academic term form
+    (140px wide, 40px tall, 8px radius, 40px - and + buttons split by thin dividers). */
+  .offering-slots-card .admin-offering-groups__controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .offering-slots-card .admin-offering-groups__label {
+    margin: 0;
+    color: #7c7767;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 140px;
+    height: 40px;
+    border: 1px solid #cdc6b4;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-btn {
+    flex: 0 0 40px;
+    align-self: stretch;
+    width: 40px;
+    height: auto; /* fill the whole box height so the tint and the divider reach both edges */
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7c7767;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 150ms ease;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-btn:first-child {
+    border-right: 1px solid #e6dfcc;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-btn:last-child {
+    border-left: 1px solid #e6dfcc;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-btn:hover:not(:disabled) {
+    background: #faf3e5;
+    color: #1e1b13;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-btn:disabled {
+    color: #cdc6b4;
+    cursor: not-allowed;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-input {
+    flex: 1;
+    align-self: stretch;
+    height: auto;
+    min-width: 0;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: #1e1b13;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .offering-slots-card .admin-offering-groups__stepper-input:focus {
+    outline: 2px solid #6d5e0f;
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+
+  /* Timetable: the same outline and header band as the other tables. */
+  .offering-slots-card .admin-slot-schedule {
+    border-color: #cdc6b4;
+    border-radius: 8px;
+  }
+
+  .offering-slots-card .admin-slot-schedule__corner-header,
+  .offering-slots-card .admin-slot-schedule__col-header,
+  .offering-slots-card .admin-slot-schedule__row-header {
+    border-color: #e6dfcc;
+    color: #7c7767;
+  }
+
+  .offering-slots-card .admin-slot-schedule__cell {
+    border-color: #e6dfcc;
+  }
+
+  .offering-slots-card .admin-slot-schedule__card-title {
+    color: #1e1b13;
+  }
+
+  .offering-slots-card .admin-slot-schedule__meta,
+  .offering-slots-card .admin-slot-schedule__value {
+    color: #7c7767;
+  }
+
+  /* ── Dialogs built on the shared Modal (duplicate, slot, offering form) ── */
+
+  .admin-offerings__duplicate-modal,
+  .admin-offerings__slot-modal,
+  .admin-offerings__guard-modal {
+    background: rgba(30, 27, 19, 0.4) !important;
+  }
+
+  .admin-offerings__duplicate-modal .modal-dialog,
+  .admin-offerings__slot-modal .modal-dialog {
+    border: 1px solid #cdc6b4 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+
+  .admin-offerings__duplicate-modal .modal-header,
+  .admin-offerings__slot-modal .modal-header {
+    border-bottom: 1px solid #e6dfcc !important;
+  }
+
+  .admin-offerings__duplicate-modal .modal-header h3,
+  .admin-offerings__slot-modal .modal-header h3 {
+    color: #1e1b13;
+    font-size: 20px;
+    font-weight: 650;
+  }
+
+  /* Close X: same as the X in the filter side panel. */
+  .admin-offerings__duplicate-modal .modal-header button,
+  .admin-offerings__slot-modal .modal-header button {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px !important;
+    background: none;
+    color: #4b4739;
+    font-size: 22px !important;
+    line-height: 1;
+  }
+
+  .admin-offerings__duplicate-modal .modal-header button:hover,
+  .admin-offerings__slot-modal .modal-header button:hover {
+    background: #faf3e5 !important;
+    color: #1e1b13;
+  }
+
+  /* Duplicate dialog contents */
+  .offering-dup-form select,
+  .admin-offerings__duplicate-modal .admin-offerings__filter-field select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1e1b13;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__filter-field label {
+    color: #7c7767;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-desc {
+    color: #4b4739;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__error {
+    padding: 12px 16px;
+    border: 1px solid #ba1a1a;
+    border-radius: 8px;
+    background: #ffdad6;
+    color: #93000a;
+    box-shadow: none;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-section h4 {
+    color: #7c7767;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-title.is-danger {
+    color: #93000a;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-table {
+    border-color: #cdc6b4;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-row {
+    border-bottom-color: #e6dfcc;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-code {
+    color: #1e1b13;
+    font-family: inherit;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-name {
+    color: #7c7767;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-conflict-item {
+    border-left-color: #93000a;
+    background: #ffffff;
+    border: 1px solid #cdc6b4;
+    border-left: 3px solid #93000a;
+  }
+
+  .admin-offerings__duplicate-modal .admin-offerings__dup-conflict-badge {
+    color: #93000a;
+  }
+
+  /* ── Create / edit offering form (page presentation) ── */
+
+  .offerings-list .admin-courses__create-page-card {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 24px;
+    border: 1px solid #cdc6b4;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: none;
+  }
+
+  .offerings-list .admin-courses__field {
+    gap: 4px;
+    color: #7c7767;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .offerings-list .admin-courses__field input,
+  .offerings-list .admin-courses__field select {
+    box-sizing: border-box;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1e1b13;
+    font-size: 14px;
+  }
+
+  .offerings-list .admin-courses__field input:disabled {
+    background: #f7f6f1;
+    color: #4b4739;
+  }
+
+  .offerings-list .admin-courses__field input:focus,
+  .offerings-list .admin-courses__field select:focus {
+    border-color: #6d5e0f;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+  }
+
+  .offerings-list .offering-form-modal__span-1 {
+    color: #93000a;
+  }
+
+  .offerings-list .admin-courses__section-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .offerings-list .admin-courses__section-header h3 {
+    margin: 0;
+    color: #1e1b13;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .offerings-list .admin-courses__section-hint,
+  .offerings-list .admin-courses__prereq-counter-text {
+    color: #7c7767;
+    font-size: 13px;
+  }
+
+  .offerings-list .admin-courses__prerequisite-search {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    margin-bottom: 0;
+    padding: 0 12px;
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1e1b13;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .offerings-list .admin-courses__prerequisite-search:focus {
+    border-color: #6d5e0f;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+  }
+
+  /* Instructors: three options per row (names are two words, so they fit). */
+  .offerings-list .admin-courses__prereq-table {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .offerings-list .admin-courses__prereq-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1e1b13;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .offerings-list .admin-courses__prereq-row:hover {
+    background: #faf3e5;
+  }
+
+  .offerings-list .admin-courses__prereq-row.is-selected {
+    border-color: #6d5e0f;
+    background: #f4eddf;
+  }
+
+  .offerings-list .admin-courses__prereq-row input {
+    accent-color: #6d5e0f;
+  }
+
+  .offerings-list .admin-courses__prereq-empty {
+    grid-column: 1 / -1;
+    color: #7c7767;
+    font-size: 14px;
+  }
+
+  .offerings-list .admin-courses__notice.is-error,
+  .offerings-list .admin-courses__form-error {
+    padding: 12px 16px;
+    border: 1px solid #ba1a1a;
+    border-radius: 8px;
+    background: #ffdad6;
+    color: #93000a;
+    box-shadow: none;
+  }
+
+  /* Buttons: Cancel outlined in black, Save / Create olive, like Apply Filters. */
+  .offerings-list .admin-courses__modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .offerings-list .admin-courses__modal-actions .btn {
+    min-height: 40px;
+    padding: 0 20px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  .offerings-list .admin-courses__modal-actions .admin-courses__secondary {
+    border-color: #171717;
+    background: #ffffff;
+    color: #1e1b13;
+  }
+
+  .offerings-list .admin-courses__modal-actions .admin-courses__submit {
+    border-color: #6d5e0f;
+    background: #6d5e0f;
+    color: #ffffff;
+  }
+
+  .offerings-list .admin-courses__modal-actions .admin-courses__submit:disabled {
+    opacity: 0.45;
+  }
+
+  @media (max-width: 900px) {
+    .offerings-list .admin-courses__prereq-table {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .offerings-list .admin-courses__prereq-table {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Slot dialog: plain labels, 40px controls, white footer, Cancel outlined and Save olive. */
+  .admin-offerings__slot-modal .admin-slot-modal__filter-heading {
+    color: #7c7767;
+    font-size: 13px;
+    font-weight: 550;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__filter-input {
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #1e1b13;
+    font-size: 14px;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__filter-input:focus {
+    border-color: #6d5e0f;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__filter-input.is-invalid {
+    border-color: #ba1a1a;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__field-error,
+  .admin-offerings__slot-modal .admin-slot-modal__input-error {
+    color: #93000a;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__form-error {
+    border: 1px solid #ba1a1a;
+    border-radius: 8px;
+    background: #ffdad6;
+    color: #93000a;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__actions {
+    background: #ffffff;
+    border-top: 0;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__action-btn {
+    min-height: 40px;
+    padding: 0 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__action-btn.is-cancel {
+    border: 1px solid #171717;
+    background: #ffffff;
+    color: #1e1b13;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__action-btn.is-submit {
+    border: 1px solid #6d5e0f;
+    background: #6d5e0f;
+    color: #ffffff;
+  }
+
+  /* Form pages: no divider line between the term row and the instructors. */
+  .offerings-list .admin-courses__section {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Instructor(s): same label style as the other input titles; selected names are bubbles like the filter tags. */
+  .offerings-list .offering-form-modal__label {
+    display: block;
+    margin-bottom: 4px;
+    color: #7c7767;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  /* Bubbles sit right under the search box (8px) and a clear step (20px) above the options. */
+  .offerings-list .admin-courses__prereq-search-row {
+    margin: 0;
+  }
+
+  .offerings-list .offering-form-modal__chips {
+    margin: 8px 0 20px !important;
+  }
+
+  .offerings-list .admin-courses__prereq-search-row + .admin-courses__prereq-table {
+    margin-top: 12px;
+  }
+
+  /* A status shown as a field value has the same size and weight as the other values. */
+  .offering-details .acct-value .offering-status {
+    font: inherit;
+  }
+
+  /* ── Cancel buttons: the same hover as Cancel on Create Term (tinted band) ── */
+  .offerings-list .admin-courses__modal-actions .admin-courses__secondary:hover:not(:disabled),
+  .admin-offerings__slot-modal .admin-slot-modal__action-btn.is-cancel:hover:not(:disabled),
+  .offering-btn--cancel:hover:not(:disabled) {
+    background: #f7f6f1;
+  }
+
+  .admin-offerings__slot-modal .admin-slot-modal__action-btn:focus-visible {
+    outline: 2px solid #6d5e0f;
+    outline-offset: 2px;
+  }
+
+  /* ── Add slot (the box that appears in an empty timetable cell) ──
+    Flat outlined button, 6px radius, grey; olive outline and the warm tint on hover. No yellow fill, no shadow. */
+  .offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled):hover,
+  .offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled).is-hovered,
+  .offering-slots-card .admin-slot-schedule__cell.is-empty:not(.is-disabled):focus-within {
+    background: #faf3e5;
+  }
+
+  .offering-slots-card .admin-slot-schedule__add-btn {
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #cdc6b4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #4b4739;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .offering-slots-card .admin-slot-schedule__add-btn:hover,
+  .offering-slots-card .admin-slot-schedule__add-btn:focus-visible {
+    border-color: #6d5e0f;
+    border-style: solid;
+    background: #f4eddf;
+    color: #1e1b13;
+    box-shadow: none;
+  }
+
+  .offering-slots-card .admin-slot-schedule__add-btn:focus-visible {
+    outline: 2px solid #6d5e0f;
+    outline-offset: 2px;
+  }
+
+  /* The plus is a plain glyph, not a yellow disc. */
+  .offering-slots-card .admin-slot-schedule__plus-icon,
+  .offering-slots-card .admin-slot-schedule__add-btn:hover .admin-slot-schedule__plus-icon {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .offering-slots-card .admin-slot-schedule__occupied-add {
+    border-top-color: #e6dfcc;
+  }
+
+  .offering-slots-card .admin-slot-schedule__divider {
+    background: #e6dfcc;
+  }
+
+  /* An older rule styles every non-submit button of the slot form with !important, so these need it too. */
+  .admin-offerings__slot-modal .admin-offerings__slot-form > div:last-child > button.admin-slot-modal__action-btn.is-cancel:not([type="submit"]) {
+    min-height: 40px !important;
+    padding: 0 20px !important;
+    border: 1px solid #171717 !important;
+    border-radius: 6px !important;
+    background: #ffffff !important;
+    color: #1e1b13 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+  }
+
+  .admin-offerings__slot-modal .admin-offerings__slot-form > div:last-child > button.admin-slot-modal__action-btn.is-cancel:not([type="submit"]):hover {
+    border-color: #171717 !important;
+    background: #f7f6f1 !important;
+  }

@@ -2788,9 +2788,17 @@ const validateDraftSchedule = async (student, termIdentifier, preloaded = {}) =>
  * and unlocks pre-processing slot-change requests.
  */
 const markScheduleReadyForReview = async (student, termIdentifier, actorUserId = null) => {
-  const termDoc = await resolveAcademicTerm(termIdentifier);
-  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+const termDoc = await resolveAcademicTerm(termIdentifier);
 
+if (termDoc?.termType === 'SUMMER') {
+  const error = new Error(
+    'Summer slots must be assigned through Summer Registration, not the regular advising schedule.'
+  );
+  error.statusCode = 400;
+  throw error;
+}
+
+const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
   const draft = await DraftSchedule.findOne({
     student: student._id,
     term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
@@ -2900,9 +2908,17 @@ const processAdvisingSchedule = async (student, termIdentifier, advisorUserId) =
     throw error;
   }
 
-  const termDoc = await resolveAcademicTerm(termIdentifier);
-  const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
+ const termDoc = await resolveAcademicTerm(termIdentifier);
 
+if (termDoc?.termType === 'SUMMER') {
+  const error = new Error(
+    'Summer slots must be changed through Summer Registration, not the regular advising schedule.'
+  );
+  error.statusCode = 400;
+  throw error;
+}
+
+const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
   const draft = await DraftSchedule.findOne({
     student: student._id,
     term: { $in: [termName, termDoc ? termDoc._id.toString() : ''] },
