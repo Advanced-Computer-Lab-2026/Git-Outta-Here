@@ -1,4 +1,4 @@
-// Requirements: 2, 13, 118, 121 — transactional email
+// Requirements: 2, 13, 118, 121, 139–142 — transactional email
 
 const nodemailer = require('nodemailer');
 const config = require('../config/env');
@@ -102,6 +102,15 @@ class EmailService {
           `— University Advising System`;
         break;
       }
+      // Reqs. 139–142 — Summer notices carry the same title and text as the in-app notification.
+      case 'SUMMER_NOTICE':
+        subject = extra.subject || 'Summer term update';
+        body = `Hello ${name},
+
+${extra.message || ''}
+
+— University Advising System`;
+        break;
       // Req. 118 — warning for the 2nd and every subsequent consecutive
       // probation term until the student returns to good standing.
       case 'PROBATION_WARNING': {

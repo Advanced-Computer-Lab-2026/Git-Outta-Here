@@ -119,6 +119,7 @@ Google Calendar OAuth 2.0 integration and recurring-event generation.
 #### `utils/tokenCrypto.js`
 AES-256-GCM envelope (`encrypt` / `decrypt`) for OAuth tokens. The key is `sha256(CALENDAR_TOKEN_SECRET || JWT_SECRET)`, so tokens are never stored in plaintext and the platform never handles a calendar password.
 #### `emailService.js`
+Summer notices use the `SUMMER_NOTICE` template: the subject and text of the matching in-app notification ([summer_term.md](summer_term.md)).
 The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP. `render(params)` produces `{ subject, body }` without IO (unit-testable); `execute(params)` renders then sends, or prints the email when Gmail credentials are absent. The optional `extra` object carries template-specific data — Req. 118's `PROBATION_WARNING` uses `{ term, nextTerm, gpa, advisorName }`, and Req. 121's `ADVISOR_DEADLINE_REMINDER` uses `{ term, studentId, advisorName, daysBefore, advisingDeadline }`.
 
 ### 4. Models

@@ -10,6 +10,7 @@ const AcademicRecord = require('../models/AcademicRecord');
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const { currentScheduleFilter } = require('../utils/currentSchedule');
 const advisingService = require('../services/advisingService');
 const { successResponse, errorResponse } = require('../utils/response');
 const notificationService = require('../services/notificationService');
@@ -48,7 +49,7 @@ async function currentTermOrder() {
 // Req. 107 — the courses the student is taking now: the course codes of their latest processed schedule (the same
 // source as the "Current courses" of the advisor's academic history). A course in progress is not a remaining course.
 async function currentCourseCodes(studentId) {
-  const latest = await ProcessedSchedule.findOne({ student: studentId })
+  const latest = await ProcessedSchedule.findOne(await currentScheduleFilter(studentId))
     .sort({ updatedAt: -1, createdAt: -1 })
     .select('slots.courseCode')
     .lean();
@@ -91,7 +92,7 @@ async function checkCoursesWithProject(student, termName, courses) {
 async function planElectives(studentId, plannedTerms) {
   const [records, current] = await Promise.all([
     AcademicRecord.find({ student: studentId }).populate('course', 'courseCode').lean(),
-    ProcessedSchedule.findOne({ student: studentId }).sort({ updatedAt: -1, createdAt: -1 }).select('slots.courseCode').lean(),
+    currentScheduleFilter(studentId).then((filter) => ProcessedSchedule.findOne(filter).sort({ updatedAt: -1, createdAt: -1 }).select('slots.courseCode').lean()),
   ]);
   const ids = (plannedTerms || []).flatMap((t) => t.courses.filter((c) => !c.isExitExam).map((c) => c.course || c.courseId));
   const planned = await Course.find({ _id: { $in: ids }, courseType: 'elective' }).select('courseCode').lean();

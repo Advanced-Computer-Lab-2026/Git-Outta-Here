@@ -74,10 +74,6 @@ export default function StudentFinancialHub({ mode }) {
   const [walletData, setWalletData] = useState(null);
   const [requests, setRequests] = useState([]);
   const [settlementHistory, setSettlementHistory] = useState([]);
-  const [summerRegistrations, setSummerRegistrations] = useState([]);
-  const [summerPaymentError, setSummerPaymentError] = useState('');
-  const [summerLoadError, setSummerLoadError] = useState('');
-  const [payingSummerId, setPayingSummerId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState({ requests: false, wallet: false, settlements: false });
@@ -96,12 +92,11 @@ export default function StudentFinancialHub({ mode }) {
   const fetchData = async () => {
     setError(null);
     try {
-     const [reqRes, walRes, setRes, summerRes] = await Promise.allSettled([
-  extraHoursService.getMyRequests(),
-  studentId ? api.get(`/wallet/history/${studentId}`) : Promise.resolve({ data: { data: null } }),
-  extraHoursService.getMySettlements(),
-  api.get('/summer/my-pending-registrations')
-]);
+      const [reqRes, walRes, setRes] = await Promise.allSettled([
+        extraHoursService.getMyRequests(),
+        studentId ? api.get(`/wallet/history/${studentId}`) : Promise.resolve({ data: { data: null } }),
+        extraHoursService.getMySettlements()
+      ]);
       if (reqRes.status === 'fulfilled') {
         const fetchedReqs = reqRes.value.data?.requests || [];
         setRequests(fetchedReqs);
@@ -113,17 +108,6 @@ export default function StudentFinancialHub({ mode }) {
       if (setRes.status === 'fulfilled') {
         setSettlementHistory(setRes.value.data?.data || setRes.value.data || []);
       }
-      if (summerRes.status === 'fulfilled') {
-  const data = summerRes.value.data?.data ?? summerRes.value.data;
-  setSummerRegistrations(Array.isArray(data) ? data : []);
-  setSummerLoadError('');
-} else {
-  setSummerRegistrations([]);
-  setSummerLoadError(
-    summerRes.reason?.response?.data?.message ||
-    'Could not load pending Summer payments.'
-  );
-}
       setFailed({
         requests: reqRes.status === 'rejected',
         wallet: Boolean(studentId) && walRes.status === 'rejected',
@@ -141,26 +125,6 @@ export default function StudentFinancialHub({ mode }) {
     if (authLoading) return;
     fetchData();
   }, [studentId, authLoading]);
-  const handleSummerPayment = async (registrationId) => {
-  setPayingSummerId(registrationId);
-  setSummerPaymentError('');
-
-  try {
-   await api.post('/summer/pay', {
-  registrationId,
-  method: 'wallet',
-});
-
-setSummerPaymentError('');
-await fetchData();
-  } catch (err) {
-    setSummerPaymentError(
-      err.response?.data?.message || 'Summer payment failed.'
-    );
-  } finally {
-    setPayingSummerId(null);
-  }
-};
 
   const handleDownloadModalDoc = async () => {
     if (!activeDocumentModal) return;
@@ -732,80 +696,6 @@ await fetchData();
               </div>
             )}
                   </div>
-        </div>
-
-        {/* Summer registrations awaiting payment */}
-        <div className="student-financial-hub__div-9">
-          <h2 className="student-financial-hub__h2-2">
-            Summer Payments Awaiting Payment
-          </h2>
-
-          {summerPaymentError && (
-            <div role="alert" className="student-financial-hub__div-6">
-              {summerPaymentError}
-            </div>
-          )}
-
-          {summerLoadError ? (
-            <div role="alert" className="student-financial-hub__div-8">
-              {summerLoadError}
-            </div>
-          ) : summerRegistrations.length === 0 ? (
-            <div className="student-financial-hub__div-8">
-              No Summer registrations are currently awaiting payment.
-            </div>
-          ) : (
-            <div className="student-financial-hub__div-12">
-              {summerRegistrations.map((registration) => {
-                const offering = registration.courseOffering;
-                const course = offering?.course;
-
-                return (
-                  <div
-                    key={registration._id}
-                    className="student-financial-hub__div-7"
-                    style={{ padding: '18px', marginBottom: '12px' }}
-                  >
-                    <div className="student-financial-hub__div-13">
-                      {course?.courseCode || 'Summer Course'}
-                    </div>
-
-                    <div className="student-financial-hub__secondary">
-                      {course?.courseName || 'Course name unavailable'}
-                    </div>
-
-                    <div style={{ marginTop: '10px' }}>
-                      Term: {offering?.term?.name || 'Summer'}
-                    </div>
-
-                    <div>
-                      Amount due: EGP{' '}
-                      {Number(offering?.price || 0).toLocaleString()}
-                    </div>
-
-                    <div>
-                      Payment deadline:{' '}
-                      {registration.paymentDeadline
-                        ? new Date(registration.paymentDeadline).toLocaleString()
-                        : '—'}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="student-financial-hub__doc-button"
-                      onClick={() => handleSummerPayment(registration._id)}
-                      disabled={payingSummerId === registration._id}
-                      style={{ marginTop: '14px' }}
-                    >
-                      {payingSummerId === registration._id
-                        ? 'Processing...'
-                        : 'Pay using Wallet'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         {/* Part 2: Settlement Records & Vouchers (Req 94 & 97) */}

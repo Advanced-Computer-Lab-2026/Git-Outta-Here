@@ -553,3 +553,32 @@
   opacity: 0.5;
 }
 
+/* Req. 137: Summer schedules above the advisee list. */
+.summer-schedules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.summer-schedules__title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.summer-schedules__course {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+.summer-schedules__course + .summer-schedules__course {
+  margin-top: 8px;
+}
+
+.summer-schedules__course span {
+  color: #7c7767;
+  font-size: 12px;
+}

@@ -439,8 +439,8 @@ describe('Req. 90 / 92: settlement and deferred-charge rules', () => {
 });
 
 describe('Req. 96 / 97: request lifecycle values', () => {
-  test('a request can be pending, approved, rejected, withdrawn or cancelled', () => {
-    expect(ExtraHoursRequest.schema.paths.status.enumValues).toEqual(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED']);
+  test('a request can be pending, approved, rejected, withdrawn or cancelled, or wait for the advisor (Req. 138)', () => {
+    expect(ExtraHoursRequest.schema.paths.status.enumValues).toEqual(['AWAITING_ADVISOR', 'PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED']);
   });
 
   test('settlement status covers every state the student history shows', () => {

@@ -167,6 +167,8 @@ async function seedAcademicTerm() {
     teachingEnd: new Date(t.teachingEnd),
     advisingDeadline: new Date(t.advisingDeadline),
     scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
+    // Req. 129 — the Summer term carries its credit-hour limit and voting / registration settings.
+    ...(t.termType && { termType: t.termType, maxSummerCreditHours: t.maxSummerCreditHours, summer: t.summer }),
     ...(t.status === 'ACTIVE' ? activeTermDates() : {}),
   }));
 

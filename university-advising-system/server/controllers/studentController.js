@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const ScheduleActivity = require('../models/ScheduleActivity');
+const { regularScheduleFilter, currentScheduleFilter } = require('../utils/currentSchedule');
 const User = require('../models/User');
 const { successResponse, errorResponse } = require('../utils/response');
 const AcademicRecord = require('../models/AcademicRecord');
@@ -287,7 +288,7 @@ exports.getById = async (req, res, next) => {
         }
       : 'No advisor assigned';
 
-    const processedSchedule = await ProcessedSchedule.findOne({ student: student._id });
+    const processedSchedule = await ProcessedSchedule.findOne(regularScheduleFilter(student._id));
     let resolvedWorkflowStatus = student.workflowStatus;
     if (student.studentType === 'NORMAL') {
       if (processedSchedule && processedSchedule.scheduleStatus === 'Processed') {
@@ -732,7 +733,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 
       // 4. Current courses: from latest processed/completed schedule (grades "-")
       let currentCourses = [];
-      let latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+      let latestProcessed = await ProcessedSchedule.findOne(await currentScheduleFilter(student._id))
         .sort({ updatedAt: -1, createdAt: -1 })
         .lean();
       // Reqs. 16, 17: a schedule not processed by the advising deadline gives the student no current courses.

@@ -12,6 +12,9 @@ import './adminOfferings.css';
 import './offeringsTheme.css';
 
 import './OfferingDetailsPage.css';
+import SummerPublishDialog from '../../components/administrator/SummerPublishDialog';
+import { summerService } from '../../services/summerService';
+import { votingStateOf } from '../../utils/summerFormat';
 function parseWarning(warningStr) {
   if (typeof warningStr !== 'string') return { type: 'Conflict', details: String(warningStr) };
   if (warningStr.startsWith('Room Conflict:')) {
@@ -162,6 +165,21 @@ export default function OfferingDetailsPage() {
   const [confirmation, setConfirmation] = useState(null);
   const [targetGroupCount, setTargetGroupCount] = useState(1);
   const { showSuccess, showError } = useToast();
+  // Reqs. 131, 132: this offering's votes and eligibility when its term is a Summer term.
+  const [summerResult, setSummerResult] = useState(null);
+  const summerState = votingStateOf(offering?.term);
+
+  useEffect(() => {
+    setSummerResult(null);
+    if (!votingStateOf(offering?.term)) return undefined;
+    let stale = false;
+    summerService.getResults(offering.term._id)
+      .then((data) => {
+        if (!stale) setSummerResult((data?.offerings || []).find((o) => String(o.id) === String(offering._id)) || null);
+      })
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [offering, slots]);
 
   const notifyError = (msg) => {
     setActionError(msg || '');
@@ -316,14 +334,17 @@ export default function OfferingDetailsPage() {
     }
   };
 
-  const handleToggleStatus = async () => {
+  const handleToggleStatus = async (minEnrollment) => {
     if (!offering) return;
     const targetStatus = offering.publicationStatus === 'draft' ? 'published' : 'draft';
+    const publishedText = summerState
+      ? `${courseLabel} is open for Summer registration.`
+      : `${courseLabel} now appears in schedule creation, graduation planning and slot-change requests.`;
     try {
-      await offeringService.toggleStatus(id, targetStatus);
+      await offeringService.toggleStatus(id, targetStatus, { minEnrollment });
       showSuccess(
         targetStatus === 'published'
-          ? `${courseLabel} now appears in schedule creation, graduation planning and slot-change requests.`
+          ? publishedText
           : `${courseLabel} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
         targetStatus === 'published' ? 'Offering published' : 'Offering unpublished'
       );
@@ -467,6 +488,22 @@ export default function OfferingDetailsPage() {
       }
     }
 
+    // Req. 132: a Summer offering is published after voting, with enough votes.
+    if (type === 'status' && summerState && offering?.publicationStatus !== 'published') {
+      if (offering.publicationStatus === 'cancelled') {
+        notifyError('This offering was cancelled at finalization and cannot be published again.');
+        return;
+      }
+      if (summerState !== 'CLOSED') {
+        notifyError(`Summer offerings can be published after the ${offering.term.name} voting deadline.`);
+        return;
+      }
+      if (summerResult?.eligibleToOffer === false) {
+        notifyError(`Ineligible to Offer: this course received ${summerResult.votes} of the ${offering.term.summer.minVotes} votes it needs.`);
+        return;
+      }
+    }
+
     if (type === 'status' && offering?.publicationStatus === 'published') {
       const assignedSlots = slots.filter((s) => Number(s.assignedCount || 0) > 0);
       if (assignedSlots.length > 0) {
@@ -480,14 +517,14 @@ export default function OfferingDetailsPage() {
     setConfirmation({ type, slotId });
   };
 
-  const handleConfirmAction = async () => {
+  const handleConfirmAction = async (minEnrollment) => {
     const action = confirmation;
     if (!action) return;
     setActionError('');
 
     try {
       if (action.type === 'status') {
-        await handleToggleStatus();
+        await handleToggleStatus(minEnrollment);
       } else if (action.type === 'delete-slot') {
         await handleDeleteSlot(action.slotId);
       } else if (action.type === 'delete-offering') {
@@ -578,8 +615,11 @@ export default function OfferingDetailsPage() {
   const hasConflicts = Array.isArray(offering.conflicts) && offering.conflicts.length > 0;
   const isPublished = offering.publicationStatus === 'published';
   // A status inside a field is coloured text with no dot (the Academic standing style): green published, grey draft, red conflict.
-  const statusTone = hasConflicts ? 'danger' : isPublished ? 'active' : 'muted';
-  const statusLabel = hasConflicts ? 'Conflict' : isPublished ? 'Published' : 'Draft';
+  const isCancelled = offering.publicationStatus === 'cancelled';
+  const isIneligible = !isPublished && summerResult?.eligibleToOffer === false;
+  const statusTone = isCancelled || hasConflicts || isIneligible ? 'danger' : isPublished ? 'active' : 'muted';
+  const statusLabel = (isCancelled && 'Cancelled') || (hasConflicts && 'Conflict')
+    || (isPublished && 'Published') || (isIneligible && 'Ineligible to Offer') || 'Draft';
   const typeLabels = { core: 'Core', elective: 'Elective', huma: 'Humanities' };
   const targetList = getGroupedTargetList(eligibleGroups);
 
@@ -598,6 +638,15 @@ export default function OfferingDetailsPage() {
       lines: true,
     },
     { label: 'Target students', value: targetList, lines: true },
+    ...(summerState ? [
+      {
+        label: 'Summer votes',
+        value: summerState === 'CLOSED'
+          ? `${summerResult?.votes ?? '—'} of ${offering.term.summer.minVotes} needed`
+          : 'Shown after the voting deadline',
+      },
+      { label: 'Minimum enrolment', value: offering.minEnrollment || 'Set when published' },
+    ] : []),
   ];
 
   return (
@@ -754,7 +803,19 @@ export default function OfferingDetailsPage() {
         />
       )}
 
-      {confirmation && (() => {
+      {confirmation?.type === 'status' && summerState && offering.publicationStatus === 'draft' && (
+        <SummerPublishDialog
+          courseCode={courseCode}
+          result={summerResult}
+          minVotes={offering.term.summer.minVotes}
+          warning={hasConflicts ? `It has ${offering.conflicts.length} timetable ${offering.conflicts.length === 1 ? 'clash' : 'clashes'}.` : ''}
+          error={actionError}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={handleConfirmAction}
+        />
+      )}
+
+      {confirmation && !(confirmation.type === 'status' && summerState && offering.publicationStatus === 'draft') && (() => {
         const isDelete = confirmation.type.startsWith('delete');
         const publishing = confirmation.type === 'status' && offering.publicationStatus === 'draft';
         const guarded = publishing && hasConflicts;

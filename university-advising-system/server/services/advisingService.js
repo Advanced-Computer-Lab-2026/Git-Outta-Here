@@ -16,6 +16,7 @@ const CourseSlot = require('../models/CourseSlot');
 const { requiredSlotCounts } = require('../utils/slotRequirements');
 // Reqs 80, 81, 82 — ProcessedSchedule and ScheduleActivityLog are required to synchronize student schedules and record audit logs
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const { regularScheduleFilter } = require('../utils/currentSchedule');
 const ScheduleActivityLog = require('../models/ActivityLog');
 // Req. 117 — student notifications for schedule lifecycle events
 const notificationService = require('./notificationService');
@@ -428,6 +429,7 @@ const syncBachelorExtraHours = async (student, draft, preloadedTermDoc, { canRai
     ExtraHoursRequest.find({ ...base, bachelorCourses: true, status: 'PENDING' }).sort({ createdAt: 1 }),
     ExtraHoursRequest.find({
       ...base,
+      isSummer: { $ne: true },
       $or: [{ status: 'APPROVED' }, { status: 'PENDING', bachelorCourses: { $ne: true } }],
     }).select('courses').lean(),
   ]);
@@ -532,14 +534,14 @@ const calculateScheduleStatus = async (student) => {
     latestDraft,
   ] = await Promise.all([
     SlotChangeRequest.findOne({ student: student._id, status: 'Pending' }).lean(),
-    ExtraHoursRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
+    ExtraHoursRequest.findOne({ student: student._id, status: 'PENDING', isSummer: { $ne: true } }).lean(),
     MandatoryCourseRemovalRequest.findOne({ student: student._id, status: 'PENDING' }).lean(),
     ExtraHoursRequest.find({
       student: student._id,
       status: 'APPROVED',
       settlementStatus: { $in: ['Awaiting Payment Choice', 'Failed', 'Deferred to Next Installment'] },
     }).select('settlementStatus').lean(),
-    ProcessedSchedule.findOne({ student: student._id })
+    ProcessedSchedule.findOne(regularScheduleFilter(student._id))
       .sort({ updatedAt: -1 })
       .select('scheduleStatus')
       .lean(),
@@ -2945,6 +2947,7 @@ const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
   // 2. Guard: Check for unresolved extra-hours approval or payment choice
   const pendingExtraHoursQuery = {
     student: student._id,
+    isSummer: { $ne: true }, // Req. 138: a Summer course request never blocks a regular schedule
     $or: [
       { status: 'PENDING' },
       { status: 'APPROVED', settlementOption: 'PENDING' },

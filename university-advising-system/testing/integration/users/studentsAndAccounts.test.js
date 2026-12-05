@@ -265,7 +265,11 @@ describe('Req 14 / 15: assign or reassign an advisor', () => {
 describe('Req 16 / 17: academic terms', () => {
   const term = (over = {}) => ({
     name: 'Summer 2030', termStart: '2030-06-01', termEnd: '2030-09-30', teachingStart: '2030-06-05', teachingEnd: '2030-08-20',
-    advisingDeadline: '2030-06-20', scheduleSwapDeadline: '2030-06-25', ...over,
+    advisingDeadline: '2030-06-20', scheduleSwapDeadline: '2030-06-25',
+    // Req. 129: a Summer term is created with its credit-hour limit and voting / registration settings.
+    maxSummerCreditHours: 9,
+    summer: { votingStart: '2030-05-01T08:00:00Z', votingEnd: '2030-05-15T20:00:00Z', minVotes: 2, registrationDeadline: '2030-06-15T20:00:00Z' },
+    ...over,
   });
 
   test('TC-035: a term is created with all its dates', async () => {

@@ -1,5 +1,7 @@
 # Financials & Extra Hours Frontend
 
+Summer seats and card payments on the Payments page, and add summer course requests on the extra-hours request pages, are described in [summer_term.md](summer_term.md).
+
 The student wallet and extra hours hub, the payment and receipt flow, the advisor and coordinator extra hours requests, and the financial records views. Flows are traced Page → Component → Service → API endpoint. Request and response bodies are in `docs/api/payments.md`.
 
 ## 1. Student: Payments (Reqs 89-94) and extra hours

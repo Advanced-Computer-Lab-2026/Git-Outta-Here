@@ -1,314 +1,142 @@
+// Requirements: 130, 131, 139 — Summer course voting
 
-    import React, { useEffect, useState } from 'react';
-    import api from '../../services/api';
-    import '../../components/schedule/adminSchedule.css';
-    import './studentSummer.css';
-    import './studentSummerRegistration.css';
-    export default function StudentSummerVoting() {
-      const [round, setRound] = useState(null);
-      const [selected, setSelected] = useState([]);
-      const [saving, setSaving] = useState(false);
-      const [loading, setLoading] = useState(true);
-      const [error, setError] = useState('');
-      const [success, setSuccess] = useState('');
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Table from '../../components/common/Table/Table';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
+import Loading from '../../components/common/Loading/Loading';
+import Message from '../../components/common/Message/Message';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import { useToast } from '../../context/ToastContext';
+import { errorMessage, summerService } from '../../services/summerService';
+import { dateTime } from '../../utils/summerFormat';
+import './studentSummer.css';
 
-      useEffect(() => {
-        const loadVotingRound = async () => {
-          try {
-            const response = await api.get('/summer/voting/active');
-            const data = response.data?.data ?? response.data;
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 
-            const activeRound = data?.round ?? data?.votingRound ?? (
-              data?._id ? data : null
-            );
-
-            if (!activeRound?._id) {
-              setRound(null);
-              return;
-            }
-
-            setRound(activeRound);
-
-          const currentStudentId = data?.currentStudentId || data?.round?.currentStudentId;
-
-            const myVote = (activeRound.votes || []).find(vote => {
-              const studentId = vote.student?._id || vote.student;
-              return String(studentId) === String(currentStudentId);
-            });
-
-            if (myVote) {
-              setSelected(
-                (myVote.votedCourses || []).map(course =>
-                  String(course._id || course)
-                )
-              );
-            }
-          } catch (err) {
-            setError(
-              err.response?.data?.message ||
-              `Could not load summer voting (${err.response?.status || 'Network Error'}).`
-            );
-          } finally {
-            setLoading(false);
-          }
-        };
-
-        loadVotingRound();
-      }, []);
-
-      const now = new Date();
-    const startsAt = round ? new Date(round.startDate) : null;
-    const endsAt = round ? new Date(round.endDate) : null;
-
-    // Trust the backend status if it's a valid string, otherwise fall back to dates
-    const isNotStarted = round
-        ? startsAt && now < startsAt
-        : false;
-    const isClosed = round
-        ? (round.status === 'Closed' || (endsAt && now >= endsAt))
-        : false;
-
-    const canVote = round && !isNotStarted && !isClosed;
-      const toggle = (id) => {
-        setSelected(prev =>
-          prev.includes(id)
-            ? prev.filter(courseId => courseId !== id)
-            : [...prev, id]
-        );
-
-        setSuccess('');
-        setError('');
-      };
-
-      const submit = async () => {
-        setSaving(true);
-        setError('');
-        setSuccess('');
-
-        try {
-          await api.post(`/summer/voting/${round._id}/vote`, {
-            courseIds: selected,
-          });
-
-          setSuccess(
-            selected.length
-              ? 'Your vote has been saved successfully.'
-              : 'Your vote has been withdrawn successfully.'
-          );
-        } catch (err) {
-          setError(
-            err.response?.data?.message || 'Failed to save your vote.'
-          );
-        } finally {
-          setSaving(false);
-        }
-      };
-
-      if (loading) {
-        return (
-          <div className="student-summer">
-            <div className="student-summer__state">
-              Loading summer voting...
-            </div>
-          </div>
-        );
-      }
-
-      if (error && !round) {
-        return (
-          <div className="student-summer">
-            <div className="student-summer__state student-summer__state--error">
-              <h2>Unable to Load Summer Voting</h2>
-              <p>{error}</p>
-            </div>
-          </div>
-        );
-      }
-
-   if (!round) {
-  return (
-    <div className="student-summer student-summer--registration">
-      <div className="student-summer__card">
-        <div className="student-summer__empty">
-          <strong>No Summer Voting Available</strong>
-          <p>There are no scheduled voting rounds at the moment.</p>
-        </div>
-      </div>
-    </div>
-  );
+function noticeFor(term) {
+  if (term.votingState === 'UPCOMING') return `${term.name} voting opens ${dateTime(term.votingStart)} and closes ${dateTime(term.votingEnd)}.`;
+  if (term.votingState === 'OPEN') {
+    return `${term.name} voting closes ${dateTime(term.votingEnd)}. You can change or withdraw your vote until then.`;
+  }
+  return `${term.name} voting closed ${dateTime(term.votingEnd)}.`;
 }
 
-  if (isClosed) {
-  return (
-    <div className="student-summer student-summer--registration">
-      <div className="student-summer__card">
-        <div className="student-summer__header">
-          <div>
-            <p>Voting has ended.</p>
-          </div>
-        </div>
+export default function StudentSummerVoting() {
+  const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
+  const [ballot, setBallot] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-        <div className="student-summer__empty">
-          <strong>Voting Has Closed</strong>
-          <p>
-            This voting round ended on {endsAt.toLocaleDateString()}.
-            You can no longer cast or change your vote.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
- if (isNotStarted) {
-  return (
-    <div className="student-summer student-summer--registration">
-      <div className="student-summer__card">
-        <div className="student-summer__header">
-          <div>
-            <p>Voting hasn't started yet.</p>
-          </div>
-        </div>
-
-        <div className="student-summer__empty">
-          <strong>Voting Has Not Started</strong>
-          <p>
-            Voting opens on {startsAt.toLocaleDateString()}.
-            Check back then to cast your vote.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-      const courses = Array.isArray(round.candidateCourses)
-        ? round.candidateCourses
-        : [];
-
-      return (
-        <div className="student-summer">
-          <div className="student-summer__header">
-            <div>
-              <p>Choose the courses you would like to take this summer.</p>
-            </div>
-
-            <span className={`student-summer__status ${
-              isClosed
-                ? 'is-closed'
-                : isNotStarted
-                  ? 'is-scheduled'
-                  : 'is-open'
-            }`}>
-              {isClosed ? 'Closed' : isNotStarted ? 'Scheduled' : 'Open'}
-            </span>
-          </div>
-
-          <div className="student-summer__period">
-            <div>
-              <span>Voting starts</span>
-              <strong>{startsAt.toLocaleDateString()}</strong>
-            </div>
-
-            <div>
-              <span>Voting ends</span>
-              <strong>{endsAt.toLocaleDateString()}</strong>
-            </div>
-
-            <div>
-              <span>Minimum votes per course to be considered</span>
-              <strong>{round.minVotes ?? 10}</strong>
-            </div>
-          </div>
-
-          {isNotStarted && (
-            <div className="student-summer__notice">
-              Voting has not started yet. You can return on{' '}
-              {startsAt.toLocaleDateString()} to cast your vote.
-            </div>
-          )}
-
-          {isClosed && (
-            <div className="student-summer__notice">
-              This voting round has closed. Your selections can no longer be changed.
-            </div>
-          )}
-
-          {error && (
-            <div className="student-summer__message is-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="student-summer__message is-success" role="status">
-              {success}
-            </div>
-          )}
-
-          <div className="student-summer__section-heading">
-            <div>
-              <h2>Candidate Courses</h2>
-              <p>Select the courses you would like to see offered.</p>
-            </div>
-
-            <span>{selected.length} selected</span>
-          </div>
-
-          {courses.length === 0 ? (
-            <div className="student-summer__state">
-              No candidate courses were added to this voting round.
-            </div>
-          ) : (
-            <div className="student-summer__grid">
-              {courses.map(course => {
-                const courseId = String(course._id);
-                const isSelected = selected.includes(courseId);
-
-                return (
-                  <button
-                    type="button"
-                    key={courseId}
-                    disabled={!canVote}
-                    className={`student-summer__course ${
-                      isSelected ? 'is-selected' : ''
-                    }`}
-                    onClick={() => toggle(courseId)}
-                  >
-                    <span className="student-summer__course-check">
-                      {isSelected ? '✓' : '+'}
-                    </span>
-
-                    <span className="student-summer__course-code">
-                      {course.courseCode}
-                    </span>
-
-                    <strong>{course.courseName}</strong>
-
-                    <span className="student-summer__course-hours">
-                      {course.creditHours} Credit Hours
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {canVote && courses.length > 0 && (
-            <div className="student-summer__actions">
-              <p>
-                You can select multiple courses. Submitting an empty selection
-                withdraws your previous vote.
-              </p>
-
-              <button
-                type="button"
-                className="btn btn--accent"
-                onClick={submit}
-                disabled={saving}
-              >
-                {saving ? 'Saving...' : 'Submit Vote'}
-              </button>
-            </div>
-          )}
-        </div>
-      );
+  const load = useCallback(async () => {
+    setLoadError('');
+    try {
+      const data = await summerService.getBallot();
+      setBallot(data);
+      setSelected((data.selected || []).map(String));
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Summer voting could not be loaded.'));
     }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loadError) {
+    return (
+      <section className="acct-page student-summer">
+        <Message variant="error">{loadError}</Message>
+        <div><button type="button" className="btn btn--outline" onClick={load}>Try Again</button></div>
+      </section>
+    );
+  }
+  if (!ballot) return <Loading message="Loading Summer voting..." />;
+
+  const { term, courses } = ballot;
+  if (!term || courses.length === 0) {
+    return (
+      <section className="acct-page student-summer">
+        {term && <DeadlineNotice>{noticeFor(term)}</DeadlineNotice>}
+        <div className="student-summer__empty">
+          <p>
+            {term
+              ? `No course on the ${term.name} voting list is open to you. Courses you passed, or whose prerequisites you have not passed, are not listed.`
+              : 'No Summer term is open for voting. You will be notified when voting opens.'}
+          </p>
+          <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button>
+        </div>
+      </section>
+    );
+  }
+
+  const open = term.votingState === 'OPEN';
+  const saved = (ballot.selected || []).map(String);
+  const toggle = (id) => {
+    if (!open || saving) return;
+    setSelected((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
+  };
+
+  const save = async (courseIds) => {
+    setSaving(true);
+    try {
+      await summerService.castVote(courseIds);
+      showSuccess(
+        courseIds.length
+          ? `Your vote for ${courseIds.length} ${courseIds.length === 1 ? 'course' : 'courses'} is saved. You can change it until voting closes.`
+          : 'Your vote was withdrawn. You can vote again until voting closes.',
+        courseIds.length ? 'Vote saved' : 'Vote withdrawn'
+      );
+      await load();
+    } catch (err) {
+      showError(errorMessage(err, 'Your vote could not be saved.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const columns = [
+    { key: 'courseCode', title: 'Course Code', nowrap: true },
+    { key: 'courseName', title: 'Course Name' },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true },
+    {
+      key: 'vote',
+      title: 'Your Vote',
+      nowrap: true,
+      render: (_, course) => (
+        <input
+          type="checkbox"
+          className="student-summer__check"
+          aria-label={`Vote for ${course.courseCode}`}
+          checked={selected.includes(String(course.id))}
+          disabled={!open || saving}
+          onChange={() => toggle(String(course.id))}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <section className="acct-page student-summer">
+      <DeadlineNotice>{noticeFor(term)}</DeadlineNotice>
+      <MessageSlot inline />
+      <Table columns={columns} data={courses} keyField="id" onRowClick={open ? (course) => toggle(String(course.id)) : undefined} />
+      {open && (
+        <div className="student-summer__footer">
+          <p className="student-summer__note">
+            {selected.length} {selected.length === 1 ? 'course' : 'courses'} selected
+            {sameIds(selected, saved) ? '' : ' (not saved yet)'}
+          </p>
+          <div className="student-summer__actions">
+            {saved.length > 0 && (
+              <button type="button" className="btn btn--outline" disabled={saving} onClick={() => save([])}>Withdraw Vote</button>
+            )}
+            <button type="button" className="btn btn--primary" disabled={saving || sameIds(selected, saved)} onClick={() => save(selected)}>
+              {saving ? 'Saving...' : 'Save Vote'}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

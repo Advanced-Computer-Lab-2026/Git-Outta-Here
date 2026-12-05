@@ -22,6 +22,7 @@ Top-level layout of the repository. The client and server trees are detailed in 
 │   │   ├── client_structure.md         # Every file in client/, generated from the filesystem
 │   │   ├── server_structure.md         # Every file in server/
 │   │   └── testing_structure.md        # Every file in testing/
+│   ├── requirements/                   # Written requirements and shared rules of a feature (summer_term.md)
 │   ├── frontend/                       # Frontend documentation
 │   │   ├── page_map.md                 # All pages, URLs and access per role
 │   │   └── styling.md                  # Styling conventions: tokens, shared styles, class naming, inline-style rule

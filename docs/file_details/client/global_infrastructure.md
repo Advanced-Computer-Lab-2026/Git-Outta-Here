@@ -1,5 +1,7 @@
 # Global Infrastructure & Common UI
 
+Where Summer notifications lead is described in [summer_term.md](summer_term.md).
+
 The shared frontend foundation: global state, the app shell used by every role, the centralized styles, and the common components. Styling rules are in [../../frontend/styling.md](../../frontend/styling.md).
 
 ## 1. Global state and logic

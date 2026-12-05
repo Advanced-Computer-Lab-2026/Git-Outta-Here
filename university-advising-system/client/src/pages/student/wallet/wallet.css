@@ -388,3 +388,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Req. 136: a held Summer seat in Awaiting payment shows its deadline and both ways to pay. */
+.wallet-cell__meta--block {
+  display: block;
+}
+
+.wallet-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

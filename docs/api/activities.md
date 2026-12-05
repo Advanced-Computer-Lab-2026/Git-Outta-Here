@@ -60,6 +60,8 @@ Marks every unread notification for the authenticated user as read.
 
 `type` is the coarse category; `metadata.event` is the exact lifecycle transition.
 
+Summer notices use `SUMMER_VOTING`, `SUMMER_REGISTRATION` and `SUMMER_PAYMENT`; their student audience is Advising students, and the timed ones are listed in [summer.md](summer.md#timed-events).
+
 | Type | Event(s) | Audience | Trigger |
 |---|---|---|---|
 | `SWAP_REQUEST` | `OPEN`, `COMPLETED` | Normal Student | Swap request published (owner + mutually eligible students) or completed (both participants). |

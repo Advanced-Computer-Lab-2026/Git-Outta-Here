@@ -41,7 +41,7 @@ server/seed/
 
 | File | Model(s) Populated | Records | Purpose |
 | :--- | :--- | :---: | :--- |
-| `academicTerm.json` | `AcademicTerm` | 4 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`), `Summer 2027` (`INACTIVE`, 26 Jun – 28 Aug 2027) |
+| `academicTerm.json` | `AcademicTerm` | 4 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`), `Summer 2027` (`INACTIVE`, 26 Jun – 28 Aug 2027; credit limit 9, voting 1–15 May 2027, minimum 2 votes, registration until 20 Jun 2027, 15-minute seat hold) |
 | `administrator.json` | `User` (`ADMINISTRATOR`) | 1 | Albus Dumbledore (`albus.dumbledore@guc.edu.eg`) |
 | `coordinator.json` | `User` (`COORDINATOR`) | 1 | Minerva McGonagall (`minerva.mcgonagall@guc.edu.eg`) |
 | `registeredStaff.json` | `RegisteredStaff` | 11 | Pre-registered GUC staff emails |
@@ -247,6 +247,19 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 | **Slot changes (Reqs 40–48)** | Pending: Omar Samy (`MATH 301` and `CSEN 301` tutorials), Nadine (`DE 101`). Seif: `CSEN 703` approved, `CSEN 701` rejected, `DE 101` withdrawn |
 | **Mandatory-course removals (Reqs 64–69)** | Pending: Hazem (`CPS 402`), Fares (`MNGT 601`). Approved: Fares (`CSEN 501`, `502`, `903`). Rejected: Layla (`DE 101`) |
 | **Schedule history (Reqs 122–126)** | 12 entries: 11 `PROCESSED` and 1 `REOPENED`. 8 by the coordinator on 1 Sep 2026; 2 on Ahmed Ali by Mina (20 and 22 Sep 2026); Marwan (by Mina) and Hesham (by Youssef El-Sherbiny) two days before the seed run |
+
+---
+
+### 6.8 Summer Term (Reqs 129–142)
+`Summer 2027` is seeded with its settings (section 2) and 16 offerings that are already published. Published offerings lock the voting settings, so before a full walkthrough the administrator unpublishes them in Course Offerings (see BUG-002 in `testing/BUG_REPORT.md`). Nothing can be registered before voting closes. Wallet payments need a balance (section 6.3); card payments need `STRIPE_SECRET_KEY`.
+1. **Administrator:** edit `Summer 2027`, move voting so that it is open now, set a small minimum number of votes (**Save**).
+2. **Advising students:** vote on **Summer Voting**.
+3. **Administrator:** move the voting deadline to the past, then publish courses with enough votes and a minimum enrolment in **Course Offerings**.
+4. **Students:** register on **Summer Courses** and pay on **Payments** within the seat hold time.
+5. **Administrator:** move the registration deadline to the past. **Coordinator:** **Summer Finalization**, then **Advising Schedules** (or the advisor) to finalize paid schedules.
+6. **Administrator:** move the term dates so that today is inside the Summer term; the Weekly Schedule then shows the Summer schedule.
+
+Timed notices and seat releases run every minute while the server is running.
 
 ---
 

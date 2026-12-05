@@ -77,6 +77,16 @@ const DIR = {
   'src/components/common/Toast': 'Toast notification display',
 };
 const FILE = {
+  'src/components/CatCursor.jsx': 'Cat animation shown at the pointer when the page address changes (mounted in App.jsx)',
+  'src/components/administrator/SummerPublishDialog.jsx': 'Confirmation asking for the minimum enrolment when a Summer offering is published (Req. 132)',
+  'src/components/administrator/SummerSettingsCard.jsx': 'Voting and registration card of the Summer term form (Req. 129)',
+  'src/components/administrator/summerSettings.js': 'Defaults, validation and payload of the Summer term settings',
+  'src/components/advising/scheduleBuilder/SummerSchedules.jsx': 'Paid Summer schedules to review and finalize, in Advising Schedules (Req. 137)',
+  'src/pages/coordinator/SummerFinalizePage.jsx': 'Summer votes, enrolment and finalization of the offerings (Req. 131, 133)',
+  'src/pages/student/StudentSummerRegistration.jsx': 'Summer registration, waiting lists and add summer course requests (Req. 135, 138)',
+  'src/pages/student/StudentSummerVoting.jsx': 'Summer course voting (Req. 134)',
+  'src/services/summerService.js': 'Summer term API calls (Req. 129-138)',
+  'src/utils/summerFormat.js': 'Wording of Summer dates, money, voting state and slot times',
   'src/assets/icons/gameicon.png': 'Icon of the mini-game button in the top bar',
   'src/components/common/LoadingScreen/InteractiveLoadingScreen.jsx': 'Loading screen with a progress strip and one of three mini-games',
   'src/components/common/LoadingScreen/interactiveLoadingScreen.css': 'Styles for InteractiveLoadingScreen.jsx',

@@ -1,142 +1,36 @@
+// Requirements: 129–138 — Summer term voting, registration, payment, requests and finalization
 
 const express = require('express');
+const protect = require('../middleware/authMiddleware');
+const authorizeRoles = require('../middleware/roleMiddleware');
+const controller = require('../controllers/summerController');
+
 const router = express.Router();
-const ctrl = require('../controllers/summerController');
-const auth = require('../middleware/authMiddleware');
-const role = require('../middleware/roleMiddleware');
+const student = authorizeRoles(['STUDENT']);
+const scheduleStaff = authorizeRoles(['ADVISOR', 'COORDINATOR']);
 
-// Req 130 — Administrator launches a voting round
-router.post(
-  '/voting/launch',
-  auth,
-  role(['ADMINISTRATOR']),
-  ctrl.launchVotingRound
-);
+router.use(protect);
 
-// Administrator updates a voting round
-router.patch(
-  '/voting/rounds/:roundId',
-  auth,
-  role(['ADMINISTRATOR']),
-  ctrl.updateVotingRound
-);
+router.get('/terms/current', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR', 'ADVISOR']), controller.getCurrentTerm);
+router.get('/terms/:termId/results', authorizeRoles(['ADMINISTRATOR', 'COORDINATOR']), controller.getResults);
+router.post('/terms/:termId/finalize', authorizeRoles(['COORDINATOR']), controller.finalizeOfferings);
 
-// Student voting
-router.get(
-  '/voting/active',
-  auth,
-  role(['STUDENT']),
-  ctrl.getActiveVotingRound
-);
+router.get('/voting', student, controller.getBallot);
+router.put('/voting', student, controller.castVote);
 
-router.post(
-  '/voting/:roundId/vote',
-  auth,
-  role(['STUDENT']),
-  ctrl.castVote
-);
+router.get('/courses', student, controller.getOverview);
+router.post('/registrations', student, controller.register);
+router.delete('/registrations/:registrationId', student, controller.withdraw);
 
-// Administrator / Coordinator voting-round management
-router.get(
-  '/voting/rounds',
-  auth,
-  role(['ADMINISTRATOR', 'COORDINATOR']),
-  ctrl.getVotingRounds
-);
+router.get('/payments', student, controller.getPayments);
+router.post('/registrations/:registrationId/pay', student, controller.payWithWallet);
+router.post('/registrations/:registrationId/checkout', student, controller.createCheckout);
+router.get('/checkout/:sessionId/confirm', student, controller.confirmCheckout);
 
-router.delete(
-  '/voting/rounds/:roundId',
-  auth,
-  role(['ADMINISTRATOR']),
-  ctrl.deleteVotingRound
-);
+router.post('/requests', student, controller.createRequest);
+router.put('/requests/:requestId/advisor-decision', authorizeRoles(['ADVISOR']), controller.advisorDecision);
 
-// Req 131 — View voting results
-router.get(
-  '/voting/:roundId/results',
-  auth,
-  role(['COORDINATOR', 'ADMINISTRATOR']),
-  ctrl.getVotingResults
-);
+router.get('/schedules', scheduleStaff, controller.getSchedules);
+router.post('/schedules/:studentId/finalize', scheduleStaff, controller.finalizeSchedule);
 
-// Req 132 — Coordinator creates a summer offering
-router.post(
-  '/offerings/publish',
-  auth,
-  role(['COORDINATOR']),
-  ctrl.publishOffering
-);
-
-// Coordinator edits an existing draft offering
-router.patch(
-  '/offerings/:offeringId',
-  auth,
-  role(['COORDINATOR']),
-  ctrl.updateSummerOffering
-);
-
-// Student sees summer offerings open for registration
-router.get(
-  '/offerings/published',
-  auth,
-  role(['STUDENT']),
-  ctrl.getPublishedSummerOfferings
-);
-
-// Coordinator / Administrator views existing offerings for finalization
-router.get(
-  '/offerings/term/:term',
-  auth,
-  role(['COORDINATOR', 'ADMINISTRATOR']),
-  ctrl.getSummerOfferingsForCoordinator
-);
-
-// Req 133 — Coordinator finalizes offerings
-router.post(
-  '/finalize',
-  auth,
-  role(['COORDINATOR']),
-  ctrl.finalizeOfferings
-);
-
-// Req 135 — Student registers
-router.post(
-  '/register',
-  auth,
-  role(['STUDENT']),
-  ctrl.registerForSummer
-);
-
-// Req 136 — Student pays
-router.post(
-  '/pay',
-  auth,
-  role(['STUDENT']),
-  ctrl.paySummerTuition
-);
-router.get(
-  '/my-pending-registrations',
-  auth,
-  role(['STUDENT']),
-  ctrl.getMyPendingSummerRegistrations
-);
-
-router.get(
-  '/my-registrations',
-  auth,
-  role(['STUDENT']),
-  ctrl.getMySummerRegistrations
-);
-router.post(
-  '/offerings/:offeringId/cancel',
-  auth,
-  role(['COORDINATOR']),
-  ctrl.cancelSummerOffering
-);
-router.post(
-    '/offerings/:offeringId/publish',
-    auth,
-    role(['COORDINATOR']),
-    ctrl.publishSummerOffering
-);
 module.exports = router;

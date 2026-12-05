@@ -19,6 +19,7 @@ const Advisor = require('../models/Advisor');
 const User = require('../models/User');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const { regularScheduleFilter } = require('../utils/currentSchedule');
 const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -224,7 +225,7 @@ async function findScheduleDoc(studentId, termDoc) {
     : await DraftSchedule.findOne({ student: studentId }).sort({ createdAt: -1 });
   if (draft) return { doc: draft, kind: 'draft' };
 
-  const processed = await ProcessedSchedule.findOne({ student: studentId }).sort({ createdAt: -1 });
+  const processed = await ProcessedSchedule.findOne(regularScheduleFilter(studentId)).sort({ createdAt: -1 });
   if (processed) return { doc: processed, kind: 'processed' };
 
   return { doc: null, kind: null };

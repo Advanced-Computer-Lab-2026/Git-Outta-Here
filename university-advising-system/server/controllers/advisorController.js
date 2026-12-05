@@ -24,6 +24,7 @@ const CourseSlot = require('../models/CourseSlot');
 const CourseOffering = require('../models/CourseOffering');
 const AcademicTerm = require('../models/AcademicTerm');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const { currentScheduleFilter } = require('../utils/currentSchedule');
 const advisingService = require('../services/advisingService');
 // Req. 120 — coordinator notifications for actionable requests.
 const notificationService = require('../services/notificationService');
@@ -621,7 +622,7 @@ exports.getStudentAcademicHistory = async (req, res, next) => {
 
     // 4. Current courses: from latest processed/completed schedule (grades "-")
     let currentCourses = [];
-    let latestProcessed = await ProcessedSchedule.findOne({ student: student._id })
+    let latestProcessed = await ProcessedSchedule.findOne(await currentScheduleFilter(student._id))
       .sort({ updatedAt: -1, createdAt: -1 })
       .lean();
     // Reqs. 16, 17: a schedule not processed by the advising deadline gives the student no current courses.

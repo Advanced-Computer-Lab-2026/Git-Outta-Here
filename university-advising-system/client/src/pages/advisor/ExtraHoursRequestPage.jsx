@@ -83,7 +83,8 @@ export default function AdvisorExtraHoursRequestPage() {
         advisorService.getAcademicTerms(),
       ]);
       setStudents(asList(studentList));
-      const termItems = asList(termList);
+      // Req. 138: Summer courses above the limit are requested by the student, not petitioned here.
+      const termItems = asList(termList).filter((term) => term.termType !== 'SUMMER');
       setTerms(termItems);
       setTermId(findCurrentTermId(termItems));
     } catch (err) {

@@ -80,6 +80,8 @@ All handlers run for `STUDENT` tokens. Whole-schedule swaps (Req. 35-39): `creat
   - **Returns**: `200` with an empty data object.
 
 ### 3. Services
+Which processed schedule is current is decided by `utils/currentSchedule.js` (Req. 137-b): the Summer one only while a Summer term is active by its dates; advising, swap and slot-change code reads regular schedules only.
+
 #### `advisingReminderService.js` (**Req. 121**)
 Reminder engine for advising deadlines. All functions are internal to the server.
 - `isReminderDue({ advisingDeadline, now, leadDays })`

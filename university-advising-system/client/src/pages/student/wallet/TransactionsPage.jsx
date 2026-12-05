@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import Table from '../../../components/common/Table/Table';
 import FilterDrawer, { FilterTrigger } from '../../../components/common/FilterDrawer/FilterDrawer';
 import DownloadIconButton from '../../../components/common/DownloadIconButton/DownloadIconButton';
 import extraHoursService from '../../../services/extraHoursService';
+import ConfirmDialog from '../../../components/common/ConfirmDialog/ConfirmDialog';
+import { useToast } from '../../../context/ToastContext';
+import { errorMessage, summerService } from '../../../services/summerService';
+import { dateTime } from '../../../utils/summerFormat';
 import {
   courseCodes,
   documentFromSettlement,
@@ -43,7 +47,8 @@ const sameFilters = (a, b) => ['kind', 'term'].every(
 
 /**
  * Payments (Reqs 89-94), in the sidebar under Financials & Fees, at /student/transactions. One page, three tabs:
- * - Awaiting payment (default): one row per approved extra-hours request not yet paid or deferred, failed card
+ * - Awaiting payment (default): held Summer seats first (Req. 136: pay from the wallet or by card before the hold
+ *   ends), then one row per approved extra-hours request not yet paid or deferred, failed card
  *   payments first. Pay / Defer, or Retry after a failed payment, opens Pay or Defer, the only place a fee is paid or
  *   deferred (Reqs 90-93).
  * - Transactions: money that moved. Every wallet transaction with the balance after it (Req 89), plus card payments,
@@ -78,6 +83,82 @@ export default function TransactionsPage() {
   const stripeSession = searchParams.get('stripe_session');
   const [confirmingStripe, setConfirmingStripe] = useState(Boolean(stripeSession));
   const [stripeError, setStripeError] = useState('');
+  const { showSuccess, showError } = useToast();
+
+  // Req. 136: held Summer seats waiting for payment, and Summer card payments.
+  const [summer, setSummer] = useState({ pending: [], cardPayments: [] });
+  const [summerError, setSummerError] = useState('');
+  const [walletPayment, setWalletPayment] = useState(null);
+  const [payingId, setPayingId] = useState('');
+  const [payError, setPayError] = useState('');
+  const summerSession = searchParams.get('summer_session');
+  const summerCancelled = searchParams.get('summer_cancelled');
+
+  const loadSummer = useCallback(async () => {
+    try {
+      setSummer(await summerService.getPayments());
+      setSummerError('');
+    } catch (err) {
+      // Students who are not advising students have no Summer payments (403).
+      if (err.response?.status !== 403) setSummerError(errorMessage(err, 'Summer payments could not be loaded.'));
+    }
+  }, []);
+
+  useEffect(() => { loadSummer(); }, [loadSummer]);
+
+  // Back from Stripe for a Summer course (Req. 136).
+  useEffect(() => {
+    if (authLoading || (!summerSession && !summerCancelled)) return;
+    if (summerCancelled) {
+      showError('No charge was made. Your seat stays held until its payment time ends.', 'Card payment cancelled');
+      navigate(`${location.pathname}?tab=awaiting`, { replace: true, state: null });
+      return;
+    }
+    (async () => {
+      try {
+        const result = await summerService.confirmCheckout(summerSession);
+        if (result.creditedToWallet) {
+          showError('The seat was no longer held when the payment arrived, so the amount was added to your wallet.', 'Seat released');
+        } else {
+          showSuccess('Your Summer course is paid and your seat is confirmed.', 'Payment received');
+        }
+      } catch (err) {
+        showError(errorMessage(err, 'Could not confirm the card payment with Stripe.'));
+      } finally {
+        await Promise.all([reload(), loadSummer()]);
+        navigate(`${location.pathname}?tab=transactions`, { replace: true, state: null });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summerSession, summerCancelled, authLoading]);
+
+  const payFromWallet = async () => {
+    setPayingId(walletPayment.id);
+    setPayError('');
+    try {
+      await summerService.payWithWallet(walletPayment.id);
+      showSuccess(`${walletPayment.course.courseCode} is paid from your wallet and your seat is confirmed.`, 'Payment received');
+      setWalletPayment(null);
+      await Promise.all([reload(), loadSummer()]);
+    } catch (err) {
+      setPayError(errorMessage(err, 'The payment could not be completed.'));
+      await loadSummer();
+    } finally {
+      setPayingId('');
+    }
+  };
+
+  const payByCard = async (item) => {
+    setPayingId(item.id);
+    try {
+      const { url } = await summerService.createCheckout(item.id);
+      window.location.assign(url);
+    } catch (err) {
+      showError(errorMessage(err, 'The card payment could not be started.'));
+      setPayingId('');
+      await loadSummer();
+    }
+  };
 
   // Back from Stripe after a successful card payment (Req. 91): confirm with Stripe, reload data, then open Receipt Details.
   useEffect(() => {
@@ -186,8 +267,21 @@ export default function TransactionsPage() {
       detailPath: `/student/transactions/receipts/${record._id}`,
       downloadRecord: PDF_STATUSES.includes(record.settlementStatus) ? record : null,
     }));
-    return [...walletRows, ...cardRows].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-  }, [wallet, settlements, requestById, settlementById]);
+    const summerCardRows = (summer.cardPayments || []).map((payment) => ({
+      _id: `summer-card-${payment.id}`,
+      date: payment.date,
+      description: `Summer Tuition Payment: ${payment.courseCode} (${payment.term})`,
+      kind: 'Card payment',
+      credit: false,
+      amount: payment.amount,
+      balanceAfter: balanceAt(payment.date),
+      term: payment.term || '',
+      document: null,
+      detailPath: null,
+      downloadRecord: null,
+    }));
+    return [...walletRows, ...cardRows, ...summerCardRows].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  }, [wallet, settlements, requestById, settlementById, summer]);
 
   // Deferrals (Req 92): still owed, or cancelled later. Only an open deferral has a valid confirmation.
   const deferredRows = useMemo(() => settlements.filter(isDeferral).map((record) => {
@@ -208,13 +302,23 @@ export default function TransactionsPage() {
   }).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)), [settlements]);
 
   // Awaiting payment rows carry the same search and filter fields as the other tabs (Status, Term).
-  const awaitingRows = useMemo(() => awaiting.map((req) => ({
-    ...req,
-    reference: requestRef(req._id),
-    courseList: courseCodes(req),
-    term: req.term?.name || '',
-    kind: req.settlementStatus === 'Failed' ? 'Payment failed' : 'Awaiting payment choice',
-  })), [awaiting]);
+  const awaitingRows = useMemo(() => [
+    ...(summer.pending || []).map((item) => ({
+      _id: `summer-${item.id}`,
+      summer: item,
+      reference: `${item.course.courseCode} Summer course`,
+      courseList: item.course.courseCode,
+      term: item.term || '',
+      kind: 'Summer seat held',
+    })),
+    ...awaiting.map((req) => ({
+      ...req,
+      reference: requestRef(req._id),
+      courseList: courseCodes(req),
+      term: req.term?.name || '',
+      kind: req.settlementStatus === 'Failed' ? 'Payment failed' : 'Awaiting payment choice',
+    })),
+  ], [awaiting, summer]);
 
   // Every tab has its own search and filters, kept apart so switching tabs does not carry them over.
   const listTab = tab;
@@ -295,19 +399,47 @@ export default function TransactionsPage() {
   // Set widths, as on the Deferred tab, so spare width is shared instead of all going to one column.
   // No Status column: a failed payment shows only as Retry in Actions (its gateway reason is not shown here).
   const awaitingColumns = [
-    { key: 'reference', title: 'Reference', nowrap: true, width: '30%', render: (_, req) => requestRef(req._id) },
-    { key: 'hours', title: 'Hours', nowrap: true, width: '22%', render: (_, req) => hoursLabel(req.requestedCreditHours) },
-    { key: 'total', title: 'Total', nowrap: true, width: '24%', render: (_, req) => money(req.itemizedCost?.totalCost) },
+    {
+      key: 'reference',
+      title: 'Reference',
+      width: '30%',
+      render: (value, req) => (req.summer
+        ? (
+          <>
+            {value}
+            <span className="wallet-cell__meta wallet-cell__meta--block">Pay before {dateTime(req.summer.paymentDeadline)}</span>
+          </>
+        )
+        : value),
+    },
+    { key: 'hours', title: 'Hours', nowrap: true, width: '16%', render: (_, req) => hoursLabel(req.summer ? req.summer.creditHours : req.requestedCreditHours) },
+    { key: 'total', title: 'Total', nowrap: true, width: '18%', render: (_, req) => money(req.summer ? req.summer.amount : req.itemizedCost?.totalCost) },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      width: '24%',
-      render: (_, req) => (
-        <button type="button" className="wallet-btn wallet-btn--row" onClick={() => openPayOrDefer(req)}>
-          {req.settlementStatus === 'Failed' ? 'Retry' : 'Pay / Defer'}
-        </button>
-      ),
+      width: '36%',
+      render: (_, req) => (req.summer
+        ? (
+          <div className="wallet-row-actions">
+            <button
+              type="button"
+              className="wallet-btn wallet-btn--row"
+              disabled={Boolean(payingId)}
+              onClick={() => { setPayError(''); setWalletPayment(req.summer); }}
+            >
+              Pay from Wallet
+            </button>
+            <button type="button" className="wallet-btn wallet-btn--row" disabled={Boolean(payingId)} onClick={() => payByCard(req.summer)}>
+              Pay by Card
+            </button>
+          </div>
+        )
+        : (
+          <button type="button" className="wallet-btn wallet-btn--row" onClick={() => openPayOrDefer(req)}>
+            {req.settlementStatus === 'Failed' ? 'Retry' : 'Pay / Defer'}
+          </button>
+        )),
     },
   ];
 
@@ -368,7 +500,7 @@ export default function TransactionsPage() {
       : hasFilters
         ? 'No records match the current filters.'
         : tab === 'awaiting'
-          ? 'No extra-hours fees to pay or defer.'
+          ? 'No extra-hours fees to pay or defer, and no Summer seats waiting for payment.'
           : tab === 'transactions'
             ? 'No payments or refunds yet. Wallet payments, card payments and refunds appear here.'
             : 'No deferred fees. A fee you defer to your next installment appears here with its confirmation.';
@@ -381,9 +513,9 @@ export default function TransactionsPage() {
 
   return (
     <section className="acct-page wallet-page">
-      {(error || downloadError || stripeError) && (
+      {(error || downloadError || stripeError || summerError) && (
         <div className="wallet-error" role="alert">
-          <span>{error || downloadError || stripeError}</span>
+          <span>{error || downloadError || stripeError || summerError}</span>
           {error && (
             <button type="button" className="wallet-btn wallet-btn--outline wallet-btn--sm" onClick={reload}>Try again</button>
           )}
@@ -404,8 +536,8 @@ export default function TransactionsPage() {
             className={`chip${tab === item.key ? ' is-active' : ''}`}
             onClick={() => switchTab(item.key)}
           >
-            {item.key === 'awaiting' && !loading && awaiting.length > 0
-              ? `${item.label} (${awaiting.length})`
+            {item.key === 'awaiting' && !loading && awaitingRows.length > 0
+              ? `${item.label} (${awaitingRows.length})`
               : item.label}
           </button>
         ))}
@@ -462,7 +594,8 @@ export default function TransactionsPage() {
             keyField="_id"
             emptyMessage={emptyMessage}
             onRowClick={openPayOrDefer}
-            rowTitle={(req) => `Pay or defer ${requestRef(req._id)}`}
+            isRowClickable={(req) => !req.summer}
+            rowTitle={(req) => (req.summer ? undefined : `Pay or defer ${requestRef(req._id)}`)}
           />
         )}
 
@@ -488,6 +621,20 @@ export default function TransactionsPage() {
           />
         )}
       </div>
+
+      {walletPayment && (
+        <ConfirmDialog
+          idPrefix="summer-pay"
+          title={`Pay ${money(walletPayment.amount)} from your wallet?`}
+          description={`${walletPayment.course.courseCode} (${walletPayment.term}). Your balance is ${money(wallet?.balance)}.`}
+          confirmLabel="Pay"
+          busy={payingId === walletPayment.id}
+          confirmDisabled={Number(wallet?.balance || 0) < walletPayment.amount}
+          error={payError || (Number(wallet?.balance || 0) < walletPayment.amount ? 'Your wallet balance is not enough. Pay by card instead.' : '')}
+          onCancel={() => setWalletPayment(null)}
+          onConfirm={payFromWallet}
+        />
+      )}
 
       <FilterDrawer
         isOpen={drawerOpen}

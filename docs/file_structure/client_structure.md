@@ -5,7 +5,8 @@ Frontend architecture of the University Advising System (React 18 + Vite). Every
 ```text
 university-advising-system/client/
 ├── public/                                         # Static assets available to the browser
-│   └── favicon.ico                                 # Application icon
+│   ├── favicon.ico                                 # Application icon
+│   └── Transform.png                               # Image asset
 ├── src/                                            # Frontend source code
 │   ├── assets/                                     # Static media files
 │   │   ├── icons/                                  # UI icons and vector graphics
@@ -31,6 +32,10 @@ university-advising-system/client/
 │   │   │   ├── OfferingFormModal.css               # Styles for OfferingFormModal.jsx
 │   │   │   ├── OfferingFormModal.jsx               # Modal for course offering details
 │   │   │   ├── SlotFormModal.jsx                   # Modal for time slot details
+│   │   │   ├── summerPublishDialog.css             # Styles for summerPublishDialog.jsx
+│   │   │   ├── SummerPublishDialog.jsx             # Confirmation asking for the minimum enrolment when a Summer offering is published (Req. 132)
+│   │   │   ├── summerSettings.js                   # Defaults, validation and payload of the Summer term settings
+│   │   │   ├── SummerSettingsCard.jsx              # Voting and registration card of the Summer term form (Req. 129)
 │   │   │   ├── termForm.css                        # Styles for termForm.jsx
 │   │   │   ├── TermForm.jsx                        # Create / edit form for an academic term, with suggested dates
 │   │   │   └── termUtils.js                        # Helpers for academic terms: season and year parsing, default dates
@@ -48,6 +53,7 @@ university-advising-system/client/
 │   │   │   │   ├── ScheduleBuilder.css             # Styles for the builder shell and its screens
 │   │   │   │   ├── ScheduleBuilder.jsx             # Shell: picker without ?studentId, otherwise the screen that still needs work
 │   │   │   │   ├── SlotsScreen.jsx                 # Slots page: course dropdown, Save draft and review action, Available slots (with the preferences ? panel) and Schedule grids, review-issues and save-reminder dialogs, validation (Reqs 75-81)
+│   │   │   │   ├── SummerSchedules.jsx             # Paid Summer schedules to review and finalize, in Advising Schedules (Req. 137)
 │   │   │   │   └── useScheduleBuilder.js           # Shared data loading and server actions of every builder screen
 │   │   │   ├── AdvisingScheduleBuilder.css         # Styles for AdvisingScheduleBuilder.jsx
 │   │   │   └── AdvisingScheduleBuilder.jsx         # Advising schedule builder used by advisors and coordinators (Reqs 70-82, 123)
@@ -193,9 +199,11 @@ university-advising-system/client/
 │   │   │   ├── TemplateStudents.jsx                # Assign Students page for a schedule template
 │   │   │   ├── WeeklySchedule.css                  # Styles for WeeklySchedule.jsx
 │   │   │   └── WeeklySchedule.jsx                  # Calendar view of the weekly plan
-│   │   └── student/                                # Student-specific UI
-│   │       ├── StudentLayout.jsx                   # Student layout (wraps AppShell with the student config)
-│   │       └── SwapScheduleCarousel.jsx            # One-at-a-time schedule carousel used on the swap pages
+│   │   ├── student/                                # Student-specific UI
+│   │   │   ├── StudentLayout.jsx                   # Student layout (wraps AppShell with the student config)
+│   │   │   └── SwapScheduleCarousel.jsx            # One-at-a-time schedule carousel used on the swap pages
+│   │   ├── CatCursor.css                           # Styles for CatCursor.jsx
+│   │   └── CatCursor.jsx                           # Cat animation shown at the pointer when the page address changes (mounted in App.jsx)
 │   ├── context/                                    # State management (React Context)
 │   │   ├── AuthContext.jsx                         # Global user authentication state
 │   │   ├── LoadingContext.jsx                      # Counts running requests for the loading screen
@@ -298,7 +306,9 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests across all advisors
 │   │   │   ├── StudentDetailsPage.jsx              # Detailed student view for coordinators
-│   │   │   └── StudentsPage.jsx                    # Global student record management
+│   │   │   ├── StudentsPage.jsx                    # Global student record management
+│   │   │   ├── summerFinalize.css                  # Styles: summerFinalize
+│   │   │   └── SummerFinalizePage.jsx              # Summer votes, enrolment and finalization of the offerings (Req. 131, 133)
 │   │   └── student/                                # Student pages
 │   │       ├── wallet/                             # Student awaiting payments, transactions and receipts pages
 │   │       │   ├── AwaitingPaymentsPage.jsx        # Not routed: moved into the Payments Awaiting payment tab (pending deletion)
@@ -333,6 +343,9 @@ university-advising-system/client/
 │   │       ├── StudentScheduleHistoryPage.css      # Styles for StudentScheduleHistoryPage.jsx
 │   │       ├── StudentScheduleHistoryPage.jsx      # Slot-change requests of the signed-in student (Req 41)
 │   │       ├── StudentSlotChangeDetailsPage.jsx    # One of the own slot-change requests, with withdraw while pending (Reqs 41, 42)
+│   │       ├── studentSummer.css                   # Styles: studentSummer
+│   │       ├── StudentSummerRegistration.jsx       # Summer registration, waiting lists and add summer course requests (Req. 135, 138)
+│   │       ├── StudentSummerVoting.jsx             # Summer course voting (Req. 134)
 │   │       ├── StudentSwapRequestSchedule.jsx      # Schedule offered by an eligible swap request, with the swap action (Reqs 36, 37)
 │   │       ├── studentSwaps.css                    # Styles for studentSwaps.jsx
 │   │       ├── StudentSwaps.jsx                    # Schedule swap requests (my requests and eligible requests)
@@ -361,6 +374,7 @@ university-advising-system/client/
 │   │   ├── realtime.js                             # Socket.IO client for live notifications (Req. 117)
 │   │   ├── scheduleService.js                      # API calls for schedule management
 │   │   ├── studentService.js                       # API calls for student records
+│   │   ├── summerService.js                        # Summer term API calls (Req. 129-138)
 │   │   ├── templateService.js                      # API calls for schedule templates
 │   │   ├── termService.js                          # API calls for academic terms
 │   │   └── userService.js                          # API calls for user accounts
@@ -392,7 +406,8 @@ university-advising-system/client/
 │   │   ├── formatUtils.js                          # String and currency formatting
 │   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid, in the look of the website's schedule: the type and room capitalised, muted type and room, uppercase day and time headings, a centred Free cell)
-│   │   └── sounds.js                               # Web Audio sounds for notifications and messages
+│   │   ├── sounds.js                               # Web Audio sounds for notifications and messages
+│   │   └── summerFormat.js                         # Wording of Summer dates, money, voting state and slot times
 │   ├── App.jsx                                     # Root component providing context and routes
 │   ├── index.css                                   # Base resets, body styles and the shared error-banner rule
 │   └── main.jsx                                    # Application mounting point; loads the global style entry first

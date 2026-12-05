@@ -41,6 +41,15 @@
     "teachingStart": "2027-06-26T00:00:00.000Z",
     "teachingEnd": "2027-08-21T00:00:00.000Z",
     "advisingDeadline": "2027-07-03T23:59:59.000Z",
-    "scheduleSwapDeadline": "2027-07-07T23:59:59.000Z"
+    "scheduleSwapDeadline": "2027-07-07T23:59:59.000Z",
+    "termType": "SUMMER",
+    "maxSummerCreditHours": 9,
+    "summer": {
+      "votingStart": "2027-05-01T08:00:00.000Z",
+      "votingEnd": "2027-05-15T20:00:00.000Z",
+      "minVotes": 2,
+      "registrationDeadline": "2027-06-20T20:00:00.000Z",
+      "seatHoldMinutes": 15
+    }
   }
 ]

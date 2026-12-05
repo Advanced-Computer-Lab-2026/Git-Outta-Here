@@ -1,4 +1,4 @@
-// Requirements: 83–88, 95, 96 — extra credit hours requests
+// Requirements: 83–88, 95, 96, 138 — extra credit hours requests
 
 const mongoose = require('mongoose');
 const { SETTLEMENT_STATUSES } = require('../constants/statuses');
@@ -51,7 +51,7 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'],
+    enum: ['AWAITING_ADVISOR', 'PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'],
     default: 'PENDING',
     index: true
   },
@@ -74,6 +74,21 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
   bachelorCourses: {
     type: Boolean,
     default: false
+  },
+  // Req. 138 — an "add summer course request": it lets one course be taken above the Summer credit-hour limit. It is
+  // sent by the student (AWAITING_ADVISOR), forwarded by the advisor (PENDING) and decided by the coordinator. It has
+  // no settlement of its own and never counts toward regular extra-hour limits or financial records.
+  isSummer: {
+    type: Boolean,
+    default: false
+  },
+  summerOffering: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'CourseOffering'
+  },
+  studentReason: {
+    type: String,
+    trim: true
   },
   isApplied: {
     type: Boolean,
@@ -99,6 +114,9 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
       type: String,
       enum: [
         'SUBMITTED',
+        'ADVISOR_FORWARDED',
+        'ADVISOR_DECLINED',
+        'EXPIRED',
         'COORDINATOR_APPROVED',
         'COORDINATOR_REJECTED',
         'AWAITING_PAYMENT_CHOICE',

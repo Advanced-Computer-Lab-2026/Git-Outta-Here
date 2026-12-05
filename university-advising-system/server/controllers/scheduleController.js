@@ -1,6 +1,7 @@
 // Requirements: 30–34, 121 — student schedules and group assignment
 
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const { activeSummerTerm, regularScheduleFilter, currentScheduleFilter } = require('../utils/currentSchedule');
 const ScheduleTemplate  = require('../models/ScheduleTemplate');
 const Course            = require('../models/Course');
 const Student           = require('../models/Student');
@@ -68,9 +69,10 @@ exports.assignGroup = async (req, res, next) => {
  * Returns null when nothing has been saved yet.
  */
 const getLastSavedAdvisingSchedule = async (student) => {
+  const filter = await currentScheduleFilter(student._id);
   const [processed, draft] = await Promise.all([
-    ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 }).lean(),
-    DraftSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 }).lean(),
+    ProcessedSchedule.findOne(filter).sort({ updatedAt: -1 }).lean(),
+    DraftSchedule.findOne(filter).sort({ updatedAt: -1 }).lean(),
   ]);
 
   if (processed && processed.scheduleStatus === 'Processed') return processed;
@@ -114,8 +116,10 @@ exports.getWeeklySchedule = async (req, res, next) => {
     }
 
           // 1. Try to find a Processed Schedule first
+    // Req. 137-b: only the active term's schedule — the Summer one while a Summer term is active.
+    const currentFilter = await currentScheduleFilter(student._id);
     let schedule = await ProcessedSchedule
-      .findOne({ student: student._id })
+      .findOne(currentFilter)
       .sort({ updatedAt: -1 });
       
     let isDraft = false;
@@ -123,7 +127,7 @@ exports.getWeeklySchedule = async (req, res, next) => {
     // 2. If no processed schedule exists, check the Draft Schedule model
     if (!schedule) {
       const draft = await DraftSchedule
-        .findOne({ student: student._id })
+        .findOne(currentFilter)
         .sort({ updatedAt: -1 });
 
       const hasDraftContent =
@@ -185,7 +189,8 @@ const normalizeCode = (c) => (c || '').replace(/\s+/g, '').toUpperCase();
 // their courses registered too, because the schedule is then in use; with no request the schedule is not set yet. A draft,
 // reopened schedule or a schedule of another term is no registration, so the student sees no registered courses.
 const getRegisteredSchedule = async (student) => {
-  const activeTerm = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 }).lean();
+  const activeTerm = await activeSummerTerm()
+    || await AcademicTerm.findOne({ status: 'ACTIVE', termType: { $ne: 'SUMMER' } }).sort({ termStart: -1 }).lean();
   if (!activeTerm) return { activeTerm: null, schedule: null };
   let schedule = await ProcessedSchedule
     .findOne({ student: student._id, term: activeTerm.name, scheduleStatus: 'Processed' })
@@ -375,7 +380,7 @@ exports.acceptAdvisingSchedule = async (req, res, next) => {
       );
     }
 
-    const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
+    const schedule = await ProcessedSchedule.findOne(regularScheduleFilter(student._id)).sort({ updatedAt: -1 });
     if (!schedule || schedule.scheduleStatus !== 'Ready for Student Review') {
       return errorResponse(res, 'Schedule is not currently awaiting student review', 400);
     }

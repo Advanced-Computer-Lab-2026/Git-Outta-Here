@@ -20,11 +20,13 @@ export const offeringService = {
   create: async (data) => (await api.post('/offerings', data)).data,
   update: async (id, data) => (await api.put(`/offerings/${id}`, data)).data,
   delete: async (id) => (await api.delete(`/offerings/${id}`)).data,
-  toggleStatus: async (id, status) => {
+  // Req. 132: publishing a Summer offering also sends its minimum enrolment.
+  toggleStatus: async (id, status, { minEnrollment } = {}) => {
+    const body = { status, minEnrollment };
     try {
-      return (await api.patch(`/offerings/${id}/publish`, { status })).data;
+      return (await api.patch(`/offerings/${id}/publish`, body)).data;
     } catch {
-      return (await api.patch(`/offerings/${id}/publication`, { status })).data;
+      return (await api.patch(`/offerings/${id}/publication`, body)).data;
     }
   },
   createSlot: async (offeringId, slotData) => (await api.post(`/offerings/${offeringId}/slots`, slotData)).data,

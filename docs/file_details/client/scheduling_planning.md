@@ -1,5 +1,7 @@
 # Scheduling & Planning Frontend
 
+The paid Summer schedules shown in Advising Schedules (`SummerSchedules`) are described in [summer_term.md](summer_term.md).
+
 Weekly schedule views, schedule swaps and slot changes for students, schedule templates and group assignment for coordinators, and the advising schedule builder for advisors and coordinators. Each flow is traced Page → Component → Service → API endpoint. Request and response bodies are in `docs/api/scheduling.md`.
 
 ## 1. Student: weekly schedule and slot changes

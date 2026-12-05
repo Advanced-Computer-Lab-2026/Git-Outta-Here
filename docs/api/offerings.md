@@ -83,6 +83,14 @@ Updates offering details (instructors, eligible groups, status).
 Updates a specific slot's time, room, or capacity.
 - **Error Codes**: `409 Conflict` if the new capacity is less than the current `assignedCount`, or if a room conflict is detected.
 
+### Summer term offerings (Req. 130, 132)
+The offerings of a Summer term (a term with Summer settings) are its voting list.
+- **Voting-list lock**: once voting starts, `POST /`, `DELETE /:id` and `POST /duplicate` into that term answer `409`.
+- **Publishing** (`PATCH /:id/publish` or `PUT /:id`, with `minEnrollment` in the body): only after the voting deadline and before the registration deadline and finalization, only with at least `summer.minVotes` votes (`409 Ineligible to Offer: ...`), and with a whole `minEnrollment` of at least 1 that the groups can hold (`400`). The first publication of the term notifies the advising students that registration is open (Req. 140).
+- **Registered students**: while anyone holds a seat or waits, the offering cannot be unpublished, cancelled, deleted or have its slot times changed (`409`).
+- **Cancelled**: `publicationStatus: "cancelled"` is set by finalization (Req. 133). A cancelled offering cannot be reopened, and its slots no longer count in room and instructor conflicts.
+- Vote totals and enrolment per offering come from `GET /api/summer/terms/:termId/results` ([summer.md](summer.md)).
+
 ### 11. `POST /duplicate`
 Copies the offerings of one term into another (Req. 24).
 - **Body**: `{ "targetTermId": "...", "sourceTermId": "..." }` or `{ "targetTermId": "...", "sourceYear": 2026, "sourceSeason": "Winter" }`.

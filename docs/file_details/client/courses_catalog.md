@@ -1,5 +1,7 @@
 # Course & Catalog Management
 
+What a Summer term adds to the term form and to Course Offerings is described in [summer_term.md](summer_term.md).
+
 How the course catalog, term offerings and CSV import work in the client. Flows are traced Page → Component → Service → API endpoint. Request and response bodies are in `docs/api/courses.md` and `docs/api/offerings.md`.
 
 ## 1. Administrator: course catalog
