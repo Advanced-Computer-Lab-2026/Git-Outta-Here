@@ -6,7 +6,13 @@ const SummerRegistration = require('../models/SummerRegistration');
 const CourseSlot = require('../models/CourseSlot');                
 const ProcessedSchedule = require('../models/ProcessedSchedule'); 
 const GraduationPlan = require('../models/GraduationPlan');      
-const AcademicTerm = require('../models/AcademicTerm');            
+const AcademicTerm = require('../models/AcademicTerm');
+const VotingRound = require('../models/VotingRound');
+const notificationService = require('../services/notificationService');
+const emailService = require('../services/emailService');     
+const CourseOffering = require('../models/CourseOffering');    
+const Notification = require('../models/Notification');  
+const SummerRegistration = require('../models/SummerRegistration');
 
 
 const { successResponse, errorResponse } = require('../utils/response');
@@ -373,4 +379,162 @@ exports.generateSummerSchedule = async (req, res, next) => {
   } catch (e) {
     next(e);
   }
+};
+
+// ============================================
+// BACKGROUND REMINDER JOB (No HTTP req/res)
+// ============================================
+
+
+async function runSummerReminders() {
+  const now = new Date();
+  const next24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const next25Hours = new Date(now.getTime() + 25 * 60 * 60 * 1000);
+
+  try {
+    // ==========================================
+    // STORY 139: Voting Reminders (Uses Model Update)
+    // ==========================================
+    const endingRounds = await VotingRound.find({
+      status: 'Open',
+      endDate: { $gt: next24Hours, $lte: next25Hours },
+      reminderSentAt: null // Relies on the VotingRound schema update
+    });
+
+    for (const round of endingRounds) {
+      const students = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' }).populate('user', 'email fullName');
+      
+      for (const student of students) {
+        if (!student.user) continue;
+        
+        // In-app
+        await notificationService.notifyStudent(student._id, {
+          type: 'SUMMER_VOTING_REMINDER',
+          title: 'Summer Voting Closes Soon',
+          message: `Reminder: Voting for ${round.term} closes in 24 hours.`,
+          relatedEntity: { kind: 'VotingRound', id: round._id }
+        });
+
+        // Email
+        if (student.user.email) {
+          await emailService.execute({
+            template: 'GENERIC_NOTIFICATION',
+            email: student.user.email,
+            name: student.user.fullName,
+            extra: { message: `Voting for ${round.term} closes in 24 hours!` }
+          });
+        }
+      }
+      
+      // Mark as sent
+      round.reminderSentAt = new Date();
+      await round.save();
+    }
+
+    // ==========================================
+    // STORY 140: Registration Reminders (Uses Notification Check)
+    // ==========================================
+    const endingOfferings = await CourseOffering.find({
+      publicationStatus: 'published',
+      registrationDeadline: { $gt: next24Hours, $lte: next25Hours },
+      // Note: No registrationReminderSentAt check here
+    }).populate('course', 'courseCode');
+
+    for (const offering of endingOfferings) {
+      // Check if we already sent the reminder for this offering via Notification
+      const existingNotice = await Notification.findOne({
+        type: 'SUMMER_REGISTRATION_REMINDER',
+        'relatedEntity.id': offering._id
+      });
+
+      if (existingNotice) continue; // Skip if already sent
+
+      const students = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' }).populate('user', 'email fullName');
+      
+      for (const student of students) {
+        if (!student.user) continue;
+
+        // In-app
+        await notificationService.notifyStudent(student._id, {
+          type: 'SUMMER_REGISTRATION_REMINDER',
+          title: 'Registration Deadline Approaching',
+          message: `Reminder: Registration for ${offering.course?.courseCode} closes in 24 hours.`,
+          relatedEntity: { kind: 'CourseOffering', id: offering._id }
+        });
+
+        // Email
+        if (student.user.email) {
+          await emailService.execute({
+            template: 'GENERIC_NOTIFICATION',
+            email: student.user.email,
+            name: student.user.fullName,
+            extra: { message: `Registration for ${offering.course?.courseCode} closes in 24 hours!` }
+          });
+        }
+      }
+    } 
+    
+    // ==========================================
+    // STORY: Payment Deadline Warning (24 hours before)
+    // ==========================================
+    const endingPayments = await SummerRegistration.find({
+      status: 'Pending_Payment',
+      paymentDeadline: { $gt: next24Hours, $lte: next25Hours },
+    }).populate({
+      path: 'student',
+      populate: { path: 'user', select: 'email fullName' }
+    }).populate({
+      path: 'courseOffering',
+      populate: { path: 'course', select: 'courseCode' }
+    });
+
+    for (const reg of endingPayments) {
+      const student = reg.student;
+      if (!student || !student.user) continue;
+
+      // Check if we already sent this warning using the Notification collection
+      const existingWarning = await Notification.findOne({
+        type: 'SUMMER_PAYMENT_WARNING',
+        'relatedEntity.id': reg._id
+      });
+      if (existingWarning) continue; // Skip if already warned
+
+      const courseCode = reg.courseOffering?.course?.courseCode || 'Summer Course';
+
+      // 1. In-app
+      await notificationService.notifyStudent(student._id, {
+        type: 'SUMMER_PAYMENT_WARNING',
+        title: 'Payment Deadline Approaching',
+        message: `Warning: Your seat for ${courseCode} will be released in 24 hours if payment is not completed.`,
+        relatedEntity: { kind: 'SummerRegistration', id: reg._id }
+      });
+
+      // 2. Email
+      if (student.user.email) {
+        await emailService.execute({
+          template: 'GENERIC_NOTIFICATION',
+          email: student.user.email,
+          name: student.user.fullName,
+          extra: { message: `WARNING: Your seat for ${courseCode} will be released in 24 hours if you don't pay!` }
+        });
+      }
+    }
+  } catch (err) {
+    console.error('[Summer Cron Error]', err.message);
+  }
+}
+
+// This is the function you export to server.js
+exports.startSummerScheduler = () => {
+  if (process.env.NODE_ENV === 'test') return;
+  if (reminderInterval) return;
+
+  // Run every 1 hour
+  reminderInterval = setInterval(runSummerReminders, 60 * 60 * 1000);
+  reminderInterval.unref(); // Don't keep the process alive just for this timer
+  
+  // Run immediately on boot (optional, but good for testing)
+  runSummerReminders();
+
+  console.log('[Summer Cron] Summer reminders job registered');
 };

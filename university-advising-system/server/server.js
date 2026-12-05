@@ -114,6 +114,8 @@ if (config.NODE_ENV !== 'test') {
   swapExpiryService.startExpirationScheduler();
   // Reqs. 16, 17 — pending mandatory-course removal requests expire at the advising deadline.
   removalRequestExpiryService.startExpirationScheduler(); 
+  
+  require('./controllers/advisorSummerController').startSummerScheduler();
 
   // 👇 ADD YOUR SUMMER SEAT-RELEASE CRON HERE
   require('./controllers/summerCronSetup')();
