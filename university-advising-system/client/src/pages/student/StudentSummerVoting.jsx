@@ -3,7 +3,7 @@
     import api from '../../services/api';
     import '../../components/schedule/adminSchedule.css';
     import './studentSummer.css';
-
+    import './studentSummerRegistration.css';
     export default function StudentSummerVoting() {
       const [round, setRound] = useState(null);
       const [selected, setSelected] = useState([]);
@@ -125,18 +125,20 @@
         );
       }
 
-      if (!round) {
-        return (
-          <div className="student-summer">
-            <div className="student-summer__empty">
-              <h2>No Summer Voting Available</h2>
-              <p>There are no scheduled voting rounds at the moment.</p>
-            </div>
-          </div>
-        );
-      }
+   if (!round) {
+  return (
+    <div className="student-summer student-summer--registration">
+      <div className="student-summer__card">
+        <div className="student-summer__empty">
+          <strong>No Summer Voting Available</strong>
+          <p>There are no scheduled voting rounds at the moment.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
- if (isClosed) {
+  if (isClosed) {
   return (
     <div className="student-summer student-summer--registration">
       <div className="student-summer__card">
@@ -145,18 +147,19 @@
             <p>Voting has ended.</p>
           </div>
         </div>
+
         <div className="student-summer__empty">
           <strong>Voting Has Closed</strong>
           <p>
-            This voting round ended on {endsAt.toLocaleDateString()}. You can no longer cast or change your vote.
+            This voting round ended on {endsAt.toLocaleDateString()}.
+            You can no longer cast or change your vote.
           </p>
         </div>
       </div>
     </div>
   );
 }
-
-if (isNotStarted) {
+ if (isNotStarted) {
   return (
     <div className="student-summer student-summer--registration">
       <div className="student-summer__card">
@@ -165,10 +168,12 @@ if (isNotStarted) {
             <p>Voting hasn't started yet.</p>
           </div>
         </div>
+
         <div className="student-summer__empty">
           <strong>Voting Has Not Started</strong>
           <p>
-            Voting opens on {startsAt.toLocaleDateString()}. Check back then to cast your vote.
+            Voting opens on {startsAt.toLocaleDateString()}.
+            Check back then to cast your vote.
           </p>
         </div>
       </div>

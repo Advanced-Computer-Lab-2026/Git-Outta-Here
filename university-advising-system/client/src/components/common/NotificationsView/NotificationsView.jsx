@@ -55,6 +55,9 @@ export const COORDINATOR_ROUTES = {
   REFUND: '/coordinator/extra-hours-financials',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
   ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
+  SUMMER_VOTING_CREATED: '/coordinator/summer-finalize',
+SUMMER_VOTING_ENDED: '/coordinator/summer-finalize',
+SUMMER_REGISTRATION_DEADLINE: '/coordinator/summer-finalize',
 };
 
 export const ROUTES_BY_ROLE = {
@@ -77,6 +80,9 @@ export const TYPE_LABELS = {
   ADVISOR_ASSIGNED: 'Advisor assignment',
   ADVISOR_DEADLINE_REMINDER: 'Advising deadline',
   PROBATION_WARNING: 'Academic probation',
+  SUMMER_VOTING_CREATED: 'Summer voting created',
+SUMMER_VOTING_ENDED: 'Summer voting ended',
+SUMMER_REGISTRATION_DEADLINE: 'Summer registration deadline',
 };
 
 const humanizeType = (type) =>

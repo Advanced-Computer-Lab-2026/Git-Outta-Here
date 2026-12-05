@@ -133,4 +133,10 @@ router.post(
   role(['COORDINATOR']),
   ctrl.cancelSummerOffering
 );
+router.post(
+    '/offerings/:offeringId/publish',
+    auth,
+    role(['COORDINATOR']),
+    ctrl.publishSummerOffering
+);
 module.exports = router;

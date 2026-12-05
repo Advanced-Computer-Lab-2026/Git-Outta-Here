@@ -1,0 +1,24 @@
+.cat-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 64px; 
+  height: 64px;
+  pointer-events: none; 
+  z-index: 99999;
+  transform: translate(-50%, -50%); 
+  background-repeat: no-repeat;
+  display: none; /* Hidden by default */
+}
+
+.cat-cursor.transforming {
+  display: block;
+  background-image: url('/Transform.png');
+  background-size: 768px 64px; 
+  animation: play-transform 0.8s steps(12) forwards; 
+}
+
+@keyframes play-transform {
+  from { background-position: 0px 0; }
+  to { background-position: -768px 0; } 
+}
